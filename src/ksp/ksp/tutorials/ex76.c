@@ -84,7 +84,7 @@ int main(int argc, char **args)
   PetscCall(MatDestroy(&X));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-sort", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat B;
     IS  perm;
 
@@ -95,17 +95,17 @@ int main(int argc, char **args)
     PetscCall(MatDestroy(&aux));
     aux = B;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-reset_is_block_size", &flg, NULL));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(ISSetBlockSize(is, 1));
       flg = PETSC_FALSE;
     }
   }
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-pc_hpddm_levels_1_st_share_sub_ksp", &flg, &set));
-  if (flg) { /* PETSc LU/Cholesky is struggling numerically for bs > 1          */
-             /* only set the proper bs for the geneo_share_* tests, 1 otherwise */
+  if (flg == PETSC_TRUE) { /* PETSc LU/Cholesky is struggling numerically for bs > 1          */
+                           /* only set the proper bs for the geneo_share_* tests, 1 otherwise */
     PetscCall(MatSetBlockSizesFromMats(aux, A, A));
     share = PETSC_BOOL3_TRUE;
-  } else if (set) share = PETSC_BOOL3_FALSE;
+  } else if (set == PETSC_TRUE) share = PETSC_BOOL3_FALSE;
   PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_TRUE));
   PetscCall(MatSetOption(aux, MAT_SYMMETRIC, PETSC_TRUE));
   /* ready for testing */
@@ -122,7 +122,7 @@ int main(int argc, char **args)
 #if PetscDefined(HAVE_HPDDM) && PetscDefined(HAVE_DYNAMIC_LIBRARIES) && PetscDefined(USE_SHARED_LIBRARIES)
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-reset", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscOptionsSetValue(NULL, "-pc_hpddm_block_splitting", "true"));
     PetscCall(PCSetFromOptions(pc));
     PetscCall(PCSetUp(pc));
@@ -139,8 +139,8 @@ int main(int argc, char **args)
   if (share == PETSC_BOOL3_UNKNOWN) PetscCall(PCHPDDMSetSTShareSubKSP(pc, PetscBool3ToBool(share)));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-set_rhs", &flg, NULL));
-  if (flg) {          /* user-provided RHS for concurrent generalized eigenvalue problems                          */
-    Mat      a, c, P; /* usually assembled automatically in PCHPDDM, this is solely for testing PCHPDDMSetRHSMat() */
+  if (flg == PETSC_TRUE) { /* user-provided RHS for concurrent generalized eigenvalue problems                          */
+    Mat      a, c, P;      /* usually assembled automatically in PCHPDDM, this is solely for testing PCHPDDMSetRHSMat() */
     PetscInt rstart, rend, location;
 
     PetscCall(MatDuplicate(aux, MAT_DO_NOT_COPY_VALUES, &B)); /* duplicate so that MatStructure is SAME_NONZERO_PATTERN */
@@ -156,8 +156,8 @@ int main(int argc, char **args)
     PetscCall(MatAssemblyBegin(P, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(P, MAT_FINAL_ASSEMBLY));
     PetscCall(PetscObjectTypeCompare((PetscObject)a, MATSEQAIJ, &flg));
-    if (flg) PetscCall(MatPtAP(a, P, MAT_INITIAL_MATRIX, 1.0, &X)); // MatPtAP() is used to extend diagonal blocks with zeros on the overlap
-    else {                                                          // workaround for MatPtAP() limitations with some types
+    if (flg == PETSC_TRUE) PetscCall(MatPtAP(a, P, MAT_INITIAL_MATRIX, 1.0, &X)); // MatPtAP() is used to extend diagonal blocks with zeros on the overlap
+    else {                                                                        // workaround for MatPtAP() limitations with some types
       PetscCall(MatConvert(a, MATSEQAIJ, MAT_INITIAL_MATRIX, &c));
       PetscCall(MatPtAP(c, P, MAT_INITIAL_MATRIX, 1.0, &X));
       PetscCall(MatDestroy(&c));
@@ -174,12 +174,12 @@ int main(int argc, char **args)
 #endif
   PetscCall(MatDestroy(&aux));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-skip_set_from_options", &skip_set_from_options, NULL));
-  if (!skip_set_from_options) PetscCall(KSPSetFromOptions(ksp));
+  if (skip_set_from_options == PETSC_FALSE) PetscCall(KSPSetFromOptions(ksp));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCASM, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-pc_hpddm_define_subdomains", &flg, NULL));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       IS rows;
 
       PetscCall(MatGetOwnershipIS(A, &rows, NULL));
@@ -192,7 +192,7 @@ int main(int argc, char **args)
   PetscCall(VecSet(b, 1.0));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-transpose", &transpose, NULL));
   PetscCall(KSPGetInitialGuessNonzero(ksp, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatNorm(A, NORM_INFINITY, &scale));
     if (1.0 / scale > PETSC_SMALL) scale = 0.0;
     scale = 1.0 / PetscMax(1.0, scale); /* account for penalized boundary entries */
@@ -200,9 +200,9 @@ int main(int argc, char **args)
     PetscCall(VecCopy(b, x));
     PetscCall(VecScale(x, scale));
   } else x = b;
-  if (!transpose) PetscCall(KSPSolve(ksp, b, x));
+  if (transpose == PETSC_FALSE) PetscCall(KSPSolve(ksp, b, x));
   else PetscCall(KSPSolveTranspose(ksp, b, x));
-  if (flg) PetscCall(VecDestroy(&x));
+  if (flg == PETSC_TRUE) PetscCall(VecDestroy(&x));
   PetscCall(VecGetLocalSize(b, &m));
   PetscCall(VecDestroy(&b));
   if (N > 1) {
@@ -215,18 +215,18 @@ int main(int argc, char **args)
     PetscCall(MatCreateDenseFromVecType(PETSC_COMM_WORLD, vt, m, PETSC_DECIDE, PETSC_DECIDE, N, PETSC_DECIDE, NULL, &B));
     PetscCall(MatCreateDenseFromVecType(PETSC_COMM_WORLD, vt, m, PETSC_DECIDE, PETSC_DECIDE, N, PETSC_DECIDE, NULL, &X));
     PetscCall(MatSetRandom(B, NULL));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(MatCopy(B, X, SAME_NONZERO_PATTERN));
       PetscCall(MatScale(X, scale));
     }
     /* this is algorithmically optimal in the sense that blocks of vectors are coarsened or interpolated using matrix--matrix operations */
     /* PCHPDDM however heavily relies on MPI[S]BAIJ format for which there is no efficient MatProduct implementation */
-    if (!transpose) PetscCall(KSPMatSolve(ksp, B, X));
+    if (transpose == PETSC_FALSE) PetscCall(KSPMatSolve(ksp, B, X));
     else PetscCall(KSPMatSolveTranspose(ksp, B, X));
     PetscCall(KSPGetType(ksp, &type));
     PetscCall(PetscStrcmp(type, KSPHPDDM, &flg));
 #if PetscDefined(HAVE_HPDDM)
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscReal    norm;
       KSPHPDDMType type;
 
@@ -236,17 +236,17 @@ int main(int argc, char **args)
 
         PetscCall(MatDuplicate(X, MAT_DO_NOT_COPY_VALUES, &C));
         PetscCall(KSPGetInitialGuessNonzero(ksp, &flg));
-        if (flg) {
+        if (flg == PETSC_TRUE) {
           PetscCall(MatCopy(B, C, SAME_NONZERO_PATTERN));
           PetscCall(MatScale(C, scale));
         }
         PetscCall(KSPSetMatSolveBatchSize(ksp, 1));
-        if (!transpose) PetscCall(KSPMatSolve(ksp, B, C));
+        if (transpose == PETSC_FALSE) PetscCall(KSPMatSolve(ksp, B, C));
         else PetscCall(KSPMatSolveTranspose(ksp, B, C));
         PetscCall(MatAYPX(C, -1.0, X, SAME_NONZERO_PATTERN));
         PetscCall(MatNorm(C, NORM_INFINITY, &norm));
         PetscCall(MatDestroy(&C));
-        PetscCheck(norm <= 100 * PETSC_MACHINE_EPSILON, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "KSPMatSolve%s() and KSPSolve%s() difference has nonzero norm %g with pseudo-block KSPHPDDMType %s", transpose ? "Transpose" : "", transpose ? "Transpose" : "", (double)norm, KSPHPDDMTypes[type]);
+        PetscCheck(norm <= 100 * PETSC_MACHINE_EPSILON, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "KSPMatSolve%s() and KSPSolve%s() difference has nonzero norm %g with pseudo-block KSPHPDDMType %s", transpose == PETSC_TRUE ? "Transpose" : "", transpose == PETSC_TRUE ? "Transpose" : "", (double)norm, KSPHPDDMTypes[type]);
       }
     }
 #endif
@@ -255,11 +255,11 @@ int main(int argc, char **args)
   }
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCHPDDM, &flg));
 #if PetscDefined(HAVE_HPDDM) && PetscDefined(HAVE_DYNAMIC_LIBRARIES) && PetscDefined(USE_SHARED_LIBRARIES)
-  if (flg) PetscCall(PCHPDDMGetSTShareSubKSP(pc, &flg));
+  if (flg == PETSC_TRUE) PetscCall(PCHPDDMGetSTShareSubKSP(pc, &flg));
 #endif
-  if (flg && PetscDefined(USE_LOG)) {
+  if (flg == PETSC_TRUE && PetscDefined(USE_LOG)) {
     PetscCall(PetscOptionsHasName(NULL, NULL, "-pc_hpddm_harmonic_overlap", &flg));
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       const char *const  names[] = {"MatLUFactorSym", "MatLUFactorNum", "MatCholFctrSym", "MatCholFctrNum"};
       PetscInt           count[] = {0, 0};
       PetscLogEvent      event;
@@ -277,17 +277,17 @@ int main(int argc, char **args)
   if (N == 1) {
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-successive_solves", &flg, NULL));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       KSPConvergedReason reason[2];
       PetscInt           iterations[3];
 
       PetscCall(KSPGetConvergedReason(ksp, reason));
       PetscCall(KSPGetTotalIterations(ksp, iterations));
-      if (!skip_set_from_options) PetscCall(PetscOptionsClearValue(NULL, "-ksp_converged_reason"));
+      if (skip_set_from_options == PETSC_FALSE) PetscCall(PetscOptionsClearValue(NULL, "-ksp_converged_reason"));
       PetscCall(KSPSetFromOptions(ksp));
       flg = PETSC_FALSE;
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-pc_hpddm_block_splitting", &flg, NULL));
-      if (!flg) {
+      if (flg == PETSC_FALSE) {
         PetscCall(PetscSNPrintf(name, sizeof(name), "%s/sizes_%d.dat", dir, size));
         PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, name, FILE_MODE_READ, &viewer));
         PetscCall(ISCreate(PETSC_COMM_WORLD, &sizes));
@@ -327,46 +327,46 @@ int main(int argc, char **args)
       PetscCall(MatCreateVecs(A, NULL, &b));
       /* slightly perturb the coefficients to exercise numerical updates while preserving iteration counts */
       PetscCall(MatScale(A, 1.0 + PETSC_SMALL));
-      if (!flg) {
+      if (flg == PETSC_FALSE) {
         PetscCall(MatScale(aux, 1.0 + PETSC_SMALL));
         PetscCall(PCHPDDMSetAuxiliaryMat(pc, NULL, aux, NULL, NULL));
       }
       PetscCall(VecSet(b, 1.0));
-      if (!transpose) PetscCall(KSPSolve(ksp, b, b));
+      if (transpose == PETSC_FALSE) PetscCall(KSPSolve(ksp, b, b));
       else PetscCall(KSPSolveTranspose(ksp, b, b));
       PetscCall(KSPGetConvergedReason(ksp, reason + 1));
       PetscCall(KSPGetTotalIterations(ksp, iterations + 1));
       iterations[1] -= iterations[0];
-      if (!skip_set_from_options) {
-        PetscCheck(reason[0] == reason[1] && PetscAbs(iterations[0] - iterations[1]) <= 3, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "Successive calls to KSPSolve%s() did not converge for the same reason (%s v. %s) or with the same number of iterations (+/- 3, %" PetscInt_FMT " v. %" PetscInt_FMT ")", transpose ? "Transpose" : "", KSPConvergedReasons[reason[0]], KSPConvergedReasons[reason[1]], iterations[0], iterations[1]);
+      if (skip_set_from_options == PETSC_FALSE) {
+        PetscCheck(reason[0] == reason[1] && PetscAbs(iterations[0] - iterations[1]) <= 3, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "Successive calls to KSPSolve%s() did not converge for the same reason (%s v. %s) or with the same number of iterations (+/- 3, %" PetscInt_FMT " v. %" PetscInt_FMT ")", transpose == PETSC_TRUE ? "Transpose" : "", KSPConvergedReasons[reason[0]], KSPConvergedReasons[reason[1]], iterations[0], iterations[1]);
       } else {
         reason[0] = reason[1];
         PetscCall(PetscOptionsClearValue(NULL, "-ksp_converged_reason"));
         PetscCall(KSPSetFromOptions(ksp));
       }
       PetscCall(MatScale(A, 1.0 / (1.0 + PETSC_SMALL)));
-      if (!flg) {
+      if (flg == PETSC_FALSE) {
         PetscCall(MatScale(aux, 1.0 / (1.0 + PETSC_SMALL)));
         PetscCall(PCHPDDMSetAuxiliaryMat(pc, is, aux, NULL, NULL));
       }
       PetscCall(PCSetFromOptions(pc));
       PetscCall(VecSet(b, 1.0));
-      if (!transpose) PetscCall(KSPSolve(ksp, b, b));
+      if (transpose == PETSC_FALSE) PetscCall(KSPSolve(ksp, b, b));
       else PetscCall(KSPSolveTranspose(ksp, b, b));
       PetscCall(KSPGetConvergedReason(ksp, reason + 1));
       PetscCall(KSPGetTotalIterations(ksp, iterations + 2));
       iterations[2] -= iterations[0] + iterations[1];
-      if (skip_set_from_options) iterations[0] = iterations[1];
-      PetscCheck(reason[0] == reason[1] && PetscAbs(iterations[0] - iterations[2]) <= 3, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "Successive calls to KSPSolve%s() did not converge for the same reason (%s v. %s) or with the same number of iterations (+/- 3, %" PetscInt_FMT " v. %" PetscInt_FMT ")", transpose ? "Transpose" : "", KSPConvergedReasons[reason[0]], KSPConvergedReasons[reason[1]], iterations[0], iterations[2]);
+      if (skip_set_from_options == PETSC_TRUE) iterations[0] = iterations[1];
+      PetscCheck(reason[0] == reason[1] && PetscAbs(iterations[0] - iterations[2]) <= 3, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "Successive calls to KSPSolve%s() did not converge for the same reason (%s v. %s) or with the same number of iterations (+/- 3, %" PetscInt_FMT " v. %" PetscInt_FMT ")", transpose == PETSC_TRUE ? "Transpose" : "", KSPConvergedReasons[reason[0]], KSPConvergedReasons[reason[1]], iterations[0], iterations[2]);
       PetscCall(VecDestroy(&b));
       PetscCall(ISDestroy(&is));
       PetscCall(MatDestroy(&aux));
     }
   }
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-viewer", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCHPDDM, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscStrncpy(dir, "XXXXXX", sizeof(dir)));
       if (rank == 0) PetscCall(PetscMkdtemp(dir));
       PetscCallMPI(MPI_Bcast(dir, 6, MPI_CHAR, 0, PETSC_COMM_WORLD));

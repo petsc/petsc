@@ -34,7 +34,7 @@ static PetscErrorCode TestValueISGlobal(MPI_Comm comm)
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Empty Label", &label));
     PetscCall(CheckValueISGlobal(comm, label, modes[m], 0, NULL));
     PetscCall(DMLabelAddStratum(label, empty_stratum[0]));
-    PetscCall(CheckValueISGlobal(comm, label, modes[m], modes[m] ? 0 : 1, empty_stratum));
+    PetscCall(CheckValueISGlobal(comm, label, modes[m], modes[m] == PETSC_TRUE ? 0 : 1, empty_stratum));
     PetscCall(DMLabelDestroy(&label));
   }
   if (!rank) {
@@ -67,7 +67,6 @@ static PetscErrorCode TestInsertion(void)
 {
   DMLabel        label, label2;
   const PetscInt values[5] = {0, 3, 4, -1, 176}, N = 10000;
-  PetscInt       v;
 
   PetscFunctionBegin;
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Test Label", &label));
@@ -81,13 +80,13 @@ static PetscErrorCode TestInsertion(void)
     PetscCheck(val == values[i % 5], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Value %" PetscInt_FMT " for point %" PetscInt_FMT " should be %" PetscInt_FMT, val, i, values[i % 5]);
   }
   /* Test stratum */
-  for (v = 0; v < 5; ++v) {
+  for (PetscInt v = 0; v < 5; ++v) {
     IS              stratum;
     const PetscInt *points;
     PetscInt        n;
 
     PetscCall(DMLabelGetStratumIS(label, values[v], &stratum));
-    PetscCheck(stratum, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Stratum %" PetscInt_FMT " is empty!", v);
+    PetscCheck(stratum != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Stratum %" PetscInt_FMT " is empty!", v);
     PetscCall(ISGetIndices(stratum, &points));
     PetscCall(ISGetLocalSize(stratum, &n));
     for (PetscInt i = 0; i < n; ++i) PetscCheck(points[i] == i * 5 + v, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Point %" PetscInt_FMT " should be %" PetscInt_FMT, points[i], i * 5 + v);
@@ -118,21 +117,11 @@ static PetscErrorCode TestEmptyStrata(MPI_Comm comm)
 {
   DM               dm, dmDist;
   PetscPartitioner part;
-  PetscInt         c0[6]  = {2, 3, 6, 7, 9, 11};
-  PetscInt         c1[6]  = {4, 5, 7, 8, 10, 12};
-  PetscInt         c2[4]  = {13, 15, 19, 21};
-  PetscInt         c3[4]  = {14, 16, 20, 22};
-  PetscInt         c4[4]  = {15, 17, 21, 23};
-  PetscInt         c5[4]  = {16, 18, 22, 24};
-  PetscInt         c6[4]  = {13, 14, 19, 20};
-  PetscInt         c7[4]  = {15, 16, 21, 22};
-  PetscInt         c8[4]  = {17, 18, 23, 24};
-  PetscInt         c9[4]  = {13, 14, 15, 16};
-  PetscInt         c10[4] = {15, 16, 17, 18};
-  PetscInt         c11[4] = {19, 20, 21, 22};
-  PetscInt         c12[4] = {21, 22, 23, 24};
-  PetscInt         dim    = 3;
-  PetscMPIInt      rank;
+  PetscInt         c0[6] = {2, 3, 6, 7, 9, 11}, c1[6] = {4, 5, 7, 8, 10, 12};
+  PetscInt    c2[4] = {13, 15, 19, 21}, c3[4] = {14, 16, 20, 22}, c4[4] = {15, 17, 21, 23}, c5[4] = {16, 18, 22, 24}, c6[4] = {13, 14, 19, 20}, c7[4] = {15, 16, 21, 22}, c8[4] = {17, 18, 23, 24}, c9[4] = {13, 14, 15, 16}, c10[4] = {15, 16, 17, 18};
+  PetscInt    c11[4] = {19, 20, 21, 22}, c12[4] = {21, 22, 23, 24};
+  PetscInt    dim = 3;
+  PetscMPIInt rank;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -176,7 +165,7 @@ static PetscErrorCode TestEmptyStrata(MPI_Comm comm)
   /* Create a user managed depth label, so that we can leave out edges */
   {
     DMLabel  label;
-    PetscInt numValues, maxValues = 0, v;
+    PetscInt numValues, maxValues = 0;
 
     PetscCall(DMCreateLabel(dm, "depth"));
     PetscCall(DMPlexGetDepthLabel(dm, &label));
@@ -192,7 +181,7 @@ static PetscErrorCode TestEmptyStrata(MPI_Comm comm)
     }
     PetscCall(DMLabelGetNumValues(label, &numValues));
     PetscCallMPI(MPIU_Allreduce(&numValues, &maxValues, 1, MPIU_INT, MPI_MAX, PetscObjectComm((PetscObject)dm)));
-    for (v = numValues; v < maxValues; ++v) PetscCall(DMLabelAddStratum(label, v));
+    for (PetscInt v = numValues; v < maxValues; ++v) PetscCall(DMLabelAddStratum(label, v));
   }
   {
     DMLabel label;
@@ -202,7 +191,7 @@ static PetscErrorCode TestEmptyStrata(MPI_Comm comm)
   PetscCall(DMPlexGetPartitioner(dm, &part));
   PetscCall(PetscPartitionerSetFromOptions(part));
   PetscCall(DMPlexDistribute(dm, 1, NULL, &dmDist));
-  if (dmDist) {
+  if (dmDist != NULL) {
     PetscCall(DMDestroy(&dm));
     dm = dmDist;
   }
@@ -215,8 +204,7 @@ static PetscErrorCode TestEmptyStrata(MPI_Comm comm)
   {
     Vec          v;
     PetscSection s;
-    PetscInt     numComp[] = {1};
-    PetscInt     dof[]     = {0, 0, 0, 1};
+    PetscInt     numComp[] = {1}, dof[] = {0, 0, 0, 1};
     PetscInt     N;
 
     PetscCall(DMSetNumFields(dm, 1));
@@ -242,26 +230,26 @@ static PetscErrorCode TestDistribution(MPI_Comm comm)
   DMLabel          label;
   char             filename[PETSC_MAX_PATH_LEN];
   const char      *name    = "test label";
-  PetscInt         overlap = 0, cStart, cEnd, c;
+  PetscInt         overlap = 0, cStart, cEnd;
   PetscMPIInt      rank;
   PetscBool        flg;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-filename", filename, sizeof(filename), &flg));
-  if (!flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-overlap", &overlap, NULL));
   PetscCall(DMPlexCreateFromFile(comm, filename, "ex11_plex", PETSC_TRUE, &dm));
   PetscCall(DMSetBasicAdjacency(dm, PETSC_TRUE, PETSC_FALSE));
   PetscCall(DMCreateLabel(dm, name));
   PetscCall(DMGetLabel(dm, name, &label));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-  for (c = cStart; c < cEnd; ++c) PetscCall(DMLabelSetValue(label, c, c));
+  for (PetscInt c = cStart; c < cEnd; ++c) PetscCall(DMLabelSetValue(label, c, c));
   PetscCall(DMLabelView(label, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(DMPlexGetPartitioner(dm, &part));
   PetscCall(PetscPartitionerSetFromOptions(part));
   PetscCall(DMPlexDistribute(dm, overlap, NULL, &dmDist));
-  if (dmDist) {
+  if (dmDist != NULL) {
     PetscCall(DMDestroy(&dm));
     dm = dmDist;
   }
@@ -278,26 +266,25 @@ static PetscErrorCode TestUniversalLabel(MPI_Comm comm)
   DM               dm1, dm2;
   DMLabel          bd1, bd2, ulabel;
   DMUniversalLabel universal;
-  PetscInt         pStart, pEnd, p;
+  PetscInt         pStart, pEnd;
   PetscBool        run = PETSC_FALSE, notFile;
 
   PetscFunctionBeginUser;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-universal", &run, NULL));
-  if (!run) PetscFunctionReturn(PETSC_SUCCESS);
+  if (run == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
 
   char      filename[PETSC_MAX_PATH_LEN];
   PetscBool flg;
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-filename", filename, sizeof(filename), &flg));
-  if (flg) {
-    PetscCall(DMPlexCreateFromFile(comm, filename, "ex11_plex", PETSC_TRUE, &dm1));
-  } else {
+  if (flg == PETSC_TRUE) PetscCall(DMPlexCreateFromFile(comm, filename, "ex11_plex", PETSC_TRUE, &dm1));
+  else {
     PetscCall(DMCreate(comm, &dm1));
     PetscCall(DMSetType(dm1, DMPLEX));
     PetscCall(DMSetFromOptions(dm1));
   }
   PetscCall(DMHasLabel(dm1, "marker", &notFile));
-  if (notFile) {
+  if (notFile == PETSC_TRUE) {
     PetscCall(DMCreateLabel(dm1, "Boundary Faces"));
     PetscCall(DMGetLabel(dm1, "Boundary Faces", &bd1));
     PetscCall(DMPlexMarkBoundaryFaces(dm1, 13, bd1));
@@ -313,7 +300,7 @@ static PetscErrorCode TestUniversalLabel(MPI_Comm comm)
   PetscCall(DMUniversalLabelGetLabel(universal, &ulabel));
   PetscCall(PetscObjectViewFromOptions((PetscObject)ulabel, NULL, "-universal_view"));
 
-  if (!notFile) {
+  if (notFile == PETSC_FALSE) {
     PetscInt Nl;
 
     PetscCall(DMClone(dm1, &dm2));
@@ -325,7 +312,7 @@ static PetscErrorCode TestUniversalLabel(MPI_Comm comm)
       PetscCall(DMGetLabelName(dm2, l, &name));
       PetscCall(PetscStrncmp(name, "depth", 6, &isdepth));
       PetscCall(PetscStrncmp(name, "celltype", 9, &iscelltype));
-      if (!isdepth && !iscelltype) PetscCall(DMRemoveLabel(dm2, name, NULL));
+      if (isdepth == PETSC_FALSE && iscelltype == PETSC_FALSE) PetscCall(DMRemoveLabel(dm2, name, NULL));
     }
   } else {
     PetscCall(DMCreate(comm, &dm2));
@@ -335,7 +322,7 @@ static PetscErrorCode TestUniversalLabel(MPI_Comm comm)
   PetscCall(PetscObjectSetName((PetscObject)dm2, "Second Mesh"));
   PetscCall(DMUniversalLabelCreateLabels(universal, PETSC_TRUE, dm2));
   PetscCall(DMPlexGetChart(dm2, &pStart, &pEnd));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt val;
 
     PetscCall(DMLabelGetValue(ulabel, p, &val));

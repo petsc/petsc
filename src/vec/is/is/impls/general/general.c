@@ -22,7 +22,7 @@ static PetscErrorCode ISDestroy_General(IS is)
   IS_General *is_general = (IS_General *)is->data;
 
   PetscFunctionBegin;
-  if (is_general->allocated) PetscCall(PetscFree(is_general->idx));
+  if (is_general->allocated == PETSC_TRUE) PetscCall(PetscFree(is_general->idx));
   PetscCall(PetscObjectComposeFunction((PetscObject)is, "ISGeneralSetIndices_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)is, "ISGeneralFilter_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)is, "ISGeneralSetIndicesFromMask_C", NULL));
@@ -45,11 +45,11 @@ static PetscErrorCode ISCopy_General(IS is, IS isy)
 static PetscErrorCode ISShift_General(IS is, PetscInt shift, IS isy)
 {
   IS_General *is_general = (IS_General *)is->data, *isy_general = (IS_General *)isy->data;
-  PetscInt    i, n;
+  PetscInt    n;
 
   PetscFunctionBegin;
   PetscCall(PetscLayoutGetLocalSize(is->map, &n));
-  for (i = 0; i < n; i++) isy_general->idx[i] = is_general->idx[i] + shift;
+  for (PetscInt i = 0; i < n; i++) isy_general->idx[i] = is_general->idx[i] + shift;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -75,7 +75,7 @@ static PetscErrorCode ISSetBlockSize_General(IS is, PetscInt bs)
 static PetscErrorCode ISContiguousLocal_General(IS is, PetscInt gstart, PetscInt gend, PetscInt *start, PetscBool *contig)
 {
   IS_General *sub = (IS_General *)is->data;
-  PetscInt    n, i, p;
+  PetscInt    n, p;
 
   PetscFunctionBegin;
   *start  = 0;
@@ -86,7 +86,7 @@ static PetscErrorCode ISContiguousLocal_General(IS is, PetscInt gstart, PetscInt
   if (p < gstart) goto nomatch;
   *start = p - gstart;
   if (n > gend - p) goto nomatch;
-  for (i = 1; i < n; i++, p++) {
+  for (PetscInt i = 1; i < n; i++, p++) {
     if (sub->idx[i] != p + 1) goto nomatch;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -99,18 +99,18 @@ nomatch:
 static PetscErrorCode ISLocate_General(IS is, PetscInt key, PetscInt *location)
 {
   IS_General *sub = (IS_General *)is->data;
-  PetscInt    numIdx, i;
+  PetscInt    numIdx;
   PetscBool   sorted;
 
   PetscFunctionBegin;
   PetscCall(PetscLayoutGetLocalSize(is->map, &numIdx));
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, PETSC_TRUE, &sorted));
-  if (sorted) PetscCall(PetscFindInt(key, numIdx, sub->idx, location));
+  if (sorted == PETSC_TRUE) PetscCall(PetscFindInt(key, numIdx, sub->idx, location));
   else {
     const PetscInt *idx = sub->idx;
 
     *location = -1;
-    for (i = 0; i < numIdx; i++) {
+    for (PetscInt i = 0; i < numIdx; i++) {
       if (idx[i] == key) {
         *location = i;
         PetscFunctionReturn(PETSC_SUCCESS);
@@ -142,7 +142,7 @@ static PetscErrorCode ISRestoreIndices_General(IS in, const PetscInt *idx[])
 static PetscErrorCode ISInvertPermutation_General(IS is, PetscInt nlocal, IS *isout)
 {
   IS_General     *sub = (IS_General *)is->data;
-  PetscInt        i, *ii, n, nstart;
+  PetscInt       *ii, n, nstart;
   const PetscInt *idx = sub->idx;
   PetscMPIInt     size;
   IS              istmp, nistmp;
@@ -152,7 +152,7 @@ static PetscErrorCode ISInvertPermutation_General(IS is, PetscInt nlocal, IS *is
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)is), &size));
   if (size == 1) {
     PetscCall(PetscMalloc1(n, &ii));
-    for (i = 0; i < n; i++) ii[idx[i]] = i;
+    for (PetscInt i = 0; i < n; i++) ii[idx[i]] = i;
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, ii, PETSC_OWN_POINTER, isout));
     PetscCall(ISSetPermutation(*isout));
   } else {
@@ -212,9 +212,9 @@ static PetscErrorCode ISFindRun_Private(const PetscInt indices[], PetscInt len, 
     ++l;
     ++o;
   }
-  if (runLen) *runLen = l;
-  if (step) *step = s;
-  if (val) *val = indices[off];
+  if (runLen != NULL) *runLen = l;
+  if (step != NULL) *step = s;
+  if (val != NULL) *val = indices[off];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -227,7 +227,7 @@ static PetscErrorCode ISGeneralCheckCompress(IS is, PetscBool *compress)
   PetscFunctionBegin;
   *compress = PETSC_FALSE;
   PetscCall(ISGetCompressOutput(is, compress));
-  if (!*compress) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*compress == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(ISGetIndices(is, &idx));
   PetscCall(ISGetLocalSize(is, &n));
   while (off < n) {
@@ -250,9 +250,8 @@ static PetscErrorCode ISGeneralCompress(IS is, IS *cis)
 {
   const PetscInt *idx;
   const PetscInt  minRun = 8;
-  PetscInt        runs   = 0;
-  PetscInt        off    = 0;
-  PetscInt       *cidx, n, r;
+  PetscInt        runs = 0, off = 0, n, r;
+  PetscInt       *cidx;
   const char     *name;
   MPI_Comm        comm;
 
@@ -310,7 +309,7 @@ static PetscErrorCode ISView_General_HDF5(IS is, PetscViewer viewer)
   bs = PetscMax(bs, 1); /* If N = 0, bs  = 0 as well */
   PetscCall(PetscViewerHDF5OpenGroup(viewer, NULL, &file_id, &group));
   PetscCall(PetscViewerHDF5IsTimestepping(viewer, &timestepping));
-  if (timestepping) PetscCall(PetscViewerHDF5GetTimestep(viewer, &timestep));
+  if (timestepping == PETSC_TRUE) PetscCall(PetscViewerHDF5GetTimestep(viewer, &timestep));
 
   /* Create the dataspace for the dataset.
    *
@@ -351,9 +350,7 @@ static PetscErrorCode ISView_General_HDF5(IS is, PetscViewer viewer)
     if (bs >= 1) {
       if (chunkDims[dim - 2] > (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 64))) chunkDims[dim - 2] = (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 64));
       if (chunkDims[dim - 1] > (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 64))) chunkDims[dim - 1] = (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 64));
-    } else {
-      chunkDims[dim - 1] = PETSC_HDF5_MAX_CHUNKSIZE / 64;
-    }
+    } else chunkDims[dim - 1] = PETSC_HDF5_MAX_CHUNKSIZE / 64;
   }
   PetscCallHDF5Return(filespace, H5Screate_simple, (int)dim, dims, maxDims);
 
@@ -386,12 +383,8 @@ static PetscErrorCode ISView_General_HDF5(IS is, PetscViewer viewer)
     count[dim] = bs;
     ++dim;
   }
-  if (n > 0 || H5_VERSION_GE(1, 10, 0)) {
-    PetscCallHDF5Return(memspace, H5Screate_simple, (int)dim, count, NULL);
-  } else {
-    /* Can't create dataspace with zero for any dimension, so create null dataspace. */
-    PetscCallHDF5Return(memspace, H5Screate, H5S_NULL);
-  }
+  if (n > 0 || H5_VERSION_GE(1, 10, 0)) PetscCallHDF5Return(memspace, H5Screate_simple, (int)dim, count, NULL);
+  else PetscCallHDF5Return(memspace, H5Screate, H5S_NULL); // Can't create dataspace with zero for any dimension, so create null dataspace.
 
   /* Select hyperslab in the file */
   PetscCall(PetscLayoutGetRange(is->map, &low, NULL));
@@ -425,7 +418,7 @@ static PetscErrorCode ISView_General_HDF5(IS is, PetscViewer viewer)
   PetscCallHDF5(H5Sclose, memspace);
   PetscCallHDF5(H5Dclose, dset_id);
 
-  if (timestepping) PetscCall(PetscViewerHDF5WriteObjectAttribute(viewer, (PetscObject)is, "timestepping", PETSC_BOOL, &timestepping));
+  if (timestepping == PETSC_TRUE) PetscCall(PetscViewerHDF5WriteObjectAttribute(viewer, (PetscObject)is, "timestepping", PETSC_BOOL, &timestepping));
   PetscCall(PetscInfo(is, "Wrote IS object with name %s\n", isname));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -439,7 +432,7 @@ static PetscErrorCode ISView_General_HDF5_Compressed(IS is, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscViewerHDF5IsTimestepping(viewer, &timestepping));
-  PetscCheck(!timestepping, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONG, "Timestepping not supported for compressed writing");
+  PetscCheck(timestepping == PETSC_FALSE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONG, "Timestepping not supported for compressed writing");
 
   PetscCall(ISGeneralCompress(is, &cis));
   PetscCall(ISView_General_HDF5(cis, viewer));
@@ -464,7 +457,7 @@ static PetscErrorCode ISView_General(IS is, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     MPI_Comm          comm;
     PetscMPIInt       rank, size;
     PetscViewerFormat fmt;
@@ -476,7 +469,7 @@ static PetscErrorCode ISView_General(IS is, PetscViewer viewer)
 
     PetscCall(PetscViewerGetFormat(viewer, &fmt));
     PetscCall(ISGetInfo(is, IS_PERMUTATION, IS_LOCAL, PETSC_FALSE, &isperm));
-    if (isperm && fmt != PETSC_VIEWER_ASCII_MATLAB) PetscCall(PetscViewerASCIIPrintf(viewer, "Index set is permutation\n"));
+    if (isperm == PETSC_TRUE && fmt != PETSC_VIEWER_ASCII_MATLAB) PetscCall(PetscViewerASCIIPrintf(viewer, "Index set is permutation\n"));
     PetscCall(PetscViewerASCIIPushSynchronized(viewer));
     if (size > 1) {
       if (fmt == PETSC_VIEWER_ASCII_MATLAB) {
@@ -511,14 +504,13 @@ static PetscErrorCode ISView_General(IS is, PetscViewer viewer)
     }
     PetscCall(PetscViewerFlush(viewer));
     PetscCall(PetscViewerASCIIPopSynchronized(viewer));
-  } else if (isbinary) {
-    PetscCall(ISView_Binary(is, viewer));
-  } else if (ishdf5) {
+  } else if (isbinary == PETSC_TRUE) PetscCall(ISView_Binary(is, viewer));
+  else if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscBool vcompress;
 
     PetscCall(PetscViewerHDF5GetCompress(viewer, &vcompress));
-    if (vcompress && compress) PetscCall(ISView_General_HDF5_Compressed(is, viewer));
+    if (vcompress == PETSC_TRUE && compress == PETSC_TRUE) PetscCall(ISView_General_HDF5_Compressed(is, viewer));
     else PetscCall(ISView_General_HDF5(is, viewer));
 #endif
   }
@@ -546,11 +538,8 @@ static PetscErrorCode ISSortRemoveDups_General(IS is)
   PetscFunctionBegin;
   PetscCall(PetscLayoutGetLocalSize(is->map, &n));
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, PETSC_TRUE, &sorted));
-  if (sorted) {
-    PetscCall(PetscSortedRemoveDupsInt(&n, sub->idx));
-  } else {
-    PetscCall(PetscSortRemoveDupsInt(&n, sub->idx));
-  }
+  if (sorted == PETSC_TRUE) PetscCall(PetscSortedRemoveDupsInt(&n, sub->idx));
+  else PetscCall(PetscSortRemoveDupsInt(&n, sub->idx));
   PetscCall(PetscLayoutCreateFromSizes(PetscObjectComm((PetscObject)is), n, PETSC_DECIDE, is->map->bs, &map));
   PetscCall(PetscLayoutDestroy(&is->map));
   is->map = map;
@@ -605,14 +594,14 @@ PETSC_INTERN PetscErrorCode ISSetUp_General(IS is)
 {
   IS_General     *sub = (IS_General *)is->data;
   const PetscInt *idx = sub->idx;
-  PetscInt        n, i, min, max;
+  PetscInt        n, min, max;
 
   PetscFunctionBegin;
   PetscCall(PetscLayoutGetLocalSize(is->map, &n));
 
   if (n) {
     min = max = idx[0];
-    for (i = 1; i < n; i++) {
+    for (PetscInt i = 1; i < n; i++) {
       if (idx[i] < min) min = idx[i];
       if (idx[i] > max) max = idx[i];
     }
@@ -700,7 +689,7 @@ static PetscErrorCode ISGeneralSetIndices_General(IS is, PetscInt n, const Petsc
   PetscCall(PetscLayoutDestroy(&is->map));
   is->map = map;
 
-  if (sub->allocated) PetscCall(PetscFree(sub->idx));
+  if (sub->allocated == PETSC_TRUE) PetscCall(PetscFree(sub->idx));
   if (mode == PETSC_COPY_VALUES) {
     PetscCall(PetscMalloc1(n, &sub->idx));
     PetscCall(PetscArraycpy(sub->idx, idx, n));
@@ -765,10 +754,10 @@ static PetscErrorCode ISGeneralSetIndicesFromMask_General(IS is, PetscInt rstart
 
   PetscFunctionBegin;
   for (i = 0, nidx = 0; i < rend - rstart; i++)
-    if (mask[i]) nidx++;
+    if (mask[i] == PETSC_TRUE) nidx++;
   PetscCall(PetscMalloc1(nidx, &idx));
   for (i = 0, nidx = 0; i < rend - rstart; i++) {
-    if (mask[i]) {
+    if (mask[i] == PETSC_TRUE) {
       idx[nidx] = i + rstart;
       nidx++;
     }
@@ -781,13 +770,13 @@ static PetscErrorCode ISGeneralFilter_General(IS is, PetscInt start, PetscInt en
 {
   IS_General *sub = (IS_General *)is->data;
   PetscInt   *idx = sub->idx, *idxnew;
-  PetscInt    i, n = is->map->n, nnew = 0, o;
+  PetscInt    n = is->map->n, nnew = 0;
 
   PetscFunctionBegin;
-  for (i = 0; i < n; ++i)
+  for (PetscInt i = 0; i < n; ++i)
     if (idx[i] >= start && idx[i] < end) nnew++;
   PetscCall(PetscMalloc1(nnew, &idxnew));
-  for (o = 0, i = 0; i < n; i++) {
+  for (PetscInt o = 0, i = 0; i < n; i++) {
     if (idx[i] >= start && idx[i] < end) idxnew[o++] = idx[i];
   }
   PetscCall(ISGeneralSetIndices_General(is, nnew, idxnew, PETSC_OWN_POINTER));

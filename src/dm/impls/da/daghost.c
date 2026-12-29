@@ -44,11 +44,11 @@ PetscErrorCode DMDAGetGhostCorners(DM da, PeOp PetscInt *x, PeOp PetscInt *y, Pe
   /* since the xs, xe ... have all been multiplied by the number of degrees
      of freedom per cell, w = dd->w, we divide that out before returning.*/
   w = dd->w;
-  if (x) *x = dd->Xs / w + dd->xo;
-  if (y) *y = dd->Ys + dd->yo;
-  if (z) *z = dd->Zs + dd->zo;
-  if (m) *m = (dd->Xe - dd->Xs) / w;
-  if (n) *n = (dd->Ye - dd->Ys);
-  if (p) *p = (dd->Ze - dd->Zs);
+  if (x != NULL) *x = dd->Xs / w + dd->xo;
+  if (y != NULL) *y = dd->Ys + dd->yo;
+  if (z != NULL) *z = dd->Zs + dd->zo;
+  if (m != NULL) *m = (dd->Xe - dd->Xs) / w;
+  if (n != NULL) *n = (dd->Ye - dd->Ys);
+  if (p != NULL) *p = (dd->Ze - dd->Zs);
   PetscFunctionReturn(PETSC_SUCCESS);
 }

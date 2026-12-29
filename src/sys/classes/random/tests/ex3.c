@@ -9,14 +9,11 @@ static char help[] = "Run Birthday Spacing Tests for PetscRandom.\n\n";
 
 static PetscErrorCode PoissonTailProbability(PetscReal lambda, PetscInt Y, PetscReal *prob)
 {
-  PetscReal p = 1.;
-  PetscReal logLambda;
-  PetscInt  i;
-  PetscReal logFact = 0.;
+  PetscReal p = 1., logLambda, logFact = 0.;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   logLambda = PetscLogReal(lambda);
-  for (i = 0; i < Y; i++) {
+  for (PetscInt i = 0; i < Y; i++) {
     PetscReal exponent = -lambda + i * logLambda - logFact;
 
     logFact += PetscLogReal(i + 1);
@@ -64,8 +61,7 @@ int main(int argc, char **argv)
   PetscCall(PetscRandomView(random, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(PetscMalloc1(n, &X));
   for (i = 0; i < n; i++) {
-    PetscInt64 bin  = 0;
-    PetscInt64 mult = 1;
+    PetscInt64 bin = 0, mult = 1;
 
     for (PetscInt j = 0; j < t; j++, mult *= d) {
       PetscReal  x;

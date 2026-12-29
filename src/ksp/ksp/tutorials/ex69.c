@@ -20,18 +20,18 @@ typedef struct {
 
 PetscErrorCode ComputeSolution(DM da, PetscGLL *gll, Vec u)
 {
-  PetscInt     j, xs, xn;
+  PetscInt     xs, xn;
   PetscScalar *uu, *xx;
   PetscReal    xd;
   Vec          x;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xn, NULL, NULL));
   PetscCall(DMGetCoordinates(da, &x));
   PetscCall(DMDAVecGetArray(da, x, &xx));
   PetscCall(DMDAVecGetArray(da, u, &uu));
   /* loop over local nodes */
-  for (j = xs; j < xs + xn; j++) {
+  for (PetscInt j = xs; j < xs + xn; j++) {
     xd    = xx[j];
     uu[j] = (xd * xd - 1.0) * PetscCosReal(5. * PETSC_PI * xd);
   }
@@ -46,12 +46,12 @@ PetscErrorCode ComputeSolution(DM da, PetscGLL *gll, Vec u)
 */
 PetscErrorCode ComputeRhs(DM da, PetscGLL *gll, Vec b)
 {
-  PetscInt     i, j, xs, xn, n = gll->n;
+  PetscInt     xs, xn, n = gll->n;
   PetscScalar *bb, *xx;
   PetscReal    xd;
   Vec          blocal, xlocal;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xn, NULL, NULL));
   xs = xs / (n - 1);
   xn = xn / (n - 1);
@@ -61,9 +61,9 @@ PetscErrorCode ComputeRhs(DM da, PetscGLL *gll, Vec b)
   PetscCall(DMGetCoordinatesLocal(da, &xlocal));
   PetscCall(DMDAVecGetArray(da, xlocal, &xx));
   /* loop over local spectral elements */
-  for (j = xs; j < xs + xn; j++) {
+  for (PetscInt j = xs; j < xs + xn; j++) {
     /* loop over GLL points in each element */
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       xd = xx[j * (n - 1) + i];
       bb[j * (n - 1) + i] += -gll->weights[i] * (-20. * PETSC_PI * xd * PetscSinReal(5. * PETSC_PI * xd) + (2. - (5. * PETSC_PI) * (5. * PETSC_PI) * (xd * xd - 1.)) * PetscCosReal(5. * PETSC_PI * xd));
     }
@@ -87,7 +87,7 @@ PetscErrorCode ComputeRhs(DM da, PetscGLL *gll, Vec b)
 int main(int argc, char **args)
 {
   PetscGLL      gll;
-  PetscInt      N = 80, n, q = 8, xs, xn, j, l;
+  PetscInt      N = 80, q = 8, xs, xn;
   PetscReal   **A;
   Mat           K;
   KSP           ksp;
@@ -116,7 +116,7 @@ int main(int argc, char **args)
   PetscCall(PetscDrawLGGetAxis(lg, &axis));
   PetscCall(PetscDrawAxisSetLabels(axis, NULL, "Number of GLL points", "Log(Error Norm)"));
 
-  for (n = 4; n < N; n += 2) {
+  for (PetscInt n = 4; n < N; n += 2) {
     /*
        da contains the information about the parallel layout of the elements
     */
@@ -143,9 +143,9 @@ int main(int argc, char **args)
       Scale the element stiffness and weights by the size of the element
     */
     h = 2.0 / q;
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       gll.weights[j] *= .5 * h;
-      for (l = 0; l < n; l++) A[j][l] = 2. * A[j][l] / h;
+      for (PetscInt l = 0; l < n; l++) A[j][l] = 2. * A[j][l] / h;
     }
 
     /*
@@ -160,8 +160,8 @@ int main(int argc, char **args)
     /*
         loop over local elements
     */
-    for (j = xs; j < xs + xn; j++) {
-      for (l = 0; l < n; l++) rows[l] = j * (n - 1) + l;
+    for (PetscInt j = xs; j < xs + xn; j++) {
+      for (PetscInt l = 0; l < n; l++) rows[l] = j * (n - 1) + l;
       PetscCall(MatSetValues(K, n, rows, n, rows, &A[0][0], ADD_VALUES));
     }
     PetscCall(MatAssemblyBegin(K, MAT_FINAL_ASSEMBLY));

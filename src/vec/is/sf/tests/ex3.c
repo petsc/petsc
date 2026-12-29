@@ -6,7 +6,7 @@ static char help[] = "Test PetscSFFetchAndOp on patterned SF graphs. PetscSFFetc
 #include <petscsf.h>
 int main(int argc, char **argv)
 {
-  PetscInt     i, N = 10, low, high, nleaves;
+  PetscInt     N = 10, low, high, nleaves;
   PetscMPIInt  size, rank;
   Vec          x, y, y2, gy2;
   PetscScalar *rootdata, *leafdata, *leafupdate;
@@ -26,25 +26,24 @@ int main(int argc, char **argv)
   PetscCall(PetscStrcmp(opname, "replace", &isreplace));
   PetscCall(PetscStrcmp(opname, "sum", &issum));
 
-  if (isreplace) {
+  if (isreplace == PETSC_TRUE) {
     op        = MPI_REPLACE;
     mpiopname = "MPI_REPLACE";
-  } else if (issum) {
+  } else {
+    PetscCheck(issum == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Unsupported argument (%s) to -op, which must be 'replace' or 'sum'", opname);
     op        = MPIU_SUM;
     mpiopname = "MPI_SUM";
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Unsupported argument (%s) to -op, which must be 'replace' or 'sum'", opname);
+  }
 
   PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
   PetscCall(VecSetFromOptions(x));
   PetscCall(VecSetSizes(x, PETSC_DECIDE, N));
 
-  /*-------------------------------------*/
-  /*       PETSCSF_PATTERN_GATHER        */
-  /*-------------------------------------*/
+  // PETSCSF_PATTERN_GATHER
 
   /* set MPI vec x to [1, 2, .., N] */
   PetscCall(VecGetOwnershipRange(x, &low, &high));
-  for (i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i + 1.0, INSERT_VALUES));
+  for (PetscInt i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i + 1.0, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(x));
   PetscCall(VecAssemblyEnd(x));
 
@@ -94,12 +93,10 @@ int main(int argc, char **argv)
 
   PetscCall(PetscSFDestroy(&gathersf));
 
-  /*-------------------------------------*/
-  /*       PETSCSF_PATTERN_ALLGATHER     */
-  /*-------------------------------------*/
+  // PETSCSF_PATTERN_ALLGATHER
 
   /* set MPI vec x to [1, 2, .., N] */
-  for (i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i + 1.0, INSERT_VALUES));
+  for (PetscInt i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i + 1.0, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(x));
   PetscCall(VecAssemblyEnd(x));
 
@@ -154,9 +151,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscSFDestroy(&allgathersf));
 
-  /*-------------------------------------*/
-  /*       PETSCSF_PATTERN_ALLTOALL     */
-  /*-------------------------------------*/
+  // PETSCSF_PATTERN_ALLTOALL
 
   PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
   PetscCall(VecSetFromOptions(x));
@@ -164,7 +159,7 @@ int main(int argc, char **argv)
 
   /* set MPI vec x to [1, 2, .., size^2] */
   PetscCall(VecGetOwnershipRange(x, &low, &high));
-  for (i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i + 1.0, INSERT_VALUES));
+  for (PetscInt i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i + 1.0, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(x));
   PetscCall(VecAssemblyEnd(x));
 

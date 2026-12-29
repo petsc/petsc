@@ -16,7 +16,7 @@ PetscErrorCode TaoBNCGEstimateActiveSet(Tao tao, PetscInt asType)
 
   PetscFunctionBegin;
   PetscCall(ISDestroy(&cg->inactive_old));
-  if (cg->inactive_idx) {
+  if (cg->inactive_idx != NULL) {
     PetscCall(ISDuplicate(cg->inactive_idx, &cg->inactive_old));
     PetscCall(ISCopy(cg->inactive_idx, cg->inactive_old));
   }
@@ -46,7 +46,7 @@ PetscErrorCode TaoBNCGBoundStep(Tao tao, PetscInt asType, Vec step)
   PetscFunctionBegin;
   switch (asType) {
   case CG_AS_NONE:
-    if (cg->active_idx) PetscCall(VecISSet(step, cg->active_idx, 0.0));
+    if (cg->active_idx != NULL) PetscCall(VecISSet(step, cg->active_idx, 0.0));
     break;
   case CG_AS_BERTSEKAS:
     PetscCall(TaoBoundStep(tao->solution, tao->XL, tao->XU, cg->active_lower, cg->active_upper, cg->active_fixed, 1.0, step));
@@ -71,16 +71,16 @@ static PetscErrorCode TaoSolve_BNCG(Tao tao)
   /* Project the initial point onto the feasible region */
   PetscCall(TaoBoundSolution(tao->solution, tao->XL, tao->XU, 0.0, &nDiff, tao->solution));
 
-  if (nDiff > 0 || !tao->recycle) PetscCall(TaoComputeObjectiveAndGradient(tao, tao->solution, &cg->f, cg->unprojected_gradient));
+  if (nDiff > 0 || tao->recycle == PETSC_FALSE) PetscCall(TaoComputeObjectiveAndGradient(tao, tao->solution, &cg->f, cg->unprojected_gradient));
   PetscCall(VecNorm(cg->unprojected_gradient, NORM_2, &gnorm));
-  PetscCheck(!PetscIsInfOrNanReal(cg->f) && !PetscIsInfOrNanReal(gnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+  PetscCheck(PetscIsInfOrNanReal(cg->f) == PETSC_FALSE && PetscIsInfOrNanReal(gnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
 
   /* Estimate the active set and compute the projected gradient */
   PetscCall(TaoBNCGEstimateActiveSet(tao, cg->as_type));
 
   /* Project the gradient and calculate the norm */
   PetscCall(VecCopy(cg->unprojected_gradient, tao->gradient));
-  if (cg->active_idx) PetscCall(VecISSet(tao->gradient, cg->active_idx, 0.0));
+  if (cg->active_idx != NULL) PetscCall(VecISSet(tao->gradient, cg->active_idx, 0.0));
   PetscCall(VecNorm(tao->gradient, NORM_2, &gnorm));
   gnorm2 = gnorm * gnorm;
 
@@ -96,20 +96,20 @@ static PetscErrorCode TaoSolve_BNCG(Tao tao)
 
   PetscCall(VecFischer(tao->solution, cg->unprojected_gradient, tao->XL, tao->XU, cg->W));
   PetscCall(VecNorm(cg->W, NORM_2, &resnorm));
-  PetscCheck(!PetscIsInfOrNanReal(resnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+  PetscCheck(PetscIsInfOrNanReal(resnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
   PetscCall(TaoLogConvergenceHistory(tao, cg->f, resnorm, 0.0, tao->ksp_its));
   PetscCall(TaoMonitor(tao, tao->niter, cg->f, resnorm, 0.0, step));
   PetscUseTypeMethod(tao, convergencetest, tao->cnvP);
   if (tao->reason != TAO_CONTINUE_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
   /* Calculate initial direction. */
-  if (!tao->recycle) {
+  if (tao->recycle == PETSC_FALSE) {
     /* We are not recycling a solution/history from a past TaoSolve */
     PetscCall(TaoBNCGResetUpdate(tao, gnorm2));
   }
   /* Initial gradient descent step. Scaling by 1.0 also does a decent job for some problems. */
   while (1) {
     /* Call general purpose update function */
-    if (tao->ops->update) {
+    if (tao->ops->update != NULL) {
       PetscUseTypeMethod(tao, update, tao->niter, tao->user_update);
       PetscCall(TaoComputeObjective(tao, tao->solution, &cg->f));
     }
@@ -123,23 +123,23 @@ static PetscErrorCode TaoSetUp_BNCG(Tao tao)
   TAO_BNCG *cg = (TAO_BNCG *)tao->data;
 
   PetscFunctionBegin;
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
-  if (!cg->W) PetscCall(VecDuplicate(tao->solution, &cg->W));
-  if (!cg->work) PetscCall(VecDuplicate(tao->solution, &cg->work));
-  if (!cg->sk) PetscCall(VecDuplicate(tao->solution, &cg->sk));
-  if (!cg->yk) PetscCall(VecDuplicate(tao->gradient, &cg->yk));
-  if (!cg->X_old) PetscCall(VecDuplicate(tao->solution, &cg->X_old));
-  if (!cg->G_old) PetscCall(VecDuplicate(tao->gradient, &cg->G_old));
-  if (cg->diag_scaling) {
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (cg->W == NULL) PetscCall(VecDuplicate(tao->solution, &cg->W));
+  if (cg->work == NULL) PetscCall(VecDuplicate(tao->solution, &cg->work));
+  if (cg->sk == NULL) PetscCall(VecDuplicate(tao->solution, &cg->sk));
+  if (cg->yk == NULL) PetscCall(VecDuplicate(tao->gradient, &cg->yk));
+  if (cg->X_old == NULL) PetscCall(VecDuplicate(tao->solution, &cg->X_old));
+  if (cg->G_old == NULL) PetscCall(VecDuplicate(tao->gradient, &cg->G_old));
+  if (cg->diag_scaling == PETSC_TRUE) {
     PetscCall(VecDuplicate(tao->solution, &cg->d_work));
     PetscCall(VecDuplicate(tao->solution, &cg->y_work));
     PetscCall(VecDuplicate(tao->solution, &cg->g_work));
   }
-  if (!cg->unprojected_gradient) PetscCall(VecDuplicate(tao->gradient, &cg->unprojected_gradient));
-  if (!cg->unprojected_gradient_old) PetscCall(VecDuplicate(tao->gradient, &cg->unprojected_gradient_old));
+  if (cg->unprojected_gradient == NULL) PetscCall(VecDuplicate(tao->gradient, &cg->unprojected_gradient));
+  if (cg->unprojected_gradient_old == NULL) PetscCall(VecDuplicate(tao->gradient, &cg->unprojected_gradient_old));
   PetscCall(MatLMVMAllocate(cg->B, cg->sk, cg->yk));
-  if (cg->pc) PetscCall(MatLMVMSetJ0(cg->B, cg->pc));
+  if (cg->pc != NULL) PetscCall(MatLMVMSetJ0(cg->B, cg->pc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -148,7 +148,7 @@ static PetscErrorCode TaoDestroy_BNCG(Tao tao)
   TAO_BNCG *cg = (TAO_BNCG *)tao->data;
 
   PetscFunctionBegin;
-  if (tao->setupcalled) {
+  if (tao->setupcalled == PETSC_TRUE) {
     PetscCall(VecDestroy(&cg->W));
     PetscCall(VecDestroy(&cg->work));
     PetscCall(VecDestroy(&cg->X_old));
@@ -205,11 +205,11 @@ static PetscErrorCode TaoSetFromOptions_BNCG(Tao tao, PetscOptionItems PetscOpti
   PetscCall(PetscOptionsInt("-tao_bncg_min_restart_num", "(developer) Number of iterations between restarts (times dimension)", "", cg->min_restart_num, &cg->min_restart_num, NULL));
   PetscCall(PetscOptionsBool("-tao_bncg_spaced_restart", "(developer) Enable regular steepest descent restarting every fixed number of iterations", "", cg->spaced_restart, &cg->spaced_restart, NULL));
   PetscCall(PetscOptionsBool("-tao_bncg_no_scaling", "Disable all scaling except in restarts", "", cg->no_scaling, &cg->no_scaling, NULL));
-  if (cg->no_scaling) {
+  if (cg->no_scaling == PETSC_TRUE) {
     cg->diag_scaling = PETSC_FALSE;
     cg->alpha        = -1.0;
   }
-  if (cg->alpha == -1.0 && cg->cg_type == TAO_BNCG_KD && !cg->diag_scaling) { /* Some more default options that appear to be good. */
+  if (cg->alpha == -1.0 && cg->cg_type == TAO_BNCG_KD && cg->diag_scaling == PETSC_FALSE) { /* Some more default options that appear to be good. */
     cg->neg_xi = PETSC_TRUE;
   }
   PetscCall(PetscOptionsBool("-tao_bncg_neg_xi", "(developer) Use negative xi when it might be a smaller descent direction than necessary", "", cg->neg_xi, &cg->neg_xi, NULL));
@@ -233,7 +233,7 @@ static PetscErrorCode TaoView_BNCG(Tao tao, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "CG Type: %s\n", TaoBNCGTypes[cg->cg_type]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Skipped Stepdirection Updates: %" PetscInt_FMT "\n", cg->skipped_updates));
@@ -241,9 +241,9 @@ static PetscErrorCode TaoView_BNCG(Tao tao, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "Pure gradient steps: %" PetscInt_FMT "\n", cg->pure_gd_steps));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Not a descent direction: %" PetscInt_FMT "\n", cg->descent_error));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Line search fails: %" PetscInt_FMT "\n", cg->ls_fails));
-    if (cg->diag_scaling) {
+    if (cg->diag_scaling == PETSC_TRUE) {
       PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-      if (isascii) {
+      if (isascii == PETSC_TRUE) {
         PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_INFO));
         PetscCall(MatView(cg->B, viewer));
         PetscCall(PetscViewerPopFormat(viewer));
@@ -274,8 +274,10 @@ PetscErrorCode TaoBNCGComputeScalarScaling(PetscReal yty, PetscReal yts, PetscRe
     sig2 = (-b - PetscSqrtReal(b * b - 4.0 * a * c)) / (2.0 * a);
     /* accept the positive root as the scalar */
     if (sig1 > 0.0) *scale = sig1;
-    else if (sig2 > 0.0) *scale = sig2;
-    else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Cannot find positive scalar");
+    else {
+      PetscCheck(sig2 > 0.0, PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Cannot find positive scalar");
+      *scale = sig2;
+    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -398,13 +400,13 @@ PetscErrorCode TaoBNCGResetUpdate(Tao tao, PetscReal gnormsq)
   ++cg->resets;
   scaling = 2.0 * PetscMax(1.0, PetscAbsScalar(cg->f)) / PetscMax(gnormsq, cg->eps_23);
   scaling = PetscMin(cg->delta_max, PetscMax(cg->delta_min, scaling));
-  if (cg->unscaled_restart) {
+  if (cg->unscaled_restart == PETSC_TRUE) {
     scaling = 1.0;
     ++cg->pure_gd_steps;
   }
   PetscCall(VecAXPBY(tao->stepdirection, -scaling, 0.0, tao->gradient));
   /* Also want to reset our diagonal scaling with each restart */
-  if (cg->diag_scaling) PetscCall(MatLMVMReset(cg->B, PETSC_FALSE));
+  if (cg->diag_scaling == PETSC_TRUE) PetscCall(MatLMVMReset(cg->B, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -434,15 +436,13 @@ PetscErrorCode TaoBNCGCheckDynamicRestart(Tao tao, PetscReal stepsize, PetscReal
 PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2, PetscReal step, PetscReal fold, PetscReal gnorm2_old, PetscReal dnorm, PetscBool pcgd_fallback)
 {
   TAO_BNCG *cg    = (TAO_BNCG *)tao->data;
-  PetscReal gamma = 1.0, tau_k, beta;
-  PetscReal tmp = 1.0, ynorm, ynorm2 = 1.0, snorm = 1.0, dk_yk = 1.0, gd;
-  PetscReal gkp1_yk, gd_old, tau_bfgs, tau_dfp, gkp1D_yk, gtDg;
+  PetscReal gamma = 1.0, tau_k, beta, tmp = 1.0, ynorm, ynorm2 = 1.0, snorm = 1.0, dk_yk = 1.0, gd, gkp1_yk, gd_old, tau_bfgs, tau_dfp, gkp1D_yk, gtDg;
   PetscInt  dim;
   PetscBool cg_restart = PETSC_FALSE;
 
   PetscFunctionBegin;
   /* Local curvature check to see if we need to restart */
-  if (tao->niter >= 1 || tao->recycle) {
+  if (tao->niter >= 1 || tao->recycle == PETSC_TRUE) {
     PetscCall(VecWAXPY(cg->yk, -1.0, cg->G_old, tao->gradient));
     PetscCall(VecNorm(cg->yk, NORM_2, &ynorm));
     ynorm2 = ynorm * ynorm;
@@ -453,12 +453,12 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
     }
   }
   /* If the user wants regular restarts, do it every min_restart_num * n iterations, where n = dimension */
-  if (cg->spaced_restart) {
+  if (cg->spaced_restart == PETSC_TRUE) {
     PetscCall(VecGetSize(tao->gradient, &dim));
     if (0 == tao->niter % (cg->min_restart_num * dim)) cg_restart = PETSC_TRUE;
   }
   /* Compute the diagonal scaling vector if applicable */
-  if (cg->diag_scaling) PetscCall(MatLMVMUpdate(cg->B, tao->solution, tao->gradient));
+  if (cg->diag_scaling == PETSC_TRUE) PetscCall(MatLMVMUpdate(cg->B, tao->solution, tao->gradient));
 
   /* A note on diagonal scaling (to be added to paper):
    For the FR, PR, PRP, and DY methods, the diagonally scaled versions
@@ -482,17 +482,16 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
    This same issue is found when considering dot products of the form g_{k+1}^T y_k. */
 
   /* Compute CG step direction */
-  if (cg_restart) {
-    PetscCall(TaoBNCGResetUpdate(tao, gnorm2));
-  } else if (pcgd_fallback) {
+  if (cg_restart == PETSC_TRUE) PetscCall(TaoBNCGResetUpdate(tao, gnorm2));
+  else if (pcgd_fallback == PETSC_TRUE) {
     /* Just like preconditioned CG */
     PetscCall(MatSolve(cg->B, tao->gradient, cg->g_work));
     PetscCall(VecAXPBY(tao->stepdirection, -1.0, 0.0, cg->g_work));
   } else if (ynorm2 > PETSC_MACHINE_EPSILON) {
     switch (cg->cg_type) {
     case TAO_BNCG_PCGD:
-      if (!cg->diag_scaling) {
-        if (!cg->no_scaling) {
+      if (cg->diag_scaling == PETSC_FALSE) {
+        if (cg->no_scaling == PETSC_FALSE) {
           cg->sts = step * step * dnorm * dnorm;
           PetscCall(TaoBNCGComputeScalarScaling(ynorm2, step * dk_yk, cg->sts, &tau_k, cg->alpha));
         } else {
@@ -508,7 +507,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
 
     case TAO_BNCG_HS:
       /* Classic Hestenes-Stiefel method, modified with scalar and diagonal preconditioning. */
-      if (!cg->diag_scaling) {
+      if (cg->diag_scaling == PETSC_FALSE) {
         cg->sts = step * step * dnorm * dnorm;
         PetscCall(VecDot(cg->yk, tao->gradient, &gkp1_yk));
         PetscCall(TaoBNCGComputeScalarScaling(ynorm2, step * dk_yk, cg->sts, &tau_k, cg->alpha));
@@ -528,7 +527,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
       PetscCall(VecNorm(cg->yk, NORM_2, &ynorm));
       ynorm2 = ynorm * ynorm;
       PetscCall(VecDot(cg->yk, tao->stepdirection, &dk_yk));
-      if (!cg->diag_scaling) {
+      if (cg->diag_scaling == PETSC_FALSE) {
         PetscCall(TaoBNCGComputeScalarScaling(ynorm2, step * dk_yk, step * step * dnorm * dnorm, &tau_k, cg->alpha));
         beta = tau_k * gnorm2 / gnorm2_old;
         PetscCall(VecAXPBY(tao->stepdirection, -tau_k, beta, tao->gradient));
@@ -543,7 +542,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
 
     case TAO_BNCG_PRP:
       snorm = step * dnorm;
-      if (!cg->diag_scaling) {
+      if (cg->diag_scaling == PETSC_FALSE) {
         PetscCall(VecDot(cg->G_old, cg->G_old, &gnorm2_old));
         PetscCall(VecDot(cg->yk, tao->gradient, &gkp1_yk));
         PetscCall(TaoBNCGComputeScalarScaling(ynorm2, step * dk_yk, snorm * snorm, &tau_k, cg->alpha));
@@ -562,7 +561,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
       PetscCall(VecWAXPY(cg->yk, -1.0, cg->G_old, tao->gradient));
       PetscCall(VecNorm(cg->yk, NORM_2, &ynorm));
       ynorm2 = ynorm * ynorm;
-      if (!cg->diag_scaling) {
+      if (cg->diag_scaling == PETSC_FALSE) {
         PetscCall(VecDot(cg->G_old, cg->G_old, &gnorm2_old));
         PetscCall(VecDot(cg->yk, tao->gradient, &gkp1_yk));
         PetscCall(TaoBNCGComputeScalarScaling(ynorm2, step * dk_yk, snorm * snorm, &tau_k, cg->alpha));
@@ -582,7 +581,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
     case TAO_BNCG_DY:
       /* Dai, Yu-Hong, and Yaxiang Yuan. "A nonlinear conjugate gradient method with a strong global convergence property."
          SIAM Journal on optimization 10, no. 1 (1999): 177-182. */
-      if (!cg->diag_scaling) {
+      if (cg->diag_scaling == PETSC_FALSE) {
         PetscCall(VecDot(tao->stepdirection, tao->gradient, &gd));
         PetscCall(VecDot(cg->G_old, tao->stepdirection, &gd_old));
         PetscCall(TaoBNCGComputeScalarScaling(ynorm2, step * dk_yk, cg->yts, &tau_k, cg->alpha));
@@ -609,11 +608,10 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
       PetscCall(VecWAXPY(cg->sk, -1.0, cg->X_old, tao->solution));
       snorm   = dnorm * step;
       cg->yts = step * dk_yk;
-      if (cg->use_dynamic_restart) PetscCall(TaoBNCGCheckDynamicRestart(tao, step, gd, gd_old, &cg->dynamic_restart, fold));
-      if (cg->dynamic_restart) {
-        PetscCall(TaoBNCGResetUpdate(tao, gnorm2));
-      } else {
-        if (!cg->diag_scaling) {
+      if (cg->use_dynamic_restart == PETSC_TRUE) PetscCall(TaoBNCGCheckDynamicRestart(tao, step, gd, gd_old, &cg->dynamic_restart, fold));
+      if (cg->dynamic_restart == PETSC_TRUE) PetscCall(TaoBNCGResetUpdate(tao, gnorm2));
+      else {
+        if (cg->diag_scaling == PETSC_FALSE) {
           PetscCall(VecDot(cg->yk, tao->gradient, &gkp1_yk));
           PetscCall(TaoBNCGComputeScalarScaling(ynorm2, cg->yts, snorm * snorm, &tau_k, cg->alpha));
           /* Supplying cg->alpha = -1.0 will give the CG_DESCENT 5.3 special case of tau_k = 1.0 */
@@ -657,7 +655,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
       PetscCall(VecWAXPY(cg->sk, -1.0, cg->X_old, tao->solution));
       snorm   = step * dnorm;
       cg->yts = dk_yk * step;
-      if (!cg->diag_scaling) {
+      if (cg->diag_scaling == PETSC_FALSE) {
         PetscCall(VecDot(cg->yk, tao->gradient, &gkp1_yk));
         PetscCall(TaoBNCGComputeScalarScaling(ynorm2, cg->yts, snorm * snorm, &tau_k, cg->alpha));
         /* Use cg->alpha = -1.0 to get tau_k = 1.0 as in CG_DESCENT 5.3 */
@@ -699,11 +697,10 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
       PetscCall(VecWAXPY(cg->sk, -1.0, cg->X_old, tao->solution));
       snorm   = step * dnorm;
       cg->yts = dk_yk * step;
-      if (cg->use_dynamic_restart) PetscCall(TaoBNCGCheckDynamicRestart(tao, step, gd, gd_old, &cg->dynamic_restart, fold));
-      if (cg->dynamic_restart) {
-        PetscCall(TaoBNCGResetUpdate(tao, gnorm2));
-      } else {
-        if (!cg->diag_scaling) {
+      if (cg->use_dynamic_restart == PETSC_TRUE) PetscCall(TaoBNCGCheckDynamicRestart(tao, step, gd, gd_old, &cg->dynamic_restart, fold));
+      if (cg->dynamic_restart == PETSC_TRUE) PetscCall(TaoBNCGResetUpdate(tao, gnorm2));
+      else {
+        if (cg->diag_scaling == PETSC_FALSE) {
           PetscCall(VecDot(cg->yk, tao->gradient, &gkp1_yk));
           PetscCall(TaoBNCGComputeScalarScaling(ynorm2, cg->yts, snorm * snorm, &tau_k, cg->alpha));
           beta = tau_k * (gkp1_yk / dk_yk - ynorm2 * gd / (dk_yk * dk_yk)) - step * gd / dk_yk;
@@ -712,7 +709,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
             beta  = cg->zeta * tau_k * gd / (dnorm * dnorm);
             gamma = 0.0;
           } else {
-            if (gkp1_yk < 0 && cg->neg_xi) gamma = -1.0 * gd / dk_yk;
+            if (gkp1_yk < 0 && cg->neg_xi == PETSC_TRUE) gamma = -1.0 * gd / dk_yk;
             /* This seems to be very effective when there's no tau_k scaling.
                This guarantees a large descent step every iteration, going through DK 2015 Lemma 3.1's proof but allowing for negative xi */
             else gamma = cg->xi * gd / dk_yk;
@@ -736,7 +733,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
           beta = gkp1D_yk / dk_yk - step * gamma - tau_k;
           /* Here is the requisite check */
           PetscCall(VecDot(tao->stepdirection, cg->g_work, &tmp));
-          if (cg->neg_xi) {
+          if (cg->neg_xi == PETSC_TRUE) {
             /* modified KD implementation */
             if (gkp1D_yk / dk_yk < 0) gamma = -1.0 * gd / dk_yk;
             else gamma = cg->xi * gd / dk_yk;
@@ -766,7 +763,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
       cg->yts = dk_yk * step;
       cg->yty = ynorm2;
       cg->sts = snorm * snorm;
-      if (!cg->diag_scaling) {
+      if (cg->diag_scaling == PETSC_FALSE) {
         PetscCall(VecDot(cg->yk, tao->gradient, &gkp1_yk));
         PetscCall(TaoBNCGComputeScalarScaling(cg->yty, cg->yts, cg->sts, &tau_k, cg->alpha));
         tmp  = gd / dk_yk;
@@ -795,7 +792,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
       cg->yts = dk_yk * step;
       cg->yty = ynorm2;
       cg->sts = snorm * snorm;
-      if (!cg->diag_scaling) {
+      if (cg->diag_scaling == PETSC_FALSE) {
         /* Instead of a regular convex combination, we will solve a quadratic formula. */
         PetscCall(TaoBNCGComputeScalarScaling(cg->yty, cg->yts, cg->sts, &tau_k, cg->alpha));
         PetscCall(VecDot(cg->yk, tao->gradient, &gkp1_yk));
@@ -826,7 +823,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
       cg->yts = step * dk_yk;
       cg->yty = ynorm2;
       cg->sts = snorm * snorm;
-      if (!cg->diag_scaling) {
+      if (cg->diag_scaling == PETSC_FALSE) {
         /* Instead of a regular convex combination, we will solve a quadratic formula. */
         PetscCall(TaoBNCGComputeScalarScaling(cg->yty, step * dk_yk, snorm * snorm, &tau_bfgs, cg->bfgs_scale));
         PetscCall(TaoBNCGComputeScalarScaling(cg->yty, step * dk_yk, snorm * snorm, &tau_dfp, cg->dfp_scale));
@@ -864,8 +861,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGConductIteration(Tao tao, PetscReal gnorm)
 {
   TAO_BNCG                    *cg        = (TAO_BNCG *)tao->data;
   TaoLineSearchConvergedReason ls_status = TAOLINESEARCH_CONTINUE_ITERATING;
-  PetscReal                    step = 1.0, gnorm2, gd, dnorm = 0.0;
-  PetscReal                    gnorm2_old, f_old, resnorm, gnorm_old;
+  PetscReal                    step = 1.0, gnorm2, gd, dnorm = 0.0, gnorm2_old, f_old, resnorm, gnorm_old;
   PetscBool                    pcgd_fallback = PETSC_FALSE;
 
   PetscFunctionBegin;
@@ -880,7 +876,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGConductIteration(Tao tao, PetscReal gnorm)
   f_old      = cg->f;
   /* Perform bounded line search. If we are recycling a solution from a previous */
   /* TaoSolve, then we want to immediately skip to calculating a new direction rather than performing a linesearch */
-  if (!(tao->recycle && 0 == tao->niter)) {
+  if (!(tao->recycle == PETSC_TRUE && 0 == tao->niter)) {
     /* Above logic: the below code happens every iteration, except for the first iteration of a recycled TaoSolve */
     PetscCall(TaoLineSearchSetInitialStepLength(tao->linesearch, 1.0));
     PetscCall(TaoLineSearchApply(tao->linesearch, tao->solution, &cg->f, cg->unprojected_gradient, tao->stepdirection, &step, &ls_status));
@@ -903,7 +899,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGConductIteration(Tao tao, PetscReal gnorm)
         cg->f  = f_old;
 
         /* Fall back on preconditioned CG (so long as you're not already using it) */
-        if (cg->cg_type != TAO_BNCG_PCGD && cg->diag_scaling) {
+        if (cg->cg_type != TAO_BNCG_PCGD && cg->diag_scaling == PETSC_TRUE) {
           pcgd_fallback = PETSC_TRUE;
           PetscCall(TaoBNCGStepDirectionUpdate(tao, gnorm2, step, f_old, gnorm2_old, dnorm, pcgd_fallback));
 
@@ -948,7 +944,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGConductIteration(Tao tao, PetscReal gnorm)
     /* Standard convergence test */
     PetscCall(VecFischer(tao->solution, cg->unprojected_gradient, tao->XL, tao->XU, cg->W));
     PetscCall(VecNorm(cg->W, NORM_2, &resnorm));
-    PetscCheck(!PetscIsInfOrNanReal(resnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+    PetscCheck(PetscIsInfOrNanReal(resnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
     PetscCall(TaoLogConvergenceHistory(tao, cg->f, resnorm, 0.0, tao->ksp_its));
     PetscCall(TaoMonitor(tao, tao->niter, cg->f, resnorm, 0.0, step));
     PetscUseTypeMethod(tao, convergencetest, tao->cnvP);
@@ -960,7 +956,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGConductIteration(Tao tao, PetscReal gnorm)
   PetscCall(TaoBNCGEstimateActiveSet(tao, cg->as_type));
   /* Compute the projected gradient and its norm */
   PetscCall(VecCopy(cg->unprojected_gradient, tao->gradient));
-  if (cg->active_idx) PetscCall(VecISSet(tao->gradient, cg->active_idx, 0.0));
+  if (cg->active_idx != NULL) PetscCall(VecISSet(tao->gradient, cg->active_idx, 0.0));
   PetscCall(VecNorm(tao->gradient, NORM_2, &gnorm));
   gnorm2 = gnorm * gnorm;
 
@@ -974,9 +970,9 @@ PETSC_INTERN PetscErrorCode TaoBNCGConductIteration(Tao tao, PetscReal gnorm)
   if (cg->cg_type != TAO_BNCG_GD) {
     /* Figure out which previously active variables became inactive this iteration */
     PetscCall(ISDestroy(&cg->new_inactives));
-    if (cg->inactive_idx && cg->inactive_old) PetscCall(ISDifference(cg->inactive_idx, cg->inactive_old, &cg->new_inactives));
+    if (cg->inactive_idx != NULL && cg->inactive_old != NULL) PetscCall(ISDifference(cg->inactive_idx, cg->inactive_old, &cg->new_inactives));
     /* Selectively reset the CG step those freshly inactive variables */
-    if (cg->new_inactives) {
+    if (cg->new_inactives != NULL) {
       PetscCall(VecGetSubVector(tao->stepdirection, cg->new_inactives, &cg->inactive_step));
       PetscCall(VecGetSubVector(cg->unprojected_gradient, cg->new_inactives, &cg->inactive_grad));
       PetscCall(VecCopy(cg->inactive_grad, cg->inactive_step));
@@ -987,7 +983,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGConductIteration(Tao tao, PetscReal gnorm)
     /* Verify that this is a descent direction */
     PetscCall(VecDot(tao->gradient, tao->stepdirection, &gd));
     PetscCall(VecNorm(tao->stepdirection, NORM_2, &dnorm));
-    if (PetscIsInfOrNanReal(gd) || (gd / (dnorm * dnorm) <= -1e10 || gd / (dnorm * dnorm) >= -1e-10)) {
+    if (PetscIsInfOrNanReal(gd) == PETSC_TRUE || (gd / (dnorm * dnorm) <= -1e10 || gd / (dnorm * dnorm) >= -1e-10)) {
       /* Not a descent direction, so we reset back to projected gradient descent */
       PetscCall(TaoBNCGResetUpdate(tao, gnorm2));
       PetscCall(TaoBNCGBoundStep(tao, cg->as_type, tao->stepdirection));
@@ -1005,7 +1001,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGSetH0(Tao tao, Mat H0)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOBNCG, &same));
-  if (same) {
+  if (same == PETSC_TRUE) {
     PetscCall(PetscObjectReference((PetscObject)H0));
     cg->pc = H0;
   }
@@ -1032,7 +1028,7 @@ PetscErrorCode TaoBNCGGetType(Tao tao, TaoBNCGType *type)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOBNCG, &same));
-  PetscCheck(same, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "TAO solver is not BNCG type");
+  PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "TAO solver is not BNCG type");
   *type = cg->cg_type;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1055,6 +1051,6 @@ PetscErrorCode TaoBNCGSetType(Tao tao, TaoBNCGType type)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOBNCG, &same));
-  if (same) cg->cg_type = type;
+  if (same == PETSC_TRUE) cg->cg_type = type;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

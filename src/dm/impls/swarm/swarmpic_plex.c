@@ -24,7 +24,7 @@ static PetscErrorCode private_PetscFECreateDefault_scalar_pk1(DM dm, PetscInt di
   PetscSpace      P;
   PetscDualSpace  Q;
   PetscInt        order, quadPointsPerEdge;
-  PetscBool       tensor = isSimplex ? PETSC_FALSE : PETSC_TRUE;
+  PetscBool       tensor = isSimplex == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE;
 
   PetscFunctionBegin;
   /* Create space */
@@ -66,7 +66,7 @@ static PetscErrorCode private_PetscFECreateDefault_scalar_pk1(DM dm, PetscInt di
   /* Create quadrature (with specified order if given) */
   qorder            = qorder >= 0 ? qorder : order;
   quadPointsPerEdge = PetscMax(qorder + 1, 1);
-  if (isSimplex) {
+  if (isSimplex == PETSC_TRUE) {
     PetscCall(PetscDTStroudConicalQuadrature(dim, 1, quadPointsPerEdge, -1.0, 1.0, &q));
     PetscCall(PetscDTStroudConicalQuadrature(dim - 1, 1, quadPointsPerEdge, -1.0, 1.0, &fq));
   } else {
@@ -82,8 +82,7 @@ static PetscErrorCode private_PetscFECreateDefault_scalar_pk1(DM dm, PetscInt di
 
 static PetscErrorCode private_DMSwarmInsertPointsUsingCellDM_PLEX_SubDivide(DM dm, DM dmc, PetscInt nsub)
 {
-  PetscInt         dim, nfaces, nbasis;
-  PetscInt         q, npoints_q, e, nel, pcnt, ps, pe, d, k, r, Nfc;
+  PetscInt         dim, nfaces, nbasis, npoints_q, nel, pcnt, ps, pe, Nfc;
   DMSwarmCellDM    celldm;
   PetscTabulation  T;
   Vec              coorlocal;
@@ -106,7 +105,7 @@ static PetscErrorCode private_DMSwarmInsertPointsUsingCellDM_PLEX_SubDivide(DM d
 
   PetscCall(private_PetscFECreateDefault_scalar_pk1(dmc, dim, is_simplex, 0, &fe));
 
-  for (r = 0; r < nsub; r++) {
+  for (PetscInt r = 0; r < nsub; r++) {
     PetscCall(PetscFERefine(fe, &feRef));
     PetscCall(PetscFECopyQuadrature(feRef, fe));
     PetscCall(PetscFEDestroy(&feRef));
@@ -134,13 +133,13 @@ static PetscErrorCode private_DMSwarmInsertPointsUsingCellDM_PLEX_SubDivide(DM d
   PetscCall(DMGetCoordinateSection(dmc, &coordSection));
 
   pcnt = 0;
-  for (e = 0; e < nel; e++) {
+  for (PetscInt e = 0; e < nel; e++) {
     PetscCall(DMPlexVecGetClosure(dmc, coordSection, coorlocal, ps + e, NULL, &elcoor));
 
-    for (q = 0; q < npoints_q; q++) {
-      for (d = 0; d < dim; d++) {
+    for (PetscInt q = 0; q < npoints_q; q++) {
+      for (PetscInt d = 0; d < dim; d++) {
         swarm_coor[dim * pcnt + d] = 0.0;
-        for (k = 0; k < nbasis; k++) swarm_coor[dim * pcnt + d] += T->T[0][q * nbasis + k] * PetscRealPart(elcoor[dim * k + d]);
+        for (PetscInt k = 0; k < nbasis; k++) swarm_coor[dim * pcnt + d] += T->T[0][q * nbasis + k] * PetscRealPart(elcoor[dim * k + d]);
       }
       swarm_cellid[pcnt] = e;
       pcnt++;
@@ -156,15 +155,14 @@ static PetscErrorCode private_DMSwarmInsertPointsUsingCellDM_PLEX_SubDivide(DM d
 
 static PetscErrorCode private_DMSwarmInsertPointsUsingCellDM_PLEX2D_Regular(DM dm, DM dmc, PetscInt npoints)
 {
-  PetscInt      dim;
-  PetscInt      ii, jj, q, npoints_q, e, nel, npe, pcnt, ps, pe, d, k, nfaces, Nfc;
-  PetscReal    *xi, ds, ds2;
+  PetscInt      dim, npoints_q, nel, npe, pcnt, ps, pe, nfaces, Nfc;
+  PetscReal    *xi, *swarm_coor;
+  PetscReal     ds, ds2;
   PetscReal   **basis;
   DMSwarmCellDM celldm;
   Vec           coorlocal;
   PetscSection  coordSection;
   PetscScalar  *elcoor = NULL;
-  PetscReal    *swarm_coor;
   PetscInt     *swarm_cellid;
   PetscBool     is_simplex;
   const char  **coordFields, *cellid;
@@ -176,14 +174,14 @@ static PetscErrorCode private_DMSwarmInsertPointsUsingCellDM_PLEX2D_Regular(DM d
   PetscCall(DMPlexGetHeightStratum(dmc, 0, &ps, &pe));
   PetscCall(DMPlexGetConeSize(dmc, ps, &nfaces));
   if (nfaces == (dim + 1)) is_simplex = PETSC_TRUE;
-  PetscCheck(is_simplex, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only the simplex is supported");
+  PetscCheck(is_simplex == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only the simplex is supported");
 
   PetscCall(PetscMalloc1(dim * npoints * npoints, &xi));
   pcnt = 0;
   ds   = 1.0 / (PetscReal)(npoints - 1);
   ds2  = 1.0 / (PetscReal)npoints;
-  for (jj = 0; jj < npoints; jj++) {
-    for (ii = 0; ii < npoints - jj; ii++) {
+  for (PetscInt jj = 0; jj < npoints; jj++) {
+    for (PetscInt ii = 0; ii < npoints - jj; ii++) {
       xi[dim * pcnt + 0] = ii * ds;
       xi[dim * pcnt + 1] = jj * ds;
 
@@ -199,7 +197,7 @@ static PetscErrorCode private_DMSwarmInsertPointsUsingCellDM_PLEX2D_Regular(DM d
 
   npe = 3; /* nodes per element (triangle) */
   PetscCall(PetscMalloc1(npoints_q, &basis));
-  for (q = 0; q < npoints_q; q++) {
+  for (PetscInt q = 0; q < npoints_q; q++) {
     PetscCall(PetscMalloc1(npe, &basis[q]));
 
     basis[q][0] = 1.0 - xi[dim * q + 0] - xi[dim * q + 1];
@@ -224,13 +222,13 @@ static PetscErrorCode private_DMSwarmInsertPointsUsingCellDM_PLEX2D_Regular(DM d
   PetscCall(DMGetCoordinateSection(dmc, &coordSection));
 
   pcnt = 0;
-  for (e = 0; e < nel; e++) {
+  for (PetscInt e = 0; e < nel; e++) {
     PetscCall(DMPlexVecGetClosure(dmc, coordSection, coorlocal, e, NULL, &elcoor));
 
-    for (q = 0; q < npoints_q; q++) {
-      for (d = 0; d < dim; d++) {
+    for (PetscInt q = 0; q < npoints_q; q++) {
+      for (PetscInt d = 0; d < dim; d++) {
         swarm_coor[dim * pcnt + d] = 0.0;
-        for (k = 0; k < npe; k++) swarm_coor[dim * pcnt + d] += basis[q][k] * PetscRealPart(elcoor[dim * k + d]);
+        for (PetscInt k = 0; k < npe; k++) swarm_coor[dim * pcnt + d] += basis[q][k] * PetscRealPart(elcoor[dim * k + d]);
       }
       swarm_cellid[pcnt] = e;
       pcnt++;
@@ -241,7 +239,7 @@ static PetscErrorCode private_DMSwarmInsertPointsUsingCellDM_PLEX2D_Regular(DM d
   PetscCall(DMSwarmRestoreField(dm, coordFields[0], NULL, NULL, (void **)&swarm_coor));
 
   PetscCall(PetscFree(xi));
-  for (q = 0; q < npoints_q; q++) PetscCall(PetscFree(basis[q]));
+  for (PetscInt q = 0; q < npoints_q; q++) PetscCall(PetscFree(basis[q]));
   PetscCall(PetscFree(basis));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -309,7 +307,7 @@ PetscErrorCode private_DMSwarmSetPointCoordinatesCellwise_PLEX(DM dm, DM dmc, Pe
   }
 
   /* check points provided fail inside the reference cell */
-  if (is_simplex) {
+  if (is_simplex == PETSC_TRUE) {
     for (PetscInt p = 0; p < npoints; p++) {
       PetscReal sum;
       for (PetscInt d = 0; d < dim; d++) PetscCheck(xi[dim * p + d] >= -1.0, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Points do not fail inside the simplex domain");
@@ -317,11 +315,12 @@ PetscErrorCode private_DMSwarmSetPointCoordinatesCellwise_PLEX(DM dm, DM dmc, Pe
       for (PetscInt d = 0; d < dim; d++) sum += xi[dim * p + d];
       PetscCheck(sum <= 0.0, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Points do not fail inside the simplex domain");
     }
-  } else if (is_tensorcell) {
+  } else {
+    PetscCheck(is_tensorcell == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only support for d-simplex and d-tensorcell");
     for (PetscInt p = 0; p < npoints; p++) {
       for (PetscInt d = 0; d < dim; d++) PetscCheck(PetscAbsReal(xi[dim * p + d]) <= 1.0, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Points do not fail inside the tensor domain [-1,1]^d");
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only support for d-simplex and d-tensorcell");
+  }
 
   PetscCall(DMPlexGetHeightStratum(dmc, 0, &ps, &pe));
   nel = pe - ps;

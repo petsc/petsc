@@ -15,7 +15,7 @@ int main(int argc, char **args)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-fA", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Input fileA not specified");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Input fileA not specified");
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &viewer));
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetType(A, MATAIJ));
@@ -23,7 +23,7 @@ int main(int argc, char **args)
   PetscCall(PetscViewerDestroy(&viewer));
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-fB", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Input fileB not specified");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Input fileB not specified");
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &viewer));
   PetscCall(MatCreate(PETSC_COMM_WORLD, &B));
   PetscCall(MatSetType(B, MATDENSE));
@@ -34,7 +34,7 @@ int main(int argc, char **args)
   PetscCall(MatMatMult(AT, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-view_C", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "C.dat", FILE_MODE_WRITE, &viewer));
     PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_NATIVE));
     PetscCall(MatView(C, viewer));

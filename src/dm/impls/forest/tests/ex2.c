@@ -6,12 +6,12 @@ static char help[] = "Create a mesh, refine and coarsen simultaneously, and tran
 
 static PetscErrorCode AddIdentityLabel(DM dm)
 {
-  PetscInt pStart, pEnd, p;
+  PetscInt pStart, pEnd;
 
   PetscFunctionBegin;
   PetscCall(DMCreateLabel(dm, "identity"));
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
-  for (p = pStart; p < pEnd; p++) PetscCall(DMSetLabelValue(dm, "identity", p, p));
+  for (PetscInt p = pStart; p < pEnd; p++) PetscCall(DMSetLabelValue(dm, "identity", p, p));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -56,21 +56,21 @@ static PetscErrorCode CheckMultiStrataLabels(DM forest)
   PetscCall(DMGetLabel(forest, "multi", &multi));
   PetscCall(DMGetLabel(forest, "single", &single));
   PetscCall(DMLabelCompare(PetscObjectComm((PetscObject)forest), multi, single, &same, NULL));
-  PetscCall(PetscPrintf(PetscObjectComm((PetscObject)forest), "Label transfer %s.\n", same ? "passes" : "fails"));
+  PetscCall(PetscPrintf(PetscObjectComm((PetscObject)forest), "Label transfer %s.\n", same == PETSC_TRUE ? "passes" : "fails"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode CreateAdaptivityLabel(DM forest, DMLabel *adaptLabel)
 {
   DMLabel  identLabel;
-  PetscInt cStart, cEnd, c;
+  PetscInt cStart, cEnd;
 
   PetscFunctionBegin;
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "adapt", adaptLabel));
   PetscCall(DMLabelSetDefaultValue(*adaptLabel, DM_ADAPT_COARSEN));
   PetscCall(DMGetLabel(forest, "identity", &identLabel));
   PetscCall(DMForestGetCellChart(forest, &cStart, &cEnd));
-  for (c = cStart; c < cEnd; c++) {
+  for (PetscInt c = cStart; c < cEnd; c++) {
     PetscInt basePoint;
 
     PetscCall(DMLabelGetValue(identLabel, c, &basePoint));
@@ -120,7 +120,7 @@ static PetscErrorCode bc_func_fv(PetscReal time, const PetscReal *c, const Petsc
 static PetscErrorCode IdentifyBadPoints(DM dm, Vec vec, PetscReal tol)
 {
   DM           dmplex;
-  PetscInt     p, pStart, pEnd, maxDof;
+  PetscInt     pStart, pEnd, maxDof;
   Vec          vecLocal;
   DMLabel      depthLabel;
   PetscSection section;
@@ -134,27 +134,27 @@ static PetscErrorCode IdentifyBadPoints(DM dm, Vec vec, PetscReal tol)
   PetscCall(DMPlexGetDepthLabel(dmplex, &depthLabel));
   PetscCall(DMGetLocalSection(dmplex, &section));
   PetscCall(PetscSectionGetMaxDof(section, &maxDof));
-  for (p = pStart; p < pEnd; p++) {
-    PetscInt     s, c, cSize, parent, childID, numChildren;
-    PetscInt     cl, closureSize, *closure = NULL;
-    PetscScalar *values = NULL;
-    PetscBool    bad    = PETSC_FALSE;
+  for (PetscInt p = pStart; p < pEnd; p++) {
+    PetscInt     s, cSize, parent, childID, numChildren, closureSize;
+    PetscInt    *closure = NULL;
+    PetscScalar *values  = NULL;
+    PetscBool    bad     = PETSC_FALSE;
 
     PetscCall(VecGetValuesSection(vecLocal, section, p, &values));
     PetscCall(PetscSectionGetDof(section, p, &cSize));
-    for (c = 0; c < cSize; c++) {
+    for (PetscInt c = 0; c < cSize; c++) {
       PetscReal absDiff = PetscAbsScalar(values[c]);
       if (absDiff > tol) {
         bad = PETSC_TRUE;
         break;
       }
     }
-    if (!bad) continue;
+    if (bad == PETSC_FALSE) continue;
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Bad point %" PetscInt_FMT "\n", p));
     PetscCall(DMLabelGetValue(depthLabel, p, &s));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Depth %" PetscInt_FMT "\n", s));
     PetscCall(DMPlexGetTransitiveClosure(dmplex, p, PETSC_TRUE, &closureSize, &closure));
-    for (cl = 0; cl < closureSize; cl++) {
+    for (PetscInt cl = 0; cl < closureSize; cl++) {
       PetscInt cp = closure[2 * cl];
       PetscCall(DMPlexGetTreeParent(dmplex, cp, &parent, &childID));
       if (parent != cp) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Closure point %" PetscInt_FMT " (%" PetscInt_FMT ") child of %" PetscInt_FMT " (ID %" PetscInt_FMT ")\n", cl, cp, parent, childID));
@@ -162,7 +162,7 @@ static PetscErrorCode IdentifyBadPoints(DM dm, Vec vec, PetscReal tol)
       if (numChildren) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Closure point %" PetscInt_FMT " (%" PetscInt_FMT ") is parent\n", cl, cp));
     }
     PetscCall(DMPlexRestoreTransitiveClosure(dmplex, p, PETSC_TRUE, &closureSize, &closure));
-    for (c = 0; c < cSize; c++) {
+    for (PetscInt c = 0; c < cSize; c++) {
       PetscReal absDiff = PetscAbsScalar(values[c]);
       if (absDiff > tol) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Bad dof %" PetscInt_FMT "\n", c));
     }
@@ -176,20 +176,14 @@ int main(int argc, char **argv)
 {
   MPI_Comm comm;
   DM       base, preForest, postForest;
-  PetscInt dim, Nf          = 1;
-  PetscInt step, adaptSteps = 1;
-  PetscInt preCount, postCount;
+  PetscInt dim, Nf = 1, adaptSteps = 1, preCount, postCount;
   Vec      preVec, postVecTransfer, postVecExact;
   PetscErrorCode (*funcs[1])(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar[], void *) = {MultiaffineFunction};
   void       *ctxs[1]                                                                                 = {NULL};
   PetscReal   diff, tol = PETSC_SMALL;
-  PetscBool   linear                = PETSC_FALSE;
-  PetscBool   coords                = PETSC_FALSE;
-  PetscBool   useFV                 = PETSC_FALSE;
-  PetscBool   conv                  = PETSC_FALSE;
+  PetscBool   linear = PETSC_FALSE, coords = PETSC_FALSE, useFV = PETSC_FALSE, conv = PETSC_FALSE;
   PetscBool   transfer_from_base[2] = {PETSC_TRUE, PETSC_FALSE};
-  PetscBool   use_bcs               = PETSC_TRUE;
-  PetscBool   test_labels           = PETSC_FALSE;
+  PetscBool   use_bcs = PETSC_TRUE, test_labels = PETSC_FALSE;
   bc_func_ctx bcCtx;
   DMLabel     adaptLabel;
 
@@ -219,8 +213,8 @@ int main(int argc, char **argv)
   PetscCall(AddIdentityLabel(base));
   PetscCall(DMGetDimension(base, &dim));
 
-  if (linear) funcs[0] = LinearFunction;
-  if (coords) {
+  if (linear == PETSC_TRUE) funcs[0] = LinearFunction;
+  if (coords == PETSC_TRUE) {
     funcs[0] = CoordsFunction;
     Nf       = dim;
   }
@@ -230,7 +224,7 @@ int main(int argc, char **argv)
   bcCtx.Nf   = Nf;
   bcCtx.ctx  = NULL;
 
-  if (useFV) {
+  if (useFV == PETSC_TRUE) {
     PetscFV      fv;
     PetscLimiter limiter;
     DM           baseFV;
@@ -259,12 +253,12 @@ int main(int argc, char **argv)
   }
   PetscCall(DMCreateDS(base));
 
-  if (use_bcs) {
+  if (use_bcs == PETSC_TRUE) {
     PetscInt ids[] = {1, 2, 3, 4, 5, 6};
     DMLabel  label;
 
     PetscCall(DMGetLabel(base, "marker", &label));
-    PetscCall(DMAddBoundary(base, DM_BC_ESSENTIAL, "bc", label, 2 * dim, ids, 0, 0, NULL, useFV ? (PetscVoidFn *)bc_func_fv : (PetscVoidFn *)funcs[0], NULL, useFV ? (void *)&bcCtx : NULL, NULL));
+    PetscCall(DMAddBoundary(base, DM_BC_ESSENTIAL, "bc", label, 2 * dim, ids, 0, 0, NULL, useFV == PETSC_TRUE ? (PetscVoidFn *)bc_func_fv : (PetscVoidFn *)funcs[0], NULL, useFV == PETSC_TRUE ? (void *)&bcCtx : NULL, NULL));
   }
   PetscCall(DMViewFromOptions(base, NULL, "-dm_base_view"));
 
@@ -278,7 +272,7 @@ int main(int argc, char **argv)
   PetscCall(DMSetFromOptions(preForest));
   PetscCall(DMSetUp(preForest));
   PetscCall(DMViewFromOptions(preForest, NULL, "-dm_pre_view"));
-  if (test_labels) PetscCall(AddMultiStrataLabels(preForest));
+  if (test_labels == PETSC_TRUE) PetscCall(AddMultiStrataLabels(preForest));
 
   /* the pre adaptivity field */
   PetscCall(DMCreateGlobalVector(preForest, &preVec));
@@ -286,7 +280,7 @@ int main(int argc, char **argv)
   PetscCall(VecViewFromOptions(preVec, NULL, "-vec_pre_view"));
 
   /* communicate between base and pre adaptivity forest */
-  if (transfer_from_base[0]) {
+  if (transfer_from_base[0] == PETSC_TRUE) {
     Vec baseVec, baseVecMapped;
 
     PetscCall(DMGetGlobalVector(base, &baseVec));
@@ -304,18 +298,15 @@ int main(int argc, char **argv)
     PetscCall(VecNorm(baseVecMapped, NORM_2, &diff));
 
     /* output */
-    if (diff < tol) {
-      PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() passes.\n"));
-    } else {
-      PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() fails with error %g and tolerance %g\n", (double)diff, (double)tol));
-    }
+    if (diff < tol) PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() passes.\n"));
+    else PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() fails with error %g and tolerance %g\n", (double)diff, (double)tol));
 
     PetscCall(DMRestoreGlobalVector(base, &baseVec));
     PetscCall(DMRestoreGlobalVector(preForest, &baseVecMapped));
   }
 
-  for (step = 0; step < adaptSteps; ++step) {
-    if (!transfer_from_base[1]) PetscCall(PetscObjectGetReference((PetscObject)preForest, &preCount));
+  for (PetscInt step = 0; step < adaptSteps; ++step) {
+    if (transfer_from_base[1] == PETSC_FALSE) PetscCall(PetscObjectGetReference((PetscObject)preForest, &preCount));
 
     /* adapt */
     PetscCall(CreateAdaptivityLabel(preForest, &adaptLabel));
@@ -324,7 +315,7 @@ int main(int argc, char **argv)
     PetscCall(DMLabelDestroy(&adaptLabel));
     PetscCall(DMSetUp(postForest));
     PetscCall(DMViewFromOptions(postForest, NULL, "-dm_post_view"));
-    if (test_labels) PetscCall(CheckMultiStrataLabels(postForest));
+    if (test_labels == PETSC_TRUE) PetscCall(CheckMultiStrataLabels(postForest));
 
     /* transfer */
     PetscCall(DMCreateGlobalVector(postForest, &postVecTransfer));
@@ -342,22 +333,21 @@ int main(int argc, char **argv)
     PetscCall(VecNorm(postVecExact, NORM_2, &diff));
 
     /* output */
-    if (diff < tol) {
-      PetscCall(PetscPrintf(comm, "DMForestTransferVec() passes.\n"));
-    } else {
+    if (diff < tol) PetscCall(PetscPrintf(comm, "DMForestTransferVec() passes.\n"));
+    else {
       PetscCall(PetscPrintf(comm, "DMForestTransferVec() fails with error %g and tolerance %g\n", (double)diff, (double)tol));
       PetscCall(IdentifyBadPoints(postForest, postVecExact, tol));
     }
     PetscCall(VecDestroy(&postVecExact));
 
     /* disconnect preForest from postForest if we don't test the transfer throughout the entire refinement process */
-    if (!transfer_from_base[1]) {
+    if (transfer_from_base[1] == PETSC_FALSE) {
       PetscCall(DMForestSetAdaptivityForest(postForest, NULL));
       PetscCall(PetscObjectGetReference((PetscObject)preForest, &postCount));
       PetscCheck(postCount == preCount, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Adaptation not memory neutral: reference count increase from %" PetscInt_FMT " to %" PetscInt_FMT, preCount, postCount);
     }
 
-    if (conv) {
+    if (conv == PETSC_TRUE) {
       DM dmConv;
 
       PetscCall(DMConvert(postForest, DMPLEX, &dmConv));
@@ -373,7 +363,7 @@ int main(int argc, char **argv)
     preForest = postForest;
   }
 
-  if (transfer_from_base[1]) {
+  if (transfer_from_base[1] == PETSC_TRUE) {
     Vec baseVec, baseVecMapped;
 
     /* communicate between base and last adapted forest */
@@ -392,11 +382,8 @@ int main(int argc, char **argv)
     PetscCall(VecNorm(baseVecMapped, NORM_2, &diff));
 
     /* output */
-    if (diff < tol) {
-      PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() passes.\n"));
-    } else {
-      PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() fails with error %g and tolerance %g\n", (double)diff, (double)tol));
-    }
+    if (diff < tol) PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() passes.\n"));
+    else PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() fails with error %g and tolerance %g\n", (double)diff, (double)tol));
 
     PetscCall(DMRestoreGlobalVector(base, &baseVec));
     PetscCall(DMRestoreGlobalVector(preForest, &baseVecMapped));

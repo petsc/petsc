@@ -137,8 +137,7 @@ int main(int argc, char **argv)
   Vec          c;    /* A vector giving the component of each vertex */
   Vec          cold; /* The vector c from the last iteration */
   PetscScalar *carray;
-  PetscInt     testnum = 0;
-  PetscInt     V, vStart, vEnd, v, n;
+  PetscInt     testnum = 0, V, vStart, vEnd, v, n;
   PetscMPIInt  size;
 
   PetscFunctionBeginUser;
@@ -150,9 +149,8 @@ int main(int argc, char **argv)
   PetscCall(CreateGraph(comm, testnum, &A));
   PetscCall(MatGetSize(A, &V, NULL));
   /* Replace matrix-vector multiplication with one that calculates the minimum rather than the sum */
-  if (size == 1) {
-    PetscCall(MatShellSetOperation(A, MATOP_MULT, (void(*))MatMultMax_SeqAIJ));
-  } else {
+  if (size == 1) PetscCall(MatShellSetOperation(A, MATOP_MULT, (void(*))MatMultMax_SeqAIJ));
+  else {
     Mat_MPIAIJ *a = (Mat_MPIAIJ *)A->data;
 
     PetscCall(MatShellSetOperation(a->A, MATOP_MULT, (void(*))MatMultMax_SeqAIJ));
@@ -174,7 +172,7 @@ int main(int argc, char **argv)
 
     PetscCall(MatMult(A, c, cnew));
     PetscCall(VecEqual(c, cnew, &stop));
-    if (stop) break;
+    if (stop == PETSC_TRUE) break;
     cold = c;
     c    = cnew;
   }

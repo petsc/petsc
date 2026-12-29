@@ -7,7 +7,7 @@ int main(int argc, char **args)
   Mat                    A, B;
   ISLocalToGlobalMapping map, rl2g, cl2g;
   PetscScalar            v;
-  PetscInt              *idxs, N, i, j, rbs, cbs, bs = 2, nl = 4;
+  PetscInt              *idxs, N, rbs, cbs, bs = 2, nl = 4;
   PetscMPIInt            rank, size;
   PetscBool              partial = PETSC_FALSE, drop, flg;
 
@@ -21,7 +21,7 @@ int main(int argc, char **args)
 
   /* subdomains sharing a block of degrees of freedom, as in a finite element decomposition */
   PetscCall(PetscMalloc1(nl, &idxs));
-  for (i = 0; i < nl; i++) idxs[i] = rank * (nl - 1) + i;
+  for (PetscInt i = 0; i < nl; i++) idxs[i] = rank * (nl - 1) + i;
   PetscCall(ISLocalToGlobalMappingCreate(PETSC_COMM_WORLD, bs, nl, idxs, PETSC_OWN_POINTER, &map));
 
   N = (size * (nl - 1) + 1) * bs;
@@ -32,14 +32,14 @@ int main(int argc, char **args)
      with -partial the last subdomain instead leaves a single degree of freedom out, which
      breaks the block and must make every process give up the block size
   */
-  for (i = 0; i < nl * bs; i++) {
+  for (PetscInt i = 0; i < nl * bs; i++) {
     drop = (PetscBool)(i / bs == nl - 1);
-    if (partial && rank == size - 1) drop = (PetscBool)(i == nl * bs - 1);
-    if (drop) continue;
+    if (partial == PETSC_TRUE && rank == size - 1) drop = (PetscBool)(i == nl * bs - 1);
+    if (drop == PETSC_TRUE) continue;
     v = 2.0;
     PetscCall(MatSetValuesLocal(A, 1, &i, 1, &i, &v, ADD_VALUES));
-    for (j = i - 1; j <= i + 1; j += 2) {
-      if (j < 0 || j >= (partial && rank == size - 1 ? nl * bs - 1 : (nl - 1) * bs)) continue;
+    for (PetscInt j = i - 1; j <= i + 1; j += 2) {
+      if (j < 0 || j >= (partial == PETSC_TRUE && rank == size - 1 ? nl * bs - 1 : (nl - 1) * bs)) continue;
       v = -1.0;
       PetscCall(MatSetValuesLocal(A, 1, &i, 1, &j, &v, ADD_VALUES));
     }
@@ -63,7 +63,7 @@ int main(int argc, char **args)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Block sizes after MatISFixLocalEmpty %" PetscInt_FMT " %" PetscInt_FMT "\n", rbs, cbs));
 
   PetscCall(MatMultEqual(A, B, 5, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatISFixLocalEmpty changed the operator");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatISFixLocalEmpty changed the operator");
 
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&B));

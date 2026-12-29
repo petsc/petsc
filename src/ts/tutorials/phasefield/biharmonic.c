@@ -73,9 +73,7 @@ int main(int argc, char **argv)
   PetscBool mymonitor;
   UserCtx   ctx;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   ctx.kappa = 1.0;
@@ -98,9 +96,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-truncation", &ctx.truncation, NULL));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-mymonitor", &mymonitor));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create distributed array (DMDA) to manage parallel grid and vectors
   PetscCall(DMDACreate1d(PETSC_COMM_WORLD, DM_BOUNDARY_PERIODIC, 10, 1, 2, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
@@ -108,16 +104,14 @@ int main(int argc, char **argv)
   PetscCall(DMDAGetInfo(da, 0, &Mx, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
   dt = 1.0 / (10. * ctx.kappa * Mx * Mx * Mx * Mx);
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Extract global vectors from DMDA; then duplicate for remaining
      vectors that are the same types
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(DMCreateGlobalVector(da, &x));
   PetscCall(VecDuplicate(x, &r));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetDM(ts, da));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
@@ -128,7 +122,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, .02));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_INTERPOLATE));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Create matrix data structure; set Jacobian evaluation routine
 
      Set Jacobian matrix data structure and default Jacobian evaluation
@@ -138,41 +132,32 @@ int main(int argc, char **argv)
      -snes_mf_operator : form matrix used to construct the preconditioner as set by the user,
                          but use matrix-free approx for Jacobian-vector
                          products within Newton-Krylov method
-
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize nonlinear solver
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
+  // Customize nonlinear solver
   PetscCall(TSSetType(ts, TSCN));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(FormInitialSolution(da, x));
   PetscCall(TSSetTimeStep(ts, dt));
   PetscCall(TSSetSolution(ts, x));
 
-  if (mymonitor) {
+  if (mymonitor == PETSC_TRUE) {
     ctx.ports = NULL;
     PetscCall(TSMonitorSet(ts, MyMonitor, &ctx, MyDestroy));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, x));
   PetscCall(TSGetStepNumber(ts, &steps));
   PetscCall(VecView(x, PETSC_VIEWER_BINARY_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(MatDestroy(&J));
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&r));
@@ -182,7 +167,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* ------------------------------------------------------------------- */
+
 /*
    FormFunction - Evaluates nonlinear function, F(x).
 
@@ -197,7 +182,7 @@ int main(int argc, char **argv)
 PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, void *ptr)
 {
   DM           da;
-  PetscInt     i, Mx, xs, xm;
+  PetscInt     Mx, xs, xm;
   PetscReal    hx, sx;
   PetscScalar *x, *f, c, r, l;
   Vec          localX;
@@ -235,8 +220,8 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, void *ptr)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (i = xs; i < xs + xm; i++) {
-    if (ctx->degenerate) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    if (ctx->degenerate == PETSC_TRUE) {
       c = (1. - x[i] * x[i]) * (x[i - 1] + x[i + 1] - 2.0 * x[i]) * sx;
       r = (1. - x[i + 1] * x[i + 1]) * (x[i] + x[i + 2] - 2.0 * x[i + 1]) * sx;
       l = (1. - x[i - 1] * x[i - 1]) * (x[i - 2] + x[i] - 2.0 * x[i - 1]) * sx;
@@ -246,7 +231,7 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, void *ptr)
       l = (x[i - 2] + x[i] - 2.0 * x[i - 1]) * sx;
     }
     f[i] = -ctx->kappa * (l + r - 2.0 * c) * sx;
-    if (ctx->cahnhillard) {
+    if (ctx->cahnhillard == PETSC_TRUE) {
       switch (ctx->energy) {
       case 1: /*  double well */
         f[i] += 6. * .25 * x[i] * (x[i + 1] - x[i - 1]) * (x[i + 1] - x[i - 1]) * sx + (3. * x[i] * x[i] - 1.) * (x[i - 1] + x[i + 1] - 2.0 * x[i]) * sx;
@@ -295,7 +280,6 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormJacobian - Evaluates nonlinear function's Jacobian
 
@@ -303,7 +287,7 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, void *ptr)
 PetscErrorCode FormJacobian(TS ts, PetscReal ftime, Vec X, Mat A, Mat B, void *ptr)
 {
   DM           da;
-  PetscInt     i, Mx, xs, xm;
+  PetscInt     Mx, xs, xm;
   MatStencil   row, cols[5];
   PetscReal    hx, sx;
   PetscScalar *x, vals[5];
@@ -340,9 +324,9 @@ PetscErrorCode FormJacobian(TS ts, PetscReal ftime, Vec X, Mat A, Mat B, void *p
   /*
      Compute function over the locally owned part of the grid
   */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     row.i = i;
-    if (ctx->degenerate) {
+    if (ctx->degenerate == PETSC_TRUE) {
       /*PetscScalar c,r,l;
       c = (1. - x[i]*x[i])*(x[i-1] + x[i+1] - 2.0*x[i])*sx;
       r = (1. - x[i+1]*x[i+1])*(x[i] + x[i+2] - 2.0*x[i+1])*sx;
@@ -361,7 +345,7 @@ PetscErrorCode FormJacobian(TS ts, PetscReal ftime, Vec X, Mat A, Mat B, void *p
     }
     PetscCall(MatSetValuesStencil(B, 1, &row, 5, cols, vals, INSERT_VALUES));
 
-    if (ctx->cahnhillard) {
+    if (ctx->cahnhillard == PETSC_TRUE) {
       switch (ctx->energy) {
       case 1: /* double well */
         /*  f[i] += 6.*.25*x[i]*(x[i+1] - x[i-1])*(x[i+1] - x[i-1])*sx + (3.*x[i]*x[i] - 1.)*(x[i-1] + x[i+1] - 2.0*x[i])*sx; */
@@ -390,10 +374,10 @@ PetscErrorCode FormJacobian(TS ts, PetscReal ftime, Vec X, Mat A, Mat B, void *p
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 PetscErrorCode FormInitialSolution(DM da, Vec U)
 {
-  PetscInt           i, xs, xm, Mx, N, scale;
+  PetscInt           xs, xm, Mx, N, scale;
   PetscScalar       *u;
   PetscReal          r, hx, x;
   const PetscScalar *f;
@@ -429,7 +413,7 @@ PetscErrorCode FormInitialSolution(DM da, Vec U)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     x = i * hx;
     r = PetscSqrtReal((x - .5) * (x - .5));
     if (r < .125) u[i] = 1.0;
@@ -458,7 +442,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, void *ptr)
   UserCtx     *ctx = (UserCtx *)ptr;
   PetscDrawLG  lg;
   PetscScalar *u, l, r, c;
-  PetscInt     Mx, i, xs, xm, cnt;
+  PetscInt     Mx, xs, xm, cnt;
   PetscReal    x, y, hx, pause, sx, len, max, xx[4], yy[4], xx_netforce, yy_netforce, yup, ydown, y2, len2;
   PetscDraw    draw;
   Vec          localU;
@@ -488,7 +472,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, void *ptr)
   PetscCall(PetscViewerDrawGetDrawLG(PETSC_VIEWER_DRAW_(PETSC_COMM_WORLD), 1, &lg));
   PetscCall(PetscDrawLGGetDraw(lg, &draw));
   PetscCall(PetscDrawCheckResizedWindow(draw));
-  if (!ctx->ports) PetscCall(PetscDrawViewPortsCreateRect(draw, 1, 3, &ctx->ports));
+  if (ctx->ports == NULL) PetscCall(PetscDrawViewPortsCreateRect(draw, 1, 3, &ctx->ports));
   ports = ctx->ports;
   PetscCall(PetscDrawLGGetAxis(lg, &axis));
   PetscCall(PetscDrawLGReset(lg));
@@ -503,16 +487,16 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, void *ptr)
   /*
       Plot the  energies
   */
-  PetscCall(PetscDrawLGSetDimension(lg, 1 + (ctx->cahnhillard ? 1 : 0) + (ctx->energy == 3)));
+  PetscCall(PetscDrawLGSetDimension(lg, 1 + (ctx->cahnhillard == PETSC_TRUE ? 1 : 0) + (ctx->energy == 3)));
   PetscCall(PetscDrawLGSetColors(lg, colors + 1));
   PetscCall(PetscDrawViewPortsSet(ports, 2));
   x = hx * xs;
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     xx[0] = xx[1] = xx[2] = x;
-    if (ctx->degenerate) yy[0] = PetscRealPart(.25 * (1. - u[i] * u[i]) * ctx->kappa * (u[i - 1] - u[i + 1]) * (u[i - 1] - u[i + 1]) * sx);
+    if (ctx->degenerate == PETSC_TRUE) yy[0] = PetscRealPart(.25 * (1. - u[i] * u[i]) * ctx->kappa * (u[i - 1] - u[i + 1]) * (u[i - 1] - u[i + 1]) * sx);
     else yy[0] = PetscRealPart(.25 * ctx->kappa * (u[i - 1] - u[i + 1]) * (u[i - 1] - u[i + 1]) * sx);
 
-    if (ctx->cahnhillard) {
+    if (ctx->cahnhillard == PETSC_TRUE) {
       switch (ctx->energy) {
       case 1: /* double well */
         yy[1] = .25 * PetscRealPart((1. - u[i] * u[i]) * (1. - u[i] * u[i]));
@@ -548,16 +532,16 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, void *ptr)
   /*
       Plot the  forces
   */
-  PetscCall(PetscDrawLGSetDimension(lg, 0 + (ctx->cahnhillard ? 2 : 0) + (ctx->energy == 3)));
+  PetscCall(PetscDrawLGSetDimension(lg, 0 + (ctx->cahnhillard == PETSC_TRUE ? 2 : 0) + (ctx->energy == 3)));
   PetscCall(PetscDrawLGSetColors(lg, colors + 1));
   PetscCall(PetscDrawViewPortsSet(ports, 1));
   PetscCall(PetscDrawLGReset(lg));
   x   = xs * hx;
   max = 0.;
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     xx[0] = xx[1] = xx[2] = xx[3] = x;
     xx_netforce                   = x;
-    if (ctx->degenerate) {
+    if (ctx->degenerate == PETSC_TRUE) {
       c = (1. - u[i] * u[i]) * (u[i - 1] + u[i + 1] - 2.0 * u[i]) * sx;
       r = (1. - u[i + 1] * u[i + 1]) * (u[i] + u[i + 2] - 2.0 * u[i + 1]) * sx;
       l = (1. - u[i - 1] * u[i - 1]) * (u[i - 2] + u[i] - 2.0 * u[i - 1]) * sx;
@@ -569,7 +553,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, void *ptr)
     yy[0]       = PetscRealPart(-ctx->kappa * (l + r - 2.0 * c) * sx);
     yy_netforce = yy[0];
     max         = PetscMax(max, PetscAbs(yy[0]));
-    if (ctx->cahnhillard) {
+    if (ctx->cahnhillard == PETSC_TRUE) {
       switch (ctx->energy) {
       case 1: /* double well */
         yy[1] = PetscRealPart(6. * .25 * u[i] * (u[i + 1] - u[i - 1]) * (u[i + 1] - u[i - 1]) * sx + (3. * u[i] * u[i] - 1.) * (u[i - 1] + u[i + 1] - 2.0 * u[i]) * sx);
@@ -618,11 +602,8 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, void *ptr)
         yy_netforce = yy[3];
       }
     }
-    if (ctx->netforce) {
-      PetscCall(PetscDrawLGAddPoint(lg, &xx_netforce, &yy_netforce));
-    } else {
-      PetscCall(PetscDrawLGAddPoint(lg, xx, yy));
-    }
+    if (ctx->netforce == PETSC_TRUE) PetscCall(PetscDrawLGAddPoint(lg, &xx_netforce, &yy_netforce));
+    else PetscCall(PetscDrawLGAddPoint(lg, xx, yy));
     x += hx;
     /*if (max > 7200150000.0) */
     /* printf("max very big when i = %d\n",i); */
@@ -640,7 +621,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, void *ptr)
   x = hx * xs;
   PetscCall(PetscDrawLGSetLimits(lg, x, x + (xm - 1) * hx, -1.1, 1.1));
   PetscCall(PetscDrawLGSetColors(lg, colors));
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     xx[0] = x;
     yy[0] = PetscRealPart(u[i]);
     PetscCall(PetscDrawLGAddPoint(lg, xx, yy));
@@ -656,14 +637,14 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, void *ptr)
   cnt = xm / 60;
   cnt = (!cnt) ? 1 : cnt;
 
-  for (i = xs; i < xs + xm; i += cnt) {
+  for (PetscInt i = xs; i < xs + xm; i += cnt) {
     y = yup = ydown = PetscRealPart(u[i]);
     c               = (u[i - 1] + u[i + 1] - 2.0 * u[i]) * sx;
     r               = (u[i] + u[i + 2] - 2.0 * u[i + 1]) * sx;
     l               = (u[i - 2] + u[i] - 2.0 * u[i - 1]) * sx;
     len             = -.5 * PetscRealPart(ctx->kappa * (l + r - 2.0 * c) * sx) / max;
     PetscCall(PetscDrawArrow(draw, x, y, x, y + len, PETSC_DRAW_RED));
-    if (ctx->cahnhillard) {
+    if (ctx->cahnhillard == PETSC_TRUE) {
       if (len < 0.) ydown += len;
       else yup += len;
 

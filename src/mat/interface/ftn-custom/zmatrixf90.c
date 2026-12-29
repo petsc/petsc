@@ -65,18 +65,13 @@ PETSC_EXTERN void matgetrow_(Mat *mat, PetscInt *row, PetscInt *ncols, F90Array1
   const PetscInt    *II = NULL;
   const PetscScalar *A  = NULL;
 
-  if (FORTRANNULLINTEGERPOINTER(cols) && FORTRANNULLSCALARPOINTER(vals)) {
-    *ierr = MatGetRow(*mat, *row, &n, NULL, NULL);
-  } else if (FORTRANNULLINTEGERPOINTER(cols)) {
-    *ierr = MatGetRow(*mat, *row, &n, NULL, &A);
-  } else if (FORTRANNULLSCALARPOINTER(vals)) {
-    *ierr = MatGetRow(*mat, *row, &n, &II, NULL);
-  } else {
-    *ierr = MatGetRow(*mat, *row, &n, &II, &A);
-  }
+  if (FORTRANNULLINTEGERPOINTER(cols) && FORTRANNULLSCALARPOINTER(vals)) *ierr = MatGetRow(*mat, *row, &n, NULL, NULL);
+  else if (FORTRANNULLINTEGERPOINTER(cols)) *ierr = MatGetRow(*mat, *row, &n, NULL, &A);
+  else if (FORTRANNULLSCALARPOINTER(vals)) *ierr = MatGetRow(*mat, *row, &n, &II, NULL);
+  else *ierr = MatGetRow(*mat, *row, &n, &II, &A);
   if (*ierr) return;
-  if (II) *ierr = F90Array1dCreate((void *)II, MPIU_INT, 1, n, cols PETSC_F90_2PTR_PARAM(iad));
-  if (A) *ierr = F90Array1dCreate((void *)A, MPIU_SCALAR, 1, n, vals PETSC_F90_2PTR_PARAM(jad));
+  if (II != NULL) *ierr = F90Array1dCreate((void *)II, MPIU_INT, 1, n, cols PETSC_F90_2PTR_PARAM(iad));
+  if (A != NULL) *ierr = F90Array1dCreate((void *)A, MPIU_SCALAR, 1, n, vals PETSC_F90_2PTR_PARAM(jad));
   if (!FORTRANNULLINTEGER(ncols)) *ncols = n;
 }
 PETSC_EXTERN void matrestorerow_(Mat *mat, PetscInt *row, PetscInt *ncols, F90Array1d *cols, F90Array1d *vals, PetscErrorCode *ierr PETSC_F90_2PTR_PROTO(iad) PETSC_F90_2PTR_PROTO(jad))
@@ -101,13 +96,9 @@ PETSC_EXTERN void matrestorerow_(Mat *mat, PetscInt *row, PetscInt *ncols, F90Ar
     *ierr = F90Array1dDestroy(vals, MPIU_SCALAR PETSC_F90_2PTR_PARAM(jad));
     if (*ierr) return;
   }
-  if (FORTRANNULLINTEGERPOINTER(cols)) {
-    *ierr = MatRestoreRow(*mat, *row, &n, NULL, &A);
-  } else if (FORTRANNULLSCALARPOINTER(vals)) {
-    *ierr = MatRestoreRow(*mat, *row, &n, &IA, NULL);
-  } else {
-    *ierr = MatRestoreRow(*mat, *row, &n, &IA, &A);
-  }
+  if (FORTRANNULLINTEGERPOINTER(cols)) *ierr = MatRestoreRow(*mat, *row, &n, NULL, &A);
+  else if (FORTRANNULLSCALARPOINTER(vals)) *ierr = MatRestoreRow(*mat, *row, &n, &IA, NULL);
+  else *ierr = MatRestoreRow(*mat, *row, &n, &IA, &A);
 }
 PETSC_EXTERN void matgetghosts_(Mat *mat, F90Array1d *ptr, int *ierr PETSC_F90_2PTR_PROTO(ptrd))
 {
@@ -361,7 +352,7 @@ PETSC_EXTERN void matgetrowij_(Mat *mat, PetscInt *shift, PetscBool *sym, PetscB
   const PetscInt *IA, *JA;
   *ierr = MatGetRowIJ(*mat, *shift, *sym, *blockcompressed, n, &IA, &JA, done);
   if (*ierr) return;
-  if (!*done) return;
+  if (*done == PETSC_FALSE) return;
   *ierr = F90Array1dCreate((PetscInt *)IA, MPIU_INT, 1, *n + 1, ia PETSC_F90_2PTR_PARAM(iad));
   *ierr = F90Array1dCreate((PetscInt *)JA, MPIU_INT, 1, IA[*n], ja PETSC_F90_2PTR_PARAM(jad));
 }

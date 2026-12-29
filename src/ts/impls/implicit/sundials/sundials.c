@@ -101,7 +101,7 @@ static int TSFunction_Sundials(realtype t, N_Vector y, N_Vector ydot, PetscCtx c
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(DMGetDMTS(dm, &tsdm));
   PetscCall(DMTSGetIFunction(dm, &ifunction, NULL));
-  if (!ifunction) PetscCall(TSComputeRHSFunction(ts, t, yy, yyd));
+  if (ifunction == NULL) PetscCall(TSComputeRHSFunction(ts, t, yy, yyd));
   else {
     /* If rhsfunction is also set, this computes both parts and shifts them to the right */
     PetscCall(VecZeroEntries(yydot));
@@ -134,7 +134,7 @@ static PetscErrorCode TSStep_Sundials(TS ts)
 
   /* We would like to TSPreStage() and TSPostStage()
    * before each stage solve but CVode does not appear to support this. */
-  if (cvode->monitorstep) flag = CVode(mem, tout, cvode->y, &t, CV_ONE_STEP);
+  if (cvode->monitorstep == PETSC_TRUE) flag = CVode(mem, tout, cvode->y, &t, CV_ONE_STEP);
   else flag = CVode(mem, tout, cvode->y, &t, CV_NORMAL);
 
   if (flag) { /* display error message */
@@ -205,7 +205,7 @@ static PetscErrorCode TSStep_Sundials(TS ts)
   ts->ptime     = t;
 
   PetscCallExternal(CVodeGetNumSteps, mem, &nsteps);
-  if (!cvode->monitorstep) ts->steps += nsteps - 1; /* TSStep() increments the step counter by one */
+  if (cvode->monitorstep == PETSC_FALSE) ts->steps += nsteps - 1; /* TSStep() increments the step counter by one */
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -223,17 +223,15 @@ static PetscErrorCode TSInterpolate_Sundials(TS ts, PetscReal t, Vec X)
   PetscCall(VecGetArray(X, &x_data));
 
   /* Initialize N_Vec y with x_data */
-  if (cvode->use_dense) {
+  if (cvode->use_dense == PETSC_TRUE) {
     PetscMPIInt size;
 
     PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
     PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "TSSUNDIALS only supports a dense solve in the serial case");
     y = N_VMake_Serial(locsize, (realtype *)x_data);
-  } else {
-    y = N_VMake_Parallel(cvode->comm_sundials, locsize, glosize, (realtype *)x_data);
-  }
+  } else y = N_VMake_Parallel(cvode->comm_sundials, locsize, glosize, (realtype *)x_data);
 
-  PetscCheck(y, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Interpolated y is not allocated");
+  PetscCheck(y != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Interpolated y is not allocated");
 
   PetscCallExternal(CVodeGetDky, cvode->mem, t, 0, y);
   PetscCall(VecRestoreArray(X, &x_data));
@@ -249,7 +247,7 @@ static PetscErrorCode TSReset_Sundials(TS ts)
   PetscCall(VecDestroy(&cvode->ydot));
   PetscCall(VecDestroy(&cvode->w1));
   PetscCall(VecDestroy(&cvode->w2));
-  if (cvode->mem) CVodeFree(&cvode->mem);
+  if (cvode->mem != NULL) CVodeFree(&cvode->mem);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -278,7 +276,7 @@ static PetscErrorCode TSDestroy_Sundials(TS ts)
 static PetscErrorCode TSSetUp_Sundials(TS ts)
 {
   TS_Sundials *cvode = (TS_Sundials *)ts->data;
-  PetscInt     glosize, locsize, i;
+  PetscInt     glosize, locsize;
   PetscScalar *y_data, *parray;
   PC           pc;
   PCType       pctype;
@@ -292,21 +290,19 @@ static PetscErrorCode TSSetUp_Sundials(TS ts)
   PetscCall(VecGetLocalSize(ts->vec_sol, &locsize));
 
   /* allocate the memory for N_Vec y */
-  if (cvode->use_dense) {
+  if (cvode->use_dense == PETSC_TRUE) {
     PetscMPIInt size;
 
     PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
     PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "TSSUNDIALS only supports a dense solve in the serial case");
     cvode->y = N_VNew_Serial(locsize);
-  } else {
-    cvode->y = N_VNew_Parallel(cvode->comm_sundials, locsize, glosize);
-  }
-  PetscCheck(cvode->y, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "cvode->y is not allocated");
+  } else cvode->y = N_VNew_Parallel(cvode->comm_sundials, locsize, glosize);
+  PetscCheck(cvode->y != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "cvode->y is not allocated");
 
   /* initialize N_Vec y: copy ts->vec_sol to cvode->y */
   PetscCall(VecGetArray(ts->vec_sol, &parray));
   y_data = (PetscScalar *)N_VGetArrayPointer(cvode->y);
-  for (i = 0; i < locsize; i++) y_data[i] = parray[i];
+  for (PetscInt i = 0; i < locsize; i++) y_data[i] = parray[i];
   PetscCall(VecRestoreArray(ts->vec_sol, NULL));
 
   PetscCall(VecDuplicate(ts->vec_sol, &cvode->update));
@@ -322,7 +318,7 @@ static PetscErrorCode TSSetUp_Sundials(TS ts)
 
   /* Call CVodeCreate to create the solver memory and the use of a Newton iteration */
   cvode->mem = CVodeCreate(cvode->cvode_type, CV_NEWTON);
-  PetscCheck(cvode->mem, PETSC_COMM_SELF, PETSC_ERR_MEM, "CVodeCreate() fails");
+  PetscCheck(cvode->mem != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "CVodeCreate() fails");
 
   /* Set the pointer to user-defined data */
   PetscCallExternal(CVodeSetUserData, cvode->mem, ts);
@@ -353,16 +349,15 @@ static PetscErrorCode TSSetUp_Sundials(TS ts)
   /* Specify max num of steps to be taken by cvode in its attempt to reach the next output time */
   PetscCallExternal(CVodeSetMaxNumSteps, cvode->mem, ts->max_steps);
 
-  if (cvode->use_dense) PetscCallExternal(CVDense, cvode->mem, locsize);
+  if (cvode->use_dense == PETSC_TRUE) PetscCallExternal(CVDense, cvode->mem, locsize);
   else {
     /* call CVSpgmr to use GMRES as the linear solver.        */
     /* setup the ode integrator with the given preconditioner */
     PetscCall(TSSundialsGetPC(ts, &pc));
     PetscCall(PCGetType(pc, &pctype));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCNONE, &pcnone));
-    if (pcnone) {
-      PetscCallExternal(CVSpgmr, cvode->mem, PREC_NONE, 0);
-    } else {
+    if (pcnone == PETSC_TRUE) PetscCallExternal(CVSpgmr, cvode->mem, PREC_NONE, 0);
+    else {
       PetscCallExternal(CVSpgmr, cvode->mem, PREC_LEFT, cvode->maxl);
 
       /* Set preconditioner and solve routines Precond and PSolve,
@@ -388,9 +383,9 @@ static PetscErrorCode TSSetFromOptions_Sundials(TS ts, PetscOptionItems PetscOpt
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "SUNDIALS ODE solver options");
   PetscCall(PetscOptionsEList("-ts_sundials_type", "Scheme", "TSSundialsSetType", TSSundialsLmmTypes, 3, TSSundialsLmmTypes[cvode->cvode_type], &indx, &flag));
-  if (flag) PetscCall(TSSundialsSetType(ts, (TSSundialsLmmType)indx));
+  if (flag == PETSC_TRUE) PetscCall(TSSundialsSetType(ts, (TSSundialsLmmType)indx));
   PetscCall(PetscOptionsEList("-ts_sundials_gramschmidt_type", "Type of orthogonalization", "TSSundialsSetGramSchmidtType", TSSundialsGramSchmidtTypes, 3, TSSundialsGramSchmidtTypes[cvode->gtype], &indx, &flag));
-  if (flag) PetscCall(TSSundialsSetGramSchmidtType(ts, (TSSundialsGramSchmidtType)indx));
+  if (flag == PETSC_TRUE) PetscCall(TSSundialsSetGramSchmidtType(ts, (TSSundialsGramSchmidtType)indx));
   PetscCall(PetscOptionsReal("-ts_sundials_atol", "Absolute tolerance for convergence", "TSSundialsSetTolerance", cvode->abstol, &cvode->abstol, NULL));
   PetscCall(PetscOptionsReal("-ts_sundials_rtol", "Relative tolerance for convergence", "TSSundialsSetTolerance", cvode->reltol, &cvode->reltol, NULL));
   PetscCall(PetscOptionsReal("-ts_sundials_mindt", "Minimum step size", "TSSundialsSetMinTimeStep", cvode->mindt, &cvode->mindt, NULL));
@@ -410,8 +405,7 @@ static PetscErrorCode TSView_Sundials(TS ts, PetscViewer viewer)
 {
   TS_Sundials *cvode = (TS_Sundials *)ts->data;
   char        *type;
-  char         atype[] = "Adams";
-  char         btype[] = "BDF: backward differentiation formula";
+  char         atype[] = "Adams", btype[] = "BDF: backward differentiation formula";
   PetscBool    isascii, isstring;
   long int     nsteps, its, nfevals, nlinsetups, nfails, itmp;
   PetscInt     qlast, qcur;
@@ -424,21 +418,17 @@ static PetscErrorCode TSView_Sundials(TS ts, PetscViewer viewer)
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS integrator does not use SNES!\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS integrator type %s\n", type));
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS maxord %" PetscInt_FMT "\n", cvode->maxord));
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS abs tol %g rel tol %g\n", (double)cvode->abstol, (double)cvode->reltol));
-    if (cvode->use_dense) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS integrator using a dense linear solve\n"));
-    } else {
+    if (cvode->use_dense == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS integrator using a dense linear solve\n"));
+    else {
       PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS linear solver tolerance factor %g\n", (double)cvode->linear_tol));
       PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS max dimension of Krylov subspace %" PetscInt_FMT "\n", cvode->maxl));
-      if (cvode->gtype == SUNDIALS_MODIFIED_GS) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS using modified Gram-Schmidt for orthogonalization in GMRES\n"));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS using unmodified (classical) Gram-Schmidt for orthogonalization in GMRES\n"));
-      }
+      if (cvode->gtype == SUNDIALS_MODIFIED_GS) PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS using modified Gram-Schmidt for orthogonalization in GMRES\n"));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS using unmodified (classical) Gram-Schmidt for orthogonalization in GMRES\n"));
     }
     if (cvode->mindt > 0) PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS minimum time step %g\n", (double)cvode->mindt));
     if (cvode->maxdt > 0) PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS maximum time step %g\n", (double)cvode->maxdt));
@@ -455,7 +445,7 @@ static PetscErrorCode TSView_Sundials(TS ts, PetscViewer viewer)
     PetscCallExternal(CVodeGetNonlinSolvStats, cvode->mem, &its, &nfails);
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS no. of nonlinear solver iterations %ld\n", its));
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS no. of nonlinear convergence failure %ld\n", nfails));
-    if (!cvode->use_dense) {
+    if (cvode->use_dense == PETSC_FALSE) {
       PetscCallExternal(CVSpilsGetNumLinIters, cvode->mem, &its); /* its = no. of calls to TSPrecond_Sundials() */
       PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS no. of linear iterations %ld\n", its));
       PetscCallExternal(CVSpilsGetNumConvFails, cvode->mem, &itmp);
@@ -472,9 +462,7 @@ static PetscErrorCode TSView_Sundials(TS ts, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS no. of Jacobian-vector product evaluations %ld\n", itmp));
     PetscCallExternal(CVSpilsGetNumRhsEvals, cvode->mem, &itmp);
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS no. of rhs calls for finite diff. Jacobian-vector evals %ld\n", itmp));
-  } else if (isstring) {
-    PetscCall(PetscViewerStringSPrintf(viewer, "SUNDIALS type %s", type));
-  }
+  } else if (isstring == PETSC_TRUE) PetscCall(PetscViewerStringSPrintf(viewer, "SUNDIALS type %s", type));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -566,8 +554,8 @@ static PetscErrorCode TSSundialsGetPC_Sundials(TS ts, PC *pc)
 static PetscErrorCode TSSundialsGetIterations_Sundials(TS ts, int *nonlin, int *lin)
 {
   PetscFunctionBegin;
-  if (nonlin) *nonlin = ts->snes_its;
-  if (lin) *lin = ts->ksp_its;
+  if (nonlin != NULL) *nonlin = ts->snes_its;
+  if (lin != NULL) *lin = ts->ksp_its;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

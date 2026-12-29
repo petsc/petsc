@@ -20,7 +20,7 @@ static PetscBool KSPMatRegisterAllCalled = PETSC_FALSE;
 PetscErrorCode KSPMatRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (KSPMatRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (KSPMatRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   KSPMatRegisterAllCalled = PETSC_TRUE;
   PetscCall(MatRegister(MATSCHURCOMPLEMENT, MatCreate_SchurComplement));
   PetscCall(MatRegister(MATLMVMDFP, MatCreate_LMVMDFP));

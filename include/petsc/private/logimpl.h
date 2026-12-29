@@ -2,7 +2,7 @@
 
 #include <petsc/private/petscimpl.h>
 
-/* --- Macros for resizable arrays that show up frequently in the implementation of logging --- */
+// Macros for resizable arrays that show up frequently in the implementation of logging
 
 #define PETSC_LOG_RESIZABLE_ARRAY(Container, Entry, Key, Constructor, Destructor, Equal) \
   typedef struct _n_PetscLog##Container    *PetscLog##Container; \
@@ -30,11 +30,8 @@
     a              = *a_p; \
     a->num_entries = 0; \
     a->max_entries = max_init; \
-    if (constructor) { \
-      PetscCall(PetscMalloc1(max_init, &a->array)); \
-    } else { \
-      PetscCall(PetscCalloc1(max_init, &a->array)); \
-    } \
+    if (constructor != NULL) PetscCall(PetscMalloc1(max_init, &a->array)); \
+    else PetscCall(PetscCalloc1(max_init, &a->array)); \
     PetscFunctionReturn(PETSC_SUCCESS); \
   } \
   static inline PETSC_UNUSED PetscErrorCode PetscLog##Container##Destroy(PetscLog##Container *a_p) \
@@ -45,7 +42,7 @@
     a    = *a_p; \
     *a_p = NULL; \
     if (a == NULL) PetscFunctionReturn(PETSC_SUCCESS); \
-    if (destructor) { \
+    if (destructor != NULL) { \
       for (int i = 0; i < a->num_entries; i++) PetscCall((*destructor)(&a->array[i])); \
     } \
     PetscCall(PetscFree(a->array)); \
@@ -57,15 +54,11 @@
     PetscErrorCode (*constructor)(Entry *) = Constructor; \
     PetscFunctionBegin; \
     if (new_size > a->max_entries) { \
-      int    new_max_entries = 2; \
-      int    rem_size        = PetscMax(0, new_size - 1); \
+      int    new_max_entries = 2, rem_size = PetscMax(0, new_size - 1); \
       Entry *new_array; \
       while (rem_size >>= 1) new_max_entries *= 2; \
-      if (constructor) { \
-        PetscCall(PetscMalloc1(new_max_entries, &new_array)); \
-      } else { \
-        PetscCall(PetscCalloc1(new_max_entries, &new_array)); \
-      } \
+      if (constructor != NULL) PetscCall(PetscMalloc1(new_max_entries, &new_array)); \
+      else PetscCall(PetscCalloc1(new_max_entries, &new_array)); \
       PetscCall(PetscArraycpy(new_array, a->array, a->num_entries)); \
       PetscCall(PetscFree(a->array)); \
       a->array       = new_array; \
@@ -78,7 +71,7 @@
     PetscErrorCode (*constructor)(Entry *) = Constructor; \
     PetscFunctionBegin; \
     PetscCall(PetscLog##Container##Recapacity(a, new_size)); \
-    if (constructor) \
+    if (constructor != NULL) \
       for (int i = a->num_entries; i < new_size; i++) PetscCall((*constructor)(&a->array[i])); \
     a->num_entries = PetscMax(a->num_entries, new_size); \
     PetscFunctionReturn(PETSC_SUCCESS); \
@@ -95,11 +88,11 @@
     PetscErrorCode (*equal)(Entry *, Key, PetscBool *) = Equal; \
     PetscFunctionBegin; \
     *idx_p = -1; \
-    if (equal) { \
+    if (equal != NULL) { \
       for (int i = 0; i < a->num_entries; i++) { \
         PetscBool is_equal; \
         PetscCall((*equal)(&a->array[i], key, &is_equal)); \
-        if (is_equal) { \
+        if (is_equal == PETSC_TRUE) { \
           *idx_p = i; \
           break; \
         } \
@@ -110,8 +103,8 @@
   static inline PETSC_UNUSED PetscErrorCode PetscLog##Container##GetSize(PetscLog##Container a, PetscInt *num_entries, PetscInt *max_entries) \
   { \
     PetscFunctionBegin; \
-    if (num_entries) *num_entries = a->num_entries; \
-    if (max_entries) *max_entries = a->max_entries; \
+    if (num_entries != NULL) *num_entries = a->num_entries; \
+    if (max_entries != NULL) *max_entries = a->max_entries; \
     PetscFunctionReturn(PETSC_SUCCESS); \
   } \
   static inline PETSC_UNUSED PetscErrorCode PetscLog##Container##Get(PetscLog##Container a, PetscInt i, Entry *entry) \
@@ -160,7 +153,7 @@ PETSC_INTERN PetscErrorCode PetscLogRegistryStageGetInfo(PetscLogRegistry, Petsc
 PETSC_INTERN PetscErrorCode PetscLogRegistryClassGetInfo(PetscLogRegistry, PetscLogClass, PetscLogClassInfo *);
 PETSC_INTERN PetscErrorCode PetscLogRegistryEventSetCollective(PetscLogRegistry, PetscLogEvent, PetscBool);
 
-/* --- globally synchronized registry information --- */
+// globally synchronized registry information
 
 typedef struct _n_PetscLogGlobalNames *PetscLogGlobalNames;
 
@@ -197,7 +190,7 @@ PETSC_INTERN PetscInt  PetscLogNumViewersCreated;
 PETSC_INTERN PetscInt  PetscLogNumViewersDestroyed;
 
 #if PetscDefined(USE_LOG)
-PETSC_INTERN PetscErrorCode PetscLogTypeBegin(PetscLogHandlerType type);
+PETSC_INTERN PetscErrorCode PetscLogTypeBegin(PetscLogHandlerType);
 #else
   #define PetscLogTypeBegin(t) ((void)(t), PETSC_SUCCESS)
 #endif

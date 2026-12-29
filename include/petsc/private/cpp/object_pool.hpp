@@ -45,12 +45,10 @@ namespace Petsc
 namespace memory
 {
 
-// ==========================================================================================
 // PoolAllocator
 //
 // A general purpose memory pool. It internally maintains an array of allocated memory regions
 // and their sizes. Currently does not prune the allocated memory in any way.
-// ==========================================================================================
 
 class PoolAllocator : public RegisterFinalizeable<PoolAllocator> {
   using base_type = RegisterFinalizeable<PoolAllocator>;
@@ -154,7 +152,7 @@ inline PetscErrorCode PoolAllocator::for_each(T &&callable) noexcept
 
         PetscCall(unpoison(ptr, &size));
         PetscCall(callable(ptr));
-        if (ptr) {
+        if (ptr != nullptr) {
           PetscCall(repoison(ptr, size));
           ++it;
         } else {
@@ -171,7 +169,6 @@ inline PetscErrorCode PoolAllocator::for_each(T &&callable) noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // PoolAllocated
 //
 // A simple mixin to enable allocating a class from a Pool. That is, it provides a static
@@ -184,7 +181,6 @@ inline PetscErrorCode PoolAllocator::for_each(T &&callable) noexcept
 // delete foo;
 //
 // Returns the memory to the pool.
-// ==========================================================================================
 
 class PoolAllocated {
 public:
@@ -209,7 +205,6 @@ private:
 
 } // namespace memory
 
-// ==========================================================================================
 // ConstructorInterface
 //
 // Provides a common interface for constructors and destructors for use with the object
@@ -234,7 +229,6 @@ private:
 // Revives a previously invalidated object. Should restore the object to a "factory new" state
 // as-if it had just been newly allocated, but may take advantage of the fact that some
 // resources need not be re-aquired from scratch. Defaults to calling construct_().
-// ==========================================================================================
 
 template <typename T, typename Derived>
 class ConstructorInterface {
@@ -290,7 +284,7 @@ protected:
   static PetscErrorCode destroy_(value_type *ptr) noexcept
   {
     PetscFunctionBegin;
-    if (ptr) {
+    if (ptr != nullptr) {
       PetscAssertPointer(ptr, 1);
       PetscCallCXX(util::destroy_at(ptr));
     }
@@ -319,12 +313,10 @@ protected:
 template <typename T>
 struct DefaultConstructor : ConstructorInterface<T, DefaultConstructor<T>> { };
 
-// ==========================================================================================
 // ObjectPool
 //
 // multi-purpose basic object-pool, useful for recirculating old "destroyed" objects. Registers
 // all objects to be cleaned up on PetscFinalize()
-// ==========================================================================================
 
 template <typename T, typename Constructor = DefaultConstructor<T>>
 class ObjectPool;
@@ -363,9 +355,7 @@ private:
   PetscErrorCode finalize_() noexcept;
 };
 
-// ==========================================================================================
 // ObjectPool -- Private API
-// ==========================================================================================
 
 template <typename T, typename Constructor>
 inline PetscErrorCode ObjectPool<T, Constructor>::finalize_() noexcept
@@ -389,9 +379,7 @@ inline PetscErrorCode ObjectPool<T, Constructor>::finalize_() noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // ObjectPool -- Public API
-// ==========================================================================================
 
 template <typename T, typename Constructor>
 inline ObjectPool<T, Constructor>::~ObjectPool() noexcept
@@ -430,9 +418,7 @@ inline PetscErrorCode ObjectPool<T, Constructor>::allocate(value_type **obj, Arg
   if (allocated_from_pool) {
     // if the allocation reused memory from the pool then this indicates the object is resettable.
     PetscCall(this->constructor().reset(*obj, std::forward<Args>(args)...));
-  } else {
-    PetscCall(this->constructor().construct(*obj, std::forward<Args>(args)...));
-  }
+  } else PetscCall(this->constructor().construct(*obj, std::forward<Args>(args)...));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -74,9 +74,9 @@ static PetscErrorCode PetscViewerFlush_VTK(PetscViewer viewer)
   PetscViewerVTKObjectLink link, next;
 
   PetscFunctionBegin;
-  PetscCheck(!vtk->link || !(!vtk->dm || !vtk->write), PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "No fields or no grid");
-  if (vtk->write) PetscCall((*vtk->write)(vtk->dm, viewer));
-  for (link = vtk->link; link; link = next) {
+  PetscCheck(vtk->link == NULL || !(vtk->dm == NULL || vtk->write == NULL), PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "No fields or no grid");
+  if (vtk->write != NULL) PetscCall((*vtk->write)(vtk->dm, viewer));
+  for (link = vtk->link; link != NULL; link = next) {
     next = link->next;
     PetscCall(PetscObjectDestroy(&link->vec));
     PetscCall(PetscFree(link));
@@ -97,26 +97,25 @@ static PetscErrorCode PetscViewerFileSetName_VTK(PetscViewer viewer, const char 
   PetscCall(PetscViewerFlush(viewer));
   PetscCall(PetscFree(vtk->filename));
   PetscCall(PetscStrlen(name, &len));
-  if (!len) {
-    isvtk = PETSC_TRUE;
-  } else {
+  if (!len) isvtk = PETSC_TRUE;
+  else {
     PetscCall(PetscStrcasecmp(name + len - 4, ".vtk", &isvtk));
     PetscCall(PetscStrcasecmp(name + len - 4, ".vts", &isvts));
     PetscCall(PetscStrcasecmp(name + len - 4, ".vtu", &isvtu));
     PetscCall(PetscStrcasecmp(name + len - 4, ".vtr", &isvtr));
   }
-  if (isvtk) {
-    PetscCheck(viewer->format == PETSC_VIEWER_DEFAULT, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Cannot use file '%s' with format %s, should have '.vtk' extension", name, PetscViewerFormats[viewer->format]);
-  } else if (isvts) {
+  if (isvtk == PETSC_TRUE) PetscCheck(viewer->format == PETSC_VIEWER_DEFAULT, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Cannot use file '%s' with format %s, should have '.vtk' extension", name, PetscViewerFormats[viewer->format]);
+  else if (isvts == PETSC_TRUE) {
     if (viewer->format == PETSC_VIEWER_DEFAULT) viewer->format = PETSC_VIEWER_VTK_VTS;
     PetscCheck(viewer->format == PETSC_VIEWER_VTK_VTS, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Cannot use file '%s' with format %s, should have '.vts' extension", name, PetscViewerFormats[viewer->format]);
-  } else if (isvtu) {
+  } else if (isvtu == PETSC_TRUE) {
     if (viewer->format == PETSC_VIEWER_DEFAULT) viewer->format = PETSC_VIEWER_VTK_VTU;
     PetscCheck(viewer->format == PETSC_VIEWER_VTK_VTU, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Cannot use file '%s' with format %s, should have '.vtu' extension", name, PetscViewerFormats[viewer->format]);
-  } else if (isvtr) {
+  } else {
+    PetscCheck(isvtr == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_UNKNOWN_TYPE, "File '%s' has unrecognized extension", name);
     if (viewer->format == PETSC_VIEWER_DEFAULT) viewer->format = PETSC_VIEWER_VTK_VTR;
     PetscCheck(viewer->format == PETSC_VIEWER_VTK_VTR, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Cannot use file '%s' with format %s, should have '.vtr' extension", name, PetscViewerFormats[viewer->format]);
-  } else SETERRQ(PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_UNKNOWN_TYPE, "File '%s' has unrecognized extension", name);
+  }
   PetscCall(PetscStrallocpy(len ? name : "stdout", &vtk->filename));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -154,8 +153,8 @@ static PetscErrorCode PetscViewerVTKAddField_VTK(PetscViewer viewer, PetscObject
   PetscViewerVTKObjectLink link, tail = vtk->link;
 
   PetscFunctionBegin;
-  if (vtk->dm) {
-    PetscCheck(!checkdm || dm == vtk->dm, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Refusing to write a field from more than one grid to the same VTK file. Set checkdm = PETSC_FALSE to skip this check.");
+  if (vtk->dm != NULL) {
+    PetscCheck(checkdm == PETSC_FALSE || dm == vtk->dm, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Refusing to write a field from more than one grid to the same VTK file. Set checkdm = PETSC_FALSE to skip this check.");
   } else {
     PetscCall(PetscObjectReference(dm));
     vtk->dm = dm;
@@ -167,8 +166,8 @@ static PetscErrorCode PetscViewerVTKAddField_VTK(PetscViewer viewer, PetscObject
   link->field = fieldnum;
   link->next  = NULL;
   /* Append to list */
-  if (tail) {
-    while (tail->next) tail = tail->next;
+  if (tail != NULL) {
+    while (tail->next != NULL) tail = tail->next;
     tail->next = link;
   } else vtk->link = link;
   PetscFunctionReturn(PETSC_SUCCESS);

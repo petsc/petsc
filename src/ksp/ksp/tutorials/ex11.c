@@ -31,7 +31,7 @@ int main(int argc, char **args)
   Mat         A;       /* linear system matrix */
   KSP         ksp;     /* linear solver context */
   PetscReal   norm;    /* norm of solution error */
-  PetscInt    dim, i, j, Ii, J, Istart, Iend, n = 6, its, use_random;
+  PetscInt    dim, i, j, J, Istart, Iend, n = 6, its, use_random;
   PetscScalar v, none = -1.0, sigma2, pfive = 0.5, *xa;
   PetscRandom rctx;
   PetscReal   h2, sigma1 = 100.0;
@@ -43,10 +43,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
   dim = n * n;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
   /*
      Create parallel matrix, specifying only its global dimensions.
      When using MatCreate(), the matrix format can be specified at
@@ -74,7 +74,7 @@ int main(int argc, char **args)
   */
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-norandom", &flg, NULL));
-  if (flg) use_random = 0;
+  if (flg == PETSC_TRUE) use_random = 0;
   else use_random = 1;
   if (use_random) {
     PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rctx));
@@ -82,7 +82,7 @@ int main(int argc, char **args)
     PetscCall(PetscRandomSetInterval(rctx, 0.0, PETSC_i));
   } else sigma2 = 10.0 * PETSC_i;
   h2 = 1.0 / ((n + 1) * (n + 1));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -141,9 +141,7 @@ int main(int argc, char **args)
   } else PetscCall(VecSet(u, pfive));
   PetscCall(MatMult(A, u, b));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
 
   /*
      Create linear solver context
@@ -162,15 +160,11 @@ int main(int argc, char **args)
   */
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
 
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Check solution and clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
 
   /*
       Print the first 3 entries of x; this demonstrates extraction of the
@@ -178,7 +172,7 @@ int main(int argc, char **args)
   */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-print_x3", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(VecGetArray(x, &xa));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "The first three entries of x are:\n"));
     for (i = 0; i < 3; i++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "x[%" PetscInt_FMT "] = %g + %g i\n", i, (double)PetscRealPart(xa[i]), (double)PetscImaginaryPart(xa[i])));

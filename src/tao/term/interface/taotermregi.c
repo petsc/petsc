@@ -47,7 +47,7 @@ PetscErrorCode TaoTermRegister(const char sname[], PetscErrorCode (*func)(TaoTer
 PETSC_INTERN PetscErrorCode TaoTermRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (TaoTermRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TaoTermRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TaoTermRegisterAllCalled = PETSC_TRUE;
   PetscCall(TaoTermRegister(TAOTERMCALLBACKS, TaoTermCreate_Callbacks));
   PetscCall(TaoTermRegister(TAOTERMSHELL, TaoTermCreate_Shell));

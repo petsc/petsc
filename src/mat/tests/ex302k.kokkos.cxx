@@ -17,9 +17,9 @@ static PetscErrorCode CheckBlockTypes(Mat A, MatType type)
   PetscFunctionBeginUser;
   PetscCall(MatMPIAIJGetSeqAIJ(A, &Ad, &Ao, NULL));
   PetscCall(PetscObjectTypeCompare((PetscObject)Ad, type, &same));
-  PetscCheck(same, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Diagonal block is not %s", type);
+  PetscCheck(same == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Diagonal block is not %s", type);
   PetscCall(PetscObjectTypeCompare((PetscObject)Ao, type, &same));
-  PetscCheck(same, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Off-diagonal block is not %s", type);
+  PetscCheck(same == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Off-diagonal block is not %s", type);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -37,14 +37,14 @@ static PetscErrorCode TestConvertFromHost(Mat A)
   PetscCall(CheckBlockTypes(kok, MATSEQAIJKOKKOS));
   PetscCall(CheckBlockTypes(host, MATSEQAIJ));
   PetscCall(MatMultEqual(host, kok, 3, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatConvert() with MAT_INITIAL_MATRIX gave wrong values");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatConvert() with MAT_INITIAL_MATRIX gave wrong values");
 
   PetscCall(MatScale(host, 2.0));
   PetscCall(MatConvert(host, MATAIJKOKKOS, MAT_REUSE_MATRIX, &kok));
   PetscCall(CheckBlockTypes(kok, MATSEQAIJKOKKOS));
   PetscCall(CheckBlockTypes(host, MATSEQAIJ));
   PetscCall(MatMultEqual(host, kok, 3, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatConvert() with MAT_REUSE_MATRIX gave wrong values");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatConvert() with MAT_REUSE_MATRIX gave wrong values");
 
   PetscCall(MatDestroy(&kok));
   PetscCall(MatDestroy(&host));
@@ -53,22 +53,18 @@ static PetscErrorCode TestConvertFromHost(Mat A)
 
 int main(int argc, char **argv)
 {
-  Mat             A, B, BT;
-  PetscInt        i, j, column, M, N, m, n, m_ab, n_ab;
-  PetscInt       *di, *dj, *oi, *oj, nd;
+  Mat             A, B, BT, AA, AB;
+  PetscInt        column, M, N, m, n, m_ab, n_ab, nd;
+  PetscInt       *di, *dj, *oi, *oj, *garray_h;
   const PetscInt *garray;
-  PetscInt       *garray_h;
   PetscScalar    *oa, *da;
   PetscScalar     value;
   PetscRandom     rctx;
   PetscBool       equal, done;
-  Mat             AA, AB;
   PetscMPIInt     size, rank;
 
-  // ~~~~~~~~~~~~~~~~~~~~~
   // This test shows the routines needed to build a kokkos matrix without preallocation
   // on the host
-  // ~~~~~~~~~~~~~~~~~~~~~
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -84,8 +80,8 @@ int main(int argc, char **argv)
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rctx));
   PetscCall(PetscRandomSetFromOptions(rctx));
 
-  for (i = 5 * rank; i < 5 * rank + 5; i++) {
-    for (j = 0; j < 5 * size; j++) {
+  for (PetscInt i = 5 * rank; i < 5 * rank + 5; i++) {
+    for (PetscInt j = 0; j < 5 * size; j++) {
       PetscCall(PetscRandomGetValue(rctx, &value));
       column = (PetscInt)(5 * size * PetscRealPart(value));
 
@@ -113,13 +109,11 @@ int main(int argc, char **argv)
   {
     // Local
     Kokkos::View<PetscScalar *> a_local_d;
-    Kokkos::View<PetscInt *>    i_local_d;
-    Kokkos::View<PetscInt *>    j_local_d;
+    Kokkos::View<PetscInt *>    i_local_d, j_local_d;
 
     // Nonlocal
     Kokkos::View<PetscScalar *> a_nonlocal_d;
-    Kokkos::View<PetscInt *>    i_nonlocal_d;
-    Kokkos::View<PetscInt *>    j_nonlocal_d;
+    Kokkos::View<PetscInt *>    i_nonlocal_d, j_nonlocal_d;
 
     // Create device memory
     PetscCallCXX(a_local_d = Kokkos::View<PetscScalar *>("a_local_d", di[5]));
@@ -131,16 +125,12 @@ int main(int argc, char **argv)
     PetscCallCXX(i_nonlocal_d = Kokkos::View<PetscInt *>("i_nonlocal_d", m + 1));
     PetscCallCXX(j_nonlocal_d = Kokkos::View<PetscInt *>("j_nonlocal_d", oi[5]));
 
-    // ~~~~~~~~~~~~~~~~~~~~~
     // Could fill the aij on the device - we're just going to test
     // by copying in the existing host values
-    // ~~~~~~~~~~~~~~~~~~~~~
     Kokkos::View<PetscScalar *, HostMirrorMemorySpace> a_local_h;
-    Kokkos::View<PetscInt *, HostMirrorMemorySpace>    i_local_h;
-    Kokkos::View<PetscInt *, HostMirrorMemorySpace>    j_local_h;
+    Kokkos::View<PetscInt *, HostMirrorMemorySpace>    i_local_h, j_local_h;
     Kokkos::View<PetscScalar *, HostMirrorMemorySpace> a_nonlocal_h;
-    Kokkos::View<PetscInt *, HostMirrorMemorySpace>    i_nonlocal_h;
-    Kokkos::View<PetscInt *, HostMirrorMemorySpace>    j_nonlocal_h;
+    Kokkos::View<PetscInt *, HostMirrorMemorySpace>    i_nonlocal_h, j_nonlocal_h;
 
     PetscCallCXX(a_local_h = Kokkos::View<PetscScalar *, HostMirrorMemorySpace>(da, di[5]));
     PetscCallCXX(i_local_h = Kokkos::View<PetscInt *, HostMirrorMemorySpace>(di, m + 1));
@@ -164,11 +154,7 @@ int main(int argc, char **argv)
     PetscCall(PetscMalloc1(n_ab, &garray_h));
     for (int i = 0; i < n_ab; i++) garray_h[i] = garray[i];
 
-    // ~~~~~~~~~~~~~~~~~~~~~
-
-    // ~~~~~~~~~~~~~~~~~
     // Test MatCreateSeqAIJKokkosWithKokkosViews
-    // ~~~~~~~~~~~~~~~~~
 
     // We can create our local diagonal block matrix directly on the device
     PetscCall(MatCreateSeqAIJKokkosWithKokkosViews(PETSC_COMM_SELF, m, n, i_local_d, j_local_d, a_local_d, &output_mat_local));
@@ -186,11 +172,9 @@ int main(int argc, char **argv)
     PetscCall(MatSeqAIJRestoreArray(AA, &da));
     PetscCall(MatRestoreRowIJ(AB, 0, PETSC_FALSE, PETSC_FALSE, &nd, (const PetscInt **)&oi, (const PetscInt **)&oj, &done));
     PetscCall(MatSeqAIJRestoreArray(AB, &oa));
-    PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Likely a bug in MatCreateSeqAIJKokkosWithKokkosViews()");
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Likely a bug in MatCreateSeqAIJKokkosWithKokkosViews()");
 
-    // ~~~~~~~~~~~~~~~~~
     // Test MatSeqAIJ{Get,Restore}KokkosView{,Write}
-    // ~~~~~~~~~~~~~~~~~
 
     PetscReal   norm_before, norm_after;
     PetscInt    nnz_AA   = 0;
@@ -205,7 +189,7 @@ int main(int argc, char **argv)
       nnz_AA = (PetscInt)ro_view.extent(0);
 
       PetscScalar device_sum = 0.0;
-      Kokkos::parallel_reduce("ex302k_sum", Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nnz_AA), KOKKOS_LAMBDA(const PetscInt k, PetscScalar &lsum) { lsum += ro_view(k); }, device_sum);
+      Kokkos::parallel_reduce("ex302k_sum", Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nnz_AA), KOKKOS_LAMBDA(PetscInt k, PetscScalar &lsum) { lsum += ro_view(k); }, device_sum);
 
       const PetscScalar *aa_host;
       PetscCall(MatSeqAIJGetArrayRead(AA, &aa_host));
@@ -251,13 +235,13 @@ int main(int argc, char **argv)
       Kokkos::View<PetscScalar *> rw_view;
       PetscCall(MatSeqAIJGetKokkosView(AA, &rw_view));
       // It seems with SYCL, the user code has to use the same execution space as PETSc's. MatNorm() will sync the execution space before accessing data on host
-      Kokkos::parallel_for("ex302k_scale_up", Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nnz_AA), KOKKOS_LAMBDA(const PetscInt k) { rw_view(k) *= (PetscScalar)2.0; });
+      Kokkos::parallel_for("ex302k_scale_up", Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nnz_AA), KOKKOS_LAMBDA(PetscInt k) { rw_view(k) *= (PetscScalar)2.0; });
       PetscCall(MatSeqAIJRestoreKokkosView(AA, &rw_view));
     }
     {
       Kokkos::View<PetscScalar *> rw_view;
       PetscCall(MatSeqAIJGetKokkosView(AA, &rw_view));
-      Kokkos::parallel_for("ex302k_scale_down", Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nnz_AA), KOKKOS_LAMBDA(const PetscInt k) { rw_view(k) *= (PetscScalar)0.5; });
+      Kokkos::parallel_for("ex302k_scale_down", Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nnz_AA), KOKKOS_LAMBDA(PetscInt k) { rw_view(k) *= (PetscScalar)0.5; });
       PetscCall(MatSeqAIJRestoreKokkosView(AA, &rw_view));
     }
 

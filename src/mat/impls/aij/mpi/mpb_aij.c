@@ -4,9 +4,9 @@ PetscErrorCode MatGetMultiProcBlock_MPIAIJ(Mat mat, MPI_Comm subComm, MatReuse s
 {
   Mat_MPIAIJ  *aij  = (Mat_MPIAIJ *)mat->data;
   Mat_SeqAIJ  *aijB = (Mat_SeqAIJ *)aij->B->data;
-  PetscMPIInt  subCommSize, subCommRank;
-  PetscMPIInt *commRankMap, subRank, rank, commRank;
-  PetscInt    *garrayCMap, col, i, j, *nnz, newRow, newCol;
+  PetscMPIInt  subCommSize, subCommRank, rank, commRank;
+  PetscMPIInt *commRankMap;
+  PetscInt    *garrayCMap, col, *nnz, newRow, newCol;
   PetscBool    nooffprocentries;
 
   PetscFunctionBegin;
@@ -34,9 +34,9 @@ PetscErrorCode MatGetMultiProcBlock_MPIAIJ(Mat mat, MPI_Comm subComm, MatReuse s
    should be discarded. For the ones not discarded, store the newCol+1
    value in garrayCMap */
   PetscCall(PetscCalloc1(aij->B->cmap->n, &garrayCMap));
-  for (i = 0; i < aij->B->cmap->n; i++) {
+  for (PetscInt i = 0; i < aij->B->cmap->n; i++) {
     col = aij->garray[i];
-    for (subRank = 0; subRank < subCommSize; subRank++) {
+    for (PetscMPIInt subRank = 0; subRank < subCommSize; subRank++) {
       rank = commRankMap[subRank];
       if (col >= mat->cmap->range[rank] && col < mat->cmap->range[rank + 1]) {
         garrayCMap[i] = (*subMat)->cmap->range[subRank] + col - mat->cmap->range[rank] + 1;
@@ -48,8 +48,8 @@ PetscErrorCode MatGetMultiProcBlock_MPIAIJ(Mat mat, MPI_Comm subComm, MatReuse s
   if (scall == MAT_INITIAL_MATRIX) {
     /* Compute preallocation for the offdiag mat */
     PetscCall(PetscCalloc1(aij->B->rmap->n, &nnz));
-    for (i = 0; i < aij->B->rmap->n; i++) {
-      for (j = aijB->i[i]; j < aijB->i[i + 1]; j++) {
+    for (PetscInt i = 0; i < aij->B->rmap->n; i++) {
+      for (PetscInt j = aijB->i[i]; j < aijB->i[i + 1]; j++) {
         if (garrayCMap[aijB->j[j]]) nnz[i]++;
       }
     }
@@ -67,13 +67,13 @@ PetscErrorCode MatGetMultiProcBlock_MPIAIJ(Mat mat, MPI_Comm subComm, MatReuse s
   }
 
   /* Traverse aij->B and insert values into subMat */
-  if ((*subMat)->assembled) {
+  if ((*subMat)->assembled == PETSC_TRUE) {
     (*subMat)->was_assembled = PETSC_TRUE;
     (*subMat)->assembled     = PETSC_FALSE;
   }
-  for (i = 0; i < aij->B->rmap->n; i++) {
+  for (PetscInt i = 0; i < aij->B->rmap->n; i++) {
     newRow = (*subMat)->rmap->range[subCommRank] + i;
-    for (j = aijB->i[i]; j < aijB->i[i + 1]; j++) {
+    for (PetscInt j = aijB->i[i]; j < aijB->i[i + 1]; j++) {
       newCol = garrayCMap[aijB->j[j]];
       if (newCol) {
         newCol--; /* remove the increment */

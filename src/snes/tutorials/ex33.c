@@ -34,9 +34,8 @@ PetscErrorCode FormPermeability(DM da, Vec Kappa, AppCtx *user)
 {
   DM           cda;
   Vec          c;
-  PetscScalar *K;
-  PetscScalar *coords;
-  PetscInt     xs, xm, i;
+  PetscScalar *K, *coords;
+  PetscInt     xs, xm;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetCoordinateDM(da, &cda));
@@ -44,7 +43,7 @@ PetscErrorCode FormPermeability(DM da, Vec Kappa, AppCtx *user)
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
   PetscCall(DMDAVecGetArray(da, Kappa, &K));
   PetscCall(DMDAVecGetArray(cda, c, &coords));
-  for (i = xs; i < xs + xm; ++i) {
+  for (PetscInt i = xs; i < xs + xm; ++i) {
 #if 1
     K[i] = 1.0;
 #else
@@ -64,13 +63,7 @@ PetscErrorCode FormPermeability(DM da, Vec Kappa, AppCtx *user)
 PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field *u, Field *f, AppCtx *user)
 {
   Vec          L;
-  PetscReal    phi        = user->phi;
-  PetscReal    dt         = user->dt;
-  PetscReal    dx         = 1.0 / (PetscReal)(info->mx - 1);
-  PetscReal    alpha      = 2.0;
-  PetscReal    beta       = 2.0;
-  PetscReal    kappaWet   = user->kappaWet;
-  PetscReal    kappaNoWet = user->kappaNoWet;
+  PetscReal    phi = user->phi, dt = user->dt, dx = 1.0 / (PetscReal)(info->mx - 1), alpha = 2.0, beta = 2.0, kappaWet = user->kappaWet, kappaNoWet = user->kappaNoWet;
   Field       *uold;
   PetscScalar *Kappa;
 
@@ -86,11 +79,9 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field *u, Field *f, AppCtx
       f[i].v = u[i].v - user->vl;
       f[i].p = u[i].p - user->pl;
     } else {
-      PetscScalar K          = 2 * dx / (dx / Kappa[i] + dx / Kappa[i - 1]);
-      PetscReal   lambdaWet  = kappaWet * PetscRealPart(PetscPowScalar(u[i].s, alpha));
-      PetscReal   lambda     = lambdaWet + kappaNoWet * PetscRealPart(PetscPowScalar(1. - u[i].s, beta));
-      PetscReal   lambdaWetL = kappaWet * PetscRealPart(PetscPowScalar(u[i - 1].s, alpha));
-      PetscReal   lambdaL    = lambdaWetL + kappaNoWet * PetscRealPart(PetscPowScalar(1. - u[i - 1].s, beta));
+      PetscScalar K         = 2 * dx / (dx / Kappa[i] + dx / Kappa[i - 1]);
+      PetscReal   lambdaWet = kappaWet * PetscRealPart(PetscPowScalar(u[i].s, alpha)), lambda = lambdaWet + kappaNoWet * PetscRealPart(PetscPowScalar(1. - u[i].s, beta)), lambdaWetL = kappaWet * PetscRealPart(PetscPowScalar(u[i - 1].s, alpha));
+      PetscReal   lambdaL = lambdaWetL + kappaNoWet * PetscRealPart(PetscPowScalar(1. - u[i - 1].s, beta));
 
       f[i].s = phi * (u[i].s - uold[i].s) + (dt / dx) * ((lambdaWet / lambda) * u[i].v - (lambdaWetL / lambdaL) * u[i - 1].v);
 

@@ -5,7 +5,7 @@ static char help[] = "Test local-to-local for DMStag.\n\n";
 int main(int argc, char **argv)
 {
   DM          dm;
-  PetscInt    dim, start, end, i;
+  PetscInt    dim, start, end;
   PetscBool   flg;
   Vec         g, l1, l2;
   PetscMPIInt rank;
@@ -16,12 +16,14 @@ int main(int argc, char **argv)
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-dim", &dim, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Supply -dim option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Supply -dim option");
 
   if (dim == 1) PetscCall(DMStagCreate1d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, 64, 1, 1, DMSTAG_STENCIL_BOX, 1, NULL, &dm));
   else if (dim == 2) PetscCall(DMStagCreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, 8, 8, PETSC_DECIDE, PETSC_DECIDE, 1, 1, 1, DMSTAG_STENCIL_BOX, 1, NULL, NULL, &dm));
-  else if (dim == 3) PetscCall(DMStagCreate3d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, 4, 4, 4, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 1, 1, 1, 1, DMSTAG_STENCIL_BOX, 1, NULL, NULL, NULL, &dm));
-  else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "dim must be 1, 2, or 3");
+  else {
+    PetscCheck(dim == 3, PETSC_COMM_WORLD, PETSC_ERR_SUP, "dim must be 1, 2, or 3");
+    PetscCall(DMStagCreate3d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, 4, 4, 4, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 1, 1, 1, 1, DMSTAG_STENCIL_BOX, 1, NULL, NULL, NULL, &dm));
+  }
   PetscCall(DMSetFromOptions(dm));
   PetscCall(DMSetUp(dm));
 
@@ -31,7 +33,7 @@ int main(int argc, char **argv)
 
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCall(VecGetOwnershipRange(g, &start, &end));
-  for (i = start; i < end; ++i) {
+  for (PetscInt i = start; i < end; ++i) {
     value = rank + i;
     PetscCall(VecSetValues(g, 1, &i, &value, INSERT_VALUES));
   }

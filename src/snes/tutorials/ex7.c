@@ -41,13 +41,13 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
 static PetscErrorCode SetupDiscretization(DM dm, AppCtx *ctx)
 {
   PetscSection s;
-  PetscInt     vStart, vEnd, v;
+  PetscInt     vStart, vEnd;
 
   PetscFunctionBegin;
   PetscCall(PetscSectionCreate(PETSC_COMM_SELF, &s));
   PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
   PetscCall(PetscSectionSetChart(s, vStart, vEnd));
-  for (v = vStart; v < vEnd; ++v) {
+  for (PetscInt v = vStart; v < vEnd; ++v) {
     PetscCall(PetscSectionSetDof(s, v, 12));
     /* TODO Divide the values into fields/components */
   }
@@ -62,7 +62,7 @@ static PetscErrorCode SetupAuxDiscretization(DM dm, AppCtx *user)
   DM           dmAux, coordDM;
   PetscSection s;
   Vec          gauge;
-  PetscInt     eStart, eEnd, e;
+  PetscInt     eStart, eEnd;
 
   PetscFunctionBegin;
   /* MUST call DMGetCoordinateDM() in order to get p4est setup if present */
@@ -72,7 +72,7 @@ static PetscErrorCode SetupAuxDiscretization(DM dm, AppCtx *user)
   PetscCall(PetscSectionCreate(PETSC_COMM_SELF, &s));
   PetscCall(DMPlexGetDepthStratum(dm, 1, &eStart, &eEnd));
   PetscCall(PetscSectionSetChart(s, eStart, eEnd));
-  for (e = eStart; e < eEnd; ++e) {
+  for (PetscInt e = eStart; e < eEnd; ++e) {
     /* TODO Should we store the whole SU(3) matrix, or the symmetric part? */
     PetscCall(PetscSectionSetDof(s, e, 9));
   }
@@ -148,7 +148,7 @@ static PetscErrorCode ComputeGamma(PetscInt d, PetscInt ldx, PetscScalar f[])
 // Apply (1 \pm \gamma_\mu)/2
 static PetscErrorCode ComputeGammaFactor(PetscInt d, PetscBool forward, PetscInt ldx, PetscScalar f[])
 {
-  const PetscReal   sign   = forward ? -1. : 1.;
+  const PetscReal   sign   = forward == PETSC_TRUE ? -1. : 1.;
   const PetscScalar fin[4] = {f[0 * ldx], f[1 * ldx], f[2 * ldx], f[3 * ldx]};
 
   PetscFunctionBeginHot;
@@ -197,7 +197,7 @@ static PetscErrorCode ComputeAction(PetscInt d, PetscBool forward, const PetscSc
   PetscFunctionBeginHot;
   // Apply U
   for (PetscInt beta = 0; beta < 4; ++beta) {
-    if (forward) DMPlex_Mult3D_Internal(U, 1, &psi[beta * 3], &tmp[beta * 3]);
+    if (forward == PETSC_TRUE) DMPlex_Mult3D_Internal(U, 1, &psi[beta * 3], &tmp[beta * 3]);
     else DMPlex_MultTranspose3D_Internal(U, 1, &psi[beta * 3], &tmp[beta * 3]);
   }
   // Apply (1 \pm \gamma_\mu)/2 to each color
@@ -397,8 +397,7 @@ static PetscErrorCode TestFreeField(DM dm)
 {
   PetscSection       s;
   Mat                FT;
-  Vec                psi, psiHat;
-  Vec                eta, etaHat;
+  Vec                psi, psiHat, eta, etaHat;
   Vec                DHat; // The product \hat D_w \hat psi
   PetscRandom        r;
   const PetscScalar *psih;
@@ -429,7 +428,7 @@ static PetscErrorCode TestFreeField(DM dm)
   PetscCall(PetscObjectSetName((PetscObject)DHat, "Dhat"));
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &r));
   PetscCall(PetscRandomSetType(r, PETSCRAND48));
-  if (constRhs) PetscCall(VecSet(psi, 1.));
+  if (constRhs == PETSC_TRUE) PetscCall(VecSet(psi, 1.));
   else PetscCall(VecSetRandom(psi, r));
   PetscCall(PetscRandomDestroy(&r));
 
@@ -534,7 +533,7 @@ int main(int argc, char **argv)
   PetscCall(SetupAuxDiscretization(dm, &user));
   PetscCall(DMCreateGlobalVector(dm, &u));
   PetscCall(DMCreateGlobalVector(dm, &f));
-  if (user.printTr) PetscCall(PrintTraversal(dm));
+  if (user.printTr == PETSC_TRUE) PetscCall(PrintTraversal(dm));
   PetscCall(ComputeResidual(dm, u, f));
   PetscCall(VecViewFromOptions(f, NULL, "-res_view"));
   PetscCall(CreateJacobian(dm, &J));

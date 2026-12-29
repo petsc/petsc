@@ -58,7 +58,7 @@ PetscErrorCode PCShellGetContext(PC pc, PetscCtxRt ctx)
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscAssertPointer(ctx, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCSHELL, &flg));
-  if (!flg) *(void **)ctx = NULL;
+  if (flg == PETSC_FALSE) *(void **)ctx = NULL;
   else *(void **)ctx = ((PC_Shell *)pc->data)->ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -93,7 +93,7 @@ PetscErrorCode PCShellSetContext(PC pc, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCSHELL, &flg));
-  if (flg) shell->ctx = ctx;
+  if (flg == PETSC_TRUE) shell->ctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -102,7 +102,7 @@ static PetscErrorCode PCSetUp_Shell(PC pc)
   PC_Shell *shell = (PC_Shell *)pc->data;
 
   PetscFunctionBegin;
-  PetscCheck(shell->setup, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No setup() routine provided to Shell PC");
+  PetscCheck(shell->setup != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No setup() routine provided to Shell PC");
   PetscCallBack("PCSHELL callback setup", (*shell->setup)(pc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -113,7 +113,7 @@ static PetscErrorCode PCApply_Shell(PC pc, Vec x, Vec y)
   PetscObjectState instate, outstate;
 
   PetscFunctionBegin;
-  PetscCheck(shell->apply, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No apply() routine provided to Shell PC");
+  PetscCheck(shell->apply != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No apply() routine provided to Shell PC");
   PetscCall(PetscObjectStateGet((PetscObject)y, &instate));
   PetscCallBack("PCSHELL callback apply", (*shell->apply)(pc, x, y));
   PetscCall(PetscObjectStateGet((PetscObject)y, &outstate));
@@ -128,7 +128,7 @@ static PetscErrorCode PCMatApply_Shell(PC pc, Mat X, Mat Y)
   PetscObjectState instate, outstate;
 
   PetscFunctionBegin;
-  PetscCheck(shell->matapply, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No apply() routine provided to Shell PC");
+  PetscCheck(shell->matapply != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No apply() routine provided to Shell PC");
   PetscCall(PetscObjectStateGet((PetscObject)Y, &instate));
   PetscCallBack("PCSHELL callback apply", (*shell->matapply)(pc, X, Y));
   PetscCall(PetscObjectStateGet((PetscObject)Y, &outstate));
@@ -142,7 +142,7 @@ static PetscErrorCode PCApplySymmetricLeft_Shell(PC pc, Vec x, Vec y)
   PC_Shell *shell = (PC_Shell *)pc->data;
 
   PetscFunctionBegin;
-  PetscCheck(shell->applysymmetricleft, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No apply() routine provided to Shell PC");
+  PetscCheck(shell->applysymmetricleft != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No apply() routine provided to Shell PC");
   PetscCallBack("PCSHELL callback apply symmetric left", (*shell->applysymmetricleft)(pc, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -152,7 +152,7 @@ static PetscErrorCode PCApplySymmetricRight_Shell(PC pc, Vec x, Vec y)
   PC_Shell *shell = (PC_Shell *)pc->data;
 
   PetscFunctionBegin;
-  PetscCheck(shell->applysymmetricright, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No apply() routine provided to Shell PC");
+  PetscCheck(shell->applysymmetricright != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No apply() routine provided to Shell PC");
   PetscCallBack("PCSHELL callback apply symmetric right", (*shell->applysymmetricright)(pc, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -163,7 +163,7 @@ static PetscErrorCode PCApplyBA_Shell(PC pc, PCSide side, Vec x, Vec y, Vec w)
   PetscObjectState instate, outstate;
 
   PetscFunctionBegin;
-  PetscCheck(shell->applyBA, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No applyBA() routine provided to Shell PC");
+  PetscCheck(shell->applyBA != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No applyBA() routine provided to Shell PC");
   PetscCall(PetscObjectStateGet((PetscObject)w, &instate));
   PetscCallBack("PCSHELL callback applyBA", (*shell->applyBA)(pc, side, x, y, w));
   PetscCall(PetscObjectStateGet((PetscObject)w, &outstate));
@@ -184,7 +184,7 @@ static PetscErrorCode PCPreSolve_Shell(PC pc, KSP ksp, Vec b, Vec x)
   PC_Shell *shell = (PC_Shell *)pc->data;
 
   PetscFunctionBegin;
-  PetscCheck(shell->presolve, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No presolve() routine provided to Shell PC");
+  PetscCheck(shell->presolve != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No presolve() routine provided to Shell PC");
   PetscCallBack("PCSHELL callback presolve", (*shell->presolve)(pc, ksp, b, x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -194,7 +194,7 @@ static PetscErrorCode PCPostSolve_Shell(PC pc, KSP ksp, Vec b, Vec x)
   PC_Shell *shell = (PC_Shell *)pc->data;
 
   PetscFunctionBegin;
-  PetscCheck(shell->postsolve, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No postsolve() routine provided to Shell PC");
+  PetscCheck(shell->postsolve != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No postsolve() routine provided to Shell PC");
   PetscCallBack("PCSHELL callback postsolve()", (*shell->postsolve)(pc, ksp, b, x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -205,7 +205,7 @@ static PetscErrorCode PCApplyTranspose_Shell(PC pc, Vec x, Vec y)
   PetscObjectState instate, outstate;
 
   PetscFunctionBegin;
-  PetscCheck(shell->applytranspose, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No applytranspose() routine provided to Shell PC");
+  PetscCheck(shell->applytranspose != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No applytranspose() routine provided to Shell PC");
   PetscCall(PetscObjectStateGet((PetscObject)y, &instate));
   PetscCallBack("PCSHELL callback applytranspose", (*shell->applytranspose)(pc, x, y));
   PetscCall(PetscObjectStateGet((PetscObject)y, &outstate));
@@ -220,7 +220,7 @@ static PetscErrorCode PCMatApplyTranspose_Shell(PC pc, Mat x, Mat y)
   PetscObjectState instate, outstate;
 
   PetscFunctionBegin;
-  PetscCheck(shell->matapplytranspose, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No matapplytranspose() routine provided to Shell PC");
+  PetscCheck(shell->matapplytranspose != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No matapplytranspose() routine provided to Shell PC");
   PetscCall(PetscObjectStateGet((PetscObject)y, &instate));
   PetscCallBack("PCSHELL callback matapplytranspose", (*shell->matapplytranspose)(pc, x, y));
   PetscCall(PetscObjectStateGet((PetscObject)y, &outstate));
@@ -235,7 +235,7 @@ static PetscErrorCode PCApplyRichardson_Shell(PC pc, Vec x, Vec y, Vec w, PetscR
   PetscObjectState instate, outstate;
 
   PetscFunctionBegin;
-  PetscCheck(shell->applyrich, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No applyrichardson() routine provided to Shell PC");
+  PetscCheck(shell->applyrich != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No applyrichardson() routine provided to Shell PC");
   PetscCall(PetscObjectStateGet((PetscObject)y, &instate));
   PetscCallBack("PCSHELL callback applyrichardson", (*shell->applyrich)(pc, x, y, w, rtol, abstol, dtol, it, guesszero, outits, reason));
   PetscCall(PetscObjectStateGet((PetscObject)y, &outstate));
@@ -250,7 +250,7 @@ static PetscErrorCode PCMatApplyRichardson_Shell(PC pc, Mat B, Mat Y, Mat W, Pet
   PetscObjectState instate, outstate;
 
   PetscFunctionBegin;
-  PetscCheck(shell->matapplyrich, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No matapplyrichardson() routine provided to Shell PC");
+  PetscCheck(shell->matapplyrich != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "No matapplyrichardson() routine provided to Shell PC");
   PetscCall(PetscObjectStateGet((PetscObject)Y, &instate));
   PetscCallBack("PCSHELL callback matapplyrichardson", (*shell->matapplyrich)(pc, B, Y, W, rtol, abstol, dtol, it, guesszero, outits, reason));
   PetscCall(PetscObjectStateGet((PetscObject)Y, &outstate));
@@ -265,7 +265,7 @@ static PetscErrorCode PCDestroy_Shell(PC pc)
 
   PetscFunctionBegin;
   PetscCall(PetscFree(shell->name));
-  if (shell->destroy) PetscCallBack("PCSHELL callback destroy", (*shell->destroy)(pc));
+  if (shell->destroy != NULL) PetscCallBack("PCSHELL callback destroy", (*shell->destroy)(pc));
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCShellSetDestroy_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCShellSetSetUp_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCShellSetApply_C", NULL));
@@ -294,11 +294,11 @@ static PetscErrorCode PCView_Shell(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    if (shell->name) PetscCall(PetscViewerASCIIPrintf(viewer, "  %s\n", shell->name));
+  if (isascii == PETSC_TRUE) {
+    if (shell->name != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  %s\n", shell->name));
     else PetscCall(PetscViewerASCIIPrintf(viewer, "  no name\n"));
   }
-  if (shell->view) {
+  if (shell->view != NULL) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall((*shell->view)(pc, viewer));
     PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -321,7 +321,7 @@ static PetscErrorCode PCShellSetSetUp_Shell(PC pc, PetscErrorCode (*setup)(PC))
 
   PetscFunctionBegin;
   shell->setup = setup;
-  if (setup) pc->ops->setup = PCSetUp_Shell;
+  if (setup != NULL) pc->ops->setup = PCSetUp_Shell;
   else pc->ops->setup = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -341,7 +341,7 @@ static PetscErrorCode PCShellSetMatApply_Shell(PC pc, PetscErrorCode (*matapply)
 
   PetscFunctionBegin;
   shell->matapply = matapply;
-  if (matapply) pc->ops->matapply = PCMatApply_Shell;
+  if (matapply != NULL) pc->ops->matapply = PCMatApply_Shell;
   else pc->ops->matapply = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -370,7 +370,7 @@ static PetscErrorCode PCShellSetApplyBA_Shell(PC pc, PetscErrorCode (*applyBA)(P
 
   PetscFunctionBegin;
   shell->applyBA = applyBA;
-  if (applyBA) pc->ops->applyBA = PCApplyBA_Shell;
+  if (applyBA != NULL) pc->ops->applyBA = PCApplyBA_Shell;
   else pc->ops->applyBA = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -381,7 +381,7 @@ static PetscErrorCode PCShellSetPreSolve_Shell(PC pc, PCShellPSolveFn *presolve)
 
   PetscFunctionBegin;
   shell->presolve = presolve;
-  if (presolve) {
+  if (presolve != NULL) {
     pc->ops->presolve = PCPreSolve_Shell;
     PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCPreSolveChangeRHS_C", PCPreSolveChangeRHS_Shell));
   } else {
@@ -397,7 +397,7 @@ static PetscErrorCode PCShellSetPostSolve_Shell(PC pc, PCShellPSolveFn *postsolv
 
   PetscFunctionBegin;
   shell->postsolve = postsolve;
-  if (postsolve) pc->ops->postsolve = PCPostSolve_Shell;
+  if (postsolve != NULL) pc->ops->postsolve = PCPostSolve_Shell;
   else pc->ops->postsolve = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -417,7 +417,7 @@ static PetscErrorCode PCShellSetApplyTranspose_Shell(PC pc, PetscErrorCode (*app
 
   PetscFunctionBegin;
   shell->applytranspose = applytranspose;
-  if (applytranspose) pc->ops->applytranspose = PCApplyTranspose_Shell;
+  if (applytranspose != NULL) pc->ops->applytranspose = PCApplyTranspose_Shell;
   else pc->ops->applytranspose = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -428,7 +428,7 @@ static PetscErrorCode PCShellSetMatApplyTranspose_Shell(PC pc, PetscErrorCode (*
 
   PetscFunctionBegin;
   shell->matapplytranspose = matapplytranspose;
-  if (matapplytranspose) pc->ops->matapplytranspose = PCMatApplyTranspose_Shell;
+  if (matapplytranspose != NULL) pc->ops->matapplytranspose = PCMatApplyTranspose_Shell;
   else pc->ops->matapplytranspose = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -439,7 +439,7 @@ static PetscErrorCode PCShellSetApplyRichardson_Shell(PC pc, PetscErrorCode (*ap
 
   PetscFunctionBegin;
   shell->applyrich = applyrich;
-  if (applyrich) pc->ops->applyrichardson = PCApplyRichardson_Shell;
+  if (applyrich != NULL) pc->ops->applyrichardson = PCApplyRichardson_Shell;
   else pc->ops->applyrichardson = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -450,7 +450,7 @@ static PetscErrorCode PCShellSetMatApplyRichardson_Shell(PC pc, PetscErrorCode (
 
   PetscFunctionBegin;
   shell->matapplyrich = matapplyrich;
-  if (matapplyrich) pc->ops->matapplyrichardson = PCMatApplyRichardson_Shell;
+  if (matapplyrich != NULL) pc->ops->matapplyrichardson = PCMatApplyRichardson_Shell;
   else pc->ops->matapplyrichardson = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

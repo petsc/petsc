@@ -27,7 +27,7 @@ PetscErrorCode DMDASetSizes(DM da, PetscInt M, PetscInt N, PetscInt P)
   PetscValidLogicalCollectiveInt(da, M, 2);
   PetscValidLogicalCollectiveInt(da, N, 3);
   PetscValidLogicalCollectiveInt(da, P, 4);
-  PetscCheck(!da->setupcalled, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   PetscCheck(M >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_SIZ, "Number of grid points in X direction must be positive");
   PetscCheck(N >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_SIZ, "Number of grid points in Y direction must be positive");
   PetscCheck(P >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_SIZ, "Number of grid points in Z direction must be positive");
@@ -62,7 +62,7 @@ PetscErrorCode DMDASetNumProcs(DM da, PetscInt m, PetscInt n, PetscInt p)
   PetscValidLogicalCollectiveInt(da, m, 2);
   PetscValidLogicalCollectiveInt(da, n, 3);
   PetscValidLogicalCollectiveInt(da, p, 4);
-  PetscCheck(!da->setupcalled, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   dd->m = m;
   dd->n = n;
   dd->p = p;
@@ -104,12 +104,12 @@ PetscErrorCode DMDAGetBoundaryType(DM da, PeOp DMBoundaryType *bx, PeOp DMBounda
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (bx) PetscAssertPointer(bx, 2);
-  if (by) PetscAssertPointer(by, 3);
-  if (bz) PetscAssertPointer(bz, 4);
-  if (bx) *bx = dd->bx;
-  if (by) *by = dd->by;
-  if (bz) *bz = dd->bz;
+  if (bx != NULL) PetscAssertPointer(bx, 2);
+  if (by != NULL) PetscAssertPointer(by, 3);
+  if (bz != NULL) PetscAssertPointer(bz, 4);
+  if (bx != NULL) *bx = dd->bx;
+  if (by != NULL) *by = dd->by;
+  if (bz != NULL) *bz = dd->bz;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -140,7 +140,7 @@ PetscErrorCode DMDASetBoundaryType(DM da, DMBoundaryType bx, DMBoundaryType by, 
   PetscValidLogicalCollectiveEnum(da, bx, 2);
   PetscValidLogicalCollectiveEnum(da, by, 3);
   PetscValidLogicalCollectiveEnum(da, bz, 4);
-  PetscCheck(!da->setupcalled, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   dd->bx = bx;
   dd->by = by;
   dd->bz = bz;
@@ -167,7 +167,7 @@ PetscErrorCode DMDASetDof(DM da, PetscInt dof)
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscValidLogicalCollectiveInt(da, dof, 2);
-  PetscCheck(!da->setupcalled, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   dd->w  = dof;
   da->bs = dof;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -222,9 +222,9 @@ PetscErrorCode DMDAGetOverlap(DM da, PeOp PetscInt *x, PeOp PetscInt *y, PeOp Pe
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (x) *x = dd->xol;
-  if (y) *y = dd->yol;
-  if (z) *z = dd->zol;
+  if (x != NULL) *x = dd->xol;
+  if (y != NULL) *y = dd->yol;
+  if (z != NULL) *z = dd->zol;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -279,7 +279,7 @@ PetscErrorCode DMDAGetNumLocalSubDomains(DM da, PetscInt *Nsub)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (Nsub) *Nsub = dd->Nsub;
+  if (Nsub != NULL) *Nsub = dd->Nsub;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -348,7 +348,7 @@ PetscErrorCode DMDASetOffset(DM da, PetscInt xo, PetscInt yo, PetscInt zo, Petsc
   dd->No = No;
   dd->Po = Po;
 
-  if (da->coordinates[0].dm) PetscCall(DMDASetOffset(da->coordinates[0].dm, xo, yo, zo, Mo, No, Po));
+  if (da->coordinates[0].dm != NULL) PetscCall(DMDASetOffset(da->coordinates[0].dm, xo, yo, zo, Mo, No, Po));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -378,12 +378,12 @@ PetscErrorCode DMDAGetOffset(DM da, PeOp PetscInt *xo, PeOp PetscInt *yo, PeOp P
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (xo) *xo = dd->xo;
-  if (yo) *yo = dd->yo;
-  if (zo) *zo = dd->zo;
-  if (Mo) *Mo = dd->Mo;
-  if (No) *No = dd->No;
-  if (Po) *Po = dd->Po;
+  if (xo != NULL) *xo = dd->xo;
+  if (yo != NULL) *yo = dd->yo;
+  if (zo != NULL) *zo = dd->zo;
+  if (Mo != NULL) *Mo = dd->Mo;
+  if (No != NULL) *No = dd->No;
+  if (Po != NULL) *Po = dd->Po;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -413,12 +413,12 @@ PetscErrorCode DMDAGetNonOverlappingRegion(DM da, PeOp PetscInt *xs, PeOp PetscI
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (xs) *xs = dd->nonxs;
-  if (ys) *ys = dd->nonys;
-  if (zs) *zs = dd->nonzs;
-  if (xm) *xm = dd->nonxm;
-  if (ym) *ym = dd->nonym;
-  if (zm) *zm = dd->nonzm;
+  if (xs != NULL) *xs = dd->nonxs;
+  if (ys != NULL) *ys = dd->nonys;
+  if (zs != NULL) *zs = dd->nonzs;
+  if (xm != NULL) *xm = dd->nonxm;
+  if (ym != NULL) *ym = dd->nonym;
+  if (zm != NULL) *zm = dd->nonzm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -481,7 +481,7 @@ PetscErrorCode DMDASetStencilType(DM da, DMDAStencilType stype)
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscValidLogicalCollectiveEnum(da, stype, 2);
-  PetscCheck(!da->setupcalled, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   dd->stencil_type = stype;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -532,7 +532,7 @@ PetscErrorCode DMDASetStencilWidth(DM da, PetscInt width)
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscValidLogicalCollectiveInt(da, width, 2);
-  PetscCheck(!da->setupcalled, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   dd->s = width;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -565,11 +565,11 @@ PetscErrorCode DMDAGetStencilWidth(DM da, PetscInt *width)
 
 static PetscErrorCode DMDACheckOwnershipRanges_Private(DM da, PetscInt M, PetscInt m, const PetscInt lx[])
 {
-  PetscInt i, sum;
+  PetscInt sum;
 
   PetscFunctionBegin;
   PetscCheck(M >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Global dimension not set");
-  for (i = sum = 0; i < m; i++) sum += lx[i];
+  for (PetscInt i = sum = 0; i < m; i++) sum += lx[i];
   PetscCheck(sum == M, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_INCOMP, "Ownership ranges sum to %" PetscInt_FMT " but global dimension is %" PetscInt_FMT, sum, M);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -598,23 +598,23 @@ PetscErrorCode DMDASetOwnershipRanges(DM da, const PetscInt lx[], const PetscInt
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  PetscCheck(!da->setupcalled, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
-  if (lx) {
+  PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  if (lx != NULL) {
     PetscCheck(dd->m >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Cannot set ownership ranges before setting number of processes");
     PetscCall(DMDACheckOwnershipRanges_Private(da, dd->M, dd->m, lx));
-    if (!dd->lx) PetscCall(PetscMalloc1(dd->m, &dd->lx));
+    if (dd->lx == NULL) PetscCall(PetscMalloc1(dd->m, &dd->lx));
     PetscCall(PetscArraycpy(dd->lx, lx, dd->m));
   }
-  if (ly) {
+  if (ly != NULL) {
     PetscCheck(dd->n >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Cannot set ownership ranges before setting number of processes");
     PetscCall(DMDACheckOwnershipRanges_Private(da, dd->N, dd->n, ly));
-    if (!dd->ly) PetscCall(PetscMalloc1(dd->n, &dd->ly));
+    if (dd->ly == NULL) PetscCall(PetscMalloc1(dd->n, &dd->ly));
     PetscCall(PetscArraycpy(dd->ly, ly, dd->n));
   }
-  if (lz) {
+  if (lz != NULL) {
     PetscCheck(dd->p >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Cannot set ownership ranges before setting number of processes");
     PetscCall(DMDACheckOwnershipRanges_Private(da, dd->P, dd->p, lz));
-    if (!dd->lz) PetscCall(PetscMalloc1(dd->p, &dd->lz));
+    if (dd->lz == NULL) PetscCall(PetscMalloc1(dd->p, &dd->lz));
     PetscCall(PetscArraycpy(dd->lz, lz, dd->p));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -751,9 +751,9 @@ PetscErrorCode DMDAGetOwnershipRanges(DM da, PeOp const PetscInt *lx[], PeOp con
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (lx) *lx = dd->lx;
-  if (ly) *ly = dd->ly;
-  if (lz) *lz = dd->lz;
+  if (lx != NULL) *lx = dd->lx;
+  if (ly != NULL) *ly = dd->ly;
+  if (lz != NULL) *lz = dd->lz;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -823,9 +823,9 @@ PetscErrorCode DMDAGetRefinementFactor(DM da, PeOp PetscInt *refine_x, PeOp Pets
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (refine_x) *refine_x = dd->refine_x;
-  if (refine_y) *refine_y = dd->refine_y;
-  if (refine_z) *refine_z = dd->refine_z;
+  if (refine_x != NULL) *refine_x = dd->refine_x;
+  if (refine_y != NULL) *refine_y = dd->refine_y;
+  if (refine_z != NULL) *refine_z = dd->refine_z;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -885,8 +885,9 @@ PetscErrorCode DMDAMapMatStencilToGlobal(DM da, PetscInt m, const MatStencil idx
 {
   const DM_DA           *dd  = (const DM_DA *)da->data;
   const PetscInt        *dxm = (const PetscInt *)idxm;
-  PetscInt               i, j, sdim, tmp, dim;
-  PetscInt               dims[4], starts[4], dims2[3], starts2[3], dof = dd->w;
+  PetscInt               dims[4], starts[4];
+  PetscInt               dims2[3], starts2[3];
+  PetscInt               sdim, tmp, dim, dof = dd->w;
   ISLocalToGlobalMapping ltog;
 
   PetscFunctionBegin;
@@ -901,20 +902,20 @@ PetscErrorCode DMDAMapMatStencilToGlobal(DM da, PetscInt m, const MatStencil idx
   dims2[2]   = (dd->Ze - dd->Zs);
 
   /* As if we do MatSetStencil() to get dims[]/starts[] of mat->stencil */
-  dim  = da->dim;                   /* DA dim: 1 to 3 */
-  sdim = dim + (dof > 1 ? 1 : 0);   /* Dimensions in MatStencil's (k,j,i,c) view */
-  for (i = 0; i < dim; i++) {       /* Reverse the order and also skip the unused dimensions */
-    dims[i]   = dims2[dim - i - 1]; /* ex. dims/starts[] are in order of {i} for 1D, {j,i} for 2D and {k,j,i} for 3D */
+  dim  = da->dim;                      /* DA dim: 1 to 3 */
+  sdim = dim + (dof > 1 ? 1 : 0);      /* Dimensions in MatStencil's (k,j,i,c) view */
+  for (PetscInt i = 0; i < dim; i++) { /* Reverse the order and also skip the unused dimensions */
+    dims[i]   = dims2[dim - i - 1];    /* ex. dims/starts[] are in order of {i} for 1D, {j,i} for 2D and {k,j,i} for 3D */
     starts[i] = starts2[dim - i - 1];
   }
   starts[dim] = 0; /* Append the extra dim for dof (won't be used below if dof=1) */
   dims[dim]   = dof;
 
   /* Map stencils to local indices (code adapted from MatSetValuesStencil()) */
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     dxm += 3 - dim; /* Input is {k,j,i,c}; move the pointer to the first used index, e.g., j in 2D */
     tmp = 0;
-    for (j = 0; j < sdim; j++) {                                                      /* Iter over, ex. j,i or j,i,c in 2D */
+    for (PetscInt j = 0; j < sdim; j++) {                                             /* Iter over, ex. j,i or j,i,c in 2D */
       if (tmp < 0 || dxm[j] < starts[j] || dxm[j] >= (starts[j] + dims[j])) tmp = -1; /* Beyond the ghost region, therefore ignored with negative indices */
       else tmp = tmp * dims[j] + (dxm[j] - starts[j]);
     }
@@ -938,7 +939,7 @@ PetscErrorCode DMDAMapMatStencilToGlobal(DM da, PetscInt m, const MatStencil idx
 */
 static PetscErrorCode DMDARefineOwnershipRanges(DM da, PetscBool periodic, PetscInt stencil_width, PetscInt ratio, PetscInt m, const PetscInt lc[], PetscInt lf[])
 {
-  PetscInt i, totalc = 0, remaining, startc = 0, startf = 0;
+  PetscInt totalc = 0, remaining, startc = 0, startf = 0;
 
   PetscFunctionBegin;
   PetscCheck(ratio >= 1, PetscObjectComm((PetscObject)da), PETSC_ERR_USER, "Requested refinement ratio %" PetscInt_FMT " must be at least 1", ratio);
@@ -946,9 +947,9 @@ static PetscErrorCode DMDARefineOwnershipRanges(DM da, PetscBool periodic, Petsc
     PetscCall(PetscArraycpy(lf, lc, m));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  for (i = 0; i < m; i++) totalc += lc[i];
-  remaining = (!periodic) + ratio * (totalc - (!periodic));
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) totalc += lc[i];
+  remaining = (periodic == PETSC_FALSE) + ratio * (totalc - (periodic == PETSC_FALSE));
+  for (PetscInt i = 0; i < m; i++) {
     PetscInt want = remaining / (m - i) + !!(remaining % (m - i));
     if (i == m - 1) lf[i] = want;
     else {
@@ -960,8 +961,7 @@ static PetscErrorCode DMDARefineOwnershipRanges(DM da, PetscBool periodic, Petsc
        * coarse stencil width of the last coarse node in the current subdomain. */
       while ((startf + want - 1 + ratio - 1) / ratio > nextc - 1 + stencil_width) want--;
       /* Make sure all constraints are satisfied */
-      if (want < 0 || want > remaining || ((startf + want) / ratio < nextc - stencil_width) || ((startf + want - 1 + ratio - 1) / ratio > nextc - 1 + stencil_width))
-        SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_SIZ, "Could not find a compatible refined ownership range");
+      PetscCheck(want >= 0 && want <= remaining && (startf + want) / ratio >= nextc - stencil_width && (startf + want - 1 + ratio - 1) / ratio <= nextc - 1 + stencil_width, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_SIZ, "Could not find a compatible refined ownership range");
     }
     lf[i] = want;
     startc += lc[i];
@@ -988,7 +988,7 @@ static PetscErrorCode DMDACoarsenOwnershipRanges(DM da, PetscBool periodic, Pets
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   for (i = 0, totalf = 0; i < m; i++) totalf += lf[i];
-  remaining = (!periodic) + (totalf - (!periodic)) / ratio;
+  remaining = (periodic == PETSC_FALSE) + (totalf - (periodic == PETSC_FALSE)) / ratio;
   for (i = 0, startc = 0, startf = 0; i < m; i++) {
     PetscInt want = remaining / (m - i) + !!(remaining % (m - i));
     if (i == m - 1) lc[i] = want;
@@ -1000,8 +1000,7 @@ static PetscErrorCode DMDACoarsenOwnershipRanges(DM da, PetscBool periodic, Pets
       /* Slide the last coarse node of the current subdomain to the right until the coarse node to the right of the last
        * fine node is within one stencil width. */
       while ((nextf - 1 + ratio - 1) / ratio > startc + want - 1 + stencil_width) want++;
-      if (want < 0 || want > remaining || (nextf / ratio < startc + want - stencil_width) || ((nextf - 1 + ratio - 1) / ratio > startc + want - 1 + stencil_width))
-        SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_SIZ, "Could not find a compatible coarsened ownership range");
+      PetscCheck(want >= 0 && want <= remaining && nextf / ratio >= startc + want - stencil_width && (nextf - 1 + ratio - 1) / ratio <= startc + want - 1 + stencil_width, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_SIZ, "Could not find a compatible coarsened ownership range");
     }
     lc[i] = want;
     startc += lc[i];
@@ -1013,7 +1012,7 @@ static PetscErrorCode DMDACoarsenOwnershipRanges(DM da, PetscBool periodic, Pets
 
 PetscErrorCode DMRefine_DA(DM da, MPI_Comm comm, DM *daref)
 {
-  PetscInt M, N, P, i, dim;
+  PetscInt M, N, P, dim;
   Vec      coordsc, coordsf;
   DM       da2;
   DM_DA   *dd = (DM_DA *)da->data, *dd2;
@@ -1023,29 +1022,16 @@ PetscErrorCode DMRefine_DA(DM da, MPI_Comm comm, DM *daref)
   PetscAssertPointer(daref, 3);
 
   PetscCall(DMGetDimension(da, &dim));
-  if (dd->bx == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) {
-    M = dd->refine_x * dd->M;
-  } else {
-    M = 1 + dd->refine_x * (dd->M - 1);
-  }
+  if (dd->bx == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) M = dd->refine_x * dd->M;
+  else M = 1 + dd->refine_x * (dd->M - 1);
   if (dd->by == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) {
-    if (dim > 1) {
-      N = dd->refine_y * dd->N;
-    } else {
-      N = 1;
-    }
-  } else {
-    N = 1 + dd->refine_y * (dd->N - 1);
-  }
+    if (dim > 1) N = dd->refine_y * dd->N;
+    else N = 1;
+  } else N = 1 + dd->refine_y * (dd->N - 1);
   if (dd->bz == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) {
-    if (dim > 2) {
-      P = dd->refine_z * dd->P;
-    } else {
-      P = 1;
-    }
-  } else {
-    P = 1 + dd->refine_z * (dd->P - 1);
-  }
+    if (dim > 2) P = dd->refine_z * dd->P;
+    else P = 1;
+  } else P = 1 + dd->refine_z * (dd->P - 1);
   PetscCall(DMDACreate(PetscObjectComm((PetscObject)da), &da2));
   PetscCall(DMSetOptionsPrefix(da2, ((PetscObject)da)->prefix));
   PetscCall(DMSetDimension(da2, dim));
@@ -1086,11 +1072,11 @@ PetscErrorCode DMRefine_DA(DM da, MPI_Comm comm, DM *daref)
   dd2->interptype       = dd->interptype;
 
   /* copy fill information if given */
-  if (dd->dfill) {
+  if (dd->dfill != NULL) {
     PetscCall(PetscMalloc1(dd->dfill[dd->w] + dd->w + 1, &dd2->dfill));
     PetscCall(PetscArraycpy(dd2->dfill, dd->dfill, dd->dfill[dd->w] + dd->w + 1));
   }
-  if (dd->ofill) {
+  if (dd->ofill != NULL) {
     PetscCall(PetscMalloc1(dd->ofill[dd->w] + dd->w + 1, &dd2->ofill));
     PetscCall(PetscArraycpy(dd2->ofill, dd->ofill, dd->ofill[dd->w] + dd->w + 1));
   }
@@ -1099,21 +1085,21 @@ PetscErrorCode DMRefine_DA(DM da, MPI_Comm comm, DM *daref)
   dd2->coarsen_y = dd2->refine_y = dd->refine_y;
   dd2->coarsen_z = dd2->refine_z = dd->refine_z;
 
-  if (dd->refine_z_hier) {
+  if (dd->refine_z_hier != NULL) {
     if (da->levelup - da->leveldown + 1 > -1 && da->levelup - da->leveldown + 1 < dd->refine_z_hier_n) dd2->refine_z = dd->refine_z_hier[da->levelup - da->leveldown + 1];
     if (da->levelup - da->leveldown > -1 && da->levelup - da->leveldown < dd->refine_z_hier_n) dd2->coarsen_z = dd->refine_z_hier[da->levelup - da->leveldown];
     dd2->refine_z_hier_n = dd->refine_z_hier_n;
     PetscCall(PetscMalloc1(dd2->refine_z_hier_n, &dd2->refine_z_hier));
     PetscCall(PetscArraycpy(dd2->refine_z_hier, dd->refine_z_hier, dd2->refine_z_hier_n));
   }
-  if (dd->refine_y_hier) {
+  if (dd->refine_y_hier != NULL) {
     if (da->levelup - da->leveldown + 1 > -1 && da->levelup - da->leveldown + 1 < dd->refine_y_hier_n) dd2->refine_y = dd->refine_y_hier[da->levelup - da->leveldown + 1];
     if (da->levelup - da->leveldown > -1 && da->levelup - da->leveldown < dd->refine_y_hier_n) dd2->coarsen_y = dd->refine_y_hier[da->levelup - da->leveldown];
     dd2->refine_y_hier_n = dd->refine_y_hier_n;
     PetscCall(PetscMalloc1(dd2->refine_y_hier_n, &dd2->refine_y_hier));
     PetscCall(PetscArraycpy(dd2->refine_y_hier, dd->refine_y_hier, dd2->refine_y_hier_n));
   }
-  if (dd->refine_x_hier) {
+  if (dd->refine_x_hier != NULL) {
     if (da->levelup - da->leveldown + 1 > -1 && da->levelup - da->leveldown + 1 < dd->refine_x_hier_n) dd2->refine_x = dd->refine_x_hier[da->levelup - da->leveldown + 1];
     if (da->levelup - da->leveldown > -1 && da->levelup - da->leveldown < dd->refine_x_hier_n) dd2->coarsen_x = dd->refine_x_hier[da->levelup - da->leveldown];
     dd2->refine_x_hier_n = dd->refine_x_hier_n;
@@ -1134,7 +1120,7 @@ PetscErrorCode DMRefine_DA(DM da, MPI_Comm comm, DM *daref)
 
   /* interpolate coordinates if they are set on the coarse grid */
   PetscCall(DMGetCoordinates(da, &coordsc));
-  if (coordsc) {
+  if (coordsc != NULL) {
     DM  cdaf, cdac;
     Mat II;
 
@@ -1148,7 +1134,7 @@ PetscErrorCode DMRefine_DA(DM da, MPI_Comm comm, DM *daref)
     PetscCall(MatDestroy(&II));
   }
 
-  for (i = 0; i < da->bs; i++) {
+  for (PetscInt i = 0; i < da->bs; i++) {
     const char *fieldname;
     PetscCall(DMDAGetFieldName(da, i, &fieldname));
     PetscCall(DMDASetFieldName(da2, i, fieldname));
@@ -1160,7 +1146,7 @@ PetscErrorCode DMRefine_DA(DM da, MPI_Comm comm, DM *daref)
 
 PetscErrorCode DMCoarsen_DA(DM dmf, MPI_Comm comm, DM *dmc)
 {
-  PetscInt M, N, P, i, dim;
+  PetscInt M, N, P, dim;
   Vec      coordsc, coordsf;
   DM       dmc2;
   DM_DA   *dd = (DM_DA *)dmf->data, *dd2;
@@ -1170,29 +1156,16 @@ PetscErrorCode DMCoarsen_DA(DM dmf, MPI_Comm comm, DM *dmc)
   PetscAssertPointer(dmc, 3);
 
   PetscCall(DMGetDimension(dmf, &dim));
-  if (dd->bx == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) {
-    M = dd->M / dd->coarsen_x;
-  } else {
-    M = 1 + (dd->M - 1) / dd->coarsen_x;
-  }
+  if (dd->bx == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) M = dd->M / dd->coarsen_x;
+  else M = 1 + (dd->M - 1) / dd->coarsen_x;
   if (dd->by == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) {
-    if (dim > 1) {
-      N = dd->N / dd->coarsen_y;
-    } else {
-      N = 1;
-    }
-  } else {
-    N = 1 + (dd->N - 1) / dd->coarsen_y;
-  }
+    if (dim > 1) N = dd->N / dd->coarsen_y;
+    else N = 1;
+  } else N = 1 + (dd->N - 1) / dd->coarsen_y;
   if (dd->bz == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) {
-    if (dim > 2) {
-      P = dd->P / dd->coarsen_z;
-    } else {
-      P = 1;
-    }
-  } else {
-    P = 1 + (dd->P - 1) / dd->coarsen_z;
-  }
+    if (dim > 2) P = dd->P / dd->coarsen_z;
+    else P = 1;
+  } else P = 1 + (dd->P - 1) / dd->coarsen_z;
   PetscCall(DMDACreate(PetscObjectComm((PetscObject)dmf), &dmc2));
   PetscCall(DMSetOptionsPrefix(dmc2, ((PetscObject)dmf)->prefix));
   PetscCall(DMSetDimension(dmc2, dim));
@@ -1233,11 +1206,11 @@ PetscErrorCode DMCoarsen_DA(DM dmf, MPI_Comm comm, DM *dmc)
   dd2->interptype         = dd->interptype;
 
   /* copy fill information if given */
-  if (dd->dfill) {
+  if (dd->dfill != NULL) {
     PetscCall(PetscMalloc1(dd->dfill[dd->w] + dd->w + 1, &dd2->dfill));
     PetscCall(PetscArraycpy(dd2->dfill, dd->dfill, dd->dfill[dd->w] + dd->w + 1));
   }
-  if (dd->ofill) {
+  if (dd->ofill != NULL) {
     PetscCall(PetscMalloc1(dd->ofill[dd->w] + dd->w + 1, &dd2->ofill));
     PetscCall(PetscArraycpy(dd2->ofill, dd->ofill, dd->ofill[dd->w] + dd->w + 1));
   }
@@ -1246,21 +1219,21 @@ PetscErrorCode DMCoarsen_DA(DM dmf, MPI_Comm comm, DM *dmc)
   dd2->coarsen_y = dd2->refine_y = dd->coarsen_y;
   dd2->coarsen_z = dd2->refine_z = dd->coarsen_z;
 
-  if (dd->refine_z_hier) {
+  if (dd->refine_z_hier != NULL) {
     if (dmf->levelup - dmf->leveldown - 1 > -1 && dmf->levelup - dmf->leveldown - 1 < dd->refine_z_hier_n) dd2->refine_z = dd->refine_z_hier[dmf->levelup - dmf->leveldown - 1];
     if (dmf->levelup - dmf->leveldown - 2 > -1 && dmf->levelup - dmf->leveldown - 2 < dd->refine_z_hier_n) dd2->coarsen_z = dd->refine_z_hier[dmf->levelup - dmf->leveldown - 2];
     dd2->refine_z_hier_n = dd->refine_z_hier_n;
     PetscCall(PetscMalloc1(dd2->refine_z_hier_n, &dd2->refine_z_hier));
     PetscCall(PetscArraycpy(dd2->refine_z_hier, dd->refine_z_hier, dd2->refine_z_hier_n));
   }
-  if (dd->refine_y_hier) {
+  if (dd->refine_y_hier != NULL) {
     if (dmf->levelup - dmf->leveldown - 1 > -1 && dmf->levelup - dmf->leveldown - 1 < dd->refine_y_hier_n) dd2->refine_y = dd->refine_y_hier[dmf->levelup - dmf->leveldown - 1];
     if (dmf->levelup - dmf->leveldown - 2 > -1 && dmf->levelup - dmf->leveldown - 2 < dd->refine_y_hier_n) dd2->coarsen_y = dd->refine_y_hier[dmf->levelup - dmf->leveldown - 2];
     dd2->refine_y_hier_n = dd->refine_y_hier_n;
     PetscCall(PetscMalloc1(dd2->refine_y_hier_n, &dd2->refine_y_hier));
     PetscCall(PetscArraycpy(dd2->refine_y_hier, dd->refine_y_hier, dd2->refine_y_hier_n));
   }
-  if (dd->refine_x_hier) {
+  if (dd->refine_x_hier != NULL) {
     if (dmf->levelup - dmf->leveldown - 1 > -1 && dmf->levelup - dmf->leveldown - 1 < dd->refine_x_hier_n) dd2->refine_x = dd->refine_x_hier[dmf->levelup - dmf->leveldown - 1];
     if (dmf->levelup - dmf->leveldown - 2 > -1 && dmf->levelup - dmf->leveldown - 2 < dd->refine_x_hier_n) dd2->coarsen_x = dd->refine_x_hier[dmf->levelup - dmf->leveldown - 2];
     dd2->refine_x_hier_n = dd->refine_x_hier_n;
@@ -1281,7 +1254,7 @@ PetscErrorCode DMCoarsen_DA(DM dmf, MPI_Comm comm, DM *dmc)
 
   /* inject coordinates if they are set on the fine grid */
   PetscCall(DMGetCoordinates(dmf, &coordsf));
-  if (coordsf) {
+  if (coordsf != NULL) {
     DM         cdaf, cdac;
     Mat        inject;
     VecScatter vscat;
@@ -1299,7 +1272,7 @@ PetscErrorCode DMCoarsen_DA(DM dmf, MPI_Comm comm, DM *dmc)
     PetscCall(MatDestroy(&inject));
   }
 
-  for (i = 0; i < dmf->bs; i++) {
+  for (PetscInt i = 0; i < dmf->bs; i++) {
     const char *fieldname;
     PetscCall(DMDAGetFieldName(dmf, i, &fieldname));
     PetscCall(DMDASetFieldName(dmc2, i, fieldname));
@@ -1311,7 +1284,7 @@ PetscErrorCode DMCoarsen_DA(DM dmf, MPI_Comm comm, DM *dmc)
 
 PetscErrorCode DMRefineHierarchy_DA(DM da, PetscInt nlevels, DM daf[])
 {
-  PetscInt i, n, *refx, *refy, *refz;
+  PetscInt n, *refx, *refy, *refz;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(da, DM_CLASSID, 1);
@@ -1321,7 +1294,7 @@ PetscErrorCode DMRefineHierarchy_DA(DM da, PetscInt nlevels, DM daf[])
 
   /* Get refinement factors, defaults taken from the coarse DMDA */
   PetscCall(PetscMalloc3(nlevels, &refx, nlevels, &refy, nlevels, &refz));
-  for (i = 0; i < nlevels; i++) PetscCall(DMDAGetRefinementFactor(da, &refx[i], &refy[i], &refz[i]));
+  for (PetscInt i = 0; i < nlevels; i++) PetscCall(DMDAGetRefinementFactor(da, &refx[i], &refy[i], &refz[i]));
   n = nlevels;
   PetscCall(PetscOptionsGetIntArray(((PetscObject)da)->options, ((PetscObject)da)->prefix, "-da_refine_hierarchy_x", refx, &n, NULL));
   n = nlevels;
@@ -1331,7 +1304,7 @@ PetscErrorCode DMRefineHierarchy_DA(DM da, PetscInt nlevels, DM daf[])
 
   PetscCall(DMDASetRefinementFactor(da, refx[0], refy[0], refz[0]));
   PetscCall(DMRefine(da, PetscObjectComm((PetscObject)da), &daf[0]));
-  for (i = 1; i < nlevels; i++) {
+  for (PetscInt i = 1; i < nlevels; i++) {
     PetscCall(DMDASetRefinementFactor(daf[i - 1], refx[i], refy[i], refz[i]));
     PetscCall(DMRefine(daf[i - 1], PetscObjectComm((PetscObject)da), &daf[i]));
   }
@@ -1341,21 +1314,19 @@ PetscErrorCode DMRefineHierarchy_DA(DM da, PetscInt nlevels, DM daf[])
 
 PetscErrorCode DMCoarsenHierarchy_DA(DM da, PetscInt nlevels, DM dac[])
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(da, DM_CLASSID, 1);
   PetscCheck(nlevels >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_OUTOFRANGE, "nlevels cannot be negative");
   if (nlevels == 0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(dac, 3);
   PetscCall(DMCoarsen(da, PetscObjectComm((PetscObject)da), &dac[0]));
-  for (i = 1; i < nlevels; i++) PetscCall(DMCoarsen(dac[i - 1], PetscObjectComm((PetscObject)da), &dac[i]));
+  for (PetscInt i = 1; i < nlevels; i++) PetscCall(DMCoarsen(dac[i - 1], PetscObjectComm((PetscObject)da), &dac[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode DMDASetGLLCoordinates_1d(DM dm, PetscInt n, PetscReal *nodes)
 {
-  PetscInt     i, j, xs, xn, q;
+  PetscInt     xs, xn, q;
   PetscScalar *xx;
   PetscReal    h;
   Vec          x;
@@ -1374,11 +1345,11 @@ static PetscErrorCode DMDASetGLLCoordinates_1d(DM dm, PetscInt n, PetscReal *nod
   PetscCall(DMDAVecGetArray(dm, x, &xx));
 
   /* loop over local spectral elements */
-  for (j = xs; j < xs + xn; j++) {
+  for (PetscInt j = xs; j < xs + xn; j++) {
     /*
      Except for the first process, each process starts on the second GLL point of the first element on that process
      */
-    for (i = (j == xs && xs > 0) ? 1 : 0; i < n; i++) xx[j * (n - 1) + i] = -1.0 + h * j + h * (nodes[i] + 1.0) / 2.;
+    for (PetscInt i = (j == xs && xs > 0) ? 1 : 0; i < n; i++) xx[j * (n - 1) + i] = -1.0 + h * j + h * (nodes[i] + 1.0) / 2.;
   }
   PetscCall(DMDAVecRestoreArray(dm, x, &xx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1419,28 +1390,26 @@ PetscErrorCode DMGetCompatibility_DA(DM da1, DM dm2, PetscBool *compatible, Pets
   PetscBool isda, compatibleLocal;
 
   PetscFunctionBegin;
-  PetscCheck(da1->setupcalled, PetscObjectComm((PetscObject)da1), PETSC_ERR_ARG_WRONGSTATE, "DMSetUp() must be called on first DM before DMGetCompatibility()");
+  PetscCheck(da1->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)da1), PETSC_ERR_ARG_WRONGSTATE, "DMSetUp() must be called on first DM before DMGetCompatibility()");
   PetscCall(DMGetType(dm2, &dmtype2));
   PetscCall(PetscStrcmp(dmtype2, DMDA, &isda));
-  if (isda) {
+  if (isda == PETSC_TRUE) {
     da2 = dm2;
     dd2 = (DM_DA *)da2->data;
-    PetscCheck(da2->setupcalled, PetscObjectComm((PetscObject)da2), PETSC_ERR_ARG_WRONGSTATE, "DMSetUp() must be called on second DM before DMGetCompatibility()");
+    PetscCheck(da2->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)da2), PETSC_ERR_ARG_WRONGSTATE, "DMSetUp() must be called on second DM before DMGetCompatibility()");
     compatibleLocal = (PetscBool)(da1->dim == da2->dim);
-    if (compatibleLocal) compatibleLocal = (PetscBool)(compatibleLocal && (dd1->s == dd2->s)); /* Stencil width */
+    if (compatibleLocal == PETSC_TRUE) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->s == dd2->s)); /* Stencil width */
     /*                                                                           Global size              ranks               Boundary type */
-    if (compatibleLocal) compatibleLocal = (PetscBool)(compatibleLocal && (dd1->M == dd2->M) && (dd1->m == dd2->m) && (dd1->bx == dd2->bx));
-    if (compatibleLocal && da1->dim > 1) compatibleLocal = (PetscBool)(compatibleLocal && (dd1->N == dd2->N) && (dd1->n == dd2->n) && (dd1->by == dd2->by));
-    if (compatibleLocal && da1->dim > 2) compatibleLocal = (PetscBool)(compatibleLocal && (dd1->P == dd2->P) && (dd1->p == dd2->p) && (dd1->bz == dd2->bz));
-    if (compatibleLocal) {
-      for (PetscInt i = 0; i < dd1->m; ++i) compatibleLocal = (PetscBool)(compatibleLocal && (dd1->lx[i] == dd2->lx[i])); /* Local size     */
+    if (compatibleLocal == PETSC_TRUE) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->M == dd2->M) && (dd1->m == dd2->m) && (dd1->bx == dd2->bx));
+    if (compatibleLocal == PETSC_TRUE && da1->dim > 1) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->N == dd2->N) && (dd1->n == dd2->n) && (dd1->by == dd2->by));
+    if (compatibleLocal == PETSC_TRUE && da1->dim > 2) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->P == dd2->P) && (dd1->p == dd2->p) && (dd1->bz == dd2->bz));
+    if (compatibleLocal == PETSC_TRUE) {
+      for (PetscInt i = 0; i < dd1->m; ++i) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->lx[i] == dd2->lx[i])); /* Local size     */
     }
-    if (compatibleLocal && da1->dim > 1) {
-      for (PetscInt i = 0; i < dd1->n; ++i) compatibleLocal = (PetscBool)(compatibleLocal && (dd1->ly[i] == dd2->ly[i]));
-    }
-    if (compatibleLocal && da1->dim > 2) {
-      for (PetscInt i = 0; i < dd1->p; ++i) compatibleLocal = (PetscBool)(compatibleLocal && (dd1->lz[i] == dd2->lz[i]));
-    }
+    if (compatibleLocal == PETSC_TRUE && da1->dim > 1)
+      for (PetscInt i = 0; i < dd1->n; ++i) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->ly[i] == dd2->ly[i]));
+    if (compatibleLocal == PETSC_TRUE && da1->dim > 2)
+      for (PetscInt i = 0; i < dd1->p; ++i) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->lz[i] == dd2->lz[i]));
     *compatible = compatibleLocal;
     *set        = PETSC_TRUE;
   } else {

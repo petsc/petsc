@@ -97,7 +97,7 @@ static PetscErrorCode ShallowWaterRHS(TS ts, PetscReal t, Vec X, Vec F_vec, Pets
   Vec                X_local;
   const PetscScalar *x;
   PetscScalar       *f;
-  PetscInt           xs, xm, i;
+  PetscInt           xs, xm;
   const PetscInt     ndof = 2; /* h and hu */
 
   PetscFunctionBeginUser;
@@ -110,79 +110,50 @@ static PetscErrorCode ShallowWaterRHS(TS ts, PetscReal t, Vec X, Vec F_vec, Pets
 
   if (sw->flux_type == EX3_FLUX_RUSANOV) {
     /* First-order Rusanov (Local Lax-Friedrichs) scheme */
-    for (i = xs; i < xs + xm; i++) {
-      PetscReal h  = PetscRealPart(x[i * ndof]);
-      PetscReal hu = PetscRealPart(x[i * ndof + 1]);
+    for (PetscInt i = xs; i < xs + xm; i++) {
+      PetscReal h = PetscRealPart(x[i * ndof]), hu = PetscRealPart(x[i * ndof + 1]);
 
-      PetscReal h_im1  = PetscRealPart(x[(i - 1) * ndof]);
-      PetscReal hu_im1 = PetscRealPart(x[(i - 1) * ndof + 1]);
+      PetscReal h_im1 = PetscRealPart(x[(i - 1) * ndof]), hu_im1 = PetscRealPart(x[(i - 1) * ndof + 1]);
 
-      PetscReal h_ip1  = PetscRealPart(x[(i + 1) * ndof]);
-      PetscReal hu_ip1 = PetscRealPart(x[(i + 1) * ndof + 1]);
+      PetscReal h_ip1 = PetscRealPart(x[(i + 1) * ndof]), hu_ip1 = PetscRealPart(x[(i + 1) * ndof + 1]);
 
-      PetscReal F_h_i, F_hu_i, u, c;
-      PetscReal F_h_im1, F_hu_im1, u_im1, c_im1;
-      PetscReal F_h_ip1, F_hu_ip1, u_ip1, c_ip1;
+      PetscReal F_h_i, F_hu_i, u, c, F_h_im1, F_hu_im1, u_im1, c_im1, F_h_ip1, F_hu_ip1, u_ip1, c_ip1;
 
       ComputeFlux(sw->g, h, hu, &F_h_i, &F_hu_i, &u, &c);
       ComputeFlux(sw->g, h_im1, hu_im1, &F_h_im1, &F_hu_im1, &u_im1, &c_im1);
       ComputeFlux(sw->g, h_ip1, hu_ip1, &F_h_ip1, &F_hu_ip1, &u_ip1, &c_ip1);
 
-      PetscReal alpha_left  = PetscMax(PetscAbsReal(u_im1) + c_im1, PetscAbsReal(u) + c);
-      PetscReal alpha_right = PetscMax(PetscAbsReal(u) + c, PetscAbsReal(u_ip1) + c_ip1);
+      PetscReal alpha_left = PetscMax(PetscAbsReal(u_im1) + c_im1, PetscAbsReal(u) + c), alpha_right = PetscMax(PetscAbsReal(u) + c, PetscAbsReal(u_ip1) + c_ip1);
 
-      PetscReal flux_h_left  = 0.5 * (F_h_im1 + F_h_i - alpha_left * (h - h_im1));
-      PetscReal flux_hu_left = 0.5 * (F_hu_im1 + F_hu_i - alpha_left * (hu - hu_im1));
+      PetscReal flux_h_left = 0.5 * (F_h_im1 + F_h_i - alpha_left * (h - h_im1)), flux_hu_left = 0.5 * (F_hu_im1 + F_hu_i - alpha_left * (hu - hu_im1));
 
-      PetscReal flux_h_right  = 0.5 * (F_h_i + F_h_ip1 - alpha_right * (h_ip1 - h));
-      PetscReal flux_hu_right = 0.5 * (F_hu_i + F_hu_ip1 - alpha_right * (hu_ip1 - hu));
+      PetscReal flux_h_right = 0.5 * (F_h_i + F_h_ip1 - alpha_right * (h_ip1 - h)), flux_hu_right = 0.5 * (F_hu_i + F_hu_ip1 - alpha_right * (hu_ip1 - hu));
 
       f[i * ndof]     = -(flux_h_right - flux_h_left) / sw->dx;
       f[i * ndof + 1] = -(flux_hu_right - flux_hu_left) / sw->dx;
     }
   } else {
     /* Second-order MC (Monotonized Central) scheme */
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       /* Read state */
-      PetscReal h_im2 = PetscRealPart(x[(i - 2) * ndof]);
-      PetscReal h_im1 = PetscRealPart(x[(i - 1) * ndof]);
-      PetscReal h_i   = PetscRealPart(x[i * ndof]);
-      PetscReal h_ip1 = PetscRealPart(x[(i + 1) * ndof]);
-      PetscReal h_ip2 = PetscRealPart(x[(i + 2) * ndof]);
+      PetscReal h_im2 = PetscRealPart(x[(i - 2) * ndof]), h_im1 = PetscRealPart(x[(i - 1) * ndof]), h_i = PetscRealPart(x[i * ndof]), h_ip1 = PetscRealPart(x[(i + 1) * ndof]), h_ip2 = PetscRealPart(x[(i + 2) * ndof]);
 
-      PetscReal hu_im2 = PetscRealPart(x[(i - 2) * ndof + 1]);
-      PetscReal hu_im1 = PetscRealPart(x[(i - 1) * ndof + 1]);
-      PetscReal hu_i   = PetscRealPart(x[i * ndof + 1]);
-      PetscReal hu_ip1 = PetscRealPart(x[(i + 1) * ndof + 1]);
-      PetscReal hu_ip2 = PetscRealPart(x[(i + 2) * ndof + 1]);
+      PetscReal hu_im2 = PetscRealPart(x[(i - 2) * ndof + 1]), hu_im1 = PetscRealPart(x[(i - 1) * ndof + 1]), hu_i = PetscRealPart(x[i * ndof + 1]), hu_ip1 = PetscRealPart(x[(i + 1) * ndof + 1]), hu_ip2 = PetscRealPart(x[(i + 2) * ndof + 1]);
 
       /* Compute slopes (MC limiter) */
-      PetscReal s_h_im1 = Limit(h_im1 - h_im2, h_i - h_im1);
-      PetscReal s_h_i   = Limit(h_i - h_im1, h_ip1 - h_i);
-      PetscReal s_h_ip1 = Limit(h_ip1 - h_i, h_ip2 - h_ip1);
+      PetscReal s_h_im1 = Limit(h_im1 - h_im2, h_i - h_im1), s_h_i = Limit(h_i - h_im1, h_ip1 - h_i), s_h_ip1 = Limit(h_ip1 - h_i, h_ip2 - h_ip1);
 
-      PetscReal s_hu_im1 = Limit(hu_im1 - hu_im2, hu_i - hu_im1);
-      PetscReal s_hu_i   = Limit(hu_i - hu_im1, hu_ip1 - hu_i);
-      PetscReal s_hu_ip1 = Limit(hu_ip1 - hu_i, hu_ip2 - hu_ip1);
+      PetscReal s_hu_im1 = Limit(hu_im1 - hu_im2, hu_i - hu_im1), s_hu_i = Limit(hu_i - hu_im1, hu_ip1 - hu_i), s_hu_ip1 = Limit(hu_ip1 - hu_i, hu_ip2 - hu_ip1);
 
       /* Reconstruct states at interfaces */
       /* Left interface (i-1/2) */
-      PetscReal h_L_left  = h_im1 + 0.5 * s_h_im1;
-      PetscReal hu_L_left = hu_im1 + 0.5 * s_hu_im1;
-      PetscReal h_R_left  = h_i - 0.5 * s_h_i;
-      PetscReal hu_R_left = hu_i - 0.5 * s_hu_i;
+      PetscReal h_L_left = h_im1 + 0.5 * s_h_im1, hu_L_left = hu_im1 + 0.5 * s_hu_im1, h_R_left = h_i - 0.5 * s_h_i, hu_R_left = hu_i - 0.5 * s_hu_i;
 
       /* Right interface (i+1/2) */
-      PetscReal h_L_right  = h_i + 0.5 * s_h_i;
-      PetscReal hu_L_right = hu_i + 0.5 * s_hu_i;
-      PetscReal h_R_right  = h_ip1 - 0.5 * s_h_ip1;
-      PetscReal hu_R_right = hu_ip1 - 0.5 * s_hu_ip1;
+      PetscReal h_L_right = h_i + 0.5 * s_h_i, hu_L_right = hu_i + 0.5 * s_hu_i, h_R_right = h_ip1 - 0.5 * s_h_ip1, hu_R_right = hu_ip1 - 0.5 * s_hu_ip1;
 
       /* Compute fluxes */
-      PetscReal F_h_LL, F_hu_LL, u_LL, c_LL;
-      PetscReal F_h_RL, F_hu_RL, u_RL, c_RL;
-      PetscReal F_h_LR, F_hu_LR, u_LR, c_LR;
-      PetscReal F_h_RR, F_hu_RR, u_RR, c_RR;
+      PetscReal F_h_LL, F_hu_LL, u_LL, c_LL, F_h_RL, F_hu_RL, u_RL, c_RL, F_h_LR, F_hu_LR, u_LR, c_LR, F_h_RR, F_hu_RR, u_RR, c_RR;
 
       ComputeFlux(sw->g, h_L_left, hu_L_left, &F_h_LL, &F_hu_LL, &u_LL, &c_LL);
       ComputeFlux(sw->g, h_R_left, hu_R_left, &F_h_RL, &F_hu_RL, &u_RL, &c_RL);
@@ -190,12 +161,9 @@ static PetscErrorCode ShallowWaterRHS(TS ts, PetscReal t, Vec X, Vec F_vec, Pets
       ComputeFlux(sw->g, h_R_right, hu_R_right, &F_h_RR, &F_hu_RR, &u_RR, &c_RR);
 
       /* Rusanov flux */
-      PetscReal speed_left   = PetscMax(PetscAbsReal(u_LL) + c_LL, PetscAbsReal(u_RL) + c_RL);
-      PetscReal flux_h_left  = 0.5 * (F_h_LL + F_h_RL - speed_left * (h_R_left - h_L_left));
-      PetscReal flux_hu_left = 0.5 * (F_hu_LL + F_hu_RL - speed_left * (hu_R_left - hu_L_left));
+      PetscReal speed_left = PetscMax(PetscAbsReal(u_LL) + c_LL, PetscAbsReal(u_RL) + c_RL), flux_h_left = 0.5 * (F_h_LL + F_h_RL - speed_left * (h_R_left - h_L_left)), flux_hu_left = 0.5 * (F_hu_LL + F_hu_RL - speed_left * (hu_R_left - hu_L_left));
 
-      PetscReal speed_right   = PetscMax(PetscAbsReal(u_LR) + c_LR, PetscAbsReal(u_RR) + c_RR);
-      PetscReal flux_h_right  = 0.5 * (F_h_LR + F_h_RR - speed_right * (h_R_right - h_L_right));
+      PetscReal speed_right = PetscMax(PetscAbsReal(u_LR) + c_LR, PetscAbsReal(u_RR) + c_RR), flux_h_right = 0.5 * (F_h_LR + F_h_RR - speed_right * (h_R_right - h_L_right));
       PetscReal flux_hu_right = 0.5 * (F_hu_LR + F_hu_RR - speed_right * (hu_R_right - hu_L_right));
 
       /* Update RHS using finite volume method */
@@ -250,7 +218,7 @@ static PetscErrorCode ShallowWaterContextCreate(DM da, PetscInt n_vert, PetscRea
 static PetscErrorCode ShallowWaterContextDestroy(ShallowWaterCtx **ctx)
 {
   PetscFunctionBeginUser;
-  if (!ctx || !*ctx) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ctx == NULL || *ctx == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(TSDestroy(&(*ctx)->ts));
   PetscCall(PetscFree(*ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -372,7 +340,7 @@ static PetscErrorCode ShallowWaterSolution(Ex3TestType test_type, PetscReal L, P
 */
 static PetscErrorCode CreateObservationMatrix(PetscInt n_vert, PetscInt ndof, PetscInt nobs, PetscInt obs_stride, Vec state, Mat *H, Mat *H1)
 {
-  PetscInt i, local_state_size;
+  PetscInt local_state_size;
 
   PetscFunctionBeginUser;
   PetscCheck(n_vert == obs_stride * nobs, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "Number of grid points (%" PetscInt_FMT ") must equal obs_stride*nobs (%" PetscInt_FMT "*%" PetscInt_FMT ")", n_vert, obs_stride, nobs);
@@ -387,7 +355,7 @@ static PetscErrorCode CreateObservationMatrix(PetscInt n_vert, PetscInt ndof, Pe
   PetscCall(MatSetFromOptions(*H1));
 
   /* Observe water height (h) at every obs_stride-th grid point */
-  for (i = 0; i < nobs; i++) {
+  for (PetscInt i = 0; i < nobs; i++) {
     PetscInt grid_point = obs_stride * i;
     PetscCall(MatSetValue(*H1, i, grid_point, 1.0, INSERT_VALUES));
     /* pick out the h component (first DOF) at that grid point */
@@ -421,7 +389,7 @@ static PetscErrorCode ValidateParameters(PetscInt *n, PetscInt *nobs, PetscInt *
 
   PetscCheck(*dt > 0.0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Time step dt must be positive, got %g", (double)*dt);
   PetscCheck(*obs_error_std > 0.0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Observation error std must be positive, got %g", (double)*obs_error_std);
-  PetscCheck(PetscIsNormalReal(*g), PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Gravitational constant g must be a normal real number");
+  PetscCheck(PetscIsNormalReal(*g) == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Gravitational constant g must be a normal real number");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -461,7 +429,7 @@ static PetscErrorCode Ex3SetTest_Wave(Ex3TestType *test_type)
 static PetscErrorCode Ex3TestInitializePackage(void)
 {
   PetscFunctionBeginUser;
-  if (Ex3TestPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (Ex3TestPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   Ex3TestPackageInitialized = PETSC_TRUE;
   PetscCall(PetscFunctionListAdd(&Ex3TestList, "dam", Ex3SetTest_Dam));
   PetscCall(PetscFunctionListAdd(&Ex3TestList, "wave", Ex3SetTest_Wave));
@@ -482,33 +450,26 @@ int main(int argc, char **argv)
   ShallowWaterCtx *sw_ctx = NULL;
   DM               da_state, cda;
   PetscDA          da;
-  Vec              x0, x_mean, x_forecast;
-  Vec              truth_state, rmse_work;
-  Vec              observation, obs_noise, obs_error_var;
+  Vec              x0, x_mean, x_forecast, truth_state, rmse_work, observation, obs_noise, obs_error_var, coord;
   Vec              xyz[3] = {NULL, NULL, NULL};
-  Vec              coord;
   Mat              H = NULL, H1 = NULL; /* Observation operator matrix (h at every other grid point) and scalar version */
   PetscRandom      rng;
   PetscScalar     *x_coord;
   Ex3TestType      test_type      = EX3_TEST_DAM;     /* Default to dam-break */
   Ex3FluxType      flux_type      = EX3_FLUX_RUSANOV; /* Default to first-order Rusanov */
-  PetscBool        output_enabled = PETSC_FALSE;
-  PetscBool        radius_set;
+  PetscBool        output_enabled = PETSC_FALSE, radius_set;
   const char      *da_prefix;
   FILE            *fp = NULL;
   char             output_file[PETSC_MAX_PATH_LEN];
   const PetscInt   ndof   = 2; /* Degrees of freedom per grid point: h and hu */
-  PetscInt         n_vert = DEFAULT_N, steps = DEFAULT_STEPS, obs_freq = DEFAULT_OBS_FREQ;
-  PetscInt         random_seed = DEFAULT_RANDOM_SEED, ensemble_size = DEFAULT_ENSEMBLE_SIZE;
-  PetscInt         n_spin = SPINUP_STEPS, progress_freq = DEFAULT_PROGRESS_FREQ;
-  PetscInt         n_stat_steps = 0, obs_count = 0, step;
+  PetscInt         n_vert = DEFAULT_N, steps = DEFAULT_STEPS, obs_freq = DEFAULT_OBS_FREQ, random_seed = DEFAULT_RANDOM_SEED, ensemble_size = DEFAULT_ENSEMBLE_SIZE, n_spin = SPINUP_STEPS, progress_freq = DEFAULT_PROGRESS_FREQ;
+  PetscInt         n_stat_steps = 0, obs_count = 0;
   PetscInt         obs_stride = 2, nobs; /* LETKF samples nobs = n_vert/obs_stride observations, one every obs_stride-th grid point */
-  PetscInt         xs, xm, i;
+  PetscInt         xs, xm;
   PetscReal        g = DEFAULT_G, dt = DEFAULT_DT, obs_error_std = DEFAULT_OBS_ERROR_STD;
   PetscReal        localization_radius;                  /* Default 2*L: effectively no localization with Gaspari-Cohn (max periodic distance is L/2) */
   PetscReal        L             = (PetscReal)DEFAULT_N; /* Domain length */
-  PetscReal        rmse_forecast = 0.0, rmse_analysis = 0.0;
-  PetscReal        sum_rmse_forecast = 0.0, sum_rmse_analysis = 0.0;
+  PetscReal        rmse_forecast = 0.0, rmse_analysis = 0.0, sum_rmse_forecast = 0.0, sum_rmse_analysis = 0.0;
   PetscReal        bd[3] = {0, 0, 0};
 
   PetscFunctionBeginUser;
@@ -540,9 +501,9 @@ int main(int argc, char **argv)
 
     PetscCall(PetscStrncpy(testTypeName, defaultType, sizeof(testTypeName)));
     PetscCall(PetscOptionsFList("-ex3_test", "Test case type", "Ex3SetTest", Ex3TestList, defaultType, testTypeName, sizeof(testTypeName), &set));
-    if (set) {
+    if (set == PETSC_TRUE) {
       PetscCall(PetscFunctionListFind(Ex3TestList, testTypeName, &setter));
-      PetscCheck(setter, PETSC_COMM_WORLD, PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown test type \"%s\"", testTypeName);
+      PetscCheck(setter != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown test type \"%s\"", testTypeName);
       PetscCall((*setter)(&test_type));
     }
   }
@@ -588,12 +549,11 @@ int main(int argc, char **argv)
   /* Set initial condition based on test type */
   {
     PetscScalar *x_array;
-    PetscInt     xs, xm, i;
+    PetscInt     xs, xm;
     PetscCall(DMDAGetCorners(da_state, &xs, NULL, NULL, &xm, NULL, NULL));
     PetscCall(DMDAVecGetArray(da_state, x0, &x_array));
-    for (i = xs; i < xs + xm; i++) {
-      PetscReal x = ((PetscReal)i + 0.5) * L / n_vert;
-      PetscReal h, hu;
+    for (PetscInt i = xs; i < xs + xm; i++) {
+      PetscReal x = ((PetscReal)i + 0.5) * L / n_vert, h, hu;
       PetscCall(ShallowWaterSolution(test_type, L, x, &h, &hu));
       x_array[i * ndof]     = h;
       x_array[i * ndof + 1] = hu;
@@ -662,7 +622,7 @@ int main(int argc, char **argv)
   PetscCall(DMGetCoordinates(da_state, &coord));
   PetscCall(DMDAGetCorners(cda, &xs, NULL, NULL, &xm, NULL, NULL));
   PetscCall(DMDAVecGetArray(cda, coord, &x_coord));
-  for (i = xs; i < xs + xm; i++) x_coord[i] = ((PetscReal)i + 0.5) * L / n_vert;
+  for (PetscInt i = xs; i < xs + xm; i++) x_coord[i] = ((PetscReal)i + 0.5) * L / n_vert;
   PetscCall(DMDAVecRestoreArray(cda, coord, &x_coord));
 
   PetscCall(DMCreateGlobalVector(cda, &xyz[0]));
@@ -672,7 +632,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)da, &da_prefix));
   PetscCall(PetscOptionsHasName(NULL, da_prefix, "-petscda_letkf_localization_radius", &radius_set));
-  if (!radius_set) PetscCall(PetscDALETKFSetLocalizationRadius(da, localization_radius));
+  if (radius_set == PETSC_FALSE) PetscCall(PetscDALETKFSetLocalizationRadius(da, localization_radius));
   PetscCall(PetscDALETKFGetLocalizationRadius(da, &localization_radius));
   PetscCall(PetscDALETKFSetLocalizationCoordinates(da, xyz, bd, H1));
   PetscCall(VecDestroy(&xyz[0]));
@@ -683,8 +643,7 @@ int main(int argc, char **argv)
 
   /* Print configuration summary */
   {
-    const char *test_name = (test_type == EX3_TEST_DAM) ? "Dam-break" : "Traveling wave";
-    const char *flux_name = (flux_type == EX3_FLUX_RUSANOV) ? "Rusanov (1st order)" : "MC (2nd order)";
+    const char *test_name = (test_type == EX3_TEST_DAM) ? "Dam-break" : "Traveling wave", *flux_name = (flux_type == EX3_FLUX_RUSANOV) ? "Rusanov (1st order)" : "MC (2nd order)";
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Shallow Water [L]ETKF Example\n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "============================\n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD,
@@ -705,7 +664,7 @@ int main(int argc, char **argv)
   }
 
   /* Open output file if requested */
-  if (output_enabled) {
+  if (output_enabled == PETSC_TRUE) {
     PetscCall(PetscFOpen(PETSC_COMM_WORLD, output_file, "w", &fp));
     PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, "# Shallow Water [L]ETKF Data Assimilation Output\n"));
     PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, "# Test case: %s\n", (test_type == EX3_TEST_DAM) ? "Dam-break" : "Traveling wave"));
@@ -750,7 +709,7 @@ int main(int argc, char **argv)
   }
 
   /* Main assimilation cycle: forecast and analysis steps */
-  for (step = 1; step <= steps; step++) {
+  for (PetscInt step = 1; step <= steps; step++) {
     PetscReal time = step * dt;
 
     /* Propagate ensemble and truth trajectory from t_{k-1} to t_k */
@@ -798,7 +757,7 @@ int main(int argc, char **argv)
     n_stat_steps++;
 
     /* Write data to output file if enabled */
-    if (output_enabled && fp) {
+    if (output_enabled == PETSC_TRUE && fp != NULL) {
       const PetscScalar *truth_array, *mean_array, *obs_array;
 
       PetscCall(DMDAVecGetArrayRead(da_state, truth_state, &truth_array));
@@ -840,19 +799,16 @@ int main(int argc, char **argv)
 
   /* Report final statistics */
   if (n_stat_steps > 0) {
-    PetscReal avg_rmse_forecast = sum_rmse_forecast / n_stat_steps;
-    PetscReal avg_rmse_analysis = sum_rmse_analysis / n_stat_steps;
+    PetscReal avg_rmse_forecast = sum_rmse_forecast / n_stat_steps, avg_rmse_analysis = sum_rmse_analysis / n_stat_steps;
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nStatistics (%" PetscInt_FMT " steps):\n", n_stat_steps));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "==================================================\n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Mean RMSE (forecast) : %.5f\n", (double)avg_rmse_forecast));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Mean RMSE (analysis) : %.5f\n", (double)avg_rmse_analysis));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Observations used    : %" PetscInt_FMT "\n\n", obs_count));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nWarning: No statistics collected\n\n"));
-  }
+  } else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nWarning: No statistics collected\n\n"));
 
   /* Close output file if opened */
-  if (output_enabled && fp) {
+  if (output_enabled == PETSC_TRUE && fp != NULL) {
     PetscCall(PetscFClose(PETSC_COMM_WORLD, fp));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Output written to: %s\n", output_file));
   }

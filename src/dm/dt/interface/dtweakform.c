@@ -70,9 +70,7 @@ static PetscErrorCode PetscChunkBufferEnlargeChunk(PetscChunkBuffer *buffer, Pet
     newchunk.size = chunk->size + size;
     PetscCall(PetscMemcpy(&buffer->array[newchunk.start], &buffer->array[chunk->start], chunk->size * buffer->unitbytes));
     *chunk = newchunk;
-  } else {
-    chunk->size += siz;
-  }
+  } else chunk->size += siz;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -130,7 +128,7 @@ static PetscErrorCode PetscWeakFormSetFunction_Private(PetscWeakForm wf, PetscHM
   key.value = value;
   key.field = f;
   key.part  = part;
-  if (!func) {
+  if (func == NULL) {
     PetscCall(PetscHMapFormDel(ht, key));
     PetscFunctionReturn(PETSC_SUCCESS);
   } else PetscCall(PetscHMapFormGet(ht, key, &chunk));
@@ -151,7 +149,7 @@ static PetscErrorCode PetscWeakFormAddFunction_Private(PetscWeakForm wf, PetscHM
   PetscChunk   chunk;
 
   PetscFunctionBegin;
-  if (!func) PetscFunctionReturn(PETSC_SUCCESS);
+  if (func == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   key.label = label;
   key.value = value;
   key.field = f;
@@ -180,9 +178,8 @@ static PetscErrorCode PetscWeakFormGetIndexFunction_Private(PetscWeakForm wf, Pe
   key.field = f;
   key.part  = part;
   PetscCall(PetscHMapFormGet(ht, key, &chunk));
-  if (chunk.size < 0) {
-    *func = NULL;
-  } else {
+  if (chunk.size < 0) *func = NULL;
+  else {
     PetscCheck(ind < chunk.size, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Index %" PetscInt_FMT " not in [0, %" PetscCount_FMT ")", ind, chunk.size);
     *func = ((PetscVoidFn **)&wf->funcs->array[chunk.start])[ind];
   }
@@ -196,7 +193,7 @@ static PetscErrorCode PetscWeakFormSetIndexFunction_Private(PetscWeakForm wf, Pe
   PetscChunk   chunk;
 
   PetscFunctionBegin;
-  if (!func) PetscFunctionReturn(PETSC_SUCCESS);
+  if (func == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   key.label = label;
   key.value = value;
   key.field = f;
@@ -250,13 +247,11 @@ static PetscErrorCode PetscWeakFormClearIndexFunction_Private(PetscWeakForm wf, 
 @*/
 PetscErrorCode PetscWeakFormCopy(PetscWeakForm wf, PetscWeakForm wfNew)
 {
-  PetscInt f;
-
   PetscFunctionBegin;
   wfNew->Nf = wf->Nf;
   PetscCall(PetscChunkBufferDestroy(&wfNew->funcs));
   PetscCall(PetscChunkBufferDuplicate(wf->funcs, &wfNew->funcs));
-  for (f = 0; f < PETSC_NUM_WF; ++f) {
+  for (PetscInt f = 0; f < PETSC_NUM_WF; ++f) {
     PetscCall(PetscHMapFormDestroy(&wfNew->form[f]));
     PetscCall(PetscHMapFormDuplicate(wf->form[f], &wfNew->form[f]));
   }
@@ -277,10 +272,8 @@ PetscErrorCode PetscWeakFormCopy(PetscWeakForm wf, PetscWeakForm wfNew)
 @*/
 PetscErrorCode PetscWeakFormClear(PetscWeakForm wf)
 {
-  PetscInt f;
-
   PetscFunctionBegin;
-  for (f = 0; f < PETSC_NUM_WF; ++f) PetscCall(PetscHMapFormClear(wf->form[f]));
+  for (PetscInt f = 0; f < PETSC_NUM_WF; ++f) PetscCall(PetscHMapFormClear(wf->form[f]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -317,7 +310,7 @@ static PetscErrorCode PetscWeakFormRewriteKeys_Internal(PetscWeakForm wf, PetscH
         PetscCall(PetscWeakFormSetFunction_Private(wf, hmap, keys[i].label, values[v], keys[i].field, keys[i].part, Nf, tmpfuncs));
         if (values[v] == keys[i].value) clear = PETSC_FALSE;
       }
-      if (clear) PetscCall(PetscWeakFormSetFunction_Private(wf, hmap, keys[i].label, keys[i].value, keys[i].field, keys[i].part, 0, NULL));
+      if (clear == PETSC_TRUE) PetscCall(PetscWeakFormSetFunction_Private(wf, hmap, keys[i].label, keys[i].value, keys[i].field, keys[i].part, 0, NULL));
     }
   }
   PetscCall(PetscFree(tmpfuncs));
@@ -353,23 +346,23 @@ PetscErrorCode PetscWeakFormRewriteKeys(PetscWeakForm wf, DMLabel label, PetscIn
 static PetscErrorCode PetscWeakFormReplaceLabel_Internal(PetscWeakForm wf, PetscHMapForm hmap, DMLabel label)
 {
   PetscFormKey *keys;
-  PetscInt      n, i, off = 0, maxFuncs = 0;
+  PetscInt      n, off = 0, maxFuncs = 0;
   PetscVoidFn **tmpf;
   const char   *name = NULL;
 
   PetscFunctionBegin;
-  if (label) PetscCall(PetscObjectGetName((PetscObject)label, &name));
+  if (label != NULL) PetscCall(PetscObjectGetName((PetscObject)label, &name));
   PetscCall(PetscHMapFormGetSize(hmap, &n));
   PetscCall(PetscMalloc1(n, &keys));
   PetscCall(PetscHMapFormGetKeys(hmap, &off, keys));
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     PetscBool   match = PETSC_FALSE;
     const char *lname = NULL;
 
     if (label == keys[i].label) continue;
-    if (keys[i].label) PetscCall(PetscObjectGetName((PetscObject)keys[i].label, &lname));
+    if (keys[i].label != NULL) PetscCall(PetscObjectGetName((PetscObject)keys[i].label, &lname));
     PetscCall(PetscStrcmp(name, lname, &match));
-    if ((!name && !lname) || match) {
+    if ((name == NULL && lname == NULL) || match == PETSC_TRUE) {
       PetscVoidFn **funcs;
       PetscInt      Nf;
 
@@ -379,14 +372,14 @@ static PetscErrorCode PetscWeakFormReplaceLabel_Internal(PetscWeakForm wf, Petsc
   }
   /* Need temp space because chunk buffer can be reallocated in SetFunction() call */
   PetscCall(PetscMalloc1(maxFuncs, &tmpf));
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     PetscBool   match = PETSC_FALSE;
     const char *lname = NULL;
 
     if (label == keys[i].label) continue;
-    if (keys[i].label) PetscCall(PetscObjectGetName((PetscObject)keys[i].label, &lname));
+    if (keys[i].label != NULL) PetscCall(PetscObjectGetName((PetscObject)keys[i].label, &lname));
     PetscCall(PetscStrcmp(name, lname, &match));
-    if ((!name && !lname) || match) {
+    if ((name == NULL && lname == NULL) || match == PETSC_TRUE) {
       PetscVoidFn **funcs;
       PetscInt      Nf;
 
@@ -1820,10 +1813,8 @@ PetscErrorCode PetscWeakFormSetNumFields(PetscWeakForm wf, PetscInt Nf)
 @*/
 PetscErrorCode PetscWeakFormDestroy(PetscWeakForm *wf)
 {
-  PetscInt f;
-
   PetscFunctionBegin;
-  if (!*wf) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*wf == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*wf, PETSCWEAKFORM_CLASSID, 1);
 
   if (--((PetscObject)*wf)->refct > 0) {
@@ -1832,7 +1823,7 @@ PetscErrorCode PetscWeakFormDestroy(PetscWeakForm *wf)
   }
   ((PetscObject)*wf)->refct = 0;
   PetscCall(PetscChunkBufferDestroy(&(*wf)->funcs));
-  for (f = 0; f < PETSC_NUM_WF; ++f) PetscCall(PetscHMapFormDestroy(&(*wf)->form[f]));
+  for (PetscInt f = 0; f < PETSC_NUM_WF; ++f) PetscCall(PetscHMapFormDestroy(&(*wf)->form[f]));
   PetscCall(PetscFree((*wf)->form));
   PetscCall(PetscHeaderDestroy(wf));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1865,7 +1856,7 @@ static PetscErrorCode PetscWeakFormViewTable_Ascii(PetscWeakForm wf, PetscViewer
       PetscCall(PetscSortIntWithPermutation(Nk, values, idx1));
       // If the string sort is stable, it will be sorted correctly overall
       for (PetscInt k = 0; k < Nk; ++k) {
-        if (keys[idx1[k]].label) PetscCall(PetscObjectGetName((PetscObject)keys[idx1[k]].label, &names[k]));
+        if (keys[idx1[k]].label != NULL) PetscCall(PetscObjectGetName((PetscObject)keys[idx1[k]].label, &names[k]));
         else names[k] = "";
         idx2[k] = k;
       }
@@ -1877,7 +1868,7 @@ static PetscErrorCode PetscWeakFormViewTable_Ascii(PetscWeakForm wf, PetscViewer
       }
       PetscCall(PetscSortIntWithPermutation(Nk, fields, idx3));
       for (PetscInt k = 0; k < Nk; ++k) {
-        if (keys[k].label) PetscCall(PetscObjectGetName((PetscObject)keys[k].label, &names[k]));
+        if (keys[k].label != NULL) PetscCall(PetscObjectGetName((PetscObject)keys[k].label, &names[k]));
         else names[k] = "";
         idx[k] = idx1[idx2[idx3[k]]];
       }
@@ -1891,14 +1882,14 @@ static PetscErrorCode PetscWeakFormViewTable_Ascii(PetscWeakForm wf, PetscViewer
       const PetscInt i = idx[k];
       PetscInt       n;
 
-      if (keys[i].label) {
-        if (showPointer) PetscCall(PetscViewerASCIIPrintf(viewer, "(%s:%p, %" PetscInt_FMT ") ", names[i], (void *)keys[i].label, keys[i].value));
+      if (keys[i].label != NULL) {
+        if (showPointer == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "(%s:%p, %" PetscInt_FMT ") ", names[i], (void *)keys[i].label, keys[i].value));
         else PetscCall(PetscViewerASCIIPrintf(viewer, "(%s, %" PetscInt_FMT ") ", names[i], keys[i].value));
       }
       PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
-      if (splitField) PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ", %" PetscInt_FMT ") ", keys[i].field / Nf, keys[i].field % Nf));
+      if (splitField == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ", %" PetscInt_FMT ") ", keys[i].field / Nf, keys[i].field % Nf));
       else PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ") ", keys[i].field));
-      if (showPart) PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ") ", keys[i].part));
+      if (showPart == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ") ", keys[i].part));
       PetscCall(PetscWeakFormGetFunction_Private(wf, map, keys[i].label, keys[i].value, keys[i].field, keys[i].part, &n, &funcs));
       for (PetscInt f = 0; f < n; ++f) {
         char  *fname;
@@ -1906,7 +1897,7 @@ static PetscErrorCode PetscWeakFormViewTable_Ascii(PetscWeakForm wf, PetscViewer
 
         if (f > 0) PetscCall(PetscViewerASCIIPrintf(viewer, ", "));
         PetscCall(PetscDLAddr(funcs[f], &fname));
-        if (fname) {
+        if (fname != NULL) {
           /* Eliminate argument types */
           PetscCall(PetscStrlen(fname, &len));
           for (PetscInt l = 0; l < (PetscInt)len; ++l)
@@ -1915,7 +1906,7 @@ static PetscErrorCode PetscWeakFormViewTable_Ascii(PetscWeakForm wf, PetscViewer
               break;
             }
           PetscCall(PetscViewerASCIIPrintf(viewer, "%s", fname));
-        } else if (showPointer) {
+        } else if (showPointer == PETSC_TRUE) {
 #if defined(__clang__)
           PETSC_PRAGMA_DIAGNOSTIC_IGNORED_BEGIN("-Wformat-pedantic")
 #elif defined(__GNUC__) || defined(__GNUG__)
@@ -1968,10 +1959,10 @@ PetscErrorCode PetscWeakFormView(PetscWeakForm wf, PetscViewer v)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(wf, PETSCWEAKFORM_CLASSID, 1);
-  if (!v) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)wf), &v));
+  if (v == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)wf), &v));
   else PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscWeakFormView_Ascii(wf, v));
+  if (isascii == PETSC_TRUE) PetscCall(PetscWeakFormView_Ascii(wf, v));
   PetscTryTypeMethod(wf, view, v);
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -6,9 +6,9 @@ int main(int argc, char **argv)
 {
   PetscLogEvent      event_id;
   PetscLogStage      stage_id;
-  PetscEventPerfInfo stage_info;
-  PetscEventPerfInfo event_info;
+  PetscEventPerfInfo stage_info, event_info;
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscLogEventRegister("My event", PETSC_VIEWER_CLASSID, &event_id));
   PetscCall(PetscLogStageRegister("My stage", &stage_id));

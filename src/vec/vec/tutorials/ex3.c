@@ -9,11 +9,12 @@ static char help[] = "Parallel vector layout.\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscMPIInt rank;
-  PetscInt    i, istart, iend, n = 6, nlocal;
-  PetscScalar v, *array;
-  Vec         x;
-  PetscViewer viewer;
+  PetscMPIInt  rank;
+  PetscInt     istart, iend, n = 6, nlocal;
+  PetscScalar  v;
+  PetscScalar *array;
+  Vec          x;
+  PetscViewer  viewer;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -39,14 +40,14 @@ int main(int argc, char **argv)
   */
   PetscCall(VecGetOwnershipRange(x, &istart, &iend));
 
-  /* --------------------------------------------------------------------
+  /*
      Set the vector elements.
       - Always specify global locations of vector entries.
       - Each processor can insert into any location, even ones it does not own
       - In this case each processor adds values to all the entries,
          this is not practical, but is merely done as an example
-   */
-  for (i = 0; i < n; i++) {
+  */
+  for (PetscInt i = 0; i < n; i++) {
     v = (PetscReal)(rank * i);
     PetscCall(VecSetValues(x, 1, &i, &v, ADD_VALUES));
   }
@@ -77,14 +78,14 @@ int main(int argc, char **argv)
   */
   PetscCall(VecView(x, viewer));
 
-  /* --------------------------------------------------------------------
-       Access the vector values directly. Each processor has access only
-    to its portion of the vector. For default PETSc vectors VecGetArray()
-    does NOT involve a copy
+  /*
+        Access the vector values directly. Each processor has access only
+     to its portion of the vector. For default PETSc vectors VecGetArray()
+     does NOT involve a copy
   */
   PetscCall(VecGetLocalSize(x, &nlocal));
   PetscCall(VecGetArray(x, &array));
-  for (i = 0; i < nlocal; i++) array[i] = rank + 1;
+  for (PetscInt i = 0; i < nlocal; i++) array[i] = rank + 1;
   PetscCall(VecRestoreArray(x, &array));
 
   /*

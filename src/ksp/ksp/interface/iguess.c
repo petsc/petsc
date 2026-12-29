@@ -51,7 +51,7 @@ PetscErrorCode KSPGuessRegister(const char sname[], PetscErrorCode (*function)(K
 PetscErrorCode KSPGuessRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (KSPGuessRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (KSPGuessRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   KSPGuessRegisterAllCalled = PETSC_TRUE;
   PetscCall(KSPGuessRegister(KSPGUESSFISCHER, KSPGuessCreate_Fischer));
   PetscCall(KSPGuessRegister(KSPGUESSPOD, KSPGuessCreate_POD));
@@ -131,7 +131,7 @@ PetscErrorCode KSPGuessSetTolerance(KSPGuess guess, PetscReal tol)
 PetscErrorCode KSPGuessDestroy(KSPGuess *guess)
 {
   PetscFunctionBegin;
-  if (!*guess) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*guess == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*guess, KSPGUESS_CLASSID, 1);
   if (--((PetscObject)*guess)->refct > 0) {
     *guess = NULL;
@@ -162,11 +162,11 @@ PetscErrorCode KSPGuessView(KSPGuess guess, PetscViewer view)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(guess, KSPGUESS_CLASSID, 1);
-  if (!view) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)guess), &view));
+  if (view == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)guess), &view));
   PetscValidHeaderSpecific(view, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(guess, 1, view, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)view, PETSCVIEWERASCII, &ascii));
-  if (ascii) {
+  if (ascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)guess, view));
     PetscCall(PetscViewerASCIIPushTab(view));
     PetscTryTypeMethod(guess, view, view);
@@ -236,10 +236,10 @@ PetscErrorCode KSPGuessSetType(KSPGuess guess, KSPGuessType type)
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)guess, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(KSPGuessList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)guess), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested KSPGuess type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)guess), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested KSPGuess type %s", type);
   PetscTryTypeMethod(guess, destroy);
 
   PetscCall(PetscMemzero(guess->ops, sizeof(struct _KSPGuessOps)));
@@ -342,7 +342,7 @@ PetscErrorCode KSPGuessSetUp(KSPGuess guess)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(guess, KSPGUESS_CLASSID, 1);
-  if (guess->A) {
+  if (guess->A != NULL) {
     omat = guess->A;
     PetscCall(MatGetSize(guess->A, &oM, &oN));
   }
@@ -356,14 +356,11 @@ PetscErrorCode KSPGuessSetUp(KSPGuess guess)
   if (M != oM || N != oN) {
     PetscCall(PetscInfo(guess, "Resetting KSPGuess since matrix sizes have changed (%" PetscInt_FMT " != %" PetscInt_FMT ", %" PetscInt_FMT " != %" PetscInt_FMT ")\n", oM, M, oN, N));
     PetscTryTypeMethod(guess, reset);
-  } else if (!reuse && !same) {
+  } else if (reuse == PETSC_FALSE && same == PETSC_FALSE) {
     PetscCall(PetscInfo(guess, "Resetting KSPGuess since %s has changed\n", matstate.id != guess->omatstate.id ? "matrix" : "matrix state"));
     PetscTryTypeMethod(guess, reset);
-  } else if (reuse) {
-    PetscCall(PetscInfo(guess, "Not resettting KSPGuess since reuse preconditioner has been specified\n"));
-  } else {
-    PetscCall(PetscInfo(guess, "KSPGuess status unchanged\n"));
-  }
+  } else if (reuse == PETSC_TRUE) PetscCall(PetscInfo(guess, "Not resettting KSPGuess since reuse preconditioner has been specified\n"));
+  else PetscCall(PetscInfo(guess, "KSPGuess status unchanged\n"));
   PetscTryTypeMethod(guess, setup);
   guess->omatstate = matstate;
   PetscCall(MatDestroy(&omat));

@@ -120,16 +120,14 @@ PetscErrorCode PetscCommGetComm(MPI_Comm comm_in, MPI_Comm *comm_out)
   PetscCallMPI(MPI_Comm_get_attr(comm_in, Petsc_Counter_keyval, &counter, &flg));
   PetscCheck(flg, comm_in, PETSC_ERR_ARG_WRONGSTATE, "Requires a PETSc communicator as input, do not use something like MPI_COMM_WORLD");
 
-  if (counter->comms) {
+  if (counter->comms != NULL) {
     struct PetscCommStash *pcomms = counter->comms;
 
     *comm_out      = pcomms->comm;
     counter->comms = pcomms->next;
     PetscCall(PetscFree(pcomms));
     PetscCall(PetscInfo(NULL, "Reusing a communicator %ld %ld\n", (long)comm_in, (long)*comm_out));
-  } else {
-    PetscCallMPI(MPI_Comm_dup(comm_in, comm_out));
-  }
+  } else PetscCallMPI(MPI_Comm_dup(comm_in, comm_out));
   PetscCall(PetscSpinlockUnlock(&PetscCommSpinLock));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -162,12 +160,9 @@ PetscErrorCode PetscCommRestoreComm(MPI_Comm comm_in, MPI_Comm *comm_out)
   ncomm->comm = *comm_out;
   ncomm->next = NULL;
   pcomms      = counter->comms;
-  while (pcomms && pcomms->next) pcomms = pcomms->next;
-  if (pcomms) {
-    pcomms->next = ncomm;
-  } else {
-    counter->comms = ncomm;
-  }
+  while (pcomms != NULL && pcomms->next != NULL) pcomms = pcomms->next;
+  if (pcomms != NULL) pcomms->next = ncomm;
+  else counter->comms = ncomm;
   *comm_out = 0;
   PetscCall(PetscSpinlockUnlock(&PetscCommSpinLock));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -257,7 +252,7 @@ PetscErrorCode PetscCommDuplicate(MPI_Comm comm_in, MPI_Comm *comm_out, PetscMPI
     counter->tag = *maxval - 128; /* hope that any still active tags were issued right at the beginning of the run */
   }
 
-  if (first_tag) *first_tag = counter->tag--;
+  if (first_tag != NULL) *first_tag = counter->tag--;
 
   counter->refcount++; /* number of references to this comm */
   PetscCall(PetscSpinlockUnlock(&PetscCommSpinLock));
@@ -363,27 +358,27 @@ PetscErrorCode PetscCommDestroy(MPI_Comm *comm)
 @*/
 PetscErrorCode PetscObjectsListGetGlobalNumbering(MPI_Comm comm, PetscInt len, PetscObject objlist[], PetscInt *count, PetscInt *numbering)
 {
-  PetscInt    i, roots, offset;
+  PetscInt    roots, offset;
   PetscMPIInt size, rank;
 
   PetscFunctionBegin;
   PetscAssertPointer(objlist, 3);
-  if (!count && !numbering) PetscFunctionReturn(PETSC_SUCCESS);
+  if (count == NULL && numbering == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   roots = 0;
-  for (i = 0; i < len; ++i) {
+  for (PetscInt i = 0; i < len; ++i) {
     PetscMPIInt srank;
     PetscCallMPI(MPI_Comm_rank(objlist[i]->comm, &srank));
     /* Am I the root of the i-th subcomm? */
     if (!srank) ++roots;
   }
-  if (count) {
+  if (count != NULL) {
     /* Obtain the sum of all roots -- the global number of distinct subcomms. */
     PetscCallMPI(MPIU_Allreduce(&roots, count, 1, MPIU_INT, MPI_SUM, comm));
   }
-  if (numbering) {
+  if (numbering != NULL) {
     /* Introduce a global numbering for subcomms, initially known only by subcomm roots. */
     /*
       At each subcomm root number all of the subcomms it owns locally
@@ -398,7 +393,7 @@ PetscErrorCode PetscObjectsListGetGlobalNumbering(MPI_Comm comm, PetscInt len, P
       broadcast is collective on the subcomm.
     */
     roots = 0;
-    for (i = 0; i < len; ++i) {
+    for (PetscInt i = 0; i < len; ++i) {
       PetscMPIInt srank;
       numbering[i] = offset + roots; /* only meaningful if !srank. */
 

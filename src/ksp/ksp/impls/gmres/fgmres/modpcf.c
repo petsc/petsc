@@ -80,7 +80,7 @@ PetscErrorCode KSPFlexibleModifyPCKSP(KSP ksp, PetscInt total_its, PetscInt loc_
   PetscCall(KSPGetPC(ksp, &pc));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCKSP, &isksp));
-  if (isksp) {
+  if (isksp == PETSC_TRUE) {
     PetscCall(PCKSPGetKSP(pc, &sub_ksp));
 
     /* note that at this point you could check the type of KSP with KSPGetType() */

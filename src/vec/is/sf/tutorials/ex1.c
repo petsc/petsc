@@ -17,7 +17,7 @@ static const char help[] = "Test star forest communication (PetscSF)\n\n";
 static PetscErrorCode PetscSFViewCustomLocals_Private(PetscSF sf, const PetscInt locals[], PetscViewer viewer)
 {
   const PetscSFNode *iremote;
-  PetscInt           i, nroots, nleaves;
+  PetscInt           nroots, nleaves;
   PetscMPIInt        rank, nranks;
 
   PetscFunctionBeginUser;
@@ -27,7 +27,7 @@ static PetscErrorCode PetscSFViewCustomLocals_Private(PetscSF sf, const PetscInt
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscViewerASCIIPushSynchronized(viewer));
   PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] Number of roots=%" PetscInt_FMT ", leaves=%" PetscInt_FMT ", remote ranks=%d\n", rank, nroots, nleaves, nranks));
-  for (i = 0; i < nleaves; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT " <- (%d,%" PetscInt_FMT ")\n", rank, locals[i], (PetscMPIInt)iremote[i].rank, iremote[i].index));
+  for (PetscInt i = 0; i < nleaves; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT " <- (%d,%" PetscInt_FMT ")\n", rank, locals[i], (PetscMPIInt)iremote[i].rank, iremote[i].index));
   PetscCall(PetscViewerFlush(viewer));
   PetscCall(PetscViewerASCIIPopTab(viewer));
   PetscCall(PetscViewerASCIIPopSynchronized(viewer));
@@ -65,25 +65,25 @@ int main(int argc, char **argv)
   PetscCall(PetscStrncpy(opstring, "sum", sizeof(opstring)));
   PetscCall(PetscOptionsString("-test_op", "Designate which MPI_Op to use", "", opstring, opstring, sizeof(opstring), NULL));
   PetscCall(PetscStrcmp("sum", opstring, &strflg));
-  if (strflg) mop = MPIU_SUM;
+  if (strflg == PETSC_TRUE) mop = MPIU_SUM;
   PetscCall(PetscStrcmp("prod", opstring, &strflg));
-  if (strflg) mop = MPI_PROD;
+  if (strflg == PETSC_TRUE) mop = MPI_PROD;
   PetscCall(PetscStrcmp("max", opstring, &strflg));
-  if (strflg) mop = MPI_MAX;
+  if (strflg == PETSC_TRUE) mop = MPI_MAX;
   PetscCall(PetscStrcmp("min", opstring, &strflg));
-  if (strflg) mop = MPI_MIN;
+  if (strflg == PETSC_TRUE) mop = MPI_MIN;
   PetscCall(PetscStrcmp("land", opstring, &strflg));
-  if (strflg) mop = MPI_LAND;
+  if (strflg == PETSC_TRUE) mop = MPI_LAND;
   PetscCall(PetscStrcmp("band", opstring, &strflg));
-  if (strflg) mop = MPI_BAND;
+  if (strflg == PETSC_TRUE) mop = MPI_BAND;
   PetscCall(PetscStrcmp("lor", opstring, &strflg));
-  if (strflg) mop = MPI_LOR;
+  if (strflg == PETSC_TRUE) mop = MPI_LOR;
   PetscCall(PetscStrcmp("bor", opstring, &strflg));
-  if (strflg) mop = MPI_BOR;
+  if (strflg == PETSC_TRUE) mop = MPI_BOR;
   PetscCall(PetscStrcmp("lxor", opstring, &strflg));
-  if (strflg) mop = MPI_LXOR;
+  if (strflg == PETSC_TRUE) mop = MPI_LXOR;
   PetscCall(PetscStrcmp("bxor", opstring, &strflg));
-  if (strflg) mop = MPI_BXOR;
+  if (strflg == PETSC_TRUE) mop = MPI_BXOR;
   test_degree = test_all;
   PetscCall(PetscOptionsBool("-test_degree", "Test computation of vertex degree", "", test_degree, &test_degree, NULL));
   test_fetchandop = test_all;
@@ -105,7 +105,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsBool("-test_vector", "Run tests using the vectorial SF", "", test_vector, &test_vector, NULL));
   PetscOptionsEnd();
 
-  if (test_sf_distribute) {
+  if (test_sf_distribute == PETSC_TRUE) {
     nroots       = size;
     nrootsalloc  = size;
     nleaves      = size;
@@ -147,7 +147,7 @@ int main(int argc, char **argv)
 
   /* We can also obtain a strided SF to communicate interleaved blocks of data */
   PetscCall(PetscSFCreateStridedSF(sf, bs, PETSC_DECIDE, PETSC_DECIDE, &vsf));
-  if (test_vector) { /* perform all tests below using the vectorial SF */
+  if (test_vector == PETSC_TRUE) { /* perform all tests below using the vectorial SF */
     PetscSF t = sf;
 
     sf  = vsf;
@@ -165,7 +165,7 @@ int main(int argc, char **argv)
   PetscCall(PetscSFView(sf, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(PetscViewerPopFormat(PETSC_VIEWER_STDOUT_WORLD));
 
-  if (test_bcast) { /* broadcast rootdata into leafdata */
+  if (test_bcast == PETSC_TRUE) { /* broadcast rootdata into leafdata */
     PetscInt *rootdata, *leafdata;
     /* Allocate space for send and receive buffers. This example communicates PetscInt, but other types, including
      * user-defined structures, could also be used. */
@@ -190,7 +190,7 @@ int main(int argc, char **argv)
     PetscCall(PetscFree2(rootdata, leafdata));
   }
 
-  if (test_bcast && test_char) { /* Bcast with char */
+  if (test_bcast == PETSC_TRUE && test_char == PETSC_TRUE) { /* Bcast with char */
     PetscInt len;
     char     buf[256];
     char    *rootdata, *leafdata;
@@ -229,7 +229,7 @@ int main(int argc, char **argv)
     PetscCall(PetscFree2(rootdata, leafdata));
   }
 
-  if (test_bcastop) { /* Reduce rootdata into leafdata */
+  if (test_bcastop == PETSC_TRUE) { /* Reduce rootdata into leafdata */
     PetscInt *rootdata, *leafdata;
     /* Allocate space for send and receive buffers. This example communicates PetscInt, but other types, including
      * user-defined structures, could also be used. */
@@ -251,7 +251,7 @@ int main(int argc, char **argv)
     PetscCall(PetscFree2(rootdata, leafdata));
   }
 
-  if (test_reduce) { /* Reduce leafdata into rootdata */
+  if (test_reduce == PETSC_TRUE) { /* Reduce leafdata into rootdata */
     PetscInt *rootdata, *leafdata;
     PetscCall(PetscMalloc2(nrootsalloc, &rootdata, nleavesalloc, &leafdata));
     /* Initialize rootdata buffer in which the result of the reduction will appear. */
@@ -273,7 +273,7 @@ int main(int argc, char **argv)
     PetscCall(PetscFree2(rootdata, leafdata));
   }
 
-  if (test_reduce && test_char) { /* Reduce with signed char */
+  if (test_reduce == PETSC_TRUE && test_char == PETSC_TRUE) { /* Reduce with signed char */
     PetscInt     len;
     char         buf[256];
     signed char *rootdata, *leafdata;
@@ -327,7 +327,7 @@ int main(int argc, char **argv)
     PetscCall(PetscFree2(rootdata, leafdata));
   }
 
-  if (test_reduce && test_char) { /* Reduce with unsigned char */
+  if (test_reduce == PETSC_TRUE && test_char == PETSC_TRUE) { /* Reduce with unsigned char */
     PetscInt       len;
     char           buf[256];
     unsigned char *rootdata, *leafdata;
@@ -381,7 +381,7 @@ int main(int argc, char **argv)
     PetscCall(PetscFree2(rootdata, leafdata));
   }
 
-  if (test_degree) {
+  if (test_degree == PETSC_TRUE) {
     const PetscInt *degree;
     PetscCall(PetscSFComputeDegreeBegin(sf, &degree));
     PetscCall(PetscSFComputeDegreeEnd(sf, &degree));
@@ -389,7 +389,7 @@ int main(int argc, char **argv)
     PetscCall(PetscIntView(nrootsalloc, degree, PETSC_VIEWER_STDOUT_WORLD));
   }
 
-  if (test_fetchandop) {
+  if (test_fetchandop == PETSC_TRUE) {
     /* Cannot use text compare here because token ordering is not deterministic */
     PetscInt *leafdata, *leafupdate, *rootdata;
     PetscCall(PetscMalloc3(nleavesalloc, &leafdata, nleavesalloc, &leafupdate, nrootsalloc, &rootdata));
@@ -406,7 +406,7 @@ int main(int argc, char **argv)
     PetscCall(PetscFree3(leafdata, leafupdate, rootdata));
   }
 
-  if (test_gather) {
+  if (test_gather == PETSC_TRUE) {
     const PetscInt *degree;
     PetscInt        inedges, *indata, *outdata;
     PetscCall(PetscSFComputeDegreeBegin(sf, &degree));
@@ -422,16 +422,16 @@ int main(int argc, char **argv)
     PetscCall(PetscFree2(indata, outdata));
   }
 
-  if (test_scatter) {
+  if (test_scatter == PETSC_TRUE) {
     const PetscInt *degree;
-    PetscInt        j, count, inedges, *indata, *outdata;
+    PetscInt        count, inedges, *indata, *outdata;
     PetscCall(PetscSFComputeDegreeBegin(sf, &degree));
     PetscCall(PetscSFComputeDegreeEnd(sf, &degree));
     for (i = 0, inedges = 0; i < nrootsalloc; i++) inedges += degree[i];
     PetscCall(PetscMalloc2(inedges, &indata, nleavesalloc, &outdata));
     for (i = 0; i < nleavesalloc; i++) outdata[i] = -1;
     for (i = 0, count = 0; i < nrootsalloc; i++) {
-      for (j = 0; j < degree[i]; j++) indata[count++] = 1000 * (rank + 1) + 100 * i + j;
+      for (PetscInt j = 0; j < degree[i]; j++) indata[count++] = 1000 * (rank + 1) + 100 * i + j;
     }
     PetscCall(PetscViewerASCIIPrintf(PETSC_VIEWER_STDOUT_WORLD, "## Data at multi-roots, to scatter to leaves\n"));
     PetscCall(PetscIntView(inedges, indata, PETSC_VIEWER_STDOUT_WORLD));
@@ -443,7 +443,7 @@ int main(int argc, char **argv)
     PetscCall(PetscFree2(indata, outdata));
   }
 
-  if (test_embed) {
+  if (test_embed == PETSC_TRUE) {
     const PetscInt nroots = 1 + (PetscInt)(rank == 0);
     PetscInt       selected[2];
     PetscSF        esf;
@@ -459,7 +459,7 @@ int main(int argc, char **argv)
     PetscCall(PetscSFDestroy(&esf));
   }
 
-  if (test_invert) {
+  if (test_invert == PETSC_TRUE) {
     const PetscInt *degree;
     PetscInt       *mRootsOrigNumbering;
     PetscInt        inedges;

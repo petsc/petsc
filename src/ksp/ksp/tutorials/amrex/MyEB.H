@@ -34,10 +34,7 @@ public:
     amrex::Real operator() (AMREX_D_DECL(amrex::Real x, amrex::Real y, amrex::Real z))
         const noexcept
     {
-        amrex::Real posx = x - m_center.x;
-        amrex::Real posy = y - m_center.y;
-        amrex::Real r = std::hypot(posx, posy);
-        amrex::Real theta = std::atan2(posy, posx);
+        amrex::Real posx = x - m_center.x, posy = y - m_center.y, r = std::hypot(posx, posy), theta = std::atan2(posy, posx);
         return m_sign*(r - m_r - m_dr * std::cos(m_npetals*theta));
     }
 

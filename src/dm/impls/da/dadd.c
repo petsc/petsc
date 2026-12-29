@@ -32,19 +32,8 @@
 @*/
 PetscErrorCode DMDACreatePatchIS(DM da, MatStencil *lower, MatStencil *upper, IS *is, PetscBool offproc)
 {
-  PetscInt        ms = 0, ns = 0, ps = 0;
-  PetscInt        mw = 0, nw = 0, pw = 0;
-  PetscInt        me = 1, ne = 1, pe = 1;
-  PetscInt        mr = 0, nr = 0, pr = 0;
-  PetscInt        ii, jj, kk;
-  PetscInt        si, sj, sk;
-  PetscInt        i, k = 0, l, idx = 0;
-  PetscInt        base;
-  PetscInt        xm = 1, ym = 1, zm = 1;
-  PetscInt        ox, oy, oz;
-  PetscInt        m, n, p, M, N, P, dof;
+  PetscInt        ms = 0, ns = 0, ps = 0, mw = 0, nw = 0, pw = 0, me = 1, ne = 1, pe = 1, mr = 0, nr = 0, pr = 0, ii, jj, kk, si, sj, sk, i, k = 0, idx = 0, base, xm = 1, ym = 1, zm = 1, ox, oy, oz, m, n, p, M, N, P, dof, nindices;
   const PetscInt *lx, *ly, *lz;
-  PetscInt        nindices;
   PetscInt       *indices;
   DM_DA          *dd     = (DM_DA *)da->data;
   PetscBool       skip_i = PETSC_TRUE, skip_j = PETSC_TRUE, skip_k = PETSC_TRUE;
@@ -79,22 +68,22 @@ PetscErrorCode DMDACreatePatchIS(DM da, MatStencil *lower, MatStencil *upper, IS
     }
   }
   PetscCheck(PetscLikely(nindices < 0), PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Lower and Upper stencils are identical! Please check inputs.");
-  if (PetscUnlikely(skip_i && skip_j && skip_k)) nindices = 0;
+  if (PetscUnlikely(skip_i == PETSC_TRUE && skip_j == PETSC_TRUE && skip_k == PETSC_TRUE)) nindices = 0;
   else nindices = -nindices;
 
   PetscCall(PetscMalloc1(nindices * dof, &indices));
   PetscCall(DMDAGetOffset(da, &ox, &oy, &oz, NULL, NULL, NULL));
 
-  if (!valid_k) {
+  if (valid_k == PETSC_FALSE) {
     upper->k = 0;
     lower->k = 0;
   }
-  if (!valid_j) {
+  if (valid_j == PETSC_FALSE) {
     upper->j = 0;
     lower->j = 0;
   }
 
-  if (offproc) {
+  if (offproc == PETSC_TRUE) {
     PetscCall(DMDAGetOwnershipRanges(da, &lx, &ly, &lz));
     /* start at index 0 on processor 0 */
     mr = 0;
@@ -103,28 +92,28 @@ PetscErrorCode DMDACreatePatchIS(DM da, MatStencil *lower, MatStencil *upper, IS
     ms = 0;
     ns = 0;
     ps = 0;
-    if (lx) me = lx[0];
-    if (ly) ne = ly[0];
-    if (lz) pe = lz[0];
+    if (lx != NULL) me = lx[0];
+    if (ly != NULL) ne = ly[0];
+    if (lz != NULL) pe = lz[0];
     /*
        If no indices are to be returned, create an empty is,
        this prevents hanging in while loops
     */
-    if (skip_i && skip_j && skip_k) goto createis;
+    if (skip_i == PETSC_TRUE && skip_j == PETSC_TRUE && skip_k == PETSC_TRUE) goto createis;
     /*
        do..while loops to ensure the block gets entered once,
        regardless of control condition being met, necessary for
        cases when a subset of skip_i/j/k is true
     */
-    if (skip_k) k = upper->k - oz;
+    if (skip_k == PETSC_TRUE) k = upper->k - oz;
     else k = lower->k - oz;
     do {
       PetscInt j;
 
-      if (skip_j) j = upper->j - oy;
+      if (skip_j == PETSC_TRUE) j = upper->j - oy;
       else j = lower->j - oy;
       do {
-        if (skip_i) i = upper->i - ox;
+        if (skip_i == PETSC_TRUE) i = upper->i - ox;
         else i = lower->i - ox;
         do {
           /* "actual" indices rather than ones outside of the domain */
@@ -182,7 +171,7 @@ PetscErrorCode DMDACreatePatchIS(DM da, MatStencil *lower, MatStencil *upper, IS
           si = ii - ms;
           sj = jj - ns;
           sk = kk - ps;
-          for (l = 0; l < dof; l++) {
+          for (PetscInt l = 0; l < dof; l++) {
             indices[idx] = l + dof * (base + si + xm * sj + xm * ym * sk);
             idx++;
           }
@@ -194,7 +183,7 @@ PetscErrorCode DMDACreatePatchIS(DM da, MatStencil *lower, MatStencil *upper, IS
     } while (k < upper->k - oz);
   }
 
-  if (!offproc) {
+  if (offproc == PETSC_FALSE) {
     PetscCall(DMDAGetCorners(da, &ms, &ns, &ps, &mw, &nw, &pw));
     me = ms + mw;
     if (N > 1) ne = ns + nw;
@@ -216,21 +205,21 @@ PetscErrorCode DMDACreatePatchIS(DM da, MatStencil *lower, MatStencil *upper, IS
        if no indices are to be returned, create an empty is,
        this prevents hanging in while loops
     */
-    if (skip_i && skip_j && skip_k) goto createis;
+    if (skip_i == PETSC_TRUE && skip_j == PETSC_TRUE && skip_k == PETSC_TRUE) goto createis;
     /*
        do..while loops to ensure the block gets entered once,
        regardless of control condition being met, necessary for
        cases when a subset of skip_i/j/k is true
     */
-    if (skip_k) k = upper->k - oz;
+    if (skip_k == PETSC_TRUE) k = upper->k - oz;
     else k = lower->k - oz;
     do {
       PetscInt j;
 
-      if (skip_j) j = upper->j - oy;
+      if (skip_j == PETSC_TRUE) j = upper->j - oy;
       else j = lower->j - oy;
       do {
-        if (skip_i) i = upper->i - ox;
+        if (skip_i == PETSC_TRUE) i = upper->i - ox;
         else i = lower->i - ox;
         do {
           if (k >= ps && k <= pe - 1) {
@@ -240,7 +229,7 @@ PetscErrorCode DMDACreatePatchIS(DM da, MatStencil *lower, MatStencil *upper, IS
                 si = i - ms;
                 sj = j - ns;
                 sk = k - ps;
-                for (l = 0; l < dof; l++) {
+                for (PetscInt l = 0; l < dof; l++) {
                   indices[idx] = l + dof * (base + si + xm * sj + xm * ym * sk);
                   idx++;
                 }
@@ -265,16 +254,8 @@ createis:
 static PetscErrorCode DMDASubDomainDA_Private(DM dm, PetscInt *nlocal, DM **sdm)
 {
   DM           *da;
-  PetscInt      dim, size, i, j, k, idx;
   DMDALocalInfo info;
-  PetscInt      xsize, ysize, zsize;
-  PetscInt      xo, yo, zo;
-  PetscInt      xs, ys, zs;
-  PetscInt      xm = 1, ym = 1, zm = 1;
-  PetscInt      xol, yol, zol;
-  PetscInt      m = 1, n = 1, p = 1;
-  PetscInt      M, N, P;
-  PetscInt      pm, mtmp;
+  PetscInt      dim, size, idx, xsize, ysize, zsize, xo, yo, zo, xs, ys, zs, xm = 1, ym = 1, zm = 1, xol, yol, zol, m = 1, n = 1, p = 1, M, N, P, pm, mtmp;
 
   PetscFunctionBegin;
   PetscCall(DMDAGetLocalInfo(dm, &info));
@@ -282,7 +263,7 @@ static PetscErrorCode DMDASubDomainDA_Private(DM dm, PetscInt *nlocal, DM **sdm)
   PetscCall(DMDAGetNumLocalSubDomains(dm, &size));
   PetscCall(PetscMalloc1(size, &da));
 
-  if (nlocal) *nlocal = size;
+  if (nlocal != NULL) *nlocal = size;
 
   dim = info.dim;
 
@@ -290,9 +271,8 @@ static PetscErrorCode DMDASubDomainDA_Private(DM dm, PetscInt *nlocal, DM **sdm)
   N = info.ym;
   P = info.zm;
 
-  if (dim == 1) {
-    m = size;
-  } else if (dim == 2) {
+  if (dim == 1) m = size;
+  else if (dim == 2) {
     m = (PetscInt)(0.5 + PetscSqrtReal(((PetscReal)M) * ((PetscReal)size) / ((PetscReal)N)));
     while (m > 0) {
       n = size / m;
@@ -324,14 +304,13 @@ static PetscErrorCode DMDASubDomainDA_Private(DM dm, PetscInt *nlocal, DM **sdm)
 
   zs  = info.zs;
   idx = 0;
-  for (k = 0; k < p; k++) {
+  for (PetscInt k = 0; k < p; k++) {
     ys = info.ys;
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xs = info.xs;
-      for (i = 0; i < m; i++) {
-        if (dim == 1) {
-          xm = M / m + ((M % m) > i);
-        } else if (dim == 2) {
+      for (PetscInt i = 0; i < m; i++) {
+        if (dim == 1) xm = M / m + ((M % m) > i);
+        else if (dim == 2) {
           xm = M / m + ((M % m) > i);
           ym = N / n + ((N % n) > j);
         } else if (dim == 3) {
@@ -431,17 +410,16 @@ PetscErrorCode DMCreateDomainDecompositionScatters_DA(DM dm, PetscInt nsubdms, D
   IS            idis, isis, odis, osis, gdis;
   Vec           svec, dvec, slvec;
   PetscInt      xm, ym, zm, xs, ys, zs;
-  PetscInt      i;
   PetscBool     patchis_offproc = PETSC_TRUE;
 
   PetscFunctionBegin;
   /* allocate the arrays of scatters */
-  if (iscat) PetscCall(PetscMalloc1(nsubdms, iscat));
-  if (oscat) PetscCall(PetscMalloc1(nsubdms, oscat));
-  if (lscat) PetscCall(PetscMalloc1(nsubdms, lscat));
+  if (iscat != NULL) PetscCall(PetscMalloc1(nsubdms, iscat));
+  if (oscat != NULL) PetscCall(PetscMalloc1(nsubdms, oscat));
+  if (lscat != NULL) PetscCall(PetscMalloc1(nsubdms, lscat));
 
   PetscCall(DMDAGetLocalInfo(dm, &info));
-  for (i = 0; i < nsubdms; i++) {
+  for (PetscInt i = 0; i < nsubdms; i++) {
     subdm = subdms[i];
     PetscCall(DMDAGetLocalInfo(subdm, &subinfo));
     PetscCall(DMDAGetNonOverlappingRegion(subdm, &xs, &ys, &zs, &xm, &ym, &zm));
@@ -481,9 +459,9 @@ PetscErrorCode DMCreateDomainDecompositionScatters_DA(DM dm, PetscInt nsubdms, D
     PetscCall(DMGetGlobalVector(subdm, &svec));
     PetscCall(DMGetLocalVector(subdm, &slvec));
 
-    if (iscat) PetscCall(VecScatterCreate(dvec, idis, svec, isis, &(*iscat)[i]));
-    if (oscat) PetscCall(VecScatterCreate(dvec, odis, svec, osis, &(*oscat)[i]));
-    if (lscat) PetscCall(VecScatterCreate(dvec, gdis, slvec, NULL, &(*lscat)[i]));
+    if (iscat != NULL) PetscCall(VecScatterCreate(dvec, idis, svec, isis, &(*iscat)[i]));
+    if (oscat != NULL) PetscCall(VecScatterCreate(dvec, odis, svec, osis, &(*oscat)[i]));
+    if (lscat != NULL) PetscCall(VecScatterCreate(dvec, gdis, slvec, NULL, &(*lscat)[i]));
 
     PetscCall(DMRestoreGlobalVector(dm, &dvec));
     PetscCall(DMRestoreGlobalVector(subdm, &svec));
@@ -502,19 +480,18 @@ PetscErrorCode DMCreateDomainDecompositionScatters_DA(DM dm, PetscInt nsubdms, D
 
 static PetscErrorCode DMDASubDomainIS_Private(DM dm, PetscInt n, DM *subdm, IS **iis, IS **ois)
 {
-  PetscInt      i;
   DMDALocalInfo info, subinfo;
   MatStencil    lower, upper;
   PetscBool     patchis_offproc = PETSC_TRUE;
 
   PetscFunctionBegin;
   PetscCall(DMDAGetLocalInfo(dm, &info));
-  if (iis) PetscCall(PetscMalloc1(n, iis));
-  if (ois) PetscCall(PetscMalloc1(n, ois));
+  if (iis != NULL) PetscCall(PetscMalloc1(n, iis));
+  if (ois != NULL) PetscCall(PetscMalloc1(n, ois));
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscCall(DMDAGetLocalInfo(subdm[i], &subinfo));
-    if (iis) {
+    if (iis != NULL) {
       /* create the inner IS */
       lower.i = info.xs;
       lower.j = info.ys;
@@ -525,7 +502,7 @@ static PetscErrorCode DMDASubDomainIS_Private(DM dm, PetscInt n, DM *subdm, IS *
       PetscCall(DMDACreatePatchIS(dm, &lower, &upper, &(*iis)[i], patchis_offproc));
     }
 
-    if (ois) {
+    if (ois != NULL) {
       /* create the outer IS */
       lower.i = subinfo.xs;
       lower.j = subinfo.ys;
@@ -542,19 +519,18 @@ static PetscErrorCode DMDASubDomainIS_Private(DM dm, PetscInt n, DM *subdm, IS *
 PetscErrorCode DMCreateDomainDecomposition_DA(DM dm, PetscInt *len, char ***names, IS **iis, IS **ois, DM **subdm)
 {
   DM      *sdm = NULL;
-  PetscInt n   = 0, i;
+  PetscInt n   = 0;
 
   PetscFunctionBegin;
   PetscCall(DMDASubDomainDA_Private(dm, &n, &sdm));
-  if (names) {
+  if (names != NULL) {
     PetscCall(PetscMalloc1(n, names));
-    for (i = 0; i < n; i++) (*names)[i] = NULL;
+    for (PetscInt i = 0; i < n; i++) (*names)[i] = NULL;
   }
   PetscCall(DMDASubDomainIS_Private(dm, n, sdm, iis, ois));
-  if (subdm) *subdm = sdm;
-  else {
-    for (i = 0; i < n; i++) PetscCall(DMDestroy(&sdm[i]));
-  }
-  if (len) *len = n;
+  if (subdm != NULL) *subdm = sdm;
+  else
+    for (PetscInt i = 0; i < n; i++) PetscCall(DMDestroy(&sdm[i]));
+  if (len != NULL) *len = n;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -37,8 +37,7 @@ static void solenoidal_3d(PetscInt n, const PetscReal x[], PetscScalar u[])
 
 static PetscErrorCode solenoidal_totaldeg_2d(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  const PetscInt deg = *(PetscInt *)ctx;
-  const PetscInt n   = deg / 2 + deg % 2;
+  const PetscInt deg = *(PetscInt *)ctx, n = deg / 2 + deg % 2;
 
   solenoidal_2d(n, x, u);
   return PETSC_SUCCESS;
@@ -46,8 +45,7 @@ static PetscErrorCode solenoidal_totaldeg_2d(PetscInt dim, PetscReal time, const
 
 static PetscErrorCode solenoidal_totaldeg_3d(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  const PetscInt deg = *(PetscInt *)ctx;
-  const PetscInt n   = deg / 3 + (deg % 3 ? 1 : 0);
+  const PetscInt deg = *(PetscInt *)ctx, n = deg / 3 + (deg % 3 ? 1 : 0);
 
   solenoidal_3d(n, x, u);
   return PETSC_SUCCESS;
@@ -130,14 +128,14 @@ static PetscErrorCode CreateDiscretization(DM dm, AppCtx *user)
   PetscCall(PetscSpaceGetDegree(sp, &minDeg, &maxDeg));
   PetscCall(PetscObjectTypeCompare((PetscObject)sp, PETSCSPACEPTRIMMED, &isTrimmed));
   PetscCall(PetscObjectTypeCompare((PetscObject)sp, PETSCSPACESUM, &isSum));
-  if (isSum) {
+  if (isSum == PETSC_TRUE) {
     PetscSpace subsp, xsp, ysp;
     PetscInt   xdeg, ydeg;
     PetscBool  isTensor;
 
     PetscCall(PetscSpaceSumGetSubspace(sp, 0, &subsp));
     PetscCall(PetscObjectTypeCompare((PetscObject)subsp, PETSCSPACETENSOR, &isTensor));
-    if (isTensor) {
+    if (isTensor == PETSC_TRUE) {
       PetscCall(PetscSpaceTensorGetSubspace(subsp, 0, &xsp));
       PetscCall(PetscSpaceTensorGetSubspace(subsp, 1, &ysp));
       PetscCall(PetscSpaceGetDegree(xsp, &xdeg, NULL));
@@ -146,9 +144,9 @@ static PetscErrorCode CreateDiscretization(DM dm, AppCtx *user)
     }
   }
   user->degree = minDeg;
-  if (isTrimmed) user->divFree = PETSC_FALSE;
+  if (isTrimmed == PETSC_TRUE) user->divFree = PETSC_FALSE;
   else user->divFree = PETSC_TRUE;
-  PetscCheck(!user->divFree || user->degree, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Degree 0 solution not available");
+  PetscCheck(user->divFree == PETSC_FALSE || user->degree, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Degree 0 solution not available");
   PetscCall(PetscFEDestroy(&feq));
   PetscCall(PetscFECreateByCell(PETSC_COMM_SELF, dim, 1, ct, "pot_", -1, &fep));
   PetscCall(DMSetField(dm, 1, NULL, (PetscObject)fep));
@@ -160,12 +158,10 @@ static PetscErrorCode CreateDiscretization(DM dm, AppCtx *user)
   PetscCall(DMGetDS(dm, &ds));
   PetscCall(PetscDSSetResidual(ds, 0, identity, NULL));
   PetscCall(PetscDSSetResidual(ds, 1, divergence, NULL));
-  if (user->divFree) {
+  if (user->divFree == PETSC_TRUE) {
     if (dim == 2) PetscCall(PetscDSSetExactSolution(ds, 0, solenoidal_totaldeg_2d, &user->degree));
     else PetscCall(PetscDSSetExactSolution(ds, 0, solenoidal_totaldeg_3d, &user->degree));
-  } else {
-    PetscCall(PetscDSSetExactSolution(ds, 0, source_totaldeg, &user->degree));
-  }
+  } else PetscCall(PetscDSSetExactSolution(ds, 0, source_totaldeg, &user->degree));
   PetscCall(PetscDSSetExactSolution(ds, 1, zero, &user->degree));
   PetscCall(DMGetLabel(dm, "marker", &label));
 
@@ -209,7 +205,7 @@ int main(int argc, char **argv)
   PetscCall(SNESSetFromOptions(snes));
   PetscCall(DMSNESCheckDiscretization(snes, dm, 0., u, PETSC_DETERMINE, error));
   PetscCheck(PetscAbsReal(error[0]) < PETSC_SMALL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Exact solution does not fit into FEM space: %g should be zero", (double)error[0]);
-  if (user.divFree) {
+  if (user.divFree == PETSC_TRUE) {
     PetscCall(DMSNESCheckResidual(snes, dm, u, PETSC_DETERMINE, &residual));
     PetscCheck(PetscAbsReal(residual) < PETSC_SMALL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Exact solution is not divergence-free: %g should be zero", (double)residual);
   } else {
@@ -227,7 +223,7 @@ int main(int argc, char **argv)
 
   PetscCall(DMGetLabel(dm, "marker", &label));
   PetscCall(DMPlexComputeBdIntegral(dm, u, label, 1, &id, funcs, outflow, &user));
-  if (user.divFree) PetscCheck(PetscAbsScalar(outflow[1]) < PETSC_SMALL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Outflow %g should be zero for a divergence-free field", (double)PetscRealPart(outflow[1]));
+  if (user.divFree == PETSC_TRUE) PetscCheck(PetscAbsScalar(outflow[1]) < PETSC_SMALL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Outflow %g should be zero for a divergence-free field", (double)PetscRealPart(outflow[1]));
   else PetscCheck(PetscAbsScalar(source[1] + outflow[1]) < PETSC_SMALL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Outflow %g should oppose source %g", (double)PetscRealPart(outflow[1]), (double)PetscRealPart(source[1]));
 
   PetscCall(DMRestoreGlobalVector(dm, &u));

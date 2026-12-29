@@ -15,10 +15,9 @@ static void one(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[]
 
 static PetscErrorCode CreateFE(DM dm)
 {
-  DM             cdm;
+  DM             cdm, K;
   PetscSpace     P;
   PetscDualSpace Q;
-  DM             K;
   PetscFE        fe;
   DMPolytopeType ptype;
 
@@ -77,19 +76,13 @@ static PetscErrorCode CheckIntegral(DM dm, PetscReal integral, PetscReal tol)
 int main(int argc, char **argv)
 {
   DM                dm;
-  const char *const mshlist[] = {"seg", "tri", "qua", "tet", "wed", "hex", "vtx", "B2tri", "B2qua", "B3tet", "B3hex"};
-  const char *const fmtlist[] = {"msh22", "msh40", "msh41"};
-  PetscInt          msh       = 5;
-  PetscInt          fmt       = 2;
-  PetscBool         bin       = PETSC_TRUE;
-  PetscInt          dim       = 3;
-  PetscInt          order     = 2;
+  const char *const mshlist[] = {"seg", "tri", "qua", "tet", "wed", "hex", "vtx", "B2tri", "B2qua", "B3tet", "B3hex"}, *const fmtlist[] = {"msh22", "msh40", "msh41"};
+  PetscInt  msh = 5, fmt = 2;
+  PetscBool bin = PETSC_TRUE;
+  PetscInt  dim = 3, order = 2;
 
   const char cmdtemplate[]            = "%s -format %s %s -%d -order %d %s -o %s";
-  char       gmsh[PETSC_MAX_PATH_LEN] = PETSC_GMSH_EXE;
-  char       tag[PETSC_MAX_PATH_LEN], path[PETSC_MAX_PATH_LEN];
-  char       geo[PETSC_MAX_PATH_LEN], geodir[PETSC_MAX_PATH_LEN] = ".";
-  char       out[PETSC_MAX_PATH_LEN], outdir[PETSC_MAX_PATH_LEN] = ".";
+  char       gmsh[PETSC_MAX_PATH_LEN] = PETSC_GMSH_EXE, tag[PETSC_MAX_PATH_LEN], path[PETSC_MAX_PATH_LEN], geo[PETSC_MAX_PATH_LEN], geodir[PETSC_MAX_PATH_LEN] = ".", out[PETSC_MAX_PATH_LEN], outdir[PETSC_MAX_PATH_LEN] = ".";
   char       cmd[PETSC_MAX_PATH_LEN * 4];
   PetscBool  set, flg;
   FILE      *fp;
@@ -99,7 +92,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscStrncpy(geodir, "${PETSC_DIR}/share/petsc/datafiles/meshes", sizeof(geodir)));
   PetscCall(PetscOptionsGetenv(PETSC_COMM_SELF, "GMSH", path, sizeof(path), &set));
-  if (set) PetscCall(PetscStrncpy(gmsh, path, sizeof(gmsh)));
+  if (set == PETSC_TRUE) PetscCall(PetscStrncpy(gmsh, path, sizeof(gmsh)));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-gmsh", gmsh, sizeof(gmsh), NULL));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-dir", geodir, sizeof(geodir), NULL));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-out", outdir, sizeof(outdir), NULL));
@@ -115,7 +108,7 @@ int main(int argc, char **argv)
     int  inum = 0, major = 0, minor = 0, micro = 0;
     PetscCall(PetscSNPrintf(cmd, sizeof(cmd), "%s -info", gmsh));
     PetscCall(PetscPOpen(PETSC_COMM_SELF, NULL, cmd, "r", &fp));
-    if (fp) inum = fscanf(fp, "Version %s %d.%d.%d", space, &major, &minor, &micro);
+    if (fp != NULL) inum = fscanf(fp, "Version %s %d.%d.%d", space, &major, &minor, &micro);
     PetscCall(PetscPClose(PETSC_COMM_SELF, fp));
     if (inum != 4 || major < 4 || (major == 4 && minor < 2)) {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "Gmsh>=4.2.0 not available\n"));
@@ -123,7 +116,7 @@ int main(int argc, char **argv)
     }
   }
 
-  PetscCall(PetscSNPrintf(tag, sizeof(tag), "%s-%d-%d-%s%s", mshlist[msh], (int)dim, (int)order, fmtlist[fmt], bin ? "-bin" : ""));
+  PetscCall(PetscSNPrintf(tag, sizeof(tag), "%s-%d-%d-%s%s", mshlist[msh], (int)dim, (int)order, fmtlist[fmt], bin == PETSC_TRUE ? "-bin" : ""));
   PetscCall(PetscSNPrintf(geo, sizeof(geo), "%s/gmsh-%s.geo", geodir, mshlist[msh]));
   PetscCall(PetscSNPrintf(out, sizeof(out), "%s/mesh-%s.msh", outdir, tag));
   PetscCall(PetscStrreplace(PETSC_COMM_SELF, geo, path, sizeof(path)));
@@ -131,9 +124,9 @@ int main(int argc, char **argv)
   PetscCall(PetscStrreplace(PETSC_COMM_SELF, out, path, sizeof(path)));
   PetscCall(PetscFixFilename(path, out));
   PetscCall(PetscTestFile(geo, 'r', &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_USER_INPUT, "File not found: %s", geo);
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER_INPUT, "File not found: %s", geo);
 
-  PetscCall(PetscSNPrintf(cmd, sizeof(cmd), cmdtemplate, gmsh, fmtlist[fmt], bin ? "-bin" : "", (int)dim, (int)order, geo, out));
+  PetscCall(PetscSNPrintf(cmd, sizeof(cmd), cmdtemplate, gmsh, fmtlist[fmt], bin == PETSC_TRUE ? "-bin" : "", (int)dim, (int)order, geo, out));
   PetscCall(PetscPOpen(PETSC_COMM_SELF, NULL, cmd, "r", &fp));
   PetscCall(PetscPClose(PETSC_COMM_SELF, fp));
 
@@ -147,7 +140,7 @@ int main(int argc, char **argv)
     PetscReal integral = 0, tol = (PetscReal)1.0e-4;
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-integral", &integral, &check));
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-tol", &tol, NULL));
-    if (check) {
+    if (check == PETSC_TRUE) {
       PetscCall(CreateFE(dm));
       PetscCall(CheckIntegral(dm, integral, tol));
     }

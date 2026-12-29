@@ -11,15 +11,13 @@ int main(int argc, char **args)
   Mat                A, Asp;
   PetscViewer        fd;                       /* viewer */
   char               file[PETSC_MAX_PATH_LEN]; /* input file name */
-  PetscInt           m, n, rstart, rend;
+  PetscInt           m, n, rstart, rend, ncols, nrows, nnzA = 0, nnzAsp = 0, Dnnz, Onnz;
   PetscBool          flg;
-  PetscInt           row, ncols, j, nrows, nnzA = 0, nnzAsp = 0;
   const PetscInt    *cols;
   const PetscScalar *vals;
   PetscReal          norm, percent, val, dtol = 1.e-16;
   PetscMPIInt        rank;
   MatInfo            matinfo;
-  PetscInt           Dnnz, Onnz;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -27,7 +25,7 @@ int main(int argc, char **args)
 
   /* Determine files from which we read the linear systems. */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
 
   /* Open binary file.  Note that we use FILE_MODE_READ to indicate
      reading from this file. */
@@ -60,11 +58,11 @@ int main(int argc, char **args)
   /* Check zero rows */
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
   nrows = 0;
-  for (row = rstart; row < rend; row++) {
+  for (PetscInt row = rstart; row < rend; row++) {
     PetscCall(MatGetRow(A, row, &ncols, &cols, &vals));
     nnzA += ncols;
     norm = 0.0;
-    for (j = 0; j < ncols; j++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       val = PetscAbsScalar(vals[j]);
       if (norm < val) norm = norm;
       if (val > dtol) {
@@ -86,7 +84,7 @@ int main(int argc, char **args)
   /* investigate matcoloring for Asp */
   PetscBool Asp_coloring = PETSC_FALSE;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-Asp_color", &Asp_coloring));
-  if (Asp_coloring) {
+  if (Asp_coloring == PETSC_TRUE) {
     MatColoring   mc;
     ISColoring    iscoloring;
     MatFDColoring matfdcoloring;
@@ -107,7 +105,7 @@ int main(int argc, char **args)
   /* Write Asp in binary for study - see ~petsc/src/mat/tests/ex124.c */
   PetscBool Asp_write = PETSC_FALSE;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-Asp_write", &Asp_write));
-  if (Asp_write) {
+  if (Asp_write == PETSC_TRUE) {
     PetscViewer viewer;
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Write Asp into file Asp.dat ...\n"));
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "Asp.dat", FILE_MODE_WRITE, &viewer));

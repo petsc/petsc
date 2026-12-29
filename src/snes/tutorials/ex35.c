@@ -66,39 +66,33 @@ int main(int argc, char **argv)
   DM        da;
   PetscBool use_ngs_as_npc = PETSC_FALSE; /* use the nonlinear Gauss-Seidel approximate solver */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_ngs_as_npc", &use_ngs_as_npc, NULL));
 
-  if (use_ngs_as_npc) {
+  if (use_ngs_as_npc == PETSC_TRUE) {
     PetscCall(SNESGetNPC(snes, &psnes));
     PetscCall(SNESSetType(psnes, SNESSHELL));
     PetscCall(SNESShellSetSolve(psnes, NonlinearGS));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create distributed array (DMDA) to manage parallel grid and vectors
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, 4, 4, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
   PetscCall(DMDASetUniformCoordinates(da, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
   PetscCall(SNESSetDM(snes, da));
-  if (use_ngs_as_npc) PetscCall(SNESShellSetContext(psnes, da));
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  if (use_ngs_as_npc == PETSC_TRUE) PetscCall(SNESShellSetContext(psnes, da));
+  /*
      Extract global vectors from DMDA; then duplicate for remaining
      vectors that are the same types
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(DMCreateGlobalVector(da, &x));
   PetscCall(DMCreateGlobalVector(da, &b));
   PetscCall(VecSet(b, 1.0));
@@ -106,24 +100,17 @@ int main(int argc, char **argv)
   PetscCall(SNESSetFunction(snes, NULL, MyComputeFunction, NULL));
   PetscCall(SNESSetJacobian(snes, NULL, NULL, MyComputeJacobian, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize nonlinear solver; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver; set runtime options
   PetscCall(SNESSetFromOptions(snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(SNESSolve(snes, b, x));
   PetscCall(SNESGetIterationNumber(snes, &its));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&b));
   PetscCall(SNESDestroy(&snes));
@@ -132,7 +119,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* ------------------------------------------------------------------- */
 PetscErrorCode MyComputeFunction(SNES snes, Vec x, Vec F, PetscCtx ctx)
 {
   Mat J;
@@ -141,7 +127,7 @@ PetscErrorCode MyComputeFunction(SNES snes, Vec x, Vec F, PetscCtx ctx)
   PetscFunctionBeginUser;
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(PetscObjectQuery((PetscObject)dm, "_ex35_J", (PetscObject *)&J));
-  if (!J) {
+  if (J == NULL) {
     PetscCall(DMSetMatType(dm, MATAIJ));
     PetscCall(DMCreateMatrix(dm, &J));
     PetscCall(MatSetDM(J, NULL));
@@ -165,7 +151,7 @@ PetscErrorCode MyComputeJacobian(SNES snes, Vec x, Mat J, Mat Jp, PetscCtx ctx)
 
 PetscErrorCode FormMatrix(DM da, Mat jac)
 {
-  PetscInt      i, j, nrows = 0;
+  PetscInt      nrows = 0;
   MatStencil    col[5], row, *rows;
   PetscScalar   v[5], hx, hy, hxdhy, hydhx;
   DMDALocalInfo info;
@@ -189,8 +175,8 @@ PetscErrorCode FormMatrix(DM da, Mat jac)
       - We can set matrix entries either using either
         MatSetValuesLocal() or MatSetValues(), as discussed above.
   */
-  for (j = info.ys; j < info.ys + info.ym; j++) {
-    for (i = info.xs; i < info.xs + info.xm; i++) {
+  for (PetscInt j = info.ys; j < info.ys + info.ym; j++) {
+    for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
       row.j = j;
       row.i = i;
       /* boundary points */
@@ -237,14 +223,13 @@ PetscErrorCode FormMatrix(DM da, Mat jac)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
       Applies some sweeps on nonlinear Gauss-Seidel on each process
 
  */
 PetscErrorCode NonlinearGS(SNES snes, Vec X)
 {
-  PetscInt      i, j, Mx, My, xs, ys, xm, ym, its, l;
+  PetscInt      Mx, My, xs, ys, xm, ym, its;
   PetscReal     hx, hy, hxdhy, hydhx;
   PetscScalar **x, F, J, u, uxx, uyy;
   DM            da;
@@ -263,7 +248,7 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X)
 
   PetscCall(DMGetLocalVector(da, &localX));
 
-  for (l = 0; l < its; l++) {
+  for (PetscInt l = 0; l < its; l++) {
     PetscCall(DMGlobalToLocalBegin(da, X, INSERT_VALUES, localX));
     PetscCall(DMGlobalToLocalEnd(da, X, INSERT_VALUES, localX));
     /*
@@ -283,8 +268,8 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X)
      */
     PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         if (i == 0 || j == 0 || i == Mx - 1 || j == My - 1) {
           /* boundary conditions are all zero Dirichlet */
           x[j][i] = 0.0;

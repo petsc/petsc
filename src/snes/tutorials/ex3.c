@@ -81,7 +81,7 @@ int main(int argc, char **argv)
   SetSubKSPCtx   checkP1;
   PetscBool      pre_check, post_check, post_setsubksp; /* flag indicating whether we're checking candidate iterates */
   PetscScalar    xp, *FF, *UU, none = -1.0;
-  PetscInt       its, N = 5, i, maxit, maxf, xs, xm;
+  PetscInt       its, N = 5, maxit, maxf, xs, xm;
   PetscReal      abstol, rtol, stol, norm;
   PetscBool      flg, viewinitial = PETSC_FALSE;
 
@@ -95,15 +95,11 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_jacobian_domain_error", &ctx.sjerr, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_initial", &viewinitial, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
 
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create vector data structures; set function evaluation routine
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create vector data structures; set function evaluation routine
 
   /*
      Create distributed array (DMDA) to manage parallel grid and vectors
@@ -132,9 +128,7 @@ int main(int argc, char **argv)
   */
   PetscCall(SNESSetFunction(snes, r, FormFunction, &ctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create matrix data structure; set Jacobian evaluation routine
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix data structure; set Jacobian evaluation routine
 
   PetscCall(MatCreate(PETSC_COMM_WORLD, &J));
   PetscCall(MatSetSizes(J, PETSC_DECIDE, PETSC_DECIDE, N, N));
@@ -156,7 +150,7 @@ int main(int argc, char **argv)
      Optionally allow user-provided preconditioner
    */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-user_precond", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     KSP ksp;
     PC  pc;
     PetscCall(SNESGetKSP(snes, &ksp));
@@ -165,9 +159,7 @@ int main(int argc, char **argv)
     PetscCall(PCShellSetApply(pc, MatrixFreePreconditioner));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize nonlinear solver; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver; set runtime options
 
   /*
      Set an optional user-defined monitoring routine
@@ -194,7 +186,7 @@ int main(int argc, char **argv)
   PetscCall(SNESGetLineSearch(snes, &linesearch));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-post_check_iterates", &post_check));
 
-  if (post_check) {
+  if (post_check == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Activating post step checking routine\n"));
     PetscCall(SNESLineSearchSetPostCheck(linesearch, PostCheck, &checkP));
     PetscCall(VecDuplicate(x, &checkP.last_step));
@@ -206,13 +198,13 @@ int main(int argc, char **argv)
   }
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-post_setsubksp", &post_setsubksp));
-  if (post_setsubksp) {
+  if (post_setsubksp == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Activating post setsubksp\n"));
     PetscCall(SNESLineSearchSetPostCheck(linesearch, PostSetSubKSP, &checkP1));
   }
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-pre_check_iterates", &pre_check));
-  if (pre_check) {
+  if (pre_check == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Activating pre step checking routine\n"));
     PetscCall(SNESLineSearchSetPreCheck(linesearch, PreCheck, &checkP));
   }
@@ -225,10 +217,10 @@ int main(int argc, char **argv)
   PetscCall(SNESGetTolerances(snes, &abstol, &rtol, &stol, &maxit, &maxf));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "atol=%g, rtol=%g, stol=%g, maxit=%" PetscInt_FMT ", maxf=%" PetscInt_FMT "\n", (double)abstol, (double)rtol, (double)stol, maxit, maxf));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Initialize application:
      Store right-hand side of PDE and exact solution
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   /*
      Get local grid boundaries (for 1-dimensional DMDA):
@@ -246,7 +238,7 @@ int main(int argc, char **argv)
      Compute local vector entries
   */
   xp = ctx.h * xs;
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     FF[i] = 6.0 * xp + PetscPowScalar(xp + 1.e-12, 6.0); /* +1.e-12 is to prevent 0^6 */
     UU[i] = xp * xp * xp;
     xp += ctx.h;
@@ -257,14 +249,12 @@ int main(int argc, char **argv)
   */
   PetscCall(DMDAVecRestoreArray(ctx.da, F, &FF));
   PetscCall(DMDAVecRestoreArray(ctx.da, U, &UU));
-  if (viewinitial) {
+  if (viewinitial == PETSC_TRUE) {
     PetscCall(VecView(U, NULL));
     PetscCall(VecView(F, NULL));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Evaluate initial guess; then solve nonlinear system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Evaluate initial guess; then solve nonlinear system
 
   /*
      Note: The user should initialize the vector, x, with the initial guess
@@ -277,9 +267,7 @@ int main(int argc, char **argv)
   PetscCall(SNESGetIterationNumber(snes, &its));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Number of SNES iterations = %" PetscInt_FMT "\n", its));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Check solution and clean up
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
 
   /*
      Check the error
@@ -287,7 +275,7 @@ int main(int argc, char **argv)
   PetscCall(VecAXPY(x, none, U));
   PetscCall(VecNorm(x, NORM_2, &norm));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Norm of error %g Iterations %" PetscInt_FMT "\n", (double)norm, its));
-  if (ctx.sjerr) {
+  if (ctx.sjerr == PETSC_TRUE) {
     SNESType snestype;
     PetscCall(SNESGetType(snes, &snestype));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "SNES Type %s\n", snestype));
@@ -298,7 +286,7 @@ int main(int argc, char **argv)
      are no longer needed.
   */
   PetscCall(PetscViewerDestroy(&monP.viewer));
-  if (post_check) PetscCall(VecDestroy(&checkP.last_step));
+  if (post_check == PETSC_TRUE) PetscCall(VecDestroy(&checkP.last_step));
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&r));
   PetscCall(VecDestroy(&U));
@@ -310,7 +298,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormInitialGuess - Computes initial guess.
 
@@ -326,7 +313,6 @@ PetscErrorCode FormInitialGuess(Vec x)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormFunction - Evaluates nonlinear function, F(x).
 
@@ -348,7 +334,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
   DM                 da   = user->da;
   PetscScalar       *ff, d;
   const PetscScalar *xx, *FF;
-  PetscInt           i, M, xs, xm;
+  PetscInt           M, xs, xm;
   Vec                xlocal;
 
   PetscFunctionBeginUser;
@@ -398,7 +384,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
      Compute function over locally owned part of the grid (interior points only)
   */
   d = 1.0 / (user->h * user->h);
-  for (i = xs; i < xs + xm; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - FF[i];
+  for (PetscInt i = xs; i < xs + xm; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - FF[i];
 
   /*
      Restore vectors
@@ -410,7 +396,6 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormJacobian - Evaluates Jacobian matrix.
 
@@ -432,7 +417,7 @@ PetscErrorCode FormJacobian(SNES snes, Vec x, Mat jac, Mat B, PetscCtx ctx)
   DM              da = user->da;
 
   PetscFunctionBeginUser;
-  if (user->sjerr) {
+  if (user->sjerr == PETSC_TRUE) {
     PetscCall(SNESSetJacobianDomainError(snes));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -497,7 +482,6 @@ PetscErrorCode FormJacobian(SNES snes, Vec x, Mat jac, Mat B, PetscCtx ctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    Monitor - Optional user-defined monitoring routine that views the
    current iterate with an x-window plot. Set by SNESMonitorSet().
@@ -525,7 +509,6 @@ PetscErrorCode Monitor(SNES snes, PetscInt its, PetscReal fnorm, PetscCtx ctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    PreCheck - Optional user-defined routine that checks the validity of
    candidate steps of a line search method.  Set by SNESLineSearchSetPreCheck().
@@ -546,7 +529,6 @@ PetscErrorCode PreCheck(SNESLineSearch linesearch, Vec xcurrent, Vec y, PetscBoo
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    PostCheck - Optional user-defined routine that checks the validity of
    candidate steps of a line search method.  Set by SNESLineSearchSetPostCheck().
@@ -566,7 +548,7 @@ PetscErrorCode PreCheck(SNESLineSearch linesearch, Vec xcurrent, Vec y, PetscBoo
  */
 PetscErrorCode PostCheck(SNESLineSearch linesearch, Vec xcurrent, Vec y, Vec x, PetscBool *changed_y, PetscBool *changed_x, PetscCtx ctx)
 {
-  PetscInt        i, iter, xs, xm;
+  PetscInt        iter, xs, xm;
   StepCheckCtx   *check;
   ApplicationCtx *user;
   PetscScalar    *xa, *xa_last, tmp;
@@ -599,7 +581,7 @@ PetscErrorCode PostCheck(SNESLineSearch linesearch, Vec xcurrent, Vec y, Vec x, 
        below is intended simply to demonstrate how to manipulate this data, not
        as a meaningful or appropriate choice.)
     */
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       if (!PetscAbsScalar(xa[i])) rdiff = 2 * check->tolerance;
       else rdiff = PetscAbsScalar((xa[i] - xa_last[i]) / xa[i]);
       if (rdiff > check->tolerance) {
@@ -616,7 +598,6 @@ PetscErrorCode PostCheck(SNESLineSearch linesearch, Vec xcurrent, Vec y, Vec x, 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    PostSetSubKSP - Optional user-defined routine that reset SubKSP options when hierarchical bjacobi PC is used
    e.g,
@@ -666,7 +647,6 @@ PetscErrorCode PostSetSubKSP(SNESLineSearch linesearch, Vec xcurrent, Vec y, Vec
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    MatrixFreePreconditioner - This routine demonstrates the use of a
    user-provided preconditioner.  This code implements just the null

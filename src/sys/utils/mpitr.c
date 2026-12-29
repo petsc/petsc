@@ -30,7 +30,7 @@ PetscErrorCode PetscMPIDump(FILE *fd)
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
-  if (!fd) fd = PETSC_STDOUT;
+  if (fd == NULL) fd = PETSC_STDOUT;
 
   /* Did we wait on all the non-blocking sends and receives? */
   PetscCall(PetscSequentialPhaseBegin(PETSC_COMM_WORLD, 1));

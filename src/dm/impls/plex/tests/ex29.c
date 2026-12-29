@@ -55,7 +55,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     /* Distribute mesh over processes */
     PetscCall(PetscLogStagePush(user->stages[STAGE_DISTRIBUTE]));
     PetscCall(DMPlexDistribute(*dm, 0, NULL, &pdm));
-    if (pdm) {
+    if (pdm != NULL) {
       PetscCall(DMDestroy(dm));
       *dm = pdm;
     }
@@ -71,7 +71,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     /* Add the level-1 overlap to refined mesh */
     PetscCall(PetscLogStagePush(user->stages[STAGE_OVERLAP]));
     PetscCall(DMPlexDistributeOverlap(*dm, 1, NULL, &odm));
-    if (odm) {
+    if (odm != NULL) {
       PetscCall(DMView(odm, PETSC_VIEWER_STDOUT_WORLD));
       PetscCall(DMDestroy(dm));
       *dm = odm;
@@ -96,7 +96,7 @@ int main(int argc, char **argv)
   PetscCall(DMPlexGetPartitioner(dm, &part));
   PetscCall(PetscPartitionerSetFromOptions(part));
   PetscCall(DMPlexDistribute(dm, user.overlap, NULL, &pdm));
-  if (pdm) PetscCall(DMViewFromOptions(pdm, NULL, "-pdm_view"));
+  if (pdm != NULL) PetscCall(DMViewFromOptions(pdm, NULL, "-pdm_view"));
   PetscCall(DMDestroy(&dm));
   PetscCall(DMDestroy(&pdm));
   PetscCall(PetscFinalize());

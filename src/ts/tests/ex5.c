@@ -12,8 +12,6 @@ static char help[] = "Nonlinear, time-dependent. Developed from radiative_surfac
 */
 
 /*
-   -----------------------------------------------------------------------
-
    Governing equations:
 
         R      = s*(Ea*Ta^4 - Es*Ts^4)
@@ -34,8 +32,6 @@ static char help[] = "Nonlinear, time-dependent. Developed from radiative_surfac
    Equation of State:
 
         P = p*R*Ts
-
-   -----------------------------------------------------------------------
 
    Program considers the evolution of a two dimensional atmosphere from
    sunset to sunrise. There are two components:
@@ -169,8 +165,7 @@ int main(int argc, char **argv)
   PetscInt      steps, dof = 5;
   PetscBool     use_coloring  = PETSC_TRUE;
   MatFDColoring matfdcoloring = NULL;
-  PetscBool     monitor_off   = PETSC_FALSE;
-  PetscBool     prunejacobian = PETSC_FALSE;
+  PetscBool     monitor_off = PETSC_FALSE, prunejacobian = PETSC_FALSE;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -213,7 +208,6 @@ int main(int argc, char **argv)
   time = 3600 * put.time; /* sets amount of timesteps to run model */
 
   /* Configure PETSc TS solver */
-  /*------------------------------------------*/
 
   /* Create grid */
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_PERIODIC, DM_BOUNDARY_PERIODIC, DMDA_STENCIL_STAR, 20, 20, PETSC_DECIDE, PETSC_DECIDE, dof, 1, NULL, NULL, &da));
@@ -247,7 +241,7 @@ int main(int argc, char **argv)
   /* set values for MonitorCtx */
   usermonitor.drawcontours = PETSC_FALSE;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-drawcontours", &usermonitor.drawcontours));
-  if (usermonitor.drawcontours) {
+  if (usermonitor.drawcontours == PETSC_TRUE) {
     PetscReal bounds[] = {1000.0, -1000., -1000., -1000., 1000., -1000., 1000., -1000., 1000, -1000, 100700, 100800};
     PetscCall(PetscViewerDrawOpen(PETSC_COMM_WORLD, NULL, NULL, 0, 0, 300, 300, &usermonitor.drawviewer));
     PetscCall(PetscViewerDrawSetBounds(usermonitor.drawviewer, dof, bounds));
@@ -255,9 +249,7 @@ int main(int argc, char **argv)
   usermonitor.interval = 1;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-monitor_interval", &usermonitor.interval, NULL));
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Extract global vectors from DA;
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Extract global vectors from DA;
   PetscCall(DMCreateGlobalVector(da, &T));
   PetscCall(VecDuplicate(T, &rhs)); /* r: vector to put the computed right-hand side */
 
@@ -269,7 +261,7 @@ int main(int argc, char **argv)
   /* Set Jacobian evaluation routine - use coloring to compute finite difference Jacobian efficiently */
   PetscCall(DMSetMatType(da, MATAIJ));
   PetscCall(DMCreateMatrix(da, &J));
-  if (use_coloring) {
+  if (use_coloring == PETSC_TRUE) {
     ISColoring iscoloring;
     PetscInt   ncolors;
 
@@ -288,7 +280,7 @@ int main(int argc, char **argv)
 
   /* Define what to print for ts_monitor option */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-monitor_off", &monitor_off));
-  if (!monitor_off) PetscCall(TSMonitorSet(ts, Monitor, &usermonitor, NULL));
+  if (monitor_off == PETSC_FALSE) PetscCall(TSMonitorSet(ts, Monitor, &usermonitor, NULL));
   dt    = TIMESTEP; /* initial time step */
   ftime = TIMESTEP * time;
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "time %" PetscInt_FMT ", ftime %g hour, TIMESTEP %g\n", time, (double)(ftime / 3600), (double)dt));
@@ -300,12 +292,10 @@ int main(int argc, char **argv)
   PetscCall(TSSetSolution(ts, T));
   PetscCall(TSSetDM(ts, da));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-prune_jacobian", &prunejacobian, NULL));
   PetscCall(TSSetFromOptions(ts));
-  if (prunejacobian && matfdcoloring) {
+  if (prunejacobian == PETSC_TRUE && matfdcoloring != NULL) {
     PetscRandom rctx;
     Vec         Tdot;
     /* Compute the Jacobian with randomized vector values to capture the sparsity pattern for coloring */
@@ -321,9 +311,7 @@ int main(int argc, char **argv)
     PetscCall(MatFDColoringDestroy(&matfdcoloring));
     PetscCall(TSPruneIJacobianColor(ts, J, J));
   }
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(FormInitialSolution(da, T, &user));
   PetscCall(TSSolve(ts, T));
   PetscCall(TSGetSolveTime(ts, &ftime));
@@ -331,7 +319,7 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Solution T after %g hours %" PetscInt_FMT " steps\n", (double)(ftime / 3600), steps));
 
   PetscCall(MatFDColoringDestroy(&matfdcoloring));
-  if (usermonitor.drawcontours) PetscCall(PetscViewerDestroy(&usermonitor.drawviewer));
+  if (usermonitor.drawcontours == PETSC_TRUE) PetscCall(PetscViewerDestroy(&usermonitor.drawviewer));
   PetscCall(MatDestroy(&J));
   PetscCall(VecDestroy(&T));
   PetscCall(VecDestroy(&rhs));
@@ -341,10 +329,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/*****************************end main program********************************/
-/*****************************************************************************/
-/*****************************************************************************/
-/*****************************************************************************/
+// end main program
 PetscErrorCode calcfluxs(PetscScalar sfctemp, PetscScalar airtemp, PetscScalar emma, PetscScalar fract, PetscScalar cloudTemp, PetscScalar *flux)
 {
   PetscFunctionBeginUser;
@@ -492,61 +477,59 @@ extern PetscScalar cel_to_fahr(PetscScalar temp)
 }
 PetscErrorCode readinput(struct in *put)
 {
-  int    i;
   char   x;
   FILE  *ifp;
   double tmp;
 
   PetscFunctionBeginUser;
   ifp = fopen("ex5_control.txt", "r");
-  PetscCheck(ifp, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open input file");
-  for (i = 0; i < 110; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  PetscCheck(ifp != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open input file");
+  for (int i = 0; i < 110; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->Ts = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->Td = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->Ta = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->Tc = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->fr = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->wnd = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->pwt = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->wndDir = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->time = tmp;
 
-  for (i = 0; i < 63; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 63; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->init = tmp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 PetscErrorCode FormInitialSolution(DM da, Vec Xglobal, PetscCtx ctx)
 {
   AppCtx  *user = (AppCtx *)ctx; /* user-defined application context */
-  PetscInt i, j, xs, ys, xm, ym, Mx, My;
+  PetscInt xs, ys, xm, ym, Mx, My;
   Field  **X;
 
   PetscFunctionBeginUser;
@@ -561,8 +544,8 @@ PetscErrorCode FormInitialSolution(DM da, Vec Xglobal, PetscCtx ctx)
   /* Compute function over the locally owned part of the grid */
 
   if (user->init == 1) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         X[j][i].Ts = user->Ts - i * 0.0001;
         X[j][i].Ta = X[j][i].Ts - 5;
         X[j][i].u  = 0;
@@ -573,8 +556,8 @@ PetscErrorCode FormInitialSolution(DM da, Vec Xglobal, PetscCtx ctx)
       }
     }
   } else {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         X[j][i].Ts = user->Ts;
         X[j][i].Ta = X[j][i].Ts - 5;
         X[j][i].u  = 0;
@@ -606,7 +589,7 @@ PetscErrorCode RhsFunc(TS ts, PetscReal t, Vec Xglobal, Vec F, PetscCtx ctx)
 {
   AppCtx     *user = (AppCtx *)ctx; /* user-defined application context */
   DM          da   = user->da;
-  PetscInt    i, j, Mx, My, xs, ys, xm, ym;
+  PetscInt    Mx, My, xs, ys, xm, ym;
   PetscReal   dhx, dhy;
   Vec         localT;
   Field     **X, **Frhs;                                            /* structures that contain variables of interest and left hand side of governing equations respectively */
@@ -625,8 +608,7 @@ PetscErrorCode RhsFunc(TS ts, PetscReal t, Vec Xglobal, Vec F, PetscCtx ctx)
   PetscScalar diffconst      = 1000;                                /* diffusion coefficient */
   PetscScalar f              = 2 * 0.0000727 * PetscSinScalar(lat); /* coriolis force */
   PetscScalar deep_grnd_temp = user->deep_grnd_temp;                /* temp in lowest ground layer */
-  PetscScalar Ts, u, v, p;
-  PetscScalar u_abs, u_plus, u_minus, v_abs, v_plus, v_minus;
+  PetscScalar Ts, u, v, p, u_abs, u_plus, u_minus, v_abs, v_plus, v_minus;
 
   PetscScalar sfctemp1, fsfc1, Ra;
   PetscScalar sheat;      /* sensible heat flux */
@@ -661,8 +643,8 @@ PetscErrorCode RhsFunc(TS ts, PetscReal t, Vec Xglobal, Vec F, PetscCtx ctx)
   /* the interior points */
   xend = xs + xm;
   yend = ys + ym;
-  for (j = ys; j < yend; j++) {
-    for (i = xs; i < xend; i++) {
+  for (PetscInt j = ys; j < yend; j++) {
+    for (PetscInt i = xs; i < xend; i++) {
       Ts = X[j][i].Ts;
       u  = X[j][i].u;
       v  = X[j][i].v;
@@ -740,7 +722,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec T, PetscCtx ctx
     PetscCall(VecRestoreArrayRead(T, &array));
   }
 
-  if (user->drawcontours) PetscCall(VecView(T, viewer));
+  if (user->drawcontours == PETSC_TRUE) PetscCall(VecView(T, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

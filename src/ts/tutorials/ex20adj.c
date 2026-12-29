@@ -1,7 +1,6 @@
 static char help[] = "Performs adjoint sensitivity analysis for the van der Pol equation.\n";
 
-/* ------------------------------------------------------------------------
-
+/*
    This program solves the van der Pol DAE ODE equivalent
       [ u_1' ] = [          u_2                ]  (2)
       [ u_2' ]   [ \mu ((1 - u_1^2) u_2 - u_1) ]
@@ -45,8 +44,7 @@ static char help[] = "Performs adjoint sensitivity analysis for the van der Pol 
    dp   [ (1 - u_1^2) u_2 - u_1 ].
 
    See ex20.c for more details on the Jacobian.
-
-  ------------------------------------------------------------------------- */
+*/
 #include <petscts.h>
 #include <petsctao.h>
 
@@ -65,7 +63,7 @@ struct _n_User {
   Vec       U, lambda[2], mup[2]; /* adjoint variables */
 };
 
-/* ----------------------- Explicit form of the ODE  -------------------- */
+// Explicit form of the ODE
 
 static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec F, PetscCtx ctx)
 {
@@ -77,11 +75,8 @@ static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec F, PetscCtx ctx
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArray(F, &f));
   f[0] = u[1];
-  if (user->imex) {
-    f[1] = 0.0;
-  } else {
-    f[1] = user->mu * ((1. - u[0] * u[0]) * u[1] - u[0]);
-  }
+  if (user->imex == PETSC_TRUE) f[1] = 0.0;
+  else f[1] = user->mu * ((1. - u[0] * u[0]) * u[1] - u[0]);
   PetscCall(VecRestoreArrayRead(U, &u));
   PetscCall(VecRestoreArray(F, &f));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -99,7 +94,7 @@ static PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec U, Mat A, Mat B, Petsc
   PetscCall(VecGetArrayRead(U, &u));
   J[0][0] = 0;
   J[0][1] = 1.0;
-  if (user->imex) {
+  if (user->imex == PETSC_TRUE) {
     J[1][0] = 0.0;
     J[1][1] = 0.0;
   } else {
@@ -117,7 +112,7 @@ static PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec U, Mat A, Mat B, Petsc
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ----------------------- Implicit form of the ODE  -------------------- */
+// Implicit form of the ODE
 
 static PetscErrorCode IFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, PetscCtx ctx)
 {
@@ -129,11 +124,8 @@ static PetscErrorCode IFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, Pets
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArrayRead(Udot, &udot));
   PetscCall(VecGetArray(F, &f));
-  if (user->imex) {
-    f[0] = udot[0];
-  } else {
-    f[0] = udot[0] - u[1];
-  }
+  if (user->imex == PETSC_TRUE) f[0] = udot[0];
+  else f[0] = udot[0] - u[1];
   f[1] = udot[1] - user->mu * ((1.0 - u[0] * u[0]) * u[1] - u[0]);
   PetscCall(VecRestoreArrayRead(U, &u));
   PetscCall(VecRestoreArrayRead(Udot, &udot));
@@ -151,7 +143,7 @@ static PetscErrorCode IJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
 
-  if (user->imex) {
+  if (user->imex == PETSC_TRUE) {
     J[0][0] = a;
     J[0][1] = 0.0;
   } else {
@@ -166,7 +158,7 @@ static PetscErrorCode IJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a
 
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-  if (B && A != B) {
+  if (B != NULL && A != B) {
     PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
   }
@@ -195,7 +187,7 @@ static PetscErrorCode RHSJacobianP(TS ts, PetscReal t, Vec U, Mat A, PetscCtx ct
   User user = (User)ctx;
 
   PetscFunctionBeginUser;
-  if (!user->imex) {
+  if (user->imex == PETSC_FALSE) {
     PetscInt           row[] = {0, 1}, col[] = {0};
     PetscScalar        J[2][1];
     const PetscScalar *u;
@@ -242,17 +234,13 @@ int main(int argc, char **argv)
   PetscMPIInt    size;
   struct _n_User user;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This is a uniprocessor example only!");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Set runtime options
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   user.next_output = 0.0;
   user.mu          = 1.0e3;
   user.steps       = 0;
@@ -263,9 +251,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-implicitform", &implicitform, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-imexform", &user.imex, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors, solve same ODE on every process
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors, solve same ODE on every process
   PetscCall(MatCreate(PETSC_COMM_WORLD, &user.A));
   PetscCall(MatSetSizes(user.A, PETSC_DECIDE, PETSC_DECIDE, 2, 2));
   PetscCall(MatSetFromOptions(user.A));
@@ -279,12 +265,10 @@ int main(int argc, char **argv)
   PetscCall(MatDuplicate(user.Jacp, MAT_DO_NOT_COPY_VALUES, &user.Jacprhs));
   PetscCall(MatZeroEntries(user.Jacprhs));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetEquationType(ts, TS_EQ_ODE_EXPLICIT)); /* less Jacobian evaluations when adjoint BEuler is used, otherwise no effect */
-  if (user.imex) {
+  if (user.imex == PETSC_TRUE) {
     PetscCall(TSSetIFunction(ts, NULL, IFunction, &user));
     PetscCall(TSSetIJacobian(ts, user.A, user.A, IJacobian, &user));
     PetscCall(TSSetIJacobianP(ts, user.Jacp, IJacobianP, &user));
@@ -293,7 +277,7 @@ int main(int argc, char **argv)
     PetscCall(TSSetRHSJacobianP(ts, user.Jacprhs, NULL, &user));
     PetscCall(TSSetType(ts, TSARKIMEX));
   } else {
-    if (implicitform) {
+    if (implicitform == PETSC_TRUE) {
       PetscCall(TSSetIFunction(ts, NULL, IFunction, &user));
       PetscCall(TSSetIJacobian(ts, user.A, user.A, IJacobian, &user));
       PetscCall(TSSetIJacobianP(ts, user.Jacp, IJacobianP, &user));
@@ -308,34 +292,26 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, user.ftime));
   PetscCall(TSSetTimeStep(ts, 0.001));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
-  if (monitor) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
+  if (monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(VecGetArray(user.U, &x_ptr));
   x_ptr[0] = 2.0;
   x_ptr[1] = -2.0 / 3.0 + 10.0 / (81.0 * user.mu) - 292.0 / (2187.0 * user.mu * user.mu);
   PetscCall(VecRestoreArray(user.U, &x_ptr));
   PetscCall(TSSetTimeStep(ts, 0.001));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Save trajectory of solution so that TSAdjointSolve() may be used
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Save trajectory of solution so that TSAdjointSolve() may be used
   PetscCall(TSSetSaveTrajectory(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
   PetscCall(TSSolve(ts, user.U));
   PetscCall(TSGetSolveTime(ts, &user.ftime));
   PetscCall(TSGetStepNumber(ts, &user.steps));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Adjoint model starts here
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Adjoint model starts here
   PetscCall(MatCreateVecs(user.A, &user.lambda[0], NULL));
   /* Set initial conditions for the adjoint integration */
   PetscCall(VecGetArray(user.lambda[0], &y_ptr));
@@ -380,10 +356,10 @@ int main(int argc, char **argv)
   PetscCall(VecRestoreArray(user.lambda[1], &y_ptr));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n sensivitity wrt parameters: d[z(tf)]/d[mu]\n%g\n", (double)PetscRealPart(derp)));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(MatDestroy(&user.A));
   PetscCall(MatDestroy(&user.B));
   PetscCall(MatDestroy(&user.Jacp));

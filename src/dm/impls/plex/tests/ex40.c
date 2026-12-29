@@ -8,16 +8,16 @@ static const char help[] = "Tests for Plex transforms, including regular refinem
 static PetscErrorCode LabelPoints(DM dm)
 {
   DMLabel   label;
-  PetscInt  pStart, pEnd, p;
+  PetscInt  pStart, pEnd;
   PetscBool flg = PETSC_FALSE;
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-label_mesh", &flg, NULL));
-  if (!flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMCreateLabel(dm, "test"));
   PetscCall(DMGetLabel(dm, "test", &label));
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
-  for (p = pStart; p < pEnd; ++p) PetscCall(DMLabelSetValue(label, p, p));
+  for (PetscInt p = pStart; p < pEnd; ++p) PetscCall(DMLabelSetValue(label, p, p));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

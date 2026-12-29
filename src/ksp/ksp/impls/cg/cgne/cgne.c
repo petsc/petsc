@@ -28,7 +28,7 @@ static PetscErrorCode KSPSetUp_CGNE(KSP ksp)
   /*
      If user requested computations of eigenvalues then allocate work space needed
   */
-  if (ksp->calc_sings) {
+  if (ksp->calc_sings == PETSC_TRUE) {
     /* get space to store tridiagonal matrix for Lanczos */
     PetscCall(PetscMalloc4(maxit, &cgP->e, maxit, &cgP->d, maxit, &cgP->ee, maxit, &cgP->dd));
 
@@ -72,25 +72,18 @@ static PetscErrorCode KSPSolve_CGNE(KSP ksp)
 
   ksp->its = 0;
   PetscCall(KSP_MatMultTranspose(ksp, Amat, B, T));
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, P));
     PetscCall(KSP_MatMultTranspose(ksp, Amat, P, R));
     PetscCall(VecAYPX(R, -1.0, T));
-  } else {
-    PetscCall(VecCopy(T, R)); /*     r <- b (x is 0) */
-  }
-  if (transpose_pc) {
-    PetscCall(KSP_PCApplyTranspose(ksp, R, T));
-  } else {
-    PetscCall(KSP_PCApply(ksp, R, T));
-  }
+  } else PetscCall(VecCopy(T, R)); /*     r <- b (x is 0) */
+  if (transpose_pc == PETSC_TRUE) PetscCall(KSP_PCApplyTranspose(ksp, R, T));
+  else PetscCall(KSP_PCApply(ksp, R, T));
   PetscCall(KSP_PCApply(ksp, T, Z));
 
-  if (ksp->normtype == KSP_NORM_PRECONDITIONED) {
-    PetscCall(VecNorm(Z, NORM_2, &dp)); /*    dp <- z'*z       */
-  } else if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) {
-    PetscCall(VecNorm(R, NORM_2, &dp)); /*    dp <- r'*r       */
-  } else if (ksp->normtype == KSP_NORM_NATURAL) {
+  if (ksp->normtype == KSP_NORM_PRECONDITIONED) PetscCall(VecNorm(Z, NORM_2, &dp));        /*    dp <- z'*z       */
+  else if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) PetscCall(VecNorm(R, NORM_2, &dp)); /*    dp <- r'*r       */
+  else if (ksp->normtype == KSP_NORM_NATURAL) {
     PetscCall(VecXDot(Z, R, &beta));
     KSPCheckDot(ksp, beta);
     dp = PetscSqrtReal(PetscAbsScalar(beta));
@@ -138,29 +131,21 @@ static PetscErrorCode KSPSolve_CGNE(KSP ksp)
     PetscCall(VecAXPY(X, a, P));  /*     x <- x + ap     */
     PetscCall(VecAXPY(R, -a, Z)); /*     r <- r - az     */
     if (ksp->normtype == KSP_NORM_PRECONDITIONED) {
-      if (transpose_pc) {
-        PetscCall(KSP_PCApplyTranspose(ksp, R, T));
-      } else {
-        PetscCall(KSP_PCApply(ksp, R, T));
-      }
+      if (transpose_pc == PETSC_TRUE) PetscCall(KSP_PCApplyTranspose(ksp, R, T));
+      else PetscCall(KSP_PCApply(ksp, R, T));
       PetscCall(KSP_PCApply(ksp, T, Z));
       PetscCall(VecNorm(Z, NORM_2, &dp)); /*    dp <- z'*z       */
-    } else if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) {
-      PetscCall(VecNorm(R, NORM_2, &dp));
-    } else if (ksp->normtype == KSP_NORM_NATURAL) {
-      dp = PetscSqrtReal(PetscAbsScalar(beta));
-    } else dp = 0.0;
+    } else if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) PetscCall(VecNorm(R, NORM_2, &dp));
+    else if (ksp->normtype == KSP_NORM_NATURAL) dp = PetscSqrtReal(PetscAbsScalar(beta));
+    else dp = 0.0;
     ksp->rnorm = dp;
     PetscCall(KSPLogResidualHistory(ksp, dp));
     PetscCall(KSPMonitor(ksp, i + 1, dp));
     PetscCall((*ksp->converged)(ksp, i + 1, dp, &ksp->reason, ksp->cnvP));
     if (ksp->reason) break;
     if (ksp->normtype != KSP_NORM_PRECONDITIONED) {
-      if (transpose_pc) {
-        PetscCall(KSP_PCApplyTranspose(ksp, R, T));
-      } else {
-        PetscCall(KSP_PCApply(ksp, R, T));
-      }
+      if (transpose_pc == PETSC_TRUE) PetscCall(KSP_PCApplyTranspose(ksp, R, T));
+      else PetscCall(KSP_PCApply(ksp, R, T));
       PetscCall(KSP_PCApply(ksp, T, Z));
     }
     i++;

@@ -29,14 +29,14 @@ int main(int argc, char **argv)
   };
   const PetscInt ixrow[5] = {4, 2, 1, 3, 0}, ixcol[5] = {3, 2, 1, 4, 0};
   Mat            A, B;
-  PetscInt       i, rstart, rend, cstart, cend;
+  PetscInt       rstart, rend, cstart, cend;
   IS             isrow, iscol;
   PetscViewer    viewer, sviewer;
   PetscBool      view_sparse;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
-  /* ------- Assemble matrix, --------- */
+  // Assemble matrix,
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, 5, 5));
   PetscCall(MatSetFromOptions(A));
@@ -44,11 +44,11 @@ int main(int argc, char **argv)
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
   PetscCall(MatGetOwnershipRangeColumn(A, &cstart, &cend));
 
-  for (i = 0; i < (PetscInt)PETSC_STATIC_ARRAY_LENGTH(entries); i++) PetscCall(MatSetValue(A, entries[i].i, entries[i].j, entries[i].v, INSERT_VALUES));
+  for (PetscInt i = 0; i < (PetscInt)PETSC_STATIC_ARRAY_LENGTH(entries); i++) PetscCall(MatSetValue(A, entries[i].i, entries[i].j, entries[i].v, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
 
-  /* ------ Prepare index sets ------ */
+  // Prepare index sets
   PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, rend - rstart, ixrow + rstart, PETSC_USE_POINTER, &isrow));
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, 5, ixcol, PETSC_USE_POINTER, &iscol));
   PetscCall(ISSetPermutation(isrow));
@@ -57,14 +57,14 @@ int main(int argc, char **argv)
   PetscCall(PetscViewerASCIIGetStdout(PETSC_COMM_WORLD, &viewer));
   view_sparse = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_sparse", &view_sparse, NULL));
-  if (!view_sparse) PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_DENSE));
+  if (view_sparse == PETSC_FALSE) PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_DENSE));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Original matrix\n"));
   PetscCall(MatView(A, viewer));
 
   PetscCall(MatPermute(A, isrow, iscol, &B));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Permuted matrix\n"));
   PetscCall(MatView(B, viewer));
-  if (!view_sparse) PetscCall(PetscViewerPopFormat(viewer));
+  if (view_sparse == PETSC_FALSE) PetscCall(PetscViewerPopFormat(viewer));
 
   PetscCall(PetscViewerASCIIPrintf(viewer, "Row permutation\n"));
   PetscCall(ISView(isrow, viewer));

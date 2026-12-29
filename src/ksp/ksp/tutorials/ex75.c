@@ -10,7 +10,7 @@ int main(int argc, char **args)
 #if PetscDefined(HAVE_HPDDM)
   Mat U; /* deflation space */
 #endif
-  PetscInt    i, j, nmat = 10;
+  PetscInt    j, nmat = 10;
   PetscViewer viewer;
   char        dir[PETSC_MAX_PATH_LEN], name[256];
   PetscBool   flg, reset = PETSC_FALSE;
@@ -24,7 +24,7 @@ int main(int argc, char **args)
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   PetscCall(KSPSetOperators(ksp, A, A));
-  for (i = 0; i < nmat; i++) {
+  for (PetscInt i = 0; i < nmat; i++) {
     j = i + 400;
     PetscCall(PetscSNPrintf(name, sizeof(name), "%s/A_%" PetscInt_FMT ".dat", dir, j));
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, name, FILE_MODE_READ, &viewer));
@@ -39,13 +39,13 @@ int main(int argc, char **args)
     PetscCall(KSPSolve(ksp, b, x));
     PetscCall(PetscObjectTypeCompare((PetscObject)ksp, KSPHPDDM, &flg));
 #if PetscDefined(HAVE_HPDDM)
-    if (flg && reset) {
+    if (flg == PETSC_TRUE && reset == PETSC_TRUE) {
       PetscCall(KSPHPDDMGetDeflationMat(ksp, &U));
       PetscCall(KSPReset(ksp));
       PetscCall(KSPSetOperators(ksp, A, A));
       PetscCall(KSPSetFromOptions(ksp));
       PetscCall(KSPSetUp(ksp));
-      if (U) {
+      if (U != NULL) {
         PetscCall(KSPHPDDMSetDeflationMat(ksp, U));
         PetscCall(MatDestroy(&U));
       }

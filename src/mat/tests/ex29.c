@@ -5,7 +5,8 @@ static char help[] = "Tests PetscHeapCreate()\n\n";
 int main(int argc, char **args)
 {
   PetscHeap h;
-  PetscInt  id, val, cnt, *values;
+  PetscInt  id, val, cnt;
+  PetscInt *values;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));

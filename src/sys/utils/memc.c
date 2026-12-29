@@ -82,7 +82,7 @@ PetscErrorCode PetscProcessPlacementView(PetscViewer viewer)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  PetscCheck(isascii, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Only ASCII viewer is supported");
+  PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Only ASCII viewer is supported");
 
   PetscCallMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
   hwloc_topology_init(&topology);

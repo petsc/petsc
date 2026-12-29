@@ -9,7 +9,7 @@
 
 static PetscErrorCode DMCreateFieldDecomposition_Stag(DM dm, PetscInt *len, char ***namelist, IS **islist, DM **dmlist)
 {
-  PetscInt       f0, f1 = 0, f2 = 0, f3 = 0, dof0, dof1, dof2, dof3, n_entries, k, d, cnt, n_fields, dim;
+  PetscInt       f0, f1 = 0, f2 = 0, f3 = 0, dof0, dof1, dof2, dof3, n_entries, cnt, n_fields, dim;
   DMStagStencil *stencil0, *stencil1, *stencil2, *stencil3;
 
   PetscFunctionBegin;
@@ -18,38 +18,38 @@ static PetscErrorCode DMCreateFieldDecomposition_Stag(DM dm, PetscInt *len, char
   PetscCall(DMStagGetEntriesPerElement(dm, &n_entries));
 
   f0 = 1;
-  if (dim == 1) {
-    f1 = 1;
-  } else if (dim == 2) {
+  if (dim == 1) f1 = 1;
+  else if (dim == 2) {
     f1 = 2;
     f2 = 1;
-  } else if (dim == 3) {
+  } else {
+    PetscCheck(dim == 3, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, dim);
     f1 = 3;
     f2 = 3;
     f3 = 1;
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, dim);
+  }
 
   PetscCall(PetscCalloc1(f0 * dof0, &stencil0));
   PetscCall(PetscCalloc1(f1 * dof1, &stencil1));
   if (dim >= 2) PetscCall(PetscCalloc1(f2 * dof2, &stencil2));
   if (dim >= 3) PetscCall(PetscCalloc1(f3 * dof3, &stencil3));
-  for (k = 0; k < f0; ++k) {
-    for (d = 0; d < dof0; ++d) {
+  for (PetscInt k = 0; k < f0; ++k) {
+    for (PetscInt d = 0; d < dof0; ++d) {
       stencil0[dof0 * k + d].i = 0;
       stencil0[dof0 * k + d].j = 0;
       stencil0[dof0 * k + d].j = 0;
     }
   }
-  for (k = 0; k < f1; ++k) {
-    for (d = 0; d < dof1; ++d) {
+  for (PetscInt k = 0; k < f1; ++k) {
+    for (PetscInt d = 0; d < dof1; ++d) {
       stencil1[dof1 * k + d].i = 0;
       stencil1[dof1 * k + d].j = 0;
       stencil1[dof1 * k + d].j = 0;
     }
   }
   if (dim >= 2) {
-    for (k = 0; k < f2; ++k) {
-      for (d = 0; d < dof2; ++d) {
+    for (PetscInt k = 0; k < f2; ++k) {
+      for (PetscInt d = 0; d < dof2; ++d) {
         stencil2[dof2 * k + d].i = 0;
         stencil2[dof2 * k + d].j = 0;
         stencil2[dof2 * k + d].j = 0;
@@ -57,8 +57,8 @@ static PetscErrorCode DMCreateFieldDecomposition_Stag(DM dm, PetscInt *len, char
     }
   }
   if (dim >= 3) {
-    for (k = 0; k < f3; ++k) {
-      for (d = 0; d < dof3; ++d) {
+    for (PetscInt k = 0; k < f3; ++k) {
+      for (PetscInt d = 0; d < dof3; ++d) {
         stencil3[dof3 * k + d].i = 0;
         stencil3[dof3 * k + d].j = 0;
         stencil3[dof3 * k + d].j = 0;
@@ -71,90 +71,91 @@ static PetscErrorCode DMCreateFieldDecomposition_Stag(DM dm, PetscInt *len, char
   if (dof1 != 0) ++n_fields;
   if (dim >= 2 && dof2 != 0) ++n_fields;
   if (dim >= 3 && dof3 != 0) ++n_fields;
-  if (len) *len = n_fields;
+  if (len != NULL) *len = n_fields;
 
-  if (islist) {
+  if (islist != NULL) {
     PetscCall(PetscMalloc1(n_fields, islist));
 
     if (dim == 1) {
       /* face, element */
-      for (d = 0; d < dof0; ++d) {
+      for (PetscInt d = 0; d < dof0; ++d) {
         stencil0[d].loc = DMSTAG_LEFT;
         stencil0[d].c   = d;
       }
-      for (d = 0; d < dof1; ++d) {
+      for (PetscInt d = 0; d < dof1; ++d) {
         stencil1[d].loc = DMSTAG_ELEMENT;
         stencil1[d].c   = d;
       }
     } else if (dim == 2) {
       /* vertex, edge(down,left), element */
-      for (d = 0; d < dof0; ++d) {
+      for (PetscInt d = 0; d < dof0; ++d) {
         stencil0[d].loc = DMSTAG_DOWN_LEFT;
         stencil0[d].c   = d;
       }
       /* edge */
       cnt = 0;
-      for (d = 0; d < dof1; ++d) {
+      for (PetscInt d = 0; d < dof1; ++d) {
         stencil1[cnt].loc = DMSTAG_DOWN;
         stencil1[cnt].c   = d;
         ++cnt;
       }
-      for (d = 0; d < dof1; ++d) {
+      for (PetscInt d = 0; d < dof1; ++d) {
         stencil1[cnt].loc = DMSTAG_LEFT;
         stencil1[cnt].c   = d;
         ++cnt;
       }
       /* element */
-      for (d = 0; d < dof2; ++d) {
+      for (PetscInt d = 0; d < dof2; ++d) {
         stencil2[d].loc = DMSTAG_ELEMENT;
         stencil2[d].c   = d;
       }
-    } else if (dim == 3) {
+    } else {
+      PetscCheck(dim == 3, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, dim);
       /* vertex, edge(down,left), face(down,left,back), element */
-      for (d = 0; d < dof0; ++d) {
+      for (PetscInt d = 0; d < dof0; ++d) {
         stencil0[d].loc = DMSTAG_BACK_DOWN_LEFT;
         stencil0[d].c   = d;
       }
       /* edges */
       cnt = 0;
-      for (d = 0; d < dof1; ++d) {
+      for (PetscInt d = 0; d < dof1; ++d) {
         stencil1[cnt].loc = DMSTAG_BACK_DOWN;
         stencil1[cnt].c   = d;
         ++cnt;
       }
-      for (d = 0; d < dof1; ++d) {
+      for (PetscInt d = 0; d < dof1; ++d) {
         stencil1[cnt].loc = DMSTAG_BACK_LEFT;
         stencil1[cnt].c   = d;
         ++cnt;
       }
-      for (d = 0; d < dof1; ++d) {
+      for (PetscInt d = 0; d < dof1; ++d) {
         stencil1[cnt].loc = DMSTAG_DOWN_LEFT;
         stencil1[cnt].c   = d;
         ++cnt;
       }
       /* faces */
       cnt = 0;
-      for (d = 0; d < dof2; ++d) {
+      for (PetscInt d = 0; d < dof2; ++d) {
         stencil2[cnt].loc = DMSTAG_BACK;
         stencil2[cnt].c   = d;
         ++cnt;
       }
-      for (d = 0; d < dof2; ++d) {
+      for (PetscInt d = 0; d < dof2; ++d) {
         stencil2[cnt].loc = DMSTAG_DOWN;
         stencil2[cnt].c   = d;
         ++cnt;
       }
-      for (d = 0; d < dof2; ++d) {
+      for (PetscInt d = 0; d < dof2; ++d) {
         stencil2[cnt].loc = DMSTAG_LEFT;
         stencil2[cnt].c   = d;
         ++cnt;
       }
       /* elements */
-      for (d = 0; d < dof3; ++d) {
+      for (PetscInt d = 0; d < dof3; ++d) {
         stencil3[d].loc = DMSTAG_ELEMENT;
         stencil3[d].c   = d;
       }
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, dim);
+    }
 
     cnt = 0;
     if (dof0 != 0) {
@@ -175,51 +176,50 @@ static PetscErrorCode DMCreateFieldDecomposition_Stag(DM dm, PetscInt *len, char
     }
   }
 
-  if (namelist) {
-    PetscCall(PetscMalloc1(n_fields, namelist));
-    cnt = 0;
-    if (dim == 1) {
-      if (dof0 != 0) {
-        PetscCall(PetscStrallocpy("vertex", &(*namelist)[cnt]));
-        ++cnt;
-      }
-      if (dof1 != 0) {
-        PetscCall(PetscStrallocpy("element", &(*namelist)[cnt]));
-        ++cnt;
-      }
-    } else if (dim == 2) {
-      if (dof0 != 0) {
-        PetscCall(PetscStrallocpy("vertex", &(*namelist)[cnt]));
-        ++cnt;
-      }
-      if (dof1 != 0) {
-        PetscCall(PetscStrallocpy("face", &(*namelist)[cnt]));
-        ++cnt;
-      }
-      if (dof2 != 0) {
-        PetscCall(PetscStrallocpy("element", &(*namelist)[cnt]));
-        ++cnt;
-      }
-    } else if (dim == 3) {
-      if (dof0 != 0) {
-        PetscCall(PetscStrallocpy("vertex", &(*namelist)[cnt]));
-        ++cnt;
-      }
-      if (dof1 != 0) {
-        PetscCall(PetscStrallocpy("edge", &(*namelist)[cnt]));
-        ++cnt;
-      }
-      if (dof2 != 0) {
-        PetscCall(PetscStrallocpy("face", &(*namelist)[cnt]));
-        ++cnt;
-      }
-      if (dof3 != 0) {
-        PetscCall(PetscStrallocpy("element", &(*namelist)[cnt]));
-        ++cnt;
-      }
+  PetscCheck(namelist != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, dim);
+  PetscCall(PetscMalloc1(n_fields, namelist));
+  cnt = 0;
+  if (dim == 1) {
+    if (dof0 != 0) {
+      PetscCall(PetscStrallocpy("vertex", &(*namelist)[cnt]));
+      ++cnt;
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, dim);
-  if (dmlist) {
+    if (dof1 != 0) {
+      PetscCall(PetscStrallocpy("element", &(*namelist)[cnt]));
+      ++cnt;
+    }
+  } else if (dim == 2) {
+    if (dof0 != 0) {
+      PetscCall(PetscStrallocpy("vertex", &(*namelist)[cnt]));
+      ++cnt;
+    }
+    if (dof1 != 0) {
+      PetscCall(PetscStrallocpy("face", &(*namelist)[cnt]));
+      ++cnt;
+    }
+    if (dof2 != 0) {
+      PetscCall(PetscStrallocpy("element", &(*namelist)[cnt]));
+      ++cnt;
+    }
+  } else if (dim == 3) {
+    if (dof0 != 0) {
+      PetscCall(PetscStrallocpy("vertex", &(*namelist)[cnt]));
+      ++cnt;
+    }
+    if (dof1 != 0) {
+      PetscCall(PetscStrallocpy("edge", &(*namelist)[cnt]));
+      ++cnt;
+    }
+    if (dof2 != 0) {
+      PetscCall(PetscStrallocpy("face", &(*namelist)[cnt]));
+      ++cnt;
+    }
+    if (dof3 != 0) {
+      PetscCall(PetscStrallocpy("element", &(*namelist)[cnt]));
+      ++cnt;
+    }
+  }
+  if (dmlist != NULL) {
     PetscCall(PetscMalloc1(n_fields, dmlist));
     cnt = 0;
     if (dof0 != 0) {
@@ -250,7 +250,7 @@ static PetscErrorCode DMClone_Stag(DM dm, DM *newdm)
 {
   PetscFunctionBegin;
   /* Destroy the DM created by generic logic in DMClone() */
-  if (*newdm) PetscCall(DMDestroy(newdm));
+  if (*newdm != NULL) PetscCall(DMDestroy(newdm));
   PetscCall(DMStagDuplicateWithoutSetup(dm, PetscObjectComm((PetscObject)dm), newdm));
   PetscCall(DMSetUp(*newdm));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -259,41 +259,43 @@ static PetscErrorCode DMClone_Stag(DM dm, DM *newdm)
 static PetscErrorCode DMCoarsen_Stag(DM dm, MPI_Comm comm, DM *dmc)
 {
   const DM_Stag *const stag = (DM_Stag *)dm->data;
-  PetscInt             dim, i, d;
+  PetscInt             dim;
   PetscInt            *l[DMSTAG_MAX_DIM];
 
   PetscFunctionBegin;
   PetscCall(DMStagDuplicateWithoutSetup(dm, comm, dmc));
   PetscCall(DMSetOptionsPrefix(*dmc, ((PetscObject)dm)->prefix));
   PetscCall(DMGetDimension(dm, &dim));
-  for (d = 0; d < dim; ++d) PetscCheck(stag->N[d] % stag->refineFactor[d] == 0, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "coarsening not supported except when the number of elements in each dimension is a multiple of the refinement factor");
+  for (PetscInt d = 0; d < dim; ++d)
+    PetscCheck(stag->N[d] % stag->refineFactor[d] == 0, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "coarsening not supported except when the number of elements in each dimension is a multiple of the refinement factor");
   PetscCall(DMStagSetGlobalSizes(*dmc, stag->N[0] / stag->refineFactor[0], stag->N[1] / stag->refineFactor[1], stag->N[2] / stag->refineFactor[2]));
-  for (d = 0; d < dim; ++d) {
+  for (PetscInt d = 0; d < dim; ++d) {
     PetscCall(PetscMalloc1(stag->nRanks[d], &l[d]));
-    for (i = 0; i < stag->nRanks[d]; ++i) {
+    for (PetscInt i = 0; i < stag->nRanks[d]; ++i) {
       PetscCheck(stag->l[d][i] % stag->refineFactor[d] == 0, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "coarsening not supported except when the number of elements in each direction on each rank is a multiple of the refinement factor");
       l[d][i] = stag->l[d][i] / stag->refineFactor[d]; /* Just divide everything */
     }
   }
   PetscCall(DMStagSetOwnershipRanges(*dmc, l[0], l[1], l[2]));
-  for (d = 0; d < dim; ++d) PetscCall(PetscFree(l[d]));
+  for (PetscInt d = 0; d < dim; ++d) PetscCall(PetscFree(l[d]));
   PetscCall(DMSetUp(*dmc));
 
-  if (dm->coordinates[0].dm) { /* Note that with product coordinates, dm->coordinates = NULL, so we check the DM */
+  if (dm->coordinates[0].dm != NULL) { /* Note that with product coordinates, dm->coordinates = NULL, so we check the DM */
     DM        coordinate_dm, coordinate_dmc;
     PetscBool isstag, isprod;
 
     PetscCall(DMGetCoordinateDM(dm, &coordinate_dm));
     PetscCall(PetscObjectTypeCompare((PetscObject)coordinate_dm, DMSTAG, &isstag));
     PetscCall(PetscObjectTypeCompare((PetscObject)coordinate_dm, DMPRODUCT, &isprod));
-    if (isstag) {
+    if (isstag == PETSC_TRUE) {
       PetscCall(DMStagSetUniformCoordinatesExplicit(*dmc, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)); /* Coordinates will be overwritten */
       PetscCall(DMGetCoordinateDM(*dmc, &coordinate_dmc));
       PetscCall(DMStagRestrictSimple(coordinate_dm, dm->coordinates[0].x, coordinate_dmc, (*dmc)->coordinates[0].x));
-    } else if (isprod) {
+    } else {
+      PetscCheck(isprod == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unknown coordinate DM type");
       PetscCall(DMStagSetUniformCoordinatesProduct(*dmc, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)); /* Coordinates will be overwritten */
       PetscCall(DMGetCoordinateDM(*dmc, &coordinate_dmc));
-      for (d = 0; d < dim; ++d) {
+      for (PetscInt d = 0; d < dim; ++d) {
         DM subdm_coarse, subdm_coord_coarse, subdm_fine, subdm_coord_fine;
 
         PetscCall(DMProductGetDM(coordinate_dm, d, &subdm_fine));
@@ -302,7 +304,7 @@ static PetscErrorCode DMCoarsen_Stag(DM dm, MPI_Comm comm, DM *dmc)
         PetscCall(DMGetCoordinateDM(subdm_coarse, &subdm_coord_coarse));
         PetscCall(DMStagRestrictSimple(subdm_coord_fine, subdm_fine->coordinates[0].xl, subdm_coord_coarse, subdm_coarse->coordinates[0].xl));
       }
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unknown coordinate DM type");
+    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -310,7 +312,7 @@ static PetscErrorCode DMCoarsen_Stag(DM dm, MPI_Comm comm, DM *dmc)
 static PetscErrorCode DMRefine_Stag(DM dm, MPI_Comm comm, DM *dmf)
 {
   const DM_Stag *const stag = (DM_Stag *)dm->data;
-  PetscInt             dim, i, d;
+  PetscInt             dim;
   PetscInt            *l[DMSTAG_MAX_DIM];
 
   PetscFunctionBegin;
@@ -318,12 +320,12 @@ static PetscErrorCode DMRefine_Stag(DM dm, MPI_Comm comm, DM *dmf)
   PetscCall(DMSetOptionsPrefix(*dmf, ((PetscObject)dm)->prefix));
   PetscCall(DMStagSetGlobalSizes(*dmf, stag->N[0] * stag->refineFactor[0], stag->N[1] * stag->refineFactor[1], stag->N[2] * stag->refineFactor[2]));
   PetscCall(DMGetDimension(dm, &dim));
-  for (d = 0; d < dim; ++d) {
+  for (PetscInt d = 0; d < dim; ++d) {
     PetscCall(PetscMalloc1(stag->nRanks[d], &l[d]));
-    for (i = 0; i < stag->nRanks[d]; ++i) l[d][i] = stag->l[d][i] * stag->refineFactor[d]; /* Just multiply everything */
+    for (PetscInt i = 0; i < stag->nRanks[d]; ++i) l[d][i] = stag->l[d][i] * stag->refineFactor[d]; /* Just multiply everything */
   }
   PetscCall(DMStagSetOwnershipRanges(*dmf, l[0], l[1], l[2]));
-  for (d = 0; d < dim; ++d) PetscCall(PetscFree(l[d]));
+  for (PetscInt d = 0; d < dim; ++d) PetscCall(PetscFree(l[d]));
   PetscCall(DMSetUp(*dmf));
   /* Note: For now, we do not refine coordinates */
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -332,11 +334,10 @@ static PetscErrorCode DMRefine_Stag(DM dm, MPI_Comm comm, DM *dmf)
 static PetscErrorCode DMDestroy_Stag(DM dm)
 {
   DM_Stag *stag;
-  PetscInt i;
 
   PetscFunctionBegin;
   stag = (DM_Stag *)dm->data;
-  for (i = 0; i < DMSTAG_MAX_DIM; ++i) PetscCall(PetscFree(stag->l[i]));
+  for (PetscInt i = 0; i < DMSTAG_MAX_DIM; ++i) PetscCall(PetscFree(stag->l[i]));
   PetscCall(VecScatterDestroy(&stag->gtol));
   PetscCall(VecScatterDestroy(&stag->ltog_injective));
   PetscCall(VecScatterDestroy(&stag->ltol));
@@ -352,7 +353,7 @@ static PetscErrorCode DMCreateGlobalVector_Stag(DM dm, Vec *vec)
   DM_Stag *const stag = (DM_Stag *)dm->data;
 
   PetscFunctionBegin;
-  PetscCheck(dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
+  PetscCheck(dm->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
   PetscCall(VecCreate(PetscObjectComm((PetscObject)dm), vec));
   PetscCall(VecSetSizes(*vec, stag->entries, PETSC_DETERMINE));
   PetscCall(VecSetType(*vec, dm->vectype));
@@ -367,7 +368,7 @@ static PetscErrorCode DMCreateLocalVector_Stag(DM dm, Vec *vec)
   DM_Stag *const stag = (DM_Stag *)dm->data;
 
   PetscFunctionBegin;
-  PetscCheck(dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
+  PetscCheck(dm->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
   PetscCall(VecCreate(PETSC_COMM_SELF, vec));
   PetscCall(VecSetSizes(*vec, stag->entriesGhost, PETSC_DETERMINE));
   PetscCall(VecSetType(*vec, dm->vectype));
@@ -411,15 +412,14 @@ static PetscErrorCode CheckTransferOperatorRequirements_Private(DM dmc, DM dmf)
 */
 static PetscErrorCode ConvertToAIJ(MatType intype, MatType *outtype)
 {
-  PetscInt    i;
   char const *types[3] = {MATAIJ, MATSEQAIJ, MATMPIAIJ};
   PetscBool   flg;
 
   PetscFunctionBegin;
   *outtype = MATAIJ;
-  for (i = 0; i < 3; i++) {
+  for (PetscInt i = 0; i < 3; i++) {
     PetscCall(PetscStrbeginswith(intype, types[i], &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       *outtype = intype;
       break;
     }
@@ -450,12 +450,14 @@ static PetscErrorCode DMCreateInterpolation_Stag(DM dmc, DM dmf, Mat *A, Vec *ve
   PetscCall(DMGetDimension(dmc, &dim));
   if (dim == 1) PetscCall(DMStagPopulateInterpolation1d_Internal(dmc, dmf, *A));
   else if (dim == 2) PetscCall(DMStagPopulateInterpolation2d_Internal(dmc, dmf, *A));
-  else if (dim == 3) PetscCall(DMStagPopulateInterpolation3d_Internal(dmc, dmf, *A));
-  else SETERRQ(PetscObjectComm((PetscObject)dmc), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported dimension %" PetscInt_FMT, dim);
+  else {
+    PetscCheck(dim == 3, PetscObjectComm((PetscObject)dmc), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported dimension %" PetscInt_FMT, dim);
+    PetscCall(DMStagPopulateInterpolation3d_Internal(dmc, dmf, *A));
+  }
   PetscCall(MatAssemblyBegin(*A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(*A, MAT_FINAL_ASSEMBLY));
 
-  if (vec) *vec = NULL;
+  if (vec != NULL) *vec = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -483,8 +485,10 @@ static PetscErrorCode DMCreateRestriction_Stag(DM dmc, DM dmf, Mat *A)
   PetscCall(DMStagGetDOF(dmf, &doff[0], &doff[1], &doff[2], &doff[3]));
   if (dim == 1) PetscCall(DMStagPopulateRestriction1d_Internal(dmc, dmf, *A));
   else if (dim == 2) PetscCall(DMStagPopulateRestriction2d_Internal(dmc, dmf, *A));
-  else if (dim == 3) PetscCall(DMStagPopulateRestriction3d_Internal(dmc, dmf, *A));
-  else SETERRQ(PetscObjectComm((PetscObject)dmc), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported dimension %" PetscInt_FMT, dim);
+  else {
+    PetscCheck(dim == 3, PetscObjectComm((PetscObject)dmc), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported dimension %" PetscInt_FMT, dim);
+    PetscCall(DMStagPopulateRestriction3d_Internal(dmc, dmf, *A));
+  }
 
   PetscCall(MatAssemblyBegin(*A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(*A, MAT_FINAL_ASSEMBLY));
@@ -499,7 +503,7 @@ static PetscErrorCode DMCreateMatrix_Stag(DM dm, Mat *mat)
   ISLocalToGlobalMapping ltogmap;
 
   PetscFunctionBegin;
-  PetscCheck(dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
+  PetscCheck(dm->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMGetMatType(dm, &mat_type));
   PetscCall(DMStagGetEntries(dm, &entries));
@@ -514,10 +518,10 @@ static PetscErrorCode DMCreateMatrix_Stag(DM dm, Mat *mat)
   /* Compare to similar and perhaps superior logic in DMCreateMatrix_DA, which creates
      the matrix first and then performs this logic by checking for preallocation functions */
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)*mat, MATAIJ, &is_aij));
-  if (!is_aij) PetscCall(PetscObjectBaseTypeCompare((PetscObject)*mat, MATSEQAIJ, &is_aij));
-  if (!is_aij) PetscCall(PetscObjectBaseTypeCompare((PetscObject)*mat, MATMPIAIJ, &is_aij));
+  if (is_aij == PETSC_FALSE) PetscCall(PetscObjectBaseTypeCompare((PetscObject)*mat, MATSEQAIJ, &is_aij));
+  if (is_aij == PETSC_FALSE) PetscCall(PetscObjectBaseTypeCompare((PetscObject)*mat, MATMPIAIJ, &is_aij));
   PetscCall(PetscStrcmp(mat_type, MATSHELL, &is_shell));
-  if (is_aij) {
+  if (is_aij == PETSC_TRUE) {
     Mat             preallocator;
     PetscInt        m, n;
     const PetscBool fill_with_zeros = PETSC_FALSE;
@@ -544,7 +548,7 @@ static PetscErrorCode DMCreateMatrix_Stag(DM dm, Mat *mat)
     PetscCall(MatPreallocatorPreallocate(preallocator, fill_with_zeros, *mat));
     PetscCall(MatDestroy(&preallocator));
 
-    if (!dm->prealloc_only) {
+    if (dm->prealloc_only == PETSC_FALSE) {
       /* Bind to CPU before assembly, to prevent unnecessary copies of zero entries from CPU to GPU */
       PetscCall(MatBindToCPU(*mat, PETSC_TRUE));
       switch (dim) {
@@ -562,26 +566,23 @@ static PetscErrorCode DMCreateMatrix_Stag(DM dm, Mat *mat)
       }
       PetscCall(MatBindToCPU(*mat, PETSC_FALSE));
     }
-  } else if (is_shell) {
-    /* nothing more to do */
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Not implemented for Mattype %s", mat_type);
+  } else PetscCheck(is_shell == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Not implemented for MatType %s", mat_type);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode DMGetCompatibility_Stag(DM dm, DM dm2, PetscBool *compatible, PetscBool *set)
 {
-  const DM_Stag *const stag  = (DM_Stag *)dm->data;
-  const DM_Stag *const stag2 = (DM_Stag *)dm2->data;
-  PetscInt             dim, dim2, i;
-  MPI_Comm             comm;
-  PetscMPIInt          sameComm;
-  DMType               type2;
-  PetscBool            sameType;
+  const DM_Stag *const stag = (DM_Stag *)dm->data, *const stag2 = (DM_Stag *)dm2->data;
+  PetscInt    dim, dim2;
+  MPI_Comm    comm;
+  PetscMPIInt sameComm;
+  DMType      type2;
+  PetscBool   sameType;
 
   PetscFunctionBegin;
   PetscCall(DMGetType(dm2, &type2));
   PetscCall(PetscStrcmp(DMSTAG, type2, &sameType));
-  if (!sameType) {
+  if (sameType == PETSC_FALSE) {
     PetscCall(PetscInfo(dm, "DMStag compatibility check not implemented with DM of type %s\n", type2));
     *set = PETSC_FALSE;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -602,7 +603,7 @@ static PetscErrorCode DMGetCompatibility_Stag(DM dm, DM dm2, PetscBool *compatib
     *compatible = PETSC_FALSE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  for (i = 0; i < dim; ++i) {
+  for (PetscInt i = 0; i < dim; ++i) {
     if (stag->N[i] != stag2->N[i]) {
       PetscCall(PetscInfo(dm, "DMStag objects have different global numbers of elements in dimension %" PetscInt_FMT ": %" PetscInt_FMT " != %" PetscInt_FMT "\n", i, stag->n[i], stag2->n[i]));
       *set        = PETSC_TRUE;
@@ -667,15 +668,12 @@ static PetscErrorCode DMLocalToGlobalBegin_Stag(DM dm, Vec l, InsertMode mode, V
   DM_Stag *const stag = (DM_Stag *)dm->data;
 
   PetscFunctionBegin;
-  if (mode == ADD_VALUES) {
-    PetscCall(VecScatterBegin(stag->gtol, l, g, mode, SCATTER_REVERSE));
-  } else if (mode == INSERT_VALUES) {
-    if (stag->ltog_injective) {
-      PetscCall(VecScatterBegin(stag->ltog_injective, l, g, mode, SCATTER_FORWARD));
-    } else {
-      PetscCall(VecScatterBegin(stag->gtol, l, g, mode, SCATTER_REVERSE_LOCAL));
-    }
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported InsertMode");
+  if (mode == ADD_VALUES) PetscCall(VecScatterBegin(stag->gtol, l, g, mode, SCATTER_REVERSE));
+  else {
+    PetscCheck(mode == INSERT_VALUES, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported InsertMode");
+    if (stag->ltog_injective != NULL) PetscCall(VecScatterBegin(stag->ltog_injective, l, g, mode, SCATTER_FORWARD));
+    else PetscCall(VecScatterBegin(stag->gtol, l, g, mode, SCATTER_REVERSE_LOCAL));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -684,15 +682,12 @@ static PetscErrorCode DMLocalToGlobalEnd_Stag(DM dm, Vec l, InsertMode mode, Vec
   DM_Stag *const stag = (DM_Stag *)dm->data;
 
   PetscFunctionBegin;
-  if (mode == ADD_VALUES) {
-    PetscCall(VecScatterEnd(stag->gtol, l, g, mode, SCATTER_REVERSE));
-  } else if (mode == INSERT_VALUES) {
-    if (stag->ltog_injective) {
-      PetscCall(VecScatterEnd(stag->ltog_injective, l, g, mode, SCATTER_FORWARD));
-    } else {
-      PetscCall(VecScatterEnd(stag->gtol, l, g, mode, SCATTER_REVERSE_LOCAL));
-    }
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported InsertMode");
+  if (mode == ADD_VALUES) PetscCall(VecScatterEnd(stag->gtol, l, g, mode, SCATTER_REVERSE));
+  else {
+    PetscCheck(mode == INSERT_VALUES, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported InsertMode");
+    if (stag->ltog_injective != NULL) PetscCall(VecScatterEnd(stag->ltog_injective, l, g, mode, SCATTER_FORWARD));
+    else PetscCall(VecScatterEnd(stag->gtol, l, g, mode, SCATTER_REVERSE_LOCAL));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -719,7 +714,7 @@ static PetscErrorCode DMLocalToLocalBegin_Stag(DM dm, Vec g, InsertMode mode, Ve
   DM_Stag *const stag = (DM_Stag *)dm->data;
 
   PetscFunctionBegin;
-  if (!stag->ltol) {
+  if (stag->ltol == NULL) {
     PetscInt dim;
     PetscCall(DMGetDimension(dm, &dim));
     switch (dim) {
@@ -760,18 +755,18 @@ static PetscErrorCode DMCreateCoordinateDM_Stag(DM dm, DM *dmc)
   const char    *prefix;
 
   PetscFunctionBegin;
-  PetscCheck(stag->coordinateDMType, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Before creating a coordinate DM, a type must be specified with DMStagSetCoordinateDMType()");
+  PetscCheck(stag->coordinateDMType != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Before creating a coordinate DM, a type must be specified with DMStagSetCoordinateDMType()");
 
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(PetscStrcmp(stag->coordinateDMType, DMSTAG, &isstag));
   PetscCall(PetscStrcmp(stag->coordinateDMType, DMPRODUCT, &isproduct));
-  if (isstag) {
-    PetscCall(DMStagCreateCompatibleDMStag(dm, stag->dof[0] > 0 ? dim : 0, stag->dof[1] > 0 ? dim : 0, stag->dof[2] > 0 ? dim : 0, stag->dof[3] > 0 ? dim : 0, dmc));
-  } else if (isproduct) {
+  if (isstag == PETSC_TRUE) PetscCall(DMStagCreateCompatibleDMStag(dm, stag->dof[0] > 0 ? dim : 0, stag->dof[1] > 0 ? dim : 0, stag->dof[2] > 0 ? dim : 0, stag->dof[3] > 0 ? dim : 0, dmc));
+  else {
+    PetscCheck(isproduct == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported coordinate DM type %s", stag->coordinateDMType);
     PetscCall(DMCreate(PETSC_COMM_WORLD, dmc));
     PetscCall(DMSetType(*dmc, DMPRODUCT));
     PetscCall(DMSetDimension(*dmc, dim));
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported coordinate DM type %s", stag->coordinateDMType);
+  }
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)dm, &prefix));
   PetscCall(PetscObjectSetOptionsPrefix((PetscObject)*dmc, prefix));
   PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)*dmc, "cdm_"));
@@ -807,14 +802,14 @@ static PetscErrorCode DMView_Stag(DM dm, PetscViewer viewer)
   DM_Stag *const stag = (DM_Stag *)dm->data;
   PetscBool      isascii, viewAllRanks;
   PetscMPIInt    rank, size;
-  PetscInt       dim, maxRanksToView, i;
+  PetscInt       dim, maxRanksToView;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Dimension: %" PetscInt_FMT "\n", dim));
     switch (dim) {
     case 1:
@@ -832,22 +827,19 @@ static PetscErrorCode DMView_Stag(DM dm, PetscViewer viewer)
       SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "not implemented for dim==%" PetscInt_FMT, dim);
     }
     PetscCall(PetscViewerASCIIPrintf(viewer, "Boundary ghosting:"));
-    for (i = 0; i < dim; ++i) PetscCall(PetscViewerASCIIPrintf(viewer, " %s", DMBoundaryTypes[stag->boundaryType[i]]));
+    for (PetscInt i = 0; i < dim; ++i) PetscCall(PetscViewerASCIIPrintf(viewer, " %s", DMBoundaryTypes[stag->boundaryType[i]]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Elementwise ghost stencil: %s", DMStagStencilTypes[stag->stencilType]));
-    if (stag->stencilType != DMSTAG_STENCIL_NONE) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, ", width %" PetscInt_FMT "\n", stag->stencilWidth));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
-    }
+    if (stag->stencilType != DMSTAG_STENCIL_NONE) PetscCall(PetscViewerASCIIPrintf(viewer, ", width %" PetscInt_FMT "\n", stag->stencilWidth));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " DOF per vertex (0D)\n", stag->dof[0]));
     if (dim == 3) PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " DOF per edge (1D)\n", stag->dof[1]));
     if (dim > 1) PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " DOF per face (%" PetscInt_FMT "D)\n", stag->dof[dim - 1], dim - 1));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " DOF per element (%" PetscInt_FMT "D)\n", stag->dof[dim], dim));
-    if (dm->coordinates[0].dm) PetscCall(PetscViewerASCIIPrintf(viewer, "Has coordinate DM\n"));
+    if (dm->coordinates[0].dm != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Has coordinate DM\n"));
     maxRanksToView = 16;
     viewAllRanks   = (PetscBool)(size <= maxRanksToView);
-    if (viewAllRanks) {
+    if (viewAllRanks == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPushSynchronized(viewer));
       switch (dim) {
       case 1:
@@ -869,9 +861,7 @@ static PetscErrorCode DMView_Stag(DM dm, PetscViewer viewer)
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] Local entries total : %" PetscInt_FMT "\n", rank, stag->entriesGhost));
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "(Per-rank information omitted since >%" PetscInt_FMT " ranks used)\n", maxRanksToView));
-    }
+    } else PetscCall(PetscViewerASCIIPrintf(viewer, "(Per-rank information omitted since >%" PetscInt_FMT " ranks used)\n", maxRanksToView));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -879,7 +869,7 @@ static PetscErrorCode DMView_Stag(DM dm, PetscViewer viewer)
 static PetscErrorCode DMSetFromOptions_Stag(DM dm, PetscOptionItems PetscOptionsObject)
 {
   DM_Stag *const stag = (DM_Stag *)dm->data;
-  PetscInt       dim, nRefine = 0, refineFactorTotal[DMSTAG_MAX_DIM], i, d;
+  PetscInt       dim, nRefine = 0, refineFactorTotal[DMSTAG_MAX_DIM];
 
   PetscFunctionBegin;
   PetscCall(DMGetDimension(dm, &dim));
@@ -905,13 +895,13 @@ static PetscErrorCode DMSetFromOptions_Stag(DM dm, PetscOptionItems PetscOptions
   PetscCall(PetscOptionsBoundedInt("-stag_refine", "Refine grid one or more times", "None", nRefine, &nRefine, NULL, 0));
   PetscOptionsHeadEnd();
 
-  for (d = 0; d < dim; ++d) refineFactorTotal[d] = 1;
+  for (PetscInt d = 0; d < dim; ++d) refineFactorTotal[d] = 1;
   while (nRefine--)
-    for (d = 0; d < dim; ++d) refineFactorTotal[d] *= stag->refineFactor[d];
-  for (d = 0; d < dim; ++d) {
+    for (PetscInt d = 0; d < dim; ++d) refineFactorTotal[d] *= stag->refineFactor[d];
+  for (PetscInt d = 0; d < dim; ++d) {
     stag->N[d] *= refineFactorTotal[d];
-    if (stag->l[d])
-      for (i = 0; i < stag->nRanks[d]; ++i) stag->l[d][i] *= refineFactorTotal[d];
+    if (stag->l[d] != NULL)
+      for (PetscInt i = 0; i < stag->nRanks[d]; ++i) stag->l[d][i] *= refineFactorTotal[d];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

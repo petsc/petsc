@@ -6,7 +6,7 @@ int main(int argc, char **argv)
 {
   Mat             A, F, B, X, C, Aher, G;
   Vec             b, x, c, d, e;
-  PetscInt        m = 5, n, p, i, j, nrows, ncols;
+  PetscInt        m = 5, n, p, nrows, ncols;
   PetscScalar    *v, *barray, rval;
   PetscReal       norm, tol = 1.e-11;
   PetscMPIInt     size, rank;
@@ -46,8 +46,8 @@ int main(int argc, char **argv)
   PetscCall(ISGetLocalSize(iscols, &ncols));
   PetscCall(ISGetIndices(iscols, &cols));
   PetscCall(PetscMalloc1(nrows * ncols, &v));
-  for (i = 0; i < nrows; i++) {
-    for (j = 0; j < ncols; j++) {
+  for (PetscInt i = 0; i < nrows; i++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       PetscCall(PetscRandomGetValue(rand, &rval));
       v[i * ncols + j] = rval;
     }
@@ -60,7 +60,7 @@ int main(int argc, char **argv)
   PetscCall(ISDestroy(&isrows));
   PetscCall(ISDestroy(&iscols));
   PetscCall(PetscFree(v));
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "A: nrows %" PetscInt_FMT ", m %" PetscInt_FMT "; ncols %" PetscInt_FMT ", n %" PetscInt_FMT "\n", nrows, m, ncols, n));
     PetscCall(MatView(A, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -78,8 +78,8 @@ int main(int argc, char **argv)
   PetscCall(ISGetLocalSize(iscols, &ncols));
   PetscCall(ISGetIndices(iscols, &cols));
   PetscCall(PetscMalloc1(nrows * ncols, &v));
-  for (i = 0; i < nrows; i++) {
-    for (j = 0; j < ncols; j++) {
+  for (PetscInt i = 0; i < nrows; i++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       PetscCall(PetscRandomGetValue(rand, &rval));
       v[i * ncols + j] = rval;
     }
@@ -92,7 +92,7 @@ int main(int argc, char **argv)
   PetscCall(ISDestroy(&isrows));
   PetscCall(ISDestroy(&iscols));
   PetscCall(PetscFree(v));
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "B: nrows %" PetscInt_FMT ", m %" PetscInt_FMT "; ncols %" PetscInt_FMT ", p %" PetscInt_FMT "\n", nrows, m, ncols, p));
     PetscCall(MatView(B, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -102,14 +102,14 @@ int main(int argc, char **argv)
   PetscCall(VecSetSizes(b, m, PETSC_DECIDE));
   PetscCall(VecSetFromOptions(b));
   PetscCall(VecGetArray(b, &barray));
-  for (j = 0; j < m; j++) {
+  for (PetscInt j = 0; j < m; j++) {
     PetscCall(PetscRandomGetValue(rand, &rval));
     barray[j] = rval;
   }
   PetscCall(VecRestoreArray(b, &barray));
   PetscCall(VecAssemblyBegin(b));
   PetscCall(VecAssemblyEnd(b));
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d] b: m %" PetscInt_FMT "\n", rank, m));
     PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));
     PetscCall(VecView(b, PETSC_VIEWER_STDOUT_WORLD));
@@ -127,7 +127,6 @@ int main(int argc, char **argv)
   PetscCall(MatAssemblyEnd(X, MAT_FINAL_ASSEMBLY));
 
   /* Cholesky factorization */
-  /*------------------------*/
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, " Create Elemental matrix Aher\n"));
   PetscCall(MatHermitianTranspose(A, MAT_INITIAL_MATRIX, &Aher));
   PetscCall(MatAXPY(Aher, 1.0, A, SAME_NONZERO_PATTERN)); /* Aher = A + A^T */
@@ -137,20 +136,19 @@ int main(int argc, char **argv)
              or at least pre-allocate the right amount of space */
     PetscInt M, N;
     PetscCall(MatGetSize(Aher, &M, &N));
-    for (i = 0; i < M; i++) {
+    for (PetscInt i = 0; i < M; i++) {
       rval = 100.0;
       PetscCall(MatSetValues(Aher, 1, &i, 1, &i, &rval, ADD_VALUES));
     }
   }
   PetscCall(MatAssemblyBegin(Aher, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(Aher, MAT_FINAL_ASSEMBLY));
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Aher:\n"));
     PetscCall(MatView(Aher, PETSC_VIEWER_STDOUT_WORLD));
   }
 
   /* Cholesky factorization */
-  /*------------------------*/
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, " Test Cholesky Solver \n"));
   /* In-place Cholesky */
   /* Create matrix factor G, then copy Aher to G */
@@ -165,7 +163,7 @@ int main(int argc, char **argv)
 
   /* Only G = U^T * U is implemented for now */
   PetscCall(MatCholeskyFactor(G, 0, 0));
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Cholesky Factor G:\n"));
     PetscCall(MatView(G, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -180,7 +178,7 @@ int main(int argc, char **argv)
   PetscCall(MatFactorInfoInitialize(&finfo));
   PetscCall(MatCholeskyFactorSymbolic(G, Aher, NULL, &finfo));
   PetscCall(MatCholeskyFactorNumeric(G, Aher, &finfo));
-  if (mats_view) PetscCall(MatView(G, PETSC_VIEWER_STDOUT_WORLD));
+  if (mats_view == PETSC_TRUE) PetscCall(MatView(G, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(MatSolve(G, b, x));
   PetscCall(MatMatSolve(G, B, X));
   PetscCall(MatDestroy(&G));
@@ -201,7 +199,6 @@ int main(int argc, char **argv)
   if (norm > tol) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Warning: |Aher*X - B| for Cholesky %g\n", (double)norm));
 
   /* LU factorization */
-  /*------------------*/
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, " Test LU Solver \n"));
   /* In-place LU */
   /* Create matrix factor F, then copy A to F */
@@ -248,7 +245,7 @@ int main(int argc, char **argv)
   PetscCall(MatGetFactor(A, MATSOLVERELEMENTAL, MAT_FACTOR_LU, &F));
   PetscCall(MatLUFactorSymbolic(F, A, 0, 0, &finfo));
   PetscCall(MatLUFactorNumeric(F, A, &finfo));
-  if (mats_view) PetscCall(MatView(F, PETSC_VIEWER_STDOUT_WORLD));
+  if (mats_view == PETSC_TRUE) PetscCall(MatView(F, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(MatSolve(F, b, x));
   PetscCall(MatMatSolve(F, B, X));
   PetscCall(MatDestroy(&F));

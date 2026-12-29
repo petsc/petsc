@@ -23,7 +23,7 @@ PetscErrorCode FormFunction_Water(DM networkdm, Vec localX, Vec localF, PetscInt
   const PetscScalar *xarr;
   const PetscInt    *cone;
   PetscScalar       *farr, hf, ht, flow;
-  PetscInt           i, key, vnode1, vnode2, offsetnode1, offsetnode2, offset, ncomp;
+  PetscInt           key, vnode1, vnode2, offsetnode1, offsetnode2, offset, ncomp;
   PetscBool          ghostvtex;
   VERTEX_Water       vertex, vertexnode1, vertexnode2;
   EDGE_Water         edge;
@@ -37,7 +37,7 @@ PetscErrorCode FormFunction_Water(DM networkdm, Vec localX, Vec localF, PetscInt
   PetscCall(VecGetArrayRead(localX, &xarr));
   PetscCall(VecGetArray(localF, &farr));
 
-  for (i = 0; i < ne; i++) { /* for each edge */
+  for (PetscInt i = 0; i < ne; i++) { /* for each edge */
     /* Get the offset and the key for the component for edge number e[i] */
     PetscCall(DMNetworkGetComponent(networkdm, edges[i], 0, &key, (void **)&edge, NULL));
 
@@ -73,17 +73,16 @@ PetscErrorCode FormFunction_Water(DM networkdm, Vec localX, Vec localF, PetscInt
   }
 
   /* Subtract Demand flows at the vertices */
-  for (i = 0; i < nv; i++) {
+  for (PetscInt i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, vtx[i], &ghostvtex));
-    if (ghostvtex) continue;
+    if (ghostvtex == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkGetLocalVecOffset(networkdm, vtx[i], ALL_COMPONENTS, &offset));
     PetscCall(DMNetworkGetNumComponents(networkdm, vtx[i], &ncomp));
     PetscCall(DMNetworkGetComponent(networkdm, vtx[i], ncomp - 1, &key, (void **)&vertex, NULL));
 
-    if (vertex->type == VERTEX_TYPE_JUNCTION) {
-      farr[offset] -= vertex->junc.demand;
-    } else if (vertex->type == VERTEX_TYPE_RESERVOIR) {
+    if (vertex->type == VERTEX_TYPE_JUNCTION) farr[offset] -= vertex->junc.demand;
+    else if (vertex->type == VERTEX_TYPE_RESERVOIR) {
       reservoir    = &vertex->res;
       farr[offset] = xarr[offset] - reservoir->head;
     } else if (vertex->type == VERTEX_TYPE_TANK) {
@@ -158,34 +157,34 @@ PetscErrorCode WaterSetInitialGuess(DM networkdm, Vec X)
 
 PetscErrorCode GetListofEdges_Water(WATERDATA *water, PetscInt *edgelist)
 {
-  PetscInt  i, j, node1, node2;
+  PetscInt  node1, node2;
   Pipe     *pipe;
   Pump     *pump;
   PetscBool netview = PETSC_FALSE;
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-water_view", &netview));
-  for (i = 0; i < water->nedge; i++) {
+  for (PetscInt i = 0; i < water->nedge; i++) {
     if (water->edge[i].type == EDGE_TYPE_PIPE) {
       pipe  = &water->edge[i].pipe;
       node1 = pipe->node1;
       node2 = pipe->node2;
-      if (netview) PetscCall(PetscPrintf(PETSC_COMM_SELF, "edge %" PetscInt_FMT ", pipe v[%" PetscInt_FMT "] -> v[%" PetscInt_FMT "]\n", i, node1, node2));
+      if (netview == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "edge %" PetscInt_FMT ", pipe v[%" PetscInt_FMT "] -> v[%" PetscInt_FMT "]\n", i, node1, node2));
     } else {
       pump  = &water->edge[i].pump;
       node1 = pump->node1;
       node2 = pump->node2;
-      if (netview) PetscCall(PetscPrintf(PETSC_COMM_SELF, "edge %" PetscInt_FMT ", pump v[%" PetscInt_FMT "] -> v[%" PetscInt_FMT "]\n", i, node1, node2));
+      if (netview == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "edge %" PetscInt_FMT ", pump v[%" PetscInt_FMT "] -> v[%" PetscInt_FMT "]\n", i, node1, node2));
     }
 
-    for (j = 0; j < water->nvertex; j++) {
+    for (PetscInt j = 0; j < water->nvertex; j++) {
       if (water->vertex[j].id == node1) {
         edgelist[2 * i] = j;
         break;
       }
     }
 
-    for (j = 0; j < water->nvertex; j++) {
+    for (PetscInt j = 0; j < water->nvertex; j++) {
       if (water->vertex[j].id == node2) {
         edgelist[2 * i + 1] = j;
         break;
@@ -197,27 +196,23 @@ PetscErrorCode GetListofEdges_Water(WATERDATA *water, PetscInt *edgelist)
 
 PetscErrorCode SetInitialGuess_Water(DM networkdm, Vec localX, PetscInt nv, PetscInt ne, const PetscInt *vtx, const PetscInt *edges, void *appctx)
 {
-  PetscInt     i, offset, key;
+  PetscInt     offset, key;
   PetscBool    ghostvtex, sharedv;
   VERTEX_Water vertex;
   PetscScalar *xarr;
 
   PetscFunctionBegin;
   PetscCall(VecGetArray(localX, &xarr));
-  for (i = 0; i < nv; i++) {
+  for (PetscInt i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, vtx[i], &ghostvtex));
     PetscCall(DMNetworkIsSharedVertex(networkdm, vtx[i], &sharedv));
-    if (ghostvtex || sharedv) continue;
+    if (ghostvtex == PETSC_TRUE || sharedv == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkGetComponent(networkdm, vtx[i], 0, &key, (void **)&vertex, NULL));
     PetscCall(DMNetworkGetLocalVecOffset(networkdm, vtx[i], 0, &offset));
-    if (vertex->type == VERTEX_TYPE_JUNCTION) {
-      xarr[offset] = 100;
-    } else if (vertex->type == VERTEX_TYPE_RESERVOIR) {
-      xarr[offset] = vertex->res.head;
-    } else {
-      xarr[offset] = vertex->tank.initlvl + vertex->tank.elev;
-    }
+    if (vertex->type == VERTEX_TYPE_JUNCTION) xarr[offset] = 100;
+    else if (vertex->type == VERTEX_TYPE_RESERVOIR) xarr[offset] = vertex->res.head;
+    else xarr[offset] = vertex->tank.initlvl + vertex->tank.elev;
   }
   PetscCall(VecRestoreArray(localX, &xarr));
   PetscFunctionReturn(PETSC_SUCCESS);

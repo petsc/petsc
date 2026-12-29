@@ -69,11 +69,11 @@ PetscErrorCode PetscSpaceSetType(PetscSpace sp, PetscSpaceType name)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCSPACE_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)sp, name, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscSpaceRegisterAll());
   PetscCall(PetscFunctionListFind(PetscSpaceList, name, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscSpace type: %s", name);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscSpace type: %s", name);
 
   PetscTryTypeMethod(sp, destroy);
   sp->ops->destroy = NULL;
@@ -104,7 +104,7 @@ PetscErrorCode PetscSpaceGetType(PetscSpace sp, PetscSpaceType *name)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCSPACE_CLASSID, 1);
   PetscAssertPointer(name, 2);
-  if (!PetscSpaceRegisterAllCalled) PetscCall(PetscSpaceRegisterAll());
+  if (PetscSpaceRegisterAllCalled == PETSC_FALSE) PetscCall(PetscSpaceRegisterAll());
   *name = ((PetscObject)sp)->type_name;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -158,13 +158,13 @@ PetscErrorCode PetscSpaceView(PetscSpace sp, PetscViewer v)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCSPACE_CLASSID, 1);
-  if (v) PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 2);
-  if (!v) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)sp), &v));
+  if (v != NULL) PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 2);
+  if (v == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)sp), &v));
   PetscCall(PetscSpaceGetDimension(sp, &pdim));
   PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)sp, v));
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscViewerASCIIPushTab(v));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(v, "Space in %" PetscInt_FMT " variables with %" PetscInt_FMT " components, size %" PetscInt_FMT "\n", sp->Nv, sp->Nc, pdim));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(v, "Space in %" PetscInt_FMT " variables with %" PetscInt_FMT " components, size %" PetscInt_FMT "\n", sp->Nv, sp->Nc, pdim));
   PetscTryTypeMethod(sp, view, v);
   PetscCall(PetscViewerASCIIPopTab(v));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -195,14 +195,14 @@ PetscErrorCode PetscSpaceSetFromOptions(PetscSpace sp)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCSPACE_CLASSID, 1);
-  if (!((PetscObject)sp)->type_name) defaultType = PETSCSPACEPOLYNOMIAL;
+  if (((PetscObject)sp)->type_name == NULL) defaultType = PETSCSPACEPOLYNOMIAL;
   else defaultType = ((PetscObject)sp)->type_name;
-  if (!PetscSpaceRegisterAllCalled) PetscCall(PetscSpaceRegisterAll());
+  if (PetscSpaceRegisterAllCalled == PETSC_FALSE) PetscCall(PetscSpaceRegisterAll());
 
   PetscObjectOptionsBegin((PetscObject)sp);
   PetscCall(PetscOptionsFList("-petscspace_type", "Linear space", "PetscSpaceSetType", PetscSpaceList, defaultType, name, sizeof(name), &flg));
-  if (flg) PetscCall(PetscSpaceSetType(sp, name));
-  else if (!((PetscObject)sp)->type_name) PetscCall(PetscSpaceSetType(sp, defaultType));
+  if (flg == PETSC_TRUE) PetscCall(PetscSpaceSetType(sp, name));
+  else if (((PetscObject)sp)->type_name == NULL) PetscCall(PetscSpaceSetType(sp, defaultType));
   {
     PetscCall(PetscOptionsDeprecated("-petscspace_order", "-petscspace_degree", "3.11", NULL));
   }
@@ -252,7 +252,7 @@ PetscErrorCode PetscSpaceSetUp(PetscSpace sp)
 PetscErrorCode PetscSpaceDestroy(PetscSpace *sp)
 {
   PetscFunctionBegin;
-  if (!*sp) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*sp == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*sp, PETSCSPACE_CLASSID, 1);
 
   if (--((PetscObject)*sp)->refct > 0) {
@@ -345,10 +345,10 @@ PetscErrorCode PetscSpaceGetDegree(PetscSpace sp, PeOp PetscInt *minDegree, PeOp
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCSPACE_CLASSID, 1);
-  if (minDegree) PetscAssertPointer(minDegree, 2);
-  if (maxDegree) PetscAssertPointer(maxDegree, 3);
-  if (minDegree) *minDegree = sp->degree;
-  if (maxDegree) *maxDegree = sp->maxDegree;
+  if (minDegree != NULL) PetscAssertPointer(minDegree, 2);
+  if (maxDegree != NULL) PetscAssertPointer(maxDegree, 3);
+  if (minDegree != NULL) *minDegree = sp->degree;
+  if (maxDegree != NULL) *maxDegree = sp->maxDegree;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -485,9 +485,9 @@ PetscErrorCode PetscSpaceEvaluate(PetscSpace sp, PetscInt npoints, const PetscRe
   if (!npoints) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(sp, PETSCSPACE_CLASSID, 1);
   if (sp->Nv) PetscAssertPointer(points, 3);
-  if (B) PetscAssertPointer(B, 4);
-  if (D) PetscAssertPointer(D, 5);
-  if (H) PetscAssertPointer(H, 6);
+  if (B != NULL) PetscAssertPointer(B, 4);
+  if (D != NULL) PetscAssertPointer(D, 5);
+  if (H != NULL) PetscAssertPointer(H, 6);
   PetscTryTypeMethod(sp, evaluate, npoints, points, B, D, H);
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -33,7 +33,7 @@ static PetscErrorCode PetscEventPerfInfoInit(PetscEventPerfInfo *eventInfo)
 static PetscErrorCode PetscEventPerfInfoTic_Internal(PetscEventPerfInfo *eventInfo, PetscLogDouble time, PetscBool logMemory, int event, PetscBool resume)
 {
   PetscFunctionBegin;
-  if (resume) {
+  if (resume == PETSC_TRUE) {
     eventInfo->timeTmp -= time;
     eventInfo->flopsTmp -= petsc_TotalFlops_th;
   } else {
@@ -50,10 +50,10 @@ static PetscErrorCode PetscEventPerfInfoTic_Internal(PetscEventPerfInfo *eventIn
   eventInfo->GpuToCpuSize -= petsc_gtoc_sz_th;
   eventInfo->GpuFlops -= petsc_gflops_th;
   eventInfo->GpuTime -= petsc_gtime;
-  if (PetscLogGpuEnergyFlag) eventInfo->GpuEnergy -= petsc_genergy;
-  if (PetscLogGpuEnergyMeterFlag) eventInfo->GpuEnergy -= petsc_genergy_meter;
+  if (PetscLogGpuEnergyFlag == PETSC_TRUE) eventInfo->GpuEnergy -= petsc_genergy;
+  if (PetscLogGpuEnergyMeterFlag == PETSC_TRUE) eventInfo->GpuEnergy -= petsc_genergy_meter;
 #endif
-  if (logMemory) {
+  if (logMemory == PETSC_TRUE) {
     PetscLogDouble usage;
     PetscCall(PetscMemoryGetCurrentUsage(&usage));
     eventInfo->memIncrease -= usage;
@@ -85,7 +85,7 @@ static PetscErrorCode PetscEventPerfInfoToc_Internal(PetscEventPerfInfo *eventIn
   PetscFunctionBegin;
   eventInfo->timeTmp += time;
   eventInfo->flopsTmp += petsc_TotalFlops_th;
-  if (!pause) {
+  if (pause == PETSC_FALSE) {
     eventInfo->time += eventInfo->timeTmp;
     eventInfo->time2 += eventInfo->timeTmp * eventInfo->timeTmp;
     eventInfo->flops += eventInfo->flopsTmp;
@@ -101,10 +101,10 @@ static PetscErrorCode PetscEventPerfInfoToc_Internal(PetscEventPerfInfo *eventIn
   eventInfo->GpuToCpuSize += petsc_gtoc_sz_th;
   eventInfo->GpuFlops += petsc_gflops_th;
   eventInfo->GpuTime += petsc_gtime;
-  if (PetscLogGpuEnergyFlag) eventInfo->GpuEnergy += petsc_genergy;
-  if (PetscLogGpuEnergyMeterFlag) eventInfo->GpuEnergy += petsc_genergy_meter;
+  if (PetscLogGpuEnergyFlag == PETSC_TRUE) eventInfo->GpuEnergy += petsc_genergy;
+  if (PetscLogGpuEnergyMeterFlag == PETSC_TRUE) eventInfo->GpuEnergy += petsc_genergy_meter;
 #endif
-  if (logMemory) {
+  if (logMemory == PETSC_TRUE) {
     PetscLogDouble usage, musage;
     PetscCall(PetscMemoryGetCurrentUsage(&usage)); /* the comments below match the column labels printed in PetscLogView_Default() */
     eventInfo->memIncrease += usage;               /* RMI */
@@ -161,7 +161,7 @@ static PetscErrorCode PetscEventPerfInfoAdd_Internal(const PetscEventPerfInfo *e
 
 PETSC_LOG_RESIZABLE_ARRAY(EventPerfArray, PetscEventPerfInfo, PetscLogEvent, PetscEventPerfInfoInit, NULL, NULL)
 
-/* --- PetscClassPerf --- */
+// PetscClassPerf
 
 typedef struct {
   int            creations;    /* The number of objects of this class created */
@@ -179,7 +179,7 @@ static PetscErrorCode PetscClassPerfInit(PetscClassPerf *classInfo)
 
 PETSC_LOG_RESIZABLE_ARRAY(ClassPerfArray, PetscClassPerf, PetscLogClass, PetscClassPerfInit, NULL, NULL)
 
-/* --- PetscStagePerf --- */
+// PetscStagePerf
 
 typedef struct _PetscStagePerf {
   PetscBool              used;     /* The stage was pushed on this processor */
@@ -208,7 +208,7 @@ static PetscErrorCode PetscStageInfoReset(PetscStagePerf *stageInfo)
 
 PETSC_LOG_RESIZABLE_ARRAY(StageInfoArray, PetscStagePerf, PetscLogStage, PetscStageInfoInit, PetscStageInfoReset, NULL)
 
-/* --- Action --- */
+// Action
 
 /* The structure for action logging */
 typedef enum {
@@ -231,7 +231,7 @@ typedef struct _Action {
 
 PETSC_LOG_RESIZABLE_ARRAY(ActionArray, Action, PetscLogEvent, NULL, NULL, NULL)
 
-/* --- Object --- */
+// Object
 
 /* The structure for object logging */
 typedef struct _Object {
@@ -264,7 +264,7 @@ struct _n_PetscLogHandler_Default {
   PetscBool              use_threadsafe;
 };
 
-/* --- PetscLogHandler_Default --- */
+// PetscLogHandler_Default
 
 static PetscErrorCode PetscLogHandlerContextCreate_Default(PetscLogHandler_Default *def_p)
 {
@@ -281,7 +281,7 @@ static PetscErrorCode PetscLogHandlerContextCreate_Default(PetscLogHandler_Defau
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-log_include_actions", &def->petsc_logActions, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-log_include_objects", &def->petsc_logObjects, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-log_handler_default_use_threadsafe_events", &def->use_threadsafe, NULL));
-  if (PetscDefined(HAVE_THREADSAFETY) || def->use_threadsafe) PetscCall(PetscHMapEventCreate(&def->eventInfoMap_th));
+  if (PetscDefined(HAVE_THREADSAFETY) || def->use_threadsafe == PETSC_TRUE) PetscCall(PetscHMapEventCreate(&def->eventInfoMap_th));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -294,7 +294,7 @@ static PetscErrorCode PetscLogHandlerDestroy_Default(PetscLogHandler h)
   PetscCall(PetscLogActionArrayDestroy(&def->petsc_actions));
   PetscCall(PetscLogObjectArrayDestroy(&def->petsc_objects));
   PetscCall(PetscSpinlockDestroy(&def->lock));
-  if (def->eventInfoMap_th) {
+  if (def->eventInfoMap_th != NULL) {
     PetscEventPerfInfo **array;
     PetscInt             n, off = 0;
 
@@ -393,7 +393,7 @@ static PetscErrorCode PetscLogHandlerObjectCreate_Default(PetscLogHandler h, Pet
   PetscCall(PetscLogHandlerDefaultGetClassPerf(h, stage, oclass, &classInfo));
   classInfo->creations++;
   /* Record the creation action */
-  if (def->petsc_logActions) {
+  if (def->petsc_logActions == PETSC_TRUE) {
     Action new_action;
 
     PetscCall(PetscTime(&new_action.time));
@@ -415,7 +415,7 @@ static PetscErrorCode PetscLogHandlerObjectCreate_Default(PetscLogHandler h, Pet
      here and below would have an imbalance */
   def->petsc_numObjectsCreated++;
   /* Record the object */
-  if (def->petsc_logObjects) {
+  if (def->petsc_logObjects == PETSC_TRUE) {
     Object   new_object;
     PetscInt objid;
 
@@ -457,7 +457,7 @@ static PetscErrorCode PetscLogHandlerObjectDestroy_Default(PetscLogHandler h, Pe
   def->petsc_numObjectsDestroyed++;
   /* Dynamically enlarge logging structures */
   /* Record the destruction action */
-  if (def->petsc_logActions) {
+  if (def->petsc_logActions == PETSC_TRUE) {
     Action new_action;
 
     PetscCall(PetscTime(&new_action.time));
@@ -473,14 +473,14 @@ static PetscErrorCode PetscLogHandlerObjectDestroy_Default(PetscLogHandler h, Pe
     PetscCall(PetscMallocGetMaximumUsage(&new_action.maxmem));
     PetscCall(PetscLogActionArrayPush(def->petsc_actions, new_action));
   }
-  if (def->petsc_logObjects) {
+  if (def->petsc_logObjects == PETSC_TRUE) {
     Object  *obj_entry = NULL;
     PetscInt objid;
 
     PetscAssert(obj->id >= 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Object ids from PetscObjectNewId_Internal() start at 1");
     PetscCall(PetscIntCast(obj->id - 1, &objid));
     PetscCall(PetscLogObjectArrayGetRef(def->petsc_objects, objid, &obj_entry));
-    if (obj->name) PetscCall(PetscStrncpy(obj_entry->name, obj->name, 64));
+    if (obj->name != NULL) PetscCall(PetscStrncpy(obj_entry->name, obj->name, 64));
     obj_entry->obj = NULL;
   }
   PetscCall(PetscSpinlockUnlock(&def->lock));
@@ -496,10 +496,10 @@ static PetscErrorCode PetscLogHandlerEventSync_Default(PetscLogHandler h, PetscL
   PetscLogDouble      time = 0.0;
 
   PetscFunctionBegin;
-  if (!PetscLogSyncOn || comm == MPI_COMM_NULL) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscLogSyncOn == PETSC_FALSE || comm == MPI_COMM_NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogHandlerGetState(h, &state));
   PetscCall(PetscLogStateEventGetInfo(state, event, &event_info));
-  if (!event_info.collective) PetscFunctionReturn(PETSC_SUCCESS);
+  if (event_info.collective == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogStateGetCurrentStage(state, &stage));
   PetscCall(PetscLogHandlerGetEventPerfInfo_Default(h, stage, event, &event_perf_info));
   if (event_perf_info->depth > 0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -526,7 +526,7 @@ static PetscErrorCode PetscLogGetStageEventPerfInfo_threaded(PetscLogHandler_Def
   key.k = event;
   PetscCall(PetscSpinlockLock(&def->lock));
   PetscCall(PetscHMapEventGet(def->eventInfoMap_th, key, &leventInfo));
-  if (!leventInfo) {
+  if (leventInfo == NULL) {
     PetscCall(PetscNew(&leventInfo));
     leventInfo->id = event;
     PetscCall(PetscHMapEventSet(def->eventInfoMap_th, key, leventInfo));
@@ -549,11 +549,11 @@ static PetscErrorCode PetscLogHandlerEventBegin_Default(PetscLogHandler h, Petsc
   PetscCall(PetscLogHandlerGetState(h, &state));
   if (PetscDefined(USE_DEBUG)) {
     PetscCall(PetscLogStateEventGetInfo(state, event, &event_info));
-    if (PetscUnlikely(o1)) PetscValidHeader(o1, 3);
-    if (PetscUnlikely(o2)) PetscValidHeader(o2, 4);
-    if (PetscUnlikely(o3)) PetscValidHeader(o3, 5);
-    if (PetscUnlikely(o4)) PetscValidHeader(o4, 6);
-    if (event_info.collective && o1) {
+    if (PetscUnlikely(o1 != NULL)) PetscValidHeader(o1, 3);
+    if (PetscUnlikely(o2 != NULL)) PetscValidHeader(o2, 4);
+    if (PetscUnlikely(o3 != NULL)) PetscValidHeader(o3, 5);
+    if (PetscUnlikely(o4 != NULL)) PetscValidHeader(o4, 6);
+    if (event_info.collective == PETSC_TRUE && o1 != NULL) {
       PetscInt64 b2[2];
 
       b2[0] = -o1->cidx;
@@ -566,12 +566,10 @@ static PetscErrorCode PetscLogHandlerEventBegin_Default(PetscLogHandler h, Petsc
   PetscCall(PetscLogHandlerEventSync_Default(h, event, PetscObjectComm(o1)));
   PetscCall(PetscLogStateGetCurrentStage(state, &stage));
   if (def->pause_depth > 0) stage = 0; // in pause-mode, all events run on the main stage
-  if (PetscDefined(HAVE_THREADSAFETY) || def->use_threadsafe) {
+  if (PetscDefined(HAVE_THREADSAFETY) || def->use_threadsafe == PETSC_TRUE) {
     PetscCall(PetscLogGetStageEventPerfInfo_threaded(def, stage, event, &event_perf_info));
     if (event_perf_info->depth == 0) PetscCall(PetscEventPerfInfoInit(event_perf_info));
-  } else {
-    PetscCall(PetscLogHandlerGetEventPerfInfo_Default(h, stage, event, &event_perf_info));
-  }
+  } else PetscCall(PetscLogHandlerGetEventPerfInfo_Default(h, stage, event, &event_perf_info));
   PetscCheck(event_perf_info->depth >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Trying to begin a paused event, this is not allowed");
   event_perf_info->depth++;
   /* Check for double counting */
@@ -581,7 +579,7 @@ static PetscErrorCode PetscLogHandlerEventBegin_Default(PetscLogHandler h, Petsc
   event_perf_info->count++;
   PetscCall(PetscTime(&time));
   PetscCall(PetscEventPerfInfoTic(event_perf_info, time, PetscLogMemory, event));
-  if (def->petsc_logActions) {
+  if (def->petsc_logActions == PETSC_TRUE) {
     PetscLogDouble curTime;
     Action         new_action;
 
@@ -590,9 +588,9 @@ static PetscErrorCode PetscLogHandlerEventBegin_Default(PetscLogHandler h, Petsc
     new_action.action  = PETSC_LOG_ACTION_BEGIN;
     new_action.event   = event;
     new_action.classid = event_info.classid;
-    new_action.id1     = o1 ? o1->id : -1;
-    new_action.id2     = o2 ? o2->id : -1;
-    new_action.id3     = o3 ? o3->id : -1;
+    new_action.id1     = o1 != NULL ? o1->id : -1;
+    new_action.id2     = o2 != NULL ? o2->id : -1;
+    new_action.id3     = o3 != NULL ? o3->id : -1;
     new_action.flops   = petsc_TotalFlops;
     PetscCall(PetscMallocGetCurrentUsage(&new_action.mem));
     PetscCall(PetscMallocGetMaximumUsage(&new_action.maxmem));
@@ -614,11 +612,11 @@ static PetscErrorCode PetscLogHandlerEventEnd_Default(PetscLogHandler h, PetscLo
   PetscCall(PetscLogHandlerGetState(h, &state));
   if (PetscDefined(USE_DEBUG)) {
     PetscCall(PetscLogStateEventGetInfo(state, event, &event_info));
-    if (PetscUnlikely(o1)) PetscValidHeader(o1, 3);
-    if (PetscUnlikely(o2)) PetscValidHeader(o2, 4);
-    if (PetscUnlikely(o3)) PetscValidHeader(o3, 5);
-    if (PetscUnlikely(o4)) PetscValidHeader(o4, 6);
-    if (event_info.collective && o1) {
+    if (PetscUnlikely(o1 != NULL)) PetscValidHeader(o1, 3);
+    if (PetscUnlikely(o2 != NULL)) PetscValidHeader(o2, 4);
+    if (PetscUnlikely(o3 != NULL)) PetscValidHeader(o3, 5);
+    if (PetscUnlikely(o4 != NULL)) PetscValidHeader(o4, 6);
+    if (event_info.collective == PETSC_TRUE && o1 != NULL) {
       PetscInt64 b2[2];
 
       b2[0] = -o1->cidx;
@@ -627,7 +625,7 @@ static PetscErrorCode PetscLogHandlerEventEnd_Default(PetscLogHandler h, PetscLo
       PetscCheck(-b2[0] == b2[1], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Collective event %s not called collectively %" PetscInt64_FMT " != %" PetscInt64_FMT, event_info.name, -b2[0], b2[1]);
     }
   }
-  if (def->petsc_logActions) {
+  if (def->petsc_logActions == PETSC_TRUE) {
     PetscLogDouble curTime;
     Action         new_action;
 
@@ -637,9 +635,9 @@ static PetscErrorCode PetscLogHandlerEventEnd_Default(PetscLogHandler h, PetscLo
     new_action.action  = PETSC_LOG_ACTION_END;
     new_action.event   = event;
     new_action.classid = event_info.classid;
-    new_action.id1     = o1 ? o1->id : -1;
-    new_action.id2     = o2 ? o2->id : -2;
-    new_action.id3     = o3 ? o3->id : -3;
+    new_action.id1     = o1 != NULL ? o1->id : -1;
+    new_action.id2     = o2 != NULL ? o2->id : -2;
+    new_action.id3     = o3 != NULL ? o3->id : -3;
     new_action.flops   = petsc_TotalFlops;
     PetscCall(PetscMallocGetCurrentUsage(&new_action.mem));
     PetscCall(PetscMallocGetMaximumUsage(&new_action.maxmem));
@@ -647,11 +645,8 @@ static PetscErrorCode PetscLogHandlerEventEnd_Default(PetscLogHandler h, PetscLo
   }
   PetscCall(PetscLogStateGetCurrentStage(state, &stage));
   if (def->pause_depth > 0) stage = 0; // all events run on the main stage in pause-mode
-  if (PetscDefined(HAVE_THREADSAFETY) || def->use_threadsafe) {
-    PetscCall(PetscLogGetStageEventPerfInfo_threaded(def, stage, event, &event_perf_info));
-  } else {
-    PetscCall(PetscLogHandlerGetEventPerfInfo_Default(h, stage, event, &event_perf_info));
-  }
+  if (PetscDefined(HAVE_THREADSAFETY) || def->use_threadsafe == PETSC_TRUE) PetscCall(PetscLogGetStageEventPerfInfo_threaded(def, stage, event, &event_perf_info));
+  else PetscCall(PetscLogHandlerGetEventPerfInfo_Default(h, stage, event, &event_perf_info));
   PetscCheck(event_perf_info->depth > 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Trying to end paused event, not allowed");
   event_perf_info->depth--;
   /* Check for double counting */
@@ -661,7 +656,7 @@ static PetscErrorCode PetscLogHandlerEventEnd_Default(PetscLogHandler h, PetscLo
   /* Log performance info */
   PetscCall(PetscTime(&time));
   PetscCall(PetscEventPerfInfoToc(event_perf_info, time, PetscLogMemory, event));
-  if (PetscDefined(HAVE_THREADSAFETY) || def->use_threadsafe) {
+  if (PetscDefined(HAVE_THREADSAFETY) || def->use_threadsafe == PETSC_TRUE) {
     PetscEventPerfInfo *event_perf_info_global;
     PetscCall(PetscSpinlockLock(&def->lock));
     PetscCall(PetscLogHandlerGetEventPerfInfo_Default(h, stage, event, &event_perf_info_global));
@@ -864,7 +859,7 @@ static PetscErrorCode PetscLogHandlerLogObjectState_Default(PetscLogHandler hand
   size_t                  fullLength;
 
   PetscFunctionBegin;
-  if (def->petsc_logObjects) {
+  if (def->petsc_logObjects == PETSC_TRUE) {
     Object  *obj_entry = NULL;
     PetscInt objid;
 
@@ -894,7 +889,6 @@ static PetscErrorCode PetscLogHandlerDump_Default(PetscLogHandler handler, const
   int                     curStage;
   PetscLogState           state;
   PetscInt                num_events;
-  PetscLogEvent           event;
 
   PetscFunctionBegin;
   /* Calculate the total elapsed time */
@@ -902,15 +896,15 @@ static PetscErrorCode PetscLogHandlerDump_Default(PetscLogHandler handler, const
   _TotalTime -= petsc_BaseTime;
   /* Open log file */
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)handler), &rank));
-  PetscCall(PetscSNPrintf(file, PETSC_STATIC_ARRAY_LENGTH(file), "%s.%d", sname && sname[0] ? sname : "Log", rank));
+  PetscCall(PetscSNPrintf(file, PETSC_STATIC_ARRAY_LENGTH(file), "%s.%d", sname != NULL && sname[0] ? sname : "Log", rank));
   PetscCall(PetscFixFilename(file, fname));
   PetscCall(PetscFOpen(PETSC_COMM_SELF, fname, "w", &fd));
-  PetscCheck(!(rank == 0) || !(!fd), PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file: %s", fname);
+  PetscCheck(!(rank == 0) || (fd != NULL), PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file: %s", fname);
   /* Output totals */
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "Total Flop %14e %16.8e\n", petsc_TotalFlops, _TotalTime));
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "Clock Resolution %g\n", 0.0));
   /* Output actions */
-  if (def->petsc_logActions) {
+  if (def->petsc_logActions == PETSC_TRUE) {
     PetscInt num_actions;
     PetscCall(PetscLogActionArrayGetSize(def->petsc_actions, &num_actions, NULL));
     PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "Actions accomplished %" PetscInt_FMT "\n", num_actions));
@@ -923,7 +917,7 @@ static PetscErrorCode PetscLogHandlerDump_Default(PetscLogHandler handler, const
     }
   }
   /* Output objects */
-  if (def->petsc_logObjects) {
+  if (def->petsc_logObjects == PETSC_TRUE) {
     PetscInt num_objects;
 
     PetscCall(PetscLogObjectArrayGetSize(def->petsc_objects, &num_objects, NULL));
@@ -934,16 +928,10 @@ static PetscErrorCode PetscLogHandlerDump_Default(PetscLogHandler handler, const
       PetscCall(PetscLogObjectArrayGetRef(def->petsc_objects, o, &object));
       if (object->parent != -1) continue; // object with this id wasn't logged, probably a PetscLogHandler
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "Parent ID: %d Memory: %d\n", object->parent, (int)object->mem));
-      if (!object->name[0]) {
-        PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "No Name\n"));
-      } else {
-        PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "Name: %s\n", object->name));
-      }
-      if (!object->info[0]) {
-        PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "No Info\n"));
-      } else {
-        PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "Info: %s\n", object->info));
-      }
+      if (!object->name[0]) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "No Name\n"));
+      else PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "Name: %s\n", object->name));
+      if (!object->info[0]) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "No Info\n"));
+      else PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "Info: %s\n", object->info));
     }
   }
   /* Output events */
@@ -951,7 +939,7 @@ static PetscErrorCode PetscLogHandlerDump_Default(PetscLogHandler handler, const
   PetscCall(PetscLogHandlerGetState(handler, &state));
   PetscCall(PetscLogStateGetNumEvents(state, &num_events));
   PetscCall(PetscLogStateGetCurrentStage(state, &curStage));
-  for (event = 0; event < num_events; event++) {
+  for (PetscLogEvent event = 0; event < num_events; event++) {
     PetscEventPerfInfo *event_info;
 
     PetscCall(PetscLogHandlerGetEventPerfInfo_Default(handler, curStage, event, &event_info));
@@ -1020,7 +1008,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Detailed(PetscLogHandler handl
       if (event_id >= 0 && stage_id >= 0) PetscCall(PetscLogHandlerGetEventPerfInfo_Default(handler, stage_id, event_id, &eventInfo));
       is_zero = eventInfo->count == 0 ? PETSC_TRUE : PETSC_FALSE;
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &is_zero, 1, MPI_C_BOOL, MPI_LAND, comm));
-      if (!is_zero) PetscCall(PetscViewerASCIIPrintf(viewer, "Stages[\"%s\"][\"%s\"] = {}\n", stage_name, event_name));
+      if (is_zero == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "Stages[\"%s\"][\"%s\"] = {}\n", stage_name, event_name));
     }
   }
   PetscCall(PetscMallocGetMaximumUsage(&maxMem));
@@ -1064,7 +1052,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Detailed(PetscLogHandler handl
       is_zero = eventInfo->count == 0 ? PETSC_TRUE : PETSC_FALSE;
       PetscCall(PetscArraycmp(eventInfo, &zero_info, 1, &is_zero));
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &is_zero, 1, MPI_C_BOOL, MPI_LAND, comm));
-      if (!is_zero) {
+      if (is_zero == PETSC_FALSE) {
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Stages[\"%s\"][\"%s\"][%d] = {\"count\" : %d, \"time\" : %g, \"syncTime\" : %g, \"numMessages\" : %g, \"messageLength\" : %g, \"numReductions\" : %g, \"flop\" : %g", stage_name, event_name, rank,
                                                      eventInfo->count, eventInfo->time, eventInfo->syncTime, eventInfo->numMessages, eventInfo->messageLength, eventInfo->numReductions, eventInfo->flops));
         if (eventInfo->dof[0] >= 0.) {
@@ -1098,7 +1086,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Detailed(PetscLogHandler handl
 static PetscErrorCode PetscLogHandlerView_Default_CSV(PetscLogHandler handler, PetscViewer viewer)
 {
   PetscLogDouble      locTotalTime, maxMem;
-  PetscInt            numStages, numEvents, stage, event;
+  PetscInt            numStages, numEvents;
   MPI_Comm            comm = PetscObjectComm((PetscObject)viewer);
   PetscMPIInt         rank, size;
   PetscLogGlobalNames global_stages, global_events;
@@ -1122,7 +1110,7 @@ static PetscErrorCode PetscLogHandlerView_Default_CSV(PetscLogHandler handler, P
   PetscCall(PetscViewerASCIIPushSynchronized(viewer));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Stage Name,Event Name,Rank,Count,Time,Num Messages,Message Length,Num Reductions,FLOP,dof0,dof1,dof2,dof3,dof4,dof5,dof6,dof7,e0,e1,e2,e3,e4,e5,e6,e7,%d\n", size));
   PetscCall(PetscViewerFlush(viewer));
-  for (stage = 0; stage < numStages; stage++) {
+  for (PetscInt stage = 0; stage < numStages; stage++) {
     PetscEventPerfInfo *stage_perf_info;
     PetscInt            stage_id;
     const char         *stage_name;
@@ -1136,7 +1124,7 @@ static PetscErrorCode PetscLogHandlerView_Default_CSV(PetscLogHandler handler, P
       stage_perf_info = &stage_info->perfInfo;
     }
     PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%s,summary,%d,1,%g,%g,%g,%g,%g\n", stage_name, rank, stage_perf_info->time, stage_perf_info->numMessages, stage_perf_info->messageLength, stage_perf_info->numReductions, stage_perf_info->flops));
-    for (event = 0; event < numEvents; event++) {
+    for (PetscInt event = 0; event < numEvents; event++) {
       PetscEventPerfInfo *eventInfo = &zero_info;
       PetscBool           is_zero   = PETSC_FALSE;
       PetscInt            event_id;
@@ -1147,7 +1135,7 @@ static PetscErrorCode PetscLogHandlerView_Default_CSV(PetscLogHandler handler, P
       if (event_id >= 0 && stage_id >= 0) PetscCall(PetscLogHandlerGetEventPerfInfo_Default(handler, stage_id, event_id, &eventInfo));
       PetscCall(PetscArraycmp(eventInfo, &zero_info, 1, &is_zero));
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &is_zero, 1, MPI_C_BOOL, MPI_LAND, comm));
-      if (!is_zero) {
+      if (is_zero == PETSC_FALSE) {
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%s,%s,%d,%d,%g,%g,%g,%g,%g", stage_name, event_name, rank, eventInfo->count, eventInfo->time, eventInfo->numMessages, eventInfo->messageLength, eventInfo->numReductions, eventInfo->flops));
         if (eventInfo->dof[0] >= 0.) {
           for (PetscInt d = 0; d < 8; ++d) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, ",%g", eventInfo->dof[d]));
@@ -1167,7 +1155,7 @@ static PetscErrorCode PetscLogHandlerView_Default_CSV(PetscLogHandler handler, P
 static PetscErrorCode PetscLogViewWarnSync(PetscViewer viewer)
 {
   PetscFunctionBegin;
-  if (!PetscLogSyncOn) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscLogSyncOn == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscViewerASCIIPrintf(viewer, "\n\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "      ##########################################################\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "      #                                                        #\n"));
@@ -1211,13 +1199,13 @@ static PetscErrorCode PetscLogViewWarnNoGpuAwareMpi(PetscViewer viewer)
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)viewer), &size));
   for (int i = PETSC_DEVICE_HOST + 1; i < PETSC_DEVICE_MAX; ++i) {
     const PetscDeviceType dtype = PetscDeviceTypeCast(i);
-    if (PetscDeviceInitialized(dtype)) { /* a non-host device was initialized */
+    if (PetscDeviceInitialized(dtype) == PETSC_TRUE) { /* a non-host device was initialized */
       deviceInitialized = PETSC_TRUE;
       break;
     }
   }
   /* the last condition says PETSc is configured with device but it is a pure CPU run, so don't print misleading warnings */
-  if (use_gpu_aware_mpi || size == 1 || !deviceInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (use_gpu_aware_mpi == PETSC_TRUE || size == 1 || deviceInitialized == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscViewerASCIIPrintf(viewer, "\n\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "      ##########################################################\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "      #                                                        #\n"));
@@ -1242,7 +1230,7 @@ static PetscErrorCode PetscLogViewWarnGpuTime(PetscViewer viewer)
 #if PetscDefined(HAVE_DEVICE) && !PetscDefined(HAVE_KOKKOS_WITHOUT_GPU)
 
   PetscFunctionBegin;
-  if (!PetscLogGpuTimeFlag || petsc_gflops == 0) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscLogGpuTimeFlag == PETSC_FALSE || petsc_gflops == 0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscViewerASCIIPrintf(viewer, "\n\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "      ##########################################################\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "      #                                                        #\n"));
@@ -1268,26 +1256,18 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
 {
   PetscLogHandler_Default def = (PetscLogHandler_Default)handler->data;
   char                    arch[128], hostname[128], username[128], pname[PETSC_MAX_PATH_LEN], date[128];
-  PetscLogDouble          locTotalTime, TotalTime, TotalFlops;
-  PetscLogDouble          numMessages, messageLength, avgMessLen, numReductions;
-  PetscLogDouble          stageTime, flops, flopr, mem, mess, messLen, red;
-  PetscLogDouble          fracTime, fracFlops, fracMessages, fracLength, fracReductions, fracMess, fracMessLen, fracRed;
-  PetscLogDouble          fracStageTime, fracStageFlops, fracStageMess, fracStageMessLen, fracStageRed;
-  PetscLogDouble          min, max, tot, ratio, avg, x, y;
+  PetscLogDouble          locTotalTime, TotalTime, TotalFlops, numMessages, messageLength, avgMessLen, numReductions, stageTime, flops, flopr, mem, mess, messLen, red;
+  PetscLogDouble          fracTime, fracFlops, fracMessages, fracLength, fracReductions, fracMess, fracMessLen, fracRed, fracStageTime, fracStageFlops, fracStageMess, fracStageMessLen, fracStageRed, min, max, tot, ratio, avg, x, y;
   PetscLogDouble          minf, maxf, totf, ratf, mint, maxt, tott, ratt, ratC, totm, totml, totr, mal, malmax, emalmax;
 #if PetscDefined(HAVE_DEVICE)
   PetscLogEvent  KSP_Solve, SNES_Solve, TS_Step, TAO_Solve; /* These need to be fixed to be some events registered with certain objects */
   PetscLogDouble cct, gct, csz, gsz, gmaxt, gflops, gflopr, fracgflops, gjoules, geff;
 #endif
-  PetscMPIInt   minC, maxC;
-  PetscMPIInt   size, rank;
-  PetscBool    *localStageUsed, *stageUsed;
-  PetscBool    *stageVisible;
-  PetscInt      numStages, numEvents;
-  int           stage, oclass;
-  PetscLogEvent event;
-  char          version[256];
-  MPI_Comm      comm;
+  PetscMPIInt minC, maxC, size, rank;
+  PetscBool  *localStageUsed, *stageUsed, *stageVisible;
+  PetscInt    numStages, numEvents;
+  char        version[256];
+  MPI_Comm    comm;
 #if PetscDefined(HAVE_DEVICE) && !PetscDefined(HAVE_KOKKOS_WITHOUT_GPU)
   PetscInt64 nas = 0x7FF0000000000002;
 #endif
@@ -1433,7 +1413,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
   PetscCall(PetscMalloc1(numStages, &stageUsed));
   PetscCall(PetscMalloc1(numStages, &stageVisible));
   if (numStages > 0) {
-    for (stage = 0; stage < numStages; stage++) {
+    for (int stage = 0; stage < numStages; stage++) {
       PetscInt stage_id;
 
       PetscCall(PetscLogGlobalNamesGlobalGetLocal(global_stages, stage, &stage_id));
@@ -1450,23 +1430,23 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
     }
     PetscCallMPI(MPIU_Allreduce(localStageUsed, stageUsed, numStages, MPI_C_BOOL, MPI_LOR, comm));
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, stageVisible, numStages, MPI_C_BOOL, MPI_LAND, comm));
-    for (stage = 0; stage < numStages; stage++) {
-      if (stageUsed[stage] && stageVisible[stage]) {
+    for (int stage = 0; stage < numStages; stage++) {
+      if (stageUsed[stage] == PETSC_TRUE && stageVisible[stage] == PETSC_TRUE) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "\nSummary of Stages:   ----- Time ------  ----- Flop ------  --- Messages ---  -- Message Lengths --  -- Reductions --\n"));
         PetscCall(PetscViewerASCIIPrintf(viewer, "                        Avg     %%Total     Avg     %%Total    Count   %%Total     Avg         %%Total    Count   %%Total\n"));
         break;
       }
     }
-    for (stage = 0; stage < numStages; stage++) {
+    for (int stage = 0; stage < numStages; stage++) {
       PetscInt            stage_id;
       PetscEventPerfInfo *stage_info;
       const char         *stage_name;
 
-      if (!(stageUsed[stage] && stageVisible[stage])) continue;
+      if (!(stageUsed[stage] == PETSC_TRUE && stageVisible[stage] == PETSC_TRUE)) continue;
       PetscCall(PetscLogGlobalNamesGlobalGetLocal(global_stages, stage, &stage_id));
       PetscCall(PetscLogGlobalNamesGlobalGetName(global_stages, stage, &stage_name));
       stage_info = &zero_info;
-      if (localStageUsed[stage]) {
+      if (localStageUsed[stage] == PETSC_TRUE) {
         PetscStagePerf *stage_perf_info;
 
         PetscCall(PetscLogHandlerDefaultGetStageInfo(handler, stage, &stage_perf_info));
@@ -1512,7 +1492,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
   PetscCall(PetscViewerASCIIPrintf(viewer, "      %%M - percent messages in this phase     %%L - percent message lengths in this phase\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "      %%R - percent reductions in this phase\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "   Total Mflop/s: 1e-6 * (sum of flop over all processes)/(max time over all processes)\n"));
-  if (PetscLogMemory) {
+  if (PetscLogMemory == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "   Memory usage is summed over all MPI processes, it is given in mega-bytes\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "   Malloc Mbytes: Memory allocated and kept during event (sum over all calls to event). May be negative\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "   EMalloc Mbytes: extra memory allocated during event and then freed (maximum over all calls to events). Never negative\n"));
@@ -1533,24 +1513,24 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
 
   /* Report events */
   PetscCall(PetscViewerASCIIPrintf(viewer, "Event                Count      Time (sec)     Flop                              --- Global ---  --- Stage ----  Total"));
-  if (PetscLogMemory) PetscCall(PetscViewerASCIIPrintf(viewer, "  Malloc EMalloc MMalloc RMI"));
+  if (PetscLogMemory == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Malloc EMalloc MMalloc RMI"));
 #if PetscDefined(HAVE_DEVICE)
   PetscCall(PetscViewerASCIIPrintf(viewer, "   GPU    - CpuToGpu -   - GpuToCpu - GPU"));
-  if (PetscLogGpuEnergyFlag || PetscLogGpuEnergyMeterFlag) PetscCall(PetscViewerASCIIPrintf(viewer, "    GPU      GPU"));
+  if (PetscLogGpuEnergyFlag == PETSC_TRUE || PetscLogGpuEnergyMeterFlag == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "    GPU      GPU"));
 #endif
   PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "                   Max Ratio  Max     Ratio   Max  Ratio  Mess   AvgLen  Reduct  %%T %%F %%M %%L %%R  %%T %%F %%M %%L %%R Mflop/s"));
-  if (PetscLogMemory) PetscCall(PetscViewerASCIIPrintf(viewer, " Mbytes Mbytes Mbytes Mbytes"));
+  if (PetscLogMemory == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, " Mbytes Mbytes Mbytes Mbytes"));
 #if PetscDefined(HAVE_DEVICE)
   PetscCall(PetscViewerASCIIPrintf(viewer, " Mflop/s Count   Size   Count   Size  %%F"));
-  if (PetscLogGpuEnergyFlag || PetscLogGpuEnergyMeterFlag) PetscCall(PetscViewerASCIIPrintf(viewer, "   Joule   Mflop/J"));
+  if (PetscLogGpuEnergyFlag == PETSC_TRUE || PetscLogGpuEnergyMeterFlag == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "   Joule   Mflop/J"));
 #endif
   PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "------------------------------------------------------------------------------------------------------------------------"));
-  if (PetscLogMemory) PetscCall(PetscViewerASCIIPrintf(viewer, "-----------------------------"));
+  if (PetscLogMemory == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "-----------------------------"));
 #if PetscDefined(HAVE_DEVICE)
   PetscCall(PetscViewerASCIIPrintf(viewer, "---------------------------------------"));
-  if (PetscLogGpuEnergyFlag || PetscLogGpuEnergyMeterFlag) PetscCall(PetscViewerASCIIPrintf(viewer, "-------------------"));
+  if (PetscLogGpuEnergyFlag == PETSC_TRUE || PetscLogGpuEnergyMeterFlag == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "-------------------"));
 #endif
   PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
 
@@ -1562,17 +1542,17 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
   PetscCall(PetscLogStateGetEventFromName(state, "KSPSolve", &KSP_Solve));
 #endif
 
-  for (stage = 0; stage < numStages; stage++) {
+  for (int stage = 0; stage < numStages; stage++) {
     PetscInt            stage_id;
     PetscEventPerfInfo *stage_info;
     const char         *stage_name;
 
-    if (!(stageVisible[stage] && stageUsed[stage])) continue;
+    if (!(stageVisible[stage] == PETSC_TRUE && stageUsed[stage] == PETSC_TRUE)) continue;
     PetscCall(PetscLogGlobalNamesGlobalGetLocal(global_stages, stage, &stage_id));
     PetscCall(PetscLogGlobalNamesGlobalGetName(global_stages, stage, &stage_name));
     PetscCall(PetscViewerASCIIPrintf(viewer, "\n--- Event Stage %d: %s\n\n", stage, stage_name));
     stage_info = &zero_info;
-    if (localStageUsed[stage]) {
+    if (localStageUsed[stage] == PETSC_TRUE) {
       PetscStagePerf *stage_perf_info;
 
       PetscCall(PetscLogHandlerDefaultGetStageInfo(handler, stage_id, &stage_perf_info));
@@ -1587,7 +1567,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
     messLen *= 0.5;
     red /= size;
 
-    for (event = 0; event < numEvents; event++) {
+    for (PetscLogEvent event = 0; event < numEvents; event++) {
       PetscInt            event_id;
       PetscEventPerfInfo *event_info = &zero_info;
       PetscBool           is_zero    = PETSC_FALSE;
@@ -1598,7 +1578,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
       if (event_id >= 0 && stage_id >= 0) PetscCall(PetscLogHandlerGetEventPerfInfo_Default(handler, stage_id, event_id, &event_info));
       PetscCall(PetscArraycmp(event_info, &zero_info, 1, &is_zero));
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &is_zero, 1, MPI_C_BOOL, MPI_LAND, comm));
-      if (!is_zero) {
+      if (is_zero == PETSC_FALSE) {
         flopr = event_info->flops;
         PetscCallMPI(MPIU_Allreduce(&flopr, &minf, 1, MPIU_PETSCLOGDOUBLE, MPI_MIN, comm));
         PetscCallMPI(MPIU_Allreduce(&flopr, &maxf, 1, MPIU_PETSCLOGDOUBLE, MPI_MAX, comm));
@@ -1611,7 +1591,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
         PetscCallMPI(MPIU_Allreduce(&event_info->numReductions, &totr, 1, MPIU_PETSCLOGDOUBLE, MPI_SUM, comm));
         PetscCallMPI(MPIU_Allreduce(&event_info->count, &minC, 1, MPI_INT, MPI_MIN, comm));
         PetscCallMPI(MPIU_Allreduce(&event_info->count, &maxC, 1, MPI_INT, MPI_MAX, comm));
-        if (PetscLogMemory) {
+        if (PetscLogMemory == PETSC_TRUE) {
           PetscCallMPI(MPIU_Allreduce(&event_info->memIncrease, &mem, 1, MPIU_PETSCLOGDOUBLE, MPI_SUM, comm));
           PetscCallMPI(MPIU_Allreduce(&event_info->mallocSpace, &mal, 1, MPIU_PETSCLOGDOUBLE, MPI_SUM, comm));
           PetscCallMPI(MPIU_Allreduce(&event_info->mallocIncrease, &malmax, 1, MPIU_PETSCLOGDOUBLE, MPI_SUM, comm));
@@ -1625,7 +1605,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
         PetscCallMPI(MPIU_Allreduce(&event_info->GpuToCpuSize, &gsz, 1, MPIU_PETSCLOGDOUBLE, MPI_SUM, comm));
         PetscCallMPI(MPIU_Allreduce(&event_info->GpuFlops, &gflops, 1, MPIU_PETSCLOGDOUBLE, MPI_SUM, comm));
         PetscCallMPI(MPIU_Allreduce(&event_info->GpuTime, &gmaxt, 1, MPIU_PETSCLOGDOUBLE, MPI_MAX, comm));
-        if (PetscLogGpuEnergyFlag || PetscLogGpuEnergyMeterFlag) PetscCallMPI(MPIU_Allreduce(&event_info->GpuEnergy, &gjoules, 1, MPIU_PETSCLOGDOUBLE, MPI_SUM, comm));
+        if (PetscLogGpuEnergyFlag == PETSC_TRUE || PetscLogGpuEnergyMeterFlag == PETSC_TRUE) PetscCallMPI(MPIU_Allreduce(&event_info->GpuEnergy, &gjoules, 1, MPIU_PETSCLOGDOUBLE, MPI_SUM, comm));
 #endif
         if (mint < 0.0) {
           PetscCall(PetscViewerASCIIPrintf(viewer, "WARNING!!! Minimum time %g over all processes for %s is negative! This happens\n on some machines whose times cannot handle too rapid calls.!\n artificially changing minimum to zero.\n", mint, event_name));
@@ -1634,7 +1614,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
         PetscCheck(minf >= 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Minimum flop %g over all processes for %s is negative! Not possible!", minf, event_name);
 #if PetscDefined(HAVE_DEVICE) && !PetscDefined(HAVE_KOKKOS_WITHOUT_GPU)
         /* Put NaN into the time for all events that may not be time accurately since they may happen asynchronously on the GPU */
-        if (!PetscLogGpuTimeFlag && petsc_gflops > 0) {
+        if (PetscLogGpuTimeFlag == PETSC_FALSE && petsc_gflops > 0) {
           memcpy(&gmaxt, &nas, sizeof(PetscLogDouble));
           if (event_id != SNES_Solve && event_id != KSP_Solve && event_id != TS_Step && event_id != TAO_Solve) {
             memcpy(&mint, &nas, sizeof(PetscLogDouble));
@@ -1678,29 +1658,26 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
           if (maxt != 0.0) flopr = totf / maxt;
           else flopr = 0.0;
           if (fracStageTime > 1.0 || fracStageFlops > 1.0 || fracStageMess > 1.0 || fracStageMessLen > 1.0 || fracStageRed > 1.0) {
-            if (PetscIsNanReal(maxt))
+            if (PetscIsNanReal(maxt) == PETSC_TRUE)
               PetscCall(PetscViewerASCIIPrintf(viewer, "%-16s %7d %3.1f  n/a     n/a   %3.2e %3.1f %2.1e %2.1e %2.1e %2.0f %2.0f %2.0f %2.0f %2.0f Multiple stages n/a", event_name, maxC, ratC, maxf, ratf, totm, totml, totr, 100.0 * fracTime, 100.0 * fracFlops, 100.0 * fracMess, 100.0 * fracMessLen, 100.0 * fracRed));
             else
               PetscCall(PetscViewerASCIIPrintf(viewer, "%-16s %7d %3.1f %5.4e %3.1f %3.2e %3.1f %2.1e %2.1e %2.1e %2.0f %2.0f %2.0f %2.0f %2.0f Multiple stages %5.0f", event_name, maxC, ratC, maxt, ratt, maxf, ratf, totm, totml, totr, 100.0 * fracTime, 100.0 * fracFlops, 100.0 * fracMess, 100.0 * fracMessLen, 100.0 * fracRed, PetscAbs(flopr) / 1.0e6));
           } else {
-            if (PetscIsNanReal(maxt)) { // when maxt, ratt, flopr are NaN (i.e., run with GPUs but without -log_view_gpu_time), replace the confusing "nan" with "n/a"
+            if (PetscIsNanReal(maxt) == PETSC_TRUE) { // when maxt, ratt, flopr are NaN (i.e., run with GPUs but without -log_view_gpu_time), replace the confusing "nan" with "n/a"
               PetscCall(PetscViewerASCIIPrintf(viewer, "%-16s %7d %3.1f  n/a     n/a   %3.2e %3.1f %2.1e %2.1e %2.1e %2.0f %2.0f %2.0f %2.0f %2.0f %3.0f %2.0f %2.0f %2.0f %2.0f  n/a", event_name, maxC, ratC, maxf, ratf, totm, totml, totr, 100.0 * fracTime, 100.0 * fracFlops, 100.0 * fracMess, 100.0 * fracMessLen, 100.0 * fracRed, 100.0 * fracStageTime, 100.0 * fracStageFlops, 100.0 * fracStageMess, 100.0 * fracStageMessLen, 100.0 * fracStageRed));
             } else {
               PetscCall(PetscViewerASCIIPrintf(viewer, "%-16s %7d %3.1f %5.4e %3.1f %3.2e %3.1f %2.1e %2.1e %2.1e %2.0f %2.0f %2.0f %2.0f %2.0f %3.0f %2.0f %2.0f %2.0f %2.0f %5.0f", event_name, maxC, ratC, maxt, ratt, maxf, ratf, totm, totml, totr, 100.0 * fracTime, 100.0 * fracFlops, 100.0 * fracMess, 100.0 * fracMessLen, 100.0 * fracRed, 100.0 * fracStageTime, 100.0 * fracStageFlops, 100.0 * fracStageMess, 100.0 * fracStageMessLen, 100.0 * fracStageRed, PetscAbs(flopr) / 1.0e6));
             }
           }
-          if (PetscLogMemory) PetscCall(PetscViewerASCIIPrintf(viewer, " %5.0f   %5.0f   %5.0f   %5.0f", mal / 1.0e6, emalmax / 1.0e6, malmax / 1.0e6, mem / 1.0e6));
+          if (PetscLogMemory == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, " %5.0f   %5.0f   %5.0f   %5.0f", mal / 1.0e6, emalmax / 1.0e6, malmax / 1.0e6, mem / 1.0e6));
 #if PetscDefined(HAVE_DEVICE)
           if (totf != 0.0) fracgflops = gflops / totf;
           else fracgflops = 0.0;
           if (gmaxt != 0.0) gflopr = gflops / gmaxt;
           else gflopr = 0.0;
-          if (PetscIsNanReal(gflopr)) {
-            PetscCall(PetscViewerASCIIPrintf(viewer, "    n/a    %4.0f %3.2e %4.0f %3.2e %2.0f", cct, csz / (1.0e6 * size), gct, gsz / (1.0e6 * size), 100.0 * fracgflops));
-          } else {
-            PetscCall(PetscViewerASCIIPrintf(viewer, "   %5.0f   %4.0f %3.2e %4.0f %3.2e %2.0f", PetscAbs(gflopr) / 1.0e6, cct, csz / (1.0e6 * size), gct, gsz / (1.0e6 * size), 100.0 * fracgflops));
-          }
-          if (PetscLogGpuEnergyFlag || PetscLogGpuEnergyMeterFlag) {
+          if (PetscIsNanReal(gflopr) == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "    n/a    %4.0f %3.2e %4.0f %3.2e %2.0f", cct, csz / (1.0e6 * size), gct, gsz / (1.0e6 * size), 100.0 * fracgflops));
+          else PetscCall(PetscViewerASCIIPrintf(viewer, "   %5.0f   %4.0f %3.2e %4.0f %3.2e %2.0f", PetscAbs(gflopr) / 1.0e6, cct, csz / (1.0e6 * size), gct, gsz / (1.0e6 * size), 100.0 * fracgflops));
+          if (PetscLogGpuEnergyFlag == PETSC_TRUE || PetscLogGpuEnergyMeterFlag == PETSC_TRUE) {
             if (gjoules != 0.0) geff = gflops / gjoules;
             else geff = 0.0;
             PetscCall(PetscViewerASCIIPrintf(viewer, "  %4.2e  %4.2e", gjoules, geff));
@@ -1714,10 +1691,10 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
 
   /* Memory usage and object creation */
   PetscCall(PetscViewerASCIIPrintf(viewer, "------------------------------------------------------------------------------------------------------------------------"));
-  if (PetscLogMemory) PetscCall(PetscViewerASCIIPrintf(viewer, "-----------------------------"));
+  if (PetscLogMemory == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "-----------------------------"));
 #if PetscDefined(HAVE_DEVICE)
   PetscCall(PetscViewerASCIIPrintf(viewer, "---------------------------------------"));
-  if (PetscLogGpuEnergyFlag || PetscLogGpuEnergyMeterFlag) PetscCall(PetscViewerASCIIPrintf(viewer, "-------------------"));
+  if (PetscLogGpuEnergyFlag == PETSC_TRUE || PetscLogGpuEnergyMeterFlag == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "-------------------"));
 #endif
   PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
@@ -1728,16 +1705,16 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
   */
   /* We should figure out the longest object name here (now 20 characters) */
   PetscCall(PetscViewerASCIIPrintf(viewer, "Object Type          Creations   Destructions. Reports information only for process 0.\n"));
-  for (stage = 0; stage < numStages; stage++) {
+  for (int stage = 0; stage < numStages; stage++) {
     const char *stage_name;
 
     PetscCall(PetscLogGlobalNamesGlobalGetName(global_stages, stage, &stage_name));
     PetscCall(PetscViewerASCIIPrintf(viewer, "\n--- Event Stage %d: %s\n\n", stage, stage_name));
-    if (localStageUsed[stage]) {
+    if (localStageUsed[stage] == PETSC_TRUE) {
       PetscInt num_classes;
 
       PetscCall(PetscLogStateGetNumClasses(state, &num_classes));
-      for (oclass = 0; oclass < num_classes; oclass++) {
+      for (int oclass = 0; oclass < num_classes; oclass++) {
         PetscClassPerf *class_perf_info;
 
         PetscCall(PetscLogHandlerDefaultGetClassPerf(handler, stage, oclass, &class_perf_info));
@@ -1749,7 +1726,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
           if (stage == 0 && oclass == num_classes - 1) {
             if (PetscGlobalArgc == 0 && PetscGlobalArgs == NULL) {
               PetscCall(PetscStrcmp(class_reg_info.name, "Viewer", &flg));
-              if (flg && class_perf_info->creations == PetscLogNumViewersCreated && class_perf_info->destructions == PetscLogNumViewersDestroyed) continue;
+              if (flg == PETSC_TRUE && class_perf_info->creations == PetscLogNumViewersCreated && class_perf_info->destructions == PetscLogNumViewersDestroyed) continue;
             }
           }
           PetscCall(PetscViewerASCIIPrintf(viewer, "%20s %5d          %5d\n", class_reg_info.name, class_perf_info->creations, class_perf_info->destructions));
@@ -1811,26 +1788,14 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
   PetscCall(PetscOptionsView(NULL, viewer));
 
   /* Machine and compile information */
-  if (PetscDefined(USE_FORTRAN_KERNELS)) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with FORTRAN kernels\n"));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled without FORTRAN kernels\n"));
-  }
-  if (PetscDefined(USE_64BIT_INDICES)) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with 64-bit PetscInt\n"));
-  } else if (PetscDefined(USE___FLOAT128)) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with 32-bit PetscInt\n"));
-  }
-  if (PetscDefined(USE_REAL_SINGLE)) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with single precision PetscScalar and PetscReal\n"));
-  } else if (PetscDefined(USE___FLOAT128)) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with 128 bit precision PetscScalar and PetscReal\n"));
-  }
-  if (PetscDefined(USE_REAL_MAT_SINGLE)) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with single precision matrices\n"));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with full precision matrices (default)\n"));
-  }
+  if (PetscDefined(USE_FORTRAN_KERNELS)) PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with FORTRAN kernels\n"));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled without FORTRAN kernels\n"));
+  if (PetscDefined(USE_64BIT_INDICES)) PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with 64-bit PetscInt\n"));
+  else if (PetscDefined(USE___FLOAT128)) PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with 32-bit PetscInt\n"));
+  if (PetscDefined(USE_REAL_SINGLE)) PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with single precision PetscScalar and PetscReal\n"));
+  else if (PetscDefined(USE___FLOAT128)) PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with 128 bit precision PetscScalar and PetscReal\n"));
+  if (PetscDefined(USE_REAL_MAT_SINGLE)) PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with single precision matrices\n"));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with full precision matrices (default)\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "sizeof(short) %d sizeof(int) %d sizeof(long) %d sizeof(void*) %d sizeof(PetscScalar) %d sizeof(PetscInt) %d\n", (int)sizeof(short), (int)sizeof(int), (int)sizeof(long), (int)sizeof(void *), (int)sizeof(PetscScalar), (int)sizeof(PetscInt)));
 
   PetscCall(PetscViewerASCIIPrintf(viewer, "Configure options: %s", petscconfigureoptions));
@@ -1854,13 +1819,9 @@ static PetscErrorCode PetscLogHandlerView_Default(PetscLogHandler handler, Petsc
 
   PetscFunctionBegin;
   PetscCall(PetscViewerGetFormat(viewer, &format));
-  if (format == PETSC_VIEWER_DEFAULT || format == PETSC_VIEWER_ASCII_INFO) {
-    PetscCall(PetscLogHandlerView_Default_Info(handler, viewer));
-  } else if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
-    PetscCall(PetscLogHandlerView_Default_Detailed(handler, viewer));
-  } else if (format == PETSC_VIEWER_ASCII_CSV) {
-    PetscCall(PetscLogHandlerView_Default_CSV(handler, viewer));
-  }
+  if (format == PETSC_VIEWER_DEFAULT || format == PETSC_VIEWER_ASCII_INFO) PetscCall(PetscLogHandlerView_Default_Info(handler, viewer));
+  else if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) PetscCall(PetscLogHandlerView_Default_Detailed(handler, viewer));
+  else if (format == PETSC_VIEWER_ASCII_CSV) PetscCall(PetscLogHandlerView_Default_CSV(handler, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

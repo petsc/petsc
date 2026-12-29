@@ -6,22 +6,19 @@ static PetscErrorCode TSAdaptChoose_Basic(TSAdapt adapt, TS ts, PetscReal h, Pet
   Vec       Y;
   DM        dm;
   PetscInt  order = PETSC_DECIDE;
-  PetscReal enorm = -1;
-  PetscReal enorma, enormr;
-  PetscReal safety = adapt->safety;
-  PetscReal hfac_lte, h_lte;
+  PetscReal enorm = -1, enorma, enormr, safety = adapt->safety, hfac_lte, h_lte;
 
   PetscFunctionBegin;
   *next_sc = 0;  /* Reuse the same order scheme */
   *wltea   = -1; /* Weighted absolute local truncation error is not used */
   *wlter   = -1; /* Weighted relative local truncation error is not used */
 
-  if (ts->ops->evaluatewlte) {
+  if (ts->ops->evaluatewlte != NULL) {
     PetscCall(TSEvaluateWLTE(ts, adapt->wnormtype, &order, &enorm));
     PetscCheck(enorm < 0 || order >= 1, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_OUTOFRANGE, "Computed error order %" PetscInt_FMT " must be positive", order);
-  } else if (ts->ops->evaluatestep) {
+  } else if (ts->ops->evaluatestep != NULL) {
     PetscCheck(adapt->candidates.n >= 1, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONGSTATE, "No candidate has been registered");
-    PetscCheck(adapt->candidates.inuse_set, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONGSTATE, "The current in-use scheme is not among the %" PetscInt_FMT " candidates", adapt->candidates.n);
+    PetscCheck(adapt->candidates.inuse_set == PETSC_TRUE, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONGSTATE, "The current in-use scheme is not among the %" PetscInt_FMT " candidates", adapt->candidates.n);
     order = adapt->candidates.order[0];
     PetscCall(TSGetDM(ts, &dm));
     PetscCall(DMGetGlobalVector(dm, &Y));
@@ -39,11 +36,11 @@ static PetscErrorCode TSAdaptChoose_Basic(TSAdapt adapt, TS ts, PetscReal h, Pet
 
   /* Determine whether the step is accepted of rejected */
   if (enorm > 1) {
-    if (!*accept) safety *= adapt->reject_safety; /* The last attempt also failed, shorten more aggressively */
+    if (*accept == PETSC_FALSE) safety *= adapt->reject_safety; /* The last attempt also failed, shorten more aggressively */
     if (h < (1 + PETSC_SQRT_MACHINE_EPSILON) * adapt->dt_min) {
       PetscCall(PetscInfo(adapt, "Estimated scaled local truncation error %g, accepting because step size %g is at minimum\n", (double)enorm, (double)h));
       *accept = PETSC_TRUE;
-    } else if (adapt->always_accept) {
+    } else if (adapt->always_accept == PETSC_TRUE) {
       PetscCall(PetscInfo(adapt, "Estimated scaled local truncation error %g, accepting step of size %g because always_accept is set\n", (double)enorm, (double)h));
       *accept = PETSC_TRUE;
     } else {

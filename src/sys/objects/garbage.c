@@ -61,9 +61,8 @@ PetscErrorCode PetscObjectDelayedDestroy(PetscObject *obj)
   /* Don't stash NULL pointers */
   if (*obj != NULL) {
     /* Elaborate check for getting non-cyclic reference counts */
-    if (!(*obj)->non_cyclic_references) {
-      count = --(*obj)->refct;
-    } else {
+    if ((*obj)->non_cyclic_references == NULL) count = --(*obj)->refct;
+    else {
       PetscCall((*obj)->non_cyclic_references(*obj, &count));
       --count;
       --(*obj)->refct;
@@ -74,9 +73,8 @@ PetscErrorCode PetscObjectDelayedDestroy(PetscObject *obj)
       PetscCall(PetscObjectGetComm(*obj, &comm));
       PetscCallMPI(MPI_Comm_size(comm, &size));
       /* Eagerly destroy serial objects */
-      if (size == 1) {
-        PetscCall(PetscObjectDestroy(obj));
-      } else {
+      if (size == 1) PetscCall(PetscObjectDestroy(obj));
+      else {
         PetscCall(GarbageGetHMap_Private(comm, &garbage));
         PetscCall(PetscHMapObjSet(garbage.map, (*obj)->cidx, *obj));
       }
@@ -92,18 +90,18 @@ PetscErrorCode PetscObjectDelayedDestroy(PetscObject *obj)
 static PetscErrorCode GarbageKeySortedIntersect_Private(PetscInt64 seta[], PetscInt *lena, PetscInt64 setb[], PetscInt lenb)
 {
   /* The arrays seta and setb MUST be sorted! */
-  PetscInt ii, jj = 0, counter = 0;
+  PetscInt jj = 0, counter = 0;
 
   PetscFunctionBegin;
   if (PetscDefined(USE_DEBUG)) {
     PetscBool sorted = PETSC_FALSE;
     /* In debug mode check whether the array are sorted */
     PetscCall(PetscSortedInt64(*lena, seta, &sorted));
-    PetscCheck(sorted, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Provided array in argument 1 is not sorted");
+    PetscCheck(sorted == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Provided array in argument 1 is not sorted");
     PetscCall(PetscSortedInt64(lenb, setb, &sorted));
-    PetscCheck(sorted, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Provided array in argument 3 is not sorted");
+    PetscCheck(sorted == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Provided array in argument 3 is not sorted");
   }
-  for (ii = 0; ii < *lena; ii++) {
+  for (PetscInt ii = 0; ii < *lena; ii++) {
     while (jj < lenb && seta[ii] > setb[jj]) jj++;
     if (jj >= lenb) break;
     if (seta[ii] == setb[jj]) {
@@ -134,7 +132,7 @@ void PetscGarbageKeySortedIntersect(void *inset, void *inoutset, PetscMPIInt *le
 /* Performs a collective allreduce intersection of one array per rank */
 PetscErrorCode GarbageKeyAllReduceIntersect_Private(MPI_Comm comm, PetscInt64 *set, PetscInt *entries)
 {
-  PetscInt     ii, max_entries;
+  PetscInt     max_entries;
   PetscInt64  *recvset;
   MPI_Datatype keyset_type;
   PetscMPIInt  imax_entries;
@@ -147,7 +145,7 @@ PetscErrorCode GarbageKeyAllReduceIntersect_Private(MPI_Comm comm, PetscInt64 *s
   PetscCallMPI(MPIU_Allreduce(entries, &max_entries, 1, MPIU_INT, MPI_MAX, comm));
   PetscCall(PetscMalloc1(max_entries + 1, &recvset));
   recvset[0] = *entries;
-  for (ii = 1; ii < *entries + 1; ii++) recvset[ii] = set[ii - 1];
+  for (PetscInt ii = 1; ii < *entries + 1; ii++) recvset[ii] = set[ii - 1];
 
   /* Create a custom data type to hold the set */
   PetscCall(PetscMPIIntCast(max_entries, &imax_entries));
@@ -161,7 +159,7 @@ PetscErrorCode GarbageKeyAllReduceIntersect_Private(MPI_Comm comm, PetscInt64 *s
   PetscCallMPI(MPI_Type_free(&keyset_type));
 
   PetscCall(PetscIntCast(recvset[0], entries));
-  for (ii = 0; ii < *entries; ii++) set[ii] = recvset[ii + 1];
+  for (PetscInt ii = 0; ii < *entries; ii++) set[ii] = recvset[ii + 1];
 
   PetscCall(PetscFree(recvset));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -208,7 +206,7 @@ PetscErrorCode GarbageKeyAllReduceIntersect_Private(MPI_Comm comm, PetscInt64 *s
 @*/
 PetscErrorCode PetscGarbageCleanup(MPI_Comm comm)
 {
-  PetscInt     ii, entries, offset;
+  PetscInt     entries, offset;
   PetscMPIInt  flg;
   PetscInt64  *keys;
   PetscObject  obj;
@@ -222,7 +220,7 @@ PetscErrorCode PetscGarbageCleanup(MPI_Comm comm)
   if (!flg) PetscCallMPI(MPI_Comm_get_attr(comm, Petsc_InnerComm_keyval, &attr, &flg));
   known = flg ? PETSC_TRUE : PETSC_FALSE;
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &known, 1, MPI_C_BOOL, MPI_LAND, comm));
-  if (!known) PetscFunctionReturn(PETSC_SUCCESS);
+  if (known == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* Duplicate comm to prevent it being cleaned up by PetscObjectDestroy() */
   PetscCall(PetscCommDuplicate(comm, &comm, NULL));
@@ -244,7 +242,7 @@ PetscErrorCode PetscGarbageCleanup(MPI_Comm comm)
 
     /* Collectively destroy objects that appear in garbage in
        creation index order */
-    for (ii = 0; ii < entries; ii++) {
+    for (PetscInt ii = 0; ii < entries; ii++) {
       PetscCall(PetscHMapObjGet(garbage.map, keys[ii], &obj));
       PetscCall(PetscObjectDestroy(&obj));
       PetscCall(PetscFree(obj));
@@ -280,7 +278,7 @@ PetscErrorCode PetscGarbageCleanup(MPI_Comm comm)
 PetscErrorCode PetscGarbageView(MPI_Comm comm, PetscViewer viewer)
 {
   char         text[64];
-  PetscInt     ii, entries, offset;
+  PetscInt     entries, offset;
   PetscInt64  *keys;
   PetscObject  obj;
   PetscGarbage garbage;
@@ -288,13 +286,9 @@ PetscErrorCode PetscGarbageView(MPI_Comm comm, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscPrintf(comm, "PETSc garbage on "));
-  if (comm == PETSC_COMM_WORLD) {
-    PetscCall(PetscPrintf(comm, "PETSC_COMM_WORLD\n"));
-  } else if (comm == PETSC_COMM_SELF) {
-    PetscCall(PetscPrintf(comm, "PETSC_COMM_SELF\n"));
-  } else {
-    PetscCall(PetscPrintf(comm, "UNKNOWN_COMM\n"));
-  }
+  if (comm == PETSC_COMM_WORLD) PetscCall(PetscPrintf(comm, "PETSC_COMM_WORLD\n"));
+  else if (comm == PETSC_COMM_SELF) PetscCall(PetscPrintf(comm, "PETSC_COMM_SELF\n"));
+  else PetscCall(PetscPrintf(comm, "UNKNOWN_COMM\n"));
   PetscCall(PetscCommDuplicate(comm, &comm, NULL));
   PetscCall(GarbageGetHMap_Private(comm, &garbage));
 
@@ -313,7 +307,7 @@ PetscErrorCode PetscGarbageView(MPI_Comm comm, PetscViewer viewer)
     PetscCall(PetscSynchronizedPrintf(comm, "| Key   | Type                   | Name                             | Object ID |\n"));
     PetscCall(PetscSynchronizedPrintf(comm, "|-------|------------------------|----------------------------------|-----------|\n"));
   }
-  for (ii = 0; ii < entries; ii++) {
+  for (PetscInt ii = 0; ii < entries; ii++) {
     PetscCall(PetscHMapObjGet(garbage.map, keys[ii], &obj));
     PetscCall(PetscFormatConvert("| %5" PetscInt64_FMT " | %-22s | %-32s | %6" PetscInt_FMT "    |\n", text));
     PetscCall(PetscSynchronizedPrintf(comm, text, keys[ii], obj->class_name, obj->description, obj->id));

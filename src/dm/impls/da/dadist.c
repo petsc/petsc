@@ -63,7 +63,7 @@ PetscErrorCode DMDACreateNaturalVector(DM da, Vec *g)
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscAssertPointer(g, 2);
-  if (dd->natural) {
+  if (dd->natural != NULL) {
     PetscCall(PetscObjectGetReference((PetscObject)dd->natural, &cnt));
     if (cnt == 1) { /* object is not currently used by anyone */
       PetscCall(PetscObjectReference((PetscObject)dd->natural));

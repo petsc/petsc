@@ -13,8 +13,7 @@ int main(int argc, char **args)
   PetscReal    norm, tol = 1000. * PETSC_MACHINE_EPSILON;
   PetscInt     i, n, N = 32, col[3], its, rstart, rend;
   PetscScalar  value[3];
-  PetscScalar *xarray, *uarray;
-  PetscScalar *array;
+  PetscScalar *xarray, *uarray, *array;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));

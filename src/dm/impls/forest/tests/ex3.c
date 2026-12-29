@@ -12,7 +12,7 @@ int main(int argc, char **argv)
   Vec          g = NULL, g2 = NULL;
   PetscReal    nrm;
   PetscBool    adapt = PETSC_FALSE, userSection = PETSC_FALSE;
-  PetscInt     vStart, vEnd, v, i;
+  PetscInt     vStart, vEnd;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -33,9 +33,9 @@ int main(int argc, char **argv)
   PetscCall(DMDestroy(&base));
   PetscCall(DMViewFromOptions(forest, NULL, "-dm_view"));
 
-  if (adapt) {
+  if (adapt == PETSC_TRUE) {
     /* Adaptively refine the cell 0 of the mesh */
-    for (i = 0; i < 3; ++i) {
+    for (PetscInt i = 0; i < 3; ++i) {
       DM      postforest;
       DMLabel adaptLabel = NULL;
 
@@ -50,16 +50,16 @@ int main(int argc, char **argv)
     }
   } else {
     /* Adaptively refine all cells of the mesh */
-    PetscInt cStart, cEnd, c;
+    PetscInt cStart, cEnd;
 
-    for (i = 0; i < 3; ++i) {
+    for (PetscInt i = 0; i < 3; ++i) {
       DM      postforest;
       DMLabel adaptLabel = NULL;
 
       PetscCall(DMLabelCreate(PETSC_COMM_SELF, "adapt", &adaptLabel));
 
       PetscCall(DMForestGetCellChart(forest, &cStart, &cEnd));
-      for (c = cStart; c < cEnd; ++c) PetscCall(DMLabelSetValue(adaptLabel, c, DM_ADAPT_REFINE));
+      for (PetscInt c = cStart; c < cEnd; ++c) PetscCall(DMLabelSetValue(adaptLabel, c, DM_ADAPT_REFINE));
 
       PetscCall(DMForestTemplate(forest, PETSC_COMM_WORLD, &postforest));
       PetscCall(DMForestSetAdaptivityLabel(postforest, adaptLabel));
@@ -72,7 +72,7 @@ int main(int argc, char **argv)
   PetscCall(DMViewFromOptions(forest, NULL, "-dm_view"));
 
   /*  Setup the section*/
-  if (userSection) {
+  if (userSection == PETSC_TRUE) {
     PetscCall(DMConvert(forest, DMPLEX, &plex));
     PetscCall(DMViewFromOptions(plex, NULL, "-dm_view"));
     PetscCall(DMPlexGetDepthStratum(plex, 0, &vStart, &vEnd));
@@ -81,7 +81,7 @@ int main(int argc, char **argv)
     PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)forest), &s));
     PetscCall(PetscSectionSetNumFields(s, 1));
     PetscCall(PetscSectionSetChart(s, vStart, vEnd));
-    for (v = vStart; v < vEnd; ++v) {
+    for (PetscInt v = vStart; v < vEnd; ++v) {
       PetscCall(PetscSectionSetDof(s, v, 1));
       PetscCall(PetscSectionSetFieldDof(s, v, 0, 1));
     }

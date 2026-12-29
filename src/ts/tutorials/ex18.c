@@ -101,7 +101,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsReal("-inflow_state", "The inflow state", "ex18.c", options->inflowState, &options->inflowState, NULL));
   d = 2;
   PetscCall(PetscOptionsRealArray("-source_loc", "The source location", "ex18.c", options->source, &d, &flg));
-  PetscCheck(!flg || d == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must give dim coordinates for the source location, not %" PetscInt_FMT, d);
+  PetscCheck(flg == PETSC_FALSE || d == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must give dim coordinates for the source location, not %" PetscInt_FMT, d);
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -117,20 +117,20 @@ static PetscErrorCode ProcessMonitorOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsStringArray("-monitor", "List of functionals to monitor", "", names, &options->numMonitorFuncs, NULL));
   PetscCall(PetscMalloc1(options->numMonitorFuncs, &options->monitorFuncs));
   for (PetscInt f = 0; f < options->numMonitorFuncs; ++f) {
-    for (func = options->functionalRegistry; func; func = func->next) {
+    for (func = options->functionalRegistry; func != NULL; func = func->next) {
       PetscBool match;
 
       PetscCall(PetscStrcasecmp(names[f], func->name, &match));
-      if (match) break;
+      if (match == PETSC_TRUE) break;
     }
-    PetscCheck(func, comm, PETSC_ERR_USER, "No known functional '%s'", names[f]);
+    PetscCheck(func != NULL, comm, PETSC_ERR_USER, "No known functional '%s'", names[f]);
     options->monitorFuncs[f] = func;
     /* Jed inserts a de-duplication of functionals here */
     PetscCall(PetscFree(names[f]));
   }
   /* Find out the maximum index of any functional computed by a function we will be calling (even if we are not using it) */
   options->maxMonitorFunc = -1;
-  for (func = options->functionalRegistry; func; func = func->next) {
+  for (func = options->functionalRegistry; func != NULL; func = func->next) {
     for (PetscInt f = 0; f < options->numMonitorFuncs; ++f) {
       Functional call = options->monitorFuncs[f];
 
@@ -147,7 +147,7 @@ static PetscErrorCode FunctionalRegister(Functional *functionalRegistry, const c
   PetscInt    lastoffset = -1;
 
   PetscFunctionBeginUser;
-  for (ptr = functionalRegistry; *ptr; ptr = &(*ptr)->next) lastoffset = (*ptr)->offset;
+  for (ptr = functionalRegistry; *ptr != NULL; ptr = &(*ptr)->next) lastoffset = (*ptr)->offset;
   PetscCall(PetscNew(&f));
   PetscCall(PetscStrallocpy(name, &f->name));
   f->offset = lastoffset + 1;
@@ -164,10 +164,10 @@ static PetscErrorCode FunctionalDestroy(Functional *link)
   Functional next, l;
 
   PetscFunctionBeginUser;
-  if (!link) PetscFunctionReturn(PETSC_SUCCESS);
+  if (link == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   l     = *link;
   *link = NULL;
-  for (; l; l = next) {
+  for (; l != NULL; l = next) {
     next = l->next;
     PetscCall(PetscFree(l->name));
     PetscCall(PetscFree(l));
@@ -177,29 +177,25 @@ static PetscErrorCode FunctionalDestroy(Functional *link)
 
 static void f0_zero_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt comp;
-  for (comp = 0; comp < dim; ++comp) f0[comp] = u[comp];
+  for (PetscInt comp = 0; comp < dim; ++comp) f0[comp] = u[comp];
 }
 
 static void f0_constant_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
   PetscScalar wind[3] = {0.0, 0.0, 0.0};
-  PetscInt    comp;
 
   PetscCallAbort(PETSC_COMM_SELF, constant_u_2d(dim, t, x, Nf, wind, NULL));
-  for (comp = 0; comp < dim && comp < 3; ++comp) f0[comp] = u[comp] - wind[comp];
+  for (PetscInt comp = 0; comp < dim && comp < 3; ++comp) f0[comp] = u[comp] - wind[comp];
 }
 
 static void f1_constant_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  PetscInt comp;
-  for (comp = 0; comp < dim * dim; ++comp) f1[comp] = 0.0;
+  for (PetscInt comp = 0; comp < dim * dim; ++comp) f1[comp] = 0.0;
 }
 
 static void g0_constant_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g0[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g0[d * dim + d] = 1.0;
+  for (PetscInt d = 0; d < dim; ++d) g0[d * dim + d] = 1.0;
 }
 
 static void g0_constant_pp(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g0[])
@@ -233,38 +229,33 @@ static void f0_lap_doubly_periodic_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, 
 void g3_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
 {
   const PetscInt Ncomp = dim;
-  PetscInt       d;
 
   for (PetscInt compI = 0; compI < Ncomp; ++compI) {
-    for (d = 0; d < dim; ++d) g3[((compI * Ncomp + compI) * dim + d) * dim + d] = 1.0;
+    for (PetscInt d = 0; d < dim; ++d) g3[((compI * Ncomp + compI) * dim + d) * dim + d] = 1.0;
   }
 }
 
 /* \frac{\partial\phi}{\partial t} + \nabla\phi \cdot \mathbf{u} + \phi \nabla \cdot \mathbf{u} = 0 */
 static void f0_advection(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt d;
   f0[0] = u_t[dim];
-  for (d = 0; d < dim; ++d) f0[0] += u[dim] * u_x[d * dim + d] + u_x[dim * dim + d] * u[d];
+  for (PetscInt d = 0; d < dim; ++d) f0[0] += u[dim] * u_x[d * dim + d] + u_x[dim * dim + d] * u[d];
 }
 
 static void f1_advection(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) f1[0] = 0.0;
+  for (PetscInt d = 0; d < dim; ++d) f1[0] = 0.0;
 }
 
 void g0_adv_pp(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g0[])
 {
-  PetscInt d;
   g0[0] = u_tShift;
-  for (d = 0; d < dim; ++d) g0[0] += u_x[d * dim + d];
+  for (PetscInt d = 0; d < dim; ++d) g0[0] += u_x[d * dim + d];
 }
 
 void g1_adv_pp(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g1[d] = u[d];
+  for (PetscInt d = 0; d < dim; ++d) g1[d] = u[d];
 }
 
 void g0_adv_pu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g0[])
@@ -444,9 +435,7 @@ static PetscErrorCode delta_phi_2d(PetscInt dim, PetscReal time, const PetscReal
   x0[1] = globalUser->source[1];
   PetscCall(constant_x_2d(dim, time, x0, Nf, xn, ctx));
   {
-    const PetscReal xi  = x[0] - PetscRealPart(xn[0]);
-    const PetscReal eta = x[1] - PetscRealPart(xn[1]);
-    const PetscReal r2  = xi * xi + eta * eta;
+    const PetscReal xi = x[0] - PetscRealPart(xn[0]), eta = x[1] - PetscRealPart(xn[1]), r2 = xi * xi + eta * eta;
 
     u[0] = r2 < 1.0e-7 ? 1.0 : 0.0;
   }
@@ -476,9 +465,7 @@ static PetscErrorCode gaussian_phi_2d(PetscInt dim, PetscReal time, const PetscR
   {
     /* const PetscReal xi  = x[0] + (sin(2.0*PETSC_PI*x[0])/(4.0*PETSC_PI*PETSC_PI))*t - x0[0]; */
     /* const PetscReal eta = x[1] + (-x[1]*cos(2.0*PETSC_PI*x[0])/(2.0*PETSC_PI))*t - x0[1]; */
-    const PetscReal xi  = x[0] - PetscRealPart(xn[0]);
-    const PetscReal eta = x[1] - PetscRealPart(xn[1]);
-    const PetscReal r2  = xi * xi + eta * eta;
+    const PetscReal xi = x[0] - PetscRealPart(xn[0]), eta = x[1] - PetscRealPart(xn[1]), r2 = xi * xi + eta * eta;
 
     u[0] = PetscExpReal(-r2 / (2.0 * sigma * sigma)) / (sigma * PetscSqrtReal(2.0 * PETSC_PI));
   }
@@ -499,8 +486,7 @@ static PetscErrorCode tilted_phi_2d(PetscInt dim, PetscReal time, const PetscRea
 
 static PetscErrorCode tilted_phi_coupled_2d(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nf, PetscScalar *u, PetscCtx ctx)
 {
-  PetscReal       ur[3];
-  PetscReal       x0[3];
+  PetscReal       ur[3], x0[3];
   const PetscReal t = *((PetscReal *)ctx);
 
   ur[0] = PetscRealPart(u[0]);
@@ -656,10 +642,10 @@ static PetscErrorCode SetupBC(DM dm, AppCtx *user)
     PetscBool isImplicit = PETSC_FALSE;
 
     PetscCall(PetscOptionsHasName(NULL, "", "-use_implicit", &isImplicit));
-    if (user->velocityDist == VEL_CONSTANT && !isImplicit) user->initialGuess[0] = exactFuncs[0];
+    if (user->velocityDist == VEL_CONSTANT && isImplicit == PETSC_FALSE) user->initialGuess[0] = exactFuncs[0];
   }
   PetscCall(PetscOptionsHasName(NULL, NULL, "-dmts_check", &check));
-  if (check) {
+  if (check == PETSC_TRUE) {
     user->initialGuess[0] = exactFuncs[0];
     user->initialGuess[1] = exactFuncs[1];
   }
@@ -668,13 +654,13 @@ static PetscErrorCode SetupBC(DM dm, AppCtx *user)
   PetscCall(DMGetLabel(dm, "marker", &label));
   PetscCall(PetscDSSetExactSolution(prob, 0, exactFuncs[0], user));
   PetscCall(PetscDSSetExactSolution(prob, 1, exactFuncs[1], user));
-  if (label) {
+  if (label != NULL) {
     const PetscInt id = 1;
 
     PetscCall(DMAddBoundary(dm, DM_BC_ESSENTIAL, "wall", label, 1, &id, 0, 0, NULL, (PetscVoidFn *)exactFuncs[0], NULL, user, NULL));
   }
   PetscCall(DMGetLabel(dm, "Face Sets", &label));
-  if (label && user->useFV) {
+  if (label != NULL && user->useFV == PETSC_TRUE) {
     const PetscInt inflowids[] = {100, 200, 300}, outflowids[] = {101};
 
     PetscCall(DMAddBoundary(dm, DM_BC_NATURAL_RIEMANN, "inflow", label, PETSC_STATIC_ARRAY_LENGTH(inflowids), inflowids, 1, 0, NULL, (PetscVoidFn *)advect_inflow, NULL, user, NULL));
@@ -764,17 +750,17 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
   PetscCall(PetscFVSetQuadrature(fv, q));
 
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe[0]));
-  if (user->useFV) PetscCall(DMSetField(dm, 1, NULL, (PetscObject)fv));
+  if (user->useFV == PETSC_TRUE) PetscCall(DMSetField(dm, 1, NULL, (PetscObject)fv));
   else PetscCall(DMSetField(dm, 1, NULL, (PetscObject)fe[1]));
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm, user));
 
   /* Set discretization and boundary conditions for each mesh */
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
     /* Coordinates were never localized for coarse meshes */
-    if (cdm) PetscCall(DMLocalizeCoordinates(cdm));
+    if (cdm != NULL) PetscCall(DMLocalizeCoordinates(cdm));
   }
   PetscCall(PetscFEDestroy(&fe[0]));
   PetscCall(PetscFEDestroy(&fe[1]));
@@ -789,7 +775,7 @@ static PetscErrorCode CreateDM(MPI_Comm comm, AppCtx *user, DM *dm)
   /* Handle refinement, etc. */
   PetscCall(DMSetFromOptions(*dm));
   /* Construct ghost cells */
-  if (user->useFV) {
+  if (user->useFV == PETSC_TRUE) {
     DM gdm;
 
     PetscCall(DMPlexConstructGhostCells(*dm, NULL, NULL, &gdm));
@@ -814,7 +800,7 @@ static PetscErrorCode SetInitialConditionFVM(DM dm, Vec X, PetscInt field, Petsc
   Vec                cellgeom;
   const PetscScalar *cgeom;
   PetscScalar       *x;
-  PetscInt           dim, Nf, cStart, cEnd, c;
+  PetscInt           dim, Nf, cStart, cEnd;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetDS(dm, &prob));
@@ -825,13 +811,13 @@ static PetscErrorCode SetInitialConditionFVM(DM dm, Vec X, PetscInt field, Petsc
   PetscCall(DMPlexGetSimplexOrBoxCells(dm, 0, &cStart, &cEnd));
   PetscCall(VecGetArrayRead(cellgeom, &cgeom));
   PetscCall(VecGetArray(X, &x));
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     PetscFVCellGeom *cg;
     PetscScalar     *xc;
 
     PetscCall(DMPlexPointLocalRead(dmCell, c, cgeom, &cg));
     PetscCall(DMPlexPointGlobalFieldRef(dm, c, field, x, &xc));
-    if (xc) PetscCall((*func)(dim, 0.0, cg->centroid, Nf, xc, ctx));
+    if (xc != NULL) PetscCall((*func)(dim, 0.0, cg->centroid, Nf, xc, ctx));
   }
   PetscCall(VecRestoreArrayRead(cellgeom, &cgeom));
   PetscCall(VecRestoreArray(X, &x));
@@ -848,7 +834,7 @@ static PetscErrorCode MonitorFunctionals(TS ts, PetscInt stepnum, PetscReal time
   const PetscScalar *x;
   PetscScalar       *a;
   PetscReal         *xnorms;
-  PetscInt           pStart, pEnd, p, Nf, f;
+  PetscInt           pStart, pEnd, Nf;
 
   PetscFunctionBeginUser;
   PetscCall(VecViewFromOptions(X, (PetscObject)ts, "-view_solution"));
@@ -859,16 +845,16 @@ static PetscErrorCode MonitorFunctionals(TS ts, PetscInt stepnum, PetscReal time
   PetscCall(PetscSectionGetChart(s, &pStart, &pEnd));
   PetscCall(PetscCalloc1(Nf * 2, &xnorms));
   PetscCall(VecGetArrayRead(X, &x));
-  for (p = pStart; p < pEnd; ++p) {
-    for (f = 0; f < Nf; ++f) {
-      PetscInt dof, cdof, d;
+  for (PetscInt p = pStart; p < pEnd; ++p) {
+    for (PetscInt f = 0; f < Nf; ++f) {
+      PetscInt dof, cdof;
 
       PetscCall(PetscSectionGetFieldDof(s, p, f, &dof));
       PetscCall(PetscSectionGetFieldConstraintDof(s, p, f, &cdof));
       PetscCall(DMPlexPointGlobalFieldRead(dm, p, f, x, &a));
       /* TODO Use constrained indices here */
-      for (d = 0; d < dof - cdof; ++d) xnorms[f * 2 + 0] = PetscMax(xnorms[f * 2 + 0], PetscAbsScalar(a[d]));
-      for (d = 0; d < dof - cdof; ++d) xnorms[f * 2 + 1] += PetscAbsScalar(a[d]);
+      for (PetscInt d = 0; d < dof - cdof; ++d) xnorms[f * 2 + 0] = PetscMax(xnorms[f * 2 + 0], PetscAbsScalar(a[d]));
+      for (PetscInt d = 0; d < dof - cdof; ++d) xnorms[f * 2 + 1] += PetscAbsScalar(a[d]);
     }
   }
   PetscCall(VecRestoreArrayRead(X, &x));
@@ -878,7 +864,7 @@ static PetscErrorCode MonitorFunctionals(TS ts, PetscInt stepnum, PetscReal time
     const PetscScalar *cgeom;
     PetscScalar      **fx;
     PetscReal         *fmin, *fmax, *fint, *ftmp, t;
-    PetscInt           cStart, cEnd, c, fcount, f, num;
+    PetscInt           cStart, cEnd, fcount, num;
 
     size_t ftableused, ftablealloc;
 
@@ -886,7 +872,7 @@ static PetscErrorCode MonitorFunctionals(TS ts, PetscInt stepnum, PetscReal time
     fcount = user->numMonitorFuncs;
     PetscCall(PetscMalloc4(fcount, &fmin, fcount, &fmax, fcount, &fint, fcount, &ftmp));
     PetscCall(PetscMalloc3(fcount, &fdm, fcount, &fv, fcount, &fx));
-    for (f = 0; f < fcount; ++f) {
+    for (PetscInt f = 0; f < fcount; ++f) {
       PetscSection fs;
       const char  *name = user->monitorFuncs[f]->name;
 
@@ -910,14 +896,14 @@ static PetscErrorCode MonitorFunctionals(TS ts, PetscInt stepnum, PetscReal time
     PetscCall(VecGetDM(cellgeom, &dmCell));
     PetscCall(VecGetArrayRead(cellgeom, &cgeom));
     PetscCall(VecGetArrayRead(X, &x));
-    for (c = cStart; c < cEnd; ++c) {
+    for (PetscInt c = cStart; c < cEnd; ++c) {
       PetscFVCellGeom *cg;
       PetscScalar     *cx;
 
       PetscCall(DMPlexPointLocalRead(dmCell, c, cgeom, &cg));
       PetscCall(DMPlexPointGlobalFieldRead(dm, c, 1, x, &cx));
-      if (!cx) continue; /* not a global cell */
-      for (f = 0; f < user->numMonitorFuncs; ++f) {
+      if (cx == NULL) continue; /* not a global cell */
+      for (PetscInt f = 0; f < user->numMonitorFuncs; ++f) {
         Functional   func = user->monitorFuncs[f];
         PetscScalar *fxc;
 
@@ -926,7 +912,7 @@ static PetscErrorCode MonitorFunctionals(TS ts, PetscInt stepnum, PetscReal time
         PetscCall((*func->func)(dm, time, cg->centroid, cx, ftmp, func->ctx));
         fxc[0] = ftmp[user->monitorFuncs[f]->offset];
       }
-      for (f = 0; f < fcount; ++f) {
+      for (PetscInt f = 0; f < fcount; ++f) {
         fmin[f] = PetscMin(fmin[f], ftmp[f]);
         fmax[f] = PetscMax(fmax[f], ftmp[f]);
         fint[f] += cg->volume * ftmp[f];
@@ -941,7 +927,7 @@ static PetscErrorCode MonitorFunctionals(TS ts, PetscInt stepnum, PetscReal time
     ftablealloc = fcount * 100;
     ftableused  = 0;
     PetscCall(PetscCalloc1(ftablealloc, &ftable));
-    for (f = 0; f < user->numMonitorFuncs; ++f) {
+    for (PetscInt f = 0; f < user->numMonitorFuncs; ++f) {
       Functional func      = user->monitorFuncs[f];
       PetscInt   id        = func->offset;
       char       newline[] = "\n";
@@ -955,9 +941,7 @@ static PetscErrorCode MonitorFunctionals(TS ts, PetscInt stepnum, PetscReal time
       } else if (f) {
         PetscCall(PetscArraycpy(buffer, newline, sizeof(newline) - 1));
         p = buffer + sizeof(newline) - 1;
-      } else {
-        p = buffer;
-      }
+      } else p = buffer;
       PetscCall(PetscSNPrintfCount(p, sizeof(buffer) - (p - buffer), "%12s [%12.6g,%12.6g] int %12.6g", &countused, func->name, (double)fmin[id], (double)fmax[id], (double)fint[id]));
       countused += p - buffer;
       /* reallocate */
@@ -988,16 +972,16 @@ static PetscErrorCode MonitorFunctionals(TS ts, PetscInt stepnum, PetscReal time
     PetscCall(PetscFree4(fmin, fmax, fint, ftmp));
     PetscCall(PetscFree3(fdm, fv, fx));
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "% 3" PetscInt_FMT "  time %8.4g  |x| (", stepnum, (double)time));
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       if (f > 0) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), ", "));
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "%8.4g", (double)xnorms[f * 2 + 0]));
     }
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), ") |x|_1 ("));
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       if (f > 0) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), ", "));
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "%8.4g", (double)xnorms[f * 2 + 1]));
     }
-    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), ")  %s\n", ftable ? ftable : ""));
+    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), ")  %s\n", ftable != NULL ? ftable : ""));
     PetscCall(PetscFree(ftable));
   }
   PetscCall(PetscFree(xnorms));
@@ -1028,11 +1012,11 @@ int main(int argc, char **argv)
 
   PetscCall(DMCreateGlobalVector(dm, &u));
   PetscCall(PetscObjectSetName((PetscObject)u, "solution"));
-  if (user.useFV) {
+  if (user.useFV == PETSC_TRUE) {
     PetscBool isImplicit = PETSC_FALSE;
 
     PetscCall(PetscOptionsHasName(NULL, "", "-use_implicit", &isImplicit));
-    if (isImplicit) {
+    if (isImplicit == PETSC_TRUE) {
       PetscCall(DMTSSetIFunctionLocal(dm, DMPlexTSComputeIFunctionFEM, &user));
       PetscCall(DMTSSetIJacobianLocal(dm, DMPlexTSComputeIJacobianFEM, &user));
     }
@@ -1043,7 +1027,7 @@ int main(int argc, char **argv)
     PetscCall(DMTSSetIFunctionLocal(dm, DMPlexTSComputeIFunctionFEM, &user));
     PetscCall(DMTSSetIJacobianLocal(dm, DMPlexTSComputeIJacobianFEM, &user));
   }
-  if (user.useFV) PetscCall(TSMonitorSet(ts, MonitorFunctionals, &user, NULL));
+  if (user.useFV == PETSC_TRUE) PetscCall(TSMonitorSet(ts, MonitorFunctionals, &user, NULL));
   PetscCall(TSSetMaxSteps(ts, 1));
   PetscCall(TSSetMaxTime(ts, 2.0));
   PetscCall(TSSetTimeStep(ts, 0.01));
@@ -1051,7 +1035,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetFromOptions(ts));
 
   PetscCall(DMProjectFunction(dm, 0.0, user.initialGuess, ctxs, INSERT_VALUES, u));
-  if (user.useFV) PetscCall(SetInitialConditionFVM(dm, u, 1, user.initialGuess[1], ctxs[1]));
+  if (user.useFV == PETSC_TRUE) PetscCall(SetInitialConditionFVM(dm, u, 1, user.initialGuess[1], ctxs[1]));
   PetscCall(VecViewFromOptions(u, NULL, "-init_vec_view"));
   PetscCall(TSGetTime(ts, &t));
   t0 = t;

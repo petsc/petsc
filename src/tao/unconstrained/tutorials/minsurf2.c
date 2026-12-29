@@ -30,7 +30,7 @@ typedef struct {
   Mat        H;                           /* Hessian */
 } AppCtx;
 
-/* -------- User-defined Routines --------- */
+// User-defined Routines
 
 static PetscErrorCode MSA_BoundaryConditions(AppCtx *);
 static PetscErrorCode MSA_InitialPoint(AppCtx *, Vec);
@@ -103,25 +103,22 @@ int main(int argc, char **argv)
   PetscCall(DMCreateMatrix(user.dm, &user.H));
   PetscCall(MatSetOption(user.H, MAT_SYMMETRIC, PETSC_TRUE));
 
-  if (fdcoloring) {
+  if (fdcoloring == PETSC_TRUE) {
     PetscCall(DMCreateColoring(user.dm, IS_COLORING_GLOBAL, &iscoloring));
     PetscCall(MatFDColoringCreate(user.H, iscoloring, &matfdcoloring));
     PetscCall(ISColoringDestroy(&iscoloring));
     PetscCall(MatFDColoringSetFunction(matfdcoloring, (MatFDColoringFn *)FormGradient, (void *)&user));
     PetscCall(MatFDColoringSetFromOptions(matfdcoloring));
     PetscCall(TaoSetHessian(tao, user.H, user.H, TaoDefaultComputeHessianColor, (void *)matfdcoloring));
-  } else if (fddefault) {
-    PetscCall(TaoSetHessian(tao, user.H, user.H, TaoDefaultComputeHessian, (void *)NULL));
-  } else {
-    PetscCall(TaoSetHessian(tao, user.H, user.H, FormHessian, (void *)&user));
-  }
+  } else if (fddefault == PETSC_TRUE) PetscCall(TaoSetHessian(tao, user.H, user.H, TaoDefaultComputeHessian, (void *)NULL));
+  else PetscCall(TaoSetHessian(tao, user.H, user.H, FormHessian, (void *)&user));
 
   /*
      If my_monitor option is in command line, then use the user-provided
      monitoring function
   */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-my_monitor", &viewmat));
-  if (viewmat) PetscCall(TaoMonitorSet(tao, My_Monitor, NULL, NULL));
+  if (viewmat == PETSC_TRUE) PetscCall(TaoMonitorSet(tao, My_Monitor, NULL, NULL));
 
   /* Check for any tao command line options */
   PetscCall(TaoSetFromOptions(tao));
@@ -137,7 +134,7 @@ int main(int argc, char **argv)
   /* Free PETSc data structures */
   PetscCall(VecDestroy(&x));
   PetscCall(MatDestroy(&user.H));
-  if (fdcoloring) PetscCall(MatFDColoringDestroy(&matfdcoloring));
+  if (fdcoloring == PETSC_TRUE) PetscCall(MatFDColoringDestroy(&matfdcoloring));
   PetscCall(PetscFree(user.bottom));
   PetscCall(PetscFree(user.top));
   PetscCall(PetscFree(user.left));
@@ -147,7 +144,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* -------------------------------------------------------------------- */
 /*
     FormFunction - Evaluates the objective function.
 
@@ -162,13 +158,8 @@ int main(int argc, char **argv)
 PetscErrorCode FormFunction(Tao tao, Vec X, PetscReal *fcn, void *userCtx)
 {
   AppCtx     *user = (AppCtx *)userCtx;
-  PetscInt    i, j;
-  PetscInt    mx = user->mx, my = user->my;
-  PetscInt    xs, xm, gxs, gxm, ys, ym, gys, gym;
-  PetscReal   ft = 0.0;
-  PetscReal   hx = 1.0 / (mx + 1), hy = 1.0 / (my + 1), area = 0.5 * hx * hy;
-  PetscReal   rhx = mx + 1, rhy = my + 1;
-  PetscReal   f2, f4, d1, d2, d3, d4, xc, xl, xr, xt, xb;
+  PetscInt    mx = user->mx, my = user->my, xs, xm, gxs, gxm, ys, ym, gys, gym;
+  PetscReal   ft = 0.0, hx = 1.0 / (mx + 1), hy = 1.0 / (my + 1), area = 0.5 * hx * hy, rhx = mx + 1, rhy = my + 1, f2, f4, d1, d2, d3, d4, xc, xl, xr, xt, xb;
   PetscReal **x;
   Vec         localX;
 
@@ -186,33 +177,25 @@ PetscErrorCode FormFunction(Tao tao, Vec X, PetscReal *fcn, void *userCtx)
   PetscCall(DMDAVecGetArray(user->dm, localX, (void **)&x));
 
   /* Compute function and gradient over the locally owned part of the mesh */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       xc = x[j][i];
 
       if (i == 0) { /* left side */
         xl = user->left[j - ys + 1];
-      } else {
-        xl = x[j][i - 1];
-      }
+      } else xl = x[j][i - 1];
 
       if (j == 0) { /* bottom side */
         xb = user->bottom[i - xs + 1];
-      } else {
-        xb = x[j - 1][i];
-      }
+      } else xb = x[j - 1][i];
 
       if (i + 1 == gxs + gxm) { /* right side */
         xr = user->right[j - ys + 1];
-      } else {
-        xr = x[j][i + 1];
-      }
+      } else xr = x[j][i + 1];
 
       if (j + 1 == gys + gym) { /* top side */
         xt = user->top[i - xs + 1];
-      } else {
-        xt = x[j + 1][i];
-      }
+      } else xt = x[j + 1][i];
 
       d1 = (xc - xl);
       d2 = (xc - xr);
@@ -233,28 +216,28 @@ PetscErrorCode FormFunction(Tao tao, Vec X, PetscReal *fcn, void *userCtx)
 
   /* Compute triangular areas along the border of the domain. */
   if (xs == 0) { /* left side */
-    for (j = ys; j < ys + ym; j++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       d3 = (user->left[j - ys + 1] - user->left[j - ys + 2]) * rhy;
       d2 = (user->left[j - ys + 1] - x[j][0]) * rhx;
       ft = ft + PetscSqrtReal(1.0 + d3 * d3 + d2 * d2);
     }
   }
   if (ys == 0) { /* bottom side */
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       d2 = (user->bottom[i + 1 - xs] - user->bottom[i - xs + 2]) * rhx;
       d3 = (user->bottom[i - xs + 1] - x[0][i]) * rhy;
       ft = ft + PetscSqrtReal(1.0 + d3 * d3 + d2 * d2);
     }
   }
   if (xs + xm == mx) { /* right side */
-    for (j = ys; j < ys + ym; j++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       d1 = (x[j][mx - 1] - user->right[j - ys + 1]) * rhx;
       d4 = (user->right[j - ys] - user->right[j - ys + 1]) * rhy;
       ft = ft + PetscSqrtReal(1.0 + d1 * d1 + d4 * d4);
     }
   }
   if (ys + ym == my) { /* top side */
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       d1 = (x[my - 1][i] - user->top[i - xs + 1]) * rhy;
       d4 = (user->top[i - xs + 1] - user->top[i - xs]) * rhx;
       ft = ft + PetscSqrtReal(1.0 + d1 * d1 + d4 * d4);
@@ -280,7 +263,6 @@ PetscErrorCode FormFunction(Tao tao, Vec X, PetscReal *fcn, void *userCtx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* -------------------------------------------------------------------- */
 /*
     FormFunctionGradient - Evaluates the function and corresponding gradient.
 
@@ -296,13 +278,8 @@ PetscErrorCode FormFunction(Tao tao, Vec X, PetscReal *fcn, void *userCtx)
 PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *fcn, Vec G, void *userCtx)
 {
   AppCtx     *user = (AppCtx *)userCtx;
-  PetscInt    i, j;
-  PetscInt    mx = user->mx, my = user->my;
-  PetscInt    xs, xm, gxs, gxm, ys, ym, gys, gym;
-  PetscReal   ft = 0.0;
-  PetscReal   hx = 1.0 / (mx + 1), hy = 1.0 / (my + 1), hydhx = hy / hx, hxdhy = hx / hy, area = 0.5 * hx * hy;
-  PetscReal   rhx = mx + 1, rhy = my + 1;
-  PetscReal   f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb;
+  PetscInt    mx = user->mx, my = user->my, xs, xm, gxs, gxm, ys, ym, gys, gym;
+  PetscReal   ft = 0.0, hx = 1.0 / (mx + 1), hy = 1.0 / (my + 1), hydhx = hy / hx, hxdhy = hx / hy, area = 0.5 * hx * hy, rhx = mx + 1, rhy = my + 1, f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb;
   PetscReal   df1dxc, df2dxc, df3dxc, df4dxc, df5dxc, df6dxc;
   PetscReal **g, **x;
   Vec         localX;
@@ -322,38 +299,30 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *fcn, Vec G, void 
   PetscCall(DMDAVecGetArray(user->dm, G, (void **)&g));
 
   /* Compute function and gradient over the locally owned part of the mesh */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       xc  = x[j][i];
       xlt = xrb = xl = xr = xb = xt = xc;
 
       if (i == 0) { /* left side */
         xl  = user->left[j - ys + 1];
         xlt = user->left[j - ys + 2];
-      } else {
-        xl = x[j][i - 1];
-      }
+      } else xl = x[j][i - 1];
 
       if (j == 0) { /* bottom side */
         xb  = user->bottom[i - xs + 1];
         xrb = user->bottom[i - xs + 2];
-      } else {
-        xb = x[j - 1][i];
-      }
+      } else xb = x[j - 1][i];
 
       if (i + 1 == gxs + gxm) { /* right side */
         xr  = user->right[j - ys + 1];
         xrb = user->right[j - ys];
-      } else {
-        xr = x[j][i + 1];
-      }
+      } else xr = x[j][i + 1];
 
       if (j + 1 == gys + gym) { /* top side */
         xt  = user->top[i - xs + 1];
         xlt = user->top[i - xs];
-      } else {
-        xt = x[j + 1][i];
-      }
+      } else xt = x[j + 1][i];
 
       if (i > gxs && j + 1 < gys + gym) xlt = x[j + 1][i - 1];
       if (j > gys && i + 1 < gxs + gxm) xrb = x[j - 1][i + 1];
@@ -405,14 +374,14 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *fcn, Vec G, void 
 
   /* Compute triangular areas along the border of the domain. */
   if (xs == 0) { /* left side */
-    for (j = ys; j < ys + ym; j++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       d3 = (user->left[j - ys + 1] - user->left[j - ys + 2]) * rhy;
       d2 = (user->left[j - ys + 1] - x[j][0]) * rhx;
       ft = ft + PetscSqrtReal(1.0 + d3 * d3 + d2 * d2);
     }
   }
   if (ys == 0) { /* bottom side */
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       d2 = (user->bottom[i + 1 - xs] - user->bottom[i - xs + 2]) * rhx;
       d3 = (user->bottom[i - xs + 1] - x[0][i]) * rhy;
       ft = ft + PetscSqrtReal(1.0 + d3 * d3 + d2 * d2);
@@ -420,14 +389,14 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *fcn, Vec G, void 
   }
 
   if (xs + xm == mx) { /* right side */
-    for (j = ys; j < ys + ym; j++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       d1 = (x[j][mx - 1] - user->right[j - ys + 1]) * rhx;
       d4 = (user->right[j - ys] - user->right[j - ys + 1]) * rhy;
       ft = ft + PetscSqrtReal(1.0 + d1 * d1 + d4 * d4);
     }
   }
   if (ys + ym == my) { /* top side */
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       d1 = (x[my - 1][i] - user->top[i - xs + 1]) * rhy;
       d4 = (user->top[i - xs + 1] - user->top[i - xs]) * rhx;
       ft = ft + PetscSqrtReal(1.0 + d1 * d1 + d4 * d4);
@@ -465,7 +434,6 @@ PetscErrorCode FormGradient(Tao tao, Vec X, Vec G, void *userCtx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormHessian - Evaluates Hessian matrix.
 
@@ -489,7 +457,6 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    QuadraticH - Evaluates Hessian matrix.
 
@@ -502,12 +469,8 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
 */
 PetscErrorCode QuadraticH(AppCtx *user, Vec X, Mat Hessian)
 {
-  PetscInt    i, j, k;
-  PetscInt    mx = user->mx, my = user->my;
-  PetscInt    xs, xm, gxs, gxm, ys, ym, gys, gym;
-  PetscReal   hx = 1.0 / (mx + 1), hy = 1.0 / (my + 1), hydhx = hy / hx, hxdhy = hx / hy;
-  PetscReal   f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb;
-  PetscReal   hl, hr, ht, hb, hc, htl, hbr;
+  PetscInt    k, mx = user->mx, my = user->my, xs, xm, gxs, gxm, ys, ym, gys, gym;
+  PetscReal   hx = 1.0 / (mx + 1), hy = 1.0 / (my + 1), hydhx = hy / hx, hxdhy = hx / hy, f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb, hl, hr, ht, hb, hc, htl, hbr;
   PetscReal **x, v[7];
   MatStencil  col[7], row;
   Vec         localX;
@@ -529,14 +492,14 @@ PetscErrorCode QuadraticH(AppCtx *user, Vec X, Mat Hessian)
 
   /* Initialize matrix entries to zero */
   PetscCall(MatAssembled(Hessian, &assembled));
-  if (assembled) PetscCall(MatZeroEntries(Hessian));
+  if (assembled == PETSC_TRUE) PetscCall(MatZeroEntries(Hessian));
 
   /* Set various matrix options */
   PetscCall(MatSetOption(Hessian, MAT_IGNORE_OFF_PROC_ENTRIES, PETSC_TRUE));
 
   /* Compute Hessian over the locally owned part of the mesh */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       xc  = x[j][i];
       xlt = xrb = xl = xr = xb = xt = xc;
 
@@ -544,30 +507,22 @@ PetscErrorCode QuadraticH(AppCtx *user, Vec X, Mat Hessian)
       if (i == 0) {
         xl  = user->left[j - ys + 1];
         xlt = user->left[j - ys + 2];
-      } else {
-        xl = x[j][i - 1];
-      }
+      } else xl = x[j][i - 1];
 
       if (j == 0) {
         xb  = user->bottom[i - xs + 1];
         xrb = user->bottom[i - xs + 2];
-      } else {
-        xb = x[j - 1][i];
-      }
+      } else xb = x[j - 1][i];
 
       if (i + 1 == mx) {
         xr  = user->right[j - ys + 1];
         xrb = user->right[j - ys];
-      } else {
-        xr = x[j][i + 1];
-      }
+      } else xr = x[j][i + 1];
 
       if (j + 1 == my) {
         xt  = user->top[i - xs + 1];
         xlt = user->top[i - xs];
-      } else {
-        xt = x[j + 1][i];
-      }
+      } else xt = x[j + 1][i];
 
       if (i > 0 && j + 1 < my) xlt = x[j + 1][i - 1];
       if (j > 0 && i + 1 < mx) xrb = x[j - 1][i + 1];
@@ -674,7 +629,6 @@ PetscErrorCode QuadraticH(AppCtx *user, Vec X, Mat Hessian)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    MSA_BoundaryConditions -  Calculates the boundary conditions for
    the region.
@@ -687,14 +641,8 @@ PetscErrorCode QuadraticH(AppCtx *user, Vec X, Mat Hessian)
 */
 static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
 {
-  PetscInt   i, j, k, limit = 0, maxits = 5;
-  PetscInt   xs, ys, xm, ym, gxs, gys, gxm, gym;
-  PetscInt   mx = user->mx, my = user->my;
-  PetscInt   bsize = 0, lsize = 0, tsize = 0, rsize = 0;
-  PetscReal  one = 1.0, two = 2.0, three = 3.0, tol = 1e-10;
-  PetscReal  fnorm, det, hx, hy, xt = 0, yt = 0;
-  PetscReal  u1, u2, nf1, nf2, njac11, njac12, njac21, njac22;
-  PetscReal  b = -0.5, t = 0.5, l = -0.5, r = 0.5;
+  PetscInt   limit = 0, maxits = 5, xs, ys, xm, ym, gxs, gys, gxm, gym, mx = user->mx, my = user->my, bsize = 0, lsize = 0, tsize = 0, rsize = 0;
+  PetscReal  one = 1.0, two = 2.0, three = 3.0, tol = 1e-10, fnorm, det, hx, hy, xt = 0, yt = 0, u1, u2, nf1, nf2, njac11, njac12, njac21, njac22, b = -0.5, t = 0.5, l = -0.5, r = 0.5;
   PetscReal *boundary;
   PetscBool  flg;
 
@@ -716,7 +664,7 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
   hx = (r - l) / (mx + 1);
   hy = (t - b) / (my + 1);
 
-  for (j = 0; j < 4; j++) {
+  for (PetscInt j = 0; j < 4; j++) {
     if (j == 0) {
       yt       = b;
       xt       = l + hx * xs;
@@ -739,10 +687,10 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
       boundary = user->right;
     }
 
-    for (i = 0; i < limit; i++) {
+    for (PetscInt i = 0; i < limit; i++) {
       u1 = xt;
       u2 = -yt;
-      for (k = 0; k < maxits; k++) {
+      for (PetscInt k = 0; k < maxits; k++) {
         nf1   = u1 + u1 * u2 * u2 - u1 * u1 * u1 / three - xt;
         nf2   = -u2 - u1 * u1 * u2 + u2 * u2 * u2 / three - yt;
         fnorm = PetscSqrtReal(nf1 * nf1 + nf2 * nf2);
@@ -757,11 +705,8 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
       }
 
       boundary[i] = u1 * u1 - u2 * u2;
-      if (j == 0 || j == 1) {
-        xt = xt + hx;
-      } else { /*  if (j==2 || j==3) */
-        yt = yt + hy;
-      }
+      if (j == 0 || j == 1) xt = xt + hx;
+      else yt = yt + hy; // if (j==2 || j==3)
     }
   }
 
@@ -770,29 +715,24 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
     PetscReal scl = 1.0;
 
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-bottom", &scl, &flg));
-    if (flg) {
-      for (i = 0; i < bsize; i++) user->bottom[i] *= scl;
-    }
+    if (flg == PETSC_TRUE)
+      for (PetscInt i = 0; i < bsize; i++) user->bottom[i] *= scl;
 
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-top", &scl, &flg));
-    if (flg) {
-      for (i = 0; i < tsize; i++) user->top[i] *= scl;
-    }
+    if (flg == PETSC_TRUE)
+      for (PetscInt i = 0; i < tsize; i++) user->top[i] *= scl;
 
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-right", &scl, &flg));
-    if (flg) {
-      for (i = 0; i < rsize; i++) user->right[i] *= scl;
-    }
+    if (flg == PETSC_TRUE)
+      for (PetscInt i = 0; i < rsize; i++) user->right[i] *= scl;
 
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-left", &scl, &flg));
-    if (flg) {
-      for (i = 0; i < lsize; i++) user->left[i] *= scl;
-    }
+    if (flg == PETSC_TRUE)
+      for (PetscInt i = 0; i < lsize; i++) user->left[i] *= scl;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    MSA_InitialPoint - Calculates the initial guess in one of three ways.
 
@@ -805,7 +745,7 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
 */
 static PetscErrorCode MSA_InitialPoint(AppCtx *user, Vec X)
 {
-  PetscInt  start2 = -1, i, j;
+  PetscInt  start2 = -1;
   PetscReal start1 = 0;
   PetscBool flg1, flg2;
 
@@ -813,9 +753,9 @@ static PetscErrorCode MSA_InitialPoint(AppCtx *user, Vec X)
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-start", &start1, &flg1));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-random", &start2, &flg2));
 
-  if (flg1) { /* The zero vector is reasonable */
+  if (flg1 == PETSC_TRUE) { /* The zero vector is reasonable */
     PetscCall(VecSet(X, start1));
-  } else if (flg2 && start2 > 0) { /* Try a random start between -0.5 and 0.5 */
+  } else if (flg2 == PETSC_TRUE && start2 > 0) { /* Try a random start between -0.5 and 0.5 */
     PetscRandom rctx;
     PetscReal   np5 = -0.5;
 
@@ -824,8 +764,7 @@ static PetscErrorCode MSA_InitialPoint(AppCtx *user, Vec X)
     PetscCall(PetscRandomDestroy(&rctx));
     PetscCall(VecShift(X, np5));
   } else { /* Take an average of the boundary conditions */
-    PetscInt    xs, xm, ys, ym;
-    PetscInt    mx = user->mx, my = user->my;
+    PetscInt    xs, xm, ys, ym, mx = user->mx, my = user->my;
     PetscReal **x;
 
     /* Get local mesh boundaries */
@@ -835,8 +774,8 @@ static PetscErrorCode MSA_InitialPoint(AppCtx *user, Vec X)
     PetscCall(DMDAVecGetArray(user->dm, X, (void **)&x));
 
     /* Perform local computations */
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) x[j][i] = (((j + 1) * user->bottom[i - xs + 1] + (my - j + 1) * user->top[i - xs + 1]) / (my + 2) + ((i + 1) * user->left[j - ys + 1] + (mx - i + 1) * user->right[j - ys + 1]) / (mx + 2)) / 2.0;
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) x[j][i] = (((j + 1) * user->bottom[i - xs + 1] + (my - j + 1) * user->top[i - xs + 1]) / (my + 2) + ((i + 1) * user->left[j - ys + 1] + (mx - i + 1) * user->right[j - ys + 1]) / (mx + 2)) / 2.0;
     }
     PetscCall(DMDAVecRestoreArray(user->dm, X, (void **)&x));
     PetscCall(PetscLogFlops(9.0 * xm * ym));
@@ -844,7 +783,6 @@ static PetscErrorCode MSA_InitialPoint(AppCtx *user, Vec X)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*-----------------------------------------------------------------------*/
 PetscErrorCode My_Monitor(Tao tao, PetscCtx ctx)
 {
   Vec X;

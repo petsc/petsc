@@ -58,7 +58,7 @@ static PetscErrorCode PetscPartitionerView_ParMETIS(PetscPartitioner part, Petsc
   PetscValidHeaderSpecific(part, PETSCPARTITIONER_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscPartitionerView_ParMETIS_ASCII(part, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscPartitionerView_ParMETIS_ASCII(part, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -94,7 +94,7 @@ static PetscErrorCode PetscPartitionerPartition_ParMETIS(PetscPartitioner part, 
   real_t                    *tpwgts;                  /* The fraction of vertex weights assigned to each partition */
   real_t                    *ubvec;                   /* The balance intolerance for vertex weights */
   PetscInt                   options[64];             /* Options */
-  PetscInt                   v, i, *assignment, *points;
+  PetscInt                   i, *assignment, *points;
   PetscMPIInt                p, size, rank;
   PetscBool                  hasempty = PETSC_FALSE;
 
@@ -107,7 +107,7 @@ static PetscErrorCode PetscPartitionerPartition_ParMETIS(PetscPartitioner part, 
   vtxdist[0] = 0;
   PetscCallMPI(MPI_Allgather(&nvtxs, 1, MPIU_INT, &vtxdist[1], 1, MPIU_INT, comm));
   for (p = 2; p <= size; ++p) {
-    hasempty = (PetscBool)(hasempty || !vtxdist[p - 1] || !vtxdist[p]);
+    hasempty = (PetscBool)(hasempty == PETSC_TRUE || !vtxdist[p - 1] || !vtxdist[p]);
     vtxdist[p] += vtxdist[p - 1];
   }
   /* null graph */
@@ -117,7 +117,7 @@ static PetscErrorCode PetscPartitionerPartition_ParMETIS(PetscPartitioner part, 
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   /* Calculate partition weights */
-  if (targetSection) {
+  if (targetSection != NULL) {
     PetscInt p;
     real_t   sumt = 0.0;
 
@@ -143,13 +143,13 @@ static PetscErrorCode PetscPartitionerPartition_ParMETIS(PetscPartitioner part, 
   ubvec[0] = (real_t)pm->imbalanceRatio;
 
   /* Weight cells */
-  if (vertSection) {
+  if (vertSection != NULL) {
     PetscCall(PetscMalloc1(nvtxs, &vwgt));
-    for (v = 0; v < nvtxs; ++v) PetscCall(PetscSectionGetDof(vertSection, v, &vwgt[v]));
+    for (PetscInt v = 0; v < nvtxs; ++v) PetscCall(PetscSectionGetDof(vertSection, v, &vwgt[v]));
     wgtflag |= 2; /* have weights on graph vertices */
   }
   // Weight edges
-  if (edgeSection) {
+  if (edgeSection != NULL) {
     PetscCall(PetscMalloc1(xadj[nvtxs], &adjwgt));
     for (PetscInt e = 0; e < xadj[nvtxs]; ++e) PetscCall(PetscSectionGetDof(edgeSection, e, &adjwgt[e]));
     wgtflag |= 1; /* have weights on graph edges */
@@ -178,7 +178,7 @@ static PetscErrorCode PetscPartitionerPartition_ParMETIS(PetscPartitioner part, 
     options[1] = pm->debugFlag;
     options[2] = (pm->randomSeed == -1) ? 15 : pm->randomSeed; /* default is GLOBAL_SEED=15 from `libparmetis/defs.h` */
 
-    if (hasempty) { /* ParMETIS does not support empty graphs on some of the processes */
+    if (hasempty == PETSC_TRUE) { /* ParMETIS does not support empty graphs on some of the processes */
       PetscInt cnt;
 
       PetscCallMPI(MPI_Comm_split(pm->pcomm, !!nvtxs, rank, &pcomm));
@@ -190,14 +190,14 @@ static PetscErrorCode PetscPartitionerPartition_ParMETIS(PetscPartitioner part, 
       }
     }
     if (nvtxs) PetscCallParMETIS(ParMETIS_V3_PartKway, vtxdist, xadj, adjncy, vwgt, adjwgt, &wgtflag, &numflag, &ncon, &nparts, tpwgts, ubvec, options, &part->edgeCut, assignment, &pcomm);
-    if (hasempty) PetscCallMPI(MPI_Comm_free(&pcomm));
+    if (hasempty == PETSC_TRUE) PetscCallMPI(MPI_Comm_free(&pcomm));
   }
 
   /* Convert to PetscSection+IS */
-  for (v = 0; v < nvtxs; ++v) PetscCall(PetscSectionAddDof(partSection, assignment[v], 1));
+  for (PetscInt v = 0; v < nvtxs; ++v) PetscCall(PetscSectionAddDof(partSection, assignment[v], 1));
   PetscCall(PetscMalloc1(nvtxs, &points));
   for (p = 0, i = 0; p < nparts; ++p) {
-    for (v = 0; v < nvtxs; ++v) {
+    for (PetscInt v = 0; v < nvtxs; ++v) {
       if (assignment[v] == p) points[i++] = v;
     }
   }

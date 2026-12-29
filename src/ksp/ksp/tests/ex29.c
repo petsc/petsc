@@ -42,10 +42,9 @@ extern PetscErrorCode FormJacobian_Grid(GridCtx *, Mat *);
 
 int main(int argc, char **argv)
 {
-  PetscInt    its, n, Nx = PETSC_DECIDE, Ny = PETSC_DECIDE, nlocal, i;
+  PetscInt    its, n, Nx = PETSC_DECIDE, Ny = PETSC_DECIDE, nlocal, mx, my;
   PetscMPIInt size;
   PC          pc;
-  PetscInt    mx, my;
   Mat         A;
   GridCtx     fine_ctx;
   KSP         ksp;
@@ -58,9 +57,9 @@ int main(int argc, char **argv)
   fine_ctx.mx = 9;
   fine_ctx.my = 9;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-mx", &mx, &flg));
-  if (flg) fine_ctx.mx = mx;
+  if (flg == PETSC_TRUE) fine_ctx.mx = mx;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-my", &my, &flg));
-  if (flg) fine_ctx.my = my;
+  if (flg == PETSC_TRUE) fine_ctx.my = my;
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Fine grid size %" PetscInt_FMT " by %" PetscInt_FMT "\n", fine_ctx.mx, fine_ctx.my));
   n = fine_ctx.mx * fine_ctx.my;
 
@@ -87,7 +86,7 @@ int main(int argc, char **argv)
   /* set options, then solve system */
   PetscCall(KSPSetFromOptions(ksp)); /* calls PCSetFromOptions_MG/ML */
 
-  for (i = 0; i < 3; i++) {
+  for (PetscInt i = 0; i < 3; i++) {
     if (i < 2) {
       /* set values for rhs vector */
       PetscCall(VecSet(fine_ctx.b, i + 1.0));
@@ -118,8 +117,8 @@ int main(int argc, char **argv)
 PetscErrorCode FormJacobian_Grid(GridCtx *grid, Mat *J)
 {
   Mat                    jac = *J;
-  PetscInt               i, j, row, mx, my, xs, ys, xm, ym, Xs, Ys, Xm, Ym, col[5];
-  PetscInt               grow;
+  PetscInt               row, mx, my, xs, ys, xm, ym, Xs, Ys, Xm, Ym, grow;
+  PetscInt               col[5];
   const PetscInt        *ltog;
   PetscScalar            two = 2.0, one = 1.0, v[5], hx, hy, hxdhy, hydhx, value;
   ISLocalToGlobalMapping ltogm;
@@ -138,9 +137,9 @@ PetscErrorCode FormJacobian_Grid(GridCtx *grid, Mat *J)
   PetscCall(ISLocalToGlobalMappingGetIndices(ltogm, &ltog));
 
   /* Evaluate Jacobian of function */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     row = (j - Ys) * Xm + xs - Xs - 1;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       row++;
       grow = ltog[row];
       if (i > 0 && i < mx - 1 && j > 0 && j < my - 1) {

@@ -11,12 +11,9 @@ int main(int argc, char *argv[])
   PetscMPIInt size;
   PetscInt    n;
   PetscInt   *indices;
-  Vec         vec;
-  Vec         vec2;
-  IS          is;
-  IS          is2;
-  VecScatter  scatter;
-  VecScatter  scatter2;
+  Vec         vec, vec2;
+  IS          is, is2;
+  VecScatter  scatter, scatter2;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

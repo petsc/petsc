@@ -98,9 +98,9 @@ int main(int argc, char **argv)
   PetscCall(VecViewFromOptions(a, NULL, "-rhs_view"));
   PetscCall(KSPSolve(QRsolver, v, a));
   PetscCall(KSPLSQRGetStandardErrorVec(QRsolver, &se));
-  if (se) PetscCall(VecViewFromOptions(se, NULL, "-se_view"));
+  if (se != NULL) PetscCall(VecViewFromOptions(se, NULL, "-se_view"));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-exact", &exact, NULL));
-  if (exact) {
+  if (exact == PETSC_TRUE) {
     PetscCall(KSPDestroy(&QRsolver));
     PetscCall(MatDestroy(&C));
     PetscCall(MatConvert(Q, MATAIJ, MAT_INPLACE_MATRIX, &Q));
@@ -122,9 +122,8 @@ int main(int argc, char **argv)
     PetscCall(KSPView(QRsolver, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PCSetType(pc, PCCHOLESKY));
     PetscCall(MatDestroy(&C));
-    if (!PetscDefined(USE_COMPLEX)) {
-      PetscCall(MatTransposeMatMult(Q, Q, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
-    } else {
+    if (!PetscDefined(USE_COMPLEX)) PetscCall(MatTransposeMatMult(Q, Q, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
+    else {
       Mat Qc;
       PetscCall(MatHermitianTranspose(Q, MAT_INITIAL_MATRIX, &Qc));
       PetscCall(MatMatMult(Qc, Q, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));

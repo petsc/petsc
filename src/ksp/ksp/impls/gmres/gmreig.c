@@ -4,7 +4,7 @@
 PetscErrorCode KSPComputeExtremeSingularValues_GMRES(KSP ksp, PetscReal *emax, PetscReal *emin)
 {
   KSP_GMRES   *gmres = (KSP_GMRES *)ksp->data;
-  PetscInt     n = gmres->it + 1, i, N = gmres->restart_size + 2;
+  PetscInt     n = gmres->it + 1, N = gmres->restart_size + 2;
   PetscBLASInt bn, bN, lwork, idummy;
   PetscScalar *R = gmres->Rsvd, *work = R + N * N, sdummy = 0;
   PetscReal   *realpart = gmres->Dsvd;
@@ -22,7 +22,7 @@ PetscErrorCode KSPComputeExtremeSingularValues_GMRES(KSP ksp, PetscReal *emax, P
   PetscCall(PetscArraycpy(R, gmres->hh_origin, (gmres->restart_size + 2) * (gmres->restart_size + 1)));
 
   /* zero below diagonal garbage */
-  for (i = 0; i < n; i++) R[i * N + i + 1] = 0.0;
+  for (PetscInt i = 0; i < n; i++) R[i * N + i + 1] = 0.0;
 
   /* compute Singular Values */
   PetscCall(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
@@ -42,10 +42,10 @@ PetscErrorCode KSPComputeEigenvalues_GMRES(KSP ksp, PetscInt nmax, PetscReal *r,
 {
 #if !PetscDefined(USE_COMPLEX)
   KSP_GMRES   *gmres = (KSP_GMRES *)ksp->data;
-  PetscInt     n = gmres->it + 1, N = gmres->restart_size + 1, i, *perm;
+  PetscInt     n = gmres->it + 1, N = gmres->restart_size + 1, *perm;
   PetscBLASInt bn, bN, lwork, idummy;
-  PetscScalar *R = gmres->Rsvd, *work = R + N * N;
-  PetscScalar *realpart = gmres->Dsvd, *imagpart = realpart + N, sdummy = 0;
+  PetscScalar *R = gmres->Rsvd, *work = R + N * N, *realpart = gmres->Dsvd, *imagpart = realpart + N;
+  PetscScalar  sdummy = 0;
 
   PetscFunctionBegin;
   PetscCall(PetscBLASIntCast(n, &bn));
@@ -65,16 +65,16 @@ PetscErrorCode KSPComputeEigenvalues_GMRES(KSP ksp, PetscInt nmax, PetscReal *r,
   PetscCallLAPACKInfo("LAPACKgeev", LAPACKgeev_("N", "N", &bn, R, &bN, realpart, imagpart, &sdummy, &idummy, &sdummy, &idummy, work, &lwork, &info));
   PetscCall(PetscFPTrapPop());
   PetscCall(PetscMalloc1(n, &perm));
-  for (i = 0; i < n; i++) perm[i] = i;
+  for (PetscInt i = 0; i < n; i++) perm[i] = i;
   PetscCall(PetscSortRealWithPermutation(n, realpart, perm));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     r[i] = realpart[perm[i]];
     c[i] = imagpart[perm[i]];
   }
   PetscCall(PetscFree(perm));
 #else
   KSP_GMRES   *gmres = (KSP_GMRES *)ksp->data;
-  PetscInt     n = gmres->it + 1, N = gmres->restart_size + 1, i, *perm;
+  PetscInt     n = gmres->it + 1, N = gmres->restart_size + 1, *perm;
   PetscScalar *R = gmres->Rsvd, *work = R + N * N, *eigs = work + 5 * N, sdummy;
   PetscBLASInt bn, bN, lwork, idummy;
 
@@ -96,10 +96,10 @@ PetscErrorCode KSPComputeEigenvalues_GMRES(KSP ksp, PetscInt nmax, PetscReal *r,
   PetscCallLAPACKInfo("LAPACKgeev", LAPACKgeev_("N", "N", &bn, R, &bN, eigs, &sdummy, &idummy, &sdummy, &idummy, work, &lwork, gmres->Dsvd, &info));
   PetscCall(PetscFPTrapPop());
   PetscCall(PetscMalloc1(n, &perm));
-  for (i = 0; i < n; i++) perm[i] = i;
-  for (i = 0; i < n; i++) r[i] = PetscRealPart(eigs[i]);
+  for (PetscInt i = 0; i < n; i++) perm[i] = i;
+  for (PetscInt i = 0; i < n; i++) r[i] = PetscRealPart(eigs[i]);
   PetscCall(PetscSortRealWithPermutation(n, r, perm));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     r[i] = PetscRealPart(eigs[perm[i]]);
     c[i] = PetscImaginaryPart(eigs[perm[i]]);
   }
@@ -112,13 +112,13 @@ PetscErrorCode KSPComputeRitz_GMRES(KSP ksp, PetscBool ritz, PetscBool small, Pe
 {
   KSP_GMRES   *gmres = (KSP_GMRES *)ksp->data;
   PetscInt     NbrRitz, nb = 0, n;
-  PetscInt     i, j, *perm;
+  PetscInt    *perm;
   PetscScalar *H, *Q, *Ht; /* H Hessenberg matrix; Q matrix of eigenvectors of H */
   PetscScalar *wr, *wi;    /* Real and imaginary part of the Ritz values */
-  PetscScalar *SR, *work;
+  PetscScalar *SR, *work, *t;
   PetscReal   *modul;
   PetscBLASInt bn, bN, lwork, idummy;
-  PetscScalar *t, sdummy = 0;
+  PetscScalar  sdummy = 0;
   Mat          A;
 
   PetscFunctionBegin;
@@ -140,11 +140,11 @@ PetscErrorCode KSPComputeRitz_GMRES(KSP ksp, PetscBool ritz, PetscBool small, Pe
   PetscCall(PetscArraycpy(H, gmres->fullcycle ? gmres->hes_ritz : gmres->hes_origin, bN * bN));
 
   /* Modify H to compute Harmonic Ritz pairs H = H + H^{-T}*h^2_{m+1,m}e_m*e_m^T */
-  if (!ritz) {
+  if (ritz == PETSC_FALSE) {
     /* Transpose the Hessenberg matrix => Ht */
     PetscCall(PetscMalloc1(bn * bn, &Ht));
-    for (i = 0; i < bn; i++) {
-      for (j = 0; j < bn; j++) Ht[i * bn + j] = PetscConj(H[j * bN + i]);
+    for (PetscInt i = 0; i < bn; i++) {
+      for (PetscInt j = 0; j < bn; j++) Ht[i * bn + j] = PetscConj(H[j * bN + i]);
     }
     /* Solve the system H^T*t = h^2_{m+1,m}e_m */
     PetscCall(PetscCalloc1(bn, &t));
@@ -162,7 +162,7 @@ PetscErrorCode KSPComputeRitz_GMRES(KSP ksp, PetscBool ritz, PetscBool small, Pe
       PetscCall(PetscFree(Ht));
     }
     /* Form H + H^{-T}*h^2_{m+1,m}e_m*e_m^T */
-    for (i = 0; i < bn; i++) H[(bn - 1) * bn + i] += t[i];
+    for (PetscInt i = 0; i < bn; i++) H[(bn - 1) * bn + i] += t[i];
     PetscCall(PetscFree(t));
   }
 
@@ -190,19 +190,19 @@ PetscErrorCode KSPComputeRitz_GMRES(KSP ksp, PetscBool ritz, PetscBool small, Pe
   /* sort the (Harmonic) Ritz values */
   PetscCall(PetscMalloc2(bn, &modul, bn, &perm));
 #if PetscDefined(USE_COMPLEX)
-  for (i = 0; i < bn; i++) modul[i] = PetscAbsScalar(wr[i]);
+  for (PetscInt i = 0; i < bn; i++) modul[i] = PetscAbsScalar(wr[i]);
 #else
-  for (i = 0; i < bn; i++) modul[i] = PetscSqrtReal(wr[i] * wr[i] + wi[i] * wi[i]);
+  for (PetscInt i = 0; i < bn; i++) modul[i] = PetscSqrtReal(wr[i] * wr[i] + wi[i] * wi[i]);
 #endif
-  for (i = 0; i < bn; i++) perm[i] = i;
+  for (PetscInt i = 0; i < bn; i++) perm[i] = i;
   PetscCall(PetscSortRealWithPermutation(bn, modul, perm));
 
 #if PetscDefined(USE_COMPLEX)
   /* sort extracted (Harmonic) Ritz pairs */
   nb = NbrRitz;
   PetscCall(PetscMalloc1(nb * bn, &SR));
-  for (i = 0; i < nb; i++) {
-    if (small) {
+  for (PetscInt i = 0; i < nb; i++) {
+    if (small == PETSC_TRUE) {
       tetar[i] = PetscRealPart(wr[perm[i]]);
       tetai[i] = PetscImaginaryPart(wr[perm[i]]);
       PetscCall(PetscArraycpy(&SR[i * bn], &(Q[perm[i] * bn]), bn));
@@ -214,7 +214,7 @@ PetscErrorCode KSPComputeRitz_GMRES(KSP ksp, PetscBool ritz, PetscBool small, Pe
   }
 #else
   /* count the number of extracted (Harmonic) Ritz pairs (with complex conjugates) */
-  if (small) {
+  if (small == PETSC_TRUE) {
     while (nb < NbrRitz) {
       if (!wi[perm[nb]]) nb += 1;
       else {
@@ -223,7 +223,7 @@ PetscErrorCode KSPComputeRitz_GMRES(KSP ksp, PetscBool ritz, PetscBool small, Pe
       }
     }
     PetscCall(PetscMalloc1(nb * bn, &SR));
-    for (i = 0; i < nb; i++) {
+    for (PetscInt i = 0; i < nb; i++) {
       tetar[i] = wr[perm[i]];
       tetai[i] = wi[perm[i]];
       PetscCall(PetscArraycpy(&SR[i * bn], &(Q[perm[i] * bn]), bn));
@@ -237,7 +237,7 @@ PetscErrorCode KSPComputeRitz_GMRES(KSP ksp, PetscBool ritz, PetscBool small, Pe
       }
     }
     PetscCall(PetscMalloc1(nb * bn, &SR)); /* bn rows, nb columns */
-    for (i = 0; i < nb; i++) {
+    for (PetscInt i = 0; i < nb; i++) {
       tetar[i] = wr[perm[bn - nb + i]];
       tetai[i] = wi[perm[bn - nb + i]];
       PetscCall(PetscArraycpy(&SR[i * bn], &(Q[perm[bn - nb + i] * bn]), bn)); /* permute columns of Q */
@@ -248,7 +248,7 @@ PetscErrorCode KSPComputeRitz_GMRES(KSP ksp, PetscBool ritz, PetscBool small, Pe
   PetscCall(PetscFree4(H, Q, wr, wi));
 
   /* Form the (Harmonic) Ritz vectors S = SR*V, columns of VV correspond to the basis of the Krylov subspace */
-  for (j = 0; j < nb; j++) PetscCall(VecMAXPBY(S[j], bn, &SR[j * bn], 0, gmres->fullcycle ? gmres->vecb : &VEC_VV(0)));
+  for (PetscInt j = 0; j < nb; j++) PetscCall(VecMAXPBY(S[j], bn, &SR[j * bn], 0, gmres->fullcycle ? gmres->vecb : &VEC_VV(0)));
 
   PetscCall(PetscFree(SR));
   *nrit = nb;

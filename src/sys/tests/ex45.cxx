@@ -46,8 +46,7 @@ int main(int argc, char **argv)
   RCP<const Comm<int>> comm(new MpiComm<int>(PETSC_COMM_WORLD));
   // Get my process' rank, and the total number of processes.
   // Equivalent to MPI_Comm_rank resp. MPI_Comm_size.
-  const int myRank = comm->getRank();
-  const int size   = comm->getSize();
+  const int myRank = comm->getRank(), size = comm->getSize();
   if (myRank == 0) cout << "Total number of processes: " << size << endl;
   // Do something with the new communicator.
   exampleRoutine(comm);

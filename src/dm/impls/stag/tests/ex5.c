@@ -21,8 +21,7 @@ int main(int argc, char **argv)
   Mat           A;
   KSP           ksp;
   PC            pc;
-  PetscInt      start, n, e, nExtra;
-  PetscInt      iu, ip;
+  PetscInt      start, n, nExtra, iu, ip;
   PetscScalar **arrSol, **arrRHS;
 
   PetscFunctionBeginUser;
@@ -44,7 +43,7 @@ int main(int argc, char **argv)
   /* Get the correct entries for each of our variables in local element-wise storage */
   PetscCall(DMStagGetLocationSlot(dmSol, LEFT, 0, &iu));
   PetscCall(DMStagGetLocationSlot(dmSol, ELEMENT, 0, &ip));
-  for (e = start; e < start + n + nExtra; ++e) {
+  for (PetscInt e = start; e < start + n + nExtra; ++e) {
     {
       arrSol[e][iu] = 2 * PRESSURE_CONST;
       arrRHS[e][iu] = 0.0;
@@ -109,9 +108,8 @@ PetscErrorCode ApplyOperator(Mat A, Vec in, Vec out)
 {
   DM             dm;
   Vec            inLocal, outLocal;
-  PetscScalar  **arrIn;
-  PetscScalar  **arrOut;
-  PetscInt       start, n, nExtra, ex, idxP, idxU, startGhost, nGhost;
+  PetscScalar  **arrIn, **arrOut;
+  PetscInt       start, n, nExtra, idxP, idxU, startGhost, nGhost;
   DMBoundaryType boundaryType;
   PetscBool      isFirst, isLast;
 
@@ -133,11 +131,11 @@ PetscErrorCode ApplyOperator(Mat A, Vec in, Vec out)
   PetscCall(DMStagGetIsLastRank(dm, &isLast, NULL, NULL));
 
   /* Set "pressures" on ghost boundaries by copying neighboring values*/
-  if (isFirst) arrIn[-1][idxP] = arrIn[0][idxP];
-  if (isLast) arrIn[start + n][idxP] = arrIn[start + n - 1][idxP];
+  if (isFirst == PETSC_TRUE) arrIn[-1][idxP] = arrIn[0][idxP];
+  if (isLast == PETSC_TRUE) arrIn[start + n][idxP] = arrIn[start + n - 1][idxP];
 
   /* Apply operator on physical points */
-  for (ex = start; ex < start + n + nExtra; ++ex) {
+  for (PetscInt ex = start; ex < start + n + nExtra; ++ex) {
     if (ex < start + n) { /* Don't compute pressure outside domain */
       arrOut[ex][idxP] = arrIn[ex][idxP];
     }

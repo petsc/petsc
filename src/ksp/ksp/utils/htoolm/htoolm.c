@@ -40,22 +40,22 @@ static PetscErrorCode MatFactorSymbolic_NestHtool_FieldSplit(Mat F, Mat A)
   PetscCall(MatNestGetISs(A, rowis, colis));
   for (PetscInt i = 0; i < nr; ++i) {
     PetscCall(ISEqualUnsorted(rowis[i], colis[i], &same));
-    PetscCheck(same, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Only congruent MATNEST row/column layouts are supported");
+    PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Only congruent MATNEST row/column layouts are supported");
   }
   for (PetscInt i = 0; i < nr; ++i) {
     PetscBool flg;
 
     PetscCall(PetscObjectTypeCompare((PetscObject)mats[i][i], MATHTOOL, &flg));
-    if (flg) {
-      PetscCheck(!found, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Exactly one diagonal MATHTOOL block is required");
+    if (flg == PETSC_TRUE) {
+      PetscCheck(found == PETSC_FALSE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Exactly one diagonal MATHTOOL block is required");
       found = PETSC_TRUE;
       hidx  = i;
     } else {
       PetscCall(PetscObjectTypeCompareAny((PetscObject)mats[i][i], &flg, MATSEQDENSE, MATMPIDENSE, NULL));
-      PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Diagonal block %" PetscInt_FMT " must be MATHTOOL or MATDENSE", i);
+      PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Diagonal block %" PetscInt_FMT " must be MATHTOOL or MATDENSE", i);
     }
   }
-  PetscCheck(found, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "No diagonal MATHTOOL block found");
+  PetscCheck(found == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "No diagonal MATHTOOL block found");
   PetscCall(ISDuplicate(rowis[hidx], &is_h));
   nrest = nr - 1;
   if (nrest > 0) {
@@ -95,7 +95,7 @@ static PetscErrorCode MatFactorNumeric_NestHtool(Mat F, Mat A, MatFactorType fac
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)F, "MatFactorKSP", (PetscObject *)&ksp));
-  PetscCheck(ksp, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Outer PCFIELDSPLIT has not been created yet, call symbolic factorization first");
+  PetscCheck(ksp != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Outer PCFIELDSPLIT has not been created yet, call symbolic factorization first");
   PetscCall(KSPSetOperators(ksp, A, A));
   PetscCall(KSPSetUp(ksp));
   PetscCall(KSPGetPC(ksp, &pc));
@@ -109,8 +109,8 @@ static PetscErrorCode MatFactorNumeric_NestHtool(Mat F, Mat A, MatFactorType fac
     PetscCall(KSPGetPC(subksp[i], &pc));
     PetscCall(KSPGetOperators(subksp[i], &subA, NULL));
     PetscCall(PetscObjectTypeCompare((PetscObject)subA, MATHTOOL, &flg));
-    if (flg) flg = (PetscBool)(subA->symmetric == PETSC_BOOL3_TRUE || subA->hermitian == PETSC_BOOL3_TRUE);
-    PetscCall(PCSetType(pc, factor_type == MAT_FACTOR_CHOLESKY || flg ? PCCHOLESKY : PCLU));
+    if (flg == PETSC_TRUE) flg = (PetscBool)(subA->symmetric == PETSC_BOOL3_TRUE || subA->hermitian == PETSC_BOOL3_TRUE);
+    PetscCall(PCSetType(pc, factor_type == MAT_FACTOR_CHOLESKY || flg == PETSC_TRUE ? PCCHOLESKY : PCLU));
   }
   PetscCall(PetscFree(subksp));
   PetscFunctionReturn(PETSC_SUCCESS);

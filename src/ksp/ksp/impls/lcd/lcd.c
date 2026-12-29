@@ -27,7 +27,7 @@ static PetscErrorCode KSPSetUp_LCD(KSP ksp)
 */
 static PetscErrorCode KSPSolve_LCD(KSP ksp)
 {
-  PetscInt    it, j, restart_size;
+  PetscInt    it, restart_size;
   PetscScalar alfa, beta, num, den, mone;
   PetscReal   rnorm = 0.0;
   Vec         X, B, R, Z;
@@ -46,12 +46,10 @@ static PetscErrorCode KSPSolve_LCD(KSP ksp)
   PetscCall(PCGetOperators(ksp->pc, &Amat, &Pmat));
 
   ksp->its = 0;
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, Z)); /*   z <- b - Ax       */
     PetscCall(VecAYPX(Z, mone, B));
-  } else {
-    PetscCall(VecCopy(B, Z)); /*     z <- b (x is 0) */
-  }
+  } else PetscCall(VecCopy(B, Z)); /*     z <- b (x is 0) */
 
   PetscCall(KSP_PCApply(ksp, Z, R)); /*     r <- M^-1z         */
   if (ksp->normtype != KSP_NORM_NONE) {
@@ -97,7 +95,7 @@ static PetscErrorCode KSPSolve_LCD(KSP ksp)
       PetscCall(KSP_MatMult(ksp, Amat, lcd->P[it + 1], Z));
       PetscCall(KSP_PCApply(ksp, Z, lcd->Q[it + 1]));
 
-      for (j = 0; j <= it; j++) {
+      for (PetscInt j = 0; j <= it; j++) {
         PetscCall(VecDot(lcd->P[j], lcd->Q[it + 1], &num));
         KSPCheckDot(ksp, num);
         PetscCall(VecDot(lcd->P[j], lcd->Q[j], &den));
@@ -122,8 +120,8 @@ static PetscErrorCode KSPReset_LCD(KSP ksp)
   KSP_LCD *lcd = (KSP_LCD *)ksp->data;
 
   PetscFunctionBegin;
-  if (lcd->P) PetscCall(VecDestroyVecs(lcd->restart + 1, &lcd->P));
-  if (lcd->Q) PetscCall(VecDestroyVecs(lcd->restart + 1, &lcd->Q));
+  if (lcd->P != NULL) PetscCall(VecDestroyVecs(lcd->restart + 1, &lcd->P));
+  if (lcd->Q != NULL) PetscCall(VecDestroyVecs(lcd->restart + 1, &lcd->Q));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -150,7 +148,7 @@ static PetscErrorCode KSPView_LCD(KSP ksp, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  restart=%" PetscInt_FMT "\n", lcd->restart));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  happy breakdown tolerance=%g\n", (double)lcd->haptol));
   }

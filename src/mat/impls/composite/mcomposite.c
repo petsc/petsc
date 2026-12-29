@@ -30,11 +30,9 @@ typedef struct {
 
 static PetscErrorCode MatCompositeDestroyMergedMvctx_Private(Mat_Composite *shell)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
-  if (shell->Mvctx) {
-    for (i = 0; i < shell->nmat; i++) PetscCall(VecDestroy(&shell->lvecs[i]));
+  if (shell->Mvctx != NULL) {
+    for (PetscInt i = 0; i < shell->nmat; i++) PetscCall(VecDestroy(&shell->lvecs[i]));
     PetscCall(PetscFree3(shell->location, shell->larray, shell->lvecs));
     PetscCall(VecDestroy(&shell->gvec));
     PetscCall(VecScatterDestroy(&shell->Mvctx));
@@ -51,9 +49,9 @@ static PetscErrorCode MatDestroy_Composite(Mat mat)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &shell));
   next = shell->head;
-  while (next) {
+  while (next != NULL) {
     PetscCall(MatDestroy(&next->mat));
-    if (next->work && (!next->next || next->work != next->next->work)) PetscCall(VecDestroy(&next->work));
+    if (next->work != NULL && (next->next == NULL || next->work != next->next->work)) PetscCall(VecDestroy(&next->work));
     oldnext = next;
     next    = next->next;
     PetscCall(PetscFree(oldnext));
@@ -87,9 +85,9 @@ static PetscErrorCode MatMult_Composite_Multiplicative(Mat A, Vec x, Vec y)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(A, &shell));
   next = shell->head;
-  PetscCheck(next, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must provide at least one matrix with MatCompositeAddMat()");
-  while (next->next) {
-    if (!next->work) { /* should reuse previous work if the same size */
+  PetscCheck(next != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must provide at least one matrix with MatCompositeAddMat()");
+  while (next->next != NULL) {
+    if (next->work == NULL) { /* should reuse previous work if the same size */
       PetscCall(MatCreateVecs(next->mat, NULL, &next->work));
     }
     out = next->work;
@@ -98,7 +96,7 @@ static PetscErrorCode MatMult_Composite_Multiplicative(Mat A, Vec x, Vec y)
     next = next->next;
   }
   PetscCall(MatMult(next->mat, x, y));
-  if (shell->scalings) {
+  if (shell->scalings != NULL) {
     PetscScalar scale = 1.0;
     for (PetscInt i = 0; i < shell->nmat; i++) scale *= shell->scalings[i];
     PetscCall(VecScale(y, scale));
@@ -115,9 +113,9 @@ static PetscErrorCode MatMultTranspose_Composite_Multiplicative(Mat A, Vec x, Ve
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(A, &shell));
   tail = shell->tail;
-  PetscCheck(tail, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must provide at least one matrix with MatCompositeAddMat()");
-  while (tail->prev) {
-    if (!tail->prev->work) { /* should reuse previous work if the same size */
+  PetscCheck(tail != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must provide at least one matrix with MatCompositeAddMat()");
+  while (tail->prev != NULL) {
+    if (tail->prev->work == NULL) { /* should reuse previous work if the same size */
       PetscCall(MatCreateVecs(tail->mat, NULL, &tail->prev->work));
     }
     out = tail->prev->work;
@@ -126,7 +124,7 @@ static PetscErrorCode MatMultTranspose_Composite_Multiplicative(Mat A, Vec x, Ve
     tail = tail->prev;
   }
   PetscCall(MatMultTranspose(tail->mat, x, y));
-  if (shell->scalings) {
+  if (shell->scalings != NULL) {
     PetscScalar scale = 1.0;
     for (PetscInt i = 0; i < shell->nmat; i++) scale *= shell->scalings[i];
     PetscCall(VecScale(y, scale));
@@ -149,17 +147,17 @@ static PetscErrorCode MatMult_Composite(Mat mat, Vec x, Vec y)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &shell));
   cur = shell->head;
-  PetscCheck(cur, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must provide at least one matrix with MatCompositeAddMat()");
+  PetscCheck(cur != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must provide at least one matrix with MatCompositeAddMat()");
 
   /* Try to merge Mvctx when instructed but not yet done. We did not do it in MatAssemblyEnd() since at that time
      we did not know whether mat is ADDITIVE or MULTIPLICATIVE. Only now we are assured mat is ADDITIVE and
      it is legal to merge Mvctx, because all component matrices have the same size.
    */
-  if (shell->merge_mvctx && !shell->Mvctx) {
+  if (shell->merge_mvctx == PETSC_TRUE && shell->Mvctx == NULL) {
     /* Currently only implemented for MATMPIAIJ */
-    for (cur = shell->head; cur; cur = cur->next) {
+    for (cur = shell->head; cur != NULL; cur = cur->next) {
       PetscCall(PetscObjectTypeCompare((PetscObject)cur->mat, MATMPIAIJ, &match));
-      if (!match) {
+      if (match == PETSC_FALSE) {
         shell->merge_mvctx = PETSC_FALSE;
         goto skip_merge_mvctx;
       }
@@ -167,7 +165,7 @@ static PetscErrorCode MatMult_Composite(Mat mat, Vec x, Vec y)
 
     /* Go through matrices first time to count total number of nonzero off-diag columns (may have dups) */
     tot = 0;
-    for (cur = shell->head; cur; cur = cur->next) {
+    for (cur = shell->head; cur != NULL; cur = cur->next) {
       PetscCall(MatMPIAIJGetSeqAIJ(cur->mat, NULL, &B, NULL));
       PetscCall(MatGetLocalSize(B, NULL, &n));
       tot += n;
@@ -179,7 +177,7 @@ static PetscErrorCode MatMult_Composite(Mat mat, Vec x, Vec y)
     PetscCall(PetscMalloc1(tot, &gindices)); /* No Malloc2() since we will give one to PETSc and free the other */
     PetscCall(PetscMalloc1(tot, &buf));
     nuniq = 0; /* Number of unique nonzero columns */
-    for (cur = shell->head; cur; cur = cur->next) {
+    for (cur = shell->head; cur != NULL; cur = cur->next) {
       PetscCall(MatMPIAIJGetSeqAIJ(cur->mat, NULL, &B, &garray));
       PetscCall(MatGetLocalSize(B, NULL, &n));
       /* Merge pre-sorted garray[0,n) and gindices[0,nuniq) to buf[] */
@@ -209,7 +207,7 @@ static PetscErrorCode MatMult_Composite(Mat mat, Vec x, Vec y)
 
     /* Go through matrices third time to build a map from gindices[] to garray[] */
     tot = 0;
-    for (cur = shell->head, j = 0; cur; cur = cur->next, j++) { /* j-th matrix */
+    for (cur = shell->head, j = 0; cur != NULL; cur = cur->next, j++) { /* j-th matrix */
       PetscCall(MatMPIAIJGetSeqAIJ(cur->mat, NULL, &B, &garray));
       PetscCall(MatGetLocalSize(B, NULL, &n));
       PetscCall(VecCreateSeqWithArray(PETSC_COMM_SELF, 1, n, NULL, &shell->lvecs[j]));
@@ -241,10 +239,10 @@ static PetscErrorCode MatMult_Composite(Mat mat, Vec x, Vec y)
 
 skip_merge_mvctx:
   PetscCall(VecSet(y, 0));
-  if (!((Mat_Shell *)mat->data)->left_work) PetscCall(VecDuplicate(y, &(((Mat_Shell *)mat->data)->left_work)));
+  if (((Mat_Shell *)mat->data)->left_work == NULL) PetscCall(VecDuplicate(y, &(((Mat_Shell *)mat->data)->left_work)));
   y2 = ((Mat_Shell *)mat->data)->left_work;
 
-  if (shell->Mvctx) { /* Have a merged Mvctx */
+  if (shell->Mvctx != NULL) { /* Have a merged Mvctx */
     /* Suppose we want to compute y = sMx, where s is the scaling factor and A, B are matrix M's diagonal/off-diagonal part. We could do
        in y = s(Ax1 + Bx2) or y = sAx1 + sBx2. The former incurs less FLOPS than the latter, but the latter provides an opportunity to
        overlap communication/computation since we can do sAx1 while communicating x2. Here, we use the former approach.
@@ -256,25 +254,24 @@ skip_merge_mvctx:
     for (i = 0; i < shell->len; i++) shell->larray[i] = vals[shell->location[i]];
     PetscCall(VecRestoreArrayRead(shell->gvec, &vals));
 
-    for (cur = shell->head, tot = i = 0; cur; cur = cur->next, i++) { /* i-th matrix */
+    for (cur = shell->head, tot = i = 0; cur != NULL; cur = cur->next, i++) { /* i-th matrix */
       PetscCall(MatMPIAIJGetSeqAIJ(cur->mat, &A, &B, NULL));
       PetscUseTypeMethod(A, mult, x, y2);
       PetscCall(MatGetLocalSize(B, NULL, &n));
       PetscCall(VecPlaceArray(shell->lvecs[i], PetscSafePointerPlusOffset(shell->larray, tot)));
       PetscUseTypeMethod(B, multadd, shell->lvecs[i], y2, y2);
       PetscCall(VecResetArray(shell->lvecs[i]));
-      PetscCall(VecAXPY(y, shell->scalings ? shell->scalings[i] : 1.0, y2));
+      PetscCall(VecAXPY(y, shell->scalings != NULL ? shell->scalings[i] : 1.0, y2));
       tot += n;
     }
   } else {
-    if (shell->scalings) {
-      for (cur = shell->head, i = 0; cur; cur = cur->next, i++) {
+    if (shell->scalings != NULL) {
+      for (cur = shell->head, i = 0; cur != NULL; cur = cur->next, i++) {
         PetscCall(MatMult(cur->mat, x, y2));
         PetscCall(VecAXPY(y, shell->scalings[i], y2));
       }
-    } else {
-      for (cur = shell->head; cur; cur = cur->next) PetscCall(MatMultAdd(cur->mat, x, y, y));
-    }
+    } else
+      for (cur = shell->head; cur != NULL; cur = cur->next) PetscCall(MatMultAdd(cur->mat, x, y, y));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -289,17 +286,17 @@ static PetscErrorCode MatMultTranspose_Composite(Mat A, Vec x, Vec y)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(A, &shell));
   next = shell->head;
-  PetscCheck(next, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must provide at least one matrix with MatCompositeAddMat()");
+  PetscCheck(next != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must provide at least one matrix with MatCompositeAddMat()");
 
   PetscCall(MatMultTranspose(next->mat, x, y));
-  if (shell->scalings) {
+  if (shell->scalings != NULL) {
     PetscCall(VecScale(y, shell->scalings[0]));
-    if (!((Mat_Shell *)A->data)->right_work) PetscCall(VecDuplicate(y, &(((Mat_Shell *)A->data)->right_work)));
+    if (((Mat_Shell *)A->data)->right_work == NULL) PetscCall(VecDuplicate(y, &(((Mat_Shell *)A->data)->right_work)));
     y2 = ((Mat_Shell *)A->data)->right_work;
   }
   i = 1;
-  while ((next = next->next)) {
-    if (!shell->scalings) PetscCall(MatMultTransposeAdd(next->mat, x, y, y));
+  while ((next = next->next) != NULL) {
+    if (shell->scalings == NULL) PetscCall(MatMultTransposeAdd(next->mat, x, y, y));
     else {
       PetscCall(MatMultTranspose(next->mat, x, y2));
       PetscCall(VecAXPY(y, shell->scalings[i++], y2));
@@ -317,15 +314,15 @@ static PetscErrorCode MatGetDiagonal_Composite(Mat A, Vec v)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(A, &shell));
   next = shell->head;
-  PetscCheck(next, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must provide at least one matrix with MatCompositeAddMat()");
+  PetscCheck(next != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must provide at least one matrix with MatCompositeAddMat()");
   PetscCall(MatGetDiagonal(next->mat, v));
-  if (shell->scalings) PetscCall(VecScale(v, shell->scalings[0]));
+  if (shell->scalings != NULL) PetscCall(VecScale(v, shell->scalings[0]));
 
-  if (next->next && !shell->work) PetscCall(VecDuplicate(v, &shell->work));
+  if (next->next != NULL && shell->work == NULL) PetscCall(VecDuplicate(v, &shell->work));
   i = 1;
-  while ((next = next->next)) {
+  while ((next = next->next) != NULL) {
     PetscCall(MatGetDiagonal(next->mat, shell->work));
-    PetscCall(VecAXPY(v, shell->scalings ? shell->scalings[i++] : 1.0, shell->work));
+    PetscCall(VecAXPY(v, shell->scalings != NULL ? shell->scalings[i++] : 1.0, shell->work));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -336,7 +333,7 @@ static PetscErrorCode MatAssemblyEnd_Composite(Mat Y, MatAssemblyType t)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(Y, &shell));
-  if (shell->merge) PetscCall(MatCompositeMerge(Y));
+  if (shell->merge == PETSC_TRUE) PetscCall(MatCompositeMerge(Y));
   else PetscCall(MatAssemblyEnd_Shell(Y, t));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -422,9 +419,9 @@ static PetscErrorCode MatCompositeAddMat_Composite(Mat mat, Mat smat)
   PetscCall(PetscObjectReference((PetscObject)smat));
   ilink->mat = smat;
 
-  if (!next) shell->head = ilink;
+  if (next == NULL) shell->head = ilink;
   else {
-    while (next->next) next = next->next;
+    while (next->next != NULL) next = next->next;
     next->next  = ilink;
     ilink->prev = next;
   }
@@ -438,11 +435,11 @@ static PetscErrorCode MatCompositeAddMat_Composite(Mat mat, Mat smat)
   else {
     PetscCall(MatGetVecType(mat, &vtype_mat));
     PetscCall(PetscStrcmp(vtype_smat, vtype_mat, &match));
-    if (!match) PetscCall(MatSetVecType(mat, VECSTANDARD));
+    if (match == PETSC_FALSE) PetscCall(MatSetVecType(mat, VECSTANDARD));
   }
 
   /* Retain the old scalings (if any) and expand it with a 1.0 for the newly added matrix */
-  if (shell->scalings) {
+  if (shell->scalings != NULL) {
     PetscCall(PetscRealloc(sizeof(PetscScalar) * shell->nmat, &shell->scalings));
     shell->scalings[shell->nmat - 1] = 1.0;
   }
@@ -671,39 +668,38 @@ static PetscErrorCode MatCompositeMerge_Composite(Mat mat)
   PetscCall(MatShellGetContext(mat, &shell));
   next = shell->head;
   prev = shell->tail;
-  PetscCheck(next, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must provide at least one matrix with MatCompositeAddMat()");
+  PetscCheck(next != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must provide at least one matrix with MatCompositeAddMat()");
   PetscCall(MatShellGetScalingShifts(mat, &shift, &scale, &dshift, &left, &right, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
   if (shell->type == MAT_COMPOSITE_ADDITIVE) {
     if (shell->mergetype == MAT_COMPOSITE_MERGE_RIGHT) {
       i = 0;
       PetscCall(MatDuplicate(next->mat, MAT_COPY_VALUES, &tmat));
-      if (shell->scalings) PetscCall(MatScale(tmat, shell->scalings[i++]));
-      while ((next = next->next)) PetscCall(MatAXPY(tmat, shell->scalings ? shell->scalings[i++] : 1.0, next->mat, shell->structure));
+      if (shell->scalings != NULL) PetscCall(MatScale(tmat, shell->scalings[i++]));
+      while ((next = next->next) != NULL) PetscCall(MatAXPY(tmat, shell->scalings != NULL ? shell->scalings[i++] : 1.0, next->mat, shell->structure));
     } else {
       i = shell->nmat - 1;
       PetscCall(MatDuplicate(prev->mat, MAT_COPY_VALUES, &tmat));
-      if (shell->scalings) PetscCall(MatScale(tmat, shell->scalings[i--]));
-      while ((prev = prev->prev)) PetscCall(MatAXPY(tmat, shell->scalings ? shell->scalings[i--] : 1.0, prev->mat, shell->structure));
+      if (shell->scalings != NULL) PetscCall(MatScale(tmat, shell->scalings[i--]));
+      while ((prev = prev->prev) != NULL) PetscCall(MatAXPY(tmat, shell->scalings != NULL ? shell->scalings[i--] : 1.0, prev->mat, shell->structure));
     }
   } else {
     if (shell->mergetype == MAT_COMPOSITE_MERGE_RIGHT) {
       PetscCall(MatDuplicate(next->mat, MAT_COPY_VALUES, &tmat));
-      while ((next = next->next)) {
+      while ((next = next->next) != NULL) {
         PetscCall(MatMatMult(next->mat, tmat, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &newmat));
         PetscCall(MatDestroy(&tmat));
         tmat = newmat;
       }
     } else {
       PetscCall(MatDuplicate(prev->mat, MAT_COPY_VALUES, &tmat));
-      while ((prev = prev->prev)) {
+      while ((prev = prev->prev) != NULL) {
         PetscCall(MatMatMult(tmat, prev->mat, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &newmat));
         PetscCall(MatDestroy(&tmat));
         tmat = newmat;
       }
     }
-    if (shell->scalings) {
+    if (shell->scalings != NULL)
       for (i = 0; i < shell->nmat; i++) scale *= shell->scalings[i];
-    }
   }
 
   PetscCall(PetscObjectReference((PetscObject)left));
@@ -717,7 +713,7 @@ static PetscErrorCode MatCompositeMerge_Composite(Mat mat)
   PetscCall(MatShift(mat, shift));
   PetscCall(VecDestroy(&left));
   PetscCall(VecDestroy(&right));
-  if (dshift) {
+  if (dshift != NULL) {
     PetscCall(MatDiagonalSet(mat, dshift, ADD_VALUES));
     PetscCall(VecDestroy(&dshift));
   }
@@ -834,7 +830,7 @@ static PetscErrorCode MatCompositeSetScalings_Composite(Mat mat, const PetscScal
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &shell));
   PetscCall(MatCompositeGetNumberMat(mat, &nmat));
-  if (!shell->scalings) PetscCall(PetscMalloc1(nmat, &shell->scalings));
+  if (shell->scalings == NULL) PetscCall(PetscMalloc1(nmat, &shell->scalings));
   PetscCall(PetscArraycpy(shell->scalings, scalings, nmat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -103,14 +103,14 @@ int main(int argc, char **argv)
     todata[n].ok[1] = 'k';
     todata[n].ok[2] = 0;
   }
-  if (verbose) {
+  if (verbose == PETSC_TRUE) {
     for (i = 0; i < nto; i++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d] TO %d: {%" PetscInt_FMT ", %g, \"%s\"}\n", rank, toranks[i], todata[i].rank, (double)PetscRealPart(todata[i].value), todata[i].ok));
     PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));
   }
 
   PetscCall(MakeDatatype(&dtype));
 
-  if (build_twosided_f) {
+  if (build_twosided_f == PETSC_TRUE) {
     struct FCtx  fctx;
     PetscMPIInt *todummy, *fromdummy;
     fctx.rank    = rank;
@@ -125,12 +125,10 @@ int main(int argc, char **argv)
     PetscCall(PetscFree(fromdummy));
     PetscCall(PetscSegBufferExtractAlloc(fctx.seg, &fromdata));
     PetscCall(PetscSegBufferDestroy(&fctx.seg));
-  } else {
-    PetscCall(PetscCommBuildTwoSided(PETSC_COMM_WORLD, 1, dtype, nto, toranks, todata, &nfrom, &fromranks, &fromdata));
-  }
+  } else PetscCall(PetscCommBuildTwoSided(PETSC_COMM_WORLD, 1, dtype, nto, toranks, todata, &nfrom, &fromranks, &fromdata));
   PetscCallMPI(MPI_Type_free(&dtype));
 
-  if (verbose) {
+  if (verbose == PETSC_TRUE) {
     PetscInt *iranks, *iperm;
     PetscCall(PetscMalloc2(nfrom, &iranks, nfrom, &iperm));
     for (i = 0; i < nfrom; i++) {
@@ -158,7 +156,7 @@ int main(int argc, char **argv)
   found:
     PetscCheck(PetscRealPart(fromdata[n].value) == expected_rank, PETSC_COMM_SELF, PETSC_ERR_PLIB, "[%d] Got data %g from rank %d", rank, (double)PetscRealPart(fromdata[n].value), expected_rank);
     PetscCall(PetscStrcmp(fromdata[n].ok, "ok", &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "[%d] Got string %s from rank %d", rank, fromdata[n].ok, expected_rank);
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "[%d] Got string %s from rank %d", rank, fromdata[n].ok, expected_rank);
   }
   PetscCall(PetscFree2(todata, toranks));
   PetscCall(PetscFree(fromdata));

@@ -10,8 +10,7 @@ static const char encoding_table[] = {'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I
 static PetscErrorCode base64_encode(const unsigned char *data, unsigned char *encoded_data, size_t len)
 {
   static size_t mod_table[] = {0, 2, 1};
-  size_t        i, j;
-  size_t        input_length, output_length;
+  size_t        i, j, input_length, output_length;
 
   PetscFunctionBegin;
   PetscCall(PetscStrlen((const char *)data, &input_length));
@@ -19,10 +18,7 @@ static PetscErrorCode base64_encode(const unsigned char *data, unsigned char *en
   PetscCheck(output_length <= len, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Output length not large enough");
 
   for (i = 0, j = 0; i < input_length;) {
-    uint32_t octet_a = i < input_length ? (unsigned char)data[i++] : 0;
-    uint32_t octet_b = i < input_length ? (unsigned char)data[i++] : 0;
-    uint32_t octet_c = i < input_length ? (unsigned char)data[i++] : 0;
-    uint32_t triple  = (octet_a << 0x10) + (octet_b << 0x08) + octet_c;
+    uint32_t octet_a = i < input_length ? (unsigned char)data[i++] : 0, octet_b = i < input_length ? (unsigned char)data[i++] : 0, octet_c = i < input_length ? (unsigned char)data[i++] : 0, triple = (octet_a << 0x10) + (octet_b << 0x08) + octet_c;
 
     encoded_data[j++] = encoding_table[(triple >> 3 * 6) & 0x3F];
     encoded_data[j++] = encoding_table[(triple >> 2 * 6) & 0x3F];
@@ -38,8 +34,7 @@ PETSC_UNUSED static PetscErrorCode base64_decode(const unsigned char *data, unsi
 {
   static char decoding_table[257];
   static int  decode_table_built = 0;
-  size_t      i, j;
-  size_t      input_length, output_length;
+  size_t      i, j, input_length, output_length;
 
   PetscFunctionBegin;
   if (!decode_table_built) {
@@ -56,11 +51,8 @@ PETSC_UNUSED static PetscErrorCode base64_decode(const unsigned char *data, unsi
   PetscCheck(output_length <= length, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Output length too shore");
 
   for (i = 0, j = 0; i < input_length;) {
-    uint32_t sextet_a = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]];
-    uint32_t sextet_b = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]];
-    uint32_t sextet_c = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]];
-    uint32_t sextet_d = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]];
-    uint32_t triple   = (sextet_a << 3 * 6) + (sextet_b << 2 * 6) + (sextet_c << 1 * 6) + (sextet_d << 0 * 6);
+    uint32_t sextet_a = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]], sextet_b = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]], sextet_c = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]];
+    uint32_t sextet_d = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]], triple = (sextet_a << 3 * 6) + (sextet_b << 2 * 6) + (sextet_c << 1 * 6) + (sextet_d << 0 * 6);
 
     if (j < output_length) decoded_data[j++] = (triple >> 2 * 8) & 0xFF;
     if (j < output_length) decoded_data[j++] = (triple >> 1 * 8) & 0xFF;
@@ -111,13 +103,13 @@ PetscErrorCode PetscGlobusAuthorize(MPI_Comm comm, char access_token[], size_t t
     PetscCheck(isatty(fileno(PETSC_STDOUT)), PETSC_COMM_SELF, PETSC_ERR_USER, "Requires users input/output");
     PetscCall(PetscPrintf(comm, "Enter globus username:"));
     ptr = fgets(buff, 1024, stdin);
-    PetscCheck(ptr, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Error reading from stdin: %d", errno);
+    PetscCheck(ptr != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Error reading from stdin: %d", errno);
     PetscCall(PetscStrlen(buff, &len));
     buff[len - 1] = ':'; /* remove carriage return at end of line */
 
     PetscCall(PetscPrintf(comm, "Enter globus password:"));
     ptr = fgets(buff + len, 1024 - len, stdin);
-    PetscCheck(ptr, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Error reading from stdin: %d", errno);
+    PetscCheck(ptr != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Error reading from stdin: %d", errno);
     PetscCall(PetscStrlen(buff, &len));
     buff[len - 1] = '\0'; /* remove carriage return at end of line */
     PetscCall(PetscStrncpy(head, "Authorization: Basic ", sizeof(head)));
@@ -131,7 +123,7 @@ PetscErrorCode PetscGlobusAuthorize(MPI_Comm comm, char access_token[], size_t t
     close(sock);
 
     PetscCall(PetscPullJSONValue(buff, "access_token", access_token, tokensize, &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not return access token");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not return access token");
 
     PetscCall(PetscPrintf(comm, "Here is your Globus access token, save it in a save place, in the future you can run PETSc\n"));
     PetscCall(PetscPrintf(comm, "programs with the option -globus_access_token %s\n", access_token));
@@ -170,13 +162,12 @@ PetscErrorCode PetscGlobusGetTransfers(MPI_Comm comm, const char access_token[],
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (rank == 0) {
     PetscCall(PetscStrncpy(head, "Authorization : Globus-Goauthtoken ", sizeof(head)));
-    if (access_token) {
-      PetscCall(PetscStrlcat(head, access_token, sizeof(head)));
-    } else {
+    if (access_token != NULL) PetscCall(PetscStrlcat(head, access_token, sizeof(head)));
+    else {
       PetscBool set;
       char      accesstoken[4096];
       PetscCall(PetscOptionsGetString(NULL, NULL, "-globus_access_token", accesstoken, sizeof(accesstoken), &set));
-      PetscCheck(set, PETSC_COMM_SELF, PETSC_ERR_USER, "Pass in Globus accesstoken or use -globus_access_token XXX");
+      PetscCheck(set == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "Pass in Globus accesstoken or use -globus_access_token XXX");
       PetscCall(PetscStrlcat(head, accesstoken, sizeof(head)));
     }
     PetscCall(PetscStrlcat(head, "\r\n", sizeof(head)));
@@ -220,16 +211,15 @@ PetscErrorCode PetscGlobusUpload(MPI_Comm comm, const char access_token[], const
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (rank == 0) {
     PetscCall(PetscTestFile(filename, 'r', &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to find file: %s", filename);
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to find file: %s", filename);
 
     PetscCall(PetscStrncpy(head, "Authorization : Globus-Goauthtoken ", sizeof(head)));
-    if (access_token) {
-      PetscCall(PetscStrlcat(head, access_token, sizeof(head)));
-    } else {
+    if (access_token != NULL) PetscCall(PetscStrlcat(head, access_token, sizeof(head)));
+    else {
       PetscBool set;
       char      accesstoken[4096];
       PetscCall(PetscOptionsGetString(NULL, NULL, "-globus_access_token", accesstoken, sizeof(accesstoken), &set));
-      PetscCheck(set, PETSC_COMM_SELF, PETSC_ERR_USER, "Pass in Globus accesstoken or use -globus_access_token XXX");
+      PetscCheck(set == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "Pass in Globus accesstoken or use -globus_access_token XXX");
       PetscCall(PetscStrlcat(head, accesstoken, sizeof(head)));
     }
     PetscCall(PetscStrlcat(head, "\r\n", sizeof(head)));
@@ -241,7 +231,7 @@ PetscErrorCode PetscGlobusUpload(MPI_Comm comm, const char access_token[], const
     PetscCall(PetscSSLDestroyContext(ctx));
     close(sock);
     PetscCall(PetscPullJSONValue(buff, "value", submission_id, sizeof(submission_id), &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not return submission id");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not return submission id");
 
     /* build JSON body of transfer request */
     PetscCall(PetscStrncpy(body, "{", sizeof(body)));
@@ -278,9 +268,9 @@ PetscErrorCode PetscGlobusUpload(MPI_Comm comm, const char access_token[], const
     PetscCall(PetscSSLDestroyContext(ctx));
     close(sock);
     PetscCall(PetscPullJSONValue(buff, "code", submission_id, sizeof(submission_id), &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not return code on transfer");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not return code on transfer");
     PetscCall(PetscStrcmp(submission_id, "Accepted", &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not accept transfer");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not accept transfer");
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

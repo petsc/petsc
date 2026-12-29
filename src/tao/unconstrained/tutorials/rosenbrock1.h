@@ -48,14 +48,13 @@ static PetscErrorCode AppCtxInitialize(MPI_Comm comm, AppCtx *usr)
 static PetscErrorCode AppCtxFinalize(AppCtx *usr, Tao tao)
 {
   PetscFunctionBeginUser;
-  if (usr->test) {
+  if (usr->test == PETSC_TRUE) {
     /* Test the LMVM matrix */
     KSP       ksp;
     PC        pc;
     Mat       M;
-    Vec       in, out, out2;
+    Vec       in, out, out2, x;
     PetscReal mult_solve_dist;
-    Vec       x;
 
     PetscCall(TaoGetSolution(tao, &x));
     PetscCall(TaoGetKSP(tao, &ksp));
@@ -69,13 +68,9 @@ static PetscErrorCode AppCtxFinalize(AppCtx *usr, Tao tao)
     PetscCall(MatSolve(M, out, out2));
     PetscCall(VecAXPY(out2, -1.0, in));
     PetscCall(VecNorm(out2, NORM_2, &mult_solve_dist));
-    if (mult_solve_dist < 1.e-11) {
-      PetscCall(PetscPrintf(PetscObjectComm((PetscObject)tao), "Inverse error of LMVM MatMult and MatSolve: < 1.e-11\n"));
-    } else if (mult_solve_dist < 1.e-6) {
-      PetscCall(PetscPrintf(PetscObjectComm((PetscObject)tao), "Inverse error of LMVM MatMult and MatSolve: < 1.e-6\n"));
-    } else {
-      PetscCall(PetscPrintf(PetscObjectComm((PetscObject)tao), "Inverse error of LMVM MatMult and MatSolve is not small: %e\n", (double)mult_solve_dist));
-    }
+    if (mult_solve_dist < 1.e-11) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)tao), "Inverse error of LMVM MatMult and MatSolve: < 1.e-11\n"));
+    else if (mult_solve_dist < 1.e-6) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)tao), "Inverse error of LMVM MatMult and MatSolve: < 1.e-6\n"));
+    else PetscCall(PetscPrintf(PetscObjectComm((PetscObject)tao), "Inverse error of LMVM MatMult and MatSolve is not small: %e\n", (double)mult_solve_dist));
     PetscCall(VecDestroy(&in));
     PetscCall(VecDestroy(&out));
     PetscCall(VecDestroy(&out2));
@@ -96,12 +91,12 @@ static PETSC_UNUSED PetscErrorCode AppCtxCreateHessianMatrices(AppCtx *usr, Mat 
 
   PetscFunctionBeginUser;
   PetscCall(MatCreateSeqBAIJ(PETSC_COMM_SELF, 2, usr->n, usr->n, 1, NULL, &hessian));
-  if (H) {
+  if (H != NULL) {
     PetscCall(PetscObjectReference((PetscObject)hessian));
     *H = hessian;
   }
-  if (Hpre) {
-    if (usr->jacobi_pc) PetscCall(MatCreateSeqBAIJ(PETSC_COMM_SELF, 1, usr->n, usr->n, 1, NULL, Hpre));
+  if (Hpre != NULL) {
+    if (usr->jacobi_pc == PETSC_TRUE) PetscCall(MatCreateSeqBAIJ(PETSC_COMM_SELF, 1, usr->n, usr->n, 1, NULL, Hpre));
     else {
       PetscCall(PetscObjectReference((PetscObject)hessian));
       *Hpre = hessian;
@@ -135,7 +130,7 @@ static PetscErrorCode AppCtxFormFunctionGradient(AppCtx *user, Vec X, PetscReal 
   PetscCall(VecGetArray(G, &g));
 
   /* Compute G(X) */
-  if (user->chained) {
+  if (user->chained == PETSC_TRUE) {
     g[0] = 0;
     for (PetscInt i = 0; i < user->n - 1; i++) {
       t1 = x[i + 1] - x[i] * x[i];
@@ -183,13 +178,13 @@ static PetscErrorCode AppCtxFormHessian(AppCtx *user, Vec X, Mat H)
   PetscFunctionBeginUser;
   /* Zero existing matrix entries */
   PetscCall(MatAssembled(H, &assembled));
-  if (assembled) PetscCall(MatZeroEntries(H));
+  if (assembled == PETSC_TRUE) PetscCall(MatZeroEntries(H));
 
   /* Get a pointer to vector data */
   PetscCall(VecGetArrayRead(X, &x));
 
   /* Compute H(X) entries */
-  if (user->chained) {
+  if (user->chained == PETSC_TRUE) {
     PetscCall(MatZeroEntries(H));
     for (PetscInt i = 0; i < user->n - 1; i++) {
       PetscScalar t1 = x[i + 1] - x[i] * x[i];

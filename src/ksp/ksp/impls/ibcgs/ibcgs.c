@@ -48,8 +48,7 @@ static PetscErrorCode KSPSolve_IBCGS(KSP ksp)
 #else
   PetscScalar outsums[7];
 #endif
-  PetscScalar                       sigman_2, sigman_1, sigman, pin_1, pin, phin_1, phin, tmp1, tmp2;
-  PetscScalar                       taun_1, taun, rhon, alphan_1, alphan, omegan_1, omegan;
+  PetscScalar                       sigman_2, sigman_1, sigman, pin_1, pin, phin_1, phin, tmp1, tmp2, taun_1, taun, rhon, alphan_1, alphan, omegan_1, omegan;
   const PetscScalar *PETSC_RESTRICT r0, *PETSC_RESTRICT f0, *PETSC_RESTRICT qn, *PETSC_RESTRICT b, *PETSC_RESTRICT un;
   PetscScalar *PETSC_RESTRICT rn, *PETSC_RESTRICT xn, *PETSC_RESTRICT vn, *PETSC_RESTRICT zn;
   /* the rest do not have to keep n_1 values */
@@ -60,7 +59,7 @@ static PetscErrorCode KSPSolve_IBCGS(KSP ksp)
   Mat                               A;
 
   PetscFunctionBegin;
-  PetscCheck(ksp->vec_rhs->petscnative, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Only coded for PETSc vectors");
+  PetscCheck(ksp->vec_rhs->petscnative == PETSC_TRUE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Only coded for PETSc vectors");
 
 #if PetscDefined(HAVE_MPI_LONG_DOUBLE) && !PetscDefined(USE_COMPLEX) && (PetscDefined(USE_REAL_SINGLE) || PetscDefined(USE_REAL_DOUBLE))
   /* since 80 bit long doubls do not fill the upper bits, we fill them initially so that
@@ -153,7 +152,7 @@ static PetscErrorCode KSPSolve_IBCGS(KSP ksp)
     betan = deltan / omegan_1;
     taun  = sigman_1 + betan * taun_1 - deltan * pin_1;
     if (taun == 0.0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to taun is zero, iteration %" PetscInt_FMT, ksp->its);
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to taun is zero, iteration %" PetscInt_FMT, ksp->its);
       ksp->reason = KSP_DIVERGED_NANORINF;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -219,17 +218,11 @@ static PetscErrorCode KSPSolve_IBCGS(KSP ksp)
 
     PetscCall(PetscLogEventBegin(VEC_ReduceCommunication, 0, 0, 0, 0));
 #if PetscDefined(HAVE_MPI_LONG_DOUBLE) && !PetscDefined(USE_COMPLEX) && (PetscDefined(USE_REAL_SINGLE) || PetscDefined(USE_REAL_DOUBLE))
-    if (ksp->lagnorm && ksp->its > 1) {
-      PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 7, MPI_LONG_DOUBLE, MPI_SUM, PetscObjectComm((PetscObject)ksp)));
-    } else {
-      PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 6, MPI_LONG_DOUBLE, MPI_SUM, PetscObjectComm((PetscObject)ksp)));
-    }
+    if (ksp->lagnorm == PETSC_TRUE && ksp->its > 1) PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 7, MPI_LONG_DOUBLE, MPI_SUM, PetscObjectComm((PetscObject)ksp)));
+    else PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 6, MPI_LONG_DOUBLE, MPI_SUM, PetscObjectComm((PetscObject)ksp)));
 #else
-    if (ksp->lagnorm && ksp->its > 1 && ksp->normtype != KSP_NORM_NONE) {
-      PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 7, MPIU_SCALAR, MPIU_SUM, PetscObjectComm((PetscObject)ksp)));
-    } else {
-      PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 6, MPIU_SCALAR, MPIU_SUM, PetscObjectComm((PetscObject)ksp)));
-    }
+    if (ksp->lagnorm == PETSC_TRUE && ksp->its > 1 && ksp->normtype != KSP_NORM_NONE) PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 7, MPIU_SCALAR, MPIU_SUM, PetscObjectComm((PetscObject)ksp)));
+    else PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 6, MPIU_SCALAR, MPIU_SUM, PetscObjectComm((PetscObject)ksp)));
 #endif
     PetscCall(PetscLogEventEnd(VEC_ReduceCommunication, 0, 0, 0, 0));
     phin   = outsums[0];
@@ -238,15 +231,15 @@ static PetscErrorCode KSPSolve_IBCGS(KSP ksp)
     etan   = outsums[3];
     thetan = outsums[4];
     kappan = outsums[5];
-    if (ksp->lagnorm && ksp->its > 1 && ksp->normtype != KSP_NORM_NONE) rnorm = PetscSqrtReal(PetscRealPart(outsums[6]));
+    if (ksp->lagnorm == PETSC_TRUE && ksp->its > 1 && ksp->normtype != KSP_NORM_NONE) rnorm = PetscSqrtReal(PetscRealPart(outsums[6]));
 
     if (kappan == 0.0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to kappan is zero, iteration %" PetscInt_FMT, ksp->its);
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to kappan is zero, iteration %" PetscInt_FMT, ksp->its);
       ksp->reason = KSP_DIVERGED_NANORINF;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
     if (thetan == 0.0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to thetan is zero, iteration %" PetscInt_FMT, ksp->its);
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to thetan is zero, iteration %" PetscInt_FMT, ksp->its);
       ksp->reason = KSP_DIVERGED_NANORINF;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -268,7 +261,7 @@ static PetscErrorCode KSPSolve_IBCGS(KSP ksp)
     PetscCall(PetscLogFlops(7.0 * N));
     PetscCall(PetscLogEventEnd(VEC_Ops, 0, 0, 0, 0));
 
-    if (!ksp->lagnorm && ksp->chknorm < ksp->its && ksp->normtype != KSP_NORM_NONE) {
+    if (ksp->lagnorm == PETSC_FALSE && ksp->chknorm < ksp->its && ksp->normtype != KSP_NORM_NONE) {
       PetscCall(PetscLogEventBegin(VEC_ReduceCommunication, 0, 0, 0, 0));
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &rnormin, 1, MPIU_REAL, MPIU_SUM, PetscObjectComm((PetscObject)ksp)));
       PetscCall(PetscLogEventEnd(VEC_ReduceCommunication, 0, 0, 0, 0));

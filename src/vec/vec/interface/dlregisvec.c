@@ -44,7 +44,7 @@ PetscErrorCode ISInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (ISPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ISPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   ISPackageInitialized = PETSC_TRUE;
   /* Register Classes */
   PetscCall(PetscClassIdRegister("Index Set", &IS_CLASSID));
@@ -70,13 +70,13 @@ PetscErrorCode ISInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("is", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(IS_CLASSID));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(IS_LTOGM_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(IS_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(IS_LTOGM_CLASSID));
     PetscCall(PetscStrInList("section", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(PETSC_SECTION_CLASSID));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(PETSC_SECTION_SYM_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PETSC_SECTION_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PETSC_SECTION_SYM_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(ISFinalizePackage));
@@ -99,22 +99,18 @@ static void MPIAPI MPIU_MaxIndex_Local(void *in, void *out, PetscMPIInt *cnt, MP
     PetscReal v;
     PetscInt  i;
   };
-  struct PetscRealInt *xin  = (struct PetscRealInt *)in;
-  struct PetscRealInt *xout = (struct PetscRealInt *)out;
-  int                  c;
+  struct PetscRealInt *xin = (struct PetscRealInt *)in, *xout = (struct PetscRealInt *)out;
 
   PetscFunctionBegin;
   if (*datatype != MPIU_REAL_INT) {
     PetscCallAbort(MPI_COMM_SELF, (*PetscErrorPrintf)("Can only handle MPIU_REAL_INT data types"));
     PETSCABORT(MPI_COMM_SELF, PETSC_ERR_ARG_WRONG);
   }
-  for (c = 0; c < *cnt; c++) {
+  for (int c = 0; c < *cnt; c++) {
     if (xin[c].v > xout[c].v) {
       xout[c].v = xin[c].v;
       xout[c].i = xin[c].i;
-    } else if (xin[c].v == xout[c].v) {
-      xout[c].i = PetscMin(xin[c].i, xout[c].i);
-    }
+    } else if (xin[c].v == xout[c].v) xout[c].i = PetscMin(xin[c].i, xout[c].i);
   }
   PetscFunctionReturnVoid(); /* cannot return a value */
 }
@@ -125,22 +121,18 @@ static void MPIAPI MPIU_MinIndex_Local(void *in, void *out, PetscMPIInt *cnt, MP
     PetscReal v;
     PetscInt  i;
   };
-  struct PetscRealInt *xin  = (struct PetscRealInt *)in;
-  struct PetscRealInt *xout = (struct PetscRealInt *)out;
-  int                  c;
+  struct PetscRealInt *xin = (struct PetscRealInt *)in, *xout = (struct PetscRealInt *)out;
 
   PetscFunctionBegin;
   if (*datatype != MPIU_REAL_INT) {
     PetscCallAbort(MPI_COMM_SELF, (*PetscErrorPrintf)("Can only handle MPIU_REAL_INT data types"));
     PETSCABORT(MPI_COMM_SELF, PETSC_ERR_ARG_WRONG);
   }
-  for (c = 0; c < *cnt; c++) {
+  for (int c = 0; c < *cnt; c++) {
     if (xin[c].v < xout[c].v) {
       xout[c].v = xin[c].v;
       xout[c].i = xin[c].i;
-    } else if (xin[c].v == xout[c].v) {
-      xout[c].i = PetscMin(xin[c].i, xout[c].i);
-    }
+    } else if (xin[c].v == xout[c].v) xout[c].i = PetscMin(xin[c].i, xout[c].i);
   }
   PetscFunctionReturnVoid(); /* cannot return a value */
 }
@@ -170,7 +162,7 @@ PetscErrorCode VecInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (VecPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (VecPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   VecPackageInitialized = PETSC_TRUE;
   /* Register Classes */
   PetscCall(PetscClassIdRegister("Vector", &VEC_CLASSID));
@@ -252,10 +244,10 @@ PetscErrorCode VecInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("vec", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(VEC_CLASSID));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(PETSCSF_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(VEC_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PETSCSF_CLASSID));
   }
 
   /*

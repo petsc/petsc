@@ -49,12 +49,10 @@ namespace cupm
 namespace impl
 {
 
-// ==========================================================================================
 // MatDense_CUPM_Base
 //
 // A base class to separate out the CRTP code from the common CUPM stuff (like the composed
 // function names).
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 class PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL MatDense_CUPM_Base : protected device::cupm::impl::CUPMObject<T> {
@@ -90,14 +88,12 @@ public:
   static PetscErrorCode GetCurrentMemType(Mat A, PetscMemType *mtype) noexcept
   {
     PetscFunctionBegin;
-    *mtype = A->boundtocpu ? PETSC_MEMTYPE_HOST : PETSC_MEMTYPE_CUPM();
+    *mtype = A->boundtocpu == PETSC_TRUE ? PETSC_MEMTYPE_HOST : PETSC_MEMTYPE_CUPM();
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 };
 
-// ==========================================================================================
 // MatDense_CUPM_Base -- Public API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline constexpr MatType MatDense_CUPM_Base<T>::MATSEQDENSECUPM() noexcept
@@ -149,13 +145,11 @@ class MatDense_Seq_CUPM;
 template <device::cupm::DeviceType>
 class MatDense_MPI_CUPM;
 
-// ==========================================================================================
 // MatDense_CUPM
 //
 // The true "base" class for MatDenseCUPM. The reason MatDense_CUPM and MatDense_CUPM_Base
 // exist is to separate out the CRTP code from the non-crtp code so that the generic functions
 // can be called via templates below.
-// ==========================================================================================
 
 template <device::cupm::DeviceType T, typename Derived>
 class PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL MatDense_CUPM : protected MatDense_CUPM_Base<T> {
@@ -190,9 +184,7 @@ protected:
   PETSC_NODISCARD static auto HostArrayReadWrite(PetscDeviceContext dctx, Mat m) noexcept PETSC_DECLTYPE_AUTO_RETURNS(MatrixArray<PETSC_MEMTYPE_HOST, PETSC_MEMORY_ACCESS_READ_WRITE>{dctx, m})
 };
 
-// ==========================================================================================
 // MatDense_CUPM::MatrixArray
-// ==========================================================================================
 
 template <device::cupm::DeviceType T, typename D>
 template <PetscMemType MT, PetscMemoryAccessMode MA>
@@ -210,9 +202,7 @@ private:
   Mat m_ = nullptr;
 };
 
-// ==========================================================================================
 // MatDense_CUPM::MatrixArray -- Public API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T, typename D>
 template <PetscMemType MT, PetscMemoryAccessMode MA>
@@ -238,9 +228,7 @@ inline constexpr MatDense_CUPM<T, D>::MatrixArray<MT, MA>::MatrixArray(MatrixArr
 {
 }
 
-// ==========================================================================================
 // MatDense_CUPM -- Private API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T, typename D>
 inline PetscErrorCode MatDense_CUPM<T, D>::CheckSaneSequentialMatSizes_(Mat A) noexcept
@@ -250,7 +238,7 @@ inline PetscErrorCode MatDense_CUPM<T, D>::CheckSaneSequentialMatSizes_(Mat A) n
     PetscBool isseq;
 
     PetscCall(PetscObjectTypeCompare(PetscObjectCast(A), D::MATSEQDENSECUPM(), &isseq));
-    if (isseq) {
+    if (isseq == PETSC_TRUE) {
       // doing this check allows both sequential and parallel implementations to just pass in
       // A, otherwise they would need to specify rstart, rend, and cols separately!
       PetscCheck(A->rmap->rstart == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Sequential matrix row start %" PetscInt_FMT " != 0?", A->rmap->rstart);
@@ -261,9 +249,7 @@ inline PetscErrorCode MatDense_CUPM<T, D>::CheckSaneSequentialMatSizes_(Mat A) n
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // MatDense_CUPM -- Protected API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T, typename D>
 inline constexpr MatType MatDense_CUPM<T, D>::MATIMPLCUPM() noexcept
@@ -298,7 +284,7 @@ inline PetscErrorCode MatDense_CUPM<T, D>::SetPreallocation(Mat A, PetscDeviceCo
   PetscCheckTypeNames(A, D::MATSEQDENSECUPM(), D::MATMPIDENSECUPM());
   PetscCall(PetscLayoutSetUp(A->rmap));
   PetscCall(PetscLayoutSetUp(A->cmap));
-  if (!dctx) PetscCall(GetHandles_(&dctx));
+  if (dctx == nullptr) PetscCall(GetHandles_(&dctx));
   PetscValidDeviceContext(dctx, 2);
   PetscCall(D::SetPreallocation_(A, dctx, device_array));
   A->preallocated = PETSC_TRUE;
@@ -317,7 +303,6 @@ template <class T>
 using iter_difference_t = typename thrust::iterator_difference<T>::type;
   #endif
 
-// ==========================================================================================
 // MatrixIteratorBase
 //
 // A base class for creating thrust iterators over the local sub-matrix. This will set up the
@@ -331,7 +316,6 @@ using iter_difference_t = typename thrust::iterator_difference<T>::type;
 // This should be a functor which contains an operator() that when called with an index `i`,
 // returns the i'th permuted index into the array. For example, it could return the i'th
 // diagonal entry.
-// ==========================================================================================
 template <typename Iterator, typename IndexFunctor>
 class MatrixIteratorBase {
 public:
@@ -359,12 +343,10 @@ protected:
   index_functor_type  func;
 };
 
-// ==========================================================================================
 // StridedIndexFunctor
 //
 // Iterator which permutes a linear index range into strided matrix indices. Usually used to
 // get the diagonal.
-// ==========================================================================================
 template <typename T>
 struct StridedIndexFunctor {
   PETSC_NODISCARD PETSC_HOSTDEVICE_INLINE_DECL constexpr T operator()(const T &i) const noexcept { return stride * i; }
@@ -481,20 +463,14 @@ inline PetscErrorCode MatDense_CUPM<T, D>::GetDiagonal(Mat A, Vec v) noexcept
 
   #define MatComposeOp_CUPM(use_host, pobj, op_str, op_host, ...) \
     do { \
-      if (use_host) { \
-        PetscCall(PetscObjectComposeFunction(pobj, op_str, op_host)); \
-      } else { \
-        PetscCall(PetscObjectComposeFunction(pobj, op_str, __VA_ARGS__)); \
-      } \
+      if (use_host == PETSC_TRUE) PetscCall(PetscObjectComposeFunction(pobj, op_str, op_host)); \
+      else PetscCall(PetscObjectComposeFunction(pobj, op_str, __VA_ARGS__)); \
     } while (0)
 
   #define MatSetOp_CUPM(use_host, mat, op_name, op_host, ...) \
     do { \
-      if (use_host) { \
-        (mat)->ops->op_name = op_host; \
-      } else { \
-        (mat)->ops->op_name = __VA_ARGS__; \
-      } \
+      if (use_host == PETSC_TRUE) (mat)->ops->op_name = op_host; \
+      else (mat)->ops->op_name = __VA_ARGS__; \
     } while (0)
 
   #define MATDENSECUPM_HEADER(T, ...) \
@@ -516,9 +492,7 @@ inline PetscErrorCode MatDense_CUPM<T, D>::GetDiagonal(Mat A, Vec v) noexcept
 
 } // namespace impl
 
-// ==========================================================================================
 // MatDense_CUPM -- Implementations
-// ==========================================================================================
 
 template <device::cupm::DeviceType T, PetscMemoryAccessMode access>
 inline PetscErrorCode MatDenseCUPMGetArray_Private(Mat A, PetscScalar **array) noexcept
@@ -537,7 +511,7 @@ inline PetscErrorCode MatDenseCUPMGetArray_Private(Mat A, PetscScalar **array) n
     PetscUseMethod(A, impl::MatDense_CUPM_Base<T>::MatDenseCUPMGetArray_C(), (Mat, PetscScalar **), (A, array));
     break;
   }
-  if (PetscMemoryAccessWrite(access)) PetscCall(PetscObjectStateIncrease(PetscObjectCast(A)));
+  if (PetscMemoryAccessWrite(access) == PETSC_TRUE) PetscCall(PetscObjectStateIncrease(PetscObjectCast(A)));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -546,7 +520,7 @@ inline PetscErrorCode MatDenseCUPMRestoreArray_Private(Mat A, PetscScalar **arra
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
-  if (array) PetscAssertPointer(array, 2);
+  if (array != nullptr) PetscAssertPointer(array, 2);
   switch (access) {
   case PETSC_MEMORY_ACCESS_READ:
     PetscUseMethod(A, impl::MatDense_CUPM_Base<T>::MatDenseCUPMRestoreArrayRead_C(), (Mat, PetscScalar **), (A, array));
@@ -558,11 +532,11 @@ inline PetscErrorCode MatDenseCUPMRestoreArray_Private(Mat A, PetscScalar **arra
     PetscUseMethod(A, impl::MatDense_CUPM_Base<T>::MatDenseCUPMRestoreArray_C(), (Mat, PetscScalar **), (A, array));
     break;
   }
-  if (PetscMemoryAccessWrite(access)) {
+  if (PetscMemoryAccessWrite(access) == PETSC_TRUE) {
     PetscCall(PetscObjectStateIncrease(PetscObjectCast(A)));
     A->offloadmask = PETSC_OFFLOAD_GPU;
   }
-  if (array) *array = nullptr;
+  if (array != nullptr) *array = nullptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

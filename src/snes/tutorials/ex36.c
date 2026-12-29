@@ -47,9 +47,8 @@ typedef struct {
 
 static PetscErrorCode trig_homogeneous_u(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
   *u = 1.0;
-  for (d = 0; d < dim; ++d) *u *= PetscSinReal(2.0 * PETSC_PI * x[d]);
+  for (PetscInt d = 0; d < dim; ++d) *u *= PetscSinReal(2.0 * PETSC_PI * x[d]);
   return PETSC_SUCCESS;
 }
 
@@ -67,11 +66,8 @@ static void f0_trig_homogeneous_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, con
   for (PetscInt d = 0; d < dim; ++d) {
     PetscScalar v = 1.;
     for (PetscInt e = 0; e < dim; e++) {
-      if (e == d) {
-        v *= -4.0 * PetscSqr(PETSC_PI) * PetscSinReal(2.0 * PETSC_PI * x[d]);
-      } else {
-        v *= PetscSinReal(2.0 * PETSC_PI * x[d]);
-      }
+      if (e == d) v *= -4.0 * PetscSqr(PETSC_PI) * PetscSinReal(2.0 * PETSC_PI * x[d]);
+      else v *= PetscSinReal(2.0 * PETSC_PI * x[d]);
     }
     f0[0] += v;
   }
@@ -201,13 +197,13 @@ static PetscErrorCode SetupDiscretization(DM dm, const char name[], PetscErrorCo
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   /* Create finite element */
   PetscCall(PetscSNPrintf(prefix, PETSC_MAX_PATH_LEN, "%s_", name));
-  PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, 1, simplex, name ? prefix : NULL, -1, &fe));
+  PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, 1, simplex, name != NULL ? prefix : NULL, -1, &fe));
   PetscCall(PetscObjectSetName((PetscObject)fe, name));
   /* Set discretization and boundary conditions for each mesh */
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe));
   PetscCall(DMCreateDS(dm));
   PetscCall((*setup)(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
@@ -230,7 +226,7 @@ static PetscErrorCode CompareView(Vec u)
   PetscCall(PetscObjectGetOptions((PetscObject)dm, &options));
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)dm, &prefix));
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)dm), options, prefix, "-compare_view", &viewer, &format, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(DMGetGlobalVector(dm, &exact));
     PetscCall(DMComputeExactSolution(dm, 0.0, exact, NULL));
     v[0] = u;

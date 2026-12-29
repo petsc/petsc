@@ -67,7 +67,7 @@ static PetscErrorCode PetscLogHandlerEventBegin_Ex7(PetscLogHandler h, PetscLogE
   // This callback will only be invoked if the event is active
   PetscCall(PetscLogHandlerGetState(h, &state));
   PetscCall(PetscLogStateEventGetActive(state, PETSC_DEFAULT, e, &is_active));
-  PetscAssert(is_active, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Event handler called for inactive event");
+  PetscAssert(is_active == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Event handler called for inactive event");
 
   ctx = (HandlerCtx)h->data;
   PetscCall(PetscHMapIGetWithDefault(ctx->running, e, 0, &count));
@@ -146,9 +146,7 @@ static PetscErrorCode PetscLogHandlerStagePush_Ex7(PetscLogHandler h, PetscLogSt
     PetscLogStageInfo old_info;
     PetscCall(PetscLogStateStageGetInfo(state, old_stage, &old_info));
     PrintData("Pushing stage stage \"%s\" (replacing \"%s\")\n", new_info.name, old_info.name);
-  } else {
-    PrintData("Pushing initial stage \"%s\"\n", new_info.name);
-  }
+  } else PrintData("Pushing initial stage \"%s\"\n", new_info.name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -167,9 +165,7 @@ static PetscErrorCode PetscLogHandlerStagePop_Ex7(PetscLogHandler h, PetscLogSta
 
     PetscCall(PetscLogStateStageGetInfo(state, new_stage, &new_info));
     PrintData("Popping stage \"%s\" (back to \"%s\")\n", old_info.name, new_info.name);
-  } else {
-    PrintData("Popping initial stage \"%s\"\n", old_info.name);
-  }
+  } else PrintData("Popping initial stage \"%s\"\n", old_info.name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -179,7 +175,7 @@ static PetscErrorCode PetscLogHandlerView_Ex7(PetscLogHandler h, PetscViewer vie
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &is_ascii));
-  if (is_ascii) {
+  if (is_ascii == PETSC_TRUE) {
     HandlerCtx ctx;
     PetscInt   num_entries;
 

@@ -30,7 +30,7 @@ static PetscErrorCode CreateOperators(KSP ksp, Mat *A, Mat *P, void *ctx)
   PetscFunctionBeginUser;
   PetscCall(KSPGetDM(ksp, &dm));
   PetscCall(DMCreateMatrix(dm, A));
-  if (!user->same_operator) PetscCall(DMCreateMatrix(dm, P));
+  if (user->same_operator == PETSC_FALSE) PetscCall(DMCreateMatrix(dm, P));
   else *P = *A; /* No need to increment ref count of A */
   user->ncreate++;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -75,21 +75,21 @@ int main(int argc, char **argv)
 
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   PetscCall(KSPSetDM(ksp, dm));
-  PetscCall(KSPSetDMActive(ksp, KSP_DMACTIVE_OPERATOR, (PetscBool)!user_finest));
+  PetscCall(KSPSetDMActive(ksp, KSP_DMACTIVE_OPERATOR, (PetscBool)(user_finest == PETSC_FALSE)));
   PetscCall(KSPSetType(ksp, KSPPREONLY));
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCSetType(pc, PCMG));
-  if (user_finest) {
+  if (user_finest == PETSC_TRUE) {
     PetscCall(DMCreateMatrix(dm, &A));
     PetscCall(AssembleDiagonal(A, 2.0));
     P = A;
-    if (!user.same_operator) {
+    if (user.same_operator == PETSC_FALSE) {
       PetscCall(DMCreateMatrix(dm, &P));
       PetscCall(AssembleDiagonal(P, 3.0));
     }
     PetscCall(KSPSetOperators(ksp, A, P));
     PetscCall(MatDestroy(&A));
-    if (!user.same_operator) PetscCall(MatDestroy(&P));
+    if (user.same_operator == PETSC_FALSE) PetscCall(MatDestroy(&P));
   }
   PetscCall(KSPSetFromOptions(ksp));
   PetscCall(KSPSetUp(ksp));
@@ -97,9 +97,9 @@ int main(int argc, char **argv)
 
   PetscCall(PCMGGetLevels(pc, &nl));
   PetscCall(PCGetUseAmat(pc, &use_amat));
-  expected_ncreate       = user_finest ? nl - 1 : nl;
-  expected_ncompute      = user_finest ? nl - 1 : nl;
-  expected_same_operator = (PetscBool)(!use_amat || user.same_operator);
+  expected_ncreate       = user_finest == PETSC_TRUE ? nl - 1 : nl;
+  expected_ncompute      = user_finest == PETSC_TRUE ? nl - 1 : nl;
+  expected_same_operator = (PetscBool)(use_amat == PETSC_FALSE || user.same_operator == PETSC_TRUE);
   PetscCheck(user.ncreate == expected_ncreate, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Expected PCMG to create %" PetscInt_FMT " operators: found %" PetscInt_FMT, expected_ncreate, user.ncreate);
   PetscCheck(user.ncompute == expected_ncompute, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Expected PCMG to compute %" PetscInt_FMT " operators: found %" PetscInt_FMT, expected_ncompute, user.ncompute);
 
@@ -108,12 +108,12 @@ int main(int argc, char **argv)
 
     PetscCall(PCMGGetSmootherDown(pc, l, &sksp));
     PetscCall(KSPGetOperators(sksp, &A, &P));
-    if (!expected_same_operator) PetscCheck(A != P, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Smooth KSP operators were not distinct");
+    if (expected_same_operator == PETSC_FALSE) PetscCheck(A != P, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Smooth KSP operators were not distinct");
     else PetscCheck(A == P, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Smooth KSP operators were not Pmat-only");
   }
   PetscCall(PCMGGetCoarseSolve(pc, &cksp));
   PetscCall(KSPGetOperators(cksp, &A, &P));
-  if (!expected_same_operator) PetscCheck(A != P, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Coarse KSP operators were not distinct");
+  if (expected_same_operator == PETSC_FALSE) PetscCheck(A != P, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Coarse KSP operators were not distinct");
   else PetscCheck(A == P, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Coarse KSP operators were not Pmat-only");
   PetscCall(KSPDestroy(&ksp));
   PetscCall(DMDestroy(&dm));

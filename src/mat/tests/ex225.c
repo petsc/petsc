@@ -6,7 +6,7 @@ int main(int argc, char **args)
 {
   Mat         A, B, C;
   PetscReal   err;
-  PetscInt    i, j, M = 20;
+  PetscInt    M = 20;
   PetscMPIInt NP;
   PetscInt   *rows;
 
@@ -29,11 +29,11 @@ int main(int argc, char **args)
   PetscCall(MatMPIAIJSetPreallocation(A, 9, NULL, 9, NULL));
 
   /*Set Values */
-  for (i = 0; i < M; i++) {
+  for (PetscInt i = 0; i < M; i++) {
     PetscInt    cols[]  = {0, 1, 2, 3, 4, 5};
     PetscScalar vals[6] = {0};
     PetscScalar value[] = {100};
-    for (j = 0; j < 6; j++) vals[j] = ((PetscReal)j) / NP;
+    for (PetscInt j = 0; j < 6; j++) vals[j] = ((PetscReal)j) / NP;
 
     PetscCall(MatSetValues(B, 1, &i, 6, cols, vals, ADD_VALUES));
     PetscCall(MatSetValues(B, 1, &i, 1, &i, value, ADD_VALUES));
@@ -56,7 +56,7 @@ int main(int argc, char **args)
 
   /* MatZeroRows */
   PetscCall(PetscMalloc1(M, &rows));
-  for (i = 0; i < M; i++) rows[i] = i;
+  for (PetscInt i = 0; i < M; i++) rows[i] = i;
   PetscCall(MatZeroRows(B, M, rows, 10.0, NULL, NULL));
   PetscCall(MatSetOption(A, MAT_KEEP_NONZERO_PATTERN, PETSC_TRUE));
   PetscCall(MatZeroRows(A, M, rows, 10.0, NULL, NULL));
@@ -75,12 +75,12 @@ int main(int argc, char **args)
   PetscCall(MatDestroy(&C));
 
   /* Insert Values */
-  for (i = 0; i < M; i++) {
+  for (PetscInt i = 0; i < M; i++) {
     PetscInt    cols[]  = {0, 1, 2, 3, 4, 5};
     PetscScalar vals[6] = {0};
     PetscScalar value[] = {100};
 
-    for (j = 0; j < 6; j++) vals[j] = ((PetscReal)j) / NP;
+    for (PetscInt j = 0; j < 6; j++) vals[j] = ((PetscReal)j) / NP;
 
     PetscCall(MatSetValues(B, 1, &i, 6, cols, vals, INSERT_VALUES));
     PetscCall(MatSetValues(B, 1, &i, 1, &i, value, INSERT_VALUES));
@@ -106,30 +106,30 @@ int main(int argc, char **args)
     PetscBool          flg;
 
     PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
-    for (i = rstart; i < rend; i++) {
+    for (PetscInt i = rstart; i < rend; i++) {
       PetscCall(MatGetRow(A, i, &nzA, &idxA, &vA));
       PetscCall(MatGetRow(B, i, &nzB, &idxB, &vB));
       PetscCheck(nzA == nzB, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error MatGetRow %" PetscInt_FMT, nzA - nzB);
       PetscCall(PetscSortIntWithScalarArray(nzB, (PetscInt *)idxB, (PetscScalar *)vB));
       PetscCall(PetscArraycmp(idxA, idxB, nzA, &flg));
-      PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error MatGetRow %" PetscInt_FMT " (indices)", i);
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error MatGetRow %" PetscInt_FMT " (indices)", i);
       PetscCall(PetscArraycmp(vA, vB, nzA, &flg));
-      PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error MatGetRow %" PetscInt_FMT " (values)", i);
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error MatGetRow %" PetscInt_FMT " (values)", i);
       PetscCall(MatRestoreRow(A, i, &nzA, &idxA, &vA));
       PetscCall(MatRestoreRow(B, i, &nzB, &idxB, &vB));
     }
 
     PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
     PetscCall(PetscCalloc3((rend - rstart) * 6, &valuesA, (rend - rstart) * 6, &valuesB, rend - rstart, &rows));
-    for (i = rstart; i < rend; i++) rows[i - rstart] = i;
+    for (PetscInt i = rstart; i < rend; i++) rows[i - rstart] = i;
     PetscCall(MatGetValues(A, rend - rstart, rows, 6, cols, valuesA));
     PetscCall(MatGetValues(B, rend - rstart, rows, 6, cols, valuesB));
     PetscCall(PetscArraycmp(valuesA, valuesB, 6 * (rend - rstart), &flg));
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       PetscCall(PetscScalarView(6 * (rend - rstart), valuesA, PETSC_VIEWER_STDOUT_WORLD));
       PetscCall(PetscScalarView(6 * (rend - rstart), valuesB, PETSC_VIEWER_STDOUT_WORLD));
     }
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues");
     PetscCall(PetscFree3(valuesA, valuesB, rows));
   }
 

@@ -1,8 +1,7 @@
 static char help[] = "Solves the motion of spring.\n\
 Input parameters include:\n";
 
-/* ------------------------------------------------------------------------
-
+/*
   This program solves the motion of spring by Hooke's law
   x' = f(t,v) = v
   v' = g(t,x) = -omega^2*x
@@ -21,7 +20,7 @@ Input parameters include:\n";
   named generailized momentum and generailized position respectively.
   Using a symplectic intergrator can preserve energy
   E = (v^2+omega^2*x^2-omega^2*h*v*x)/2
-  ------------------------------------------------------------------------- */
+*/
 
 #include <petscts.h>
 #include <petscvec.h>
@@ -114,17 +113,13 @@ int main(int argc, char **argv)
   PetscMPIInt    size;
   struct _n_User user;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This is a uniprocessor example only!");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Set runtime options
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   user.omega = 64.;
   user.nts   = 100;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-monitor", &monitor, NULL));
@@ -133,18 +128,14 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsInt("-next_output", "time steps for next output point", "<100>", user.nts, &user.nts, NULL));
   PetscOptionsEnd();
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors, solve same ODE on every process
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors, solve same ODE on every process
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, 2, &U));
   nindices[0] = 0;
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, 1, nindices, PETSC_COPY_VALUES, &is1));
   nindices[0] = 1;
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, 1, nindices, PETSC_COPY_VALUES, &is2));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetType(ts, TSBASICSYMPLECTIC));
   PetscCall(TSRHSSplitSetIS(ts, "position", is1));
@@ -157,11 +148,9 @@ int main(int argc, char **argv)
   PetscCall(TSSetTimeStep(ts, 0.0001));
   PetscCall(TSSetMaxSteps(ts, 1000));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
-  if (monitor) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
+  if (monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(VecGetArray(U, &u_ptr));
   u_ptr[0] = 0.2;
   u_ptr[1] = 0.0;
@@ -169,24 +158,20 @@ int main(int argc, char **argv)
 
   PetscCall(TSSetTime(ts, 0.0));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, U));
   PetscCall(TSGetSolveTime(ts, &ftime));
   PetscCall(VecView(U, PETSC_VIEWER_STDOUT_WORLD));
 
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "The exact solution at time %.6lf is [%g %g]\n", (double)ftime, (double)(0.2 * PetscCosReal(user.omega * ftime)), (double)(-0.2 * user.omega * PetscSinReal(user.omega * ftime))));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(VecDestroy(&U));
   PetscCall(TSDestroy(&ts));
   PetscCall(ISDestroy(&is1));

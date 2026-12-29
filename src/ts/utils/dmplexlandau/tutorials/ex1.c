@@ -96,7 +96,7 @@ static PetscErrorCode SetMaxwellians(DM dm, Vec X, PetscReal time, PetscReal tem
   MaxwellianCtx *mctxs[LANDAU_MAX_SPECIES], data[LANDAU_MAX_SPECIES];
 
   PetscFunctionBegin;
-  if (!ctx) PetscCall(DMGetApplicationContext(dm, &ctx));
+  if (ctx == NULL) PetscCall(DMGetApplicationContext(dm, &ctx));
   for (PetscInt ii = ctx->species_offset[grid], i0 = 0; ii < ctx->species_offset[grid + 1]; ii++, i0++) {
     mctxs[i0]        = &data[i0];
     data[i0].v_0     = ctx->v_0;                             // v_0 same for all grids
@@ -106,9 +106,8 @@ static PetscErrorCode SetMaxwellians(DM dm, Vec X, PetscReal time, PetscReal tem
     data[i0].shift   = 0;
     data[i0].species = ii;
   }
-  if (1) {
-    data[0].shift = (PetscReal)-PetscSign(ctx->charges[ctx->species_offset[grid]]) * ctx->electronShift * ctx->m_0 / ctx->masses[ctx->species_offset[grid]];
-  } else {
+  if (1) data[0].shift = (PetscReal)-PetscSign(ctx->charges[ctx->species_offset[grid]]) * ctx->electronShift * ctx->m_0 / ctx->masses[ctx->species_offset[grid]];
+  else {
     shifts[0]     = 0.5 * PetscSqrtReal(ctx->masses[0] / ctx->masses[1]);
     shifts[1]     = 50 * (ctx->masses[0] / ctx->masses[1]);
     data[0].shift = ctx->electronShift * shifts[grid] * PetscSqrtReal(data[0].kT_m) / ctx->v_0; // shifts to not matter!!!!
@@ -125,7 +124,7 @@ typedef enum {
   NUM_TEMPS
 } TemperatureIDX;
 
-/* --------------------  Evaluate NRL Function F(x) (analytical solutions exist for this) --------------------- */
+// Evaluate NRL Function F(x) (analytical solutions exist for this)
 static PetscReal n_cm3[2] = {0, 0};
 PetscErrorCode   FormFunction(TS ts, PetscReal tdummy, Vec X, Vec F, void *ptr)
 {
@@ -163,7 +162,7 @@ PetscErrorCode   FormFunction(TS ts, PetscReal tdummy, Vec X, Vec F, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------  Form initial approximation ----------------- */
+// Form initial approximation
 static PetscReal T0[4] = {300, 390, 200, 260};
 PetscErrorCode   createVec_NRL(LandauCtx *ctx, Vec *vec)
 {
@@ -296,11 +295,11 @@ PetscErrorCode Monitor(TS ts, PetscInt stepi, PetscReal time, Vec X, void *actx)
     }
   }
   /* evolve NRL data, end line */
-  if (n_cm3[NUM_TEMPS / 2 - 1] < 0 && ts_nrl) {
+  if (n_cm3[NUM_TEMPS / 2 - 1] < 0 && ts_nrl != NULL) {
     PetscCall(TSDestroy(&ts_nrl));
     ctx->data = NULL;
     if (printing) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nSTOP printing NRL Ts\n"));
-  } else if (ts_nrl) {
+  } else if (ts_nrl != NULL) {
     const PetscScalar *x;
     PetscReal          dt_real, dt;
     Vec                U;
@@ -334,8 +333,7 @@ int main(int argc, char **argv)
   Vec        *XsubArray = NULL;
   LandauCtx  *ctx;
   PetscMPIInt rank;
-  PetscBool   use_nrl   = PETSC_TRUE;
-  PetscBool   print_nrl = PETSC_FALSE;
+  PetscBool   use_nrl = PETSC_TRUE, print_nrl = PETSC_FALSE;
   PetscReal   dt0;
 
   PetscFunctionBeginUser;
@@ -393,7 +391,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetSolution(ts, X));
   PetscCall(TSMonitorSet(ts, Monitor, ctx, NULL));
   /* Create NRL timestepping */
-  if (use_nrl || print_nrl) {
+  if (use_nrl == PETSC_TRUE || print_nrl == PETSC_TRUE) {
     Vec NRL_vec;
     PetscCall(createVec_NRL(ctx, &NRL_vec));
     PetscCall(createTS_NRL(ctx, NRL_vec));
@@ -407,7 +405,7 @@ int main(int argc, char **argv)
   PetscCall(DMPlexLandauAccess(pack, X, landau_field_print_access_callback, NULL));
   // run NRL in separate TS
   ts_nrl = (TS)ctx->data;
-  if (print_nrl) {
+  if (print_nrl == PETSC_TRUE) {
     PetscReal    finalTime, dt_real, tstart = dt0 * ctx->t_0 / 2; // hack
     Vec          U;
     PetscScalar *x;

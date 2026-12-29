@@ -31,7 +31,7 @@ PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 PetscErrorCode TestSetup(DMLabel label, AppCtx *user)
 {
   PetscRandom r;
-  PetscInt    n = (PetscInt)(user->fill * (user->pEnd - user->pStart)), i;
+  PetscInt    n = (PetscInt)(user->fill * (user->pEnd - user->pStart));
 
   PetscFunctionBegin;
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &r));
@@ -40,7 +40,7 @@ PetscErrorCode TestSetup(DMLabel label, AppCtx *user)
   PetscCall(PetscRandomSetSeed(r, 123456789L));
   PetscCall(PetscRandomSeed(r));
   user->size = 0;
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     PetscReal p;
     PetscInt  val;
 
@@ -59,19 +59,18 @@ PetscErrorCode TestSetup(DMLabel label, AppCtx *user)
 
 PetscErrorCode TestLookup(DMLabel label, AppCtx *user)
 {
-  const PetscInt pStart = user->pStart;
-  const PetscInt pEnd   = user->pEnd;
-  PetscInt       p, n = 0;
+  const PetscInt pStart = user->pStart, pEnd = user->pEnd;
+  PetscInt       n = 0;
 
   PetscFunctionBegin;
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt  val;
     PetscBool has;
 
     PetscCall(DMLabelGetValue(label, p, &val));
     PetscCall(DMLabelHasPoint(label, p, &has));
-    PetscCheck((val < 0 || has) && (val >= 0 || !has), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Label value %" PetscInt_FMT " does not match contains check %" PetscInt_FMT " for point %" PetscInt_FMT, val, (PetscInt)has, p);
-    if (has) ++n;
+    PetscCheck((val < 0 || has == PETSC_TRUE) && (val >= 0 || has == PETSC_FALSE), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Label value %" PetscInt_FMT " does not match contains check %" PetscInt_FMT " for point %" PetscInt_FMT, val, (PetscInt)has, p);
+    if (has == PETSC_TRUE) ++n;
   }
   PetscCheck(n == user->size, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid number of label points detected %" PetscInt_FMT " does not match number set %" PetscInt_FMT, n, user->size);
   /* Also put in timing code */
@@ -80,12 +79,11 @@ PetscErrorCode TestLookup(DMLabel label, AppCtx *user)
 
 PetscErrorCode TestClear(DMLabel label, AppCtx *user)
 {
-  PetscInt pStart = user->pStart, pEnd = user->pEnd, p;
-  PetscInt defaultValue;
+  PetscInt pStart = user->pStart, pEnd = user->pEnd, defaultValue;
 
   PetscFunctionBegin;
   PetscCall(DMLabelGetDefaultValue(label, &defaultValue));
-  for (p = pStart; p < pEnd; p++) {
+  for (PetscInt p = pStart; p < pEnd; p++) {
     PetscInt  val;
     PetscBool hasPoint;
 
@@ -94,7 +92,7 @@ PetscErrorCode TestClear(DMLabel label, AppCtx *user)
     PetscCall(DMLabelGetValue(label, p, &val));
     PetscCall(DMLabelHasPoint(label, p, &hasPoint));
     PetscCheck(val == defaultValue, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected default value %" PetscInt_FMT " after clearing point %" PetscInt_FMT ", got %" PetscInt_FMT, defaultValue, p, val);
-    PetscCheck(!hasPoint, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Label contains %" PetscInt_FMT " after clearing", p);
+    PetscCheck(hasPoint == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Label contains %" PetscInt_FMT " after clearing", p);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

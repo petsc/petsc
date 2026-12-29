@@ -23,7 +23,7 @@ static PetscErrorCode PetscFESetUp_Composite(PetscFE fem)
   PetscBLASInt      *pivots;
   PetscBLASInt       n, info;
   PetscScalar       *work, *invVscalar;
-  PetscInt           dim, pdim, spdim, j, s;
+  PetscInt           dim, pdim, spdim;
   PetscSection       section;
 
   PetscFunctionBegin;
@@ -41,19 +41,17 @@ static PetscErrorCode PetscFESetUp_Composite(PetscFE fem)
   PetscCall(PetscMalloc1(cmp->numSubelements * spdim, &cmp->embedding));
   PetscCall(DMGetWorkArray(K, dim, MPIU_REAL, &subpoint));
   PetscCall(PetscDualSpaceGetSection(fem->dualSpace, &section));
-  for (s = 0; s < cmp->numSubelements; ++s) {
-    PetscInt  sd = 0;
-    PetscInt  closureSize;
+  for (PetscInt s = 0; s < cmp->numSubelements; ++s) {
+    PetscInt  sd      = 0, closureSize;
     PetscInt *closure = NULL;
 
     PetscCall(DMPlexGetTransitiveClosure(K, s, PETSC_TRUE, &closureSize, &closure));
-    for (j = 0; j < closureSize; j++) {
-      PetscInt point = closure[2 * j];
-      PetscInt dof, off, k;
+    for (PetscInt j = 0; j < closureSize; j++) {
+      PetscInt point = closure[2 * j], dof, off;
 
       PetscCall(PetscSectionGetDof(section, point, &dof));
       PetscCall(PetscSectionGetOffset(section, point, &off));
-      for (k = 0; k < dof; k++) cmp->embedding[s * spdim + sd++] = off + k;
+      for (PetscInt k = 0; k < dof; k++) cmp->embedding[s * spdim + sd++] = off + k;
     }
     PetscCall(DMPlexRestoreTransitiveClosure(K, s, PETSC_TRUE, &closureSize, &closure));
     PetscCheck(sd == spdim, PetscObjectComm((PetscObject)fem), PETSC_ERR_PLIB, "Subelement %" PetscInt_FMT " has %" PetscInt_FMT " dual basis vectors != %" PetscInt_FMT, s, sd, spdim);
@@ -67,21 +65,21 @@ static PetscErrorCode PetscFESetUp_Composite(PetscFE fem)
 #else
   invVscalar = fem->invV;
 #endif
-  for (s = 0; s < cmp->numSubelements; ++s) {
-    for (j = 0; j < spdim; ++j) {
+  for (PetscInt s = 0; s < cmp->numSubelements; ++s) {
+    for (PetscInt j = 0; j < spdim; ++j) {
       PetscReal       *Bf;
       PetscQuadrature  f;
       const PetscReal *points, *weights;
-      PetscInt         Nc, Nq, q, k;
+      PetscInt         Nc, Nq;
 
       PetscCall(PetscDualSpaceGetFunctional(fem->dualSpace, cmp->embedding[s * spdim + j], &f));
       PetscCall(PetscQuadratureGetData(f, NULL, &Nc, &Nq, &points, &weights));
       PetscCall(PetscMalloc1(f->numPoints * spdim * Nc, &Bf));
       PetscCall(PetscSpaceEvaluate(fem->basisSpace, Nq, points, Bf, NULL, NULL));
-      for (k = 0; k < spdim; ++k) {
+      for (PetscInt k = 0; k < spdim; ++k) {
         /* n_j \cdot \phi_k */
         invVscalar[(s * spdim + j) * spdim + k] = 0.0;
-        for (q = 0; q < Nq; ++q) invVscalar[(s * spdim + j) * spdim + k] += Bf[q * spdim + k] * weights[q];
+        for (PetscInt q = 0; q < Nq; ++q) invVscalar[(s * spdim + j) * spdim + k] += Bf[q * spdim + k] * weights[q];
       }
       PetscCall(PetscFree(Bf));
     }
@@ -91,7 +89,7 @@ static PetscErrorCode PetscFESetUp_Composite(PetscFE fem)
     PetscCallBLAS("LAPACKgetri", LAPACKgetri_(&n, &invVscalar[s * spdim * spdim], &n, pivots, work, &n, &info));
   }
 #if PetscDefined(USE_COMPLEX)
-  for (s = 0; s < cmp->numSubelements * spdim * spdim; s++) fem->invV[s] = PetscRealPart(invVscalar[s]);
+  for (PetscInt s = 0; s < cmp->numSubelements * spdim * spdim; s++) fem->invV[s] = PetscRealPart(invVscalar[s]);
   PetscCall(PetscFree(invVscalar));
 #endif
   PetscCall(PetscFree2(pivots, work));
@@ -108,11 +106,8 @@ static PetscErrorCode PetscFEComputeTabulation_Composite(PetscFE fem, PetscInt n
   PetscInt           dim;   /* Spatial dimension */
   PetscInt           comp;  /* Field components */
   PetscInt          *subpoints;
-  PetscReal         *B    = K >= 0 ? T->T[0] : NULL;
-  PetscReal         *D    = K >= 1 ? T->T[1] : NULL;
-  PetscReal         *H    = K >= 2 ? T->T[2] : NULL;
-  PetscReal         *tmpB = NULL, *tmpD = NULL, *tmpH = NULL, *subpoint;
-  PetscInt           p, s, d, e, j, k;
+  PetscReal         *B = K >= 0 ? T->T[0] : NULL, *D = K >= 1 ? T->T[1] : NULL, *H = K >= 2 ? T->T[2] : NULL, *tmpB = NULL, *tmpD = NULL, *tmpH = NULL, *subpoint;
+  PetscInt           s;
 
   PetscFunctionBegin;
   PetscCall(PetscDualSpaceGetDM(fem->dualSpace, &dm));
@@ -124,17 +119,17 @@ static PetscErrorCode PetscFEComputeTabulation_Composite(PetscFE fem, PetscInt n
   /* Divide points into subelements */
   PetscCall(DMGetWorkArray(dm, npoints, MPIU_INT, &subpoints));
   PetscCall(DMGetWorkArray(dm, dim, MPIU_REAL, &subpoint));
-  for (p = 0; p < npoints; ++p) {
+  for (PetscInt p = 0; p < npoints; ++p) {
     for (s = 0; s < cmp->numSubelements; ++s) {
       PetscBool inside;
 
       /* Apply transform, and check that point is inside cell */
-      for (d = 0; d < dim; ++d) {
+      for (PetscInt d = 0; d < dim; ++d) {
         subpoint[d] = -1.0;
-        for (e = 0; e < dim; ++e) subpoint[d] += cmp->invjac[(s * dim + d) * dim + e] * (points[p * dim + e] - cmp->v0[s * dim + e]);
+        for (PetscInt e = 0; e < dim; ++e) subpoint[d] += cmp->invjac[(s * dim + d) * dim + e] * (points[p * dim + e] - cmp->v0[s * dim + e]);
       }
       PetscCall(DMPolytopeInCellTest(ct, subpoint, &inside));
-      if (inside) {
+      if (inside == PETSC_TRUE) {
         subpoints[p] = s;
         break;
       }
@@ -151,37 +146,37 @@ static PetscErrorCode PetscFEComputeTabulation_Composite(PetscFE fem, PetscInt n
   if (K >= 0) PetscCall(PetscArrayzero(B, npoints * pdim * comp));
   if (K >= 1) PetscCall(PetscArrayzero(D, npoints * pdim * comp * dim));
   if (K >= 2) PetscCall(PetscArrayzero(H, npoints * pdim * comp * dim * dim));
-  for (p = 0; p < npoints; ++p) {
+  for (PetscInt p = 0; p < npoints; ++p) {
     const PetscInt s = subpoints[p];
 
-    if (B) {
+    if (B != NULL) {
       /* Multiply by V^{-1} (spdim x spdim) */
-      for (j = 0; j < spdim; ++j) {
+      for (PetscInt j = 0; j < spdim; ++j) {
         const PetscInt i = (p * pdim + cmp->embedding[s * spdim + j]) * comp;
 
         B[i] = 0.0;
-        for (k = 0; k < spdim; ++k) B[i] += fem->invV[(s * spdim + k) * spdim + j] * tmpB[p * spdim + k];
+        for (PetscInt k = 0; k < spdim; ++k) B[i] += fem->invV[(s * spdim + k) * spdim + j] * tmpB[p * spdim + k];
       }
     }
-    if (D) {
+    if (D != NULL) {
       /* Multiply by V^{-1} (spdim x spdim) */
-      for (j = 0; j < spdim; ++j) {
-        for (d = 0; d < dim; ++d) {
+      for (PetscInt j = 0; j < spdim; ++j) {
+        for (PetscInt d = 0; d < dim; ++d) {
           const PetscInt i = ((p * pdim + cmp->embedding[s * spdim + j]) * comp + 0) * dim + d;
 
           D[i] = 0.0;
-          for (k = 0; k < spdim; ++k) D[i] += fem->invV[(s * spdim + k) * spdim + j] * tmpD[(p * spdim + k) * dim + d];
+          for (PetscInt k = 0; k < spdim; ++k) D[i] += fem->invV[(s * spdim + k) * spdim + j] * tmpD[(p * spdim + k) * dim + d];
         }
       }
     }
-    if (H) {
+    if (H != NULL) {
       /* Multiply by V^{-1} (pdim x pdim) */
-      for (j = 0; j < spdim; ++j) {
-        for (d = 0; d < dim * dim; ++d) {
+      for (PetscInt j = 0; j < spdim; ++j) {
+        for (PetscInt d = 0; d < dim * dim; ++d) {
           const PetscInt i = ((p * pdim + cmp->embedding[s * spdim + j]) * comp + 0) * dim * dim + d;
 
           H[i] = 0.0;
-          for (k = 0; k < spdim; ++k) H[i] += fem->invV[(s * spdim + k) * spdim + j] * tmpH[(p * spdim + k) * dim * dim + d];
+          for (PetscInt k = 0; k < spdim; ++k) H[i] += fem->invV[(s * spdim + k) * spdim + j] * tmpH[(p * spdim + k) * dim * dim + d];
         }
       }
     }
@@ -260,19 +255,19 @@ PetscErrorCode PetscFECompositeGetMapping(PetscFE fem, PeOp PetscInt *numSubelem
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fem, PETSCFE_CLASSID, 1);
-  if (numSubelements) {
+  if (numSubelements != NULL) {
     PetscAssertPointer(numSubelements, 2);
     *numSubelements = cmp->numSubelements;
   }
-  if (v0) {
+  if (v0 != NULL) {
     PetscAssertPointer(v0, 3);
     *v0 = cmp->v0;
   }
-  if (jac) {
+  if (jac != NULL) {
     PetscAssertPointer(jac, 4);
     *jac = cmp->jac;
   }
-  if (invjac) {
+  if (invjac != NULL) {
     PetscAssertPointer(invjac, 5);
     *invjac = cmp->invjac;
   }

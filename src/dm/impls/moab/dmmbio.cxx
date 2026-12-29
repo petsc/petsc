@@ -4,9 +4,7 @@
 static PetscErrorCode DMMoab_GetWriteOptions_Private(PetscInt fsetid, PetscInt numproc, PetscInt dim, MoabWriteMode mode, PetscInt dbglevel, const char *dm_opts, const char *extra_opts, const char **write_opts)
 {
   char *wopts;
-  char  wopts_par[PETSC_MAX_PATH_LEN];
-  char  wopts_parid[PETSC_MAX_PATH_LEN];
-  char  wopts_dbg[PETSC_MAX_PATH_LEN];
+  char  wopts_par[PETSC_MAX_PATH_LEN], wopts_parid[PETSC_MAX_PATH_LEN], wopts_dbg[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(PETSC_MAX_PATH_LEN, &wopts));
@@ -22,7 +20,7 @@ static PetscErrorCode DMMoab_GetWriteOptions_Private(PetscInt fsetid, PetscInt n
 
   if (dbglevel) PetscCall(PetscSNPrintf(wopts_dbg, PETSC_MAX_PATH_LEN, "CPUTIME;DEBUG_IO=%d;", dbglevel));
 
-  PetscCall(PetscSNPrintf(wopts, PETSC_MAX_PATH_LEN, "%s%s%s%s%s", wopts_par, wopts_parid, wopts_dbg, extra_opts ? extra_opts : "", dm_opts ? dm_opts : ""));
+  PetscCall(PetscSNPrintf(wopts, PETSC_MAX_PATH_LEN, "%s%s%s%s%s", wopts_par, wopts_parid, wopts_dbg, extra_opts != nullptr ? extra_opts : "", dm_opts != nullptr ? dm_opts : ""));
   *write_opts = wopts;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -63,16 +61,14 @@ PetscErrorCode DMMoabOutput(DM dm, const char *filename, const char *usrwriteopt
   PetscCall(PetscStrendswith(filename, "h5m", &isftype));
 
   /* add mesh loading options specific to the DM */
-  if (isftype) {
+  if (isftype == PETSC_TRUE) {
 #if defined(MOAB_HAVE_MPI)
     PetscCall(DMMoab_GetWriteOptions_Private(dmmoab->pcomm->get_id(), dmmoab->pcomm->size(), dmmoab->dim, dmmoab->write_mode, dmmoab->rw_dbglevel, dmmoab->extra_write_options, usrwriteopts, &writeopts));
 #else
     PetscCall(DMMoab_GetWriteOptions_Private(0, 1, dmmoab->dim, dmmoab->write_mode, dmmoab->rw_dbglevel, dmmoab->extra_write_options, usrwriteopts, &writeopts));
 #endif
     PetscCall(PetscInfo(dm, "Writing file %s with options: %s\n", filename, writeopts));
-  } else {
-    writeopts = NULL;
-  }
+  } else writeopts = NULL;
 
   /* output file, using parallel write */
   PetscCallMOAB(dmmoab->mbiface->write_file(filename, NULL, writeopts, &dmmoab->fileset, 1));

@@ -12,7 +12,7 @@ int main(int argc, char **args)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
 
   /*
      Open binary file.  Note that we use FILE_MODE_READ to indicate
@@ -47,11 +47,8 @@ int main(int argc, char **args)
   PetscCall(PetscViewerDestroy(&fd));
 
   PetscCall(MatEqual(A, B, &flg));
-  if (flg) {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Matrices are equal\n"));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Matrices are not equal\n"));
-  }
+  if (flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Matrices are equal\n"));
+  else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Matrices are not equal\n"));
 
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&B));

@@ -47,7 +47,7 @@ PetscErrorCode PetscMkdir(const char dir[])
 
   PetscFunctionBegin;
   PetscCall(PetscTestDirectory(dir, 'w', &flg));
-  if (flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 #if PetscDefined(HAVE__MKDIR) && PetscDefined(HAVE_DIRECT_H)
   err = _mkdir(dir);
 #else
@@ -90,7 +90,7 @@ PetscErrorCode PetscMkdtemp(char dir[])
   }
 #else
   dir = mkdtemp(dir);
-  PetscCheck(dir, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not create temporary dir");
+  PetscCheck(dir != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not create temporary dir");
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -128,21 +128,18 @@ PetscErrorCode PetscRMTree(const char dir[])
   if (handle == -1) {
     PetscBool flg;
     PetscCall(PetscTestDirectory(loc, 'r', &flg));
-    PetscCheck(!flg, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Cannot access directory to delete: %s", dir);
+    PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Cannot access directory to delete: %s", dir);
     PetscCall(PetscTestFile(loc, 'r', &flg));
-    PetscCheck(!flg, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Specified path is a file - not a dir: %s", dir);
+    PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Specified path is a file - not a dir: %s", dir);
     PetscFunctionReturn(PETSC_SUCCESS); /* perhaps the dir was not yet created */
   }
   while (_findnext(handle, &data) != -1) {
     PetscCall(PetscStrcmp(data.name, ".", &flg1));
     PetscCall(PetscStrcmp(data.name, "..", &flg2));
-    if (flg1 || flg2) continue;
+    if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) continue;
     PetscCall(PetscPathJoin(dir, data.name, PETSC_MAX_PATH_LEN, loc));
-    if (data.attrib & _A_SUBDIR) {
-      PetscCall(PetscRMTree(loc));
-    } else {
-      PetscCheck(!remove(loc), PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not delete file: %s", loc);
-    }
+    if (data.attrib & _A_SUBDIR) PetscCall(PetscRMTree(loc));
+    else PetscCheck(!remove(loc), PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not delete file: %s", loc);
   }
   _findclose(handle);
   PetscCheck(!_rmdir(dir), PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not delete dir: %s", dir);
@@ -163,25 +160,22 @@ PetscErrorCode PetscRMTree(const char dir[])
 
   PetscFunctionBegin;
   dirp = opendir(dir);
-  if (!dirp) {
+  if (dirp == NULL) {
     PetscBool flg;
     PetscCall(PetscTestDirectory(dir, 'r', &flg));
-    PetscCheck(!flg, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Cannot access directory to delete: %s", dir);
+    PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Cannot access directory to delete: %s", dir);
     PetscCall(PetscTestFile(dir, 'r', &flg));
-    PetscCheck(!flg, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Specified path is a file - not a dir: %s", dir);
+    PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Specified path is a file - not a dir: %s", dir);
     PetscFunctionReturn(PETSC_SUCCESS); /* perhaps the dir was not yet created */
   }
-  while ((data = readdir(dirp))) {
+  while ((data = readdir(dirp)) != NULL) {
     PetscCall(PetscStrcmp(data->d_name, ".", &flg1));
     PetscCall(PetscStrcmp(data->d_name, "..", &flg2));
-    if (flg1 || flg2) continue;
+    if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) continue;
     PetscCall(PetscPathJoin(dir, data->d_name, PETSC_MAX_PATH_LEN, loc));
     PetscCheck(lstat(loc, &statbuf) >= 0, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "cannot run lstat() on: %s due to \"%s\"", loc, strerror(errno));
-    if (S_ISDIR(statbuf.st_mode)) {
-      PetscCall(PetscRMTree(loc));
-    } else {
-      PetscCheck(!unlink(loc), PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not delete file: %s due to \"%s\"", loc, strerror(errno));
-    }
+    if (S_ISDIR(statbuf.st_mode)) PetscCall(PetscRMTree(loc));
+    else PetscCheck(!unlink(loc), PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not delete file: %s due to \"%s\"", loc, strerror(errno));
   }
   closedir(dirp);
   PetscCheck(!rmdir(dir), PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not delete dir: %s due to \"%s\"", dir, strerror(errno));

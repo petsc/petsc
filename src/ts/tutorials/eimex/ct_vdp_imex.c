@@ -58,16 +58,12 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsReal("-eps", "Stiffness controller", "", user.mu, &user.mu, NULL));
   PetscOptionsEnd();
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   /*
    PetscCall(PetscOptionsGetBool(NULL,NULL,"-monitor",&monitor,NULL));
    */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Create necessary matrix and vectors, solve same ODE on every process
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors, solve same ODE on every process
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, 2, 2));
   PetscCall(MatSetFromOptions(A));
@@ -96,9 +92,7 @@ int main(int argc, char **argv)
   x_ptr[0] = 1.619084329683235;
   x_ptr[1] = -0.803530465176385;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Create timestepping solver context
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetType(ts, TSEIMEX));
   PetscCall(TSSetRHSFunction(ts, NULL, RHSFunction, &user));
@@ -110,23 +104,17 @@ int main(int argc, char **argv)
   PetscCall(TSSetTimeStep(ts, dt));
   PetscCall(TSSetMaxTime(ts, ftime));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(VecGetArray(x, &x_ptr));
   x_ptr[0] = 2.;
   x_ptr[1] = -2. / 3. + 10. / 81. * (user.mu) - 292. / 2187. * (user.mu) * (user.mu) - 1814. / 19683. * (user.mu) * (user.mu) * (user.mu);
   PetscCall(TSSetSolution(ts, x));
   PetscCall(VecGetSize(x, &mx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Solve nonlinear system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, x));
   PetscCall(TSGetTime(ts, &ftime));
   PetscCall(TSGetStepNumber(ts, &steps));
@@ -152,9 +140,7 @@ int main(int argc, char **argv)
   PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " %" PetscInt_FMT " %10.8f %18.15f\n", eimex_rowcol[0], eimex_rowcol[1], (double)dt, (double)norm));
   PetscCall(PetscViewerDestroy(&viewer));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Free work space.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.
   PetscCall(MatDestroy(&A));
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&ref));
@@ -168,7 +154,7 @@ static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec X, Vec F, void *ptr)
   PetscScalar       *f;
   const PetscScalar *x;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArray(F, &f));
   f[0] = x[1];
@@ -184,7 +170,7 @@ static PetscErrorCode IFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, void
   PetscScalar       *f;
   const PetscScalar *x, *xdot;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArrayRead(Xdot, &xdot));
   PetscCall(VecGetArray(F, &f));
@@ -204,7 +190,7 @@ static PetscErrorCode IJacobian(TS ts, PetscReal t, Vec X, Vec Xdot, PetscReal a
   PetscScalar        J[2][2];
   const PetscScalar *x;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(X, &x));
   J[0][0] = a;
   J[0][1] = 0;

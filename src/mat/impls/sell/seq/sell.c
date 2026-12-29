@@ -87,14 +87,14 @@ PetscErrorCode MatSeqSELLSetPreallocation(Mat B, PetscInt rlenmax, const PetscIn
 PetscErrorCode MatSeqSELLSetPreallocation_SeqSELL(Mat B, PetscInt maxallocrow, const PetscInt rlen[])
 {
   Mat_SeqSELL *b;
-  PetscInt     i, j, totalslices;
+  PetscInt     i, totalslices;
 #if PetscDefined(HAVE_CUPM)
   PetscInt rlenmax = 0;
 #endif
   PetscBool skipallocation = PETSC_FALSE, realalloc = PETSC_FALSE;
 
   PetscFunctionBegin;
-  if (maxallocrow >= 0 || rlen) realalloc = PETSC_TRUE;
+  if (maxallocrow >= 0 || rlen != NULL) realalloc = PETSC_TRUE;
   if (maxallocrow == MAT_SKIP_ALLOCATION) {
     skipallocation = PETSC_TRUE;
     maxallocrow    = 0;
@@ -106,7 +106,7 @@ PetscErrorCode MatSeqSELLSetPreallocation_SeqSELL(Mat B, PetscInt maxallocrow, c
   /* FIXME: if one preallocates more space than needed, the matrix does not shrink automatically, but for best performance it should */
   if (maxallocrow == PETSC_DEFAULT || maxallocrow == PETSC_DECIDE) maxallocrow = 5;
   PetscCheck(maxallocrow >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "maxallocrow cannot be less than 0: value %" PetscInt_FMT, maxallocrow);
-  if (rlen) {
+  if (rlen != NULL) {
     for (i = 0; i < B->rmap->n; i++) {
       PetscCheck(rlen[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "rlen cannot be less than 0: local row %" PetscInt_FMT " value %" PetscInt_FMT, i, rlen[i]);
       PetscCheck(rlen[i] <= B->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "rlen cannot be greater than row length: local row %" PetscInt_FMT " value %" PetscInt_FMT " rowlength %" PetscInt_FMT, i, rlen[i], B->cmap->n);
@@ -126,13 +126,13 @@ PetscErrorCode MatSeqSELLSetPreallocation_SeqSELL(Mat B, PetscInt maxallocrow, c
   }
   totalslices    = PetscCeilInt(B->rmap->n, b->sliceheight);
   b->totalslices = totalslices;
-  if (!skipallocation) {
+  if (skipallocation == PETSC_FALSE) {
     if (B->rmap->n % b->sliceheight) PetscCall(PetscInfo(B, "Padding rows to the SEQSELL matrix because the number of rows is not the multiple of the slice height (value %" PetscInt_FMT ")\n", B->rmap->n));
 
-    if (!b->sliidx) { /* sliidx gives the starting index of each slice, the last element is the total space allocated */
+    if (b->sliidx == NULL) { /* sliidx gives the starting index of each slice, the last element is the total space allocated */
       PetscCall(PetscMalloc1(totalslices + 1, &b->sliidx));
     }
-    if (!rlen) { /* if rlen is not provided, allocate same space for all the slices */
+    if (rlen == NULL) { /* if rlen is not provided, allocate same space for all the slices */
       if (maxallocrow == PETSC_DEFAULT || maxallocrow == PETSC_DECIDE) maxallocrow = 10;
       else if (maxallocrow < 0) maxallocrow = 1;
 #if PetscDefined(HAVE_CUPM)
@@ -149,7 +149,7 @@ PetscErrorCode MatSeqSELLSetPreallocation_SeqSELL(Mat B, PetscInt maxallocrow, c
       b->sliidx[0] = 0;
       for (i = 1; i < totalslices; i++) {
         b->sliidx[i] = 0;
-        for (j = 0; j < b->sliceheight; j++) b->sliidx[i] = PetscMax(b->sliidx[i], rlen[b->sliceheight * (i - 1) + j]);
+        for (PetscInt j = 0; j < b->sliceheight; j++) b->sliidx[i] = PetscMax(b->sliidx[i], rlen[b->sliceheight * (i - 1) + j]);
 #if PetscDefined(HAVE_CUPM)
         if (mul != 0) { /* Pad the slice to DEVICE_MEM_ALIGN if sliceheight < DEVICE_MEM_ALIGN */
           rlenmax      = PetscMax(b->sliidx[i], rlenmax);
@@ -161,7 +161,7 @@ PetscErrorCode MatSeqSELLSetPreallocation_SeqSELL(Mat B, PetscInt maxallocrow, c
       }
       /* last slice */
       b->sliidx[totalslices] = 0;
-      for (j = b->sliceheight * (totalslices - 1); j < B->rmap->n; j++) b->sliidx[totalslices] = PetscMax(b->sliidx[totalslices], rlen[j]);
+      for (PetscInt j = b->sliceheight * (totalslices - 1); j < B->rmap->n; j++) b->sliidx[totalslices] = PetscMax(b->sliidx[totalslices], rlen[j]);
 #if PetscDefined(HAVE_CUPM)
       if (mul != 0) {
         rlenmax                = PetscMax(b->sliidx[i], rlenmax);
@@ -197,7 +197,7 @@ PetscErrorCode MatSeqSELLSetPreallocation_SeqSELL(Mat B, PetscInt maxallocrow, c
 #endif
   b->maxallocmat      = b->sliidx[totalslices];
   B->info.nz_unneeded = (double)b->maxallocmat;
-  if (realalloc) PetscCall(MatSetOption(B, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_TRUE));
+  if (realalloc == PETSC_TRUE) PetscCall(MatSetOption(B, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -208,15 +208,14 @@ static PetscErrorCode MatGetRow_SeqSELL(Mat A, PetscInt row, PetscInt *nz, Petsc
 
   PetscFunctionBegin;
   PetscCheck(row >= 0 && row < A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Row %" PetscInt_FMT " out of range", row);
-  if (nz) *nz = a->rlen[row];
+  if (nz != NULL) *nz = a->rlen[row];
   shift = a->sliidx[row / a->sliceheight] + (row % a->sliceheight);
-  if (!a->getrowcols) PetscCall(PetscMalloc2(a->rlenmax, &a->getrowcols, a->rlenmax, &a->getrowvals));
-  if (idx) {
-    PetscInt j;
-    for (j = 0; j < a->rlen[row]; j++) a->getrowcols[j] = a->colidx[shift + a->sliceheight * j];
+  if (a->getrowcols == NULL) PetscCall(PetscMalloc2(a->rlenmax, &a->getrowcols, a->rlenmax, &a->getrowvals));
+  if (idx != NULL) {
+    for (PetscInt j = 0; j < a->rlen[row]; j++) a->getrowcols[j] = a->colidx[shift + a->sliceheight * j];
     *idx = a->getrowcols;
   }
-  if (v) {
+  if (v != NULL) {
     for (PetscInt j = 0; j < a->rlen[row]; j++) a->getrowvals[j] = a->val[shift + a->sliceheight * j];
     *v = a->getrowvals;
   }
@@ -233,7 +232,6 @@ PetscErrorCode MatConvert_SeqSELL_SeqAIJ(Mat A, MatType newtype, MatReuse reuse,
 {
   Mat          B;
   Mat_SeqSELL *a = (Mat_SeqSELL *)A->data;
-  PetscInt     i;
 
   PetscFunctionBegin;
   if (reuse == MAT_REUSE_MATRIX) {
@@ -246,7 +244,7 @@ PetscErrorCode MatConvert_SeqSELL_SeqAIJ(Mat A, MatType newtype, MatReuse reuse,
     PetscCall(MatSeqAIJSetPreallocation(B, 0, a->rlen));
   }
 
-  for (i = 0; i < A->rmap->n; i++) {
+  for (PetscInt i = 0; i < A->rmap->n; i++) {
     PetscInt     nz = 0, *cols = NULL;
     PetscScalar *vals = NULL;
 
@@ -259,11 +257,8 @@ PetscErrorCode MatConvert_SeqSELL_SeqAIJ(Mat A, MatType newtype, MatReuse reuse,
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
   B->rmap->bs = A->rmap->bs;
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &B));
-  } else {
-    *newmat = B;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &B));
+  else *newmat = B;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -273,25 +268,24 @@ PetscErrorCode MatConvert_SeqAIJ_SeqSELL(Mat A, MatType newtype, MatReuse reuse,
 {
   Mat                B;
   Mat_SeqAIJ        *a  = (Mat_SeqAIJ *)A->data;
-  PetscInt          *ai = a->i, m = A->rmap->N, n = A->cmap->N, i, *rowlengths, row, ncols;
+  PetscInt          *ai = a->i, m = A->rmap->N, n = A->cmap->N, *rowlengths, ncols;
   const PetscInt    *cols;
   const PetscScalar *vals;
 
   PetscFunctionBegin;
-  if (reuse == MAT_REUSE_MATRIX) {
-    B = *newmat;
-  } else {
-    if (PetscDefined(USE_DEBUG) || !a->ilen) {
+  if (reuse == MAT_REUSE_MATRIX) B = *newmat;
+  else {
+    if (PetscDefined(USE_DEBUG) || a->ilen == NULL) {
       PetscCall(PetscMalloc1(m, &rowlengths));
-      for (i = 0; i < m; i++) rowlengths[i] = ai[i + 1] - ai[i];
+      for (PetscInt i = 0; i < m; i++) rowlengths[i] = ai[i + 1] - ai[i];
     }
-    if (PetscDefined(USE_DEBUG) && a->ilen) {
+    if (PetscDefined(USE_DEBUG) && a->ilen != NULL) {
       PetscBool eq;
       PetscCall(PetscArraycmp(rowlengths, a->ilen, m, &eq));
-      PetscCheck(eq, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SeqAIJ ilen array incorrect");
+      PetscCheck(eq == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SeqAIJ ilen array incorrect");
       PetscCall(PetscFree(rowlengths));
       rowlengths = a->ilen;
-    } else if (a->ilen) rowlengths = a->ilen;
+    } else if (a->ilen != NULL) rowlengths = a->ilen;
     PetscCall(MatCreate(PetscObjectComm((PetscObject)A), &B));
     PetscCall(MatSetSizes(B, m, n, m, n));
     PetscCall(MatSetType(B, MATSEQSELL));
@@ -299,7 +293,7 @@ PetscErrorCode MatConvert_SeqAIJ_SeqSELL(Mat A, MatType newtype, MatReuse reuse,
     if (rowlengths != a->ilen) PetscCall(PetscFree(rowlengths));
   }
 
-  for (row = 0; row < m; row++) {
+  for (PetscInt row = 0; row < m; row++) {
     PetscCall(MatGetRow_SeqAIJ(A, row, &ncols, (PetscInt **)&cols, (PetscScalar **)&vals));
     PetscCall(MatSetValues_SeqSELL(B, 1, &row, ncols, cols, vals, INSERT_VALUES));
     PetscCall(MatRestoreRow_SeqAIJ(A, row, &ncols, (PetscInt **)&cols, (PetscScalar **)&vals));
@@ -308,11 +302,8 @@ PetscErrorCode MatConvert_SeqAIJ_SeqSELL(Mat A, MatType newtype, MatReuse reuse,
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
   B->rmap->bs = A->rmap->bs;
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &B));
-  } else {
-    *newmat = B;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &B));
+  else *newmat = B;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -322,9 +313,8 @@ PetscErrorCode MatMult_SeqSELL(Mat A, Vec xx, Vec yy)
   PetscScalar       *y;
   const PetscScalar *x;
   const MatScalar   *aval        = a->val;
-  PetscInt           totalslices = a->totalslices;
+  PetscInt           totalslices = a->totalslices, j;
   const PetscInt    *acolidx     = a->colidx;
-  PetscInt           i, j;
 #if PetscDefined(HAVE_IMMINTRIN_H) && defined(__AVX512F__) && PetscDefined(USE_REAL_DOUBLE) && !PetscDefined(USE_COMPLEX) && !PetscDefined(USE_64BIT_INDICES)
   __m512d  vec_x, vec_y, vec_vals;
   __m256i  vec_idx;
@@ -342,7 +332,7 @@ PetscErrorCode MatMult_SeqSELL(Mat A, Vec xx, Vec yy)
   MatScalar yval;
   PetscInt  r, rows_left, row, nnz_in_row;
 #else
-  PetscInt     k, sliceheight = a->sliceheight;
+  PetscInt     sliceheight = a->sliceheight;
   PetscScalar *sum;
 #endif
 
@@ -355,7 +345,7 @@ PetscErrorCode MatMult_SeqSELL(Mat A, Vec xx, Vec yy)
   PetscCall(VecGetArray(yy, &y));
 #if PetscDefined(HAVE_IMMINTRIN_H) && defined(__AVX512F__) && PetscDefined(USE_REAL_DOUBLE) && !PetscDefined(USE_COMPLEX) && !PetscDefined(USE_64BIT_INDICES)
   PetscCheck(a->sliceheight == 8, PETSC_COMM_SELF, PETSC_ERR_SUP, "The kernel requires a slice height of 8, but the input matrix has a slice height of %" PetscInt_FMT, a->sliceheight);
-  for (i = 0; i < totalslices; i++) { /* loop over slices */
+  for (PetscInt i = 0; i < totalslices; i++) { /* loop over slices */
     PetscPrefetchBlock(acolidx, a->sliidx[i + 1] - a->sliidx[i], 0, PETSC_PREFETCH_HINT_T0);
     PetscPrefetchBlock(aval, a->sliidx[i + 1] - a->sliidx[i], 0, PETSC_PREFETCH_HINT_T0);
 
@@ -416,13 +406,11 @@ PetscErrorCode MatMult_SeqSELL(Mat A, Vec xx, Vec yy)
     if (i == totalslices - 1 && A->rmap->n & 0x07) { /* if last slice has padding rows */
       mask = (__mmask8)(0xff >> (8 - (A->rmap->n & 0x07)));
       _mm512_mask_storeu_pd(&y[8 * i], mask, vec_y);
-    } else {
-      _mm512_storeu_pd(&y[8 * i], vec_y);
-    }
+    } else _mm512_storeu_pd(&y[8 * i], vec_y);
   }
 #elif PetscDefined(HAVE_IMMINTRIN_H) && defined(__AVX2__) && defined(__FMA__) && PetscDefined(USE_REAL_DOUBLE) && !PetscDefined(USE_COMPLEX) && !PetscDefined(USE_64BIT_INDICES)
   PetscCheck(a->sliceheight == 8, PETSC_COMM_SELF, PETSC_ERR_SUP, "The kernel requires a slice height of 8, but the input matrix has a slice height of %" PetscInt_FMT, a->sliceheight);
-  for (i = 0; i < totalslices; i++) { /* loop over full slices */
+  for (PetscInt i = 0; i < totalslices; i++) { /* loop over full slices */
     PetscPrefetchBlock(acolidx, a->sliidx[i + 1] - a->sliidx[i], 0, PETSC_PREFETCH_HINT_T0);
     PetscPrefetchBlock(aval, a->sliidx[i + 1] - a->sliidx[i], 0, PETSC_PREFETCH_HINT_T0);
 
@@ -459,7 +447,7 @@ PetscErrorCode MatMult_SeqSELL(Mat A, Vec xx, Vec yy)
   }
 #elif PetscDefined(HAVE_IMMINTRIN_H) && defined(__AVX__) && PetscDefined(USE_REAL_DOUBLE) && !PetscDefined(USE_COMPLEX) && !PetscDefined(USE_64BIT_INDICES)
   PetscCheck(a->sliceheight == 8, PETSC_COMM_SELF, PETSC_ERR_SUP, "The kernel requires a slice height of 8, but the input matrix has a slice height of %" PetscInt_FMT, a->sliceheight);
-  for (i = 0; i < totalslices; i++) { /* loop over full slices */
+  for (PetscInt i = 0; i < totalslices; i++) { /* loop over full slices */
     PetscPrefetchBlock(acolidx, a->sliidx[i + 1] - a->sliidx[i], 0, PETSC_PREFETCH_HINT_T0);
     PetscPrefetchBlock(aval, a->sliidx[i + 1] - a->sliidx[i], 0, PETSC_PREFETCH_HINT_T0);
 
@@ -510,10 +498,10 @@ PetscErrorCode MatMult_SeqSELL(Mat A, Vec xx, Vec yy)
   }
 #else
   PetscCall(PetscMalloc1(sliceheight, &sum));
-  for (i = 0; i < totalslices; i++) { /* loop over slices */
+  for (PetscInt i = 0; i < totalslices; i++) { /* loop over slices */
     for (j = 0; j < sliceheight; j++) {
       sum[j] = 0.0;
-      for (k = a->sliidx[i] + j; k < a->sliidx[i + 1]; k += sliceheight) sum[j] += aval[k] * x[acolidx[k]];
+      for (PetscInt k = a->sliidx[i] + j; k < a->sliidx[i + 1]; k += sliceheight) sum[j] += aval[k] * x[acolidx[k]];
     }
     if (i == totalslices - 1 && (A->rmap->n % sliceheight)) { /* if last slice has padding rows */
       for (j = 0; j < (A->rmap->n % sliceheight); j++) y[sliceheight * i + j] = sum[j];
@@ -537,9 +525,8 @@ PetscErrorCode MatMultAdd_SeqSELL(Mat A, Vec xx, Vec yy, Vec zz)
   PetscScalar       *y, *z;
   const PetscScalar *x;
   const MatScalar   *aval        = a->val;
-  PetscInt           totalslices = a->totalslices;
+  PetscInt           totalslices = a->totalslices, j;
   const PetscInt    *acolidx     = a->colidx;
-  PetscInt           i, j;
 #if PetscDefined(HAVE_IMMINTRIN_H) && defined(__AVX512F__) && PetscDefined(USE_REAL_DOUBLE) && !PetscDefined(USE_COMPLEX) && !PetscDefined(USE_64BIT_INDICES)
   __m512d  vec_x, vec_y, vec_vals;
   __m256i  vec_idx;
@@ -550,9 +537,9 @@ PetscErrorCode MatMultAdd_SeqSELL(Mat A, Vec xx, Vec yy, Vec zz)
   __m128d   vec_x_tmp;
   __m256d   vec_x, vec_y, vec_y2, vec_vals;
   MatScalar yval;
-  PetscInt  r, row, nnz_in_row;
+  PetscInt  row, nnz_in_row;
 #else
-  PetscInt     k, sliceheight = a->sliceheight;
+  PetscInt     sliceheight = a->sliceheight;
   PetscScalar *sum;
 #endif
 
@@ -569,16 +556,14 @@ PetscErrorCode MatMultAdd_SeqSELL(Mat A, Vec xx, Vec yy, Vec zz)
   PetscCall(VecGetArrayPair(yy, zz, &y, &z));
 #if PetscDefined(HAVE_IMMINTRIN_H) && defined(__AVX512F__) && PetscDefined(USE_REAL_DOUBLE) && !PetscDefined(USE_COMPLEX) && !PetscDefined(USE_64BIT_INDICES)
   PetscCheck(a->sliceheight == 8, PETSC_COMM_SELF, PETSC_ERR_SUP, "The kernel requires a slice height of 8, but the input matrix has a slice height of %" PetscInt_FMT, a->sliceheight);
-  for (i = 0; i < totalslices; i++) { /* loop over slices */
+  for (PetscInt i = 0; i < totalslices; i++) { /* loop over slices */
     PetscPrefetchBlock(acolidx, a->sliidx[i + 1] - a->sliidx[i], 0, PETSC_PREFETCH_HINT_T0);
     PetscPrefetchBlock(aval, a->sliidx[i + 1] - a->sliidx[i], 0, PETSC_PREFETCH_HINT_T0);
 
     if (i == totalslices - 1 && A->rmap->n & 0x07) { /* if last slice has padding rows */
       mask  = (__mmask8)(0xff >> (8 - (A->rmap->n & 0x07)));
       vec_y = _mm512_maskz_loadu_pd(mask, &y[8 * i]);
-    } else {
-      vec_y = _mm512_loadu_pd(&y[8 * i]);
-    }
+    } else vec_y = _mm512_loadu_pd(&y[8 * i]);
     vec_y2 = _mm512_setzero_pd();
     vec_y3 = _mm512_setzero_pd();
     vec_y4 = _mm512_setzero_pd();
@@ -634,19 +619,17 @@ PetscErrorCode MatMultAdd_SeqSELL(Mat A, Vec xx, Vec yy, Vec zz)
     vec_y = _mm512_add_pd(vec_y, vec_y4);
     if (i == totalslices - 1 && A->rmap->n & 0x07) { /* if last slice has padding rows */
       _mm512_mask_storeu_pd(&z[8 * i], mask, vec_y);
-    } else {
-      _mm512_storeu_pd(&z[8 * i], vec_y);
-    }
+    } else _mm512_storeu_pd(&z[8 * i], vec_y);
   }
 #elif PetscDefined(HAVE_IMMINTRIN_H) && defined(__AVX__) && PetscDefined(USE_REAL_DOUBLE) && !PetscDefined(USE_COMPLEX) && !PetscDefined(USE_64BIT_INDICES)
   PetscCheck(a->sliceheight == 8, PETSC_COMM_SELF, PETSC_ERR_SUP, "The kernel requires a slice height of 8, but the input matrix has a slice height of %" PetscInt_FMT, a->sliceheight);
-  for (i = 0; i < totalslices; i++) { /* loop over full slices */
+  for (PetscInt i = 0; i < totalslices; i++) { /* loop over full slices */
     PetscPrefetchBlock(acolidx, a->sliidx[i + 1] - a->sliidx[i], 0, PETSC_PREFETCH_HINT_T0);
     PetscPrefetchBlock(aval, a->sliidx[i + 1] - a->sliidx[i], 0, PETSC_PREFETCH_HINT_T0);
 
     /* last slice may have padding rows. Don't use vectorization. */
     if (i == totalslices - 1 && (A->rmap->n & 0x07)) {
-      for (r = 0; r < (A->rmap->n & 0x07); ++r) {
+      for (PetscInt r = 0; r < (A->rmap->n & 0x07); ++r) {
         row        = 8 * i + r;
         yval       = (MatScalar)0.0;
         nnz_in_row = a->rlen[row];
@@ -689,10 +672,10 @@ PetscErrorCode MatMultAdd_SeqSELL(Mat A, Vec xx, Vec yy, Vec zz)
   }
 #else
   PetscCall(PetscMalloc1(sliceheight, &sum));
-  for (i = 0; i < totalslices; i++) { /* loop over slices */
+  for (PetscInt i = 0; i < totalslices; i++) { /* loop over slices */
     for (j = 0; j < sliceheight; j++) {
       sum[j] = 0.0;
-      for (k = a->sliidx[i] + j; k < a->sliidx[i + 1]; k += sliceheight) sum[j] += aval[k] * x[acolidx[k]];
+      for (PetscInt k = a->sliidx[i] + j; k < a->sliidx[i + 1]; k += sliceheight) sum[j] += aval[k] * x[acolidx[k]];
     }
     if (i == totalslices - 1 && (A->rmap->n % sliceheight)) {
       for (j = 0; j < (A->rmap->n % sliceheight); j++) z[sliceheight * i + j] = y[sliceheight * i + j] + sum[j];
@@ -716,7 +699,7 @@ PetscErrorCode MatMultTransposeAdd_SeqSELL(Mat A, Vec xx, Vec zz, Vec yy)
   const PetscScalar *x;
   const MatScalar   *aval    = a->val;
   const PetscInt    *acolidx = a->colidx;
-  PetscInt           i, j, r, row, nnz_in_row, totalslices = a->totalslices, sliceheight = a->sliceheight;
+  PetscInt           row, nnz_in_row, totalslices = a->totalslices, sliceheight = a->sliceheight;
 
 #if PetscDefined(HAVE_PRAGMA_DISJOINT)
   #pragma disjoint(*x, *y, *aval)
@@ -732,17 +715,17 @@ PetscErrorCode MatMultTransposeAdd_SeqSELL(Mat A, Vec xx, Vec zz, Vec yy)
   if (a->nz) {
     PetscCall(VecGetArrayRead(xx, &x));
     PetscCall(VecGetArray(yy, &y));
-    for (i = 0; i < a->totalslices; i++) { /* loop over slices */
+    for (PetscInt i = 0; i < a->totalslices; i++) { /* loop over slices */
       if (i == totalslices - 1 && (A->rmap->n % sliceheight)) {
-        for (r = 0; r < (A->rmap->n % sliceheight); ++r) {
+        for (PetscInt r = 0; r < (A->rmap->n % sliceheight); ++r) {
           row        = sliceheight * i + r;
           nnz_in_row = a->rlen[row];
-          for (j = 0; j < nnz_in_row; ++j) y[acolidx[sliceheight * j + r]] += aval[sliceheight * j + r] * x[row];
+          for (PetscInt j = 0; j < nnz_in_row; ++j) y[acolidx[sliceheight * j + r]] += aval[sliceheight * j + r] * x[row];
         }
         break;
       }
-      for (r = 0; r < sliceheight; ++r)
-        for (j = a->sliidx[i] + r; j < a->sliidx[i + 1]; j += sliceheight) y[acolidx[j]] += aval[j] * x[sliceheight * i + r];
+      for (PetscInt r = 0; r < sliceheight; ++r)
+        for (PetscInt j = a->sliidx[i] + r; j < a->sliidx[i + 1]; j += sliceheight) y[acolidx[j]] += aval[j] * x[sliceheight * i + r];
     }
     PetscCall(PetscLogFlops(2.0 * a->nz));
     PetscCall(VecRestoreArrayRead(xx, &x));
@@ -754,9 +737,8 @@ PetscErrorCode MatMultTransposeAdd_SeqSELL(Mat A, Vec xx, Vec zz, Vec yy)
 PetscErrorCode MatMultTranspose_SeqSELL(Mat A, Vec xx, Vec yy)
 {
   PetscFunctionBegin;
-  if (A->symmetric == PETSC_BOOL3_TRUE) {
-    PetscCall(MatMult_SeqSELL(A, xx, yy));
-  } else {
+  if (A->symmetric == PETSC_BOOL3_TRUE) PetscCall(MatMult_SeqSELL(A, xx, yy));
+  else {
     PetscCall(VecSet(yy, 0.0));
     PetscCall(MatMultTransposeAdd_SeqSELL(A, xx, yy, yy));
   }
@@ -770,16 +752,16 @@ static PetscErrorCode MatGetDiagonalMarkers_SeqSELL(Mat A, const PetscInt **diag
   PetscFunctionBegin;
   if (A->factortype != MAT_FACTOR_NONE) {
     PetscAssertPointer(diag, 2);
-    PetscCheck(!diagDense, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot check for dense diagonal with factored matrices");
+    PetscCheck(diagDense == NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot check for dense diagonal with factored matrices");
     *diag = a->diag;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  PetscCheck(diag || diagDense, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "At least one of diag or diagDense must be requested");
-  if (a->diagNonzeroState != A->nonzerostate || (diag && !a->diag)) {
+  PetscCheck(diag != NULL || diagDense != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "At least one of diag or diagDense must be requested");
+  if (a->diagNonzeroState != A->nonzerostate || (diag != NULL && a->diag == NULL)) {
     const PetscInt m = A->rmap->n;
     PetscInt       shift;
 
-    if (!diag && !a->diag) {
+    if (diag == NULL && a->diag == NULL) {
       a->diagDense = PETSC_TRUE;
       for (PetscInt i = 0; i < m; i++) {
         PetscBool found = PETSC_FALSE;
@@ -792,7 +774,7 @@ static PetscErrorCode MatGetDiagonalMarkers_SeqSELL(Mat A, const PetscInt **diag
             break;
           }
         }
-        if (!found) {
+        if (found == PETSC_FALSE) {
           a->diagDense        = PETSC_FALSE;
           *diagDense          = a->diagDense;
           a->diagNonzeroState = A->nonzerostate;
@@ -800,7 +782,7 @@ static PetscErrorCode MatGetDiagonalMarkers_SeqSELL(Mat A, const PetscInt **diag
         }
       }
     } else {
-      if (!a->diag) PetscCall(PetscMalloc1(m, &a->diag));
+      if (a->diag == NULL) PetscCall(PetscMalloc1(m, &a->diag));
       a->diagDense = PETSC_TRUE;
       for (PetscInt i = 0; i < m; i++) {
         PetscBool found = PETSC_FALSE;
@@ -814,13 +796,13 @@ static PetscErrorCode MatGetDiagonalMarkers_SeqSELL(Mat A, const PetscInt **diag
             break;
           }
         }
-        if (!found) a->diagDense = PETSC_FALSE;
+        if (found == PETSC_FALSE) a->diagDense = PETSC_FALSE;
       }
     }
     a->diagNonzeroState = A->nonzerostate;
   }
-  if (diag) *diag = a->diag;
-  if (diagDense) *diagDense = a->diagDense;
+  if (diag != NULL) *diag = a->diag;
+  if (diagDense != NULL) *diagDense = a->diagDense;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -829,8 +811,8 @@ static PetscErrorCode MatGetDiagonalMarkers_SeqSELL(Mat A, const PetscInt **diag
 */
 static PetscErrorCode MatInvertDiagonalForSOR_SeqSELL(Mat A, PetscScalar omega, PetscScalar fshift)
 {
-  Mat_SeqSELL    *a = (Mat_SeqSELL *)A->data;
-  PetscInt        i, m = A->rmap->n;
+  Mat_SeqSELL    *a   = (Mat_SeqSELL *)A->data;
+  PetscInt        m   = A->rmap->n;
   MatScalar      *val = a->val;
   PetscScalar    *idiag, *mdiag;
   const PetscInt *diag;
@@ -839,9 +821,9 @@ static PetscErrorCode MatInvertDiagonalForSOR_SeqSELL(Mat A, PetscScalar omega, 
   PetscFunctionBegin;
   if (a->idiagState == ((PetscObject)A)->state && a->omega == omega && a->fshift == fshift) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MatGetDiagonalMarkers_SeqSELL(A, &diag, &diagDense));
-  PetscCheck(diagDense, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix must have all diagonal locations to invert them");
+  PetscCheck(diagDense == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix must have all diagonal locations to invert them");
 
-  if (!a->idiag) {
+  if (a->idiag == NULL) {
     PetscCall(PetscMalloc3(m, &a->idiag, m, &a->mdiag, m, &a->ssor_work));
     val = a->val;
   }
@@ -849,7 +831,7 @@ static PetscErrorCode MatInvertDiagonalForSOR_SeqSELL(Mat A, PetscScalar omega, 
   idiag = a->idiag;
 
   if (omega == 1.0 && PetscRealPart(fshift) <= 0.0) {
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       mdiag[i] = val[diag[i]];
       if (!PetscAbsScalar(mdiag[i])) { /* zero diagonal */
         PetscCheck(PetscRealPart(fshift), PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Zero diagonal on row %" PetscInt_FMT, i);
@@ -862,7 +844,7 @@ static PetscErrorCode MatInvertDiagonalForSOR_SeqSELL(Mat A, PetscScalar omega, 
     }
     PetscCall(PetscLogFlops(m));
   } else {
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       mdiag[i] = val[diag[i]];
       idiag[i] = omega / (fshift + val[diag[i]]);
     }
@@ -939,16 +921,16 @@ PetscErrorCode MatSetOption_SeqSELL(Mat A, MatOption op, PetscBool flg)
     a->keepnonzeropattern = flg;
     break;
   case MAT_NEW_NONZERO_LOCATIONS:
-    a->nonew = (flg ? 0 : 1);
+    a->nonew = (flg == PETSC_TRUE ? 0 : 1);
     break;
   case MAT_NEW_NONZERO_LOCATION_ERR:
-    a->nonew = (flg ? -1 : 0);
+    a->nonew = (flg == PETSC_TRUE ? -1 : 0);
     break;
   case MAT_NEW_NONZERO_ALLOCATION_ERR:
-    a->nonew = (flg ? -2 : 0);
+    a->nonew = (flg == PETSC_TRUE ? -2 : 0);
     break;
   case MAT_UNUSED_NONZERO_LOCATION_ERR:
-    a->nounused = (flg ? -1 : 0);
+    a->nounused = (flg == PETSC_TRUE ? -1 : 0);
     break;
   case MAT_IGNORE_ZERO_ENTRIES:
     a->ignorezeroentries = flg;
@@ -962,7 +944,7 @@ PetscErrorCode MatSetOption_SeqSELL(Mat A, MatOption op, PetscBool flg)
 PetscErrorCode MatGetDiagonal_SeqSELL(Mat A, Vec v)
 {
   Mat_SeqSELL *a = (Mat_SeqSELL *)A->data;
-  PetscInt     i, j, n, shift;
+  PetscInt     n, shift;
   PetscScalar *x, zero = 0.0;
 
   PetscFunctionBegin;
@@ -974,17 +956,17 @@ PetscErrorCode MatGetDiagonal_SeqSELL(Mat A, Vec v)
 
     PetscCall(MatGetDiagonalMarkers_SeqSELL(A, &diag, NULL));
     PetscCall(VecGetArrayWrite(v, &x));
-    for (i = 0; i < n; i++) x[i] = 1.0 / a->val[diag[i]];
+    for (PetscInt i = 0; i < n; i++) x[i] = 1.0 / a->val[diag[i]];
     PetscCall(VecRestoreArrayWrite(v, &x));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   PetscCall(VecSet(v, zero));
   PetscCall(VecGetArray(v, &x));
-  for (i = 0; i < n; i++) {                                     /* loop over rows */
+  for (PetscInt i = 0; i < n; i++) {                            /* loop over rows */
     shift = a->sliidx[i / a->sliceheight] + i % a->sliceheight; /* starting index of the row i */
     x[i]  = 0;
-    for (j = 0; j < a->rlen[i]; j++) {
+    for (PetscInt j = 0; j < a->rlen[i]; j++) {
       if (a->colidx[shift + a->sliceheight * j] == i) {
         x[i] = a->val[shift + a->sliceheight * j];
         break;
@@ -999,39 +981,37 @@ PetscErrorCode MatDiagonalScale_SeqSELL(Mat A, Vec ll, Vec rr)
 {
   Mat_SeqSELL       *a = (Mat_SeqSELL *)A->data;
   const PetscScalar *l, *r;
-  PetscInt           i, j, m, n, row;
+  PetscInt           m, n;
 
   PetscFunctionBegin;
-  if (ll) {
+  if (ll != NULL) {
     /* The local size is used so that VecMPI can be passed to this routine
        by MatDiagonalScale_MPISELL */
     PetscCall(VecGetLocalSize(ll, &m));
     PetscCheck(m == A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Left scaling vector wrong length");
     PetscCall(VecGetArrayRead(ll, &l));
-    for (i = 0; i < a->totalslices; i++) {                            /* loop over slices */
+    for (PetscInt i = 0; i < a->totalslices; i++) {                   /* loop over slices */
       if (i == a->totalslices - 1 && (A->rmap->n % a->sliceheight)) { /* if last slice has padding rows */
-        for (j = a->sliidx[i], row = 0; j < a->sliidx[i + 1]; j++, row = (row + 1) % a->sliceheight) {
+        for (PetscInt j = a->sliidx[i], row = 0; j < a->sliidx[i + 1]; j++, row = (row + 1) % a->sliceheight) {
           if (row < (A->rmap->n % a->sliceheight)) a->val[j] *= l[a->sliceheight * i + row];
         }
-      } else {
-        for (j = a->sliidx[i], row = 0; j < a->sliidx[i + 1]; j++, row = (row + 1) % a->sliceheight) a->val[j] *= l[a->sliceheight * i + row];
-      }
+      } else
+        for (PetscInt j = a->sliidx[i], row = 0; j < a->sliidx[i + 1]; j++, row = (row + 1) % a->sliceheight) a->val[j] *= l[a->sliceheight * i + row];
     }
     PetscCall(VecRestoreArrayRead(ll, &l));
     PetscCall(PetscLogFlops(a->nz));
   }
-  if (rr) {
+  if (rr != NULL) {
     PetscCall(VecGetLocalSize(rr, &n));
     PetscCheck(n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Right scaling vector wrong length");
     PetscCall(VecGetArrayRead(rr, &r));
-    for (i = 0; i < a->totalslices; i++) {                            /* loop over slices */
+    for (PetscInt i = 0; i < a->totalslices; i++) {                   /* loop over slices */
       if (i == a->totalslices - 1 && (A->rmap->n % a->sliceheight)) { /* if last slice has padding rows */
-        for (j = a->sliidx[i], row = 0; j < a->sliidx[i + 1]; j++, row = ((row + 1) % a->sliceheight)) {
+        for (PetscInt j = a->sliidx[i], row = 0; j < a->sliidx[i + 1]; j++, row = ((row + 1) % a->sliceheight)) {
           if (row < (A->rmap->n % a->sliceheight)) a->val[j] *= r[a->colidx[j]];
         }
-      } else {
-        for (j = a->sliidx[i]; j < a->sliidx[i + 1]; j++) a->val[j] *= r[a->colidx[j]];
-      }
+      } else
+        for (PetscInt j = a->sliidx[i]; j < a->sliidx[i + 1]; j++) a->val[j] *= r[a->colidx[j]];
     }
     PetscCall(VecRestoreArrayRead(rr, &r));
     PetscCall(PetscLogFlops(a->nz));
@@ -1045,25 +1025,25 @@ PetscErrorCode MatDiagonalScale_SeqSELL(Mat A, Vec ll, Vec rr)
 PetscErrorCode MatGetValues_SeqSELL(Mat A, PetscInt m, const PetscInt im[], PetscInt n, const PetscInt in[], PetscScalar v[])
 {
   Mat_SeqSELL *a = (Mat_SeqSELL *)A->data;
-  PetscInt    *cp, i, k, low, high, t, row, col, l;
-  PetscInt     shift;
+  PetscInt    *cp;
+  PetscInt     low, high, t, row, col, shift;
   MatScalar   *vp;
   PetscBool    roworiented = a->roworiented;
   PetscScalar *value;
 
   PetscFunctionBegin;
-  for (k = 0; k < m; k++) { /* loop over requested rows */
+  for (PetscInt k = 0; k < m; k++) { /* loop over requested rows */
     row = im[k];
     if (row < 0) continue;
     PetscCheck(row < A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Row too large: row %" PetscInt_FMT " max %" PetscInt_FMT, row, A->rmap->n - 1);
     shift = a->sliidx[row / a->sliceheight] + (row % a->sliceheight); /* starting index of the row */
     cp    = a->colidx + shift;                                        /* pointer to the row */
     vp    = a->val + shift;                                           /* pointer to the row */
-    for (l = 0; l < n; l++) {                                         /* loop over requested columns */
+    for (PetscInt l = 0; l < n; l++) {                                /* loop over requested columns */
       col = in[l];
       if (col < 0) continue;
       PetscCheck(col < A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Column too large: row %" PetscInt_FMT " max %" PetscInt_FMT, col, A->cmap->n - 1);
-      value = roworiented ? &v[l + k * n] : &v[k + l * m];
+      value = roworiented == PETSC_TRUE ? &v[l + k * n] : &v[k + l * m];
       high  = a->rlen[row];
       low   = 0; /* assume unsorted */
       while (high - low > 5) {
@@ -1071,7 +1051,7 @@ PetscErrorCode MatGetValues_SeqSELL(Mat A, PetscInt m, const PetscInt im[], Pets
         if (*(cp + a->sliceheight * t) > col) high = t;
         else low = t;
       }
-      for (i = low; i < high; i++) {
+      for (PetscInt i = low; i < high; i++) {
         if (*(cp + a->sliceheight * i) > col) break;
         if (*(cp + a->sliceheight * i) == col) {
           *value = *(vp + a->sliceheight * i);
@@ -1088,7 +1068,7 @@ PetscErrorCode MatGetValues_SeqSELL(Mat A, PetscInt m, const PetscInt im[], Pets
 static PetscErrorCode MatView_SeqSELL_ASCII(Mat A, PetscViewer viewer)
 {
   Mat_SeqSELL      *a = (Mat_SeqSELL *)A->data;
-  PetscInt          i, j, m = A->rmap->n, shift;
+  PetscInt          j, m = A->rmap->n, shift;
   const char       *name;
   PetscViewerFormat format;
 
@@ -1105,7 +1085,7 @@ static PetscErrorCode MatView_SeqSELL_ASCII(Mat A, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "zzz = zeros(%" PetscInt_FMT ",%d);\n", a->nz + nofinalvalue, PetscDefined(USE_COMPLEX) ? 4 : 3));
     PetscCall(PetscViewerASCIIPrintf(viewer, "zzz = [\n"));
 
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       shift = a->sliidx[i / a->sliceheight] + i % a->sliceheight;
       for (j = 0; j < a->rlen[i]; j++) {
 #if PetscDefined(USE_COMPLEX)
@@ -1127,11 +1107,10 @@ static PetscErrorCode MatView_SeqSELL_ASCII(Mat A, PetscViewer viewer)
     PetscCall(PetscObjectGetName((PetscObject)A, &name));
     PetscCall(PetscViewerASCIIPrintf(viewer, "];\n %s = spconvert(zzz);\n", name));
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_TRUE));
-  } else if (format == PETSC_VIEWER_ASCII_FACTOR_INFO || format == PETSC_VIEWER_ASCII_INFO) {
-    PetscFunctionReturn(PETSC_SUCCESS);
-  } else if (format == PETSC_VIEWER_ASCII_COMMON) {
+  } else if (format == PETSC_VIEWER_ASCII_FACTOR_INFO || format == PETSC_VIEWER_ASCII_INFO) PetscFunctionReturn(PETSC_SUCCESS);
+  else if (format == PETSC_VIEWER_ASCII_COMMON) {
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "row %" PetscInt_FMT ":", i));
       shift = a->sliidx[i / a->sliceheight] + i % a->sliceheight;
       for (j = 0; j < a->rlen[i]; j++) {
@@ -1140,9 +1119,7 @@ static PetscErrorCode MatView_SeqSELL_ASCII(Mat A, PetscViewer viewer)
           PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g + %g i)", a->colidx[shift + a->sliceheight * j], (double)PetscRealPart(a->val[shift + a->sliceheight * j]), (double)PetscImaginaryPart(a->val[shift + a->sliceheight * j])));
         } else if (PetscImaginaryPart(a->val[shift + a->sliceheight * j]) < 0.0 && PetscRealPart(a->val[shift + a->sliceheight * j]) != 0.0) {
           PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g - %g i)", a->colidx[shift + a->sliceheight * j], (double)PetscRealPart(a->val[shift + a->sliceheight * j]), (double)-PetscImaginaryPart(a->val[shift + a->sliceheight * j])));
-        } else if (PetscRealPart(a->val[shift + a->sliceheight * j]) != 0.0) {
-          PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g) ", a->colidx[shift + a->sliceheight * j], (double)PetscRealPart(a->val[shift + a->sliceheight * j])));
-        }
+        } else if (PetscRealPart(a->val[shift + a->sliceheight * j]) != 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g) ", a->colidx[shift + a->sliceheight * j], (double)PetscRealPart(a->val[shift + a->sliceheight * j])));
 #else
         if (a->val[shift + a->sliceheight * j] != 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g) ", a->colidx[shift + a->sliceheight * j], (double)a->val[shift + a->sliceheight * j]));
 #endif
@@ -1156,7 +1133,7 @@ static PetscErrorCode MatView_SeqSELL_ASCII(Mat A, PetscViewer viewer)
     PetscBool   realonly = PETSC_TRUE;
 
     if (PetscDefined(USE_COMPLEX)) {
-      for (i = 0; i < a->sliidx[a->totalslices]; i++) {
+      for (PetscInt i = 0; i < a->sliidx[a->totalslices]; i++) {
         if (PetscImaginaryPart(a->val[i]) != 0.0) {
           realonly = PETSC_FALSE;
           break;
@@ -1165,21 +1142,16 @@ static PetscErrorCode MatView_SeqSELL_ASCII(Mat A, PetscViewer viewer)
     }
 
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       jcnt  = 0;
       shift = a->sliidx[i / a->sliceheight] + i % a->sliceheight;
       for (j = 0; j < A->cmap->n; j++) {
         if (jcnt < a->rlen[i] && j == a->colidx[shift + a->sliceheight * j]) {
           value = a->val[cnt++];
           jcnt++;
-        } else {
-          value = 0.0;
-        }
-        if (!PetscDefined(USE_COMPLEX) || realonly) {
-          PetscCall(PetscViewerASCIIPrintf(viewer, " %7.5e ", (double)PetscRealPart(value)));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(viewer, " %7.5e+%7.5e i ", (double)PetscRealPart(value), (double)PetscImaginaryPart(value)));
-        }
+        } else value = 0.0;
+        if (!PetscDefined(USE_COMPLEX) || realonly == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, " %7.5e ", (double)PetscRealPart(value)));
+        else PetscCall(PetscViewerASCIIPrintf(viewer, " %7.5e+%7.5e i ", (double)PetscRealPart(value), (double)PetscImaginaryPart(value)));
       }
       PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
     }
@@ -1189,7 +1161,7 @@ static PetscErrorCode MatView_SeqSELL_ASCII(Mat A, PetscViewer viewer)
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%%%%MatrixMarket matrix coordinate %s general\n", PetscDefined(USE_COMPLEX) ? "complex" : "real"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT "\n", m, A->cmap->n, a->nz));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       shift = a->sliidx[i / a->sliceheight] + i % a->sliceheight;
       for (j = 0; j < a->rlen[i]; j++) {
 #if PetscDefined(USE_COMPLEX)
@@ -1201,7 +1173,7 @@ static PetscErrorCode MatView_SeqSELL_ASCII(Mat A, PetscViewer viewer)
     }
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_TRUE));
   } else if (format == PETSC_VIEWER_NATIVE) {
-    for (i = 0; i < a->totalslices; i++) { /* loop over slices */
+    for (PetscInt i = 0; i < a->totalslices; i++) { /* loop over slices */
       PetscInt row;
       PetscCall(PetscViewerASCIIPrintf(viewer, "slice %" PetscInt_FMT ": %" PetscInt_FMT " %" PetscInt_FMT "\n", i, a->sliidx[i], a->sliidx[i + 1]));
       for (j = a->sliidx[i], row = 0; j < a->sliidx[i + 1]; j++, row = (row + 1) % a->sliceheight) {
@@ -1209,15 +1181,13 @@ static PetscErrorCode MatView_SeqSELL_ASCII(Mat A, PetscViewer viewer)
           PetscCall(PetscViewerASCIIPrintf(viewer, "  %" PetscInt_FMT " %" PetscInt_FMT " %g + %g i\n", a->sliceheight * i + row, a->colidx[j], (double)PetscRealPart(a->val[j]), (double)PetscImaginaryPart(a->val[j])));
         } else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(a->val[j]) < 0.0) {
           PetscCall(PetscViewerASCIIPrintf(viewer, "  %" PetscInt_FMT " %" PetscInt_FMT " %g - %g i\n", a->sliceheight * i + row, a->colidx[j], (double)PetscRealPart(a->val[j]), -(double)PetscImaginaryPart(a->val[j])));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(viewer, "  %" PetscInt_FMT " %" PetscInt_FMT " %g\n", a->sliceheight * i + row, a->colidx[j], (double)PetscRealPart(a->val[j])));
-        }
+        } else PetscCall(PetscViewerASCIIPrintf(viewer, "  %" PetscInt_FMT " %" PetscInt_FMT " %g\n", a->sliceheight * i + row, a->colidx[j], (double)PetscRealPart(a->val[j])));
       }
     }
   } else {
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
     if (A->factortype) {
-      for (i = 0; i < m; i++) {
+      for (PetscInt i = 0; i < m; i++) {
         shift = a->sliidx[i / a->sliceheight] + i % a->sliceheight;
         PetscCall(PetscViewerASCIIPrintf(viewer, "row %" PetscInt_FMT ":", i));
         /* L part */
@@ -1226,9 +1196,7 @@ static PetscErrorCode MatView_SeqSELL_ASCII(Mat A, PetscViewer viewer)
             PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g + %g i)", a->colidx[j], (double)PetscRealPart(a->val[j]), (double)PetscImaginaryPart(a->val[j])));
           } else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(a->val[shift + a->sliceheight * j]) < 0.0) {
             PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g - %g i)", a->colidx[j], (double)PetscRealPart(a->val[j]), (double)(-PetscImaginaryPart(a->val[j]))));
-          } else {
-            PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g) ", a->colidx[j], (double)PetscRealPart(a->val[j])));
-          }
+          } else PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g) ", a->colidx[j], (double)PetscRealPart(a->val[j])));
         }
         /* diagonal */
         j = a->diag[i];
@@ -1236,24 +1204,19 @@ static PetscErrorCode MatView_SeqSELL_ASCII(Mat A, PetscViewer viewer)
           PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g + %g i)", a->colidx[j], (double)PetscRealPart(1.0 / a->val[j]), (double)PetscImaginaryPart(1.0 / a->val[j])));
         } else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(a->val[j]) < 0.0) {
           PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g - %g i)", a->colidx[j], (double)PetscRealPart(1.0 / a->val[j]), (double)(-PetscImaginaryPart(1.0 / a->val[j]))));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g) ", a->colidx[j], (double)PetscRealPart(1.0 / a->val[j])));
-        }
+        } else PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g) ", a->colidx[j], (double)PetscRealPart(1.0 / a->val[j])));
 
         /* U part */
         for (j = a->diag[i] + 1; j < shift + a->sliceheight * a->rlen[i]; j += a->sliceheight) {
-          if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(a->val[j]) > 0.0) {
-            PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g + %g i)", a->colidx[j], (double)PetscRealPart(a->val[j]), (double)PetscImaginaryPart(a->val[j])));
-          } else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(a->val[j]) < 0.0) {
+          if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(a->val[j]) > 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g + %g i)", a->colidx[j], (double)PetscRealPart(a->val[j]), (double)PetscImaginaryPart(a->val[j])));
+          else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(a->val[j]) < 0.0) {
             PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g - %g i)", a->colidx[j], (double)PetscRealPart(a->val[j]), (double)(-PetscImaginaryPart(a->val[j]))));
-          } else {
-            PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g) ", a->colidx[j], (double)PetscRealPart(a->val[j])));
-          }
+          } else PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g) ", a->colidx[j], (double)PetscRealPart(a->val[j])));
         }
         PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
       }
     } else {
-      for (i = 0; i < m; i++) {
+      for (PetscInt i = 0; i < m; i++) {
         shift = a->sliidx[i / a->sliceheight] + i % a->sliceheight;
         PetscCall(PetscViewerASCIIPrintf(viewer, "row %" PetscInt_FMT ":", i));
         for (j = 0; j < a->rlen[i]; j++) {
@@ -1261,9 +1224,7 @@ static PetscErrorCode MatView_SeqSELL_ASCII(Mat A, PetscViewer viewer)
             PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g + %g i)", a->colidx[shift + a->sliceheight * j], (double)PetscRealPart(a->val[shift + a->sliceheight * j]), (double)PetscImaginaryPart(a->val[shift + a->sliceheight * j])));
           } else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(a->val[j]) < 0.0) {
             PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g - %g i)", a->colidx[shift + a->sliceheight * j], (double)PetscRealPart(a->val[shift + a->sliceheight * j]), (double)-PetscImaginaryPart(a->val[shift + a->sliceheight * j])));
-          } else {
-            PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g) ", a->colidx[shift + a->sliceheight * j], (double)PetscRealPart(a->val[shift + a->sliceheight * j])));
-          }
+          } else PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g) ", a->colidx[shift + a->sliceheight * j], (double)PetscRealPart(a->val[shift + a->sliceheight * j])));
         }
         PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
       }
@@ -1283,7 +1244,7 @@ static PetscErrorCode MatView_SeqSELL_Draw_Zoom(PetscDraw draw, void *Aa)
 {
   Mat               A = (Mat)Aa;
   Mat_SeqSELL      *a = (Mat_SeqSELL *)A->data;
-  PetscInt          i, j, m = A->rmap->n, shift;
+  PetscInt          m = A->rmap->n, shift;
   int               color;
   PetscReal         xl, yl, xr, yr, x_l, x_r, y_l, y_r;
   PetscViewer       viewer;
@@ -1300,11 +1261,11 @@ static PetscErrorCode MatView_SeqSELL_Draw_Zoom(PetscDraw draw, void *Aa)
     PetscDrawCollectiveBegin(draw);
     /* Blue for negative, Cyan for zero and  Red for positive */
     color = PETSC_DRAW_BLUE;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       shift = a->sliidx[i / a->sliceheight] + i % a->sliceheight; /* starting index of the row i */
       y_l   = m - i - 1.0;
       y_r   = y_l + 1.0;
-      for (j = 0; j < a->rlen[i]; j++) {
+      for (PetscInt j = 0; j < a->rlen[i]; j++) {
         x_l = a->colidx[shift + a->sliceheight * j];
         x_r = x_l + 1.0;
         if (PetscRealPart(a->val[shift + a->sliceheight * j]) >= 0.) continue;
@@ -1312,11 +1273,11 @@ static PetscErrorCode MatView_SeqSELL_Draw_Zoom(PetscDraw draw, void *Aa)
       }
     }
     color = PETSC_DRAW_CYAN;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       shift = a->sliidx[i / a->sliceheight] + i % a->sliceheight;
       y_l   = m - i - 1.0;
       y_r   = y_l + 1.0;
-      for (j = 0; j < a->rlen[i]; j++) {
+      for (PetscInt j = 0; j < a->rlen[i]; j++) {
         x_l = a->colidx[shift + a->sliceheight * j];
         x_r = x_l + 1.0;
         if (a->val[shift + a->sliceheight * j] != 0.) continue;
@@ -1324,11 +1285,11 @@ static PetscErrorCode MatView_SeqSELL_Draw_Zoom(PetscDraw draw, void *Aa)
       }
     }
     color = PETSC_DRAW_RED;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       shift = a->sliidx[i / a->sliceheight] + i % a->sliceheight;
       y_l   = m - i - 1.0;
       y_r   = y_l + 1.0;
-      for (j = 0; j < a->rlen[i]; j++) {
+      for (PetscInt j = 0; j < a->rlen[i]; j++) {
         x_l = a->colidx[shift + a->sliceheight * j];
         x_r = x_l + 1.0;
         if (PetscRealPart(a->val[shift + a->sliceheight * j]) <= 0.) continue;
@@ -1342,7 +1303,7 @@ static PetscErrorCode MatView_SeqSELL_Draw_Zoom(PetscDraw draw, void *Aa)
     PetscReal minv = 0.0, maxv = 0.0;
     PetscInt  count = 0;
     PetscDraw popup;
-    for (i = 0; i < a->sliidx[a->totalslices]; i++) {
+    for (PetscInt i = 0; i < a->sliidx[a->totalslices]; i++) {
       if (PetscAbsScalar(a->val[i]) > maxv) maxv = PetscAbsScalar(a->val[i]);
     }
     if (minv >= maxv) maxv = minv + PETSC_SMALL;
@@ -1350,11 +1311,11 @@ static PetscErrorCode MatView_SeqSELL_Draw_Zoom(PetscDraw draw, void *Aa)
     PetscCall(PetscDrawScalePopup(popup, minv, maxv));
 
     PetscDrawCollectiveBegin(draw);
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       shift = a->sliidx[i / a->sliceheight] + i % a->sliceheight;
       y_l   = m - i - 1.0;
       y_r   = y_l + 1.0;
-      for (j = 0; j < a->rlen[i]; j++) {
+      for (PetscInt j = 0; j < a->rlen[i]; j++) {
         x_l   = a->colidx[shift + a->sliceheight * j];
         x_r   = x_l + 1.0;
         color = PetscDrawRealToColor(PetscAbsScalar(a->val[count]), minv, maxv);
@@ -1380,7 +1341,7 @@ static PetscErrorCode MatView_SeqSELL_Draw(Mat A, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   xr = A->cmap->n;
   yr = A->rmap->n;
@@ -1406,18 +1367,17 @@ PetscErrorCode MatView_SeqSELL(Mat A, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
-  if (isascii) {
-    PetscCall(MatView_SeqSELL_ASCII(A, viewer));
-  } else if (isbinary) {
+  if (isascii == PETSC_TRUE) PetscCall(MatView_SeqSELL_ASCII(A, viewer));
+  else if (isbinary == PETSC_TRUE) {
     /* PetscCall(MatView_SeqSELL_Binary(A,viewer)); */
-  } else if (isdraw) PetscCall(MatView_SeqSELL_Draw(A, viewer));
+  } else if (isdraw == PETSC_TRUE) PetscCall(MatView_SeqSELL_Draw(A, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode MatAssemblyEnd_SeqSELL(Mat A, MatAssemblyType mode)
 {
   Mat_SeqSELL *a = (Mat_SeqSELL *)A->data;
-  PetscInt     i, shift, row_in_slice, row, nrow, *cp, lastcol, j, k;
+  PetscInt     shift, row, nrow, *cp, lastcol, j;
   MatScalar   *vp;
 #if PetscDefined(HAVE_CUPM)
   PetscInt totalchunks = 0;
@@ -1431,11 +1391,11 @@ PetscErrorCode MatAssemblyEnd_SeqSELL(Mat A, MatAssemblyType mode)
   PetscCall(PetscInfo(A, "Maximum nonzeros in any row is %" PetscInt_FMT "\n", a->rlenmax));
   a->nonzerorowcnt = 0;
   /* Set unused slots for column indices to last valid column index. Set unused slots for values to zero. This allows for a use of unmasked intrinsics -> higher performance */
-  for (i = 0; i < a->totalslices; ++i) {
-    shift = a->sliidx[i];                                                   /* starting index of the slice */
-    cp    = PetscSafePointerPlusOffset(a->colidx, shift);                   /* pointer to the column indices of the slice */
-    vp    = PetscSafePointerPlusOffset(a->val, shift);                      /* pointer to the nonzero values of the slice */
-    for (row_in_slice = 0; row_in_slice < a->sliceheight; ++row_in_slice) { /* loop over rows in the slice */
+  for (PetscInt i = 0; i < a->totalslices; ++i) {
+    shift = a->sliidx[i];                                                            /* starting index of the slice */
+    cp    = PetscSafePointerPlusOffset(a->colidx, shift);                            /* pointer to the column indices of the slice */
+    vp    = PetscSafePointerPlusOffset(a->val, shift);                               /* pointer to the nonzero values of the slice */
+    for (PetscInt row_in_slice = 0; row_in_slice < a->sliceheight; ++row_in_slice) { /* loop over rows in the slice */
       row  = a->sliceheight * i + row_in_slice;
       nrow = a->rlen[row]; /* number of nonzeros in row */
       /*
@@ -1453,11 +1413,9 @@ PetscErrorCode MatAssemblyEnd_SeqSELL(Mat A, MatAssemblyType mode)
             break;
           }
         }
-      } else {
-        if (a->sliidx[i + 1] != shift) lastcol = cp[row_in_slice - 1]; /* use the index from the previous row */
-      }
+      } else if (a->sliidx[i + 1] != shift) lastcol = cp[row_in_slice - 1]; /* use the index from the previous row */
 
-      for (k = nrow; k < (a->sliidx[i + 1] - shift) / a->sliceheight; ++k) {
+      for (PetscInt k = nrow; k < (a->sliidx[i + 1] - shift) / a->sliceheight; ++k) {
         cp[a->sliceheight * k + row_in_slice] = lastcol;
         vp[a->sliceheight * k + row_in_slice] = (MatScalar)0;
       }
@@ -1481,7 +1439,7 @@ PetscErrorCode MatAssemblyEnd_SeqSELL(Mat A, MatAssemblyType mode)
     a->totalchunks = totalchunks;
   }
   j = 0;
-  for (i = 0; i < totalchunks; i++) {
+  for (PetscInt i = 0; i < totalchunks; i++) {
     while (a->sliidx[j + 1] <= i * a->chunksize && j < a->totalslices) j++;
     a->chunk_slice_map[i] = j;
   }
@@ -1516,8 +1474,8 @@ PetscErrorCode MatGetInfo_SeqSELL(Mat A, MatInfoType flag, MatInfo *info)
 PetscErrorCode MatSetValues_SeqSELL(Mat A, PetscInt m, const PetscInt im[], PetscInt n, const PetscInt in[], const PetscScalar v[], InsertMode is)
 {
   Mat_SeqSELL *a = (Mat_SeqSELL *)A->data;
-  PetscInt     shift, i, k, l, low, high, t, ii, row, col, nrow;
-  PetscInt    *cp, nonew = a->nonew, lastcol = -1;
+  PetscInt     shift, i, low, high, t, row, col, nrow, nonew = a->nonew, lastcol = -1;
+  PetscInt    *cp;
   MatScalar   *vp, value;
 #if PetscDefined(HAVE_CUPM)
   PetscBool inserted = PETSC_FALSE;
@@ -1525,7 +1483,7 @@ PetscErrorCode MatSetValues_SeqSELL(Mat A, PetscInt m, const PetscInt im[], Pets
 #endif
 
   PetscFunctionBegin;
-  for (k = 0; k < m; k++) { /* loop over added rows */
+  for (PetscInt k = 0; k < m; k++) { /* loop over added rows */
     row = im[k];
     if (row < 0) continue;
     PetscCheck(row < A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Row too large: row %" PetscInt_FMT " max %" PetscInt_FMT, row, A->rmap->n - 1);
@@ -1536,16 +1494,13 @@ PetscErrorCode MatSetValues_SeqSELL(Mat A, PetscInt m, const PetscInt im[], Pets
     low   = 0;
     high  = nrow;
 
-    for (l = 0; l < n; l++) { /* loop over added columns */
+    for (PetscInt l = 0; l < n; l++) { /* loop over added columns */
       col = in[l];
       if (col < 0) continue;
       PetscCheck(col < A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Col too large: row %" PetscInt_FMT " max %" PetscInt_FMT, col, A->cmap->n - 1);
-      if (a->roworiented) {
-        value = v[l + k * n];
-      } else {
-        value = v[k + l * m];
-      }
-      if (value == 0.0 && a->ignorezeroentries && is == ADD_VALUES && row != col) continue;
+      if (a->roworiented == PETSC_TRUE) value = v[l + k * n];
+      else value = v[k + l * m];
+      if (value == 0.0 && a->ignorezeroentries == PETSC_TRUE && is == ADD_VALUES && row != col) continue;
 
       /* search in this row for the specified column, i indicates the column to be set */
       if (col <= lastcol) low = 0;
@@ -1568,7 +1523,7 @@ PetscErrorCode MatSetValues_SeqSELL(Mat A, PetscInt m, const PetscInt im[], Pets
           goto noinsert;
         }
       }
-      if (value == 0.0 && a->ignorezeroentries && row != col) goto noinsert;
+      if (value == 0.0 && a->ignorezeroentries == PETSC_TRUE && row != col) goto noinsert;
       if (nonew == 1) goto noinsert;
       PetscCheck(nonew != -1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Inserting a new nonzero (%" PetscInt_FMT ", %" PetscInt_FMT ") in the matrix", row, col);
 #if PetscDefined(HAVE_CUPM)
@@ -1578,7 +1533,7 @@ PetscErrorCode MatSetValues_SeqSELL(Mat A, PetscInt m, const PetscInt im[], Pets
       MatSeqXSELLReallocateSELL(A, A->rmap->n, 1, nrow, a->sliidx, a->sliceheight, row / a->sliceheight, row, col, a->colidx, a->val, cp, vp, nonew, MatScalar, 1);
 #endif
       /* add the new nonzero to the high position, shift the remaining elements in current row to the right by one slot */
-      for (ii = nrow - 1; ii >= i; ii--) {
+      for (PetscInt ii = nrow - 1; ii >= i; ii--) {
         *(cp + a->sliceheight * (ii + 1)) = *(cp + a->sliceheight * ii);
         *(vp + a->sliceheight * (ii + 1)) = *(vp + a->sliceheight * ii);
       }
@@ -1597,7 +1552,7 @@ PetscErrorCode MatSetValues_SeqSELL(Mat A, PetscInt m, const PetscInt im[], Pets
     a->rlen[row] = nrow;
   }
 #if PetscDefined(HAVE_CUPM)
-  if (A->offloadmask != PETSC_OFFLOAD_UNALLOCATED && inserted) A->offloadmask = PETSC_OFFLOAD_CPU;
+  if (A->offloadmask != PETSC_OFFLOAD_UNALLOCATED && inserted == PETSC_TRUE) A->offloadmask = PETSC_OFFLOAD_CPU;
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1607,17 +1562,14 @@ PetscErrorCode MatCopy_SeqSELL(Mat A, Mat B, MatStructure str)
   PetscFunctionBegin;
   /* If the two matrices have the same copy implementation, use fast copy. */
   if (str == SAME_NONZERO_PATTERN && (A->ops->copy == B->ops->copy)) {
-    Mat_SeqSELL *a = (Mat_SeqSELL *)A->data;
-    Mat_SeqSELL *b = (Mat_SeqSELL *)B->data;
+    Mat_SeqSELL *a = (Mat_SeqSELL *)A->data, *b = (Mat_SeqSELL *)B->data;
 
     PetscCheck(a->sliidx[a->totalslices] == b->sliidx[b->totalslices], PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Number of nonzeros in two matrices are different");
     PetscCall(PetscArraycpy(b->val, a->val, a->sliidx[a->totalslices]));
 #if PetscDefined(HAVE_CUPM)
     if (B->offloadmask != PETSC_OFFLOAD_UNALLOCATED) B->offloadmask = PETSC_OFFLOAD_CPU;
 #endif
-  } else {
-    PetscCall(MatCopy_Basic(A, B, str));
-  }
+  } else PetscCall(MatCopy_Basic(A, B, str));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1665,7 +1617,7 @@ PetscErrorCode MatShift_SeqSELL(Mat Y, PetscScalar a)
   Mat_SeqSELL *y = (Mat_SeqSELL *)Y->data;
 
   PetscFunctionBegin;
-  if (!Y->preallocated || !y->nz) PetscCall(MatSeqSELLSetPreallocation(Y, 1, NULL));
+  if (Y->preallocated == PETSC_FALSE || !y->nz) PetscCall(MatSeqSELLSetPreallocation(Y, 1, NULL));
   PetscCall(MatShift_Basic(Y, a));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1676,7 +1628,7 @@ PetscErrorCode MatSOR_SeqSELL(Mat A, Vec bb, PetscReal omega, MatSORType flag, P
   PetscScalar       *x, sum, *t;
   const MatScalar   *idiag = NULL, *mdiag;
   const PetscScalar *b, *xb;
-  PetscInt           n, m = A->rmap->n, i, j, shift;
+  PetscInt           n, m = A->rmap->n, shift;
   const PetscInt    *diag;
 
   PetscFunctionBegin;
@@ -1697,11 +1649,11 @@ PetscErrorCode MatSOR_SeqSELL(Mat A, Vec bb, PetscReal omega, MatSORType flag, P
 
   if (flag & SOR_ZERO_INITIAL_GUESS) {
     if ((flag & SOR_FORWARD_SWEEP) || (flag & SOR_LOCAL_FORWARD_SWEEP)) {
-      for (i = 0; i < m; i++) {
+      for (PetscInt i = 0; i < m; i++) {
         shift = a->sliidx[i / a->sliceheight] + i % a->sliceheight; /* starting index of the row i */
         sum   = b[i];
         n     = (diag[i] - shift) / a->sliceheight;
-        for (j = 0; j < n; j++) sum -= a->val[shift + a->sliceheight * j] * x[a->colidx[shift + a->sliceheight * j]];
+        for (PetscInt j = 0; j < n; j++) sum -= a->val[shift + a->sliceheight * j] * x[a->colidx[shift + a->sliceheight * j]];
         t[i] = sum;
         x[i] = sum * idiag[i];
       }
@@ -1709,16 +1661,13 @@ PetscErrorCode MatSOR_SeqSELL(Mat A, Vec bb, PetscReal omega, MatSORType flag, P
       PetscCall(PetscLogFlops(a->nz));
     } else xb = b;
     if ((flag & SOR_BACKWARD_SWEEP) || (flag & SOR_LOCAL_BACKWARD_SWEEP)) {
-      for (i = m - 1; i >= 0; i--) {
+      for (PetscInt i = m - 1; i >= 0; i--) {
         shift = a->sliidx[i / a->sliceheight] + i % a->sliceheight; /* starting index of the row i */
         sum   = xb[i];
         n     = a->rlen[i] - (diag[i] - shift) / a->sliceheight - 1;
-        for (j = 1; j <= n; j++) sum -= a->val[diag[i] + a->sliceheight * j] * x[a->colidx[diag[i] + a->sliceheight * j]];
-        if (xb == b) {
-          x[i] = sum * idiag[i];
-        } else {
-          x[i] = (1. - omega) * x[i] + sum * idiag[i]; /* omega in idiag */
-        }
+        for (PetscInt j = 1; j <= n; j++) sum -= a->val[diag[i] + a->sliceheight * j] * x[a->colidx[diag[i] + a->sliceheight * j]];
+        if (xb == b) x[i] = sum * idiag[i];
+        else x[i] = (1. - omega) * x[i] + sum * idiag[i]; /* omega in idiag */
       }
       PetscCall(PetscLogFlops(a->nz)); /* assumes 1/2 in upper */
     }
@@ -1726,33 +1675,33 @@ PetscErrorCode MatSOR_SeqSELL(Mat A, Vec bb, PetscReal omega, MatSORType flag, P
   }
   while (its--) {
     if ((flag & SOR_FORWARD_SWEEP) || (flag & SOR_LOCAL_FORWARD_SWEEP)) {
-      for (i = 0; i < m; i++) {
+      for (PetscInt i = 0; i < m; i++) {
         /* lower */
         shift = a->sliidx[i / a->sliceheight] + i % a->sliceheight; /* starting index of the row i */
         sum   = b[i];
         n     = (diag[i] - shift) / a->sliceheight;
-        for (j = 0; j < n; j++) sum -= a->val[shift + a->sliceheight * j] * x[a->colidx[shift + a->sliceheight * j]];
+        for (PetscInt j = 0; j < n; j++) sum -= a->val[shift + a->sliceheight * j] * x[a->colidx[shift + a->sliceheight * j]];
         t[i] = sum; /* save application of the lower-triangular part */
         /* upper */
         n = a->rlen[i] - (diag[i] - shift) / a->sliceheight - 1;
-        for (j = 1; j <= n; j++) sum -= a->val[diag[i] + a->sliceheight * j] * x[a->colidx[diag[i] + a->sliceheight * j]];
+        for (PetscInt j = 1; j <= n; j++) sum -= a->val[diag[i] + a->sliceheight * j] * x[a->colidx[diag[i] + a->sliceheight * j]];
         x[i] = (1. - omega) * x[i] + sum * idiag[i]; /* omega in idiag */
       }
       xb = t;
       PetscCall(PetscLogFlops(2.0 * a->nz));
     } else xb = b;
     if ((flag & SOR_BACKWARD_SWEEP) || (flag & SOR_LOCAL_BACKWARD_SWEEP)) {
-      for (i = m - 1; i >= 0; i--) {
+      for (PetscInt i = m - 1; i >= 0; i--) {
         shift = a->sliidx[i / a->sliceheight] + i % a->sliceheight; /* starting index of the row i */
         sum   = xb[i];
         if (xb == b) {
           /* whole matrix (no checkpointing available) */
           n = a->rlen[i];
-          for (j = 0; j < n; j++) sum -= a->val[shift + a->sliceheight * j] * x[a->colidx[shift + a->sliceheight * j]];
+          for (PetscInt j = 0; j < n; j++) sum -= a->val[shift + a->sliceheight * j] * x[a->colidx[shift + a->sliceheight * j]];
           x[i] = (1. - omega) * x[i] + (sum + mdiag[i] * x[i]) * idiag[i];
         } else { /* lower-triangular part has been saved, so only apply upper-triangular */
           n = a->rlen[i] - (diag[i] - shift) / a->sliceheight - 1;
-          for (j = 1; j <= n; j++) sum -= a->val[diag[i] + a->sliceheight * j] * x[a->colidx[diag[i] + a->sliceheight * j]];
+          for (PetscInt j = 1; j <= n; j++) sum -= a->val[diag[i] + a->sliceheight * j] * x[a->colidx[diag[i] + a->sliceheight * j]];
           x[i] = (1. - omega) * x[i] + sum * idiag[i]; /* omega in idiag */
         }
       }
@@ -1922,7 +1871,7 @@ static PetscErrorCode MatStoreValues_SeqSELL(Mat mat)
   PetscCheck(a->nonew, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Must call MatSetOption(A,MAT_NEW_NONZERO_LOCATIONS,PETSC_FALSE);first");
 
   /* allocate space for values if not already there */
-  if (!a->saved_values) PetscCall(PetscMalloc1(a->sliidx[a->totalslices] + 1, &a->saved_values));
+  if (a->saved_values == NULL) PetscCall(PetscMalloc1(a->sliidx[a->totalslices] + 1, &a->saved_values));
 
   /* copy values over */
   PetscCall(PetscArraycpy(a->saved_values, a->val, a->sliidx[a->totalslices]));
@@ -1935,7 +1884,7 @@ static PetscErrorCode MatRetrieveValues_SeqSELL(Mat mat)
 
   PetscFunctionBegin;
   PetscCheck(a->nonew, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Must call MatSetOption(A,MAT_NEW_NONZERO_LOCATIONS,PETSC_FALSE);first");
-  PetscCheck(a->saved_values, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Must call MatStoreValues(A);first");
+  PetscCheck(a->saved_values != NULL, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Must call MatStoreValues(A);first");
   PetscCall(PetscArraycpy(a->val, a->saved_values, a->sliidx[a->totalslices]));
 #if PetscDefined(HAVE_CUPM)
   if (mat->offloadmask != PETSC_OFFLOAD_UNALLOCATED) mat->offloadmask = PETSC_OFFLOAD_CPU;
@@ -1948,22 +1897,19 @@ static PetscErrorCode MatSeqSELLGetFillRatio_SeqSELL(Mat mat, PetscReal *ratio)
   Mat_SeqSELL *a = (Mat_SeqSELL *)mat->data;
 
   PetscFunctionBegin;
-  if (a->totalslices && a->sliidx[a->totalslices]) {
-    *ratio = (PetscReal)(a->sliidx[a->totalslices] - a->nz) / a->sliidx[a->totalslices];
-  } else {
-    *ratio = 0.0;
-  }
+  if (a->totalslices && a->sliidx[a->totalslices]) *ratio = (PetscReal)(a->sliidx[a->totalslices] - a->nz) / a->sliidx[a->totalslices];
+  else *ratio = 0.0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode MatSeqSELLGetMaxSliceWidth_SeqSELL(Mat mat, PetscInt *slicewidth)
 {
   Mat_SeqSELL *a = (Mat_SeqSELL *)mat->data;
-  PetscInt     i, current_slicewidth;
+  PetscInt     current_slicewidth;
 
   PetscFunctionBegin;
   *slicewidth = 0;
-  for (i = 0; i < a->totalslices; i++) {
+  for (PetscInt i = 0; i < a->totalslices; i++) {
     current_slicewidth = (a->sliidx[i + 1] - a->sliidx[i]) / a->sliceheight;
     if (current_slicewidth > *slicewidth) *slicewidth = current_slicewidth;
   }
@@ -1984,13 +1930,13 @@ static PetscErrorCode MatSeqSELLGetVarSliceSize_SeqSELL(Mat mat, PetscReal *vari
 {
   Mat_SeqSELL *a = (Mat_SeqSELL *)mat->data;
   PetscReal    mean;
-  PetscInt     i, totalslices = a->totalslices, *sliidx = a->sliidx;
+  PetscInt     totalslices = a->totalslices, *sliidx = a->sliidx;
 
   PetscFunctionBegin;
   *variance = 0;
   if (totalslices) {
     mean = (PetscReal)sliidx[totalslices] / totalslices;
-    for (i = 1; i <= totalslices; i++) *variance += ((PetscReal)(sliidx[i] - sliidx[i - 1]) - mean) * ((PetscReal)(sliidx[i] - sliidx[i - 1]) - mean) / totalslices;
+    for (PetscInt i = 1; i <= totalslices; i++) *variance += ((PetscReal)(sliidx[i] - sliidx[i - 1]) - mean) * ((PetscReal)(sliidx[i] - sliidx[i - 1]) - mean) / totalslices;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2000,7 +1946,7 @@ static PetscErrorCode MatSeqSELLSetSliceHeight_SeqSELL(Mat A, PetscInt sliceheig
   Mat_SeqSELL *a = (Mat_SeqSELL *)A->data;
 
   PetscFunctionBegin;
-  if (A->preallocated) PetscFunctionReturn(PETSC_SUCCESS);
+  if (A->preallocated == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(a->sliceheight <= 0 || a->sliceheight == sliceheight, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot change slice height %" PetscInt_FMT " to %" PetscInt_FMT, a->sliceheight, sliceheight);
   a->sliceheight = sliceheight;
 #if PetscDefined(HAVE_CUPM)
@@ -2191,10 +2137,10 @@ PETSC_EXTERN PetscErrorCode MatCreate_SeqSELL(Mat B)
 #endif
 
     PetscCall(PetscOptionsInt("-mat_sell_slice_height", "Set the slice height used to store SELL matrix", "MatSELLSetSliceHeight", newsh, &newsh, &flg));
-    if (flg) PetscCall(MatSeqSELLSetSliceHeight(B, newsh));
+    if (flg == PETSC_TRUE) PetscCall(MatSeqSELLSetSliceHeight(B, newsh));
 #if PetscDefined(HAVE_CUPM)
     PetscCall(PetscOptionsInt("-mat_sell_chunk_size", "Set the chunksize for load-balanced CUDA/HIP kernels. Choices include 64,128,256,512,1024", NULL, chunksize, &chunksize, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCheck(chunksize >= 64 && chunksize <= 1024 && chunksize % 64 == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "chunksize must be a number in {64,128,256,512,1024}: value %" PetscInt_FMT, chunksize);
       b->chunksize = chunksize;
     }
@@ -2210,8 +2156,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_SeqSELL(Mat B)
 static PetscErrorCode MatDuplicateNoCreate_SeqSELL(Mat C, Mat A, MatDuplicateOption cpvalues, PetscBool mallocmatspace)
 {
   Mat_SeqSELL *c = (Mat_SeqSELL *)C->data, *a = (Mat_SeqSELL *)A->data;
-  PetscInt     i, m                           = A->rmap->n;
-  PetscInt     totalslices = a->totalslices;
+  PetscInt     m = A->rmap->n, totalslices = a->totalslices;
 
   PetscFunctionBegin;
   C->factortype = A->factortype;
@@ -2235,22 +2180,19 @@ static PetscErrorCode MatDuplicateNoCreate_SeqSELL(Mat C, Mat A, MatDuplicateOpt
   PetscCall(PetscCalloc1(c->sliceheight * totalslices, &c->rlen));
   PetscCall(PetscMalloc1(totalslices + 1, &c->sliidx));
 
-  for (i = 0; i < m; i++) c->rlen[i] = a->rlen[i];
-  for (i = 0; i < totalslices + 1; i++) c->sliidx[i] = a->sliidx[i];
+  for (PetscInt i = 0; i < m; i++) c->rlen[i] = a->rlen[i];
+  for (PetscInt i = 0; i < totalslices + 1; i++) c->sliidx[i] = a->sliidx[i];
 
   /* allocate the matrix space */
-  if (mallocmatspace) {
+  if (mallocmatspace == PETSC_TRUE) {
     PetscCall(PetscMalloc2(a->maxallocmat, &c->val, a->maxallocmat, &c->colidx));
 
     c->singlemalloc = PETSC_TRUE;
 
     if (m > 0) {
       PetscCall(PetscArraycpy(c->colidx, a->colidx, a->maxallocmat));
-      if (cpvalues == MAT_COPY_VALUES) {
-        PetscCall(PetscArraycpy(c->val, a->val, a->maxallocmat));
-      } else {
-        PetscCall(PetscArrayzero(c->val, a->maxallocmat));
-      }
+      if (cpvalues == MAT_COPY_VALUES) PetscCall(PetscArraycpy(c->val, a->val, a->maxallocmat));
+      else PetscCall(PetscArrayzero(c->val, a->maxallocmat));
     }
   }
 
@@ -2402,7 +2344,7 @@ PetscErrorCode MatEqual_SeqSELL(Mat A, Mat B, PetscBool *flg)
   }
   /* if the a->colidx are the same */
   PetscCall(PetscArraycmp(a->colidx, b->colidx, a->sliidx[totalslices], flg));
-  if (!*flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*flg == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   /* if a->val are the same */
   PetscCall(PetscArraycmp(a->val, b->val, a->sliidx[totalslices], flg));
   PetscFunctionReturn(PETSC_SUCCESS);

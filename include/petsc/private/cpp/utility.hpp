@@ -70,7 +70,6 @@ using make_index_sequence = make_integer_sequence<std::size_t, N>;
 template <class... T>
 using index_sequence_for = make_index_sequence<sizeof...(T)>;
 
-// ==========================================================================================
 // compressed_pair
 //
 // Like std::pair except that it potentially stores both first and second as base classes if
@@ -95,7 +94,6 @@ using index_sequence_for = make_index_sequence<sizeof...(T)>;
 // };
 //
 // Results in Bar now potentially occupying no space whatsoever.
-// ==========================================================================================
 
 namespace detail
 {

@@ -62,17 +62,15 @@ static PetscErrorCode BadBroydenKernel_Recursive_Inner(Mat B, MatLMVMMode mode, 
   Mat_LMVM        *lmvm        = (Mat_LMVM *)B->data;
   Mat_Brdn        *lbrdn       = (Mat_Brdn *)lmvm->ctx;
   MatLMVMBasisType Y_t         = LMVMModeMap(LMBASIS_Y, mode);
-  LMBasis          Y_minus_BkS = lbrdn->basis[LMVMModeMap(BROYDEN_BASIS_Y_MINUS_BKS, mode)];
-  LMBasis          Y;
-  LMProducts       YtBkS = lbrdn->products[LMVMModeMap(BROYDEN_PRODUCTS_YTBKS, mode)];
+  LMBasis          Y_minus_BkS = lbrdn->basis[LMVMModeMap(BROYDEN_BASIS_Y_MINUS_BKS, mode)], Y;
+  LMProducts       YtBkS       = lbrdn->products[LMVMModeMap(BROYDEN_PRODUCTS_YTBKS, mode)];
 
   PetscFunctionBegin;
   PetscCall(MatLMVMGetUpdatedBasis(B, Y_t, &Y, NULL, NULL));
   // These cannot be parallelized, notice the data dependence
   for (PetscInt i = oldest; i < next; i++) {
     Vec         y_i, yimbisi;
-    PetscScalar yitbix;
-    PetscScalar yitbisi;
+    PetscScalar yitbix, yitbisi;
 
     PetscCall(LMBasisGetVecRead(Y, i, &y_i));
     PetscCall(VecDot(B0X, y_i, &yitbix));
@@ -93,21 +91,18 @@ static PetscErrorCode BadBroydenRecursiveBasisUpdate(Mat B, MatLMVMMode mode)
 {
   Mat_LMVM           *lmvm  = (Mat_LMVM *)B->data;
   Mat_Brdn           *lbrdn = (Mat_Brdn *)lmvm->ctx;
-  MatLMVMBasisType    Y_t   = LMVMModeMap(LMBASIS_Y, mode);
-  MatLMVMBasisType    B0S_t = LMVMModeMap(LMBASIS_B0S, mode);
+  MatLMVMBasisType    Y_t = LMVMModeMap(LMBASIS_Y, mode), B0S_t = LMVMModeMap(LMBASIS_B0S, mode);
   LMBasis             Y_minus_BkS;
   LMProducts          YtBkS;
   BroydenBasisType    Y_minus_BkS_t = LMVMModeMap(BROYDEN_BASIS_Y_MINUS_BKS, mode);
   BroydenProductsType YtBkS_t       = LMVMModeMap(BROYDEN_PRODUCTS_YTBKS, mode);
-  PetscInt            oldest, next;
-  PetscInt            products_oldest;
+  PetscInt            oldest, next, products_oldest, start;
   LMBasis             Y;
-  PetscInt            start;
 
   PetscFunctionBegin;
-  if (!lbrdn->basis[Y_minus_BkS_t]) PetscCall(LMBasisCreate(Y_t == LMBASIS_Y ? lmvm->Fprev : lmvm->Xprev, lmvm->m, &lbrdn->basis[Y_minus_BkS_t]));
+  if (lbrdn->basis[Y_minus_BkS_t] == NULL) PetscCall(LMBasisCreate(Y_t == LMBASIS_Y ? lmvm->Fprev : lmvm->Xprev, lmvm->m, &lbrdn->basis[Y_minus_BkS_t]));
   Y_minus_BkS = lbrdn->basis[Y_minus_BkS_t];
-  if (!lbrdn->products[YtBkS_t]) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lbrdn->products[YtBkS_t]));
+  if (lbrdn->products[YtBkS_t] == NULL) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lbrdn->products[YtBkS_t]));
   YtBkS = lbrdn->products[YtBkS_t];
   PetscCall(MatLMVMGetUpdatedBasis(B, Y_t, &Y, NULL, NULL));
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
@@ -177,17 +172,15 @@ static PetscErrorCode BadBroydenKernelHermitianTranspose_Recursive_Inner(Mat B, 
   BroydenProductsType YtBkS_t       = LMVMModeMap(BROYDEN_PRODUCTS_YTBKS, mode);
   Mat_LMVM           *lmvm          = (Mat_LMVM *)B->data;
   Mat_Brdn           *lbrdn         = (Mat_Brdn *)lmvm->ctx;
-  LMBasis             Y_minus_BkS   = lbrdn->basis[Y_minus_BkS_t];
-  LMBasis             Y;
-  LMProducts          YtBkS = lbrdn->products[YtBkS_t];
+  LMBasis             Y_minus_BkS   = lbrdn->basis[Y_minus_BkS_t], Y;
+  LMProducts          YtBkS         = lbrdn->products[YtBkS_t];
 
   PetscFunctionBegin;
   PetscCall(MatLMVMGetUpdatedBasis(B, Y_t, &Y, NULL, NULL));
   // These cannot be parallelized, notice the data dependence
   for (PetscInt i = next - 1; i >= oldest; i--) {
     Vec         yimbisi, y_i;
-    PetscScalar yimbisitx;
-    PetscScalar yitbisi;
+    PetscScalar yimbisitx, yitbisi;
 
     PetscCall(LMBasisGetVecRead(Y_minus_BkS, i, &yimbisi));
     PetscCall(VecDot(X, yimbisi, &yimbisitx));
@@ -233,8 +226,7 @@ PETSC_INTERN PetscErrorCode BadBroydenKernelHermitianTranspose_Recursive(Mat B, 
 
 static PetscErrorCode BadBroydenCompactProductsUpdate(Mat B, MatLMVMMode mode)
 {
-  MatLMVMBasisType    Y_t               = LMVMModeMap(LMBASIS_Y, mode);
-  MatLMVMBasisType    B0S_t             = LMVMModeMap(LMBASIS_B0S, mode);
+  MatLMVMBasisType    Y_t = LMVMModeMap(LMBASIS_Y, mode), B0S_t = LMVMModeMap(LMBASIS_B0S, mode);
   BroydenProductsType YtB0S_minus_YtY_t = LMVMModeMap(BROYDEN_PRODUCTS_YTB0S_MINUS_YTY, mode);
   Mat_LMVM           *lmvm              = (Mat_LMVM *)B->data;
   Mat_Brdn           *lbrdn             = (Mat_Brdn *)lmvm->ctx;
@@ -246,7 +238,7 @@ static PetscErrorCode BadBroydenCompactProductsUpdate(Mat B, MatLMVMMode mode)
   Mat                 ytbsmyty_local;
 
   PetscFunctionBegin;
-  if (!lbrdn->products[YtB0S_minus_YtY_t]) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_FULL, &lbrdn->products[YtB0S_minus_YtY_t]));
+  if (lbrdn->products[YtB0S_minus_YtY_t] == NULL) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_FULL, &lbrdn->products[YtB0S_minus_YtY_t]));
   YtB0S_minus_YtY = lbrdn->products[YtB0S_minus_YtY_t];
   PetscCall(MatLMVMGetUpdatedBasis(B, Y_t, &Y, NULL, NULL));
   PetscCall(MatLMVMGetUpdatedBasis(B, B0S_t, &B0S, &B0S_t, &alpha));
@@ -261,7 +253,7 @@ static PetscErrorCode BadBroydenCompactProductsUpdate(Mat B, MatLMVMMode mode)
     PetscCall(MatLMVMGetUpdatedProducts(B, Y_t, Y_t, LMBLOCK_STRICT_UPPER_TRIANGLE, &YtY));
     PetscCall(LMProductsGetLocalMatrix(YtB0S, &ytbs_local, NULL, NULL));
     PetscCall(LMProductsGetLocalMatrix(YtY, &yty_local, NULL, NULL));
-    if (local_is_nonempty) {
+    if (local_is_nonempty == PETSC_TRUE) {
       PetscCall(MatSetUnfactored(ytbsmyty_local));
       PetscCall(MatCopy(yty_local, ytbsmyty_local, SAME_NONZERO_PATTERN));
       PetscCall(MatTranspose(ytbsmyty_local, MAT_INPLACE_MATRIX, &ytbsmyty_local));
@@ -286,10 +278,9 @@ PETSC_INTERN PetscErrorCode BadBroydenKernel_CompactDense(Mat B, MatLMVMMode mod
   PetscCall(MatLMVMApplyJ0Mode(mode)(B, X, BX));
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
   if (next > oldest) {
-    Mat_LMVM           *lmvm              = (Mat_LMVM *)B->data;
-    Mat_Brdn           *lbrdn             = (Mat_Brdn *)lmvm->ctx;
-    MatLMVMBasisType    Y_t               = LMVMModeMap(LMBASIS_Y, mode);
-    MatLMVMBasisType    Y_minus_B0S_t     = LMVMModeMap(LMBASIS_Y_MINUS_B0S, mode);
+    Mat_LMVM           *lmvm  = (Mat_LMVM *)B->data;
+    Mat_Brdn           *lbrdn = (Mat_Brdn *)lmvm->ctx;
+    MatLMVMBasisType    Y_t = LMVMModeMap(LMBASIS_Y, mode), Y_minus_B0S_t = LMVMModeMap(LMBASIS_Y_MINUS_B0S, mode);
     BroydenProductsType YtB0S_minus_YtY_t = LMVMModeMap(BROYDEN_PRODUCTS_YTB0S_MINUS_YTY, mode);
     LMProducts          YtB0S_minus_YtY;
     LMBasis             Y;

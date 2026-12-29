@@ -8,7 +8,7 @@ static PetscErrorCode CheckVecSumReturn(Vec v, PetscScalar expected)
 
   PetscFunctionBegin;
   PetscCall(VecSum(v, &actual));
-  PetscCheck(PetscIsCloseAtTolScalar(actual, expected, 1e-12, 0.0), PETSC_COMM_SELF, PETSC_ERR_PLIB, "VecSum() returned %g + %gi, expected %g + %gi", (double)PetscRealPart(actual), (double)PetscImaginaryPart(actual), (double)PetscRealPart(expected), (double)PetscImaginaryPart(expected));
+  PetscCheck(PetscIsCloseAtTolScalar(actual, expected, 1e-12, 0.0) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "VecSum() returned %g + %gi, expected %g + %gi", (double)PetscRealPart(actual), (double)PetscImaginaryPart(actual), (double)PetscRealPart(expected), (double)PetscImaginaryPart(expected));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

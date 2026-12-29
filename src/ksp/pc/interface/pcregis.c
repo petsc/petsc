@@ -83,7 +83,7 @@ PETSC_EXTERN PetscErrorCode PCCreate_MPI(PC);
 PetscErrorCode PCRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (PCRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PCRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PCRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(PCRegister(PCNONE, PCCreate_None));

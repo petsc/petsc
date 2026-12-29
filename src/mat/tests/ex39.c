@@ -6,7 +6,7 @@ int main(int argc, char **args)
 {
   Mat             Cdense, B, C, Ct;
   Vec             d;
-  PetscInt        i, j, m = 5, n, nrows, ncols;
+  PetscInt        m = 5, n, nrows, ncols;
   const PetscInt *rows, *cols;
   IS              isrows, iscols;
   PetscScalar    *v;
@@ -39,16 +39,16 @@ int main(int argc, char **args)
   PetscScalar rval;
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rand));
   PetscCall(PetscRandomSetFromOptions(rand));
-  for (i = 0; i < nrows; i++) {
-    for (j = 0; j < ncols; j++) {
+  for (PetscInt i = 0; i < nrows; i++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       PetscCall(PetscRandomGetValue(rand, &rval));
       v[i * ncols + j] = rval;
     }
   }
   PetscCall(PetscRandomDestroy(&rand));
 #else
-  for (i = 0; i < nrows; i++) {
-    for (j = 0; j < ncols; j++) v[i * ncols + j] = (PetscReal)(10000 * rank + 100 * rows[i] + cols[j]);
+  for (PetscInt i = 0; i < nrows; i++) {
+    for (PetscInt j = 0; j < ncols; j++) v[i * ncols + j] = (PetscReal)(10000 * rank + 100 * rows[i] + cols[j]);
   }
 #endif
   PetscCall(MatSetValues(C, nrows, rows, ncols, cols, v, INSERT_VALUES));
@@ -61,14 +61,14 @@ int main(int argc, char **args)
 
   /* Test MatView(), MatDuplicate() and out-of-place MatConvert() */
   PetscCall(MatDuplicate(C, MAT_COPY_VALUES, &B));
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Duplicated C:\n"));
     PetscCall(MatView(B, PETSC_VIEWER_STDOUT_WORLD));
   }
   PetscCall(MatDestroy(&B));
   PetscCall(MatConvert(C, MATMPIDENSE, MAT_INITIAL_MATRIX, &Cdense));
   PetscCall(MatMultEqual(C, Cdense, 5, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Cdense != C. MatConvert() fails");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Cdense != C. MatConvert() fails");
 
   /* Test MatNorm() */
   PetscCall(MatNorm(C, NORM_1, &Cnorm));
@@ -76,7 +76,7 @@ int main(int argc, char **args)
   /* Test MatTranspose(), MatZeroEntries() and MatGetDiagonal() */
   PetscCall(MatTranspose(C, MAT_INITIAL_MATRIX, &Ct));
   PetscCall(MatConjugate(Ct));
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "C's Transpose Conjugate:\n"));
     PetscCall(MatView(Ct, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -85,13 +85,13 @@ int main(int argc, char **args)
   PetscCall(VecSetSizes(d, m > n ? n : m, PETSC_DECIDE));
   PetscCall(VecSetFromOptions(d));
   PetscCall(MatGetDiagonal(C, d));
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Diagonal of C:\n"));
     PetscCall(VecView(d, PETSC_VIEWER_STDOUT_WORLD));
   }
   if (m > n) PetscCall(MatDiagonalScale(C, NULL, d));
   else PetscCall(MatDiagonalScale(C, d, NULL));
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Diagonal Scaled C:\n"));
     PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -107,8 +107,8 @@ int main(int argc, char **args)
   PetscCall(ISGetIndices(isrows, &rows));
   PetscCall(ISGetLocalSize(iscols, &ncols));
   PetscCall(ISGetIndices(iscols, &cols));
-  for (i = 0; i < nrows; i++) {
-    for (j = 0; j < ncols; j++) v[i * ncols + j] = (PetscReal)(1000 * rows[i] + cols[j]);
+  for (PetscInt i = 0; i < nrows; i++) {
+    for (PetscInt j = 0; j < ncols; j++) v[i * ncols + j] = (PetscReal)(1000 * rows[i] + cols[j]);
   }
   PetscCall(MatSetValues(B, nrows, rows, ncols, cols, v, INSERT_VALUES));
   PetscCall(PetscFree(v));
@@ -119,7 +119,7 @@ int main(int argc, char **args)
   PetscCall(MatAXPY(B, 2.5, C, SAME_NONZERO_PATTERN));
   PetscCall(MatAYPX(B, 3.75, C, SAME_NONZERO_PATTERN));
   PetscCall(MatConvert(B, MATDENSE, MAT_INPLACE_MATRIX, &B));
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "B after MatAXPY and MatAYPX:\n"));
     PetscCall(MatView(B, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -132,9 +132,9 @@ int main(int argc, char **args)
   PetscCall(MatScale(C, 2.0));
   PetscCall(MatMatTransposeMult(C, C, MAT_REUSE_MATRIX, PETSC_DETERMINE, &B));
   PetscCall(MatMatTransposeMultEqual(C, C, B, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "MatMatTransposeMult: B != C*B^T");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "MatMatTransposeMult: B != C*B^T");
 
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "C MatMatTransposeMult C:\n"));
     PetscCall(MatView(B, PETSC_VIEWER_STDOUT_WORLD));
   }

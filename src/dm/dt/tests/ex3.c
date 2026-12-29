@@ -22,9 +22,8 @@ static void func3(const PetscReal a[], void *unused, PetscReal *val)
 
 static void func4(const PetscReal a[], void *unused, PetscReal *val)
 {
-  const PetscReal x = a[0];
-  const PetscReal u = PetscSqrtReal(2.0 + x * x);
-  *val              = PetscAtanReal(u) / ((1.0 + x * x) * u);
+  const PetscReal x = a[0], u = PetscSqrtReal(2.0 + x * x);
+  *val = PetscAtanReal(u) / ((1.0 + x * x) * u);
 }
 
 static void func5(const PetscReal a[], void *unused, PetscReal *val)
@@ -120,7 +119,7 @@ int main(int argc, char **argv)
     if (f == 6 || f == 7 || f == 9 || f == 11) continue;
     if (PetscDefined(USE_REAL_SINGLE) && f == 8) continue;
     PetscCall(PetscDTTanhSinhIntegrate(funcs[f], bounds[f * 2 + 0], bounds[f * 2 + 1], digits, NULL, &integral));
-    if (PetscAbsReal(integral - analytic[f]) > PetscMax(epsilon, PetscPowRealInt(10.0, -digits)) || PetscIsInfOrNanScalar(integral - analytic[f])) {
+    if (PetscAbsReal(integral - analytic[f]) > PetscMax(epsilon, PetscPowRealInt(10.0, -digits)) || PetscIsInfOrNanScalar(integral - analytic[f]) == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "The integral of func%2" PetscInt_FMT " is wrong: %g (%g)\n", f + 1, (double)integral, (double)PetscAbsReal(integral - analytic[f])));
     }
   }

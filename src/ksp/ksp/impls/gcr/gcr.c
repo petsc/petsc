@@ -24,7 +24,7 @@ static PetscErrorCode KSPSolve_GCR_cycle(KSP ksp)
      The residual norm will not be computed when ksp->its > ksp->chknorm hence need to initialize norm_r with some dummy value
   */
   PetscReal norm_r = 0.0, nrm;
-  PetscInt  k, i, restart;
+  PetscInt  restart;
   Vec       x;
 
   PetscFunctionBegin;
@@ -35,16 +35,16 @@ static PetscErrorCode KSPSolve_GCR_cycle(KSP ksp)
   x = ksp->vec_sol;
   r = ctx->R;
 
-  for (k = 0; k < restart; k++) {
+  for (PetscInt k = 0; k < restart; k++) {
     v = ctx->VV[k];
     s = ctx->SS[k];
-    if (ctx->modifypc) PetscCall((*ctx->modifypc)(ksp, ksp->its, k, ksp->rnorm, ctx->modifypc_ctx));
+    if (ctx->modifypc != NULL) PetscCall((*ctx->modifypc)(ksp, ksp->its, k, ksp->rnorm, ctx->modifypc_ctx));
 
     PetscCall(KSP_PCApply(ksp, r, s));    /* s = B^{-1} r */
     PetscCall(KSP_MatMult(ksp, A, s, v)); /* v = A s */
 
     PetscCall(VecMDot(v, k, ctx->VV, ctx->val));
-    for (i = 0; i < k; i++) ctx->val[i] = -ctx->val[i];
+    for (PetscInt i = 0; i < k; i++) ctx->val[i] = -ctx->val[i];
     PetscCall(VecMAXPY(v, k, ctx->val, ctx->VV)); /* v = v - sum_{i=0}^{k-1} alpha_i v_i */
     PetscCall(VecMAXPY(s, k, ctx->val, ctx->SS)); /* s = s - sum_{i=0}^{k-1} alpha_i s_i */
 
@@ -124,7 +124,7 @@ static PetscErrorCode KSPView_GCR(KSP ksp, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  restart = %" PetscInt_FMT " \n", ctx->restart));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  restarts performed = %" PetscInt_FMT " \n", ctx->n_restarts));
   }
@@ -154,7 +154,7 @@ static PetscErrorCode KSPReset_GCR(KSP ksp)
   PetscCall(VecDestroy(&ctx->R));
   PetscCall(VecDestroyVecs(ctx->restart, &ctx->VV));
   PetscCall(VecDestroyVecs(ctx->restart, &ctx->SS));
-  if (ctx->modifypc_destroy) PetscCall((*ctx->modifypc_destroy)(&ctx->modifypc_ctx));
+  if (ctx->modifypc_destroy != NULL) PetscCall((*ctx->modifypc_destroy)(&ctx->modifypc_ctx));
   PetscCall(PetscFree(ctx->val));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -179,7 +179,7 @@ static PetscErrorCode KSPSetFromOptions_GCR(KSP ksp, PetscOptionItems PetscOptio
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP GCR options");
   PetscCall(PetscOptionsInt("-ksp_gcr_restart", "Number of Krylov search directions", "KSPGCRSetRestart", ctx->restart, &restart, &flg));
-  if (flg) PetscCall(KSPGCRSetRestart(ksp, restart));
+  if (flg == PETSC_TRUE) PetscCall(KSPGCRSetRestart(ksp, restart));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -273,12 +273,10 @@ static PetscErrorCode KSPBuildResidual_GCR(KSP ksp, Vec t, Vec v, Vec *V)
 
   PetscFunctionBegin;
   ctx = (KSP_GCR *)ksp->data;
-  if (v) {
+  if (v != NULL) {
     PetscCall(VecCopy(ctx->R, v));
-    if (V) *V = v;
-  } else if (V) {
-    *V = ctx->R;
-  }
+    if (V != NULL) *V = v;
+  } else if (V != NULL) *V = ctx->R;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

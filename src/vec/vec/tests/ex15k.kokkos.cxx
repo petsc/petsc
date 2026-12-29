@@ -29,11 +29,10 @@ static char help[] = "Benchmarking memory bandwidth with VecAXPY() on parallel v
 
 int main(int argc, char **argv)
 {
-  PetscInt       i, k, N, n, m = 1000, nsamples;
-  PetscLogDouble tstart, tend, time;
+  PetscInt       N, n, m = 1000, nsamples;
+  PetscLogDouble tstart, tend, time, bandwidth;
   Vec            x, y;
   PetscScalar    alpha = 3.14;
-  PetscLogDouble bandwidth;
   PetscMPIInt    size;
   PetscInt       Ns[] = {/* Use explicit sizes so that one can add sizes very close to 2^31 */
                          128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, 4194304, 8388608, 16777216, 33554432, 67108864, 134217728, 268435456, 536870912};
@@ -50,7 +49,7 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "----------------------------------------------\n"));
 
   nsamples = PetscMin(nsamples, n);
-  for (k = 0; k < nsamples; k++) {
+  for (PetscInt k = 0; k < nsamples; k++) {
     N = Ns[k];
     PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
     PetscCall(VecSetFromOptions(x));
@@ -61,12 +60,12 @@ int main(int argc, char **argv)
     PetscCall(VecSet(y, 4.0));
 
     /* Warm-up */
-    for (i = 0; i < 4; i++) PetscCall(VecAXPY(x, alpha, y));
+    for (PetscInt i = 0; i < 4; i++) PetscCall(VecAXPY(x, alpha, y));
     SyncDevice();
     PetscCallMPI(MPI_Barrier(PETSC_COMM_WORLD));
 
     PetscCall(PetscTime(&tstart));
-    for (i = 0; i < m; i++) PetscCall(VecAXPY(x, alpha, y));
+    for (PetscInt i = 0; i < m; i++) PetscCall(VecAXPY(x, alpha, y));
     SyncDevice();
     PetscCallMPI(MPI_Barrier(PETSC_COMM_WORLD));
     PetscCall(PetscTime(&tend));

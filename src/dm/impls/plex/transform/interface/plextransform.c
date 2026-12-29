@@ -16,35 +16,35 @@ PetscLogEvent DMPLEXTRANSFORM_SetUp, DMPLEXTRANSFORM_Apply, DMPLEXTRANSFORM_SetC
 static PetscErrorCode DMPlexCreateCellTypeOrder_Internal(DM dm, PetscInt dim, PetscInt *ctOrder[], PetscInt *ctOrderInv[])
 {
   PetscInt *ctO, *ctOInv;
-  PetscInt  d, c, off = 0;
+  PetscInt  off         = 0;
   PetscInt  dimOrder[5] = {3, 2, 1, 0, -1};
 
   PetscFunctionBegin;
   PetscCall(PetscCalloc2(DM_NUM_POLYTOPES + 1, &ctO, DM_NUM_POLYTOPES + 1, &ctOInv));
-  if (dm) { // Order the dimensions by their starting location
+  if (dm != NULL) { // Order the dimensions by their starting location
     PetscInt hStart[4] = {-1, -1, -1, -1};
-    for (d = 0; d <= dim; ++d) PetscCall(DMPlexGetDepthStratum(dm, dim - d, &hStart[d], NULL));
+    for (PetscInt d = 0; d <= dim; ++d) PetscCall(DMPlexGetDepthStratum(dm, dim - d, &hStart[d], NULL));
     PetscCall(PetscSortIntWithArray(dim + 1, hStart, &dimOrder[3 - dim]));
   } else if (dim > 1) { // Standard plex ordering. dimOrder is in correct order if dim > 1
     off             = 4 - dim;
     dimOrder[off++] = 0;
-    for (d = dim - 1; d > 0; --d) dimOrder[off++] = d;
+    for (PetscInt d = dim - 1; d > 0; --d) dimOrder[off++] = d;
   }
 
   off = 0;
-  for (d = 0; d < 5; ++d) {
-    for (c = 0; c < DM_NUM_POLYTOPES; ++c) {
+  for (PetscInt d = 0; d < 5; ++d) {
+    for (PetscInt c = 0; c < DM_NUM_POLYTOPES; ++c) {
       if (c == DM_POLYTOPE_UNKNOWN_CELL || c == DM_POLYTOPE_UNKNOWN_FACE || c == DM_POLYTOPE_NGON) continue;
       if (DMPolytopeTypeGetDim((DMPolytopeType)c) == dimOrder[d]) ctO[off++] = c;
     }
   }
-  for (c = 0; c < DM_NUM_POLYTOPES; ++c) {
+  for (PetscInt c = 0; c < DM_NUM_POLYTOPES; ++c) {
     if (c == DM_POLYTOPE_UNKNOWN_CELL || c == DM_POLYTOPE_UNKNOWN_FACE || c == DM_POLYTOPE_NGON) ctO[off++] = c;
   }
   ctO[off++] = DM_NUM_POLYTOPES;
   PetscCheck(off == DM_NUM_POLYTOPES + 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid offset %" PetscInt_FMT " for cell type order", off);
 
-  for (c = 0; c <= DM_NUM_POLYTOPES; ++c) ctOInv[ctO[c]] = c;
+  for (PetscInt c = 0; c <= DM_NUM_POLYTOPES; ++c) ctOInv[ctO[c]] = c;
 
   *ctOrder    = ctO;
   *ctOrderInv = ctOInv;
@@ -113,7 +113,7 @@ PETSC_EXTERN PetscErrorCode DMPlexTransformCreate_Cohesive(DMPlexTransform);
 PetscErrorCode DMPlexTransformRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (DMPlexTransformRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (DMPlexTransformRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   DMPlexTransformRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(DMPlexTransformRegister(DMPLEXTRANSFORMFILTER, DMPlexTransformCreate_Filter));
@@ -202,11 +202,11 @@ PetscErrorCode DMPlexTransformSetType(DMPlexTransform tr, DMPlexTransformType me
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)tr, method, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(DMPlexTransformRegisterAll());
   PetscCall(PetscFunctionListFind(DMPlexTransformList, method, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown DMPlexTransform type: %s", method);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown DMPlexTransform type: %s", method);
 
   PetscTryTypeMethod(tr, destroy);
   PetscCall(PetscMemzero(tr->ops, sizeof(*tr->ops)));
@@ -249,41 +249,40 @@ static PetscErrorCode DMPlexTransformView_Ascii(DMPlexTransform tr, PetscViewer 
   if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
     const PetscInt *trTypes = NULL;
     IS              trIS;
-    PetscInt        cols = 8;
-    PetscInt        Nrt  = 8, f, g;
+    PetscInt        cols = 8, Nrt = 8;
     PetscMPIInt     size, rank;
 
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)tr), &rank));
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)tr), &size));
     PetscCall(PetscViewerASCIIPushSynchronized(v));
-    if (tr->trType) PetscCall(DMLabelView(tr->trType, v));
+    if (tr->trType != NULL) PetscCall(DMLabelView(tr->trType, v));
     if (size > 1) PetscCall(PetscViewerASCIISynchronizedPrintf(v, "Process: %d\n", rank));
     PetscCall(PetscViewerASCIISynchronizedPrintf(v, "Source Starts\n"));
-    for (g = 0; g <= cols; ++g) PetscCall(PetscViewerASCIISynchronizedPrintf(v, " %14s", DMPolytopeTypes[g]));
+    for (PetscInt g = 0; g <= cols; ++g) PetscCall(PetscViewerASCIISynchronizedPrintf(v, " %14s", DMPolytopeTypes[g]));
     PetscCall(PetscViewerASCIISynchronizedPrintf(v, "\n"));
-    for (f = 0; f <= cols; ++f) PetscCall(PetscViewerASCIISynchronizedPrintf(v, " %14" PetscInt_FMT, tr->ctStart[f]));
+    for (PetscInt f = 0; f <= cols; ++f) PetscCall(PetscViewerASCIISynchronizedPrintf(v, " %14" PetscInt_FMT, tr->ctStart[f]));
     PetscCall(PetscViewerASCIISynchronizedPrintf(v, "\n"));
     PetscCall(PetscViewerASCIISynchronizedPrintf(v, "Target Starts\n"));
-    for (g = 0; g <= cols; ++g) PetscCall(PetscViewerASCIISynchronizedPrintf(v, " %14s", DMPolytopeTypes[g]));
+    for (PetscInt g = 0; g <= cols; ++g) PetscCall(PetscViewerASCIISynchronizedPrintf(v, " %14s", DMPolytopeTypes[g]));
     PetscCall(PetscViewerASCIISynchronizedPrintf(v, "\n"));
-    for (f = 0; f <= cols; ++f) PetscCall(PetscViewerASCIISynchronizedPrintf(v, " %14" PetscInt_FMT, tr->ctStartNew[f]));
+    for (PetscInt f = 0; f <= cols; ++f) PetscCall(PetscViewerASCIISynchronizedPrintf(v, " %14" PetscInt_FMT, tr->ctStartNew[f]));
     PetscCall(PetscViewerASCIISynchronizedPrintf(v, "\n"));
 
-    if (tr->trType) {
+    if (tr->trType != NULL) {
       PetscCall(DMLabelGetNumValues(tr->trType, &Nrt));
       PetscCall(DMLabelGetValueIS(tr->trType, &trIS));
       PetscCall(ISGetIndices(trIS, &trTypes));
     }
     PetscCall(PetscViewerASCIISynchronizedPrintf(v, "Offsets\n"));
     PetscCall(PetscViewerASCIISynchronizedPrintf(v, "     "));
-    for (g = 0; g < cols; ++g) PetscCall(PetscViewerASCIISynchronizedPrintf(v, " %14s", DMPolytopeTypes[g]));
+    for (PetscInt g = 0; g < cols; ++g) PetscCall(PetscViewerASCIISynchronizedPrintf(v, " %14s", DMPolytopeTypes[g]));
     PetscCall(PetscViewerASCIISynchronizedPrintf(v, "\n"));
-    for (f = 0; f < Nrt; ++f) {
-      PetscCall(PetscViewerASCIISynchronizedPrintf(v, "%2" PetscInt_FMT "  |", trTypes ? trTypes[f] : f));
-      for (g = 0; g < cols; ++g) PetscCall(PetscViewerASCIISynchronizedPrintf(v, " %14" PetscInt_FMT, tr->offset[f * DM_NUM_POLYTOPES + g]));
+    for (PetscInt f = 0; f < Nrt; ++f) {
+      PetscCall(PetscViewerASCIISynchronizedPrintf(v, "%2" PetscInt_FMT "  |", trTypes != NULL ? trTypes[f] : f));
+      for (PetscInt g = 0; g < cols; ++g) PetscCall(PetscViewerASCIISynchronizedPrintf(v, " %14" PetscInt_FMT, tr->offset[f * DM_NUM_POLYTOPES + g]));
       PetscCall(PetscViewerASCIISynchronizedPrintf(v, " |\n"));
     }
-    if (tr->trType) {
+    if (tr->trType != NULL) {
       PetscCall(ISRestoreIndices(trIS, &trTypes));
       PetscCall(ISDestroy(&trIS));
     }
@@ -311,13 +310,13 @@ PetscErrorCode DMPlexTransformView(DMPlexTransform tr, PetscViewer v)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
-  if (!v) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)tr), &v));
+  if (v == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)tr), &v));
   PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(tr, 1, v, 2);
   PetscCall(PetscViewerCheckWritable(v));
   PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)tr, v));
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(DMPlexTransformView_Ascii(tr, v));
+  if (isascii == PETSC_TRUE) PetscCall(DMPlexTransformView_Ascii(tr, v));
   PetscTryTypeMethod(tr, view, v);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -351,13 +350,13 @@ PetscErrorCode DMPlexTransformSetFromOptions(DMPlexTransform tr)
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscObjectOptionsBegin((PetscObject)tr);
   PetscCall(PetscOptionsFList("-dm_plex_transform_type", "DMPlexTransform", "DMPlexTransformSetType", DMPlexTransformList, defName, typeName, sizeof(typeName), &flg));
-  if (flg) PetscCall(DMPlexTransformSetType(tr, typeName));
-  else if (!((PetscObject)tr)->type_name) PetscCall(DMPlexTransformSetType(tr, defName));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexTransformSetType(tr, typeName));
+  else if (((PetscObject)tr)->type_name == NULL) PetscCall(DMPlexTransformSetType(tr, defName));
   PetscCall(PetscOptionsBool("-dm_plex_transform_label_match_strata", "Only label points of the same stratum as the producing point", "", tr->labelMatchStrata, &match, &flg));
-  if (flg) PetscCall(DMPlexTransformSetMatchStrata(tr, match));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexTransformSetMatchStrata(tr, match));
   PetscCall(PetscOptionsInt("-dm_plex_transform_label_replica_inc", "Increment for the label value to be multiplied by the replica number", "", tr->labelReplicaInc, &tr->labelReplicaInc, NULL));
   PetscCall(PetscOptionsString("-dm_plex_transform_active", "Name for active mesh label", "DMPlexTransformSetActive", active, active, sizeof(active), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     DM       dm;
     DMLabel  label;
     PetscInt values[16];
@@ -366,7 +365,7 @@ PetscErrorCode DMPlexTransformSetFromOptions(DMPlexTransform tr)
     PetscCall(DMPlexTransformGetDM(tr, &dm));
     PetscCall(DMGetLabel(dm, active, &label));
     PetscCall(PetscOptionsIntArray("-dm_plex_transform_active_values", "The label values to be active", "DMPlexTransformSetActive", values, &n, &flg));
-    if (flg && n) {
+    if (flg == PETSC_TRUE && n) {
       DMLabel newlabel;
 
       PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Active", &newlabel));
@@ -379,9 +378,7 @@ PetscErrorCode DMPlexTransformSetFromOptions(DMPlexTransform tr)
       }
       PetscCall(DMPlexTransformSetActive(tr, newlabel));
       PetscCall(DMLabelDestroy(&newlabel));
-    } else {
-      PetscCall(DMPlexTransformSetActive(tr, label));
-    }
+    } else PetscCall(DMPlexTransformSetActive(tr, label));
   }
   PetscTryTypeMethod(tr, setfromoptions, PetscOptionsObject);
   /* process any options handlers added with PetscObjectAddOptionsHandler() */
@@ -404,10 +401,8 @@ PetscErrorCode DMPlexTransformSetFromOptions(DMPlexTransform tr)
 @*/
 PetscErrorCode DMPlexTransformDestroy(DMPlexTransform *tr)
 {
-  PetscInt c;
-
   PetscFunctionBegin;
-  if (!*tr) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*tr == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*tr, DMPLEXTRANSFORM_CLASSID, 1);
   if (--((PetscObject)*tr)->refct > 0) {
     *tr = NULL;
@@ -423,20 +418,20 @@ PetscErrorCode DMPlexTransformDestroy(DMPlexTransform *tr)
   PetscCall(PetscFree2((*tr)->ctStart, (*tr)->ctStartNew));
   PetscCall(PetscFree((*tr)->offset));
   PetscCall(PetscFree2((*tr)->depthStart, (*tr)->depthEnd));
-  for (c = 0; c < DM_NUM_POLYTOPES; ++c) {
+  for (PetscInt c = 0; c < DM_NUM_POLYTOPES; ++c) {
     PetscCall(PetscFEDestroy(&(*tr)->coordFE[c]));
     PetscCall(PetscFEGeomDestroy(&(*tr)->refGeom[c]));
   }
-  if ((*tr)->trVerts) {
-    for (c = 0; c < DM_NUM_POLYTOPES; ++c) {
+  if ((*tr)->trVerts != NULL) {
+    for (PetscInt c = 0; c < DM_NUM_POLYTOPES; ++c) {
       DMPolytopeType *rct;
-      PetscInt       *rsize, *rcone, *rornt, Nct, n, r;
+      PetscInt       *rsize, *rcone, *rornt, Nct;
 
       if (DMPolytopeTypeGetDim((DMPolytopeType)c) > 0 && c != DM_POLYTOPE_UNKNOWN_CELL && c != DM_POLYTOPE_UNKNOWN_FACE && c != DM_POLYTOPE_NGON) {
         PetscCall(DMPlexTransformCellTransform(*tr, (DMPolytopeType)c, 0, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-        for (n = 0; n < Nct; ++n) {
+        for (PetscInt n = 0; n < Nct; ++n) {
           if (rct[n] == DM_POLYTOPE_POINT) continue;
-          for (r = 0; r < rsize[n]; ++r) PetscCall(PetscFree((*tr)->trSubVerts[c][rct[n]][r]));
+          for (PetscInt r = 0; r < rsize[n]; ++r) PetscCall(PetscFree((*tr)->trSubVerts[c][rct[n]][r]));
           PetscCall(PetscFree((*tr)->trSubVerts[c][rct[n]]));
         }
       }
@@ -453,11 +448,11 @@ PetscErrorCode DMPlexTransformDestroy(DMPlexTransform *tr)
 
 static PetscErrorCode DMPlexTransformCreateOffset_Internal(DMPlexTransform tr, PetscInt ctOrderOld[], PetscInt ctStart[], PetscInt **offset)
 {
-  DMLabel  trType = tr->trType;
-  PetscInt c, cN, *off;
+  DMLabel   trType = tr->trType;
+  PetscInt *off;
 
   PetscFunctionBegin;
-  if (trType) {
+  if (trType != NULL) {
     DM              dm;
     IS              rtIS;
     const PetscInt *reftypes;
@@ -483,18 +478,18 @@ static PetscErrorCode DMPlexTransformCreateOffset_Internal(DMPlexTransform tr, P
       PetscCall(ISRestoreIndices(rtIS, &points));
       PetscCall(ISDestroy(&rtIS));
       PetscCall(DMPlexGetCellType(dm, p, &ct));
-      for (cN = DM_POLYTOPE_POINT; cN < DM_NUM_POLYTOPES; ++cN) {
+      for (PetscInt cN = DM_POLYTOPE_POINT; cN < DM_NUM_POLYTOPES; ++cN) {
         const DMPolytopeType ctNew = (DMPolytopeType)cN;
         DMPolytopeType      *rct;
         PetscInt            *rsize, *cone, *ornt;
-        PetscInt             Nct, n, s;
+        PetscInt             Nct, n;
 
         if (DMPolytopeTypeGetDim(ct) < 0 || DMPolytopeTypeGetDim(ctNew) < 0) {
           off[r * DM_NUM_POLYTOPES + ctNew] = -1;
           break;
         }
         off[r * DM_NUM_POLYTOPES + ctNew] = 0;
-        for (s = 0; s <= r; ++s) {
+        for (PetscInt s = 0; s <= r; ++s) {
           const PetscInt st = reftypes[s];
           DMPolytopeType sct;
           PetscInt       q, qrt;
@@ -530,22 +525,21 @@ static PetscErrorCode DMPlexTransformCreateOffset_Internal(DMPlexTransform tr, P
     PetscCall(ISDestroy(&rtIS));
   } else {
     PetscCall(PetscCalloc1(DM_NUM_POLYTOPES * DM_NUM_POLYTOPES, &off));
-    for (c = DM_POLYTOPE_POINT; c < DM_NUM_POLYTOPES; ++c) {
+    for (PetscInt c = DM_POLYTOPE_POINT; c < DM_NUM_POLYTOPES; ++c) {
       const DMPolytopeType ct = (DMPolytopeType)c;
-      for (cN = DM_POLYTOPE_POINT; cN < DM_NUM_POLYTOPES; ++cN) {
+      for (PetscInt cN = DM_POLYTOPE_POINT; cN < DM_NUM_POLYTOPES; ++cN) {
         const DMPolytopeType ctNew = (DMPolytopeType)cN;
         DMPolytopeType      *rct;
         PetscInt            *rsize, *cone, *ornt;
-        PetscInt             Nct, n, i;
+        PetscInt             Nct, n;
 
         if (DMPolytopeTypeGetDim(ct) < 0 || ct == DM_POLYTOPE_UNKNOWN_CELL || ct == DM_POLYTOPE_UNKNOWN_FACE || ct == DM_POLYTOPE_NGON || DMPolytopeTypeGetDim(ctNew) < 0 || ctNew == DM_POLYTOPE_UNKNOWN_CELL || ctNew == DM_POLYTOPE_UNKNOWN_FACE || ctNew == DM_POLYTOPE_NGON) {
           off[ct * DM_NUM_POLYTOPES + ctNew] = -1;
           continue;
         }
         off[ct * DM_NUM_POLYTOPES + ctNew] = 0;
-        for (i = 0; i < DM_NUM_POLYTOPES; ++i) {
-          const DMPolytopeType ict  = (DMPolytopeType)ctOrderOld[i];
-          const DMPolytopeType ictn = (DMPolytopeType)ctOrderOld[i + 1];
+        for (PetscInt i = 0; i < DM_NUM_POLYTOPES; ++i) {
+          const DMPolytopeType ict = (DMPolytopeType)ctOrderOld[i], ictn = (DMPolytopeType)ctOrderOld[i + 1];
 
           PetscCall(DMPlexTransformCellTransform(tr, ict, PETSC_DETERMINE, NULL, &Nct, &rct, &rsize, &cone, &ornt));
           if (ict == ct) {
@@ -578,11 +572,11 @@ PetscErrorCode DMPlexTransformSetUp(DMPlexTransform tr)
 {
   DMPolytopeType ctCell;
   DM             dm;
-  PetscInt       pStart, pEnd, p, c, celldim = 0;
+  PetscInt       pStart, pEnd, celldim = 0;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
-  if (tr->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (tr->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(PetscLogEventBegin(DMPLEXTRANSFORM_SetUp, tr, dm, 0, 0));
   PetscTryTypeMethod(tr, setup);
@@ -617,7 +611,7 @@ PetscErrorCode DMPlexTransformSetUp(DMPlexTransform tr)
     }
   }
   PetscCall(DMPlexCreateCellTypeOrder_Internal(dm, DMPolytopeTypeGetDim(ctCell), &tr->ctOrderOld, &tr->ctOrderInvOld));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     DMPolytopeType  ct;
     DMPolytopeType *rct;
     PetscInt       *rsize, *cone, *ornt;
@@ -630,12 +624,12 @@ PetscErrorCode DMPlexTransformSetUp(DMPlexTransform tr)
   }
   PetscCall(DMPlexCreateCellTypeOrder_Internal(NULL, celldim, &tr->ctOrderNew, &tr->ctOrderInvNew));
   /* Construct sizes and offsets for each cell type */
-  if (!tr->ctStart) {
+  if (tr->ctStart == NULL) {
     PetscInt *ctS, *ctSN, *ctC, *ctCN;
 
     PetscCall(PetscCalloc2(DM_NUM_POLYTOPES + 1, &ctS, DM_NUM_POLYTOPES + 1, &ctSN));
     PetscCall(PetscCalloc2(DM_NUM_POLYTOPES + 1, &ctC, DM_NUM_POLYTOPES + 1, &ctCN));
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       DMPolytopeType  ct;
       DMPolytopeType *rct;
       PetscInt       *rsize, *cone, *ornt;
@@ -647,11 +641,8 @@ PetscErrorCode DMPlexTransformSetUp(DMPlexTransform tr)
       PetscCall(DMPlexTransformCellTransform(tr, ct, p, NULL, &Nct, &rct, &rsize, &cone, &ornt));
       for (PetscInt n = 0; n < Nct; ++n) ctCN[rct[n]] += rsize[n];
     }
-    for (c = 0; c < DM_NUM_POLYTOPES; ++c) {
-      const PetscInt cto  = tr->ctOrderOld[c];
-      const PetscInt cton = tr->ctOrderOld[c + 1];
-      const PetscInt ctn  = tr->ctOrderNew[c];
-      const PetscInt ctnn = tr->ctOrderNew[c + 1];
+    for (PetscInt c = 0; c < DM_NUM_POLYTOPES; ++c) {
+      const PetscInt cto = tr->ctOrderOld[c], cton = tr->ctOrderOld[c + 1], ctn = tr->ctOrderNew[c], ctnn = tr->ctOrderNew[c + 1];
 
       ctS[cton]  = ctS[cto] + ctC[cto];
       ctSN[ctnn] = ctSN[ctn] + ctCN[ctn];
@@ -663,14 +654,14 @@ PetscErrorCode DMPlexTransformSetUp(DMPlexTransform tr)
   PetscCall(DMPlexTransformCreateOffset_Internal(tr, tr->ctOrderOld, tr->ctStart, &tr->offset));
   // Compute depth information
   tr->depth = -1;
-  for (c = 0; c < DM_NUM_POLYTOPES; ++c)
+  for (PetscInt c = 0; c < DM_NUM_POLYTOPES; ++c)
     if (tr->ctStartNew[tr->ctOrderNew[c + 1]] > tr->ctStartNew[tr->ctOrderNew[c]]) tr->depth = PetscMax(tr->depth, DMPolytopeTypeGetDim((DMPolytopeType)tr->ctOrderNew[c]));
   PetscCall(PetscMalloc2(tr->depth + 1, &tr->depthStart, tr->depth + 1, &tr->depthEnd));
   for (PetscInt d = 0; d <= tr->depth; ++d) {
     tr->depthStart[d] = PETSC_INT_MAX;
     tr->depthEnd[d]   = -1;
   }
-  for (c = 0; c < DM_NUM_POLYTOPES; ++c) {
+  for (PetscInt c = 0; c < DM_NUM_POLYTOPES; ++c) {
     const PetscInt dep = DMPolytopeTypeGetDim((DMPolytopeType)tr->ctOrderNew[c]);
 
     if (tr->ctStartNew[tr->ctOrderNew[c + 1]] <= tr->ctStartNew[tr->ctOrderNew[c]]) continue;
@@ -722,7 +713,7 @@ PetscErrorCode DMPlexTransformSetDM(DMPlexTransform tr, DM dm)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
-  if (dm) {
+  if (dm != NULL) {
     PetscValidHeaderSpecific(dm, DM_CLASSID, 2);
     PetscCall(PetscObjectReference((PetscObject)dm));
   }
@@ -771,7 +762,7 @@ PetscErrorCode DMPlexTransformSetActive(DMPlexTransform tr, DMLabel active)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
-  if (active) PetscValidHeaderSpecific(active, DMLABEL_CLASSID, 2);
+  if (active != NULL) PetscValidHeaderSpecific(active, DMLABEL_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)active));
   PetscCall(DMLabelDestroy(&tr->active));
   tr->active = active;
@@ -815,7 +806,7 @@ PetscErrorCode DMPlexTransformSetTransformTypes(DMPlexTransform tr, DMLabel trTy
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
-  if (trType) PetscValidHeaderSpecific(trType, DMLABEL_CLASSID, 2);
+  if (trType != NULL) PetscValidHeaderSpecific(trType, DMLABEL_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)trType));
   PetscCall(DMLabelDestroy(&tr->trType));
   tr->trType = trType;
@@ -825,7 +816,7 @@ PetscErrorCode DMPlexTransformSetTransformTypes(DMPlexTransform tr, DMLabel trTy
 static PetscErrorCode DMPlexTransformGetCoordinateFE(DMPlexTransform tr, DMPolytopeType ct, PetscFE *fe)
 {
   PetscFunctionBegin;
-  if (!tr->coordFE[ct]) {
+  if (tr->coordFE[ct] == NULL) {
     PetscInt dim, cdim;
 
     dim = DMPolytopeTypeGetDim(ct);
@@ -913,8 +904,8 @@ PetscErrorCode DMPlexTransformSetDimensions(DMPlexTransform tr, DM dm, DM trdm)
 PetscErrorCode DMPlexTransformGetChart(DMPlexTransform tr, PetscInt *pStart, PetscInt *pEnd)
 {
   PetscFunctionBegin;
-  if (pStart) *pStart = 0;
-  if (pEnd) *pEnd = tr->ctStartNew[tr->ctOrderNew[DM_NUM_POLYTOPES]];
+  if (pStart != NULL) *pStart = 0;
+  if (pEnd != NULL) *pEnd = tr->ctStartNew[tr->ctOrderNew[DM_NUM_POLYTOPES]];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -973,8 +964,8 @@ PetscErrorCode DMPlexTransformGetCellTypeStratum(DMPlexTransform tr, DMPolytopeT
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
-  if (start) *start = tr->ctStartNew[celltype];
-  if (end) *end = tr->ctStartNew[tr->ctOrderNew[tr->ctOrderInvNew[celltype] + 1]];
+  if (start != NULL) *start = tr->ctStartNew[celltype];
+  if (end != NULL) *end = tr->ctStartNew[tr->ctOrderNew[tr->ctOrderInvNew[celltype] + 1]];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1022,8 +1013,8 @@ PetscErrorCode DMPlexTransformGetDepthStratum(DMPlexTransform tr, PetscInt depth
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
-  if (start) *start = tr->depthStart[depth];
-  if (end) *end = tr->depthEnd[depth];
+  if (start != NULL) *start = tr->depthStart[depth];
+  if (end != NULL) *end = tr->depthEnd[depth];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1115,16 +1106,13 @@ PetscErrorCode DMPlexTransformGetTargetPoint(DMPlexTransform tr, DMPolytopeType 
 {
   DMPolytopeType *rct;
   PetscInt       *rsize, *cone, *ornt;
-  PetscInt        rt, Nct, n, off, rp;
   DMLabel         trType = tr->trType;
-  PetscInt        ctS = tr->ctStart[ct], ctE = tr->ctStart[tr->ctOrderOld[tr->ctOrderInvOld[ct] + 1]];
-  PetscInt        ctSN = tr->ctStartNew[ctNew], ctEN = tr->ctStartNew[tr->ctOrderNew[tr->ctOrderInvNew[ctNew] + 1]];
-  PetscInt        newp = ctSN, cind;
+  PetscInt        rt, Nct, off, rp, ctS = tr->ctStart[ct], ctE = tr->ctStart[tr->ctOrderOld[tr->ctOrderInvOld[ct] + 1]], ctSN = tr->ctStartNew[ctNew], ctEN = tr->ctStartNew[tr->ctOrderNew[tr->ctOrderInvNew[ctNew] + 1]], newp = ctSN, cind;
 
   PetscFunctionBeginHot;
   PetscCheck(p >= ctS && p < ctE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Point %" PetscInt_FMT " is not a %s [%" PetscInt_FMT ", %" PetscInt_FMT ")", p, DMPolytopeTypes[ct], ctS, ctE);
   PetscCall(DMPlexTransformCellTransform(tr, ct, p, &rt, &Nct, &rct, &rsize, &cone, &ornt));
-  if (trType) {
+  if (trType != NULL) {
     PetscCall(DMLabelLookupStratum(trType, rt, &cind));
     PetscCall(DMLabelGetStratumPointIndex(trType, rt, p, &rp));
     PetscCheck(rp >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cell type %s point %" PetscInt_FMT " does not have refine type %" PetscInt_FMT, DMPolytopeTypes[ct], p, rt);
@@ -1135,7 +1123,7 @@ PetscErrorCode DMPlexTransformGetTargetPoint(DMPlexTransform tr, DMPolytopeType 
   off = tr->offset[cind * DM_NUM_POLYTOPES + ctNew];
   PetscCheck(off >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cell type %s (%" PetscInt_FMT ") of point %" PetscInt_FMT " does not produce type %s for transform %s", DMPolytopeTypes[ct], rt, p, DMPolytopeTypes[ctNew], tr->hdr.type_name);
   newp += off;
-  for (n = 0; n < Nct; ++n) {
+  for (PetscInt n = 0; n < Nct; ++n) {
     if (rct[n] == ctNew) {
       PetscCheck(!rsize[n] || r < rsize[n], PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Replica number %" PetscInt_FMT " for point %" PetscInt_FMT " should be in [0, %" PetscInt_FMT ") for subcell type %s in cell type %s", r, p, rsize[n], DMPolytopeTypes[rct[n]], DMPolytopeTypes[ct]);
       newp += rp * rsize[n] + r;
@@ -1176,22 +1164,21 @@ PetscErrorCode DMPlexTransformGetSourcePoint(DMPlexTransform tr, PetscInt pNew, 
   DMLabel         trType = tr->trType;
   DMPolytopeType *rct, ctN;
   PetscInt       *rsize, *cone, *ornt;
-  PetscInt        rt = -1, rtTmp, Nct, n, rp = 0, rO = 0, pO;
-  PetscInt        offset = -1, ctS, ctE, ctO = 0, ctTmp, rtS;
+  PetscInt        rt = -1, rtTmp, Nct, n, rp = 0, rO = 0, pO, offset = -1, ctS, ctE, ctO = 0, rtS;
 
   PetscFunctionBegin;
   PetscCall(DMPlexTransformGetCellType(tr, pNew, &ctN));
-  if (trType) {
+  if (trType != NULL) {
     DM              dm;
     IS              rtIS;
     const PetscInt *reftypes;
-    PetscInt        Nrt, r;
+    PetscInt        Nrt;
 
     PetscCall(DMPlexTransformGetDM(tr, &dm));
     PetscCall(DMLabelGetNumValues(trType, &Nrt));
     PetscCall(DMLabelGetValueIS(trType, &rtIS));
     PetscCall(ISGetIndices(rtIS, &reftypes));
-    for (r = 0; r < Nrt; ++r) {
+    for (PetscInt r = 0; r < Nrt; ++r) {
       const PetscInt off = tr->offset[r * DM_NUM_POLYTOPES + ctN];
 
       if (tr->ctStartNew[ctN] + off > pNew) continue;
@@ -1215,7 +1202,7 @@ PetscErrorCode DMPlexTransformGetSourcePoint(DMPlexTransform tr, PetscInt pNew, 
     }
     PetscCheck(ctO != DM_NUM_POLYTOPES, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Could not determine a cell type for refinement type %" PetscInt_FMT, rt);
   } else {
-    for (ctTmp = 0; ctTmp < DM_NUM_POLYTOPES; ++ctTmp) {
+    for (PetscInt ctTmp = 0; ctTmp < DM_NUM_POLYTOPES; ++ctTmp) {
       const PetscInt off = tr->offset[ctTmp * DM_NUM_POLYTOPES + ctN];
 
       if (tr->ctStartNew[ctN] + off > pNew) continue;
@@ -1231,14 +1218,14 @@ PetscErrorCode DMPlexTransformGetSourcePoint(DMPlexTransform tr, PetscInt pNew, 
   }
   ctS = tr->ctStart[ctO];
   ctE = tr->ctStart[tr->ctOrderOld[tr->ctOrderInvOld[ctO] + 1]];
-  if (!trType) rtS = ctS;
+  if (trType == NULL) rtS = ctS;
   PetscCall(DMPlexTransformCellTransform(tr, (DMPolytopeType)ctO, rtS, &rtTmp, &Nct, &rct, &rsize, &cone, &ornt));
-  PetscCheck(!trType || rt == rtTmp, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Point %" PetscInt_FMT " has refine type %" PetscInt_FMT " != %" PetscInt_FMT " refine type which produced point %" PetscInt_FMT, rtS, rtTmp, rt, pNew);
+  PetscCheck(trType == NULL || rt == rtTmp, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Point %" PetscInt_FMT " has refine type %" PetscInt_FMT " != %" PetscInt_FMT " refine type which produced point %" PetscInt_FMT, rtS, rtTmp, rt, pNew);
   for (n = 0; n < Nct; ++n) {
     if (rct[n] == ctN) {
       PetscInt tmp = pNew - tr->ctStartNew[ctN] - offset, c;
 
-      if (trType) {
+      if (trType != NULL) {
         IS              rtIS;
         const PetscInt *points;
         const PetscInt  idx = tmp / rsize[n];
@@ -1247,7 +1234,7 @@ PetscErrorCode DMPlexTransformGetSourcePoint(DMPlexTransform tr, PetscInt pNew, 
         PetscCall(DMLabelGetStratumIS(trType, rt, &rtIS));
         PetscCall(ISGetPointRange(rtIS, &pStart, &pEnd, &points));
         PetscCheck(idx < pEnd - pStart, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Parent point for target point %" PetscInt_FMT " could not be found due to invalid index %" PetscInt_FMT " not in range [0, %" PetscInt_FMT ")", pNew, idx, pEnd - pStart);
-        c = points ? points[idx] : pStart + idx;
+        c = points != NULL ? points[idx] : pStart + idx;
         PetscCall(ISRestorePointRange(rtIS, &pStart, &pEnd, &points));
         PetscCall(ISDestroy(&rtIS));
         rp = c - ctS;
@@ -1263,10 +1250,10 @@ PetscErrorCode DMPlexTransformGetSourcePoint(DMPlexTransform tr, PetscInt pNew, 
   PetscCheck(n != Nct, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Replica number for target point %" PetscInt_FMT " could be not found", pNew);
   pO = rp + ctS;
   PetscCheck(!(pO < ctS) && !(pO >= ctE), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Source point %" PetscInt_FMT " is not a %s [%" PetscInt_FMT ", %" PetscInt_FMT ")", pO, DMPolytopeTypes[ctO], ctS, ctE);
-  if (ct) *ct = (DMPolytopeType)ctO;
-  if (ctNew) *ctNew = ctN;
-  if (p) *p = pO;
-  if (r) *r = rO;
+  if (ct != NULL) *ct = (DMPolytopeType)ctO;
+  if (ctNew != NULL) *ctNew = ctN;
+  if (p != NULL) *p = pO;
+  if (r != NULL) *r = rO;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1437,44 +1424,27 @@ PetscErrorCode DMPlexTransformGetSubcellOrientationIdentity(DMPlexTransform tr, 
 PetscErrorCode DMPlexTransformCellTransformIdentity(DMPlexTransform tr, DMPolytopeType source, PetscInt p, PetscInt *rt, PetscInt *Nt, DMPolytopeType *target[], PetscInt *size[], PetscInt *cone[], PetscInt *ornt[])
 {
   static DMPolytopeType vertexT[] = {DM_POLYTOPE_POINT};
-  static PetscInt       vertexS[] = {1};
-  static PetscInt       vertexC[] = {0};
-  static PetscInt       vertexO[] = {0};
-  static DMPolytopeType edgeT[]   = {DM_POLYTOPE_SEGMENT};
-  static PetscInt       edgeS[]   = {1};
-  static PetscInt       edgeC[]   = {DM_POLYTOPE_POINT, 1, 0, 0, DM_POLYTOPE_POINT, 1, 1, 0};
-  static PetscInt       edgeO[]   = {0, 0};
-  static DMPolytopeType tedgeT[]  = {DM_POLYTOPE_POINT_PRISM_TENSOR};
-  static PetscInt       tedgeS[]  = {1};
-  static PetscInt       tedgeC[]  = {DM_POLYTOPE_POINT, 1, 0, 0, DM_POLYTOPE_POINT, 1, 1, 0};
-  static PetscInt       tedgeO[]  = {0, 0};
-  static DMPolytopeType triT[]    = {DM_POLYTOPE_TRIANGLE};
-  static PetscInt       triS[]    = {1};
-  static PetscInt       triC[]    = {DM_POLYTOPE_SEGMENT, 1, 0, 0, DM_POLYTOPE_SEGMENT, 1, 1, 0, DM_POLYTOPE_SEGMENT, 1, 2, 0};
-  static PetscInt       triO[]    = {0, 0, 0};
-  static DMPolytopeType quadT[]   = {DM_POLYTOPE_QUADRILATERAL};
-  static PetscInt       quadS[]   = {1};
-  static PetscInt       quadC[]   = {DM_POLYTOPE_SEGMENT, 1, 0, 0, DM_POLYTOPE_SEGMENT, 1, 1, 0, DM_POLYTOPE_SEGMENT, 1, 2, 0, DM_POLYTOPE_SEGMENT, 1, 3, 0};
-  static PetscInt       quadO[]   = {0, 0, 0, 0};
-  static DMPolytopeType tquadT[]  = {DM_POLYTOPE_SEG_PRISM_TENSOR};
-  static PetscInt       tquadS[]  = {1};
-  static PetscInt       tquadC[]  = {DM_POLYTOPE_SEGMENT, 1, 0, 0, DM_POLYTOPE_SEGMENT, 1, 1, 0, DM_POLYTOPE_POINT_PRISM_TENSOR, 1, 2, 0, DM_POLYTOPE_POINT_PRISM_TENSOR, 1, 3, 0};
-  static PetscInt       tquadO[]  = {0, 0, 0, 0};
-  static DMPolytopeType tetT[]    = {DM_POLYTOPE_TETRAHEDRON};
-  static PetscInt       tetS[]    = {1};
-  static PetscInt       tetC[]    = {DM_POLYTOPE_TRIANGLE, 1, 0, 0, DM_POLYTOPE_TRIANGLE, 1, 1, 0, DM_POLYTOPE_TRIANGLE, 1, 2, 0, DM_POLYTOPE_TRIANGLE, 1, 3, 0};
-  static PetscInt       tetO[]    = {0, 0, 0, 0};
-  static DMPolytopeType hexT[]    = {DM_POLYTOPE_HEXAHEDRON};
-  static PetscInt       hexS[]    = {1};
+  static PetscInt       vertexS[] = {1}, vertexC[] = {0}, vertexO[] = {0};
+  static DMPolytopeType edgeT[] = {DM_POLYTOPE_SEGMENT};
+  static PetscInt       edgeS[] = {1}, edgeC[] = {DM_POLYTOPE_POINT, 1, 0, 0, DM_POLYTOPE_POINT, 1, 1, 0}, edgeO[] = {0, 0};
+  static DMPolytopeType tedgeT[] = {DM_POLYTOPE_POINT_PRISM_TENSOR};
+  static PetscInt       tedgeS[] = {1}, tedgeC[] = {DM_POLYTOPE_POINT, 1, 0, 0, DM_POLYTOPE_POINT, 1, 1, 0}, tedgeO[] = {0, 0};
+  static DMPolytopeType triT[] = {DM_POLYTOPE_TRIANGLE};
+  static PetscInt       triS[] = {1}, triC[] = {DM_POLYTOPE_SEGMENT, 1, 0, 0, DM_POLYTOPE_SEGMENT, 1, 1, 0, DM_POLYTOPE_SEGMENT, 1, 2, 0}, triO[] = {0, 0, 0};
+  static DMPolytopeType quadT[] = {DM_POLYTOPE_QUADRILATERAL};
+  static PetscInt       quadS[] = {1}, quadC[] = {DM_POLYTOPE_SEGMENT, 1, 0, 0, DM_POLYTOPE_SEGMENT, 1, 1, 0, DM_POLYTOPE_SEGMENT, 1, 2, 0, DM_POLYTOPE_SEGMENT, 1, 3, 0}, quadO[] = {0, 0, 0, 0};
+  static DMPolytopeType tquadT[] = {DM_POLYTOPE_SEG_PRISM_TENSOR};
+  static PetscInt       tquadS[] = {1}, tquadC[] = {DM_POLYTOPE_SEGMENT, 1, 0, 0, DM_POLYTOPE_SEGMENT, 1, 1, 0, DM_POLYTOPE_POINT_PRISM_TENSOR, 1, 2, 0, DM_POLYTOPE_POINT_PRISM_TENSOR, 1, 3, 0}, tquadO[] = {0, 0, 0, 0};
+  static DMPolytopeType tetT[] = {DM_POLYTOPE_TETRAHEDRON};
+  static PetscInt       tetS[] = {1}, tetC[] = {DM_POLYTOPE_TRIANGLE, 1, 0, 0, DM_POLYTOPE_TRIANGLE, 1, 1, 0, DM_POLYTOPE_TRIANGLE, 1, 2, 0, DM_POLYTOPE_TRIANGLE, 1, 3, 0}, tetO[] = {0, 0, 0, 0};
+  static DMPolytopeType hexT[] = {DM_POLYTOPE_HEXAHEDRON};
+  static PetscInt       hexS[] = {1};
   static PetscInt       hexC[] = {DM_POLYTOPE_QUADRILATERAL, 1, 0, 0, DM_POLYTOPE_QUADRILATERAL, 1, 1, 0, DM_POLYTOPE_QUADRILATERAL, 1, 2, 0, DM_POLYTOPE_QUADRILATERAL, 1, 3, 0, DM_POLYTOPE_QUADRILATERAL, 1, 4, 0, DM_POLYTOPE_QUADRILATERAL, 1, 5, 0};
   static PetscInt       hexO[] = {0, 0, 0, 0, 0, 0};
-  static DMPolytopeType tripT[]   = {DM_POLYTOPE_TRI_PRISM};
-  static PetscInt       tripS[]   = {1};
-  static PetscInt       tripC[]   = {DM_POLYTOPE_TRIANGLE, 1, 0, 0, DM_POLYTOPE_TRIANGLE, 1, 1, 0, DM_POLYTOPE_QUADRILATERAL, 1, 2, 0, DM_POLYTOPE_QUADRILATERAL, 1, 3, 0, DM_POLYTOPE_QUADRILATERAL, 1, 4, 0};
-  static PetscInt       tripO[]   = {0, 0, 0, 0, 0};
-  static DMPolytopeType ttripT[]  = {DM_POLYTOPE_TRI_PRISM_TENSOR};
-  static PetscInt       ttripS[]  = {1};
-  static PetscInt       ttripC[]  = {DM_POLYTOPE_TRIANGLE, 1, 0, 0, DM_POLYTOPE_TRIANGLE, 1, 1, 0, DM_POLYTOPE_SEG_PRISM_TENSOR, 1, 2, 0, DM_POLYTOPE_SEG_PRISM_TENSOR, 1, 3, 0, DM_POLYTOPE_SEG_PRISM_TENSOR, 1, 4, 0};
+  static DMPolytopeType tripT[] = {DM_POLYTOPE_TRI_PRISM};
+  static PetscInt       tripS[] = {1}, tripC[] = {DM_POLYTOPE_TRIANGLE, 1, 0, 0, DM_POLYTOPE_TRIANGLE, 1, 1, 0, DM_POLYTOPE_QUADRILATERAL, 1, 2, 0, DM_POLYTOPE_QUADRILATERAL, 1, 3, 0, DM_POLYTOPE_QUADRILATERAL, 1, 4, 0}, tripO[] = {0, 0, 0, 0, 0};
+  static DMPolytopeType ttripT[] = {DM_POLYTOPE_TRI_PRISM_TENSOR};
+  static PetscInt       ttripS[] = {1}, ttripC[] = {DM_POLYTOPE_TRIANGLE, 1, 0, 0, DM_POLYTOPE_TRIANGLE, 1, 1, 0, DM_POLYTOPE_SEG_PRISM_TENSOR, 1, 2, 0, DM_POLYTOPE_SEG_PRISM_TENSOR, 1, 3, 0, DM_POLYTOPE_SEG_PRISM_TENSOR, 1, 4, 0};
   static PetscInt       ttripO[]  = {0, 0, 0, 0, 0};
   static DMPolytopeType tquadpT[] = {DM_POLYTOPE_QUAD_PRISM_TENSOR};
   static PetscInt       tquadpS[] = {1};
@@ -1482,12 +1452,10 @@ PetscErrorCode DMPlexTransformCellTransformIdentity(DMPlexTransform tr, DMPolyto
                                      DM_POLYTOPE_SEG_PRISM_TENSOR, 1, 3, 0, DM_POLYTOPE_SEG_PRISM_TENSOR, 1, 4, 0, DM_POLYTOPE_SEG_PRISM_TENSOR, 1, 5, 0};
   static PetscInt       tquadpO[] = {0, 0, 0, 0, 0, 0};
   static DMPolytopeType pyrT[]    = {DM_POLYTOPE_PYRAMID};
-  static PetscInt       pyrS[]    = {1};
-  static PetscInt       pyrC[]    = {DM_POLYTOPE_QUADRILATERAL, 1, 0, 0, DM_POLYTOPE_TRIANGLE, 1, 1, 0, DM_POLYTOPE_TRIANGLE, 1, 2, 0, DM_POLYTOPE_TRIANGLE, 1, 3, 0, DM_POLYTOPE_TRIANGLE, 1, 4, 0};
-  static PetscInt       pyrO[]    = {0, 0, 0, 0, 0};
+  static PetscInt       pyrS[] = {1}, pyrC[] = {DM_POLYTOPE_QUADRILATERAL, 1, 0, 0, DM_POLYTOPE_TRIANGLE, 1, 1, 0, DM_POLYTOPE_TRIANGLE, 1, 2, 0, DM_POLYTOPE_TRIANGLE, 1, 3, 0, DM_POLYTOPE_TRIANGLE, 1, 4, 0}, pyrO[] = {0, 0, 0, 0, 0};
 
   PetscFunctionBegin;
-  if (rt) *rt = 0;
+  if (rt != NULL) *rt = 0;
   switch (source) {
   case DM_POLYTOPE_POINT:
     *Nt     = 1;
@@ -1623,12 +1591,12 @@ static PetscErrorCode DMPlexTransformSetConeSizes(DMPlexTransform tr, DM rdm)
     DMPolytopeType  ct;
     DMPolytopeType *rct;
     PetscInt       *rsize, *rcone, *rornt;
-    PetscInt        Nct, n, r;
+    PetscInt        Nct;
 
     PetscCall(DMPlexGetCellType(dm, p, &ct));
     PetscCall(DMPlexTransformCellTransform(tr, ct, p, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-    for (n = 0; n < Nct; ++n) {
-      for (r = 0; r < rsize[n]; ++r) {
+    for (PetscInt n = 0; n < Nct; ++n) {
+      for (PetscInt r = 0; r < rsize[n]; ++r) {
         PetscCall(DMPlexTransformGetTargetPoint(tr, ct, rct[n], p, r, &pNew));
         PetscCall(DMPlexSetConeSize(rdm, pNew, DMPolytopeTypeGetConeSize(rct[n])));
         PetscCall(DMPlexSetCellType(rdm, pNew, rct[n]));
@@ -1682,8 +1650,7 @@ static PetscErrorCode DMPlexTransformGetCone_Internal(DMPlexTransform tr, PetscI
   const PetscInt  csizeNew = DMPolytopeTypeGetConeSize(ctNew);
   const PetscInt *cone;
   DMPolytopeType *newft = NULL;
-  PetscInt        c, coff = *coneoff, ooff = *orntoff;
-  PetscInt        dim, cr = 0, co = 0, nr, no;
+  PetscInt        coff = *coneoff, ooff = *orntoff, dim, cr = 0, co = 0, nr, no;
 
   PetscFunctionBegin;
   PetscCall(DMPlexTransformGetDM(tr, &dm));
@@ -1694,7 +1661,7 @@ static PetscErrorCode DMPlexTransformGetCone_Internal(DMPlexTransform tr, PetscI
     PetscCall(DMPlexTransformGetSubcellOrientation(tr, ct, p, o, ctNew, cr, co, &nr, &no));
     if (cr != nr || co != no) PetscCall(DMGetWorkArray(dm, csizeNew, MPIU_INT, &newft));
   }
-  for (c = 0; c < csizeNew; ++c) {
+  for (PetscInt c = 0; c < csizeNew; ++c) {
     PetscInt             ppp   = -1;                            /* Parent Parent point: Parent of point pp */
     PetscInt             pp    = p;                             /* Parent point: Point in the original mesh producing new cone point */
     PetscInt             po    = 0;                             /* Orientation of parent point pp in parent parent point ppp */
@@ -1708,11 +1675,8 @@ static PetscErrorCode DMPlexTransformGetCone_Internal(DMPlexTransform tr, PetscI
 
     /* Get the type (pct) and point number (pp) of the parent point in the original mesh which produces this cone point */
     for (lc = 0; lc < fn; ++lc) {
-      const PetscInt *parr = DMPolytopeTypeGetArrangement(pct, po);
-      const PetscInt  acp  = rcone[coff++];
-      const PetscInt  pcp  = parr[acp * 2];
-      const PetscInt  pco  = parr[acp * 2 + 1];
-      const PetscInt *ppornt;
+      const PetscInt *parr = DMPolytopeTypeGetArrangement(pct, po), *ppornt;
+      const PetscInt  acp = rcone[coff++], pcp = parr[acp * 2], pco = parr[acp * 2 + 1];
 
       ppp = pp;
       pp  = pcone[pcp];
@@ -1730,10 +1694,10 @@ static PetscErrorCode DMPlexTransformGetCone_Internal(DMPlexTransform tr, PetscI
     PetscCall(DMPlexTransformGetSubcellOrientation(tr, pct, pp, fn ? po : o, ft, pr, fo, &pr, &fo));
     PetscCall(DMPlexTransformGetTargetPoint(tr, pct, ft, pp, pr, &coneNew[c]));
     orntNew[c] = fo;
-    if (newft) newft[c] = ft;
+    if (newft != NULL) newft[c] = ft;
   }
   PetscCall(DMPlexRestoreOrientedCone(dm, p, &cone, NULL));
-  if (newft) {
+  if (newft != NULL) {
     const PetscInt *arr;
     PetscInt       *newcone, *newornt;
 
@@ -1767,27 +1731,26 @@ static PetscErrorCode DMPlexTransformSetCones(DMPlexTransform tr, DM rdm)
   DM             dm;
   DMPolytopeType ct;
   PetscInt      *coneNew, *orntNew;
-  PetscInt       maxConeSize = 0, pStart, pEnd, p, pNew;
+  PetscInt       maxConeSize = 0, pStart, pEnd, pNew;
 
   PetscFunctionBegin;
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(PetscLogEventBegin(DMPLEXTRANSFORM_SetCones, tr, dm, 0, 0));
-  for (p = 0; p < DM_NUM_POLYTOPES; ++p) maxConeSize = PetscMax(maxConeSize, DMPolytopeTypeGetConeSize((DMPolytopeType)p));
+  for (PetscInt p = 0; p < DM_NUM_POLYTOPES; ++p) maxConeSize = PetscMax(maxConeSize, DMPolytopeTypeGetConeSize((DMPolytopeType)p));
   PetscCall(DMGetWorkArray(rdm, maxConeSize, MPIU_INT, &coneNew));
   PetscCall(DMGetWorkArray(rdm, maxConeSize, MPIU_INT, &orntNew));
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
-  for (p = pStart; p < pEnd; ++p) {
-    PetscInt        coff, ooff;
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     DMPolytopeType *rct;
     PetscInt       *rsize, *rcone, *rornt;
-    PetscInt        Nct, n, r;
+    PetscInt        Nct;
 
     PetscCall(DMPlexGetCellType(dm, p, &ct));
     PetscCall(DMPlexTransformCellTransform(tr, ct, p, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-    for (n = 0, coff = 0, ooff = 0; n < Nct; ++n) {
+    for (PetscInt n = 0, coff = 0, ooff = 0; n < Nct; ++n) {
       const DMPolytopeType ctNew = rct[n];
 
-      for (r = 0; r < rsize[n]; ++r) {
+      for (PetscInt r = 0; r < rsize[n]; ++r) {
         PetscCall(DMPlexTransformGetTargetPoint(tr, ct, rct[n], p, r, &pNew));
         PetscCall(DMPlexTransformGetCone_Internal(tr, p, 0, ct, ctNew, rcone, &coff, rornt, &ooff, coneNew, orntNew));
         PetscCall(DMPlexSetCone(rdm, pNew, coneNew));
@@ -1832,7 +1795,7 @@ PetscErrorCode DMPlexTransformGetConeOriented(DMPlexTransform tr, PetscInt q, Pe
   DMPolytopeType  ct, qct;
   DMPolytopeType *rct;
   PetscInt       *rsize, *rcone, *rornt, *qcone, *qornt;
-  PetscInt        maxConeSize = 0, Nct, p, r, n, nr, coff = 0, ooff = 0;
+  PetscInt        maxConeSize = 0, Nct, p, r, coff = 0, ooff = 0;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
@@ -1844,14 +1807,14 @@ PetscErrorCode DMPlexTransformGetConeOriented(DMPlexTransform tr, PetscInt q, Pe
   PetscCall(DMGetWorkArray(dm, maxConeSize, MPIU_INT, &qornt));
   PetscCall(DMPlexTransformGetSourcePoint(tr, q, &ct, &qct, &p, &r));
   PetscCall(DMPlexTransformCellTransform(tr, ct, p, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-  for (n = 0; n < Nct; ++n) {
+  for (PetscInt n = 0; n < Nct; ++n) {
     const DMPolytopeType ctNew    = rct[n];
     const PetscInt       csizeNew = DMPolytopeTypeGetConeSize(ctNew);
-    PetscInt             Nr       = rsize[n], fn, c;
+    PetscInt             Nr       = rsize[n], fn;
 
     if (ctNew == qct) Nr = r;
-    for (nr = 0; nr < Nr; ++nr) {
-      for (c = 0; c < csizeNew; ++c) {
+    for (PetscInt nr = 0; nr < Nr; ++nr) {
+      for (PetscInt c = 0; c < csizeNew; ++c) {
         ++coff;             /* Cell type of new cone point */
         fn = rcone[coff++]; /* Number of cones of p that need to be taken when producing new cone point */
         coff += fn;
@@ -1893,26 +1856,26 @@ PetscErrorCode DMPlexTransformGetCone(DMPlexTransform tr, PetscInt q, const Pets
   DMPolytopeType  ct, qct;
   DMPolytopeType *rct;
   PetscInt       *rsize, *rcone, *rornt, *qcone, *qornt;
-  PetscInt        maxConeSize = 0, Nct, p, r, n, nr, coff = 0, ooff = 0;
+  PetscInt        maxConeSize = 0, Nct, p, r, coff = 0, ooff = 0;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
-  if (cone) PetscAssertPointer(cone, 3);
-  if (ornt) PetscAssertPointer(ornt, 4);
+  if (cone != NULL) PetscAssertPointer(cone, 3);
+  if (ornt != NULL) PetscAssertPointer(ornt, 4);
   for (p = 0; p < DM_NUM_POLYTOPES; ++p) maxConeSize = PetscMax(maxConeSize, DMPolytopeTypeGetConeSize((DMPolytopeType)p));
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(DMGetWorkArray(dm, maxConeSize, MPIU_INT, &qcone));
   PetscCall(DMGetWorkArray(dm, maxConeSize, MPIU_INT, &qornt));
   PetscCall(DMPlexTransformGetSourcePoint(tr, q, &ct, &qct, &p, &r));
   PetscCall(DMPlexTransformCellTransform(tr, ct, p, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-  for (n = 0; n < Nct; ++n) {
+  for (PetscInt n = 0; n < Nct; ++n) {
     const DMPolytopeType ctNew    = rct[n];
     const PetscInt       csizeNew = DMPolytopeTypeGetConeSize(ctNew);
-    PetscInt             Nr       = rsize[n], fn, c;
+    PetscInt             Nr       = rsize[n], fn;
 
     if (ctNew == qct) Nr = r;
-    for (nr = 0; nr < Nr; ++nr) {
-      for (c = 0; c < csizeNew; ++c) {
+    for (PetscInt nr = 0; nr < Nr; ++nr) {
+      for (PetscInt c = 0; c < csizeNew; ++c) {
         ++coff;             /* Cell type of new cone point */
         fn = rcone[coff++]; /* Number of cones of p that need to be taken when producing new cone point */
         coff += fn;
@@ -1923,9 +1886,9 @@ PetscErrorCode DMPlexTransformGetCone(DMPlexTransform tr, PetscInt q, const Pets
     if (ctNew == qct) break;
   }
   PetscCall(DMPlexTransformGetCone_Internal(tr, p, 0, ct, qct, rcone, &coff, rornt, &ooff, qcone, qornt));
-  if (cone) *cone = qcone;
+  if (cone != NULL) *cone = qcone;
   else PetscCall(DMRestoreWorkArray(dm, maxConeSize, MPIU_INT, &qcone));
-  if (ornt) *ornt = qornt;
+  if (ornt != NULL) *ornt = qornt;
   else PetscCall(DMRestoreWorkArray(dm, maxConeSize, MPIU_INT, &qornt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1952,8 +1915,8 @@ PetscErrorCode DMPlexTransformRestoreCone(DMPlexTransform tr, PetscInt q, const 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscCall(DMPlexTransformGetDM(tr, &dm));
-  if (cone) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, cone));
-  if (ornt) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, ornt));
+  if (cone != NULL) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, cone));
+  if (ornt != NULL) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, ornt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1969,8 +1932,7 @@ static PetscErrorCode DMPlexTransformCreateCellVertices_Internal(DMPlexTransform
     const PetscScalar   *coords;
     DMPolytopeType      *rct;
     PetscInt            *rsize, *rcone, *rornt;
-    PetscInt             Nct, n, r, pNew = 0;
-    PetscInt             trdim, vStart, vEnd, Nc;
+    PetscInt             Nct, pNew = 0, trdim, vStart, vEnd, Nc;
     const PetscInt       debug = 0;
     const char          *typeName;
 
@@ -1997,18 +1959,18 @@ static PetscErrorCode DMPlexTransformCreateCellVertices_Internal(DMPlexTransform
 
     PetscCall(PetscCalloc1(DM_NUM_POLYTOPES, &tr->trSubVerts[ct]));
     PetscCall(DMPlexTransformCellTransform(reftr, ct, 0, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-    for (n = 0; n < Nct; ++n) {
+    for (PetscInt n = 0; n < Nct; ++n) {
       /* Since points are 0-dimensional, coordinates make no sense */
       if (rct[n] == DM_POLYTOPE_POINT) continue;
       PetscCall(PetscCalloc1(rsize[n], &tr->trSubVerts[ct][rct[n]]));
-      for (r = 0; r < rsize[n]; ++r) {
+      for (PetscInt r = 0; r < rsize[n]; ++r) {
         PetscInt *closure = NULL;
-        PetscInt  clSize, cl, Nv = 0;
+        PetscInt  clSize, Nv = 0;
 
         PetscCall(PetscCalloc1(DMPolytopeTypeGetNumVertices(rct[n]), &tr->trSubVerts[ct][rct[n]][r]));
         PetscCall(DMPlexTransformGetTargetPoint(reftr, ct, rct[n], 0, r, &pNew));
         PetscCall(DMPlexGetTransitiveClosure(trdm, pNew, PETSC_TRUE, &clSize, &closure));
-        for (cl = 0; cl < clSize * 2; cl += 2) {
+        for (PetscInt cl = 0; cl < clSize * 2; cl += 2) {
           const PetscInt sv = closure[cl];
 
           if (sv >= vStart && sv < vEnd) tr->trSubVerts[ct][rct[n]][r][Nv++] = sv - vStart;
@@ -2020,22 +1982,22 @@ static PetscErrorCode DMPlexTransformCreateCellVertices_Internal(DMPlexTransform
     if (debug) {
       DMPolytopeType *rct;
       PetscInt       *rsize, *rcone, *rornt;
-      PetscInt        v, dE = trdim, d, off = 0;
+      PetscInt        dE = trdim, off = 0;
 
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s: %" PetscInt_FMT " vertices\n", DMPolytopeTypes[ct], tr->trNv[ct]));
-      for (v = 0; v < tr->trNv[ct]; ++v) {
+      for (PetscInt v = 0; v < tr->trNv[ct]; ++v) {
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "  "));
-        for (d = 0; d < dE; ++d) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%g ", (double)PetscRealPart(tr->trVerts[ct][off++])));
+        for (PetscInt d = 0; d < dE; ++d) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%g ", (double)PetscRealPart(tr->trVerts[ct][off++])));
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n"));
       }
 
       PetscCall(DMPlexTransformCellTransform(reftr, ct, 0, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-      for (n = 0; n < Nct; ++n) {
+      for (PetscInt n = 0; n < Nct; ++n) {
         if (rct[n] == DM_POLYTOPE_POINT) continue;
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s: %s subvertices %" PetscInt_FMT "\n", DMPolytopeTypes[ct], DMPolytopeTypes[rct[n]], tr->trNv[ct]));
-        for (r = 0; r < rsize[n]; ++r) {
+        for (PetscInt r = 0; r < rsize[n]; ++r) {
           PetscCall(PetscPrintf(PETSC_COMM_SELF, "  "));
-          for (v = 0; v < DMPolytopeTypeGetNumVertices(rct[n]); ++v) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT " ", tr->trSubVerts[ct][rct[n]][r][v]));
+          for (PetscInt v = 0; v < DMPolytopeTypeGetNumVertices(rct[n]); ++v) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT " ", tr->trSubVerts[ct][rct[n]][r][v]));
           PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n"));
         }
       }
@@ -2065,9 +2027,9 @@ static PetscErrorCode DMPlexTransformCreateCellVertices_Internal(DMPlexTransform
 PetscErrorCode DMPlexTransformGetCellVertices(DMPlexTransform tr, DMPolytopeType ct, PetscInt *Nv, PetscScalar *trVerts[])
 {
   PetscFunctionBegin;
-  if (!tr->trNv) PetscCall(DMPlexTransformCreateCellVertices_Internal(tr));
-  if (Nv) *Nv = tr->trNv[ct];
-  if (trVerts) *trVerts = tr->trVerts[ct];
+  if (tr->trNv == NULL) PetscCall(DMPlexTransformCreateCellVertices_Internal(tr));
+  if (Nv != NULL) *Nv = tr->trNv[ct];
+  if (trVerts != NULL) *trVerts = tr->trVerts[ct];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2090,9 +2052,9 @@ PetscErrorCode DMPlexTransformGetCellVertices(DMPlexTransform tr, DMPolytopeType
 PetscErrorCode DMPlexTransformGetSubcellVertices(DMPlexTransform tr, DMPolytopeType ct, DMPolytopeType rct, PetscInt r, PetscInt *subVerts[])
 {
   PetscFunctionBegin;
-  if (!tr->trNv) PetscCall(DMPlexTransformCreateCellVertices_Internal(tr));
-  PetscCheck(tr->trSubVerts[ct][rct], PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_WRONG, "Cell type %s does not produce %s", DMPolytopeTypes[ct], DMPolytopeTypes[rct]);
-  if (subVerts) *subVerts = tr->trSubVerts[ct][rct][r];
+  if (tr->trNv == NULL) PetscCall(DMPlexTransformCreateCellVertices_Internal(tr));
+  PetscCheck(tr->trSubVerts[ct][rct] != NULL, PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_WRONG, "Cell type %s does not produce %s", DMPolytopeTypes[ct], DMPolytopeTypes[rct]);
+  if (subVerts != NULL) *subVerts = tr->trSubVerts[ct][rct][r];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2123,14 +2085,12 @@ PetscErrorCode DMPlexTransformOrderSupports(DMPlexTransform tr, DM dm, DM trdm)
 /* Computes new vertex as the barycenter, or centroid */
 PetscErrorCode DMPlexTransformMapCoordinatesBarycenter_Internal(DMPlexTransform tr, DMPolytopeType pct, DMPolytopeType ct, PetscInt p, PetscInt r, PetscInt Nv, PetscInt dE, const PetscScalar in[], PetscScalar out[])
 {
-  PetscInt v, d;
-
   PetscFunctionBeginHot;
   PetscCheck(ct == DM_POLYTOPE_POINT, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not for refined point type %s", DMPolytopeTypes[ct]);
-  for (d = 0; d < dE; ++d) out[d] = 0.0;
-  for (v = 0; v < Nv; ++v)
-    for (d = 0; d < dE; ++d) out[d] += in[v * dE + d];
-  for (d = 0; d < dE; ++d) out[d] /= Nv;
+  for (PetscInt d = 0; d < dE; ++d) out[d] = 0.0;
+  for (PetscInt v = 0; v < Nv; ++v)
+    for (PetscInt d = 0; d < dE; ++d) out[d] += in[v * dE + d];
+  for (PetscInt d = 0; d < dE; ++d) out[d] /= Nv;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2185,7 +2145,7 @@ PetscErrorCode DMPlexTransformMapCoordinates(DMPlexTransform tr, DMPolytopeType 
 static PetscErrorCode DMPlexTransformLabelProducedPoint_Private(DMPlexTransform tr, DMLabel label, PetscInt pp, DMPolytopeType pct, PetscInt p, DMPolytopeType ct, PetscInt r, PetscInt val)
 {
   PetscFunctionBeginHot;
-  if (tr->labelMatchStrata && pct != ct) PetscFunctionReturn(PETSC_SUCCESS);
+  if (tr->labelMatchStrata == PETSC_TRUE && pct != ct) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMLabelSetValue(label, p, val + tr->labelReplicaInc * r));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2195,7 +2155,7 @@ static PetscErrorCode RefineLabel_Internal(DMPlexTransform tr, DMLabel label, DM
   DM              dm;
   IS              valueIS;
   const PetscInt *values;
-  PetscInt        defVal, Nv, val;
+  PetscInt        defVal, Nv;
 
   PetscFunctionBegin;
   PetscCall(DMPlexTransformGetDM(tr, &dm));
@@ -2204,10 +2164,10 @@ static PetscErrorCode RefineLabel_Internal(DMPlexTransform tr, DMLabel label, DM
   PetscCall(DMLabelGetValueIS(label, &valueIS));
   PetscCall(ISGetLocalSize(valueIS, &Nv));
   PetscCall(ISGetIndices(valueIS, &values));
-  for (val = 0; val < Nv; ++val) {
+  for (PetscInt val = 0; val < Nv; ++val) {
     IS              pointIS;
     const PetscInt *points;
-    PetscInt        numPoints, p;
+    PetscInt        numPoints;
 
     /* Ensure refined label is created with same number of strata as
      * original (even if no entries here). */
@@ -2215,17 +2175,17 @@ static PetscErrorCode RefineLabel_Internal(DMPlexTransform tr, DMLabel label, DM
     PetscCall(DMLabelGetStratumIS(label, values[val], &pointIS));
     PetscCall(ISGetLocalSize(pointIS, &numPoints));
     PetscCall(ISGetIndices(pointIS, &points));
-    for (p = 0; p < numPoints; ++p) {
+    for (PetscInt p = 0; p < numPoints; ++p) {
       const PetscInt  point = points[p];
       DMPolytopeType  ct;
       DMPolytopeType *rct;
       PetscInt       *rsize, *rcone, *rornt;
-      PetscInt        Nct, n, r, pNew = 0;
+      PetscInt        Nct, pNew = 0;
 
       PetscCall(DMPlexGetCellType(dm, point, &ct));
       PetscCall(DMPlexTransformCellTransform(tr, ct, point, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-      for (n = 0; n < Nct; ++n) {
-        for (r = 0; r < rsize[n]; ++r) {
+      for (PetscInt n = 0; n < Nct; ++n) {
+        for (PetscInt r = 0; r < rsize[n]; ++r) {
           PetscCall(DMPlexTransformGetTargetPoint(tr, ct, rct[n], point, r, &pNew));
           PetscCall(DMPlexTransformLabelProducedPoint_Private(tr, labelNew, point, ct, pNew, rct[n], r, values[val]));
         }
@@ -2242,22 +2202,22 @@ static PetscErrorCode RefineLabel_Internal(DMPlexTransform tr, DMLabel label, DM
 static PetscErrorCode DMPlexTransformCreateLabels(DMPlexTransform tr, DM rdm)
 {
   DM       dm;
-  PetscInt numLabels, l;
+  PetscInt numLabels;
 
   PetscFunctionBegin;
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(PetscLogEventBegin(DMPLEXTRANSFORM_CreateLabels, tr, dm, 0, 0));
   PetscCall(DMGetNumLabels(dm, &numLabels));
-  for (l = 0; l < numLabels; ++l) {
+  for (PetscInt l = 0; l < numLabels; ++l) {
     DMLabel     label, labelNew;
     const char *lname;
     PetscBool   isDepth, isCellType;
 
     PetscCall(DMGetLabelName(dm, l, &lname));
     PetscCall(PetscStrcmp(lname, "depth", &isDepth));
-    if (isDepth) continue;
+    if (isDepth == PETSC_TRUE) continue;
     PetscCall(PetscStrcmp(lname, "celltype", &isCellType));
-    if (isCellType) continue;
+    if (isCellType == PETSC_TRUE) continue;
     PetscCall(DMCreateLabel(rdm, lname));
     PetscCall(DMGetLabel(dm, lname, &label));
     PetscCall(DMGetLabel(rdm, lname, &labelNew));
@@ -2289,18 +2249,18 @@ static PetscErrorCode DMPlexTransformCreateLabels(DMPlexTransform tr, DM rdm)
 PetscErrorCode DMPlexTransformCreateDiscLabels(DMPlexTransform tr, DM rdm)
 {
   DM       dm;
-  PetscInt Nf, f, Nds, s;
+  PetscInt Nf, Nds;
 
   PetscFunctionBegin;
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(DMGetNumFields(dm, &Nf));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     DMLabel     label, labelNew;
     PetscObject obj;
     const char *lname;
 
     PetscCall(DMGetField(rdm, f, &label, &obj));
-    if (!label) continue;
+    if (label == NULL) continue;
     PetscCall(PetscObjectGetName((PetscObject)label, &lname));
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, lname, &labelNew));
     PetscCall(RefineLabel_Internal(tr, label, labelNew));
@@ -2308,12 +2268,12 @@ PetscErrorCode DMPlexTransformCreateDiscLabels(DMPlexTransform tr, DM rdm)
     PetscCall(DMLabelDestroy(&labelNew));
   }
   PetscCall(DMGetNumDS(dm, &Nds));
-  for (s = 0; s < Nds; ++s) {
+  for (PetscInt s = 0; s < Nds; ++s) {
     DMLabel     label, labelNew;
     const char *lname;
 
     PetscCall(DMGetRegionNumDS(rdm, s, &label, NULL, NULL, NULL));
-    if (!label) continue;
+    if (label == NULL) continue;
     PetscCall(PetscObjectGetName((PetscObject)label, &lname));
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, lname, &labelNew));
     PetscCall(RefineLabel_Internal(tr, label, labelNew));
@@ -2327,18 +2287,17 @@ static PetscErrorCode DMPlexTransformCreateSF(DMPlexTransform tr, DM rdm)
 {
   DM                 dm;
   PetscSF            sf, sfNew;
-  PetscInt           numRoots, numLeaves, numLeavesNew = 0, l, m;
+  PetscInt           numRoots, numLeaves, numLeavesNew = 0, pStartNew, pEndNew, pNew;
   const PetscInt    *localPoints;
   const PetscSFNode *remotePoints;
   PetscInt          *localPointsNew;
   PetscSFNode       *remotePointsNew;
-  PetscInt           pStartNew, pEndNew, pNew;
   /* Brute force algorithm */
   PetscSF         rsf;
   PetscSection    s;
   const PetscInt *rootdegree;
   PetscInt       *rootPointsNew, *remoteOffsets;
-  PetscInt        numPointsNew, pStart, pEnd, p;
+  PetscInt        numPointsNew, pStart, pEnd;
 
   PetscFunctionBegin;
   PetscCall(DMPlexTransformGetDM(tr, &dm));
@@ -2352,16 +2311,16 @@ static PetscErrorCode DMPlexTransformCreateSF(DMPlexTransform tr, DM rdm)
     PetscCall(PetscLogEventEnd(DMPLEXTRANSFORM_CreateSF, tr, dm, 0, 0));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  for (l = 0; l < numLeaves; ++l) {
-    const PetscInt  p = localPoints ? localPoints[l] : l;
+  for (PetscInt l = 0; l < numLeaves; ++l) {
+    const PetscInt  p = localPoints != NULL ? localPoints[l] : l;
     DMPolytopeType  ct;
     DMPolytopeType *rct;
     PetscInt       *rsize, *rcone, *rornt;
-    PetscInt        Nct, n;
+    PetscInt        Nct;
 
     PetscCall(DMPlexGetCellType(dm, p, &ct));
     PetscCall(DMPlexTransformCellTransform(tr, ct, p, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-    for (n = 0; n < Nct; ++n) numLeavesNew += rsize[n];
+    for (PetscInt n = 0; n < Nct; ++n) numLeavesNew += rsize[n];
   }
   /* Send new root point numbers
        It is possible to optimize for regular transforms by sending only the cell type offsets, but it seems a needless complication
@@ -2369,15 +2328,15 @@ static PetscErrorCode DMPlexTransformCreateSF(DMPlexTransform tr, DM rdm)
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
   PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)dm), &s));
   PetscCall(PetscSectionSetChart(s, pStart, pEnd));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     DMPolytopeType  ct;
     DMPolytopeType *rct;
     PetscInt       *rsize, *rcone, *rornt;
-    PetscInt        Nct, n;
+    PetscInt        Nct;
 
     PetscCall(DMPlexGetCellType(dm, p, &ct));
     PetscCall(DMPlexTransformCellTransform(tr, ct, p, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-    for (n = 0; n < Nct; ++n) PetscCall(PetscSectionAddDof(s, p, rsize[n]));
+    for (PetscInt n = 0; n < Nct; ++n) PetscCall(PetscSectionAddDof(s, p, rsize[n]));
   }
   PetscCall(PetscSectionSetUp(s));
   PetscCall(PetscSectionGetStorageSize(s, &numPointsNew));
@@ -2387,19 +2346,19 @@ static PetscErrorCode DMPlexTransformCreateSF(DMPlexTransform tr, DM rdm)
   PetscCall(PetscSFComputeDegreeBegin(sf, &rootdegree));
   PetscCall(PetscSFComputeDegreeEnd(sf, &rootdegree));
   PetscCall(PetscMalloc1(numPointsNew, &rootPointsNew));
-  for (p = 0; p < numPointsNew; ++p) rootPointsNew[p] = -1;
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = 0; p < numPointsNew; ++p) rootPointsNew[p] = -1;
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     DMPolytopeType  ct;
     DMPolytopeType *rct;
     PetscInt       *rsize, *rcone, *rornt;
-    PetscInt        Nct, n, r, off;
+    PetscInt        Nct, off;
 
     if (!rootdegree[p - pStart]) continue;
     PetscCall(PetscSectionGetOffset(s, p, &off));
     PetscCall(DMPlexGetCellType(dm, p, &ct));
     PetscCall(DMPlexTransformCellTransform(tr, ct, p, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-    for (n = 0, m = 0; n < Nct; ++n) {
-      for (r = 0; r < rsize[n]; ++r, ++m) {
+    for (PetscInt n = 0, m = 0; n < Nct; ++n) {
+      for (PetscInt r = 0; r < rsize[n]; ++r, ++m) {
         PetscCall(DMPlexTransformGetTargetPoint(tr, ct, rct[n], p, r, &pNew));
         rootPointsNew[off + m] = pNew;
       }
@@ -2410,18 +2369,18 @@ static PetscErrorCode DMPlexTransformCreateSF(DMPlexTransform tr, DM rdm)
   PetscCall(PetscSFDestroy(&rsf));
   PetscCall(PetscMalloc1(numLeavesNew, &localPointsNew));
   PetscCall(PetscMalloc1(numLeavesNew, &remotePointsNew));
-  for (l = 0, m = 0; l < numLeaves; ++l) {
-    const PetscInt  p = localPoints ? localPoints[l] : l;
+  for (PetscInt l = 0, m = 0; l < numLeaves; ++l) {
+    const PetscInt  p = localPoints != NULL ? localPoints[l] : l;
     DMPolytopeType  ct;
     DMPolytopeType *rct;
     PetscInt       *rsize, *rcone, *rornt;
-    PetscInt        Nct, n, r, q, off;
+    PetscInt        Nct, off;
 
     PetscCall(PetscSectionGetOffset(s, p, &off));
     PetscCall(DMPlexGetCellType(dm, p, &ct));
     PetscCall(DMPlexTransformCellTransform(tr, ct, p, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-    for (n = 0, q = 0; n < Nct; ++n) {
-      for (r = 0; r < rsize[n]; ++r, ++m, ++q) {
+    for (PetscInt n = 0, q = 0; n < Nct; ++n) {
+      for (PetscInt r = 0; r < rsize[n]; ++r, ++m, ++q) {
         PetscCall(DMPlexTransformGetTargetPoint(tr, ct, rct[n], p, r, &pNew));
         localPointsNew[m]        = pNew;
         remotePointsNew[m].index = rootPointsNew[off + q];
@@ -2434,17 +2393,17 @@ static PetscErrorCode DMPlexTransformCreateSF(DMPlexTransform tr, DM rdm)
   /* SF needs sorted leaves to correctly calculate Gather */
   {
     PetscSFNode *rp, *rtmp;
-    PetscInt    *lp, *idx, *ltmp, i;
+    PetscInt    *lp, *idx, *ltmp;
 
     PetscCall(PetscMalloc1(numLeavesNew, &idx));
     PetscCall(PetscMalloc1(numLeavesNew, &lp));
     PetscCall(PetscMalloc1(numLeavesNew, &rp));
-    for (i = 0; i < numLeavesNew; ++i) {
+    for (PetscInt i = 0; i < numLeavesNew; ++i) {
       PetscCheck(!(localPointsNew[i] < pStartNew) && !(localPointsNew[i] >= pEndNew), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Local SF point %" PetscInt_FMT " (%" PetscInt_FMT ") not in [%" PetscInt_FMT ", %" PetscInt_FMT ")", localPointsNew[i], i, pStartNew, pEndNew);
       idx[i] = i;
     }
     PetscCall(PetscSortIntWithPermutation(numLeavesNew, localPointsNew, idx));
-    for (i = 0; i < numLeavesNew; ++i) {
+    for (PetscInt i = 0; i < numLeavesNew; ++i) {
       lp[i] = localPointsNew[idx[i]];
       rp[i] = remotePointsNew[idx[i]];
     }
@@ -2492,13 +2451,13 @@ static PetscErrorCode DMPlexTransformCreateSF(DMPlexTransform tr, DM rdm)
 static PetscErrorCode DMPlexTransformMapLocalizedCoordinates(DMPlexTransform tr, DMPolytopeType ct, DMPolytopeType rct, PetscInt r, const PetscScalar x[], PetscScalar xr[])
 {
   PetscFE  fe = NULL;
-  PetscInt cdim, v, *subcellV;
+  PetscInt cdim, *subcellV;
 
   PetscFunctionBegin;
   PetscCall(DMPlexTransformGetCoordinateFE(tr, ct, &fe));
   PetscCall(DMPlexTransformGetSubcellVertices(tr, ct, rct, r, &subcellV));
   PetscCall(PetscFEGetNumComponents(fe, &cdim));
-  for (v = 0; v < DMPolytopeTypeGetNumVertices(rct); ++v) PetscCall(PetscFEInterpolate_Static(fe, x, tr->refGeom[ct], subcellV[v], &xr[v * cdim]));
+  for (PetscInt v = 0; v < DMPolytopeTypeGetNumVertices(rct); ++v) PetscCall(PetscFEInterpolate_Static(fe, x, tr->refGeom[ct], subcellV[v], &xr[v * cdim]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2511,7 +2470,7 @@ static PetscErrorCode DMPlexTransformSetCoordinates(DMPlexTransform tr, DM rdm)
   PetscScalar       *coordsNew;
   const PetscReal   *maxCell, *Lstart, *L;
   PetscBool          localized, localizeVertices = PETSC_FALSE, localizeCells = PETSC_FALSE, sparseLocalize;
-  PetscInt           dE, dEo, d, cStart, cEnd, c, cStartNew, cEndNew, vStartNew, vEndNew, v, pStart, pEnd, p;
+  PetscInt           dE, dEo, cStart, cEnd, cStartNew, cEndNew, vStartNew, vEndNew, pStart, pEnd;
 
   PetscFunctionBegin;
   // Need to clear the DMField for coordinates
@@ -2524,25 +2483,25 @@ static PetscErrorCode DMPlexTransformSetCoordinates(DMPlexTransform tr, DM rdm)
   PetscCall(DMGetSparseLocalize(dm, &sparseLocalize));
   PetscCall(DMSetSparseLocalize(rdm, sparseLocalize));
   PetscCall(DMGetPeriodicity(dm, &maxCell, &Lstart, &L));
-  if (localized) {
+  if (localized == PETSC_TRUE) {
     /* Localize coordinates of new vertices */
     localizeVertices = PETSC_TRUE;
     /* If we do not have a mechanism for automatically localizing cell coordinates, we need to compute them explicitly for every divided cell */
-    if (!maxCell) localizeCells = PETSC_TRUE;
+    if (maxCell == NULL) localizeCells = PETSC_TRUE;
   }
   PetscCall(DMGetCoordinateSection(dm, &coordSection));
   PetscCall(PetscSectionGetFieldComponents(coordSection, 0, &dEo));
   PetscCall(DMGetCoordinateDim(rdm, &dE));
-  if (maxCell) {
+  if (maxCell != NULL) {
     PetscReal *LstartNew, *LNew, *maxCellNew;
 
     PetscCall(PetscMalloc3(dE, &LstartNew, dE, &LNew, dE, &maxCellNew));
-    for (d = 0; d < dEo; ++d) {
+    for (PetscInt d = 0; d < dEo; ++d) {
       LstartNew[d]  = Lstart[d];
       LNew[d]       = L[d];
       maxCellNew[d] = maxCell[d] / tr->redFactor;
     }
-    for (d = dEo; d < dE; ++d) {
+    for (PetscInt d = dEo; d < dE; ++d) {
       LstartNew[d]  = 0.;
       LNew[d]       = -1.;
       maxCellNew[d] = -1.;
@@ -2558,14 +2517,14 @@ static PetscErrorCode DMPlexTransformSetCoordinates(DMPlexTransform tr, DM rdm)
   /* Localization should be inherited */
   /*   Stefano calculates parent cells for each new cell for localization */
   /*   Localized cells need coordinates of closure */
-  for (v = vStartNew; v < vEndNew; ++v) {
+  for (PetscInt v = vStartNew; v < vEndNew; ++v) {
     PetscCall(PetscSectionSetDof(coordSectionNew, v, dE));
     PetscCall(PetscSectionSetFieldDof(coordSectionNew, v, 0, dE));
   }
   PetscCall(PetscSectionSetUp(coordSectionNew));
   PetscCall(DMSetCoordinateSection(rdm, PETSC_DETERMINE, coordSectionNew));
 
-  if (localizeCells) {
+  if (localizeCells == PETSC_TRUE) {
     PetscCall(DMGetCoordinateDM(rdm, &cdmNew));
     PetscCall(DMClone(cdmNew, &cdmCellNew));
     PetscCall(DMSetCellCoordinateDM(rdm, cdmCellNew));
@@ -2579,7 +2538,7 @@ static PetscErrorCode DMPlexTransformSetCoordinates(DMPlexTransform tr, DM rdm)
 
     PetscCall(DMGetCellCoordinateSection(dm, &coordSectionCell));
     PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-    for (c = cStart; c < cEnd; ++c) {
+    for (PetscInt c = cStart; c < cEnd; ++c) {
       PetscInt dof;
 
       PetscCall(PetscSectionGetDof(coordSectionCell, c, &dof));
@@ -2587,21 +2546,21 @@ static PetscErrorCode DMPlexTransformSetCoordinates(DMPlexTransform tr, DM rdm)
         DMPolytopeType  ct;
         DMPolytopeType *rct;
         PetscInt       *rsize, *rcone, *rornt;
-        PetscInt        dim, cNew, Nct, n, r;
+        PetscInt        dim, cNew, Nct;
 
         PetscCall(DMPlexGetCellType(dm, c, &ct));
         dim = DMPolytopeTypeGetDim(ct);
         PetscCall(DMPlexTransformCellTransform(tr, ct, c, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
         /* This allows for different cell types */
-        for (n = 0; n < Nct; ++n) {
+        for (PetscInt n = 0; n < Nct; ++n) {
           if (dim != DMPolytopeTypeGetDim(rct[n])) continue;
-          for (r = 0; r < rsize[n]; ++r) {
+          for (PetscInt r = 0; r < rsize[n]; ++r) {
             PetscInt *closure = NULL;
-            PetscInt  clSize, cl, Nv = 0;
+            PetscInt  clSize, Nv = 0;
 
             PetscCall(DMPlexTransformGetTargetPoint(tr, ct, rct[n], c, r, &cNew));
             PetscCall(DMPlexGetTransitiveClosure(rdm, cNew, PETSC_TRUE, &clSize, &closure));
-            for (cl = 0; cl < clSize * 2; cl += 2) {
+            for (PetscInt cl = 0; cl < clSize * 2; cl += 2) {
               if (closure[cl] >= vStartNew && closure[cl] < vEndNew) ++Nv;
             }
             PetscCall(DMPlexRestoreTransitiveClosure(rdm, cNew, PETSC_TRUE, &clSize, &closure));
@@ -2635,43 +2594,42 @@ static PetscErrorCode DMPlexTransformSetCoordinates(DMPlexTransform tr, DM rdm)
   PetscCall(VecGetArray(coordsLocalNew, &coordsNew));
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
   /* First set coordinates for vertices */
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     DMPolytopeType  ct;
     DMPolytopeType *rct;
     PetscInt       *rsize, *rcone, *rornt;
-    PetscInt        Nct, n, r;
+    PetscInt        Nct;
     PetscBool       hasVertex = PETSC_FALSE;
 
     PetscCall(DMPlexGetCellType(dm, p, &ct));
     PetscCall(DMPlexTransformCellTransform(tr, ct, p, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-    for (n = 0; n < Nct; ++n) {
+    for (PetscInt n = 0; n < Nct; ++n) {
       if (rct[n] == DM_POLYTOPE_POINT) {
         hasVertex = PETSC_TRUE;
         break;
       }
     }
-    if (hasVertex) {
-      const PetscScalar *icoords = NULL;
-      const PetscScalar *array   = NULL;
+    if (hasVertex == PETSC_TRUE) {
+      const PetscScalar *icoords = NULL, *array = NULL;
       PetscScalar       *pcoords = NULL;
       PetscBool          isDG;
-      PetscInt           Nc, Nv, v, d;
+      PetscInt           Nc, Nv;
 
       PetscCall(DMPlexGetCellCoordinates(dm, p, &isDG, &Nc, &array, &pcoords));
 
       icoords = pcoords;
       Nv      = Nc / dEo;
       if (ct != DM_POLYTOPE_POINT) {
-        if (localizeVertices && maxCell) {
+        if (localizeVertices == PETSC_TRUE && maxCell != NULL) {
           PetscScalar anchor[3];
 
-          for (d = 0; d < dEo; ++d) anchor[d] = pcoords[d];
-          for (v = 0; v < Nv; ++v) PetscCall(DMLocalizeCoordinate_Internal(dm, dEo, anchor, &pcoords[v * dEo], &pcoords[v * dEo]));
+          for (PetscInt d = 0; d < dEo; ++d) anchor[d] = pcoords[d];
+          for (PetscInt v = 0; v < Nv; ++v) PetscCall(DMLocalizeCoordinate_Internal(dm, dEo, anchor, &pcoords[v * dEo], &pcoords[v * dEo]));
         }
       }
-      for (n = 0; n < Nct; ++n) {
+      for (PetscInt n = 0; n < Nct; ++n) {
         if (rct[n] != DM_POLYTOPE_POINT) continue;
-        for (r = 0; r < rsize[n]; ++r) {
+        for (PetscInt r = 0; r < rsize[n]; ++r) {
           PetscScalar vcoords[3];
           PetscInt    vNew, off;
 
@@ -2690,7 +2648,7 @@ static PetscErrorCode DMPlexTransformSetCoordinates(DMPlexTransform tr, DM rdm)
   PetscCall(VecDestroy(&coordsLocalNew));
   PetscCall(PetscSectionDestroy(&coordSectionNew));
   /* Then set coordinates for cells by localizing */
-  if (!localizeCells) PetscCall(DMLocalizeCoordinates(rdm));
+  if (localizeCells == PETSC_FALSE) PetscCall(DMLocalizeCoordinates(rdm));
   else {
     VecType     vtype;
     PetscInt    coordSizeNew, bs;
@@ -2709,11 +2667,11 @@ static PetscErrorCode DMPlexTransformSetCoordinates(DMPlexTransform tr, DM rdm)
     PetscCall(VecGetArrayRead(coordsLocalCell, &coords));
     PetscCall(VecGetArray(coordsLocalCellNew, &coordsNew));
 
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       DMPolytopeType  ct;
       DMPolytopeType *rct;
       PetscInt       *rsize, *rcone, *rornt;
-      PetscInt        dof = 0, Nct, n, r;
+      PetscInt        dof = 0, Nct;
 
       PetscCall(DMPlexGetCellType(dm, p, &ct));
       PetscCall(DMPlexTransformCellTransform(tr, ct, p, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
@@ -2722,11 +2680,11 @@ static PetscErrorCode DMPlexTransformSetCoordinates(DMPlexTransform tr, DM rdm)
         const PetscScalar *pcoords;
 
         PetscCall(DMPlexPointLocalRead(cdmCell, p, coords, &pcoords));
-        for (n = 0; n < Nct; ++n) {
+        for (PetscInt n = 0; n < Nct; ++n) {
           const PetscInt Nr = rsize[n];
 
           if (DMPolytopeTypeGetDim(ct) != DMPolytopeTypeGetDim(rct[n])) continue;
-          for (r = 0; r < Nr; ++r) {
+          for (PetscInt r = 0; r < Nr; ++r) {
             PetscInt pNew, offNew;
 
             /* It looks like Stefano and Lisandro are allowing localized coordinates without defining the periodic boundary, which means that
@@ -2848,7 +2806,7 @@ PetscErrorCode DMPlexTransformAdaptLabel(DM dm, PETSC_UNUSED Vec metric, DMLabel
   PetscCall(PetscObjectSetOptionsPrefix((PetscObject)tr, prefix));
   PetscCall(DMPlexTransformSetDM(tr, dm));
   PetscCall(DMPlexTransformSetFromOptions(tr));
-  if (adaptLabel) PetscCall(DMPlexTransformSetActive(tr, adaptLabel));
+  if (adaptLabel != NULL) PetscCall(DMPlexTransformSetActive(tr, adaptLabel));
   PetscCall(DMPlexTransformSetUp(tr));
   PetscCall(PetscObjectViewFromOptions((PetscObject)tr, NULL, "-dm_plex_transform_view"));
   PetscCall(DMPlexTransformApply(tr, dm, rdm));
@@ -2859,7 +2817,7 @@ PetscErrorCode DMPlexTransformAdaptLabel(DM dm, PETSC_UNUSED Vec metric, DMLabel
   PetscCall(DMPlexTransformCreateDiscLabels(tr, *rdm));
   PetscCall(DMCopyDisc(dm, *rdm));
   PetscCall(DMPlexGetSaveTransform(dm, &save));
-  if (save) PetscCall(DMPlexSetTransform(*rdm, tr));
+  if (save == PETSC_TRUE) PetscCall(DMPlexSetTransform(*rdm, tr));
   PetscCall(DMPlexTransformDestroy(&tr));
   ((DM_Plex *)(*rdm)->data)->useHashLocation = ((DM_Plex *)dm->data)->useHashLocation;
   PetscFunctionReturn(PETSC_SUCCESS);

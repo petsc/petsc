@@ -46,7 +46,7 @@ PetscErrorCode DMCompositeSetCoupling(DM dm, PetscErrorCode (*FormCoupleLocation
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
   com->FormCoupleLocations = FormCoupleLocations;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -58,7 +58,7 @@ static PetscErrorCode DMDestroy_Composite(DM dm)
 
   PetscFunctionBegin;
   next = com->next;
-  while (next) {
+  while (next != NULL) {
     prev = next;
     next = next->next;
     PetscCall(DMDestroy(&prev->dm));
@@ -78,14 +78,13 @@ static PetscErrorCode DMView_Composite(DM dm, PetscViewer v)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     struct DMCompositeLink *lnk = com->next;
-    PetscInt                i;
 
-    PetscCall(PetscViewerASCIIPrintf(v, "DM (%s)\n", ((PetscObject)dm)->prefix ? ((PetscObject)dm)->prefix : "no prefix"));
+    PetscCall(PetscViewerASCIIPrintf(v, "DM (%s)\n", ((PetscObject)dm)->prefix != NULL ? ((PetscObject)dm)->prefix : "no prefix"));
     PetscCall(PetscViewerASCIIPrintf(v, "  contains %" PetscInt_FMT " DMs\n", com->nDM));
     PetscCall(PetscViewerASCIIPushTab(v));
-    for (i = 0; lnk; lnk = lnk->next, i++) {
+    for (PetscInt i = 0; lnk != NULL; lnk = lnk->next, i++) {
       PetscCall(PetscViewerASCIIPrintf(v, "Link %" PetscInt_FMT ": DM of type %s\n", i, ((PetscObject)lnk->dm)->type_name));
       PetscCall(PetscViewerASCIIPushTab(v));
       PetscCall(DMView(lnk->dm, v));
@@ -105,7 +104,7 @@ static PetscErrorCode DMSetUp_Composite(DM dm)
   PetscLayout             map;
 
   PetscFunctionBegin;
-  PetscCheck(!com->setup, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Packer has already been setup");
+  PetscCheck(com->setup == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Packer has already been setup");
   PetscCall(PetscLayoutCreate(PetscObjectComm((PetscObject)dm), &map));
   PetscCall(PetscLayoutSetLocalSize(map, com->n));
   PetscCall(PetscLayoutSetSize(map, PETSC_DETERMINE));
@@ -118,7 +117,7 @@ static PetscErrorCode DMSetUp_Composite(DM dm)
   /* now set the rstart for each linked vector */
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
-  while (next) {
+  while (next != NULL) {
     next->rstart = nprev;
     nprev += next->n;
     next->grstart = com->rstart + next->rstart;
@@ -154,7 +153,7 @@ PetscErrorCode DMCompositeGetNumberDM(DM dm, PetscInt *nDM)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
   *nDM = com->nDM;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -191,17 +190,17 @@ PetscErrorCode DMCompositeGetAccess(DM dm, Vec gvec, ...)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(gvec, VEC_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
   next = com->next;
-  if (!com->setup) PetscCall(DMSetUp(dm));
+  if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   PetscCall(VecLockGet(gvec, &readonly));
   /* loop over packed objects, handling one at a time */
   va_start(Argp, gvec);
-  while (next) {
+  while (next != NULL) {
     Vec *vec;
     vec = va_arg(Argp, Vec *);
-    if (vec) {
+    if (vec != NULL) {
       PetscCall(DMGetGlobalVector(next->dm, vec));
       if (readonly) {
         const PetscScalar *array;
@@ -247,21 +246,20 @@ PetscErrorCode DMCompositeGetAccess(DM dm, Vec gvec, ...)
 PetscErrorCode DMCompositeGetAccessArray(DM dm, Vec pvec, PetscInt nwanted, const PetscInt wanted[], Vec vecs[])
 {
   struct DMCompositeLink *link;
-  PetscInt                i, wnum;
+  PetscInt                i, wnum, readonly;
   DM_Composite           *com = (DM_Composite *)dm->data;
-  PetscInt                readonly;
   PetscBool               flg;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(pvec, VEC_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
-  if (!com->setup) PetscCall(DMSetUp(dm));
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   PetscCall(VecLockGet(pvec, &readonly));
-  for (i = 0, wnum = 0, link = com->next; link && wnum < nwanted; i++, link = link->next) {
-    if (!wanted || i == wanted[wnum]) {
+  for (i = 0, wnum = 0, link = com->next; link != NULL && wnum < nwanted; i++, link = link->next) {
+    if (wanted == NULL || i == wanted[wnum]) {
       Vec v;
       PetscCall(DMGetGlobalVector(link->dm, &v));
       if (readonly) {
@@ -309,22 +307,20 @@ PetscErrorCode DMCompositeGetAccessArray(DM dm, Vec pvec, PetscInt nwanted, cons
 PetscErrorCode DMCompositeGetLocalAccessArray(DM dm, Vec pvec, PetscInt nwanted, const PetscInt wanted[], Vec vecs[])
 {
   struct DMCompositeLink *link;
-  PetscInt                i, wnum;
   DM_Composite           *com = (DM_Composite *)dm->data;
-  PetscInt                readonly;
-  PetscInt                nlocal = 0;
+  PetscInt                i, wnum, readonly, nlocal = 0;
   PetscBool               flg;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(pvec, VEC_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
-  if (!com->setup) PetscCall(DMSetUp(dm));
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   PetscCall(VecLockGet(pvec, &readonly));
-  for (i = 0, wnum = 0, link = com->next; link && wnum < nwanted; i++, link = link->next) {
-    if (!wanted || i == wanted[wnum]) {
+  for (i = 0, wnum = 0, link = com->next; link != NULL && wnum < nwanted; i++, link = link->next) {
+    if (wanted == NULL || i == wanted[wnum]) {
       Vec v;
       PetscCall(DMGetLocalVector(link->dm, &v));
       if (readonly) {
@@ -377,17 +373,17 @@ PetscErrorCode DMCompositeRestoreAccess(DM dm, Vec gvec, ...)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(gvec, VEC_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
   next = com->next;
-  if (!com->setup) PetscCall(DMSetUp(dm));
+  if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   PetscCall(VecLockGet(gvec, &readonly));
   /* loop over packed objects, handling one at a time */
   va_start(Argp, gvec);
-  while (next) {
+  while (next != NULL) {
     Vec *vec;
     vec = va_arg(Argp, Vec *);
-    if (vec) {
+    if (vec != NULL) {
       PetscCall(VecResetArray(*vec));
       if (readonly) PetscCall(VecLockReadPop(*vec));
       PetscCall(DMRestoreGlobalVector(next->dm, vec));
@@ -417,21 +413,20 @@ PetscErrorCode DMCompositeRestoreAccess(DM dm, Vec gvec, ...)
 PetscErrorCode DMCompositeRestoreAccessArray(DM dm, Vec pvec, PetscInt nwanted, const PetscInt wanted[], Vec vecs[])
 {
   struct DMCompositeLink *link;
-  PetscInt                i, wnum;
+  PetscInt                i, wnum, readonly;
   DM_Composite           *com = (DM_Composite *)dm->data;
-  PetscInt                readonly;
   PetscBool               flg;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(pvec, VEC_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
-  if (!com->setup) PetscCall(DMSetUp(dm));
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   PetscCall(VecLockGet(pvec, &readonly));
-  for (i = 0, wnum = 0, link = com->next; link && wnum < nwanted; i++, link = link->next) {
-    if (!wanted || i == wanted[wnum]) {
+  for (i = 0, wnum = 0, link = com->next; link != NULL && wnum < nwanted; i++, link = link->next) {
+    if (wanted == NULL || i == wanted[wnum]) {
       PetscCall(VecResetArray(vecs[wnum]));
       if (readonly) PetscCall(VecLockReadPop(vecs[wnum]));
       PetscCall(DMRestoreGlobalVector(link->dm, &vecs[wnum]));
@@ -466,21 +461,20 @@ PetscErrorCode DMCompositeRestoreAccessArray(DM dm, Vec pvec, PetscInt nwanted, 
 PetscErrorCode DMCompositeRestoreLocalAccessArray(DM dm, Vec pvec, PetscInt nwanted, const PetscInt wanted[], Vec *vecs)
 {
   struct DMCompositeLink *link;
-  PetscInt                i, wnum;
+  PetscInt                i, wnum, readonly;
   DM_Composite           *com = (DM_Composite *)dm->data;
-  PetscInt                readonly;
   PetscBool               flg;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(pvec, VEC_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
-  if (!com->setup) PetscCall(DMSetUp(dm));
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   PetscCall(VecLockGet(pvec, &readonly));
-  for (i = 0, wnum = 0, link = com->next; link && wnum < nwanted; i++, link = link->next) {
-    if (!wanted || i == wanted[wnum]) {
+  for (i = 0, wnum = 0, link = com->next; link != NULL && wnum < nwanted; i++, link = link->next) {
+    if (wanted == NULL || i == wanted[wnum]) {
       PetscCall(VecResetArray(vecs[wnum]));
       if (readonly) PetscCall(VecLockReadPop(vecs[wnum]));
       PetscCall(DMRestoreLocalVector(link->dm, &vecs[wnum]));
@@ -523,15 +517,15 @@ PetscErrorCode DMCompositeScatter(DM dm, Vec gvec, ...)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(gvec, VEC_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
-  if (!com->setup) PetscCall(DMSetUp(dm));
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   /* loop over packed objects, handling one at a time */
   va_start(Argp, gvec);
-  for (cnt = 3, next = com->next; next; cnt++, next = next->next) {
+  for (cnt = 3, next = com->next; next != NULL; cnt++, next = next->next) {
     Vec local;
     local = va_arg(Argp, Vec);
-    if (local) {
+    if (local != NULL) {
       Vec                global;
       const PetscScalar *array;
       PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscValidHeaderSpecific(local, VEC_CLASSID, (int)cnt));
@@ -579,12 +573,12 @@ PetscErrorCode DMCompositeScatterArray(DM dm, Vec gvec, Vec *lvecs)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(gvec, VEC_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
-  if (!com->setup) PetscCall(DMSetUp(dm));
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   /* loop over packed objects, handling one at a time */
-  for (i = 0, next = com->next; next; next = next->next, i++) {
-    if (lvecs[i]) {
+  for (i = 0, next = com->next; next != NULL; next = next->next, i++) {
+    if (lvecs[i] != NULL) {
       Vec                global;
       const PetscScalar *array;
       PetscValidHeaderSpecific(lvecs[i], VEC_CLASSID, 3);
@@ -633,15 +627,15 @@ PetscErrorCode DMCompositeGather(DM dm, InsertMode imode, Vec gvec, ...)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(gvec, VEC_CLASSID, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
-  if (!com->setup) PetscCall(DMSetUp(dm));
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   /* loop over packed objects, handling one at a time */
   va_start(Argp, gvec);
-  for (cnt = 4, next = com->next; next; cnt++, next = next->next) {
+  for (cnt = 4, next = com->next; next != NULL; cnt++, next = next->next) {
     Vec local;
     local = va_arg(Argp, Vec);
-    if (local) {
+    if (local != NULL) {
       PetscScalar *array;
       Vec          global;
       PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscValidHeaderSpecific(local, VEC_CLASSID, (int)cnt));
@@ -690,12 +684,12 @@ PetscErrorCode DMCompositeGatherArray(DM dm, InsertMode imode, Vec gvec, Vec *lv
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(gvec, VEC_CLASSID, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
-  if (!com->setup) PetscCall(DMSetUp(dm));
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   /* loop over packed objects, handling one at a time */
-  for (next = com->next, i = 0; next; next = next->next, i++) {
-    if (lvecs[i]) {
+  for (next = com->next, i = 0; next != NULL; next = next->next, i++) {
+    if (lvecs[i] != NULL) {
       PetscScalar *array;
       Vec          global;
       PetscValidHeaderSpecific(lvecs[i], VEC_CLASSID, 4);
@@ -739,9 +733,9 @@ PetscErrorCode DMCompositeAddDM(DM dmc, DM dm)
   PetscValidHeaderSpecific(dmc, DM_CLASSID, 1);
   PetscValidHeaderSpecific(dm, DM_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)dmc, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
   next = com->next;
-  PetscCheck(!com->setup, PetscObjectComm((PetscObject)dmc), PETSC_ERR_ARG_WRONGSTATE, "Cannot add a DM once you have used the DMComposite");
+  PetscCheck(com->setup == PETSC_FALSE, PetscObjectComm((PetscObject)dmc), PETSC_ERR_ARG_WRONGSTATE, "Cannot add a DM once you have used the DMComposite");
 
   /* create new link */
   PetscCall(PetscNew(&mine));
@@ -761,9 +755,9 @@ PetscErrorCode DMCompositeAddDM(DM dmc, DM dm)
   com->nghost += nlocal;
 
   /* add to end of list */
-  if (!next) com->next = mine;
+  if (next == NULL) com->next = mine;
   else {
-    while (next->next) next = next->next;
+    while (next->next != NULL) next = next->next;
     next->next = mine;
   }
   com->nDM++;
@@ -783,19 +777,19 @@ static PetscErrorCode VecView_DMComposite(Vec gvec, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(VecGetDM(gvec, &dm));
-  PetscCheck(dm, PetscObjectComm((PetscObject)gvec), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMComposite");
+  PetscCheck(dm != NULL, PetscObjectComm((PetscObject)gvec), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMComposite");
   com  = (DM_Composite *)dm->data;
   next = com->next;
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
-  if (!isdraw) {
+  if (isdraw == PETSC_FALSE) {
     /* do I really want to call this? */
     PetscCall(VecView_MPI(gvec, viewer));
   } else {
     PetscInt cnt = 0;
 
     /* loop over packed objects, handling one at a time */
-    while (next) {
+    while (next != NULL) {
       Vec                vec;
       const PetscScalar *array;
       PetscInt           bs;
@@ -840,7 +834,7 @@ static PetscErrorCode DMCreateLocalVector_Composite(DM dm, Vec *lvec)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (!com->setup) {
+  if (com->setup == PETSC_FALSE) {
     PetscCall(DMSetFromOptions(dm));
     PetscCall(DMSetUp(dm));
   }
@@ -874,7 +868,7 @@ static PetscErrorCode DMCreateLocalVector_Composite(DM dm, Vec *lvec)
 @*/
 PetscErrorCode DMCompositeGetISLocalToGlobalMappings(DM dm, ISLocalToGlobalMapping *ltogs[])
 {
-  PetscInt                i, *idx, n, cnt;
+  PetscInt               *idx, n, cnt;
   struct DMCompositeLink *next;
   PetscMPIInt             rank;
   DM_Composite           *com = (DM_Composite *)dm->data;
@@ -883,7 +877,7 @@ PetscErrorCode DMCompositeGetISLocalToGlobalMappings(DM dm, ISLocalToGlobalMappi
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
   PetscCall(DMSetUp(dm));
   PetscCall(PetscMalloc1(com->nDM, ltogs));
   next = com->next;
@@ -891,7 +885,7 @@ PetscErrorCode DMCompositeGetISLocalToGlobalMappings(DM dm, ISLocalToGlobalMappi
 
   /* loop over packed objects, handling one at a time */
   cnt = 0;
-  while (next) {
+  while (next != NULL) {
     ISLocalToGlobalMapping ltog;
     PetscMPIInt            size;
     const PetscInt        *suboff, *indices;
@@ -909,7 +903,7 @@ PetscErrorCode DMCompositeGetISLocalToGlobalMappings(DM dm, ISLocalToGlobalMappi
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)global), &size));
 
     /* Shift the sub-DM definition of the global space to the composite global space */
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       PetscInt subi = indices[i], lo = 0, hi = size, t;
       /* There's no consensus on what a negative index means,
          except for skipping when setting the values in vectors and matrices */
@@ -975,9 +969,9 @@ PetscErrorCode DMCompositeGetLocalISs(DM dm, IS *is[])
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(is, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
   PetscCall(PetscMalloc1(com->nmine, is));
-  for (cnt = 0, start = 0, link = com->next; link; start += link->nlocal, cnt++, link = link->next) {
+  for (cnt = 0, start = 0, link = com->next; link != NULL; start += link->nlocal, cnt++, link = link->next) {
     PetscInt bs;
     PetscCall(ISCreateStride(PETSC_COMM_SELF, link->nlocal, start, 1, &(*is)[cnt]));
     PetscCall(DMGetBlockSize(link->dm, &bs));
@@ -1026,19 +1020,19 @@ PetscErrorCode DMCompositeGetGlobalISs(DM dm, IS *is[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
-  PetscCheck(dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Must call DMSetUp() before");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  PetscCheck(dm->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Must call DMSetUp() before");
   PetscCall(PetscMalloc1(com->nDM, is));
   next = com->next;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
 
   /* loop over packed objects, handling one at a time */
-  while (next) {
+  while (next != NULL) {
     PetscDS prob;
 
     PetscCall(ISCreateStride(PetscObjectComm((PetscObject)dm), next->n, next->grstart, 1, &(*is)[cnt]));
     PetscCall(DMGetDS(dm, &prob));
-    if (prob) {
+    if (prob != NULL) {
       MatNullSpace space;
       Mat          pmat;
       PetscObject  disc;
@@ -1048,11 +1042,11 @@ PetscErrorCode DMCompositeGetGlobalISs(DM dm, IS *is[])
       if (cnt < Nf) {
         PetscCall(PetscDSGetDiscretization(prob, cnt, &disc));
         PetscCall(PetscObjectQuery(disc, "nullspace", (PetscObject *)&space));
-        if (space) PetscCall(PetscObjectCompose((PetscObject)(*is)[cnt], "nullspace", (PetscObject)space));
+        if (space != NULL) PetscCall(PetscObjectCompose((PetscObject)(*is)[cnt], "nullspace", (PetscObject)space));
         PetscCall(PetscObjectQuery(disc, "nearnullspace", (PetscObject *)&space));
-        if (space) PetscCall(PetscObjectCompose((PetscObject)(*is)[cnt], "nearnullspace", (PetscObject)space));
+        if (space != NULL) PetscCall(PetscObjectCompose((PetscObject)(*is)[cnt], "nearnullspace", (PetscObject)space));
         PetscCall(PetscObjectQuery(disc, "pmat", (PetscObject *)&pmat));
-        if (pmat) PetscCall(PetscObjectCompose((PetscObject)(*is)[cnt], "pmat", (PetscObject)pmat));
+        if (pmat != NULL) PetscCall(PetscObjectCompose((PetscObject)(*is)[cnt], "pmat", (PetscObject)pmat));
       }
     }
     cnt++;
@@ -1065,25 +1059,24 @@ static PetscErrorCode DMCreateFieldIS_Composite(DM dm, PetscInt *numFields, char
 {
   PetscInt nDM;
   DM      *dms;
-  PetscInt i;
 
   PetscFunctionBegin;
   PetscCall(DMCompositeGetNumberDM(dm, &nDM));
-  if (numFields) *numFields = nDM;
+  if (numFields != NULL) *numFields = nDM;
   PetscCall(DMCompositeGetGlobalISs(dm, fields));
-  if (fieldNames) {
+  if (fieldNames != NULL) {
     PetscCall(PetscMalloc1(nDM, &dms));
     PetscCall(PetscMalloc1(nDM, fieldNames));
     PetscCall(DMCompositeGetEntriesArray(dm, dms));
-    for (i = 0; i < nDM; i++) {
+    for (PetscInt i = 0; i < nDM; i++) {
       char        buf[256];
       const char *splitname;
 
       /* Split naming precedence: object name, prefix, number */
       splitname = ((PetscObject)dms[i])->name;
-      if (!splitname) {
+      if (splitname == NULL) {
         PetscCall(PetscObjectGetOptionsPrefix((PetscObject)dms[i], &splitname));
-        if (splitname) {
+        if (splitname != NULL) {
           size_t len;
           PetscCall(PetscStrncpy(buf, splitname, sizeof(buf)));
           buf[sizeof(buf) - 1] = 0;
@@ -1092,7 +1085,7 @@ static PetscErrorCode DMCreateFieldIS_Composite(DM dm, PetscInt *numFields, char
           splitname = buf;
         }
       }
-      if (!splitname) {
+      if (splitname == NULL) {
         PetscCall(PetscSNPrintf(buf, sizeof(buf), "%" PetscInt_FMT, i));
         splitname = buf;
       }
@@ -1111,15 +1104,14 @@ static PetscErrorCode DMCreateFieldIS_Composite(DM dm, PetscInt *numFields, char
 static PetscErrorCode DMCreateFieldDecomposition_Composite(DM dm, PetscInt *len, char ***namelist, IS **islist, DM **dmlist)
 {
   PetscInt nDM;
-  PetscInt i;
 
   PetscFunctionBegin;
   PetscCall(DMCreateFieldIS_Composite(dm, len, namelist, islist));
-  if (dmlist) {
+  if (dmlist != NULL) {
     PetscCall(DMCompositeGetNumberDM(dm, &nDM));
     PetscCall(PetscMalloc1(nDM, dmlist));
     PetscCall(DMCompositeGetEntriesArray(dm, *dmlist));
-    for (i = 0; i < nDM; i++) PetscCall(PetscObjectReference((PetscObject)((*dmlist)[i])));
+    for (PetscInt i = 0; i < nDM; i++) PetscCall(PetscObjectReference((PetscObject)((*dmlist)[i])));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1152,14 +1144,14 @@ PetscErrorCode DMCompositeGetLocalVectors(DM dm, ...)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
   next = com->next;
   /* loop over packed objects, handling one at a time */
   va_start(Argp, dm);
-  while (next) {
+  while (next != NULL) {
     Vec *vec;
     vec = va_arg(Argp, Vec *);
-    if (vec) PetscCall(DMGetLocalVector(next->dm, vec));
+    if (vec != NULL) PetscCall(DMGetLocalVector(next->dm, vec));
     next = next->next;
   }
   va_end(Argp);
@@ -1193,14 +1185,14 @@ PetscErrorCode DMCompositeRestoreLocalVectors(DM dm, ...)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
   next = com->next;
   /* loop over packed objects, handling one at a time */
   va_start(Argp, dm);
-  while (next) {
+  while (next != NULL) {
     Vec *vec;
     vec = va_arg(Argp, Vec *);
-    if (vec) PetscCall(DMRestoreLocalVector(next->dm, vec));
+    if (vec != NULL) PetscCall(DMRestoreLocalVector(next->dm, vec));
     next = next->next;
   }
   va_end(Argp);
@@ -1237,14 +1229,14 @@ PetscErrorCode DMCompositeGetEntries(DM dm, ...)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
   next = com->next;
   /* loop over packed objects, handling one at a time */
   va_start(Argp, dm);
-  while (next) {
+  while (next != NULL) {
     DM *dmn;
     dmn = va_arg(Argp, DM *);
-    if (dmn) *dmn = next->dm;
+    if (dmn != NULL) *dmn = next->dm;
     next = next->next;
   }
   va_end(Argp);
@@ -1278,9 +1270,9 @@ PetscErrorCode DMCompositeGetEntriesArray(DM dm, DM dms[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
   /* loop over packed objects, handling one at a time */
-  for (next = com->next, i = 0; next; next = next->next, i++) dms[i] = next->dm;
+  for (next = com->next, i = 0; next != NULL; next = next->next, i++) dms[i] = next->dm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1293,11 +1285,11 @@ typedef struct {
 static PetscErrorCode DestroyGLVisViewerCtx_Private(PetscCtxRt vctx)
 {
   GLVisViewerCtx *ctx = *(GLVisViewerCtx **)vctx;
-  PetscInt        i, n;
+  PetscInt        n;
 
   PetscFunctionBegin;
   PetscCall(DMCompositeGetNumberDM(ctx->dm, &n));
-  for (i = 0; i < n; i++) PetscCall(PetscViewerDestroy(&ctx->subv[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall(PetscViewerDestroy(&ctx->subv[i]));
   PetscCall(PetscFree2(ctx->subv, ctx->vecs));
   PetscCall(DMDestroy(&ctx->dm));
   PetscCall(PetscFree(ctx));
@@ -1308,19 +1300,19 @@ static PetscErrorCode DMCompositeSampleGLVisFields_Private(PetscObject oX, Petsc
 {
   Vec             X   = (Vec)oX;
   GLVisViewerCtx *ctx = (GLVisViewerCtx *)vctx;
-  PetscInt        i, n, cumf;
+  PetscInt        n;
 
   PetscFunctionBegin;
   PetscCall(DMCompositeGetNumberDM(ctx->dm, &n));
   PetscCall(DMCompositeGetAccessArray(ctx->dm, X, n, NULL, ctx->vecs));
-  for (i = 0, cumf = 0; i < n; i++) {
+  for (PetscInt i = 0, cumf = 0; i < n; i++) {
     PetscErrorCode (*g2l)(PetscObject, PetscInt, PetscObject[], void *);
     void    *fctx;
     PetscInt nfi;
 
     PetscCall(PetscViewerGLVisGetFields_Internal(ctx->subv[i], &nfi, NULL, NULL, &g2l, NULL, &fctx));
     if (!nfi) continue;
-    if (g2l) PetscCall((*g2l)((PetscObject)ctx->vecs[i], nfi, oXfield + cumf, fctx));
+    if (g2l != NULL) PetscCall((*g2l)((PetscObject)ctx->vecs[i], nfi, oXfield + cumf, fctx));
     else PetscCall(VecCopy(ctx->vecs[i], (Vec)oXfield[cumf]));
     cumf += nfi;
   }
@@ -1356,12 +1348,12 @@ static PetscErrorCode DMSetUpGLVisViewer_Composite(PetscObject odm, PetscViewer 
   PetscCall(PetscFree(dms));
   PetscCall(PetscMalloc3(tnf, &fecs, tnf, &sdim, tnf, &Ufds));
   for (i = 0, tnf = 0; i < n; i++) {
-    PetscInt    *sd, nf, f;
+    PetscInt    *sd, nf;
     const char **fec;
     Vec         *Uf;
 
     PetscCall(PetscViewerGLVisGetFields_Internal(ctx->subv[i], &nf, &fec, &sd, NULL, (PetscObject **)&Uf, NULL));
-    for (f = 0; f < nf; f++) {
+    for (PetscInt f = 0; f < nf; f++) {
       PetscCall(PetscStrallocpy(fec[f], &fecs[tnf + f]));
       Ufds[tnf + f] = Uf[f];
       sdim[tnf + f] = sd[f];
@@ -1388,7 +1380,7 @@ static PetscErrorCode DMRefine_Composite(DM dmi, MPI_Comm comm, DM *fine)
   PetscCall(DMCompositeCreate(comm, fine));
 
   /* loop over packed objects, handling one at a time */
-  while (next) {
+  while (next != NULL) {
     PetscCall(DMRefine(next->dm, comm, &dm));
     PetscCall(DMCompositeAddDM(*fine, dm));
     PetscCall(PetscObjectDereference((PetscObject)dm));
@@ -1411,7 +1403,7 @@ static PetscErrorCode DMCoarsen_Composite(DM dmi, MPI_Comm comm, DM *fine)
   PetscCall(DMCompositeCreate(comm, fine));
 
   /* loop over packed objects, handling one at a time */
-  while (next) {
+  while (next != NULL) {
     PetscCall(DMCoarsen(next->dm, comm, &dm));
     PetscCall(DMCompositeAddDM(*fine, dm));
     PetscCall(PetscObjectDereference((PetscObject)dm));
@@ -1423,11 +1415,9 @@ static PetscErrorCode DMCoarsen_Composite(DM dmi, MPI_Comm comm, DM *fine)
 static PetscErrorCode DMCreateInterpolation_Composite(DM coarse, DM fine, Mat *A, Vec *v)
 {
   PetscInt                m, n, M, N, nDM, i;
-  struct DMCompositeLink *nextc;
-  struct DMCompositeLink *nextf;
+  struct DMCompositeLink *nextc, *nextf;
   Vec                     gcoarse, gfine, *vecs;
-  DM_Composite           *comcoarse = (DM_Composite *)coarse->data;
-  DM_Composite           *comfine   = (DM_Composite *)fine->data;
+  DM_Composite           *comcoarse = (DM_Composite *)coarse->data, *comfine = (DM_Composite *)fine->data;
   Mat                    *mats;
 
   PetscFunctionBegin;
@@ -1448,18 +1438,18 @@ static PetscErrorCode DMCreateInterpolation_Composite(DM coarse, DM fine, Mat *A
   nDM = comfine->nDM;
   PetscCheck(nDM == comcoarse->nDM, PetscObjectComm((PetscObject)fine), PETSC_ERR_ARG_INCOMP, "Fine DMComposite has %" PetscInt_FMT " entries, but coarse has %" PetscInt_FMT, nDM, comcoarse->nDM);
   PetscCall(PetscCalloc1(nDM * nDM, &mats));
-  if (v) PetscCall(PetscCalloc1(nDM, &vecs));
+  if (v != NULL) PetscCall(PetscCalloc1(nDM, &vecs));
 
   /* loop over packed objects, handling one at a time */
-  for (nextc = comcoarse->next, nextf = comfine->next, i = 0; nextc; nextc = nextc->next, nextf = nextf->next, i++) {
-    if (!v) PetscCall(DMCreateInterpolation(nextc->dm, nextf->dm, &mats[i * nDM + i], NULL));
+  for (nextc = comcoarse->next, nextf = comfine->next, i = 0; nextc != NULL; nextc = nextc->next, nextf = nextf->next, i++) {
+    if (v == NULL) PetscCall(DMCreateInterpolation(nextc->dm, nextf->dm, &mats[i * nDM + i], NULL));
     else PetscCall(DMCreateInterpolation(nextc->dm, nextf->dm, &mats[i * nDM + i], &vecs[i]));
   }
   PetscCall(MatCreateNest(PetscObjectComm((PetscObject)fine), nDM, NULL, nDM, NULL, mats, A));
-  if (v) PetscCall(VecCreateNest(PetscObjectComm((PetscObject)fine), nDM, NULL, vecs, v));
+  if (v != NULL) PetscCall(VecCreateNest(PetscObjectComm((PetscObject)fine), nDM, NULL, vecs, v));
   for (i = 0; i < nDM * nDM; i++) PetscCall(MatDestroy(&mats[i]));
   PetscCall(PetscFree(mats));
-  if (v) {
+  if (v != NULL) {
     for (i = 0; i < nDM; i++) PetscCall(VecDestroy(&vecs[i]));
     PetscCall(PetscFree(vecs));
   }
@@ -1470,20 +1460,19 @@ static PetscErrorCode DMGetLocalToGlobalMapping_Composite(DM dm)
 {
   DM_Composite           *com = (DM_Composite *)dm->data;
   ISLocalToGlobalMapping *ltogs;
-  PetscInt                i;
 
   PetscFunctionBegin;
   /* Set the ISLocalToGlobalMapping on the new matrix */
   PetscCall(DMCompositeGetISLocalToGlobalMappings(dm, &ltogs));
   PetscCall(ISLocalToGlobalMappingConcatenate(PetscObjectComm((PetscObject)dm), com->nDM, ltogs, &dm->ltogmap));
-  for (i = 0; i < com->nDM; i++) PetscCall(ISLocalToGlobalMappingDestroy(&ltogs[i]));
+  for (PetscInt i = 0; i < com->nDM; i++) PetscCall(ISLocalToGlobalMappingDestroy(&ltogs[i]));
   PetscCall(PetscFree(ltogs));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode DMCreateColoring_Composite(DM dm, ISColoringType ctype, ISColoring *coloring)
 {
-  PetscInt         n, i, cnt;
+  PetscInt         n, cnt;
   ISColoringValue *colors;
   PetscBool        dense  = PETSC_FALSE;
   ISColoringValue  maxcol = 0;
@@ -1497,20 +1486,20 @@ static PetscErrorCode DMCreateColoring_Composite(DM dm, ISColoringType ctype, IS
   PetscCall(PetscMalloc1(n, &colors)); /* freed in ISColoringDestroy() */
 
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dmcomposite_dense_jacobian", &dense, NULL));
-  if (dense) {
+  if (dense == PETSC_TRUE) {
     PetscCall(ISColoringValueCast(com->N, &maxcol));
-    for (i = 0; i < n; i++) PetscCall(ISColoringValueCast(com->rstart + i, colors + i));
+    for (PetscInt i = 0; i < n; i++) PetscCall(ISColoringValueCast(com->rstart + i, colors + i));
   } else {
     struct DMCompositeLink *next = com->next;
     PetscMPIInt             rank;
 
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
     cnt = 0;
-    while (next) {
+    while (next != NULL) {
       ISColoring lcoloring;
 
       PetscCall(DMCreateColoring(next->dm, IS_COLORING_GLOBAL, &lcoloring));
-      for (i = 0; i < lcoloring->N; i++) PetscCall(ISColoringValueCast(maxcol + lcoloring->colors[i], colors + cnt++));
+      for (PetscInt i = 0; i < lcoloring->N; i++) PetscCall(ISColoringValueCast(maxcol + lcoloring->colors[i], colors + cnt++));
       maxcol += lcoloring->n;
       PetscCall(ISColoringDestroy(&lcoloring));
       next = next->next;
@@ -1531,7 +1520,7 @@ static PetscErrorCode DMGlobalToLocalBegin_Composite(DM dm, Vec gvec, InsertMode
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(gvec, VEC_CLASSID, 2);
 
-  if (!com->setup) PetscCall(DMSetUp(dm));
+  if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   PetscCall(VecGetArrayRead(gvec, &garray));
   garrayhead = garray;
@@ -1540,7 +1529,7 @@ static PetscErrorCode DMGlobalToLocalBegin_Composite(DM dm, Vec gvec, InsertMode
 
   /* loop over packed objects, handling one at a time */
   next = com->next;
-  while (next) {
+  while (next != NULL) {
     Vec      local, global;
     PetscInt N;
 
@@ -1586,7 +1575,7 @@ static PetscErrorCode DMLocalToGlobalBegin_Composite(DM dm, Vec lvec, InsertMode
   PetscValidHeaderSpecific(lvec, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(gvec, VEC_CLASSID, 4);
 
-  if (!com->setup) PetscCall(DMSetUp(dm));
+  if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   PetscCall(VecGetArrayRead(lvec, &larray));
   larrayhead = larray;
@@ -1595,7 +1584,7 @@ static PetscErrorCode DMLocalToGlobalBegin_Composite(DM dm, Vec lvec, InsertMode
 
   /* loop over packed objects, handling one at a time */
   next = com->next;
-  while (next) {
+  while (next != NULL) {
     Vec global, local;
 
     PetscCall(DMGetLocalVector(next->dm, &local));
@@ -1640,7 +1629,7 @@ static PetscErrorCode DMLocalToLocalBegin_Composite(DM dm, Vec vec1, InsertMode 
   PetscValidHeaderSpecific(vec1, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(vec2, VEC_CLASSID, 4);
 
-  if (!com->setup) PetscCall(DMSetUp(dm));
+  if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   PetscCall(VecGetArrayRead(vec1, &array1));
   array1head = array1;
@@ -1649,7 +1638,7 @@ static PetscErrorCode DMLocalToLocalBegin_Composite(DM dm, Vec vec1, InsertMode 
 
   /* loop over packed objects, handling one at a time */
   next = com->next;
-  while (next) {
+  while (next != NULL) {
     Vec local1, local2;
 
     PetscCall(DMGetLocalVector(next->dm, &local1));

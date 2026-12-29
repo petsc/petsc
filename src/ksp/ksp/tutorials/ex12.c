@@ -38,7 +38,7 @@ int main(int argc, char **args)
   Mat         A;       /* linear system matrix */
   KSP         ksp;     /* linear solver context */
   PetscReal   norm;    /* norm of solution error */
-  PetscInt    i, j, Ii, J, Istart, Iend, m = 8, n = 7, its;
+  PetscInt    i, j, J, Istart, Iend, m = 8, n = 7, its;
   PetscScalar v, one = 1.0;
   PC          pc; /* preconditioner context */
 
@@ -47,10 +47,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
   /*
      Create parallel matrix, specifying only its global dimensions.
      When using MatCreate(), the matrix format can be specified at
@@ -76,7 +76,7 @@ int main(int argc, char **args)
         appropriate processor during matrix assembly).
       - Always specify global rows and columns of matrix entries.
    */
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -133,9 +133,7 @@ int main(int argc, char **args)
   PetscCall(VecSet(u, one));
   PetscCall(MatMult(A, u, b));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
 
   /*
      Create linear solver context
@@ -168,15 +166,11 @@ int main(int argc, char **args)
   */
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
 
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Check solution and clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
 
   /*
      Check the error

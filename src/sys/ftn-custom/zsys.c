@@ -12,7 +12,7 @@
 
 PETSC_EXTERN void petsccienabledportableerroroutput_(PetscMPIInt *cienabled)
 {
-  *cienabled = PetscCIEnabledPortableErrorOutput ? 1 : 0;
+  *cienabled = PetscCIEnabledPortableErrorOutput == PETSC_TRUE ? 1 : 0;
 }
 
 PETSC_EXTERN void petscobjectstateincrease_(PetscObject *obj, PetscErrorCode *ierr)
@@ -27,9 +27,8 @@ static char FIXCHARSTRING[1024];
 
 #define FIXCHARNOMALLOC(a, n, b) \
   do { \
-    if (a == PETSC_NULL_CHARACTER_Fortran) { \
-      b = a = NULL; \
-    } else { \
+    if (a == PETSC_NULL_CHARACTER_Fortran) b = a = NULL; \
+    else { \
       while (((n) > 0) && ((a)[(n) - 1] == ' ')) (n)--; \
       if ((a)[n] != 0) { \
         b     = FIXCHARSTRING; \

@@ -27,7 +27,7 @@ PETSC_INTERN PetscErrorCode PetscRandomCurandScale_Private(size_t n, PetscReal *
   thrust::device_ptr<PetscReal> pval = thrust::device_pointer_cast(val);
 
   PetscFunctionBegin;
-  if (isneg) { /* complex case, need to scale differently */
+  if (isneg == PETSC_TRUE) { /* complex case, need to scale differently */
 #if PetscDefined(USE_COMPLEX)
     auto zibit = thrust::make_zip_iterator(thrust::make_tuple(pval, thrust::counting_iterator<size_t>(0)));
 

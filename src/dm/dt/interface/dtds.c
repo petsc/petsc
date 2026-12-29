@@ -67,11 +67,11 @@ PetscErrorCode PetscDSSetType(PetscDS prob, PetscDSType name)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)prob, name, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscDSRegisterAll());
   PetscCall(PetscFunctionListFind(PetscDSList, name, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscDS type: %s", name);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscDS type: %s", name);
 
   PetscTryTypeMethod(prob, destroy);
   prob->ops->destroy = NULL;
@@ -110,7 +110,7 @@ static PetscErrorCode PetscDSView_Ascii(PetscDS ds, PetscViewer viewer)
 {
   PetscViewerFormat  format;
   const PetscScalar *constants;
-  PetscInt           Nf, numConstants, f;
+  PetscInt           Nf, numConstants;
 
   PetscFunctionBegin;
   PetscCall(PetscDSGetNumFields(ds, &Nf));
@@ -118,8 +118,8 @@ static PetscErrorCode PetscDSView_Ascii(PetscDS ds, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPrintf(viewer, "Discrete System with %" PetscInt_FMT " fields\n", Nf));
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscViewerASCIIPrintf(viewer, "  cell total dim %" PetscInt_FMT " total comp %" PetscInt_FMT "\n", ds->totDim, ds->totComp));
-  if (ds->isCohesive) PetscCall(PetscViewerASCIIPrintf(viewer, "  cohesive cell\n"));
-  for (f = 0; f < Nf; ++f) {
+  if (ds->isCohesive == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  cohesive cell\n"));
+  for (PetscInt f = 0; f < Nf; ++f) {
     DSBoundary      b;
     PetscObject     obj;
     PetscClassId    id;
@@ -130,22 +130,23 @@ static PetscErrorCode PetscDSView_Ascii(PetscDS ds, PetscViewer viewer)
     PetscCall(PetscDSGetDiscretization(ds, f, &obj));
     PetscCall(PetscObjectGetClassId(obj, &id));
     PetscCall(PetscObjectGetName(obj, &name));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Field %s", name ? name : "<unknown>"));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "Field %s", name != NULL ? name : "<unknown>"));
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
     if (id == PETSCFE_CLASSID) {
       PetscCall(PetscFEGetNumComponents((PetscFE)obj, &Nc));
       PetscCall(PetscFEGetQuadrature((PetscFE)obj, &q));
       PetscCall(PetscViewerASCIIPrintf(viewer, " FEM"));
-    } else if (id == PETSCFV_CLASSID) {
+    } else {
+      PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)ds), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
       PetscCall(PetscFVGetNumComponents((PetscFV)obj, &Nc));
       PetscCall(PetscFVGetQuadrature((PetscFV)obj, &q));
       PetscCall(PetscViewerASCIIPrintf(viewer, " FVM"));
-    } else SETERRQ(PetscObjectComm((PetscObject)ds), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
+    }
     if (Nc > 1) PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT " components", Nc));
     else PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT " component ", Nc));
-    if (ds->implicit[f]) PetscCall(PetscViewerASCIIPrintf(viewer, " (implicit)"));
+    if (ds->implicit[f] == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, " (implicit)"));
     else PetscCall(PetscViewerASCIIPrintf(viewer, " (explicit)"));
-    if (q) {
+    if (q != NULL) {
       PetscCall(PetscQuadratureGetData(q, NULL, &Nqc, &Nq, NULL, NULL));
       PetscCall(PetscViewerASCIIPrintf(viewer, " (Nq %" PetscInt_FMT " Nqc %" PetscInt_FMT ")", Nq, Nqc));
     }
@@ -157,15 +158,14 @@ static PetscErrorCode PetscDSView_Ascii(PetscDS ds, PetscViewer viewer)
     else if (id == PETSCFV_CLASSID) PetscCall(PetscFVView((PetscFV)obj, viewer));
     PetscCall(PetscViewerASCIIPopTab(viewer));
 
-    for (b = ds->boundary; b; b = b->next) {
+    for (b = ds->boundary; b != NULL; b = b->next) {
       char *name;
 
       if (b->field != f) continue;
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(PetscViewerASCIIPrintf(viewer, "Boundary %s (%s) %s\n", b->name, b->lname, DMBoundaryConditionTypes[b->type]));
-      if (!b->Nc) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  all components\n"));
-      } else {
+      if (!b->Nc) PetscCall(PetscViewerASCIIPrintf(viewer, "  all components\n"));
+      else {
         PetscCall(PetscViewerASCIIPrintf(viewer, "  components: "));
         PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
         for (PetscInt c = 0; c < b->Nc; ++c) {
@@ -188,15 +188,15 @@ static PetscErrorCode PetscDSView_Ascii(PetscDS ds, PetscViewer viewer)
 #elif defined(__GNUC__) || defined(__GNUG__)
       PETSC_PRAGMA_DIAGNOSTIC_IGNORED_BEGIN("-Wformat")
 #endif
-      if (b->func) {
+      if (b->func != NULL) {
         PetscCall(PetscDLAddr(b->func, &name));
-        if (name) PetscCall(PetscViewerASCIIPrintf(viewer, "  func: %s\n", name));
+        if (name != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  func: %s\n", name));
         else PetscCall(PetscViewerASCIIPrintf(viewer, "  func: %p\n", b->func));
         PetscCall(PetscFree(name));
       }
-      if (b->func_t) {
+      if (b->func_t != NULL) {
         PetscCall(PetscDLAddr(b->func_t, &name));
-        if (name) PetscCall(PetscViewerASCIIPrintf(viewer, "  func_t: %s\n", name));
+        if (name != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  func_t: %s\n", name));
         else PetscCall(PetscViewerASCIIPrintf(viewer, "  func_t: %p\n", b->func_t));
         PetscCall(PetscFree(name));
       }
@@ -209,7 +209,7 @@ static PetscErrorCode PetscDSView_Ascii(PetscDS ds, PetscViewer viewer)
   if (numConstants) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " constants\n", numConstants));
     PetscCall(PetscViewerASCIIPushTab(viewer));
-    for (f = 0; f < numConstants; ++f) PetscCall(PetscViewerASCIIPrintf(viewer, "%g\n", (double)PetscRealPart(constants[f])));
+    for (PetscInt f = 0; f < numConstants; ++f) PetscCall(PetscViewerASCIIPrintf(viewer, "%g\n", (double)PetscRealPart(constants[f])));
     PetscCall(PetscViewerASCIIPopTab(viewer));
   }
   PetscCall(PetscWeakFormView(ds->wf, viewer));
@@ -265,10 +265,10 @@ PetscErrorCode PetscDSView(PetscDS prob, PetscViewer v)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
-  if (!v) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)prob), &v));
+  if (v == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)prob), &v));
   else PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscDSView_Ascii(prob, v));
+  if (isascii == PETSC_TRUE) PetscCall(PetscDSView_Ascii(prob, v));
   PetscTryTypeMethod(prob, view, v);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -301,15 +301,12 @@ PetscErrorCode PetscDSSetFromOptions(PetscDS prob)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
-  if (!((PetscObject)prob)->type_name) {
-    defaultType = PETSCDSBASIC;
-  } else {
-    defaultType = ((PetscObject)prob)->type_name;
-  }
+  if (((PetscObject)prob)->type_name == NULL) defaultType = PETSCDSBASIC;
+  else defaultType = ((PetscObject)prob)->type_name;
   PetscCall(PetscDSRegisterAll());
 
   PetscObjectOptionsBegin((PetscObject)prob);
-  for (b = prob->boundary; b; b = b->next) {
+  for (b = prob->boundary; b != NULL; b = b->next) {
     char      optname[1024];
     PetscInt  ids[1024], len = 1024;
     PetscBool flg;
@@ -317,7 +314,7 @@ PetscErrorCode PetscDSSetFromOptions(PetscDS prob)
     PetscCall(PetscSNPrintf(optname, sizeof(optname), "-bc_%s", b->name));
     PetscCall(PetscMemzero(ids, sizeof(ids)));
     PetscCall(PetscOptionsIntArray(optname, "List of boundary IDs", "", ids, &len, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       b->Nv = len;
       PetscCall(PetscFree(b->values));
       PetscCall(PetscMalloc1(len, &b->values));
@@ -328,7 +325,7 @@ PetscErrorCode PetscDSSetFromOptions(PetscDS prob)
     PetscCall(PetscSNPrintf(optname, sizeof(optname), "-bc_%s_comp", b->name));
     PetscCall(PetscMemzero(ids, sizeof(ids)));
     PetscCall(PetscOptionsIntArray(optname, "List of boundary field components", "", ids, &len, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       b->Nc = len;
       PetscCall(PetscFree(b->comps));
       PetscCall(PetscMalloc1(len, &b->comps));
@@ -336,11 +333,8 @@ PetscErrorCode PetscDSSetFromOptions(PetscDS prob)
     }
   }
   PetscCall(PetscOptionsFList("-petscds_type", "Discrete System", "PetscDSSetType", PetscDSList, defaultType, name, sizeof(name), &flg));
-  if (flg) {
-    PetscCall(PetscDSSetType(prob, name));
-  } else if (!((PetscObject)prob)->type_name) {
-    PetscCall(PetscDSSetType(prob, defaultType));
-  }
+  if (flg == PETSC_TRUE) PetscCall(PetscDSSetType(prob, name));
+  else if (((PetscObject)prob)->type_name == NULL) PetscCall(PetscDSSetType(prob, defaultType));
   PetscCall(PetscOptionsBool("-petscds_jac_pre", "Discrete System", "PetscDSUseJacobianPreconditioner", prob->useJacPre, &prob->useJacPre, &flg));
   PetscCall(PetscOptionsBool("-petscds_force_quad", "Discrete System", "PetscDSSetForceQuad", prob->forceQuad, &prob->forceQuad, &flg));
   PetscCall(PetscOptionsInt("-petscds_print_integrate", "Discrete System", "", prob->printIntegrate, &prob->printIntegrate, NULL));
@@ -369,11 +363,11 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
   const PetscInt Nf          = prob->Nf;
   PetscBool      hasH        = PETSC_FALSE;
   PetscInt       maxOrder[4] = {-2, -2, -2, -2};
-  PetscInt       dim, dimEmbed, NbMax = 0, NcMax = 0, NqMax = 0, NsMax = 1, f;
+  PetscInt       dim, dimEmbed, NbMax = 0, NcMax = 0, NqMax = 0, NsMax = 1;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
-  if (prob->setup) PetscFunctionReturn(PETSC_SUCCESS);
+  if (prob->setup == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   /* Calculate sizes */
   PetscCall(PetscDSGetSpatialDimension(prob, &dim));
   PetscCall(PetscDSGetCoordinateDimension(prob, &dimEmbed));
@@ -382,19 +376,19 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
   PetscCall(PetscCalloc2(Nf + 1, &prob->off, Nf + 1, &prob->offDer));
   PetscCall(PetscCalloc6(Nf + 1, &prob->offCohesive[0], Nf + 1, &prob->offCohesive[1], Nf + 1, &prob->offCohesive[2], Nf + 1, &prob->offDerCohesive[0], Nf + 1, &prob->offDerCohesive[1], Nf + 1, &prob->offDerCohesive[2]));
   PetscCall(PetscMalloc2(Nf, &prob->T, Nf, &prob->Tf));
-  if (prob->forceQuad) {
+  if (prob->forceQuad == PETSC_TRUE) {
     // Note: This assumes we have one kind of cell at each dimension.
     //       We can fix this by having quadrature hold the celltype
     PetscQuadrature maxQuad[4] = {NULL, NULL, NULL, NULL};
 
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       PetscObject     obj;
       PetscClassId    id;
       PetscQuadrature q = NULL, fq = NULL;
       PetscInt        dim = -1, order = -1, forder = -1;
 
       PetscCall(PetscDSGetDiscretization(prob, f, &obj));
-      if (!obj) continue;
+      if (obj == NULL) continue;
       PetscCall(PetscObjectGetClassId(obj, &id));
       if (id == PETSCFE_CLASSID) {
         PetscFE fe = (PetscFE)obj;
@@ -406,7 +400,7 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
 
         PetscCall(PetscFVGetQuadrature(fv, &q));
       }
-      if (q) {
+      if (q != NULL) {
         PetscCall(PetscQuadratureGetData(q, &dim, NULL, NULL, NULL, NULL));
         PetscCall(PetscQuadratureGetOrder(q, &order));
         if (order > maxOrder[dim]) {
@@ -414,7 +408,7 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
           maxQuad[dim]  = q;
         }
       }
-      if (fq) {
+      if (fq != NULL) {
         PetscCall(PetscQuadratureGetData(fq, &dim, NULL, NULL, NULL, NULL));
         PetscCall(PetscQuadratureGetOrder(fq, &forder));
         if (forder > maxOrder[dim]) {
@@ -423,14 +417,14 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
         }
       }
     }
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       PetscObject     obj;
       PetscClassId    id;
       PetscQuadrature q;
       PetscInt        dim;
 
       PetscCall(PetscDSGetDiscretization(prob, f, &obj));
-      if (!obj) continue;
+      if (obj == NULL) continue;
       PetscCall(PetscObjectGetClassId(obj, &id));
       if (id == PETSCFE_CLASSID) {
         PetscFE fe = (PetscFE)obj;
@@ -448,7 +442,7 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
       }
     }
   }
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscObject     obj;
     PetscClassId    id;
     PetscQuadrature q  = NULL;
@@ -456,7 +450,7 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
 
     PetscCall(PetscDSGetDiscretization(prob, f, &obj));
     if (prob->jetDegree[f] > 1) hasH = PETSC_TRUE;
-    if (!obj) {
+    if (obj == NULL) {
       /* Empty mesh */
       Nb = Nc    = 0;
       prob->T[f] = prob->Tf[f] = NULL;
@@ -475,7 +469,7 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
           if (maxOrder[dim] < 0) maxOrder[dim] = order;
           PetscCheck(order == maxOrder[dim], PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Field %" PetscInt_FMT " cell quadrature order %" PetscInt_FMT " != %" PetscInt_FMT " DS cell quadrature order", f, order, maxOrder[dim]);
           PetscCall(PetscFEGetFaceQuadrature(fe, &fq));
-          if (fq) {
+          if (fq != NULL) {
             PetscCall(PetscQuadratureGetData(fq, &dim, NULL, NULL, NULL, NULL));
             PetscCall(PetscQuadratureGetOrder(fq, &order));
             if (maxOrder[dim] < 0) maxOrder[dim] = order;
@@ -486,40 +480,41 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
         PetscCall(PetscFEGetNumComponents(fe, &Nc));
         PetscCall(PetscFEGetCellTabulation(fe, prob->jetDegree[f], &prob->T[f]));
         PetscCall(PetscFEGetFaceTabulation(fe, prob->jetDegree[f], &prob->Tf[f]));
-      } else if (id == PETSCFV_CLASSID) {
+      } else {
         PetscFV fv = (PetscFV)obj;
 
+        PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
         PetscCall(PetscFVGetQuadrature(fv, &q));
         PetscCall(PetscFVGetNumComponents(fv, &Nc));
         Nb = Nc;
         PetscCall(PetscFVGetCellTabulation(fv, &prob->T[f]));
         /* TODO: should PetscFV also have face tabulation? Otherwise there will be a null pointer in prob->basisFace */
-      } else SETERRQ(PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
+      }
     }
     prob->Nc[f]                    = Nc;
     prob->Nb[f]                    = Nb;
     prob->off[f + 1]               = Nc + prob->off[f];
     prob->offDer[f + 1]            = Nc * dim + prob->offDer[f];
-    prob->offCohesive[0][f + 1]    = (prob->cohesive[f] ? Nc : Nc * 2) + prob->offCohesive[0][f];
-    prob->offDerCohesive[0][f + 1] = (prob->cohesive[f] ? Nc : Nc * 2) * dimEmbed + prob->offDerCohesive[0][f];
-    prob->offCohesive[1][f]        = (prob->cohesive[f] ? 0 : Nc) + prob->offCohesive[0][f];
-    prob->offDerCohesive[1][f]     = (prob->cohesive[f] ? 0 : Nc) * dimEmbed + prob->offDerCohesive[0][f];
-    prob->offCohesive[2][f + 1]    = (prob->cohesive[f] ? Nc : Nc * 2) + prob->offCohesive[2][f];
-    prob->offDerCohesive[2][f + 1] = (prob->cohesive[f] ? Nc : Nc * 2) * dimEmbed + prob->offDerCohesive[2][f];
-    if (q) PetscCall(PetscQuadratureGetData(q, NULL, NULL, &Nq, NULL, NULL));
+    prob->offCohesive[0][f + 1]    = (prob->cohesive[f] == PETSC_TRUE ? Nc : Nc * 2) + prob->offCohesive[0][f];
+    prob->offDerCohesive[0][f + 1] = (prob->cohesive[f] == PETSC_TRUE ? Nc : Nc * 2) * dimEmbed + prob->offDerCohesive[0][f];
+    prob->offCohesive[1][f]        = (prob->cohesive[f] == PETSC_TRUE ? 0 : Nc) + prob->offCohesive[0][f];
+    prob->offDerCohesive[1][f]     = (prob->cohesive[f] == PETSC_TRUE ? 0 : Nc) * dimEmbed + prob->offDerCohesive[0][f];
+    prob->offCohesive[2][f + 1]    = (prob->cohesive[f] == PETSC_TRUE ? Nc : Nc * 2) + prob->offCohesive[2][f];
+    prob->offDerCohesive[2][f + 1] = (prob->cohesive[f] == PETSC_TRUE ? Nc : Nc * 2) * dimEmbed + prob->offDerCohesive[2][f];
+    if (q != NULL) PetscCall(PetscQuadratureGetData(q, NULL, NULL, &Nq, NULL, NULL));
     NqMax = PetscMax(NqMax, Nq);
     NbMax = PetscMax(NbMax, Nb);
     NcMax = PetscMax(NcMax, Nc);
     prob->totDim += Nb;
     prob->totComp += Nc;
     /* There are two faces for all fields on a cohesive cell, except for cohesive fields */
-    if (prob->isCohesive && !prob->cohesive[f]) prob->totDim += Nb;
+    if (prob->isCohesive == PETSC_TRUE && prob->cohesive[f] == PETSC_FALSE) prob->totDim += Nb;
   }
   prob->offCohesive[1][Nf]    = prob->offCohesive[0][Nf];
   prob->offDerCohesive[1][Nf] = prob->offDerCohesive[0][Nf];
   /* Allocate works space */
   NsMax = 2; /* A non-cohesive discretizations can be used on a cohesive cell, so we need this extra workspace for all DS */
-  PetscCall(PetscMalloc3(NsMax * prob->totComp, &prob->u, NsMax * prob->totComp, &prob->u_t, NsMax * prob->totComp * dimEmbed + (hasH ? NsMax * prob->totComp * dimEmbed * dimEmbed : 0), &prob->u_x));
+  PetscCall(PetscMalloc3(NsMax * prob->totComp, &prob->u, NsMax * prob->totComp, &prob->u_t, NsMax * prob->totComp * dimEmbed + (hasH == PETSC_TRUE ? NsMax * prob->totComp * dimEmbed * dimEmbed : 0), &prob->u_x));
   PetscCall(PetscMalloc5(dimEmbed, &prob->x, NbMax * NcMax, &prob->basisReal, NbMax * NcMax * dimEmbed, &prob->basisDerReal, NbMax * NcMax, &prob->testReal, NbMax * NcMax * dimEmbed, &prob->testDerReal));
   PetscCall(PetscMalloc6(NsMax * NqMax * NcMax, &prob->f0, NsMax * NqMax * NcMax * dimEmbed, &prob->f1, NsMax * NsMax * NqMax * NcMax * NcMax, &prob->g0, NsMax * NsMax * NqMax * NcMax * NcMax * dimEmbed, &prob->g1, NsMax * NsMax * NqMax * NcMax * NcMax * dimEmbed,
                          &prob->g2, NsMax * NsMax * NqMax * NcMax * NcMax * dimEmbed * dimEmbed, &prob->g3));
@@ -544,27 +539,25 @@ static PetscErrorCode PetscDSDestroyStructs_Static(PetscDS prob)
 static PetscErrorCode PetscDSEnlarge_Static(PetscDS prob, PetscInt NfNew)
 {
   PetscObject         *tmpd;
-  PetscBool           *tmpi;
+  PetscBool           *tmpi, *tmpc;
   PetscInt            *tmpk;
-  PetscBool           *tmpc;
   PetscPointFn       **tmpup;
   PetscSimplePointFn **tmpexactSol, **tmpexactSol_t, **tmplowerBound, **tmpupperBound;
-  void               **tmpexactCtx, **tmpexactCtx_t, **tmplowerCtx, **tmpupperCtx;
-  void               **tmpctx;
-  PetscInt             Nf = prob->Nf, f;
+  void               **tmpexactCtx, **tmpexactCtx_t, **tmplowerCtx, **tmpupperCtx, **tmpctx;
+  PetscInt             Nf = prob->Nf;
 
   PetscFunctionBegin;
   if (Nf >= NfNew) PetscFunctionReturn(PETSC_SUCCESS);
   prob->setup = PETSC_FALSE;
   PetscCall(PetscDSDestroyStructs_Static(prob));
   PetscCall(PetscMalloc4(NfNew, &tmpd, NfNew, &tmpi, NfNew, &tmpc, NfNew, &tmpk));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     tmpd[f] = prob->disc[f];
     tmpi[f] = prob->implicit[f];
     tmpc[f] = prob->cohesive[f];
     tmpk[f] = prob->jetDegree[f];
   }
-  for (f = Nf; f < NfNew; ++f) {
+  for (PetscInt f = Nf; f < NfNew; ++f) {
     tmpd[f] = NULL;
     tmpi[f] = PETSC_TRUE, tmpc[f] = PETSC_FALSE;
     tmpk[f] = 1;
@@ -577,31 +570,31 @@ static PetscErrorCode PetscDSEnlarge_Static(PetscDS prob, PetscInt NfNew)
   prob->cohesive  = tmpc;
   prob->jetDegree = tmpk;
   PetscCall(PetscCalloc2(NfNew, &tmpup, NfNew, &tmpctx));
-  for (f = 0; f < Nf; ++f) tmpup[f] = prob->update[f];
-  for (f = 0; f < Nf; ++f) tmpctx[f] = prob->ctx[f];
-  for (f = Nf; f < NfNew; ++f) tmpup[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmpctx[f] = NULL;
+  for (PetscInt f = 0; f < Nf; ++f) tmpup[f] = prob->update[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmpctx[f] = prob->ctx[f];
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpup[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpctx[f] = NULL;
   PetscCall(PetscFree2(prob->update, prob->ctx));
   prob->update = tmpup;
   prob->ctx    = tmpctx;
   PetscCall(PetscCalloc4(NfNew, &tmpexactSol, NfNew, &tmpexactCtx, NfNew, &tmpexactSol_t, NfNew, &tmpexactCtx_t));
   PetscCall(PetscCalloc4(NfNew, &tmplowerBound, NfNew, &tmplowerCtx, NfNew, &tmpupperBound, NfNew, &tmpupperCtx));
-  for (f = 0; f < Nf; ++f) tmpexactSol[f] = prob->exactSol[f];
-  for (f = 0; f < Nf; ++f) tmpexactCtx[f] = prob->exactCtx[f];
-  for (f = 0; f < Nf; ++f) tmpexactSol_t[f] = prob->exactSol_t[f];
-  for (f = 0; f < Nf; ++f) tmpexactCtx_t[f] = prob->exactCtx_t[f];
-  for (f = 0; f < Nf; ++f) tmplowerBound[f] = prob->lowerBound[f];
-  for (f = 0; f < Nf; ++f) tmplowerCtx[f] = prob->lowerCtx[f];
-  for (f = 0; f < Nf; ++f) tmpupperBound[f] = prob->upperBound[f];
-  for (f = 0; f < Nf; ++f) tmpupperCtx[f] = prob->upperCtx[f];
-  for (f = Nf; f < NfNew; ++f) tmpexactSol[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmpexactCtx[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmpexactSol_t[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmpexactCtx_t[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmplowerBound[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmplowerCtx[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmpupperBound[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmpupperCtx[f] = NULL;
+  for (PetscInt f = 0; f < Nf; ++f) tmpexactSol[f] = prob->exactSol[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmpexactCtx[f] = prob->exactCtx[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmpexactSol_t[f] = prob->exactSol_t[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmpexactCtx_t[f] = prob->exactCtx_t[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmplowerBound[f] = prob->lowerBound[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmplowerCtx[f] = prob->lowerCtx[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmpupperBound[f] = prob->upperBound[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmpupperCtx[f] = prob->upperCtx[f];
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpexactSol[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpexactCtx[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpexactSol_t[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpexactCtx_t[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmplowerBound[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmplowerCtx[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpupperBound[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpupperCtx[f] = NULL;
   PetscCall(PetscFree4(prob->exactSol, prob->exactCtx, prob->exactSol_t, prob->exactCtx_t));
   PetscCall(PetscFree4(prob->lowerBound, prob->lowerCtx, prob->upperBound, prob->upperCtx));
   prob->exactSol   = tmpexactSol;
@@ -630,7 +623,7 @@ static PetscErrorCode PetscDSEnlarge_Static(PetscDS prob, PetscInt NfNew)
 PetscErrorCode PetscDSDestroy(PetscDS *ds)
 {
   PetscFunctionBegin;
-  if (!*ds) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*ds == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*ds, PETSCDS_CLASSID, 1);
 
   if (--((PetscObject)*ds)->refct > 0) {
@@ -638,7 +631,7 @@ PetscErrorCode PetscDSDestroy(PetscDS *ds)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   ((PetscObject)*ds)->refct = 0;
-  if ((*ds)->subprobs) {
+  if ((*ds)->subprobs != NULL) {
     PetscInt dim;
 
     PetscCall(PetscDSGetSpatialDimension(*ds, &dim));
@@ -657,7 +650,7 @@ PetscErrorCode PetscDSDestroy(PetscDS *ds)
   PetscCall(PetscFree((*ds)->constants));
   for (PetscInt c = 0; c < DM_NUM_POLYTOPES; ++c) {
     const PetscInt Na = DMPolytopeTypeGetNumArrangements((DMPolytopeType)c);
-    if ((*ds)->quadPerm[c])
+    if ((*ds)->quadPerm[c] != NULL)
       for (PetscInt o = 0; o < Na; ++o) PetscCall(ISDestroy(&(*ds)->quadPerm[c][o]));
     PetscCall(PetscFree((*ds)->quadPerm[c]));
   }
@@ -753,11 +746,13 @@ PetscErrorCode PetscDSGetSpatialDimension(PetscDS prob, PetscInt *dim)
     PetscClassId id;
 
     PetscCall(PetscDSGetDiscretization(prob, 0, &obj));
-    if (obj) {
+    if (obj != NULL) {
       PetscCall(PetscObjectGetClassId(obj, &id));
       if (id == PETSCFE_CLASSID) PetscCall(PetscFEGetSpatialDimension((PetscFE)obj, dim));
-      else if (id == PETSCFV_CLASSID) PetscCall(PetscFVGetSpatialDimension((PetscFV)obj, dim));
-      else SETERRQ(PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %d", 0);
+      else {
+        PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %d", 0);
+        PetscCall(PetscFVGetSpatialDimension((PetscFV)obj, dim));
+      }
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -900,7 +895,7 @@ PetscErrorCode PetscDSGetNumCohesive(PetscDS ds, PetscInt *numCohesive)
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscAssertPointer(numCohesive, 2);
   *numCohesive = 0;
-  for (PetscInt f = 0; f < ds->Nf; ++f) *numCohesive += ds->cohesive[f] ? 1 : 0;
+  for (PetscInt f = 0; f < ds->Nf; ++f) *numCohesive += ds->cohesive[f] == PETSC_TRUE ? 1 : 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -951,7 +946,7 @@ PetscErrorCode PetscDSSetCohesive(PetscDS ds, PetscInt f, PetscBool isCohesive)
   PetscCheck(!(f < 0) && !(f >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, ds->Nf);
   ds->cohesive[f] = isCohesive;
   ds->isCohesive  = PETSC_FALSE;
-  for (PetscInt i = 0; i < ds->Nf; ++i) ds->isCohesive = ds->isCohesive || ds->cohesive[f] ? PETSC_TRUE : PETSC_FALSE;
+  for (PetscInt i = 0; i < ds->Nf; ++i) ds->isCohesive = ds->isCohesive == PETSC_TRUE || ds->cohesive[f] == PETSC_TRUE ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1049,21 +1044,18 @@ PetscErrorCode PetscDSSetDiscretization(PetscDS prob, PetscInt f, PetscObject di
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
-  if (disc) PetscAssertPointer(disc, 3);
+  if (disc != NULL) PetscAssertPointer(disc, 3);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCall(PetscDSEnlarge_Static(prob, f + 1));
   PetscCall(PetscObjectDereference(prob->disc[f]));
   prob->disc[f] = disc;
   PetscCall(PetscObjectReference(disc));
-  if (disc) {
+  if (disc != NULL) {
     PetscClassId id;
 
     PetscCall(PetscObjectGetClassId(disc, &id));
-    if (id == PETSCFE_CLASSID) {
-      PetscCall(PetscDSSetImplicit(prob, f, PETSC_TRUE));
-    } else if (id == PETSCFV_CLASSID) {
-      PetscCall(PetscDSSetImplicit(prob, f, PETSC_FALSE));
-    }
+    if (id == PETSCFE_CLASSID) PetscCall(PetscDSSetImplicit(prob, f, PETSC_TRUE));
+    else if (id == PETSCFV_CLASSID) PetscCall(PetscDSSetImplicit(prob, f, PETSC_FALSE));
     PetscCall(PetscDSSetJetDegree(prob, f, 1));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1164,8 +1156,10 @@ PetscErrorCode PetscDSGetQuadrature(PetscDS prob, PetscQuadrature *q)
   PetscCall(PetscDSGetDiscretization(prob, 0, &obj));
   PetscCall(PetscObjectGetClassId(obj, &id));
   if (id == PETSCFE_CLASSID) PetscCall(PetscFEGetQuadrature((PetscFE)obj, q));
-  else if (id == PETSCFV_CLASSID) PetscCall(PetscFVGetQuadrature((PetscFV)obj, q));
-  else SETERRQ(PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %d", 0);
+  else {
+    PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %d", 0);
+    PetscCall(PetscFVGetQuadrature((PetscFV)obj, q));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1296,7 +1290,7 @@ PetscErrorCode PetscDSGetObjective(PetscDS ds, PetscInt f, PetscPointFn **obj)
   PetscAssertPointer(obj, 3);
   PetscCheck(!(f < 0) && !(f >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, ds->Nf);
   PetscCall(PetscWeakFormGetObjective(ds->wf, NULL, 0, f, 0, &n, &tmp));
-  *obj = tmp ? tmp[0] : NULL;
+  *obj = tmp != NULL ? tmp[0] : NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1321,7 +1315,7 @@ PetscErrorCode PetscDSSetObjective(PetscDS ds, PetscInt f, PetscPointFn *obj)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
-  if (obj) PetscValidFunction(obj, 3);
+  if (obj != NULL) PetscValidFunction(obj, 3);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCall(PetscWeakFormSetIndexObjective(ds->wf, NULL, 0, f, 0, 0, obj));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1356,8 +1350,8 @@ PetscErrorCode PetscDSGetResidual(PetscDS ds, PetscInt f, PetscPointFn **f0, Pet
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscCheck(!(f < 0) && !(f >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, ds->Nf);
   PetscCall(PetscWeakFormGetResidual(ds->wf, NULL, 0, f, 0, &n0, &tmp0, &n1, &tmp1));
-  *f0 = tmp0 ? tmp0[0] : NULL;
-  *f1 = tmp1 ? tmp1[0] : NULL;
+  *f0 = tmp0 != NULL ? tmp0[0] : NULL;
+  *f1 = tmp1 != NULL ? tmp1[0] : NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1383,8 +1377,8 @@ PetscErrorCode PetscDSSetResidual(PetscDS ds, PetscInt f, PetscPointFn *f0, Pets
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
-  if (f0) PetscValidFunction(f0, 3);
-  if (f1) PetscValidFunction(f1, 4);
+  if (f0 != NULL) PetscValidFunction(f0, 3);
+  if (f1 != NULL) PetscValidFunction(f1, 4);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCall(PetscWeakFormSetIndexResidual(ds->wf, NULL, 0, f, 0, 0, f0, 0, f1));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1419,8 +1413,8 @@ PetscErrorCode PetscDSGetRHSResidual(PetscDS ds, PetscInt f, PetscPointFn **f0, 
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscCheck(!(f < 0) && !(f >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, ds->Nf);
   PetscCall(PetscWeakFormGetResidual(ds->wf, NULL, 0, f, 100, &n0, &tmp0, &n1, &tmp1));
-  *f0 = tmp0 ? tmp0[0] : NULL;
-  *f1 = tmp1 ? tmp1[0] : NULL;
+  *f0 = tmp0 != NULL ? tmp0[0] : NULL;
+  *f1 = tmp1 != NULL ? tmp1[0] : NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1446,8 +1440,8 @@ PetscErrorCode PetscDSSetRHSResidual(PetscDS ds, PetscInt f, PetscPointFn *f0, P
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
-  if (f0) PetscValidFunction(f0, 3);
-  if (f1) PetscValidFunction(f1, 4);
+  if (f0 != NULL) PetscValidFunction(f0, 3);
+  if (f1 != NULL) PetscValidFunction(f1, 4);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCall(PetscWeakFormSetIndexResidual(ds->wf, NULL, 0, f, 100, 0, f0, 0, f1));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1514,10 +1508,10 @@ PetscErrorCode PetscDSGetJacobian(PetscDS ds, PetscInt f, PetscInt g, PetscPoint
   PetscCheck(!(f < 0) && !(f >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, ds->Nf);
   PetscCheck(!(g < 0) && !(g >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", g, ds->Nf);
   PetscCall(PetscWeakFormGetJacobian(ds->wf, NULL, 0, f, g, 0, &n0, &tmp0, &n1, &tmp1, &n2, &tmp2, &n3, &tmp3));
-  *g0 = tmp0 ? tmp0[0] : NULL;
-  *g1 = tmp1 ? tmp1[0] : NULL;
-  *g2 = tmp2 ? tmp2[0] : NULL;
-  *g3 = tmp3 ? tmp3[0] : NULL;
+  *g0 = tmp0 != NULL ? tmp0[0] : NULL;
+  *g1 = tmp1 != NULL ? tmp1[0] : NULL;
+  *g2 = tmp2 != NULL ? tmp2[0] : NULL;
+  *g3 = tmp3 != NULL ? tmp3[0] : NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1551,10 +1545,10 @@ PetscErrorCode PetscDSSetJacobian(PetscDS ds, PetscInt f, PetscInt g, PetscPoint
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
-  if (g0) PetscValidFunction(g0, 4);
-  if (g1) PetscValidFunction(g1, 5);
-  if (g2) PetscValidFunction(g2, 6);
-  if (g3) PetscValidFunction(g3, 7);
+  if (g0 != NULL) PetscValidFunction(g0, 4);
+  if (g1 != NULL) PetscValidFunction(g1, 5);
+  if (g2 != NULL) PetscValidFunction(g2, 6);
+  if (g3 != NULL) PetscValidFunction(g3, 7);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCheck(g >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", g);
   PetscCall(PetscWeakFormSetIndexJacobian(ds->wf, NULL, 0, f, g, 0, 0, g0, 0, g1, 0, g2, 0, g3));
@@ -1605,7 +1599,7 @@ PetscErrorCode PetscDSHasJacobianPreconditioner(PetscDS ds, PetscBool *hasJacPre
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   *hasJacPre = PETSC_FALSE;
-  if (!ds->useJacPre) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ds->useJacPre == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscWeakFormHasJacobianPreconditioner(ds->wf, hasJacPre));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1652,10 +1646,10 @@ PetscErrorCode PetscDSGetJacobianPreconditioner(PetscDS ds, PetscInt f, PetscInt
   PetscCheck(!(f < 0) && !(f >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, ds->Nf);
   PetscCheck(!(g < 0) && !(g >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", g, ds->Nf);
   PetscCall(PetscWeakFormGetJacobianPreconditioner(ds->wf, NULL, 0, f, g, 0, &n0, &tmp0, &n1, &tmp1, &n2, &tmp2, &n3, &tmp3));
-  *g0 = tmp0 ? tmp0[0] : NULL;
-  *g1 = tmp1 ? tmp1[0] : NULL;
-  *g2 = tmp2 ? tmp2[0] : NULL;
-  *g3 = tmp3 ? tmp3[0] : NULL;
+  *g0 = tmp0 != NULL ? tmp0[0] : NULL;
+  *g1 = tmp1 != NULL ? tmp1[0] : NULL;
+  *g2 = tmp2 != NULL ? tmp2[0] : NULL;
+  *g3 = tmp3 != NULL ? tmp3[0] : NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1693,10 +1687,10 @@ PetscErrorCode PetscDSSetJacobianPreconditioner(PetscDS ds, PetscInt f, PetscInt
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
-  if (g0) PetscValidFunction(g0, 4);
-  if (g1) PetscValidFunction(g1, 5);
-  if (g2) PetscValidFunction(g2, 6);
-  if (g3) PetscValidFunction(g3, 7);
+  if (g0 != NULL) PetscValidFunction(g0, 4);
+  if (g1 != NULL) PetscValidFunction(g1, 5);
+  if (g2 != NULL) PetscValidFunction(g2, 6);
+  if (g3 != NULL) PetscValidFunction(g3, 7);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCheck(g >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", g);
   PetscCall(PetscWeakFormSetIndexJacobianPreconditioner(ds->wf, NULL, 0, f, g, 0, 0, g0, 0, g1, 0, g2, 0, g3));
@@ -1764,10 +1758,10 @@ PetscErrorCode PetscDSGetDynamicJacobian(PetscDS ds, PetscInt f, PetscInt g, Pet
   PetscCheck(!(f < 0) && !(f >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, ds->Nf);
   PetscCheck(!(g < 0) && !(g >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", g, ds->Nf);
   PetscCall(PetscWeakFormGetDynamicJacobian(ds->wf, NULL, 0, f, g, 0, &n0, &tmp0, &n1, &tmp1, &n2, &tmp2, &n3, &tmp3));
-  *g0 = tmp0 ? tmp0[0] : NULL;
-  *g1 = tmp1 ? tmp1[0] : NULL;
-  *g2 = tmp2 ? tmp2[0] : NULL;
-  *g3 = tmp3 ? tmp3[0] : NULL;
+  *g0 = tmp0 != NULL ? tmp0[0] : NULL;
+  *g1 = tmp1 != NULL ? tmp1[0] : NULL;
+  *g2 = tmp2 != NULL ? tmp2[0] : NULL;
+  *g3 = tmp3 != NULL ? tmp3[0] : NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1801,10 +1795,10 @@ PetscErrorCode PetscDSSetDynamicJacobian(PetscDS ds, PetscInt f, PetscInt g, Pet
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
-  if (g0) PetscValidFunction(g0, 4);
-  if (g1) PetscValidFunction(g1, 5);
-  if (g2) PetscValidFunction(g2, 6);
-  if (g3) PetscValidFunction(g3, 7);
+  if (g0 != NULL) PetscValidFunction(g0, 4);
+  if (g1 != NULL) PetscValidFunction(g1, 5);
+  if (g2 != NULL) PetscValidFunction(g2, 6);
+  if (g3 != NULL) PetscValidFunction(g3, 7);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCheck(g >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", g);
   PetscCall(PetscWeakFormSetIndexDynamicJacobian(ds->wf, NULL, 0, f, g, 0, 0, g0, 0, g1, 0, g2, 0, g3));
@@ -1837,7 +1831,7 @@ PetscErrorCode PetscDSGetRiemannSolver(PetscDS ds, PetscInt f, PetscRiemannFn **
   PetscAssertPointer(r, 3);
   PetscCheck(!(f < 0) && !(f >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, ds->Nf);
   PetscCall(PetscWeakFormGetRiemannSolver(ds->wf, NULL, 0, f, 0, &n, &tmp));
-  *r = tmp ? tmp[0] : NULL;
+  *r = tmp != NULL ? tmp[0] : NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1859,7 +1853,7 @@ PetscErrorCode PetscDSSetRiemannSolver(PetscDS ds, PetscInt f, PetscRiemannFn *r
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
-  if (r) PetscValidFunction(r, 3);
+  if (r != NULL) PetscValidFunction(r, 3);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCall(PetscWeakFormSetIndexRiemannSolver(ds->wf, NULL, 0, f, 0, 0, r));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1886,7 +1880,7 @@ PetscErrorCode PetscDSGetUpdate(PetscDS ds, PetscInt f, PetscPointFn **update)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscCheck(!(f < 0) && !(f >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, ds->Nf);
-  if (update) {
+  if (update != NULL) {
     PetscAssertPointer(update, 3);
     *update = ds->update[f];
   }
@@ -1911,7 +1905,7 @@ PetscErrorCode PetscDSSetUpdate(PetscDS ds, PetscInt f, PetscPointFn *update)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
-  if (update) PetscValidFunction(update, 3);
+  if (update != NULL) PetscValidFunction(update, 3);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCall(PetscDSEnlarge_Static(ds, f + 1));
   ds->update[f] = update;
@@ -2005,8 +1999,8 @@ PetscErrorCode PetscDSGetBdResidual(PetscDS ds, PetscInt f, PetscBdPointFn **f0,
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscCheck(!(f < 0) && !(f >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, ds->Nf);
   PetscCall(PetscWeakFormGetBdResidual(ds->wf, NULL, 0, f, 0, &n0, &tmp0, &n1, &tmp1));
-  *f0 = tmp0 ? tmp0[0] : NULL;
-  *f1 = tmp1 ? tmp1[0] : NULL;
+  *f0 = tmp0 != NULL ? tmp0[0] : NULL;
+  *f1 = tmp1 != NULL ? tmp1[0] : NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2103,10 +2097,10 @@ PetscErrorCode PetscDSGetBdJacobian(PetscDS ds, PetscInt f, PetscInt g, PetscBdP
   PetscCheck(!(f < 0) && !(f >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, ds->Nf);
   PetscCheck(!(g < 0) && !(g >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", g, ds->Nf);
   PetscCall(PetscWeakFormGetBdJacobian(ds->wf, NULL, 0, f, g, 0, &n0, &tmp0, &n1, &tmp1, &n2, &tmp2, &n3, &tmp3));
-  *g0 = tmp0 ? tmp0[0] : NULL;
-  *g1 = tmp1 ? tmp1[0] : NULL;
-  *g2 = tmp2 ? tmp2[0] : NULL;
-  *g3 = tmp3 ? tmp3[0] : NULL;
+  *g0 = tmp0 != NULL ? tmp0[0] : NULL;
+  *g1 = tmp1 != NULL ? tmp1[0] : NULL;
+  *g2 = tmp2 != NULL ? tmp2[0] : NULL;
+  *g3 = tmp3 != NULL ? tmp3[0] : NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2140,10 +2134,10 @@ PetscErrorCode PetscDSSetBdJacobian(PetscDS ds, PetscInt f, PetscInt g, PetscBdP
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
-  if (g0) PetscValidFunction(g0, 4);
-  if (g1) PetscValidFunction(g1, 5);
-  if (g2) PetscValidFunction(g2, 6);
-  if (g3) PetscValidFunction(g3, 7);
+  if (g0 != NULL) PetscValidFunction(g0, 4);
+  if (g1 != NULL) PetscValidFunction(g1, 5);
+  if (g2 != NULL) PetscValidFunction(g2, 6);
+  if (g3 != NULL) PetscValidFunction(g3, 7);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCheck(g >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", g);
   PetscCall(PetscWeakFormSetIndexBdJacobian(ds->wf, NULL, 0, f, g, 0, 0, g0, 0, g1, 0, g2, 0, g3));
@@ -2219,10 +2213,10 @@ PetscErrorCode PetscDSGetBdJacobianPreconditioner(PetscDS ds, PetscInt f, PetscI
   PetscCheck(!(f < 0) && !(f >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, ds->Nf);
   PetscCheck(!(g < 0) && !(g >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", g, ds->Nf);
   PetscCall(PetscWeakFormGetBdJacobianPreconditioner(ds->wf, NULL, 0, f, g, 0, &n0, &tmp0, &n1, &tmp1, &n2, &tmp2, &n3, &tmp3));
-  *g0 = tmp0 ? tmp0[0] : NULL;
-  *g1 = tmp1 ? tmp1[0] : NULL;
-  *g2 = tmp2 ? tmp2[0] : NULL;
-  *g3 = tmp3 ? tmp3[0] : NULL;
+  *g0 = tmp0 != NULL ? tmp0[0] : NULL;
+  *g1 = tmp1 != NULL ? tmp1[0] : NULL;
+  *g2 = tmp2 != NULL ? tmp2[0] : NULL;
+  *g3 = tmp3 != NULL ? tmp3[0] : NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2260,10 +2254,10 @@ PetscErrorCode PetscDSSetBdJacobianPreconditioner(PetscDS ds, PetscInt f, PetscI
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
-  if (g0) PetscValidFunction(g0, 4);
-  if (g1) PetscValidFunction(g1, 5);
-  if (g2) PetscValidFunction(g2, 6);
-  if (g3) PetscValidFunction(g3, 7);
+  if (g0 != NULL) PetscValidFunction(g0, 4);
+  if (g1 != NULL) PetscValidFunction(g1, 5);
+  if (g2 != NULL) PetscValidFunction(g2, 6);
+  if (g3 != NULL) PetscValidFunction(g3, 7);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCheck(g >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", g);
   PetscCall(PetscWeakFormSetIndexBdJacobianPreconditioner(ds->wf, NULL, 0, f, g, 0, 0, g0, 0, g1, 0, g2, 0, g3));
@@ -2292,11 +2286,11 @@ PetscErrorCode PetscDSGetExactSolution(PetscDS prob, PetscInt f, PetscPointExact
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
   PetscCheck(!(f < 0) && !(f >= prob->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, prob->Nf);
-  if (sol) {
+  if (sol != NULL) {
     PetscAssertPointer(sol, 3);
     *sol = prob->exactSol[f];
   }
-  if (ctx) {
+  if (ctx != NULL) {
     PetscAssertPointer(ctx, 4);
     *ctx = prob->exactCtx[f];
   }
@@ -2324,11 +2318,11 @@ PetscErrorCode PetscDSSetExactSolution(PetscDS prob, PetscInt f, PetscPointExact
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCall(PetscDSEnlarge_Static(prob, f + 1));
-  if (sol) {
+  if (sol != NULL) {
     PetscValidFunction(sol, 3);
     prob->exactSol[f] = sol;
   }
-  if (ctx) {
+  if (ctx != NULL) {
     PetscValidFunction(ctx, 4);
     prob->exactCtx[f] = ctx;
   }
@@ -2357,11 +2351,11 @@ PetscErrorCode PetscDSGetExactSolutionTimeDerivative(PetscDS prob, PetscInt f, P
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
   PetscCheck(!(f < 0) && !(f >= prob->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, prob->Nf);
-  if (sol) {
+  if (sol != NULL) {
     PetscAssertPointer(sol, 3);
     *sol = prob->exactSol_t[f];
   }
-  if (ctx) {
+  if (ctx != NULL) {
     PetscAssertPointer(ctx, 4);
     *ctx = prob->exactCtx_t[f];
   }
@@ -2389,11 +2383,11 @@ PetscErrorCode PetscDSSetExactSolutionTimeDerivative(PetscDS prob, PetscInt f, P
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCall(PetscDSEnlarge_Static(prob, f + 1));
-  if (sol) {
+  if (sol != NULL) {
     PetscValidFunction(sol, 3);
     prob->exactSol_t[f] = sol;
   }
-  if (ctx) {
+  if (ctx != NULL) {
     PetscValidFunction(ctx, 4);
     prob->exactCtx_t[f] = ctx;
   }
@@ -2422,11 +2416,11 @@ PetscErrorCode PetscDSGetLowerBound(PetscDS ds, PetscInt f, PetscPointBoundFn **
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscCheck(!(f < 0) && !(f >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, ds->Nf);
-  if (lb) {
+  if (lb != NULL) {
     PetscAssertPointer(lb, 3);
     *lb = ds->lowerBound[f];
   }
-  if (ctx) {
+  if (ctx != NULL) {
     PetscAssertPointer(ctx, 4);
     *ctx = ds->lowerCtx[f];
   }
@@ -2454,11 +2448,11 @@ PetscErrorCode PetscDSSetLowerBound(PetscDS ds, PetscInt f, PetscPointBoundFn *l
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCall(PetscDSEnlarge_Static(ds, f + 1));
-  if (lb) {
+  if (lb != NULL) {
     PetscValidFunction(lb, 3);
     ds->lowerBound[f] = lb;
   }
-  if (ctx) {
+  if (ctx != NULL) {
     PetscValidFunction(ctx, 4);
     ds->lowerCtx[f] = ctx;
   }
@@ -2487,11 +2481,11 @@ PetscErrorCode PetscDSGetUpperBound(PetscDS ds, PetscInt f, PetscPointBoundFn **
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscCheck(!(f < 0) && !(f >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, ds->Nf);
-  if (ub) {
+  if (ub != NULL) {
     PetscAssertPointer(ub, 3);
     *ub = ds->upperBound[f];
   }
-  if (ctx) {
+  if (ctx != NULL) {
     PetscAssertPointer(ctx, 4);
     *ctx = ds->upperCtx[f];
   }
@@ -2519,11 +2513,11 @@ PetscErrorCode PetscDSSetUpperBound(PetscDS ds, PetscInt f, PetscPointBoundFn *u
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCall(PetscDSEnlarge_Static(ds, f + 1));
-  if (ub) {
+  if (ub != NULL) {
     PetscValidFunction(ub, 3);
     ds->upperBound[f] = ub;
   }
-  if (ctx) {
+  if (ctx != NULL) {
     PetscValidFunction(ctx, 4);
     ds->upperCtx[f] = ctx;
   }
@@ -2550,11 +2544,11 @@ PetscErrorCode PetscDSGetConstants(PetscDS ds, PeOp PetscInt *numConstants, PeOp
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
-  if (numConstants) {
+  if (numConstants != NULL) {
     PetscAssertPointer(numConstants, 2);
     *numConstants = ds->numConstants;
   }
-  if (constants) {
+  if (constants != NULL) {
     PetscAssertPointer(constants, 3);
     *constants = ds->constants;
   }
@@ -2756,7 +2750,7 @@ PetscErrorCode PetscDSGetFieldOffsetCohesive(PetscDS ds, PetscInt f, PetscInt *o
 
     PetscCall(PetscDSGetCohesive(ds, g, &cohesive));
     PetscCall(PetscDSGetFieldSize(ds, g, &size));
-    *off += cohesive ? size : size * 2;
+    *off += cohesive == PETSC_TRUE ? size : size * 2;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2909,7 +2903,7 @@ PetscErrorCode PetscDSGetComponentOffsetsCohesive(PetscDS ds, PetscInt s, PetscI
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscAssertPointer(offsets, 3);
-  PetscCheck(ds->isCohesive, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Cohesive offsets are only valid for a cohesive DS");
+  PetscCheck(ds->isCohesive == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Cohesive offsets are only valid for a cohesive DS");
   PetscCheck(!(s < 0) && !(s > 2), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Cohesive side %" PetscInt_FMT " is not in [0, 2]", s);
   PetscCall(PetscDSSetUp(ds));
   *offsets = ds->offCohesive[s];
@@ -2937,7 +2931,7 @@ PetscErrorCode PetscDSGetComponentDerivativeOffsetsCohesive(PetscDS ds, PetscInt
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscAssertPointer(offsets, 3);
-  PetscCheck(ds->isCohesive, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Cohesive offsets are only valid for a cohesive DS");
+  PetscCheck(ds->isCohesive == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Cohesive offsets are only valid for a cohesive DS");
   PetscCheck(!(s < 0) && !(s > 2), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Cohesive side %" PetscInt_FMT " is not in [0, 2]", s);
   PetscCall(PetscDSSetUp(ds));
   *offsets = ds->offDerCohesive[s];
@@ -3042,15 +3036,15 @@ PetscErrorCode PetscDSGetEvaluationArrays(PetscDS prob, PetscScalar *u[], PetscS
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
   PetscCall(PetscDSSetUp(prob));
-  if (u) {
+  if (u != NULL) {
     PetscAssertPointer(u, 2);
     *u = prob->u;
   }
-  if (u_t) {
+  if (u_t != NULL) {
     PetscAssertPointer(u_t, 3);
     *u_t = prob->u_t;
   }
-  if (u_x) {
+  if (u_x != NULL) {
     PetscAssertPointer(u_x, 4);
     *u_x = prob->u_x;
   }
@@ -3062,27 +3056,27 @@ PetscErrorCode PetscDSGetWeakFormArrays(PetscDS prob, PetscScalar *f0[], PetscSc
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
   PetscCall(PetscDSSetUp(prob));
-  if (f0) {
+  if (f0 != NULL) {
     PetscAssertPointer(f0, 2);
     *f0 = prob->f0;
   }
-  if (f1) {
+  if (f1 != NULL) {
     PetscAssertPointer(f1, 3);
     *f1 = prob->f1;
   }
-  if (g0) {
+  if (g0 != NULL) {
     PetscAssertPointer(g0, 4);
     *g0 = prob->g0;
   }
-  if (g1) {
+  if (g1 != NULL) {
     PetscAssertPointer(g1, 5);
     *g1 = prob->g1;
   }
-  if (g2) {
+  if (g2 != NULL) {
     PetscAssertPointer(g2, 6);
     *g2 = prob->g2;
   }
-  if (g3) {
+  if (g3 != NULL) {
     PetscAssertPointer(g3, 7);
     *g3 = prob->g3;
   }
@@ -3116,23 +3110,23 @@ PetscErrorCode PetscDSGetWorkspace(PetscDS prob, PetscReal **x, PetscScalar **ba
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
   PetscCall(PetscDSSetUp(prob));
-  if (x) {
+  if (x != NULL) {
     PetscAssertPointer(x, 2);
     *x = prob->x;
   }
-  if (basisReal) {
+  if (basisReal != NULL) {
     PetscAssertPointer(basisReal, 3);
     *basisReal = prob->basisReal;
   }
-  if (basisDerReal) {
+  if (basisDerReal != NULL) {
     PetscAssertPointer(basisDerReal, 4);
     *basisDerReal = prob->basisDerReal;
   }
-  if (testReal) {
+  if (testReal != NULL) {
     PetscAssertPointer(testReal, 5);
     *testReal = prob->testReal;
   }
-  if (testDerReal) {
+  if (testDerReal != NULL) {
     PetscAssertPointer(testDerReal, 6);
     *testDerReal = prob->testDerReal;
   }
@@ -3250,16 +3244,16 @@ PetscErrorCode PetscDSAddBoundary(PetscDS ds, DMBoundaryConditionType type, cons
   b->ctx    = ctx;
   b->next   = NULL;
   /* Append to linked list so that we can preserve the order */
-  if (!head) ds->boundary = b;
-  while (head) {
-    if (!head->next) {
+  if (head == NULL) ds->boundary = b;
+  while (head != NULL) {
+    if (head->next == NULL) {
       head->next = b;
       head       = b;
     }
     head = head->next;
     ++n;
   }
-  if (bd) {
+  if (bd != NULL) {
     PetscAssertPointer(bd, 13);
     *bd = n;
   }
@@ -3367,16 +3361,16 @@ PetscErrorCode PetscDSAddBoundaryByName(PetscDS ds, DMBoundaryConditionType type
   b->ctx    = ctx;
   b->next   = NULL;
   /* Append to linked list so that we can preserve the order */
-  if (!head) ds->boundary = b;
-  while (head) {
-    if (!head->next) {
+  if (head == NULL) ds->boundary = b;
+  while (head != NULL) {
+    if (head->next == NULL) {
       head->next = b;
       head       = b;
     }
     head = head->next;
     ++n;
   }
-  if (bd) {
+  if (bd != NULL) {
     PetscAssertPointer(bd, 13);
     *bd = n;
   }
@@ -3421,18 +3415,18 @@ PetscErrorCode PetscDSUpdateBoundary(PetscDS ds, PetscInt bd, DMBoundaryConditio
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
-  while (b) {
+  while (b != NULL) {
     if (n == bd) break;
     b = b->next;
     ++n;
   }
-  PetscCheck(b, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Boundary %" PetscInt_FMT " is not in [0, %" PetscInt_FMT ")", bd, n);
-  if (name) {
+  PetscCheck(b != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Boundary %" PetscInt_FMT " is not in [0, %" PetscInt_FMT ")", bd, n);
+  if (name != NULL) {
     PetscCall(PetscFree(b->name));
     PetscCall(PetscStrallocpy(name, (char **)&b->name));
   }
   b->type = type;
-  if (label) {
+  if (label != NULL) {
     const char *name;
 
     b->label = label;
@@ -3453,9 +3447,9 @@ PetscErrorCode PetscDSUpdateBoundary(PetscDS ds, PetscInt bd, DMBoundaryConditio
     PetscCall(PetscMalloc1(Nc, &b->comps));
     if (Nc) PetscCall(PetscArraycpy(b->comps, comps, Nc));
   }
-  if (bcFunc) b->func = bcFunc;
-  if (bcFunc_t) b->func_t = bcFunc_t;
-  if (ctx) b->ctx = ctx;
+  if (bcFunc != NULL) b->func = bcFunc;
+  if (bcFunc_t != NULL) b->func_t = bcFunc_t;
+  if (ctx != NULL) b->ctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3480,7 +3474,7 @@ PetscErrorCode PetscDSGetNumBoundary(PetscDS ds, PetscInt *numBd)
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscAssertPointer(numBd, 2);
   *numBd = 0;
-  while (b) {
+  while (b != NULL) {
     ++(*numBd);
     b = b->next;
   }
@@ -3519,57 +3513,57 @@ PetscErrorCode PetscDSGetBoundary(PetscDS ds, PetscInt bd, PetscWeakForm *wf, DM
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
-  while (b) {
+  while (b != NULL) {
     if (n == bd) break;
     b = b->next;
     ++n;
   }
-  PetscCheck(b, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Boundary %" PetscInt_FMT " is not in [0, %" PetscInt_FMT ")", bd, n);
-  if (wf) {
+  PetscCheck(b != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Boundary %" PetscInt_FMT " is not in [0, %" PetscInt_FMT ")", bd, n);
+  if (wf != NULL) {
     PetscAssertPointer(wf, 3);
     *wf = b->wf;
   }
-  if (type) {
+  if (type != NULL) {
     PetscAssertPointer(type, 4);
     *type = b->type;
   }
-  if (name) {
+  if (name != NULL) {
     PetscAssertPointer(name, 5);
     *name = b->name;
   }
-  if (label) {
+  if (label != NULL) {
     PetscAssertPointer(label, 6);
     *label = b->label;
   }
-  if (Nv) {
+  if (Nv != NULL) {
     PetscAssertPointer(Nv, 7);
     *Nv = b->Nv;
   }
-  if (values) {
+  if (values != NULL) {
     PetscAssertPointer(values, 8);
     *values = b->values;
   }
-  if (field) {
+  if (field != NULL) {
     PetscAssertPointer(field, 9);
     *field = b->field;
   }
-  if (Nc) {
+  if (Nc != NULL) {
     PetscAssertPointer(Nc, 10);
     *Nc = b->Nc;
   }
-  if (comps) {
+  if (comps != NULL) {
     PetscAssertPointer(comps, 11);
     *comps = b->comps;
   }
-  if (func) {
+  if (func != NULL) {
     PetscAssertPointer(func, 12);
     *func = b->func;
   }
-  if (func_t) {
+  if (func_t != NULL) {
     PetscAssertPointer(func_t, 13);
     *func_t = b->func_t;
   }
-  if (ctx) {
+  if (ctx != NULL) {
     PetscAssertPointer(ctx, 14);
     *(void **)ctx = b->ctx;
   }
@@ -3599,7 +3593,7 @@ PetscErrorCode PetscDSUpdateBoundaryLabels(PetscDS ds, DM dm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscValidHeaderSpecific(dm, DM_CLASSID, 2);
-  for (b = ds->boundary; b; b = b->next) {
+  for (b = ds->boundary; b != NULL; b = b->next) {
     DMLabel label;
 
     if (b->lname == NULL) continue;
@@ -3660,11 +3654,11 @@ PetscErrorCode PetscDSCopyBoundary(PetscDS ds, PetscInt numFields, const PetscIn
   if (ds == newds) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscDSDestroyBoundary(newds));
   lastnext = &newds->boundary;
-  for (b = ds->boundary; b; b = b->next) {
+  for (b = ds->boundary; b != NULL; b = b->next) {
     DSBoundary bNew;
     PetscInt   fieldNew = -1;
 
-    if (numFields > 0 && fields) {
+    if (numFields > 0 && fields != NULL) {
       PetscInt f;
 
       for (f = 0; f < numFields; ++f)
@@ -3697,7 +3691,7 @@ PetscErrorCode PetscDSDestroyBoundary(PetscDS ds)
   DSBoundary next = ds->boundary;
 
   PetscFunctionBegin;
-  while (next) {
+  while (next != NULL) {
     DSBoundary b = next;
 
     next = b->next;
@@ -3732,17 +3726,17 @@ PetscErrorCode PetscDSDestroyBoundary(PetscDS ds)
 @*/
 PetscErrorCode PetscDSSelectDiscretizations(PetscDS prob, PetscInt numFields, const PetscInt fields[], PetscInt minDegree, PetscInt maxDegree, PetscDS newprob)
 {
-  PetscInt Nf, Nfn, fn;
+  PetscInt Nf, Nfn;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
-  if (fields) PetscAssertPointer(fields, 3);
+  if (fields != NULL) PetscAssertPointer(fields, 3);
   PetscValidHeaderSpecific(newprob, PETSCDS_CLASSID, 6);
   PetscCall(PetscDSGetNumFields(prob, &Nf));
   PetscCall(PetscDSGetNumFields(newprob, &Nfn));
   numFields = numFields < 0 ? Nf : numFields;
-  for (fn = 0; fn < numFields; ++fn) {
-    const PetscInt f = fields ? fields[fn] : fn;
+  for (PetscInt fn = 0; fn < numFields; ++fn) {
+    const PetscInt f = fields != NULL ? fields[fn] : fn;
     PetscObject    disc;
     PetscClassId   id;
 
@@ -3755,9 +3749,7 @@ PetscErrorCode PetscDSSelectDiscretizations(PetscDS prob, PetscInt numFields, co
       PetscCall(PetscFELimitDegree((PetscFE)disc, minDegree, maxDegree, &fe));
       PetscCall(PetscDSSetDiscretization(newprob, fn, (PetscObject)fe));
       PetscCall(PetscFEDestroy(&fe));
-    } else {
-      PetscCall(PetscDSSetDiscretization(newprob, fn, disc));
-    }
+    } else PetscCall(PetscDSSetDiscretization(newprob, fn, disc));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3781,19 +3773,18 @@ PetscErrorCode PetscDSSelectDiscretizations(PetscDS prob, PetscInt numFields, co
 @*/
 PetscErrorCode PetscDSSelectEquations(PetscDS prob, PetscInt numFields, const PetscInt fields[], PetscDS newprob)
 {
-  PetscInt Nf, Nfn, fn, gn;
+  PetscInt Nf, Nfn;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
-  if (fields) PetscAssertPointer(fields, 3);
+  if (fields != NULL) PetscAssertPointer(fields, 3);
   PetscValidHeaderSpecific(newprob, PETSCDS_CLASSID, 4);
   PetscCall(PetscDSGetNumFields(prob, &Nf));
   PetscCall(PetscDSGetNumFields(newprob, &Nfn));
   PetscCheck(numFields <= Nfn, PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_SIZ, "Number of fields %" PetscInt_FMT " to transfer must not be greater than the total number of fields %" PetscInt_FMT, numFields, Nfn);
-  for (fn = 0; fn < numFields; ++fn) {
-    const PetscInt  f = fields ? fields[fn] : fn;
-    PetscPointFn   *obj;
-    PetscPointFn   *f0, *f1;
+  for (PetscInt fn = 0; fn < numFields; ++fn) {
+    const PetscInt  f = fields != NULL ? fields[fn] : fn;
+    PetscPointFn   *obj, *f0, *f1;
     PetscBdPointFn *f0Bd, *f1Bd;
     PetscRiemannFn *r;
 
@@ -3806,10 +3797,9 @@ PetscErrorCode PetscDSSelectEquations(PetscDS prob, PetscInt numFields, const Pe
     PetscCall(PetscDSSetResidual(newprob, fn, f0, f1));
     PetscCall(PetscDSSetBdResidual(newprob, fn, f0Bd, f1Bd));
     PetscCall(PetscDSSetRiemannSolver(newprob, fn, r));
-    for (gn = 0; gn < numFields; ++gn) {
-      const PetscInt     g = fields ? fields[gn] : gn;
-      PetscPointJacFn   *g0, *g1, *g2, *g3;
-      PetscPointJacFn   *g0p, *g1p, *g2p, *g3p;
+    for (PetscInt gn = 0; gn < numFields; ++gn) {
+      const PetscInt     g = fields != NULL ? fields[gn] : gn;
+      PetscPointJacFn   *g0, *g1, *g2, *g3, *g0p, *g1p, *g2p, *g3p;
       PetscBdPointJacFn *g0Bd, *g1Bd, *g2Bd, *g3Bd;
 
       if (g >= Nf) continue;
@@ -3903,13 +3893,13 @@ PetscErrorCode PetscDSCopyExactSolutions(PetscDS ds, PetscDS newds)
 {
   PetscSimplePointFn *sol;
   void               *ctx;
-  PetscInt            Nf, f;
+  PetscInt            Nf;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscValidHeaderSpecific(newds, PETSCDS_CLASSID, 2);
   PetscCall(PetscDSGetNumFields(ds, &Nf));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscCall(PetscDSGetExactSolution(ds, f, &sol, &ctx));
     PetscCall(PetscDSSetExactSolution(newds, f, sol, ctx));
     PetscCall(PetscDSGetExactSolutionTimeDerivative(ds, f, &sol, &ctx));
@@ -3937,13 +3927,13 @@ PetscErrorCode PetscDSCopyBounds(PetscDS ds, PetscDS newds)
 {
   PetscSimplePointFn *bound;
   void               *ctx;
-  PetscInt            Nf, f;
+  PetscInt            Nf;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscValidHeaderSpecific(newds, PETSCDS_CLASSID, 2);
   PetscCall(PetscDSGetNumFields(ds, &Nf));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscCall(PetscDSGetLowerBound(ds, f, &bound, &ctx));
     PetscCall(PetscDSSetLowerBound(newds, f, bound, ctx));
     PetscCall(PetscDSGetUpperBound(ds, f, &bound, &ctx));
@@ -3978,7 +3968,7 @@ PetscErrorCode PetscDSCopyBounds(PetscDS ds, PetscDS newds)
 @*/
 PetscErrorCode PetscDSCopy(PetscDS ds, PetscInt minDegree, PetscInt maxDegree, DM dmNew, PetscDS dsNew)
 {
-  PetscInt  cdim, Nf, f, d;
+  PetscInt  cdim, Nf, d;
   PetscBool isCohesive;
   void     *ctx;
 
@@ -3989,7 +3979,7 @@ PetscErrorCode PetscDSCopy(PetscDS ds, PetscInt minDegree, PetscInt maxDegree, D
   PetscCall(PetscDSSelectDiscretizations(ds, PETSC_DETERMINE, NULL, minDegree, maxDegree, dsNew));
   PetscCall(PetscDSCopyEquations(ds, dsNew));
   PetscCall(PetscDSGetNumFields(ds, &Nf));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscCall(PetscDSGetContext(ds, f, &ctx));
     PetscCall(PetscDSSetContext(dsNew, f, ctx));
     PetscCall(PetscDSGetCohesive(ds, f, &isCohesive));
@@ -4028,7 +4018,7 @@ PetscErrorCode PetscDSCopy(PetscDS ds, PetscInt minDegree, PetscInt maxDegree, D
 @*/
 PetscErrorCode PetscDSGetHeightSubspace(PetscDS prob, PetscInt height, PetscDS *subprob)
 {
-  PetscInt dim, Nf, f;
+  PetscInt dim, Nf;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
@@ -4040,14 +4030,14 @@ PetscErrorCode PetscDSGetHeightSubspace(PetscDS prob, PetscInt height, PetscDS *
   PetscCall(PetscDSGetNumFields(prob, &Nf));
   PetscCall(PetscDSGetSpatialDimension(prob, &dim));
   PetscCheck(height <= dim, PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_OUTOFRANGE, "DS can only handle height in [0, %" PetscInt_FMT "], not %" PetscInt_FMT, dim, height);
-  if (!prob->subprobs) PetscCall(PetscCalloc1(dim, &prob->subprobs));
-  if (!prob->subprobs[height - 1]) {
+  if (prob->subprobs == NULL) PetscCall(PetscCalloc1(dim, &prob->subprobs));
+  if (prob->subprobs[height - 1] == NULL) {
     PetscInt cdim;
 
     PetscCall(PetscDSCreate(PetscObjectComm((PetscObject)prob), &prob->subprobs[height - 1]));
     PetscCall(PetscDSGetCoordinateDimension(prob, &cdim));
     PetscCall(PetscDSSetCoordinateDimension(prob->subprobs[height - 1], cdim));
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       PetscFE      subfe;
       PetscObject  obj;
       PetscClassId id;
@@ -4096,7 +4086,7 @@ PetscErrorCode PetscDSPermuteQuadPoint(PetscDS ds, PetscInt ornt, PetscInt field
   PetscCheck(q >= 0 && q < Nq, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Quadrature point %" PetscInt_FMT " is not in [0, %" PetscInt_FMT ")", q, Nq);
   Na = DMPolytopeTypeGetNumArrangements(ct) / 2;
   PetscCheck(ornt >= -Na && ornt < Na, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Orientation %" PetscInt_FMT " of %s is not in [%" PetscInt_FMT ", %" PetscInt_FMT ")", ornt, DMPolytopeTypes[ct], -Na, Na);
-  if (!ds->quadPerm[(PetscInt)ct]) PetscCall(PetscQuadratureComputePermutations(quad, NULL, &ds->quadPerm[(PetscInt)ct]));
+  if (ds->quadPerm[(PetscInt)ct] == NULL) PetscCall(PetscQuadratureComputePermutations(quad, NULL, &ds->quadPerm[(PetscInt)ct]));
   permIS = ds->quadPerm[(PetscInt)ct][ornt + Na];
   PetscCall(ISGetIndices(permIS, &perm));
   *qperm = perm[q];
@@ -4117,7 +4107,7 @@ PetscErrorCode PetscDSGetDiscType_Internal(PetscDS ds, PetscInt f, PetscDiscType
   PetscCall(PetscDSGetNumFields(ds, &Nf));
   PetscCheck(f < Nf, PetscObjectComm((PetscObject)ds), PETSC_ERR_ARG_SIZ, "Field %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, Nf);
   PetscCall(PetscDSGetDiscretization(ds, f, &obj));
-  if (obj) {
+  if (obj != NULL) {
     PetscCall(PetscObjectGetClassId(obj, &id));
     if (id == PETSCFE_CLASSID) *disctype = PETSC_DISC_FE;
     else *disctype = PETSC_DISC_FV;

@@ -12,20 +12,20 @@ PetscErrorCode LSCLoadOperators(Mat *A, Mat *Q, Mat *L, Vec *rhs, IS *velocity, 
   PetscFunctionBeginUser;
   PetscCall(MatCreate(PETSC_COMM_WORLD, A));
   PetscCall(MatCreate(PETSC_COMM_WORLD, Q));
-  if (L) PetscCall(MatCreate(PETSC_COMM_WORLD, L));
+  if (L != NULL) PetscCall(MatCreate(PETSC_COMM_WORLD, L));
   PetscCall(ISCreate(PETSC_COMM_WORLD, velocity));
   PetscCall(ISCreate(PETSC_COMM_WORLD, pressure));
   PetscCall(VecCreate(PETSC_COMM_WORLD, rhs));
   /* Load matrices from a Q2-Q1 discretisation of Navier-Stokes. The data is packed into one file. */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", filename, sizeof(filename), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must provide a data file with -f");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must provide a data file with -f");
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, filename, FILE_MODE_READ, &viewer));
   PetscCall(MatLoad(*A, viewer));
   PetscCall(VecLoad(*rhs, viewer));
   PetscCall(ISLoad(*velocity, viewer));
   PetscCall(ISLoad(*pressure, viewer));
   PetscCall(MatLoad(*Q, viewer));
-  if (L) PetscCall(MatLoad(*L, viewer));
+  if (L != NULL) PetscCall(MatLoad(*L, viewer));
   PetscCall(PetscViewerDestroy(&viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -47,7 +47,7 @@ PetscErrorCode port_lsd_bfbt(void)
 
   PetscFunctionBeginUser;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-commute_lsc", &commute_lsc, NULL));
-  if (commute_lsc) PetscCall(LSCLoadOperators(&A, &Q, &L, &b, &isu, &isp));
+  if (commute_lsc == PETSC_TRUE) PetscCall(LSCLoadOperators(&A, &Q, &L, &b, &isu, &isp));
   else PetscCall(LSCLoadOperators(&A, &Q, NULL, &b, &isu, &isp));
   PetscCall(VecDuplicate(b, &x));
 
@@ -69,7 +69,7 @@ PetscErrorCode port_lsd_bfbt(void)
   PetscCall(KSPGetPC(schur_complement_ksp, &lsc_pc));
   PetscCall(PCGetOperators(lsc_pc, NULL, &lsc_pc_pmat));
   PetscCall(PetscObjectCompose((PetscObject)lsc_pc_pmat, "LSC_Qscale", (PetscObject)Q));
-  if (commute_lsc) PetscCall(PetscObjectCompose((PetscObject)lsc_pc_pmat, "LSC_L", (PetscObject)L));
+  if (commute_lsc == PETSC_TRUE) PetscCall(PetscObjectCompose((PetscObject)lsc_pc_pmat, "LSC_L", (PetscObject)L));
 
   PetscCall(KSPSolve(ksp_A, b, x));
 

@@ -7,7 +7,7 @@ static char help[] = "Solves the 1-dimensional wave equation.\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt  rank, size;
-  PetscInt     M = 60, time_steps = 100, localsize, j, i, mybase, myend, *localnodes = NULL;
+  PetscInt     M = 60, time_steps = 100, localsize, j, mybase, myend, *localnodes = NULL;
   int          width, xbase;
   DM           da;
   PetscViewer  viewer, viewer_private;
@@ -28,9 +28,9 @@ int main(int argc, char **argv)
       Test putting two nodes on each processor, exact last processor gets the rest
   */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-distribute", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscMalloc1(size, &localnodes));
-    for (i = 0; i < size - 1; i++) localnodes[i] = 2;
+    for (PetscInt i = 0; i < size - 1; i++) localnodes[i] = 2;
     localnodes[size - 1] = M - 2 * (size - 1);
   }
 
@@ -61,7 +61,7 @@ int main(int argc, char **argv)
   PetscCall(VecGetLocalSize(local, &localsize));
   PetscCall(VecGetArray(global, &globalptr));
 
-  for (i = 1; i < localsize - 1; i++) {
+  for (PetscInt i = 1; i < localsize - 1; i++) {
     j                = (i - 1) + mybase;
     globalptr[i - 1] = PetscSinReal((PETSC_PI * j * 6) / ((PetscReal)M) + 1.2 * PetscSinReal((PETSC_PI * j * 2) / ((PetscReal)M))) * 2;
   }
@@ -84,7 +84,7 @@ int main(int argc, char **argv)
 
     /* Update Locally - Make array of new values */
     /* Note: I don't do anything for the first and last entry */
-    for (i = 1; i < localsize - 1; i++) globalptr[i - 1] = .5 * (localptr[i + 1] + localptr[i - 1]) - (k / (2.0 * a * h)) * (localptr[i + 1] - localptr[i - 1]);
+    for (PetscInt i = 1; i < localsize - 1; i++) globalptr[i - 1] = .5 * (localptr[i + 1] + localptr[i - 1]) - (k / (2.0 * a * h)) * (localptr[i + 1] - localptr[i - 1]);
     PetscCall(VecRestoreArray(global, &globalptr));
     PetscCall(VecRestoreArray(local, &localptr));
 

@@ -5,7 +5,7 @@ uses block index sets\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt       bs = 1, n = 5, N, i, low;
+  PetscInt       bs = 1, n = 5, N, low;
   PetscInt       ix0[3] = {5, 7, 9}, iy0[3] = {1, 2, 4}, ix1[3] = {2, 3, 1}, iy1[3] = {0, 3, 9};
   PetscMPIInt    size, rank;
   PetscScalar   *array;
@@ -32,7 +32,7 @@ int main(int argc, char **argv)
 
   PetscCall(VecGetOwnershipRange(x, &low, NULL));
   PetscCall(VecGetArray(x, &array));
-  for (i = 0; i < n; i++) array[i] = (PetscScalar)(i + low);
+  for (PetscInt i = 0; i < n; i++) array[i] = (PetscScalar)(i + low);
   PetscCall(VecRestoreArray(x, &array));
   /* PetscCall(VecView(x,PETSC_VIEWER_STDOUT_WORLD)); */
 
@@ -46,7 +46,7 @@ int main(int argc, char **argv)
   PetscCall(VecDuplicate(x, &x1));
   PetscCall(VecCopy(x, x1));
   PetscCall(VecEqual(x, x1, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)x), PETSC_ERR_ARG_WRONG, "x1 != x");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)x), PETSC_ERR_ARG_WRONG, "x1 != x");
 
   PetscCall(VecScale(x1, 2.0));
   PetscCall(VecSet(x1, 10.0));
@@ -57,7 +57,7 @@ int main(int argc, char **argv)
   PetscCall(VecSetSizes(y, n, PETSC_DECIDE));
   PetscCall(VecSetFromOptions(y));
   PetscCall(VecGetArray(y, &array));
-  for (i = 0; i < n; i++) array[i] = -(PetscScalar)(i + 100 * rank);
+  for (PetscInt i = 0; i < n; i++) array[i] = -(PetscScalar)(i + 100 * rank);
   PetscCall(VecRestoreArray(y, &array));
   PetscCall(VecAssemblyBegin(y));
   PetscCall(VecAssemblyEnd(y));
@@ -97,7 +97,7 @@ int main(int argc, char **argv)
   PetscCall(VecSet(y, 0.0));
   PetscCall(VecGetOwnershipRange(y, &low, NULL));
   PetscCall(VecGetArray(y, &array));
-  for (i = 0; i < n; i++) array[i] = (PetscScalar)(i + low);
+  for (PetscInt i = 0; i < n; i++) array[i] = (PetscScalar)(i + low);
   PetscCall(VecRestoreArray(y, &array));
   PetscCall(VecScatterBegin(ctx, y, x, ADD_VALUES, SCATTER_REVERSE));
   PetscCall(VecScatterEnd(ctx, y, x, ADD_VALUES, SCATTER_REVERSE));

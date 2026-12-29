@@ -27,20 +27,20 @@ static PetscErrorCode KSPGuessReset_Fischer(KSPGuess guess)
   PetscFunctionBegin;
   itg->curl = 0;
   /* destroy vectors if the size of the linear system has changed */
-  if (guess->A) PetscCall(MatGetLayouts(guess->A, &Alay, NULL));
-  if (itg->xtilde) PetscCall(VecGetLayout(itg->xtilde[0], &vlay));
+  if (guess->A != NULL) PetscCall(MatGetLayouts(guess->A, &Alay, NULL));
+  if (itg->xtilde != NULL) PetscCall(VecGetLayout(itg->xtilde[0], &vlay));
   cong = PETSC_FALSE;
-  if (vlay && Alay) PetscCall(PetscLayoutCompare(Alay, vlay, &cong));
-  if (!cong) {
+  if (vlay != NULL && Alay != NULL) PetscCall(PetscLayoutCompare(Alay, vlay, &cong));
+  if (cong == PETSC_FALSE) {
     PetscCall(VecDestroyVecs(itg->maxl, &itg->btilde));
     PetscCall(VecDestroyVecs(itg->maxl, &itg->xtilde));
     PetscCall(VecDestroy(&itg->guess));
     PetscCall(VecDestroy(&itg->Ax));
   }
-  if (itg->corr) PetscCall(PetscMemzero(itg->corr, sizeof(*itg->corr) * itg->maxl * itg->maxl));
+  if (itg->corr != NULL) PetscCall(PetscMemzero(itg->corr, sizeof(*itg->corr) * itg->maxl * itg->maxl));
   itg->last_b       = NULL;
   itg->last_b_state = 0;
-  if (itg->last_b_coefs) PetscCall(PetscMemzero(itg->last_b_coefs, sizeof(*itg->last_b_coefs) * itg->maxl));
+  if (itg->last_b_coefs != NULL) PetscCall(PetscMemzero(itg->last_b_coefs, sizeof(*itg->last_b_coefs) * itg->maxl));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -49,13 +49,13 @@ static PetscErrorCode KSPGuessSetUp_Fischer(KSPGuess guess)
   KSPGuessFischer *itg = (KSPGuessFischer *)guess->data;
 
   PetscFunctionBegin;
-  if (!itg->alpha) PetscCall(PetscMalloc1(itg->maxl, &itg->alpha));
-  if (!itg->xtilde) PetscCall(KSPCreateVecs(guess->ksp, itg->maxl, &itg->xtilde, 0, NULL));
-  if (!itg->btilde && (itg->method == 1 || itg->method == 3)) PetscCall(KSPCreateVecs(guess->ksp, itg->maxl, &itg->btilde, 0, NULL));
-  if (!itg->Ax && itg->method == 2) PetscCall(VecDuplicate(itg->xtilde[0], &itg->Ax));
-  if (!itg->guess && (itg->method == 1 || itg->method == 2)) PetscCall(VecDuplicate(itg->xtilde[0], &itg->guess));
-  if (!itg->corr && itg->method == 3) PetscCall(PetscCalloc1(itg->maxl * itg->maxl, &itg->corr));
-  if (!itg->last_b_coefs && itg->method == 3) PetscCall(PetscCalloc1(itg->maxl, &itg->last_b_coefs));
+  if (itg->alpha == NULL) PetscCall(PetscMalloc1(itg->maxl, &itg->alpha));
+  if (itg->xtilde == NULL) PetscCall(KSPCreateVecs(guess->ksp, itg->maxl, &itg->xtilde, 0, NULL));
+  if (itg->btilde == NULL && (itg->method == 1 || itg->method == 3)) PetscCall(KSPCreateVecs(guess->ksp, itg->maxl, &itg->btilde, 0, NULL));
+  if (itg->Ax == NULL && itg->method == 2) PetscCall(VecDuplicate(itg->xtilde[0], &itg->Ax));
+  if (itg->guess == NULL && (itg->method == 1 || itg->method == 2)) PetscCall(VecDuplicate(itg->xtilde[0], &itg->guess));
+  if (itg->corr == NULL && itg->method == 3) PetscCall(PetscCalloc1(itg->maxl * itg->maxl, &itg->corr));
+  if (itg->last_b_coefs == NULL && itg->method == 3) PetscCall(PetscCalloc1(itg->maxl, &itg->last_b_coefs));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -80,14 +80,13 @@ static PetscErrorCode KSPGuessDestroy_Fischer(KSPGuess guess)
 static PetscErrorCode KSPGuessFormGuess_Fischer_1(KSPGuess guess, Vec b, Vec x)
 {
   KSPGuessFischer *itg = (KSPGuessFischer *)guess->data;
-  PetscInt         i;
 
   PetscFunctionBegin;
   PetscCall(VecSet(x, 0.0));
   PetscCall(VecMDot(b, itg->curl, itg->btilde, itg->alpha));
-  if (itg->monitor) {
+  if (itg->monitor == PETSC_TRUE) {
     PetscCall(PetscPrintf(((PetscObject)guess)->comm, "KSPFischerGuess alphas ="));
-    for (i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)PetscAbsScalar(itg->alpha[i])));
+    for (PetscInt i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)PetscAbsScalar(itg->alpha[i])));
     PetscCall(PetscPrintf(((PetscObject)guess)->comm, "\n"));
   }
   PetscCall(VecMAXPY(x, itg->curl, itg->alpha, itg->xtilde));
@@ -99,7 +98,7 @@ static PetscErrorCode KSPGuessUpdate_Fischer_1(KSPGuess guess, Vec b, Vec x)
 {
   KSPGuessFischer *itg = (KSPGuessFischer *)guess->data;
   PetscReal        norm;
-  PetscInt         curl = itg->curl, i;
+  PetscInt         curl = itg->curl;
 
   PetscFunctionBegin;
   if (curl == itg->maxl) {
@@ -110,23 +109,18 @@ static PetscErrorCode KSPGuessUpdate_Fischer_1(KSPGuess guess, Vec b, Vec x)
     PetscCall(VecScale(itg->xtilde[0], 1.0 / norm));
     itg->curl = 1;
   } else {
-    if (!curl) {
-      PetscCall(VecCopy(x, itg->xtilde[curl]));
-    } else {
-      PetscCall(VecWAXPY(itg->xtilde[curl], -1.0, itg->guess, x));
-    }
+    if (!curl) PetscCall(VecCopy(x, itg->xtilde[curl]));
+    else PetscCall(VecWAXPY(itg->xtilde[curl], -1.0, itg->guess, x));
     PetscCall(KSP_MatMult(guess->ksp, guess->A, itg->xtilde[curl], itg->btilde[curl]));
     PetscCall(VecMDot(itg->btilde[curl], curl, itg->btilde, itg->alpha));
-    for (i = 0; i < curl; i++) itg->alpha[i] = -itg->alpha[i];
+    for (PetscInt i = 0; i < curl; i++) itg->alpha[i] = -itg->alpha[i];
     PetscCall(VecMAXPY(itg->btilde[curl], curl, itg->alpha, itg->btilde));
     PetscCall(VecMAXPY(itg->xtilde[curl], curl, itg->alpha, itg->xtilde));
     PetscCall(VecNormalize(itg->btilde[curl], &norm));
     if (norm) {
       PetscCall(VecScale(itg->xtilde[curl], 1.0 / norm));
       itg->curl++;
-    } else {
-      PetscCall(PetscInfo(guess->ksp, "Not increasing dimension of Fischer space because new direction is identical to previous\n"));
-    }
+    } else PetscCall(PetscInfo(guess->ksp, "Not increasing dimension of Fischer space because new direction is identical to previous\n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -139,14 +133,13 @@ static PetscErrorCode KSPGuessUpdate_Fischer_1(KSPGuess guess, Vec b, Vec x)
 static PetscErrorCode KSPGuessFormGuess_Fischer_2(KSPGuess guess, Vec b, Vec x)
 {
   KSPGuessFischer *itg = (KSPGuessFischer *)guess->data;
-  PetscInt         i;
 
   PetscFunctionBegin;
   PetscCall(VecSet(x, 0.0));
   PetscCall(VecMDot(b, itg->curl, itg->xtilde, itg->alpha));
-  if (itg->monitor) {
+  if (itg->monitor == PETSC_TRUE) {
     PetscCall(PetscPrintf(((PetscObject)guess)->comm, "KSPFischerGuess alphas ="));
-    for (i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)PetscAbsScalar(itg->alpha[i])));
+    for (PetscInt i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)PetscAbsScalar(itg->alpha[i])));
     PetscCall(PetscPrintf(((PetscObject)guess)->comm, "\n"));
   }
   PetscCall(VecMAXPY(x, itg->curl, itg->alpha, itg->xtilde));
@@ -158,7 +151,7 @@ static PetscErrorCode KSPGuessUpdate_Fischer_2(KSPGuess guess, Vec b, Vec x)
 {
   KSPGuessFischer *itg = (KSPGuessFischer *)guess->data;
   PetscScalar      norm;
-  PetscInt         curl = itg->curl, i;
+  PetscInt         curl = itg->curl;
 
   PetscFunctionBegin;
   if (curl == itg->maxl) {
@@ -168,14 +161,11 @@ static PetscErrorCode KSPGuessUpdate_Fischer_2(KSPGuess guess, Vec b, Vec x)
     PetscCall(VecScale(itg->xtilde[0], 1.0 / PetscSqrtScalar(norm)));
     itg->curl = 1;
   } else {
-    if (!curl) {
-      PetscCall(VecCopy(x, itg->xtilde[curl]));
-    } else {
-      PetscCall(VecWAXPY(itg->xtilde[curl], -1.0, itg->guess, x));
-    }
+    if (!curl) PetscCall(VecCopy(x, itg->xtilde[curl]));
+    else PetscCall(VecWAXPY(itg->xtilde[curl], -1.0, itg->guess, x));
     PetscCall(KSP_MatMult(guess->ksp, guess->A, itg->xtilde[curl], itg->Ax));
     PetscCall(VecMDot(itg->Ax, curl, itg->xtilde, itg->alpha));
-    for (i = 0; i < curl; i++) itg->alpha[i] = -itg->alpha[i];
+    for (PetscInt i = 0; i < curl; i++) itg->alpha[i] = -itg->alpha[i];
     PetscCall(VecMAXPY(itg->xtilde[curl], curl, itg->alpha, itg->xtilde));
 
     PetscCall(KSP_MatMult(guess->ksp, guess->A, itg->xtilde[curl], itg->Ax)); /* norm = sqrt(xtilde[curl]'Axtilde[curl]) */
@@ -183,9 +173,7 @@ static PetscErrorCode KSPGuessUpdate_Fischer_2(KSPGuess guess, Vec b, Vec x)
     if (PetscAbsScalar(norm) != 0.0) {
       PetscCall(VecScale(itg->xtilde[curl], 1.0 / PetscSqrtScalar(norm)));
       itg->curl++;
-    } else {
-      PetscCall(PetscInfo(guess->ksp, "Not increasing dimension of Fischer space because new direction is identical to previous\n"));
-    }
+    } else PetscCall(PetscInfo(guess->ksp, "Not increasing dimension of Fischer space because new direction is identical to previous\n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -196,7 +184,7 @@ static PetscErrorCode KSPGuessUpdate_Fischer_2(KSPGuess guess, Vec b, Vec x)
 static PetscErrorCode KSPGuessFormGuess_Fischer_3(KSPGuess guess, Vec b, Vec x)
 {
   KSPGuessFischer *itg = (KSPGuessFischer *)guess->data;
-  PetscInt         i, j, m;
+  PetscInt         m;
   PetscReal       *s_values;
   PetscScalar     *corr, *work, *scratch_vec, zero = 0.0, one = 1.0;
   PetscBLASInt     blas_m, blas_rank = 0, blas_lwork, blas_one = 1, info;
@@ -219,8 +207,8 @@ static PetscErrorCode KSPGuessFormGuess_Fischer_3(KSPGuess guess, Vec b, Vec x)
     PetscCall(PetscCalloc4(m * m, &corr, m, &s_values, blas_lwork, &work, m, &scratch_vec));
 #endif
     PetscCall(VecMDot(b, itg->curl, itg->btilde, itg->last_b_coefs));
-    for (j = 0; j < m; ++j) {
-      for (i = 0; i < m; ++i) corr[m * j + i] = itg->corr[itg->maxl * j + i];
+    for (PetscInt j = 0; j < m; ++j) {
+      for (PetscInt i = 0; i < m; ++i) corr[m * j + i] = itg->corr[itg->maxl * j + i];
     }
     PetscCall(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
     PetscReal max_s_value = 0.0;
@@ -232,23 +220,21 @@ static PetscErrorCode KSPGuessFormGuess_Fischer_3(KSPGuess guess, Vec b, Vec x)
 
     if (info == 0) {
       /* make corr store singular vectors and s_values store singular values */
-      for (j = 0; j < m; ++j) {
+      for (PetscInt j = 0; j < m; ++j) {
         if (s_values[j] < 0.0) {
           s_values[j] = PetscAbsReal(s_values[j]);
-          for (i = 0; i < m; ++i) corr[m * j + i] *= -1.0;
+          for (PetscInt i = 0; i < m; ++i) corr[m * j + i] *= -1.0;
         }
         max_s_value = PetscMax(max_s_value, s_values[j]);
       }
 
       /* manually apply the action of the pseudoinverse */
       PetscCallBLAS("BLASgemv", BLASgemv_("T", &blas_m, &blas_m, &one, corr, &blas_m, itg->last_b_coefs, &blas_one, &zero, scratch_vec, &blas_one));
-      for (j = 0; j < m; ++j) {
+      for (PetscInt j = 0; j < m; ++j) {
         if (s_values[j] > itg->tol * max_s_value) {
           scratch_vec[j] /= s_values[j];
           blas_rank += 1;
-        } else {
-          scratch_vec[j] = 0.0;
-        }
+        } else scratch_vec[j] = 0.0;
       }
       PetscCallBLAS("BLASgemv", BLASgemv_("N", &blas_m, &blas_m, &one, corr, &blas_m, scratch_vec, &blas_one, &zero, itg->alpha, &blas_one));
 
@@ -258,14 +244,14 @@ static PetscErrorCode KSPGuessFormGuess_Fischer_3(KSPGuess guess, Vec b, Vec x)
     }
     PetscCall(PetscFPTrapPop());
 
-    if (itg->monitor && info == 0) {
+    if (itg->monitor == PETSC_TRUE && info == 0) {
       PetscCall(PetscPrintf(((PetscObject)guess)->comm, "KSPFischerGuess correlation rank = %" PetscBLASInt_FMT "\n", blas_rank));
       PetscCall(PetscPrintf(((PetscObject)guess)->comm, "KSPFischerGuess singular values = "));
-      for (i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)s_values[i]));
+      for (PetscInt i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)s_values[i]));
       PetscCall(PetscPrintf(((PetscObject)guess)->comm, "\n"));
 
       PetscCall(PetscPrintf(((PetscObject)guess)->comm, "KSPFischerGuess alphas ="));
-      for (i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)PetscAbsScalar(itg->alpha[i])));
+      for (PetscInt i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)PetscAbsScalar(itg->alpha[i])));
       PetscCall(PetscPrintf(((PetscObject)guess)->comm, "\n"));
     }
     /* Form the initial guess by using b's projection coefficients with the xs */
@@ -288,7 +274,7 @@ static PetscErrorCode KSPGuessUpdate_Fischer_3(KSPGuess guess, Vec b, Vec x)
   Vec              oldest;
 
   PetscFunctionBegin;
-  if (rotate) {
+  if (rotate == PETSC_TRUE) {
     /* we have the maximum number of vectors so rotate: oldest vector is at index 0 */
     oldest = itg->xtilde[0];
     for (PetscInt i = 1; i < itg->curl; ++i) itg->xtilde[i - 1] = itg->xtilde[i];
@@ -319,14 +305,11 @@ static PetscErrorCode KSPGuessUpdate_Fischer_3(KSPGuess guess, Vec b, Vec x)
   last_column = itg->corr + (itg->curl - 1) * itg->maxl;
   PetscCall(PetscObjectStateGet((PetscObject)b, &b_state));
   if (b_state == itg->last_b_state && b == itg->last_b) {
-    if (rotate) {
+    if (rotate == PETSC_TRUE)
       for (PetscInt i = 1; i < itg->maxl; ++i) itg->last_b_coefs[i - 1] = itg->last_b_coefs[i];
-    }
     PetscCall(VecDot(b, b, &itg->last_b_coefs[itg->curl - 1]));
     PetscCall(PetscArraycpy(last_column, itg->last_b_coefs, itg->curl));
-  } else {
-    PetscCall(VecMDot(b, itg->curl, itg->btilde, last_column));
-  }
+  } else PetscCall(VecMDot(b, itg->curl, itg->btilde, last_column));
   for (PetscInt i = 0; i < itg->curl; ++i) itg->corr[i * itg->maxl + itg->curl - 1] = last_column[i];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -342,7 +325,7 @@ static PetscErrorCode KSPGuessSetFromOptions_Fischer(KSPGuess guess)
   model[1] = ITG->maxl;
   PetscOptionsBegin(PetscObjectComm((PetscObject)guess), ((PetscObject)guess)->prefix, "Fischer guess options", "KSPGuess");
   PetscCall(PetscOptionsIntArray("-ksp_guess_fischer_model", "Model type and dimension of basis", "KSPGuessFischerSetModel", model, &nmax, &flg));
-  if (flg) PetscCall(KSPGuessFischerSetModel(guess, model[0], model[1]));
+  if (flg == PETSC_TRUE) PetscCall(KSPGuessFischerSetModel(guess, model[0], model[1]));
   PetscCall(PetscOptionsReal("-ksp_guess_fischer_tol", "Tolerance to determine rank via ratio of singular values", "KSPGuessSetTolerance", ITG->tol, &ITG->tol, NULL));
   PetscCall(PetscOptionsBool("-ksp_guess_fischer_monitor", "Monitor the guess", NULL, ITG->monitor, &ITG->monitor, NULL));
   PetscOptionsEnd();
@@ -365,7 +348,7 @@ static PetscErrorCode KSPGuessView_Fischer(KSPGuess guess, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "Model %" PetscInt_FMT ", size %" PetscInt_FMT "\n", itg->method, itg->maxl));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Model %" PetscInt_FMT ", size %" PetscInt_FMT "\n", itg->method, itg->maxl));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

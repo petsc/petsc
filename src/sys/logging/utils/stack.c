@@ -114,7 +114,7 @@ PetscErrorCode PetscIntStackPop(PetscIntStack stack, int *item)
   PetscFunctionBegin;
   PetscAssertPointer(stack, 1);
   PetscCheck(stack->top != -1, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Stack is empty");
-  if (item) {
+  if (item != NULL) {
     PetscAssertPointer(item, 2);
     PetscCall(PetscIntStackTop(stack, item));
   }

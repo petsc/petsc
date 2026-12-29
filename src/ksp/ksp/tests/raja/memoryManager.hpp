@@ -49,7 +49,7 @@ T *allocate(RAJA::Index_type size)
 template <typename T>
 void deallocate(T *&ptr)
 {
-  if (ptr) {
+  if (ptr != nullptr) {
 #if defined(RAJA_ENABLE_CUDA)
     cudaErrchk(cudaFree(ptr));
 #elif defined(RAJA_ENABLE_HIP)
@@ -82,7 +82,7 @@ T *allocate_gpu(RAJA::Index_type size)
 template <typename T>
 void deallocate_gpu(T *&ptr)
 {
-  if (ptr) {
+  if (ptr != nullptr) {
   #if defined(RAJA_ENABLE_CUDA)
     cudaErrchk(cudaFree(ptr));
   #elif defined(RAJA_ENABLE_HIP)

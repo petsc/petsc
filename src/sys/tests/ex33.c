@@ -30,22 +30,22 @@ static PetscErrorCode CheckStack(int depth, int remaining, PetscBool check)
     PetscBool   mdebug, truncated = PETSC_FALSE;
 
     file = tmpfile();
-    PetscCheck(file, PETSC_COMM_SELF, PETSC_ERR_SYS, "Cannot create temporary stack output file");
+    PetscCheck(file != NULL, PETSC_COMM_SELF, PETSC_ERR_SYS, "Cannot create temporary stack output file");
     PetscCall(PetscStackView(file));
     rewind(file);
-    while (fgets(line, sizeof(line), file)) {
+    while (fgets(line, sizeof(line), file) != NULL) {
       if (line[0] == '[') ++frames;
-      if (strstr(line, "Only the first")) truncated = PETSC_TRUE;
+      if (strstr(line, "Only the first") != NULL) truncated = PETSC_TRUE;
     }
     PetscCheck(frames == PetscMin(depth, PETSCSTACKSIZE), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect number of viewed frames: %d", frames);
     PetscCheck(truncated == (depth > PETSCSTACKSIZE ? PETSC_TRUE : PETSC_FALSE), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect stack truncation diagnostic");
     PetscCall(PetscMallocGetDebug(&mdebug, NULL, NULL));
     PetscCall(PetscMalloc1(8, &ptr));
     PetscCall(PetscMallocGetStack(ptr, &stack));
-    PetscCheck(mdebug ? stack && stack->currentsize == depth + 1 : !stack, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect allocation stack");
+    PetscCheck(mdebug == PETSC_TRUE ? stack != NULL && stack->currentsize == depth + 1 : stack == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect allocation stack");
     PetscCall(PetscRealloc(16, &ptr));
     PetscCall(PetscMallocGetStack(ptr, &stack));
-    PetscCheck(mdebug ? stack && stack->currentsize == depth : !stack, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect reallocation stack");
+    PetscCheck(mdebug == PETSC_TRUE ? stack != NULL && stack->currentsize == depth : stack == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect reallocation stack");
     PetscCall(PetscMallocDump(file));
     PetscCall(PetscFree(ptr));
     PetscCallExternal(fclose, file);

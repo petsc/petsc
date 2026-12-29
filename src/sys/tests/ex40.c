@@ -21,7 +21,7 @@ int main(int argc, char **argv)
 {
   PetscHMapI   ht = NULL, hd;
   PetscHMapIV  htv;
-  PetscInt     n, v, koff, keys[4], voff, vals[4], na, nb, i, size, *karray, off;
+  PetscInt     n, v, koff, keys[4], voff, vals[4], na, nb, size, *karray, off;
   PetscScalar *varray, *vwork;
   PetscBool    has, flag;
 
@@ -140,11 +140,11 @@ int main(int argc, char **argv)
   PetscCall(PetscHMapIVResize(htv, n));
   PetscCall(PetscHMapIVGetCapacity(htv, &na));
   PetscTestCheck(na >= n);
-  for (i = 0; i < n; i++) PetscCall(PetscHMapIVSet(htv, i + 100, 10.));
+  for (PetscInt i = 0; i < n; i++) PetscCall(PetscHMapIVSet(htv, i + 100, 10.));
 
   PetscCall(PetscHMapIVGetCapacity(htv, &nb));
   PetscTestCheck(nb >= na);
-  for (i = 0; i < (2 * n); i++) PetscCall(PetscHMapIVAddValue(htv, i + 100, 5.));
+  for (PetscInt i = 0; i < (2 * n); i++) PetscCall(PetscHMapIVAddValue(htv, i + 100, 5.));
 
   PetscCall(PetscHMapIVGetSize(htv, &size));
   PetscTestCheck(size == (2 * n));
@@ -153,7 +153,7 @@ int main(int argc, char **argv)
   PetscCall(PetscHMapIVGetPairs(htv, &off, karray, varray));
   PetscTestCheck(off == (2 * n));
   PetscCall(PetscSortIntWithDataArray(off, karray, varray, sizeof(PetscScalar), vwork));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscTestCheck(karray[i] == (i + 100));
     PetscTestCheck(karray[n + i] == (n + i + 100));
     PetscTestCheck(varray[i] == 15.);

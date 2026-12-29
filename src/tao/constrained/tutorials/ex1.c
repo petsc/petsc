@@ -1,7 +1,7 @@
 /* Program usage: mpiexec -n 2 ./ex1 [-help] [all TAO options] */
 
-/* ----------------------------------------------------------------------
-min f(x) = (x0 - 2)^2 + (x1 - 2)^2 - 2*(x0 + x1)
+/*
+   min f(x) = (x0 - 2)^2 + (x1 - 2)^2 - 2*(x0 + x1)
 s.t.  x0^2 + x1 - 2 = 0
       0  <= x0^2 - x1 <= 1
       -1 <= x0, x1 <= 2
@@ -13,7 +13,7 @@ where
       g(x) = x0^2 + x1 - 2
       h(x) = [x0^2 - x1
               1 -(x0^2 - x1)]
----------------------------------------------------------------------- */
+*/
 
 #include <petsctao.h>
 
@@ -43,7 +43,7 @@ typedef struct {
   VecScatter scat;
 } AppCtx;
 
-/* -------- User-defined Routines --------- */
+// User-defined Routines
 PetscErrorCode InitializeProblem(AppCtx *);
 PetscErrorCode DestroyProblem(AppCtx *);
 PetscErrorCode FormFunctionGradient(Tao, Vec, PetscReal *, Vec, void *);
@@ -75,14 +75,14 @@ int main(int argc, char **argv)
   PetscCall(TaoCreate(PETSC_COMM_WORLD, &tao));
   PetscCall(TaoSetType(tao, TAOALMM));
   PetscCall(TaoSetSolution(tao, user.x));
-  if (!user.noboundflag) PetscCall(TaoSetVariableBounds(tao, user.xl, user.xu));
+  if (user.noboundflag == PETSC_FALSE) PetscCall(TaoSetVariableBounds(tao, user.xl, user.xu));
   PetscCall(TaoSetObjectiveAndGradient(tao, NULL, FormFunctionGradient, (void *)&user));
   PetscCall(TaoSetTolerances(tao, 1.e-4, 0.0, 0.0));
   PetscCall(TaoSetConstraintTolerances(tao, 1.e-4, 0.0));
   PetscCall(TaoSetMaximumFunctionEvaluations(tao, 1e6));
   PetscCall(TaoSetFromOptions(tao));
 
-  if (!user.noeqflag) {
+  if (user.noeqflag == PETSC_FALSE) {
     PetscCall(TaoSetEqualityConstraintsRoutine(tao, user.ce, FormEqualityConstraints, (void *)&user));
     PetscCall(TaoSetJacobianEqualityRoutine(tao, user.Ae, user.Ae, FormEqualityJacobian, (void *)&user));
   }
@@ -90,7 +90,7 @@ int main(int argc, char **argv)
   PetscCall(TaoSetJacobianInequalityRoutine(tao, user.Ai, user.Ai, FormInequalityJacobian, (void *)&user));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOPDIPM, &pdipm));
-  if (pdipm) {
+  if (pdipm == PETSC_TRUE) {
     /*
       PDIPM produces an indefinite KKT matrix with some zeros along the diagonal
       Inverting this indefinite matrix requires PETSc to be configured with MUMPS
@@ -106,18 +106,18 @@ int main(int argc, char **argv)
   }
 
   /* Print out an initial view of the problem */
-  if (user.initview) {
+  if (user.initview == PETSC_TRUE) {
     PetscCall(TaoSetUp(tao));
     PetscCall(VecDuplicate(user.x, &G));
     PetscCall(FormFunctionGradient(tao, user.x, &f, G, (void *)&user));
-    if (pdipm) PetscCall(FormPDIPMHessian(tao, user.x, user.H, user.H, (void *)&user));
+    if (pdipm == PETSC_TRUE) PetscCall(FormPDIPMHessian(tao, user.x, user.H, user.H, (void *)&user));
     PetscCall(PetscViewerASCIIPushTab(PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nInitial point X:\n"));
     PetscCall(VecView(user.x, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nInitial objective f(x) = %g\n", (double)f));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nInitial gradient and Hessian:\n"));
     PetscCall(VecView(G, PETSC_VIEWER_STDOUT_WORLD));
-    if (pdipm) PetscCall(MatView(user.H, PETSC_VIEWER_STDOUT_WORLD));
+    if (pdipm == PETSC_TRUE) PetscCall(MatView(user.H, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecDestroy(&G));
     PetscCall(FormInequalityJacobian(tao, user.x, user.Ai, user.Ai, (void *)&user));
     PetscCall(MatCreateVecs(user.Ai, NULL, &CI));
@@ -126,7 +126,7 @@ int main(int argc, char **argv)
     PetscCall(VecView(CI, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(MatView(user.Ai, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecDestroy(&CI));
-    if (!user.noeqflag) {
+    if (user.noeqflag == PETSC_FALSE) {
       PetscCall(FormEqualityJacobian(tao, user.x, user.Ae, user.Ae, (void *)&user));
       PetscCall(MatCreateVecs(user.Ae, NULL, &CE));
       PetscCall(FormEqualityConstraints(tao, user.x, CE, (void *)&user));
@@ -153,8 +153,7 @@ int main(int argc, char **argv)
 
 PetscErrorCode InitializeProblem(AppCtx *user)
 {
-  PetscMPIInt size;
-  PetscMPIInt rank;
+  PetscMPIInt size, rank;
   PetscInt    nloc, neloc, niloc;
 
   PetscFunctionBegin;
@@ -168,11 +167,11 @@ PetscErrorCode InitializeProblem(AppCtx *user)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-init_view", &user->initview, NULL));
 
   /* Tell user the correct solution, not an error checking */
-  if (!user->noeqflag) {
+  if (user->noeqflag == PETSC_FALSE) {
     /* With equality constraint, bound or no bound makes no different to the solution */
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Expected solution: f(1, 1) = -2\n"));
   } else {
-    if (user->noboundflag) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Expected solution (-no_eq, -no_bound): f(2.05655, 3.22938) = -9.05728\n"));
+    if (user->noboundflag == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Expected solution (-no_eq, -no_bound): f(2.05655, 3.22938) = -9.05728\n"));
     else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Expected solution (-no_eq): f(1.73205, 2) = -7.3923\n"));
   }
 
@@ -197,7 +196,7 @@ PetscErrorCode InitializeProblem(AppCtx *user)
   neloc    = (rank == 0) ? user->ne : 0;
   niloc    = (size == 1) ? user->ni : 1;
 
-  if (!user->noeqflag) {
+  if (user->noeqflag == PETSC_FALSE) {
     PetscCall(VecCreate(PETSC_COMM_WORLD, &user->ce)); /* a 1x1 vec for equality constraints */
     PetscCall(VecSetSizes(user->ce, neloc, user->ne));
     PetscCall(VecSetFromOptions(user->ce));
@@ -210,7 +209,7 @@ PetscErrorCode InitializeProblem(AppCtx *user)
   PetscCall(VecSetUp(user->ci));
 
   /* nexn & nixn matrices for equally and inequalty constraints */
-  if (!user->noeqflag) {
+  if (user->noeqflag == PETSC_FALSE) {
     PetscCall(MatCreate(PETSC_COMM_WORLD, &user->Ae));
     PetscCall(MatSetSizes(user->Ae, neloc, nloc, user->ne, user->n));
     PetscCall(MatSetFromOptions(user->Ae));
@@ -232,12 +231,12 @@ PetscErrorCode InitializeProblem(AppCtx *user)
 PetscErrorCode DestroyProblem(AppCtx *user)
 {
   PetscFunctionBegin;
-  if (!user->noeqflag) PetscCall(MatDestroy(&user->Ae));
+  if (user->noeqflag == PETSC_FALSE) PetscCall(MatDestroy(&user->Ae));
   PetscCall(MatDestroy(&user->Ai));
   PetscCall(MatDestroy(&user->H));
 
   PetscCall(VecDestroy(&user->x));
-  if (!user->noeqflag) PetscCall(VecDestroy(&user->ce));
+  if (user->noeqflag == PETSC_FALSE) PetscCall(VecDestroy(&user->ce));
   PetscCall(VecDestroy(&user->ci));
   PetscCall(VecDestroy(&user->xl));
   PetscCall(VecDestroy(&user->xu));
@@ -291,12 +290,10 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, PetscCt
 PetscErrorCode FormPDIPMHessian(Tao tao, Vec x, Mat H, Mat Hpre, PetscCtx ctx)
 {
   AppCtx            *user = (AppCtx *)ctx;
-  Vec                DE, DI;
+  Vec                DE, DI, Deseq, Diseq;
   const PetscScalar *de, *di;
   PetscInt           zero = 0, one = 1;
-  PetscScalar        two = 2.0;
-  PetscScalar        val = 0.0;
-  Vec                Deseq, Diseq;
+  PetscScalar        two = 2.0, val = 0.0;
   VecScatter         Descat, Discat;
   PetscMPIInt        rank;
   MPI_Comm           comm;
@@ -307,7 +304,7 @@ PetscErrorCode FormPDIPMHessian(Tao tao, Vec x, Mat H, Mat Hpre, PetscCtx ctx)
   PetscCall(PetscObjectGetComm((PetscObject)tao, &comm));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
 
-  if (!user->noeqflag) {
+  if (user->noeqflag == PETSC_FALSE) {
     PetscCall(VecScatterCreateToZero(DE, &Descat, &Deseq));
     PetscCall(VecScatterBegin(Descat, DE, Deseq, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(Descat, DE, Deseq, INSERT_VALUES, SCATTER_FORWARD));
@@ -317,23 +314,21 @@ PetscErrorCode FormPDIPMHessian(Tao tao, Vec x, Mat H, Mat Hpre, PetscCtx ctx)
   PetscCall(VecScatterEnd(Discat, DI, Diseq, INSERT_VALUES, SCATTER_FORWARD));
 
   if (rank == 0) {
-    if (!user->noeqflag) PetscCall(VecGetArrayRead(Deseq, &de)); /* places equality constraint dual into array */
-    PetscCall(VecGetArrayRead(Diseq, &di));                      /* places inequality constraint dual into array */
+    if (user->noeqflag == PETSC_FALSE) PetscCall(VecGetArrayRead(Deseq, &de)); /* places equality constraint dual into array */
+    PetscCall(VecGetArrayRead(Diseq, &di));                                    /* places inequality constraint dual into array */
 
-    if (!user->noeqflag) {
+    if (user->noeqflag == PETSC_FALSE) {
       val = 2.0 * (1 + de[0] - di[0] + di[1]);
       PetscCall(VecRestoreArrayRead(Deseq, &de));
       PetscCall(VecRestoreArrayRead(Diseq, &di));
-    } else {
-      val = 2.0 * (1 - di[0] + di[1]);
-    }
+    } else val = 2.0 * (1 - di[0] + di[1]);
     PetscCall(VecRestoreArrayRead(Diseq, &di));
     PetscCall(MatSetValues(H, 1, &zero, 1, &zero, &val, INSERT_VALUES));
     PetscCall(MatSetValues(H, 1, &one, 1, &one, &two, INSERT_VALUES));
   }
   PetscCall(MatAssemblyBegin(H, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(H, MAT_FINAL_ASSEMBLY));
-  if (!user->noeqflag) {
+  if (user->noeqflag == PETSC_FALSE) {
     PetscCall(VecScatterDestroy(&Descat));
     PetscCall(VecDestroy(&Deseq));
   }

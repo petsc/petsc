@@ -2,8 +2,6 @@
 
 // Keep this driver and the companion Python driver ex100.py in sync.
 
-/* ------------------------------------------------------- */
-
 PetscErrorCode RunTest(void)
 {
   PetscInt  N = 100, its = 0;
@@ -40,7 +38,7 @@ PetscErrorCode RunTest(void)
   PetscCall(KSPSetFromOptions(ksp));
   PetscCall(KSPSolve(ksp, b, x));
 
-  if (test) {
+  if (test == PETSC_TRUE) {
     PetscCall(KSPGetTotalIterations(ksp, &its));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Number of KSP iterations = %" PetscInt_FMT "\n", its));
   } else {
@@ -52,7 +50,7 @@ PetscErrorCode RunTest(void)
     PetscCall(VecDestroy(&r));
   }
 
-  if (draw) {
+  if (draw == PETSC_TRUE) {
     PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
     PetscCall(PetscSleep(2));
   }
@@ -63,8 +61,6 @@ PetscErrorCode RunTest(void)
   PetscCall(KSPDestroy(&ksp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/* ------------------------------------------------------- */
 
 static char help[] = "Python-implemented Mat/KSP/PC.\n"
                      "The companion Python driver ex100.py uses the same implementations in example100.py.\n"

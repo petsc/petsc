@@ -23,7 +23,7 @@
       PetscCheck(N == (gxm) * (gym) * (gzm) * (dof), PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Vector local size %" PetscInt_FMT " is not compatible with DMDA local sizes %" PetscInt_FMT " %" PetscInt_FMT, N, (xm) * (ym) * (zm) * (dof), (gxm) * (gym) * (gzm) * (dof)); \
   } while (0)
 
-/* -------------------- 1D ---------------- */
+// 1D
 template <class MemorySpace>
 PetscErrorCode DMDAVecGetKokkosOffsetView_Private(DM da, Vec vec, PetscScalarKokkosOffsetView1DType<MemorySpace> *ov, PetscBool overwrite)
 {
@@ -36,7 +36,7 @@ PetscErrorCode DMDAVecGetKokkosOffsetView_Private(DM da, Vec vec, PetscScalarKok
   PetscAssertPointer(ov, 3);
   DMDA_VEC_GET_SHAPE(da, vec, xs, ys, zs, xm, ym, zm, gxs, gys, gzs, gxm, gym, gzm, N, dim, dof);
   PetscCheck(dim == 1, PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "KokkosOffsetView is 1D but DMDA is %dD", (int)dim);
-  if (overwrite) PetscCall(VecGetKokkosViewWrite(vec, &kv));
+  if (overwrite == PETSC_TRUE) PetscCall(VecGetKokkosViewWrite(vec, &kv));
   else PetscCall(VecGetKokkosView(vec, &kv));
   /* Construct the unmanaged OffsetView with {begin0,begin1,begins2},{end0,end1,end2} */
   *ov = PetscScalarKokkosOffsetView1DType<MemorySpace>(kv.data(), {gxs * dof}, {(gxs + gxm) * dof});
@@ -53,7 +53,7 @@ PetscErrorCode DMDAVecRestoreKokkosOffsetView_Private(DM da, Vec vec, PetscScala
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 2);
   PetscAssertPointer(ov, 3);
   kv = ov->view(); /* OffsetView to View */
-  if (overwrite) PetscCall(VecRestoreKokkosViewWrite(vec, &kv));
+  if (overwrite == PETSC_TRUE) PetscCall(VecRestoreKokkosViewWrite(vec, &kv));
   else PetscCall(VecRestoreKokkosView(vec, &kv));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -89,7 +89,7 @@ PetscErrorCode DMDAVecRestoreKokkosOffsetView(DM da, Vec vec, ConstPetscScalarKo
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ============================== 2D ================================= */
+// 2D
 template <class MemorySpace>
 PetscErrorCode DMDAVecGetKokkosOffsetView_Private(DM da, Vec vec, PetscScalarKokkosOffsetView2DType<MemorySpace> *ov, PetscBool overwrite)
 {
@@ -102,7 +102,7 @@ PetscErrorCode DMDAVecGetKokkosOffsetView_Private(DM da, Vec vec, PetscScalarKok
   PetscAssertPointer(ov, 3);
   DMDA_VEC_GET_SHAPE(da, vec, xs, ys, zs, xm, ym, zm, gxs, gys, gzs, gxm, gym, gzm, N, dim, dof);
   PetscCheck(dim == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "KokkosOffsetView is 2D but DMDA is %dD", (int)dim);
-  if (overwrite) PetscCall(VecGetKokkosViewWrite(vec, &kv));
+  if (overwrite == PETSC_TRUE) PetscCall(VecGetKokkosViewWrite(vec, &kv));
   else PetscCall(VecGetKokkosView(vec, &kv));
   *ov = PetscScalarKokkosOffsetView2DType<MemorySpace>(kv.data(), {gys * dof, gxs * dof}, {(gys + gym) * dof, (gxs + gxm) * dof});
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -119,7 +119,7 @@ PetscErrorCode DMDAVecRestoreKokkosOffsetView_Private(DM da, Vec vec, PetscScala
   PetscAssertPointer(ov, 3);
   // kv   = ov->view(); /* 2D OffsetView => 2D View => 1D View. Why does it not work? */
   kv = PetscScalarKokkosViewType<MemorySpace>(ov->data(), ov->extent(0) * ov->extent(1));
-  if (overwrite) PetscCall(VecRestoreKokkosViewWrite(vec, &kv));
+  if (overwrite == PETSC_TRUE) PetscCall(VecRestoreKokkosViewWrite(vec, &kv));
   else PetscCall(VecRestoreKokkosView(vec, &kv));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -155,7 +155,7 @@ PetscErrorCode DMDAVecRestoreKokkosOffsetView(DM da, Vec vec, ConstPetscScalarKo
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ============================== 3D ================================= */
+// 3D
 template <class MemorySpace>
 PetscErrorCode DMDAVecGetKokkosOffsetView_Private(DM da, Vec vec, PetscScalarKokkosOffsetView3DType<MemorySpace> *ov, PetscBool overwrite)
 {
@@ -168,7 +168,7 @@ PetscErrorCode DMDAVecGetKokkosOffsetView_Private(DM da, Vec vec, PetscScalarKok
   PetscAssertPointer(ov, 3);
   DMDA_VEC_GET_SHAPE(da, vec, xs, ys, zs, xm, ym, zm, gxs, gys, gzs, gxm, gym, gzm, N, dim, dof);
   PetscCheck(dim == 3, PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "KokkosOffsetView is 3D but DMDA is %dD", (int)dim);
-  if (overwrite) PetscCall(VecGetKokkosViewWrite(vec, &kv));
+  if (overwrite == PETSC_TRUE) PetscCall(VecGetKokkosViewWrite(vec, &kv));
   else PetscCall(VecGetKokkosView(vec, &kv));
   *ov = PetscScalarKokkosOffsetView3DType<MemorySpace>(kv.data(), {gzs * dof, gys * dof, gxs * dof}, {(gzs + gzm) * dof, (gys + gym) * dof, (gxs + gxm) * dof});
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -184,7 +184,7 @@ PetscErrorCode DMDAVecRestoreKokkosOffsetView_Private(DM da, Vec vec, PetscScala
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 2);
   PetscAssertPointer(ov, 3);
   kv = PetscScalarKokkosViewType<MemorySpace>(ov->data(), ov->extent(0) * ov->extent(1) * ov->extent(2));
-  if (overwrite) PetscCall(VecRestoreKokkosViewWrite(vec, &kv));
+  if (overwrite == PETSC_TRUE) PetscCall(VecRestoreKokkosViewWrite(vec, &kv));
   else PetscCall(VecRestoreKokkosView(vec, &kv));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -361,7 +361,7 @@ PETSC_VISIBILITY_PUBLIC PetscErrorCode DMDAVecRestoreKokkosOffsetViewWrite(DM da
 }
 #endif
 
-/* ============================== 2D including DOF ================================= */
+// 2D including DOF
 template <class MemorySpace>
 PetscErrorCode DMDAVecGetKokkosOffsetViewDOF_Private(DM da, Vec vec, PetscScalarKokkosOffsetView2DType<MemorySpace> *ov, PetscBool overwrite)
 {
@@ -374,7 +374,7 @@ PetscErrorCode DMDAVecGetKokkosOffsetViewDOF_Private(DM da, Vec vec, PetscScalar
   PetscAssertPointer(ov, 3);
   DMDA_VEC_GET_SHAPE(da, vec, xs, ys, zs, xm, ym, zm, gxs, gys, gzs, gxm, gym, gzm, N, dim, dof);
   PetscCheck(dim == 1, PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "KokkosOffsetView is 2D but DMDA is %dD", (int)dim);
-  if (overwrite) PetscCall(VecGetKokkosViewWrite(vec, &kv));
+  if (overwrite == PETSC_TRUE) PetscCall(VecGetKokkosViewWrite(vec, &kv));
   else PetscCall(VecGetKokkosView(vec, &kv));
   *ov = PetscScalarKokkosOffsetView2DType<MemorySpace>(kv.data(), {gxs, 0}, {gxs + gxm, dof});
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -390,7 +390,7 @@ PetscErrorCode DMDAVecRestoreKokkosOffsetViewDOF_Private(DM da, Vec vec, PetscSc
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 2);
   PetscAssertPointer(ov, 3);
   kv = PetscScalarKokkosViewType<MemorySpace>(ov->data(), ov->extent(0) * ov->extent(1));
-  if (overwrite) PetscCall(VecRestoreKokkosViewWrite(vec, &kv));
+  if (overwrite == PETSC_TRUE) PetscCall(VecRestoreKokkosViewWrite(vec, &kv));
   else PetscCall(VecRestoreKokkosView(vec, &kv));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -426,7 +426,7 @@ PetscErrorCode DMDAVecRestoreKokkosOffsetViewDOF(DM da, Vec vec, ConstPetscScala
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ============================== 3D including DOF ================================= */
+// 3D including DOF
 template <class MemorySpace>
 PetscErrorCode DMDAVecGetKokkosOffsetViewDOF_Private(DM da, Vec vec, PetscScalarKokkosOffsetView3DType<MemorySpace> *ov, PetscBool overwrite)
 {
@@ -439,7 +439,7 @@ PetscErrorCode DMDAVecGetKokkosOffsetViewDOF_Private(DM da, Vec vec, PetscScalar
   PetscAssertPointer(ov, 3);
   DMDA_VEC_GET_SHAPE(da, vec, xs, ys, zs, xm, ym, zm, gxs, gys, gzs, gxm, gym, gzm, N, dim, dof);
   PetscCheck(dim == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "KokkosOffsetView is 3D but DMDA is %dD", (int)dim);
-  if (overwrite) PetscCall(VecGetKokkosViewWrite(vec, &kv));
+  if (overwrite == PETSC_TRUE) PetscCall(VecGetKokkosViewWrite(vec, &kv));
   else PetscCall(VecGetKokkosView(vec, &kv));
   *ov = PetscScalarKokkosOffsetView3DType<MemorySpace>(kv.data(), {gys, gxs, 0}, {gys + gym, gxs + gxm, dof});
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -455,7 +455,7 @@ PetscErrorCode DMDAVecRestoreKokkosOffsetViewDOF_Private(DM da, Vec vec, PetscSc
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 2);
   PetscAssertPointer(ov, 3);
   kv = PetscScalarKokkosViewType<MemorySpace>(ov->data(), ov->extent(0) * ov->extent(1) * ov->extent(2));
-  if (overwrite) PetscCall(VecRestoreKokkosViewWrite(vec, &kv));
+  if (overwrite == PETSC_TRUE) PetscCall(VecRestoreKokkosViewWrite(vec, &kv));
   else PetscCall(VecRestoreKokkosView(vec, &kv));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -491,7 +491,7 @@ PetscErrorCode DMDAVecRestoreKokkosOffsetViewDOF(DM da, Vec vec, ConstPetscScala
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ============================== 4D including DOF ================================= */
+// 4D including DOF
 template <class MemorySpace>
 PetscErrorCode DMDAVecGetKokkosOffsetViewDOF_Private(DM da, Vec vec, PetscScalarKokkosOffsetView4DType<MemorySpace> *ov, PetscBool overwrite)
 {
@@ -504,7 +504,7 @@ PetscErrorCode DMDAVecGetKokkosOffsetViewDOF_Private(DM da, Vec vec, PetscScalar
   PetscAssertPointer(ov, 3);
   DMDA_VEC_GET_SHAPE(da, vec, xs, ys, zs, xm, ym, zm, gxs, gys, gzs, gxm, gym, gzm, N, dim, dof);
   PetscCheck(dim == 3, PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "KokkosOffsetView is 4D but DMDA is %dD", (int)dim);
-  if (overwrite) PetscCall(VecGetKokkosViewWrite(vec, &kv));
+  if (overwrite == PETSC_TRUE) PetscCall(VecGetKokkosViewWrite(vec, &kv));
   else PetscCall(VecGetKokkosView(vec, &kv));
   *ov = PetscScalarKokkosOffsetView4DType<MemorySpace>(kv.data(), {gzs, gys, gxs, 0}, {gzs + gzm, gys + gym, gxs + gxm, dof});
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -520,7 +520,7 @@ PetscErrorCode DMDAVecRestoreKokkosOffsetViewDOF_Private(DM da, Vec vec, PetscSc
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 2);
   PetscAssertPointer(ov, 3);
   kv = PetscScalarKokkosViewType<MemorySpace>(ov->data(), ov->extent(0) * ov->extent(1) * ov->extent(2) * ov->extent(3));
-  if (overwrite) PetscCall(VecRestoreKokkosViewWrite(vec, &kv));
+  if (overwrite == PETSC_TRUE) PetscCall(VecRestoreKokkosViewWrite(vec, &kv));
   else PetscCall(VecRestoreKokkosView(vec, &kv));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

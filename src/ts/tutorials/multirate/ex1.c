@@ -20,7 +20,7 @@ static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec F, AppCtx *ctx)
   const PetscScalar *u;
   PetscScalar       *f;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArray(F, &f));
   f[0] = u[0] / ctx->a;
@@ -35,7 +35,7 @@ static PetscErrorCode RHSFunctionslow(TS ts, PetscReal t, Vec U, Vec F, AppCtx *
   const PetscScalar *u;
   PetscScalar       *f;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArray(F, &f));
   f[0] = u[0] / ctx->a;
@@ -49,7 +49,7 @@ static PetscErrorCode RHSFunctionfast(TS ts, PetscReal t, Vec U, Vec F, AppCtx *
   const PetscScalar *u;
   PetscScalar       *f;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArray(F, &f));
   f[0] = u[0] * PetscCosScalar(t * ctx->b);
@@ -65,7 +65,7 @@ static PetscErrorCode sol_true(PetscReal t, Vec U, AppCtx *ctx)
 {
   PetscScalar *u;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArray(U, &u));
   u[0] = PetscExpScalar(t / ctx->a);
   u[1] = (ctx->a * PetscCosScalar(ctx->b * t) + ctx->a * ctx->a * ctx->b * PetscSinScalar(ctx->b * t)) * PetscExpScalar(t / ctx->a) / (1 + ctx->a * ctx->a * ctx->b * ctx->b);
@@ -81,24 +81,18 @@ int main(int argc, char **argv)
   PetscMPIInt  size;
   AppCtx       ctx;
   PetscScalar *u;
-  IS           iss;
-  IS           isf;
-  PetscInt    *indicess;
-  PetscInt    *indicesf;
+  IS           iss, isf;
+  PetscInt    *indicess, *indicesf;
   PetscInt     n = 2;
   PetscReal    error, tt;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "Only for sequential runs");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create index for slow part and fast part
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create index for slow part and fast part
   PetscCall(PetscMalloc1(1, &indicess));
   indicess[0] = 0;
   PetscCall(PetscMalloc1(1, &indicesf));
@@ -106,18 +100,14 @@ int main(int argc, char **argv)
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, 1, indicess, PETSC_COPY_VALUES, &iss));
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, 1, indicesf, PETSC_COPY_VALUES, &isf));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary vector
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary vector
   PetscCall(VecCreate(PETSC_COMM_WORLD, &U));
   PetscCall(VecSetSizes(U, n, PETSC_DETERMINE));
   PetscCall(VecSetFromOptions(U));
   PetscCall(VecDuplicate(U, &Utrue));
   PetscCall(VecCopy(U, Utrue));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Set runtime options
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "ODE options", "");
   {
     ctx.a = 2.0;
@@ -131,17 +121,13 @@ int main(int argc, char **argv)
   }
   PetscOptionsEnd();
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize the solution
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize the solution
   PetscCall(VecGetArray(U, &u));
   u[0] = 1.0;
   u[1] = ctx.a / (1 + ctx.a * ctx.a * ctx.b * ctx.b);
   PetscCall(VecRestoreArray(U, &u));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetType(ts, TSMPRK));
 
@@ -151,41 +137,29 @@ int main(int argc, char **argv)
   PetscCall(TSRHSSplitSetRHSFunction(ts, "slow", NULL, (TSRHSFunctionFn *)RHSFunctionslow, &ctx));
   PetscCall(TSRHSSplitSetRHSFunction(ts, "fast", NULL, (TSRHSFunctionFn *)RHSFunctionfast, &ctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(TSSetSolution(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetMaxTime(ts, ctx.Tf));
   PetscCall(TSSetTimeStep(ts, ctx.dt));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve linear system
   PetscCall(TSSolve(ts, U));
   PetscCall(VecView(U, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Check the error of the PETSc solution
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check the error of the PETSc solution
   PetscCall(TSGetTime(ts, &tt));
   PetscCall(sol_true(tt, Utrue, &ctx));
   PetscCall(VecAXPY(Utrue, -1.0, U));
   PetscCall(VecNorm(Utrue, NORM_2, &error));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Print norm2 error
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Print norm2 error
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "l2 error norm = %g\n", (double)error));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.  All PETSc objects should be destroyed when they are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.  All PETSc objects should be destroyed when they are no longer needed.
   PetscCall(VecDestroy(&U));
   PetscCall(VecDestroy(&Utrue));
   PetscCall(TSDestroy(&ts));

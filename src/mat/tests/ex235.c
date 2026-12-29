@@ -6,7 +6,7 @@ static PetscErrorCode myMult(Mat S, Vec x, Vec y)
 {
   Mat A;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(MatShellGetContext(S, &A));
   PetscCall(MatMult(A, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -16,7 +16,7 @@ static PetscErrorCode myGetDiagonal(Mat S, Vec d)
 {
   Mat A;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(MatShellGetContext(S, &A));
   PetscCall(MatGetDiagonal(A, d));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -26,7 +26,7 @@ static PetscErrorCode shiftandscale(Mat A, Vec *D)
 {
   Vec ll, d, rr;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(MatCreateVecs(A, &ll, &rr));
   PetscCall(MatCreateVecs(A, &d, NULL));
   PetscCall(VecSetRandom(ll, NULL));

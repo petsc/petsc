@@ -11,7 +11,7 @@ static PetscErrorCode MatGetDiagonal_User(Mat A, Vec X)
 {
   User user;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(MatShellGetContext(A, &user));
   PetscCall(MatGetDiagonal(user->B, X));
   PetscFunctionReturn(PETSC_SUCCESS);

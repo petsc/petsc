@@ -70,8 +70,7 @@ static PetscErrorCode LMProductsPrepare_Internal(LMProducts dots, PetscObjectId 
 static PetscErrorCode LMProductsPrepareFromBases(LMProducts dots, LMBasis X, LMBasis Y)
 {
   PetscInt      oldest, next;
-  PetscObjectId operator_id    = (X->operator_id == 0) ? Y->operator_id : X->operator_id;
-  PetscObjectId operator_state = (X->operator_id == 0) ? Y->operator_state : X->operator_state;
+  PetscObjectId operator_id = (X->operator_id == 0) ? Y->operator_id : X->operator_id, operator_state = (X->operator_id == 0) ? Y->operator_state : X->operator_state;
 
   PetscFunctionBegin;
   PetscCall(LMBasisGetRange(X, &oldest, &next));
@@ -147,13 +146,10 @@ static PetscErrorCode LMProductsUpdate_Internal(LMProducts dots, LMBasis X, LMBa
     }
   } break;
   case LMBLOCK_UPPER_TRIANGLE: {
-    PetscInt mid       = next - (next % dots->m);
-    PetscInt start_idx = start % dots->m;
-    PetscInt next_idx  = ((next - 1) % dots->m) + 1;
+    PetscInt mid = next - (next % dots->m), start_idx = start % dots->m, next_idx = ((next - 1) % dots->m) + 1;
 
-    if (next_idx > start_idx) {
-      PetscCall(LMBasisGEMMH(X, oldest, next, Y, start, next, 1.0, 0.0, dots->full));
-    } else {
+    if (next_idx > start_idx) PetscCall(LMBasisGEMMH(X, oldest, next, Y, start, next, 1.0, 0.0, dots->full));
+    else {
       PetscCall(LMBasisGEMMH(X, oldest, mid, Y, start, mid, 1.0, 0.0, dots->full));
       PetscCall(LMBasisGEMMH(X, oldest, next, Y, mid, next, 1.0, 0.0, dots->full));
     }
@@ -166,19 +162,15 @@ static PetscErrorCode LMProductsUpdate_Internal(LMProducts dots, LMBasis X, LMBa
     PetscUnreachable();
   }
   dots->k = next;
-  if (dots->debug) {
+  if (dots->debug == PETSC_TRUE) {
     const PetscScalar *values = NULL;
-    PetscInt           lda;
-    PetscInt           N;
+    PetscInt           lda, N;
 
     PetscCall(MatGetSize(X->vecs, &N, NULL));
     if (dots->block_type == LMBLOCK_DIAGONAL) {
       lda = 0;
-      if (dots->update_diagonal_global) {
-        PetscCall(VecGetArrayRead(dots->diagonal_global, &values));
-      } else {
-        PetscCall(VecGetArrayRead(dots->diagonal_dup, &values));
-      }
+      if (dots->update_diagonal_global == PETSC_TRUE) PetscCall(VecGetArrayRead(dots->diagonal_global, &values));
+      else PetscCall(VecGetArrayRead(dots->diagonal_dup, &values));
     } else {
       PetscCall(MatDenseGetLDA(dots->full, &lda));
       PetscCall(MatDenseGetArrayRead(dots->full, &values));
@@ -186,8 +178,7 @@ static PetscErrorCode LMProductsUpdate_Internal(LMProducts dots, LMBasis X, LMBa
     for (PetscInt i = oldest; i < next; i++) {
       Vec       x_i_, x_i;
       PetscReal x_norm;
-      PetscInt  j_start = oldest;
-      PetscInt  j_end   = next;
+      PetscInt  j_start = oldest, j_end = next;
 
       PetscCall(LMBasisGetVecRead(X, i, &x_i_));
       PetscCall(VecNorm(x_i_, NORM_1, &x_norm));
@@ -232,14 +223,9 @@ static PetscErrorCode LMProductsUpdate_Internal(LMProducts dots, LMBasis X, LMBa
     }
 
     if (dots->block_type == LMBLOCK_DIAGONAL) {
-      if (dots->update_diagonal_global) {
-        PetscCall(VecRestoreArrayRead(dots->diagonal_global, &values));
-      } else {
-        PetscCall(VecRestoreArrayRead(dots->diagonal_dup, &values));
-      }
-    } else {
-      PetscCall(MatDenseRestoreArrayRead(dots->full, &values));
-    }
+      if (dots->update_diagonal_global == PETSC_TRUE) PetscCall(VecRestoreArrayRead(dots->diagonal_global, &values));
+      else PetscCall(VecRestoreArrayRead(dots->diagonal_dup, &values));
+    } else PetscCall(MatDenseRestoreArrayRead(dots->full, &values));
   }
   PetscCall(PetscLogEventEnd(LMPROD_Update, NULL, NULL, NULL, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -264,9 +250,9 @@ PETSC_INTERN PetscErrorCode LMProductsCopy(LMProducts src, LMProducts dest)
   PetscCheck(dest->block_type == src->block_type, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cannot copy to LMProducts of different block type");
   dest->k       = src->k;
   dest->m_local = src->m_local;
-  if (src->full) PetscCall(MatCopy(src->full, dest->full, DIFFERENT_NONZERO_PATTERN));
-  if (src->diagonal_dup) PetscCall(VecCopy(src->diagonal_dup, dest->diagonal_dup));
-  if (src->diagonal_global) PetscCall(VecCopy(src->diagonal_global, dest->diagonal_global));
+  if (src->full != NULL) PetscCall(MatCopy(src->full, dest->full, DIFFERENT_NONZERO_PATTERN));
+  if (src->diagonal_dup != NULL) PetscCall(VecCopy(src->diagonal_dup, dest->diagonal_dup));
+  if (src->diagonal_global != NULL) PetscCall(VecCopy(src->diagonal_global, dest->diagonal_global));
   dest->update_diagonal_global = src->update_diagonal_global;
   dest->operator_id            = src->operator_id;
   dest->operator_state         = src->operator_state;
@@ -276,9 +262,9 @@ PETSC_INTERN PetscErrorCode LMProductsCopy(LMProducts src, LMProducts dest)
 PETSC_INTERN PetscErrorCode LMProductsScale(LMProducts dots, PetscScalar scale)
 {
   PetscFunctionBegin;
-  if (dots->full) PetscCall(MatScale(dots->full, scale));
-  if (dots->diagonal_dup) PetscCall(VecScale(dots->diagonal_dup, scale));
-  if (dots->diagonal_global) PetscCall(VecScale(dots->diagonal_global, scale));
+  if (dots->full != NULL) PetscCall(MatScale(dots->full, scale));
+  if (dots->diagonal_dup != NULL) PetscCall(VecScale(dots->diagonal_dup, scale));
+  if (dots->diagonal_global != NULL) PetscCall(VecScale(dots->diagonal_global, scale));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -287,29 +273,29 @@ PETSC_INTERN PetscErrorCode LMProductsGetLocalMatrix(LMProducts dots, Mat *G_loc
   PetscFunctionBegin;
   PetscCheck(dots->block_type != LMBLOCK_DIAGONAL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Asking for full matrix of diagonal products");
   PetscCall(MatDenseGetLocalMatrix(dots->full, G_local));
-  if (k) *k = dots->k;
-  if (local_is_nonempty) *local_is_nonempty = (dots->m_local == dots->m) ? PETSC_TRUE : PETSC_FALSE;
+  if (k != NULL) *k = dots->k;
+  if (local_is_nonempty != NULL) *local_is_nonempty = (dots->m_local == dots->m) ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PETSC_INTERN PetscErrorCode LMProductsRestoreLocalMatrix(LMProducts dots, Mat *G_local, PetscInt *k)
 {
   PetscFunctionBegin;
-  if (G_local) *G_local = NULL;
-  if (k) dots->k = *k;
+  if (G_local != NULL) *G_local = NULL;
+  if (k != NULL) dots->k = *k;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode LMProductsGetUpdatedDiagonal(LMProducts dots, Vec *diagonal)
 {
   PetscFunctionBegin;
-  if (!dots->update_diagonal_global) {
+  if (dots->update_diagonal_global == PETSC_FALSE) {
     PetscCall(VecGetLocalVector(dots->diagonal_global, dots->diagonal_local));
     if (dots->m_local) PetscCall(VecCopy(dots->diagonal_dup, dots->diagonal_local));
     PetscCall(VecRestoreLocalVector(dots->diagonal_global, dots->diagonal_local));
     dots->update_diagonal_global = PETSC_TRUE;
   }
-  if (diagonal) *diagonal = dots->diagonal_global;
+  if (diagonal != NULL) *diagonal = dots->diagonal_global;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -376,8 +362,7 @@ PETSC_INTERN PetscErrorCode LMProductsMakeHermitian(Mat local, PetscInt oldest, 
 
 PETSC_INTERN PetscErrorCode LMProductsSolve(LMProducts dots, PetscInt oldest, PetscInt next, Vec b, Vec x, PetscBool hermitian_transpose)
 {
-  PetscInt dots_oldest = PetscMax(0, dots->k - dots->m);
-  PetscInt dots_next   = dots->k;
+  PetscInt dots_oldest = PetscMax(0, dots->k - dots->m), dots_next = dots->k;
   Mat      local;
   Vec      diag = NULL;
 
@@ -385,8 +370,8 @@ PETSC_INTERN PetscErrorCode LMProductsSolve(LMProducts dots, PetscInt oldest, Pe
   PetscCheck(oldest >= dots_oldest && next <= dots_next, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid indices");
   if (oldest >= next) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogEventBegin(LMPROD_Solve, NULL, NULL, NULL, NULL));
-  if (!dots->rhs_local) PetscCall(VecCreateLocalVector(b, &dots->rhs_local));
-  if (!dots->lhs_local) PetscCall(VecDuplicate(dots->rhs_local, &dots->lhs_local));
+  if (dots->rhs_local == NULL) PetscCall(VecCreateLocalVector(b, &dots->rhs_local));
+  if (dots->lhs_local == NULL) PetscCall(VecDuplicate(dots->rhs_local, &dots->lhs_local));
   switch (dots->block_type) {
   case LMBLOCK_DIAGONAL:
     PetscCall(LMProductsGetUpdatedDiagonal(dots, &diag));
@@ -400,9 +385,8 @@ PETSC_INTERN PetscErrorCode LMProductsSolve(LMProducts dots, PetscInt oldest, Pe
     PetscCall(VecGetLocalVector(b, dots->rhs_local));
     PetscCall(VecGetLocalVector(x, dots->lhs_local));
     if (dots->m_local) {
-      if (!hermitian_transpose) {
-        PetscCall(MatSolve(local, dots->rhs_local, dots->lhs_local));
-      } else {
+      if (hermitian_transpose == PETSC_FALSE) PetscCall(MatSolve(local, dots->rhs_local, dots->lhs_local));
+      else {
         Vec rhs_conj = dots->rhs_local;
 
         if (PetscDefined(USE_COMPLEX)) {
@@ -427,9 +411,8 @@ PETSC_INTERN PetscErrorCode LMProductsSolve(LMProducts dots, PetscInt oldest, Pe
 
 PETSC_INTERN PetscErrorCode LMProductsMult(LMProducts dots, PetscInt oldest, PetscInt next, PetscScalar alpha, Vec x, PetscScalar beta, Vec y, PetscBool hermitian_transpose)
 {
-  PetscInt dots_oldest = PetscMax(0, dots->k - dots->m);
-  PetscInt dots_next   = dots->k;
-  Vec      diag        = NULL;
+  PetscInt dots_oldest = PetscMax(0, dots->k - dots->m), dots_next = dots->k;
+  Vec      diag = NULL;
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(LMPROD_Mult, NULL, NULL, NULL, NULL));
@@ -452,8 +435,7 @@ PETSC_INTERN PetscErrorCode LMProductsMult(LMProducts dots, PetscInt oldest, Pet
 
 PETSC_INTERN PetscErrorCode LMProductsMultHermitian(LMProducts dots, PetscInt oldest, PetscInt next, PetscScalar alpha, Vec x, PetscScalar beta, Vec y)
 {
-  PetscInt dots_oldest = PetscMax(0, dots->k - dots->m);
-  PetscInt dots_next   = dots->k;
+  PetscInt dots_oldest = PetscMax(0, dots->k - dots->m), dots_next = dots->k;
 
   PetscFunctionBegin;
   PetscCheck(oldest >= dots_oldest && next <= dots_next, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid indices");
@@ -469,19 +451,19 @@ PETSC_INTERN PetscErrorCode LMProductsMultHermitian(LMProducts dots, PetscInt ol
 PETSC_INTERN PetscErrorCode LMProductsReset(LMProducts dots)
 {
   PetscFunctionBegin;
-  if (dots) {
+  if (dots != NULL) {
     dots->k              = 0;
     dots->operator_id    = 0;
     dots->operator_state = 0;
-    if (dots->full) {
+    if (dots->full != NULL) {
       Mat full_local;
 
       PetscCall(MatDenseGetLocalMatrix(dots->full, &full_local));
       PetscCall(MatSetUnfactored(full_local));
       PetscCall(MatZeroEntries(full_local));
     }
-    if (dots->diagonal_global) PetscCall(VecZeroEntries(dots->diagonal_dup));
-    if (dots->diagonal_dup) PetscCall(VecZeroEntries(dots->diagonal_dup));
+    if (dots->diagonal_global != NULL) PetscCall(VecZeroEntries(dots->diagonal_dup));
+    if (dots->diagonal_dup != NULL) PetscCall(VecZeroEntries(dots->diagonal_dup));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -489,9 +471,7 @@ PETSC_INTERN PetscErrorCode LMProductsReset(LMProducts dots)
 PETSC_INTERN PetscErrorCode LMProductsGetDiagonalValue(LMProducts dots, PetscInt i, PetscScalar *v)
 {
   PetscFunctionBegin;
-  PetscInt oldest = PetscMax(0, dots->k - dots->m);
-  PetscInt next   = dots->k;
-  PetscInt idx    = i % dots->m;
+  PetscInt oldest = PetscMax(0, dots->k - dots->m), next = dots->k, idx = i % dots->m;
   PetscCheck(i >= oldest && i < next, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Inserting value %d out of range [%d, %d)", (int)i, (int)oldest, (int)next);
   PetscCall(VecGetValues(dots->diagonal_dup, 1, &idx, v));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -504,13 +484,13 @@ PETSC_INTERN PetscErrorCode LMProductsInsertNextDiagonalValue(LMProducts dots, P
   PetscFunctionBegin;
   PetscCheck(i == dots->k, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "%" PetscInt_FMT " is not the next index (%" PetscInt_FMT ")", i, dots->k);
   PetscCall(VecSetValue(dots->diagonal_dup, idx, v, INSERT_VALUES));
-  if (dots->update_diagonal_global) {
+  if (dots->update_diagonal_global == PETSC_TRUE) {
     PetscScalar *array;
     PetscMemType memtype;
 
     PetscCall(VecGetArrayAndMemType(dots->diagonal_global, &array, &memtype));
     if (dots->m_local > 0) {
-      if (PetscMemTypeHost(memtype)) {
+      if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
         array[idx] = v;
         PetscCall(VecRestoreArrayAndMemType(dots->diagonal_global, &array));
       } else {
@@ -519,9 +499,7 @@ PETSC_INTERN PetscErrorCode LMProductsInsertNextDiagonalValue(LMProducts dots, P
         if (dots->m_local) PetscCall(VecCopy(dots->diagonal_dup, dots->diagonal_local));
         PetscCall(VecRestoreLocalVector(dots->diagonal_global, dots->diagonal_local));
       }
-    } else {
-      PetscCall(VecRestoreArrayAndMemType(dots->diagonal_global, &array));
-    }
+    } else PetscCall(VecRestoreArrayAndMemType(dots->diagonal_global, &array));
   }
   dots->k++;
   PetscFunctionReturn(PETSC_SUCCESS);

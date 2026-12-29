@@ -16,7 +16,7 @@ static PetscErrorCode MatPartitioningApply_Current(MatPartitioning part, IS *par
   if (part->n != size) {
     const char *prefix;
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)part, &prefix));
-    SETERRQ(PetscObjectComm((PetscObject)part), PETSC_ERR_SUP, "This is the DEFAULT NO-OP partitioner, it currently only supports one domain per processor\nuse -%smat_partitioning_type (parmetis|chaco|ptscotch) for more than one subdomain per processor", prefix ? prefix : "");
+    SETERRQ(PetscObjectComm((PetscObject)part), PETSC_ERR_SUP, "This is the DEFAULT NO-OP partitioner, it currently only supports one domain per processor\nuse -%smat_partitioning_type (parmetis|chaco|ptscotch) for more than one subdomain per processor", prefix != NULL ? prefix : "");
   }
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)part), &rank));
 
@@ -30,7 +30,7 @@ static PetscErrorCode MatPartitioningApply_Current(MatPartitioning part, IS *par
 */
 static PetscErrorCode MatPartitioningApply_Average(MatPartitioning part, IS *partitioning)
 {
-  PetscInt m, M, nparts, *indices, r, d, *parts, i, start, end, loc;
+  PetscInt m, M, nparts, *indices, r, d, *parts, start, end, loc;
 
   PetscFunctionBegin;
   PetscCall(MatGetSize(part->adj, &M, NULL));
@@ -38,13 +38,13 @@ static PetscErrorCode MatPartitioningApply_Average(MatPartitioning part, IS *par
   nparts = part->n;
   PetscCall(PetscMalloc1(nparts, &parts));
   d = M / nparts;
-  for (i = 0; i < nparts; i++) parts[i] = d;
+  for (PetscInt i = 0; i < nparts; i++) parts[i] = d;
   r = M % nparts;
-  for (i = 0; i < r; i++) parts[i] += 1;
-  for (i = 1; i < nparts; i++) parts[i] += parts[i - 1];
+  for (PetscInt i = 0; i < r; i++) parts[i] += 1;
+  for (PetscInt i = 1; i < nparts; i++) parts[i] += parts[i - 1];
   PetscCall(PetscMalloc1(m, &indices));
   PetscCall(MatGetOwnershipRange(part->adj, &start, &end));
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     PetscCall(PetscFindInt(i, nparts, parts, &loc));
     if (loc < 0) loc = -(loc + 1);
     else loc = loc + 1;
@@ -57,7 +57,7 @@ static PetscErrorCode MatPartitioningApply_Average(MatPartitioning part, IS *par
 
 static PetscErrorCode MatPartitioningApply_Square(MatPartitioning part, IS *partitioning)
 {
-  PetscInt    cell, n, N, p, rstart, rend, *color;
+  PetscInt    n, N, p, rstart, rend, *color;
   PetscMPIInt size;
 
   PetscFunctionBegin;
@@ -73,7 +73,7 @@ static PetscErrorCode MatPartitioningApply_Square(MatPartitioning part, IS *part
   PetscCall(MatGetOwnershipRange(part->adj, &rstart, &rend));
   PetscCall(PetscMalloc1(rend - rstart, &color));
   /* for (int cell=rstart; cell<rend; cell++) color[cell-rstart] = ((cell%n) < (n/2)) + 2 * ((cell/n) < (n/2)); */
-  for (cell = rstart; cell < rend; cell++) color[cell - rstart] = ((cell % n) / (n / p)) + p * ((cell / n) / (n / p));
+  for (PetscInt cell = rstart; cell < rend; cell++) color[cell - rstart] = ((cell % n) / (n / p)) + p * ((cell / n) / (n / p));
   PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)part), rend - rstart, color, PETSC_OWN_POINTER, partitioning));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -107,7 +107,7 @@ PETSC_EXTERN PetscErrorCode MatPartitioningCreate_Square(MatPartitioning part)
 */
 PETSC_INTERN PetscErrorCode MatPartitioningSizesToSep_Private(PetscInt p, PetscInt sizes[], PetscInt seps[], PetscInt level[])
 {
-  PetscInt l2p, i, pTree, pStartTree;
+  PetscInt l2p, pTree, pStartTree;
 
   PetscFunctionBegin;
   l2p = PetscLog2Real(p);
@@ -119,7 +119,7 @@ PETSC_INTERN PetscErrorCode MatPartitioningSizesToSep_Private(PetscInt p, PetscI
   pTree           = p;
   pStartTree      = 0;
   while (pTree != 1) {
-    for (i = pStartTree; i < pStartTree + pTree; i++) {
+    for (PetscInt i = pStartTree; i < pStartTree + pTree; i++) {
       seps[i] += sizes[i];
       seps[pStartTree + pTree + (i - pStartTree) / 2] += seps[i];
     }
@@ -131,9 +131,8 @@ PETSC_INTERN PetscErrorCode MatPartitioningSizesToSep_Private(PetscInt p, PetscI
   pStartTree = 2 * p - 2;
   pTree      = 1;
   while (pStartTree > 0) {
-    for (i = pStartTree; i < pStartTree + pTree; i++) {
-      PetscInt k = 2 * i - (pStartTree + 2 * pTree);
-      PetscInt n = seps[k + 1];
+    for (PetscInt i = pStartTree; i < pStartTree + pTree; i++) {
+      PetscInt k = 2 * i - (pStartTree + 2 * pTree), n = seps[k + 1];
 
       seps[k + 1]  = seps[i] - sizes[k + 1];
       seps[k]      = seps[k + 1] + sizes[k + 1] - n - sizes[k];
@@ -144,7 +143,7 @@ PETSC_INTERN PetscErrorCode MatPartitioningSizesToSep_Private(PetscInt p, PetscI
   }
   /* I know there should be a formula */
   PetscCall(PetscSortIntWithArrayPair(p - 1, seps + p, sizes + p, level));
-  for (i = 2 * p - 2; i >= 0; i--) {
+  for (PetscInt i = 2 * p - 2; i >= 0; i--) {
     seps[2 * i]     = seps[i];
     seps[2 * i + 1] = seps[i] + PetscMax(sizes[i] - 1, 0);
   }
@@ -257,12 +256,12 @@ PetscErrorCode MatMeshToCellGraph(Mat mesh, PetscInt ncommonnodes, Mat *dual)
   if (PetscDefined(HAVE_PARMETIS)) def = MATMESHTOCELLGRAPHPARMETIS;
   else if (PetscDefined(HAVE_METIS)) def = MATMESHTOCELLGRAPHMETIS;
   PetscCall(PetscOptionsGetString(NULL, NULL, "-mat_mesh_to_cell_graph_type", type, sizeof(type), &found));
-  if (!found) {
-    PetscCheck(def, PetscObjectComm((PetscObject)mesh), PETSC_ERR_SUP, "No MatMeshToCellGraph implementations registered. Configure with METIS or ParMETIS");
+  if (found == PETSC_FALSE) {
+    PetscCheck(def != NULL, PetscObjectComm((PetscObject)mesh), PETSC_ERR_SUP, "No MatMeshToCellGraph implementations registered. Configure with METIS or ParMETIS");
     PetscCall(PetscStrncpy(type, def, sizeof(type)));
   }
   PetscCall(PetscFunctionListFind(MatMeshToCellGraphList, type, &fn));
-  PetscCheck(fn, PetscObjectComm((PetscObject)mesh), PETSC_ERR_SUP, "MatMeshToCellGraph type \"%s\" is not available. Configure PETSc with the appropriate package (e.g., --download-metis or --download-parmetis)", type);
+  PetscCheck(fn != NULL, PetscObjectComm((PetscObject)mesh), PETSC_ERR_SUP, "MatMeshToCellGraph type \"%s\" is not available. Configure PETSc with the appropriate package (e.g., --download-metis or --download-parmetis)", type);
   PetscCall((*fn)(mesh, ncommonnodes, dual));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -340,7 +339,7 @@ PetscErrorCode MatPartitioningApplyND(MatPartitioning matp, IS *partitioning)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(matp, MAT_PARTITIONING_CLASSID, 1);
   PetscAssertPointer(partitioning, 2);
-  PetscCheck(matp->adj->assembled, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(matp->adj->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!matp->adj->factortype, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   PetscCall(PetscLogEventBegin(MAT_PartitioningND, matp, 0, 0, 0));
   PetscUseTypeMethod(matp, applynd, partitioning);
@@ -381,7 +380,7 @@ PetscErrorCode MatPartitioningApply(MatPartitioning matp, IS *partitioning)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(matp, MAT_PARTITIONING_CLASSID, 1);
   PetscAssertPointer(partitioning, 2);
-  PetscCheck(matp->adj->assembled, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(matp->adj->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!matp->adj->factortype, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   PetscCall(PetscLogEventBegin(MAT_Partitioning, matp, 0, 0, 0));
   PetscUseTypeMethod(matp, apply, partitioning);
@@ -397,9 +396,9 @@ PetscErrorCode MatPartitioningApply(MatPartitioning matp, IS *partitioning)
   PetscCall(PetscOptionsBool("-mat_partitioning_improve", "Improve the quality of a partition", NULL, PETSC_FALSE, &improve, NULL));
   PetscOptionsEnd();
 
-  if (improve) PetscCall(MatPartitioningImprove(matp, partitioning));
+  if (improve == PETSC_TRUE) PetscCall(MatPartitioningImprove(matp, partitioning));
 
-  if (viewbalance) PetscCall(MatPartitioningViewImbalance(matp, *partitioning));
+  if (viewbalance == PETSC_TRUE) PetscCall(MatPartitioningViewImbalance(matp, *partitioning));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -427,7 +426,7 @@ PetscErrorCode MatPartitioningImprove(MatPartitioning matp, IS *partitioning)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(matp, MAT_PARTITIONING_CLASSID, 1);
   PetscAssertPointer(partitioning, 2);
-  PetscCheck(matp->adj->assembled, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(matp->adj->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!matp->adj->factortype, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   PetscCall(PetscLogEventBegin(MAT_Partitioning, matp, 0, 0, 0));
   PetscTryTypeMethod(matp, improve, partitioning);
@@ -465,7 +464,7 @@ PetscErrorCode MatPartitioningViewImbalance(MatPartitioning matp, IS partitionin
   PetscCall(PetscCalloc1(nparts, &subdomainsizes));
   PetscCall(ISGetLocalSize(partitioning, &nlocal));
   PetscCall(ISGetIndices(partitioning, &indices));
-  for (PetscInt i = 0; i < nlocal; i++) subdomainsizes[indices[i]] += matp->vertex_weights ? matp->vertex_weights[i] : 1;
+  for (PetscInt i = 0; i < nlocal; i++) subdomainsizes[indices[i]] += matp->vertex_weights != NULL ? matp->vertex_weights[i] : 1;
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, subdomainsizes, nparts, MPIU_INT, MPI_SUM, PetscObjectComm((PetscObject)matp)));
   PetscCall(ISRestoreIndices(partitioning, &indices));
   minsub = PETSC_INT_MAX, maxsub = PETSC_INT_MIN, avgsub = 0;
@@ -520,7 +519,7 @@ PetscErrorCode MatPartitioningSetAdjacency(MatPartitioning part, Mat adj)
 PetscErrorCode MatPartitioningDestroy(MatPartitioning *part)
 {
   PetscFunctionBegin;
-  if (!*part) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*part == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*part, MAT_PARTITIONING_CLASSID, 1);
   if (--((PetscObject)*part)->refct > 0) {
     *part = NULL;
@@ -748,14 +747,14 @@ PetscErrorCode MatPartitioningView(MatPartitioning part, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(part, MAT_PARTITIONING_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)part), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)part), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(part, 1, viewer, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)part, viewer));
-    if (part->vertex_weights) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using vertex weights\n"));
+    if (part->vertex_weights != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using vertex weights\n"));
   }
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscTryTypeMethod(part, view, viewer);
@@ -789,7 +788,7 @@ PetscErrorCode MatPartitioningSetType(MatPartitioning part, MatPartitioningType 
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)part, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscTryTypeMethod(part, destroy);
 
@@ -797,7 +796,7 @@ PetscErrorCode MatPartitioningSetType(MatPartitioning part, MatPartitioningType 
   PetscCall(PetscMemzero(part->ops, sizeof(struct _MatPartitioningOps)));
 
   PetscCall(PetscFunctionListFind(MatPartitioningList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)part), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown partitioning type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)part), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown partitioning type %s", type);
 
   PetscCall((*r)(part));
 
@@ -835,7 +834,7 @@ PetscErrorCode MatPartitioningSetFromOptions(MatPartitioning part)
 
   PetscFunctionBegin;
   PetscObjectOptionsBegin((PetscObject)part);
-  if (!((PetscObject)part)->type_name) {
+  if (((PetscObject)part)->type_name == NULL) {
 #if PetscDefined(HAVE_PARMETIS)
     def = MATPARTITIONINGPARMETIS;
 #elif PetscDefined(HAVE_CHACO)
@@ -847,11 +846,9 @@ PetscErrorCode MatPartitioningSetFromOptions(MatPartitioning part)
 #else
     def = MATPARTITIONINGCURRENT;
 #endif
-  } else {
-    def = ((PetscObject)part)->type_name;
-  }
+  } else def = ((PetscObject)part)->type_name;
   PetscCall(PetscOptionsFList("-mat_partitioning_type", "Type of partitioner", "MatPartitioningSetType", MatPartitioningList, def, type, sizeof(type), &flag));
-  if (flag) PetscCall(MatPartitioningSetType(part, type));
+  if (flag == PETSC_TRUE) PetscCall(MatPartitioningSetType(part, type));
 
   PetscCall(PetscOptionsInt("-mat_partitioning_nparts", "number of fine parts", NULL, part->n, &part->n, &flag));
 
@@ -860,7 +857,7 @@ PetscErrorCode MatPartitioningSetFromOptions(MatPartitioning part)
   /*
     Set the type if it was never set.
   */
-  if (!((PetscObject)part)->type_name) PetscCall(MatPartitioningSetType(part, def));
+  if (((PetscObject)part)->type_name == NULL) PetscCall(MatPartitioningSetType(part, def));
 
   PetscTryTypeMethod(part, setfromoptions, PetscOptionsObject);
   PetscOptionsEnd();

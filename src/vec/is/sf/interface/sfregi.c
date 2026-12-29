@@ -28,7 +28,7 @@ PetscBool         PetscSFRegisterAllCalled;
 PetscErrorCode PetscSFRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (PetscSFRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscSFRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscSFRegisterAllCalled = PETSC_TRUE;
   PetscCall(PetscSFRegister(PETSCSFBASIC, PetscSFCreate_Basic));
 #if PetscDefined(HAVE_MPI_WIN_CREATE)

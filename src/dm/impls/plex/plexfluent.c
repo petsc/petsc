@@ -64,14 +64,14 @@ static PetscErrorCode DMPlexCreateFluent_ReadValues(PetscViewer viewer, void *da
 
   PetscFunctionBegin;
   *numClosingParens = 0;
-  if (binary) {
+  if (binary == PETSC_TRUE) {
     /* Extract raw file descriptor to read binary block */
     PetscCall(PetscViewerASCIIGetPointer(viewer, &file));
     PetscCall(PetscFFlush(file));
     fdes = fileno(file);
   }
 
-  if (!binary && dtype == PETSC_INT) {
+  if (binary == PETSC_FALSE && dtype == PETSC_INT) {
     char         cbuf[256];
     unsigned int ibuf;
     int          snum;
@@ -90,7 +90,7 @@ static PetscErrorCode DMPlexCreateFluent_ReadValues(PetscViewer viewer, void *da
         --len;
       }
     }
-  } else if (binary && dtype == PETSC_INT) {
+  } else if (binary == PETSC_TRUE && dtype == PETSC_INT) {
     /* Always read 32-bit ints and cast to PetscInt */
     int *ibuf;
     PetscCall(PetscMalloc1(count, &ibuf));
@@ -99,7 +99,7 @@ static PetscErrorCode DMPlexCreateFluent_ReadValues(PetscViewer viewer, void *da
     for (PetscInt i = 0; i < count; i++) ((PetscInt *)data)[i] = ibuf[i];
     PetscCall(PetscFree(ibuf));
 
-  } else if (binary && dtype == PETSC_SCALAR) {
+  } else if (binary == PETSC_TRUE && dtype == PETSC_SCALAR) {
     float *fbuf;
     /* Always read 32-bit floats and cast to PetscScalar */
     PetscCall(PetscMalloc1(count, &fbuf));
@@ -107,9 +107,7 @@ static PetscErrorCode DMPlexCreateFluent_ReadValues(PetscViewer viewer, void *da
     PetscCall(PetscByteSwap(fbuf, PETSC_FLOAT, count));
     for (PetscInt i = 0; i < count; i++) ((PetscScalar *)data)[i] = fbuf[i];
     PetscCall(PetscFree(fbuf));
-  } else {
-    PetscCall(PetscViewerASCIIRead(viewer, data, count, NULL, dtype));
-  }
+  } else PetscCall(PetscViewerASCIIRead(viewer, data, count, NULL, dtype));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -249,8 +247,7 @@ static PetscErrorCode DMPlexCreateFluent_ReadSection(PetscViewer viewer, FluentS
     else --numClosingParens;
     PetscCheck(!numClosingParens, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "File is not a valid Fluent file");
   } else if (s->index == 39) { /* Label information */
-    char labelName[PETSC_MAX_PATH_LEN];
-    char caseName[PETSC_MAX_PATH_LEN];
+    char labelName[PETSC_MAX_PATH_LEN], caseName[PETSC_MAX_PATH_LEN];
 
     PetscCall(DMPlexCreateFluent_ReadString(viewer, buffer, ')'));
     snum = sscanf(buffer, "(%u %s %s %d)", &s->zoneID, caseName, labelName, &s->nd);
@@ -387,11 +384,8 @@ static PetscErrorCode ReorderTetrahedron(PetscViewer viewer, DM dm, PetscInt cel
         //   Face 1 should match its edge 2
         //   Face 2 should match its edge 0
         //   Face 3 should match its edge 0
-        if (flip) {
-          newOrnt[faces[e + 1]] = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_TRIANGLE, -((c2 + (!e ? 1 : 2)) % 3 + 1), ornt[c]);
-        } else {
-          newOrnt[faces[e + 1]] = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_TRIANGLE, !e ? (c2 + 1) % 3 : c2, ornt[c]);
-        }
+        if (flip == PETSC_TRUE) newOrnt[faces[e + 1]] = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_TRIANGLE, -((c2 + (!e ? 1 : 2)) % 3 + 1), ornt[c]);
+        else newOrnt[faces[e + 1]] = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_TRIANGLE, !e ? (c2 + 1) % 3 : c2, ornt[c]);
         break;
       }
     }
@@ -468,8 +462,7 @@ static PetscErrorCode ReorderHexahedron(DM dm, PetscInt cell)
       PetscCall(DMPlexGetOrientedCone(dm, cone[c], &fcone2, &fornt2));
       farr2 = DMPolytopeTypeGetArrangement(DM_POLYTOPE_QUADRILATERAL, ornt[c]);
 
-      const PetscInt e    = 2;
-      const PetscInt edge = fcone[farr[e * 2 + 0]], eornt = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_SEGMENT, farr[e * 2 + 1], fornt[farr[e * 2 + 0]]);
+      const PetscInt e = 2, edge = fcone[farr[e * 2 + 0]], eornt = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_SEGMENT, farr[e * 2 + 1], fornt[farr[e * 2 + 0]]);
       // Trying to match edge `edge` with final orientation `eornt` of face `newCone[2]` to some edge of face `cone[c]` with orientation `ornt[c]`
       for (c2 = 0; c2 < 4; ++c2) {
         const PetscInt edge2 = fcone2[farr2[c2 * 2 + 0]], eornt2 = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_SEGMENT, farr2[c2 * 2 + 1], fornt2[farr2[c2 * 2 + 0]]);
@@ -573,8 +566,7 @@ static PetscErrorCode ReorderWedge(DM dm, PetscInt cell)
       PetscCall(DMPlexGetOrientedCone(dm, cone[c], &fcone2, &fornt2));
       farr2 = DMPolytopeTypeGetArrangement(DM_POLYTOPE_TRIANGLE, ornt[c]);
 
-      const PetscInt e    = 2;
-      const PetscInt edge = fcone[farr[e * 2 + 0]], eornt = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_SEGMENT, farr[e * 2 + 1], fornt[farr[e * 2 + 0]]);
+      const PetscInt e = 2, edge = fcone[farr[e * 2 + 0]], eornt = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_SEGMENT, farr[e * 2 + 1], fornt[farr[e * 2 + 0]]);
       // Trying to match edge `edge` with final orientation `eornt` of face `newCone[2]` to some edge of face `cone[c]` with orientation `ornt[c]`
       for (c2 = 0; c2 < 3; ++c2) {
         const PetscInt edge2 = fcone2[farr2[c2 * 2 + 0]], eornt2 = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_SEGMENT, farr2[c2 * 2 + 1], fornt2[farr2[c2 * 2 + 0]]);
@@ -679,26 +671,20 @@ static PetscErrorCode GetNumCellFaces(int nd, PetscInt *numCellFaces, DMPolytope
 @*/
 PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool interpolate, DM *dm)
 {
-  PetscInt        dim          = PETSC_DETERMINE;
-  PetscInt        numCells     = 0;
-  PetscInt        numVertices  = 0;
-  PetscInt       *cellSizes    = NULL;
-  DMPolytopeType *cellTypes    = NULL;
-  PetscInt        numFaces     = 0;
-  PetscInt       *faces        = NULL;
-  PetscInt       *faceSizes    = NULL;
-  PetscInt       *faceAdjCell  = NULL;
-  PetscInt       *cellVertices = NULL;
-  unsigned int   *faceZoneIDs  = NULL;
-  DMLabel         faceSets     = NULL;
-  DMLabel        *zoneLabels   = NULL;
-  const char    **zoneNames    = NULL;
-  unsigned int    maxZoneID    = 0;
-  PetscScalar    *coordsIn     = NULL;
-  PetscScalar    *coords;
+  PetscInt        dim = PETSC_DETERMINE, numCells = 0, numVertices = 0;
+  PetscInt       *cellSizes = NULL;
+  DMPolytopeType *cellTypes = NULL;
+  PetscInt        numFaces  = 0;
+  PetscInt       *faces = NULL, *faceSizes = NULL, *faceAdjCell = NULL, *cellVertices = NULL;
+  unsigned int   *faceZoneIDs = NULL;
+  DMLabel         faceSets    = NULL;
+  DMLabel        *zoneLabels  = NULL;
+  const char    **zoneNames   = NULL;
+  unsigned int    maxZoneID   = 0;
+  PetscScalar    *coordsIn    = NULL, *coords;
   PetscSection    coordSection;
   Vec             coordinates;
-  PetscInt        coordSize, maxFaceSize = 0, totFaceVert = 0, f;
+  PetscInt        coordSize, maxFaceSize = 0, totFaceVert = 0;
   PetscMPIInt     rank;
 
   PetscFunctionBegin;
@@ -720,7 +706,7 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
           PetscCall(PetscInfo((PetscObject)viewer, "CASE: Found number of vertices: %" PetscInt_FMT "\n", numVertices));
         } else {
           PetscCall(PetscInfo((PetscObject)viewer, "CASE: Found vertex coordinates\n"));
-          PetscCheck(!coordsIn, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Currently no support for multiple coordinate sets in Fluent files");
+          PetscCheck(coordsIn == NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Currently no support for multiple coordinate sets in Fluent files");
           coordsIn = (PetscScalar *)s.data;
         }
 
@@ -743,13 +729,12 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
           PetscInt  totSize = 0, offset = 0, doffset;
 
           PetscCheck(numFaces >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No header section for facets in Fluent file");
-          if (!faceZoneIDs) PetscCall(PetscMalloc3(numFaces, &faceSizes, numFaces * 2, &faceAdjCell, numFaces, &faceZoneIDs));
+          if (faceZoneIDs == NULL) PetscCall(PetscMalloc3(numFaces, &faceSizes, numFaces * 2, &faceAdjCell, numFaces, &faceZoneIDs));
           // Record the zoneID and face size for each face set
           for (unsigned int z = s.first - 1; z < s.last; z++) {
             faceZoneIDs[z] = s.zoneID;
-            if (s.nd) {
-              faceSizes[z] = s.nd;
-            } else {
+            if (s.nd) faceSizes[z] = s.nd;
+            else {
               faceSizes[z] = ((PetscInt *)s.data)[offset];
               offset += faceSizes[z] + 3;
             }
@@ -760,7 +745,7 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
           offset  = totFaceVert;
           doffset = s.nd ? 0 : 1;
           PetscCall(PetscMalloc1(totFaceVert + totSize, &tmp));
-          if (faces) PetscCall(PetscArraycpy(tmp, faces, totFaceVert));
+          if (faces != NULL) PetscCall(PetscArraycpy(tmp, faces, totFaceVert));
           PetscCall(PetscFree(faces));
           totFaceVert += totSize;
           faces = tmp;
@@ -768,8 +753,7 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
           // Record face vertices and adjacent faces
           const PetscInt Nfz = s.last - s.first + 1;
           for (PetscInt f = 0; f < Nfz; ++f) {
-            const PetscInt face     = f + s.first - 1;
-            const PetscInt faceSize = faceSizes[face];
+            const PetscInt face = f + s.first - 1, faceSize = faceSizes[face];
 
             for (PetscInt v = 0; v < faceSize; ++v) faces[offset + v] = ((PetscInt *)s.data)[doffset + v];
             faceAdjCell[face * 2 + 0] = ((PetscInt *)s.data)[doffset + faceSize + 0];
@@ -839,7 +823,7 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
   }
   PetscCall(DMSetUp(*dm));
 
-  if (rank == 0 && faces) {
+  if (rank == 0 && faces != NULL) {
     PetscSection s;
     PetscInt    *cones, csize, foffset = 0;
 
@@ -848,9 +832,7 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
     PetscCall(PetscSectionGetConstrainedStorageSize(s, &csize));
     for (PetscInt c = 0; c < csize; ++c) cones[c] = -1;
     for (PetscInt f = 0; f < numFaces; f++) {
-      const PetscInt cl   = faceAdjCell[f * 2 + 0] - 1;
-      const PetscInt cr   = faceAdjCell[f * 2 + 1] - 1;
-      const PetscInt face = f + numCells + numVertices;
+      const PetscInt cl = faceAdjCell[f * 2 + 0] - 1, cr = faceAdjCell[f * 2 + 1] - 1, face = f + numCells + numVertices;
       PetscInt       fcone[16];
 
       // How could Fluent define the outward normal differently? Is there no end to the pain?
@@ -880,21 +862,19 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
     *dm = idm;
   }
   PetscCall(DMViewFromOptions(*dm, NULL, "-cas_dm_view"));
-  if (rank == 0 && faces) {
+  if (rank == 0 && faces != NULL)
     for (PetscInt c = 0; c < numCells; ++c) PetscCall(ReorderCell(viewer, *dm, c, cellTypes[c]));
-  }
 
-  if (rank == 0 && faces) {
-    PetscInt        joinSize, meetSize, *fverts, cells[2];
+  if (rank == 0 && faces != NULL) {
+    PetscInt       *fverts;
+    PetscInt        cells[2];
     const PetscInt *join, *meet;
-    PetscInt        foffset = 0;
+    PetscInt        joinSize, meetSize, foffset = 0;
 
     PetscCall(PetscMalloc1(maxFaceSize, &fverts));
     /* Mark facets by finding the full join of all adjacent vertices */
-    for (f = 0; f < numFaces; f++) {
-      const PetscInt cl = faceAdjCell[f * 2 + 0] - 1;
-      const PetscInt cr = faceAdjCell[f * 2 + 1] - 1;
-      const PetscInt id = (PetscInt)faceZoneIDs[f];
+    for (PetscInt f = 0; f < numFaces; f++) {
+      const PetscInt cl = faceAdjCell[f * 2 + 0] - 1, cr = faceAdjCell[f * 2 + 1] - 1, id = (PetscInt)faceZoneIDs[f];
 
       if (cl > 0 && cr > 0) {
         /* If we know both adjoining cells we can use a single-level meet */
@@ -903,14 +883,14 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
         PetscCall(DMPlexGetMeet(*dm, 2, cells, &meetSize, &meet));
         PetscCheck(meetSize == 1, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Could not determine Plex facet for Fluent face %" PetscInt_FMT " cells: %" PetscInt_FMT ", %" PetscInt_FMT, f, cl, cr);
         PetscCall(DMSetLabelValue_Fast(*dm, &faceSets, "Face Sets", meet[0], id));
-        if (zoneNames && zoneNames[id]) PetscCall(DMSetLabelValue_Fast(*dm, &zoneLabels[id], zoneNames[id], meet[0], 1));
+        if (zoneNames != NULL && zoneNames[id] != NULL) PetscCall(DMSetLabelValue_Fast(*dm, &zoneLabels[id], zoneNames[id], meet[0], 1));
         PetscCall(DMPlexRestoreMeet(*dm, meetSize, fverts, &meetSize, &meet));
       } else {
         for (PetscInt fi = 0; fi < faceSizes[f]; fi++) fverts[fi] = faces[foffset + fi] + numCells - 1;
         PetscCall(DMPlexGetFullJoin(*dm, faceSizes[f], fverts, &joinSize, &join));
         PetscCheck(joinSize == 1, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Could not determine Plex facet for Fluent face %" PetscInt_FMT, f);
         PetscCall(DMSetLabelValue_Fast(*dm, &faceSets, "Face Sets", join[0], id));
-        if (zoneNames && zoneNames[id]) PetscCall(DMSetLabelValue_Fast(*dm, &zoneLabels[id], zoneNames[id], join[0], 1));
+        if (zoneNames != NULL && zoneNames[id] != NULL) PetscCall(DMSetLabelValue_Fast(*dm, &zoneLabels[id], zoneNames[id], join[0], 1));
         PetscCall(DMPlexRestoreJoin(*dm, joinSize, fverts, &joinSize, &join));
       }
       foffset += faceSizes[f];
@@ -924,13 +904,13 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
     };
     PetscBool flag[n];
 
-    flag[0] = faceSets ? PETSC_TRUE : PETSC_FALSE;
+    flag[0] = faceSets != NULL ? PETSC_TRUE : PETSC_FALSE;
     PetscCallMPI(MPI_Bcast(flag, n, MPI_C_BOOL, 0, comm));
-    if (flag[0]) PetscCall(DMCreateLabel(*dm, "Face Sets"));
+    if (flag[0] == PETSC_TRUE) PetscCall(DMCreateLabel(*dm, "Face Sets"));
     // TODO Code to create all the zone labels on each process
   }
 
-  if (!interpolate) {
+  if (interpolate == PETSC_FALSE) {
     DM udm;
 
     PetscCall(DMPlexUninterpolate(*dm, &udm));
@@ -954,7 +934,7 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
   PetscCall(VecSetSizes(coordinates, coordSize, PETSC_DETERMINE));
   PetscCall(VecSetType(coordinates, VECSTANDARD));
   PetscCall(VecGetArray(coordinates, &coords));
-  if (rank == 0 && coordsIn) {
+  if (rank == 0 && coordsIn != NULL) {
     for (PetscInt v = 0; v < numVertices; ++v) {
       for (PetscInt d = 0; d < dim; ++d) coords[v * dim + d] = coordsIn[v * dim + d];
     }
@@ -969,7 +949,7 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
     PetscCall(PetscFree(faces));
     PetscCall(PetscFree3(faceSizes, faceAdjCell, faceZoneIDs));
     PetscCall(PetscFree(coordsIn));
-    if (zoneNames)
+    if (zoneNames != NULL)
       for (PetscInt i = 0; i < (PetscInt)maxZoneID; ++i) PetscCall(PetscFree(zoneNames[i]));
     PetscCall(PetscFree2(zoneNames, zoneLabels));
   }

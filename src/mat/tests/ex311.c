@@ -26,11 +26,11 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_copies", &check_copies, NULL));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   /* PetscSF stages device buffers through the host when GPU-aware MPI is disabled. */
-  if (check_copies && size > 1 && !use_gpu_aware_mpi) {
+  if (check_copies == PETSC_TRUE && size > 1 && use_gpu_aware_mpi == PETSC_FALSE) {
     PetscCall(PetscInfo(NULL, "Skipping copy checks because GPU-aware MPI is disabled; numerical checks remain enabled\n"));
     check_copies = PETSC_FALSE;
   }
-  if (check_copies) PetscCall(PetscLogDefaultBegin());
+  if (check_copies == PETSC_TRUE) PetscCall(PetscLogDefaultBegin());
   PetscCall(PetscLogEventRegister("ScaleCheck", MAT_CLASSID, &event));
 
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
@@ -79,13 +79,13 @@ int main(int argc, char **args)
   PetscCall(MatDiagonalScale(A, l, NULL));
   PetscCall(MatDiagonalScale(B, lstd, NULL));
   PetscCall(MatEqual(A, B, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Left scaling gives the wrong result");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Left scaling gives the wrong result");
 
   // right scaling on top of the left scaling
   PetscCall(MatDiagonalScale(A, NULL, r));
   PetscCall(MatDiagonalScale(B, NULL, rstd));
   PetscCall(MatEqual(A, B, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Right scaling gives the wrong result");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Right scaling gives the wrong result");
 
   // both sides in one call; l and r were already consumed by the calls above, so any copy logged here is the matrix
   PetscCall(PetscLogEventBegin(event, 0, 0, 0, 0));
@@ -93,12 +93,12 @@ int main(int argc, char **args)
   PetscCall(PetscLogEventEnd(event, 0, 0, 0, 0));
   PetscCall(MatDiagonalScale(B, lstd, rstd));
   PetscCall(MatEqual(A, B, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Two-sided scaling gives the wrong result");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Two-sided scaling gives the wrong result");
 
 #if PetscDefined(HAVE_DEVICE)
   /* a device matrix must never come back to the host to be scaled, and a device-resident scaling Vec must be
      consumed in place; a host scaling Vec is copied to the device by design, so only the first check applies then */
-  if (check_copies) {
+  if (check_copies == PETSC_TRUE) {
     PetscEventPerfInfo info;
     const PetscScalar *array;
     PetscMemType       mtype;
@@ -107,7 +107,7 @@ int main(int argc, char **args)
     PetscCall(VecRestoreArrayReadAndMemType(l, &array));
     PetscCall(PetscLogEventGetPerfInfo(PETSC_DETERMINE, event, &info));
     PetscCheck(info.GpuToCpuCount == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%g unexpected GPU to CPU copies (%g bytes) in MatDiagonalScale()", info.GpuToCpuCount, info.GpuToCpuSize);
-    PetscCheck(!PetscMemTypeDevice(mtype) || info.CpuToGpuCount == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%g unexpected CPU to GPU copies (%g bytes) in MatDiagonalScale() with device scaling Vecs", info.CpuToGpuCount, info.CpuToGpuSize);
+    PetscCheck(PetscMemTypeDevice(mtype) == PETSC_FALSE || info.CpuToGpuCount == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%g unexpected CPU to GPU copies (%g bytes) in MatDiagonalScale() with device scaling Vecs", info.CpuToGpuCount, info.CpuToGpuSize);
   }
 #endif
 

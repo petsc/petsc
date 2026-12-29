@@ -6,7 +6,7 @@ int main(int argc, char **args)
 {
   Mat         C;
   PetscScalar v;
-  PetscInt    i, j, m = 4, n = 4;
+  PetscInt    m = 4, n = 4;
   PetscMPIInt rank, size;
   PetscViewer viewer;
 
@@ -21,8 +21,8 @@ int main(int argc, char **args)
 
   /* Generate matrix */
   PetscCall(MatCreateSeqDense(PETSC_COMM_WORLD, m, n, NULL, &C));
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v = i * m + j;
       PetscCall(MatSetValues(C, 1, &i, 1, &j, &v, INSERT_VALUES));
     }

@@ -15,7 +15,7 @@ static PetscErrorCode TestRepeatedMDot(PetscInt n, PetscInt width)
   PetscFunctionBeginUser;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-mdot_empty_rank", &empty, NULL));
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
-  if (empty && rank) n = 0;
+  if (empty == PETSC_TRUE && rank) n = 0;
   PetscCall(PetscDeviceContextGetCurrentContext(&saved));
   for (size_t s = 0; s < PETSC_STATIC_ARRAY_LENGTH(streams); ++s) {
     Vec                x, y, ys[384];
@@ -75,7 +75,7 @@ static PetscErrorCode TestRepeatedMDot(PetscInt n, PetscInt width)
 int main(int argc, char **argv)
 {
   Vec         *V, t;
-  PetscInt     i, j, reps, n = 15, k = 6;
+  PetscInt     n = 15, k = 6;
   PetscRandom  rctx;
   PetscScalar *val_dot, *val_mdot, *tval_dot, *tval_mdot;
   PetscBool    test_repeated = PETSC_FALSE;
@@ -103,17 +103,17 @@ int main(int argc, char **argv)
   PetscCall(PetscMalloc1(k, &val_mdot));
   PetscCall(PetscMalloc1(k, &tval_dot));
   PetscCall(PetscMalloc1(k, &tval_mdot));
-  for (i = 0; i < k; i++) PetscCall(VecSetRandom(V[i], rctx));
-  for (reps = 0; reps < 20; reps++) {
-    for (i = 1; i < k; i++) {
+  for (PetscInt i = 0; i < k; i++) PetscCall(VecSetRandom(V[i], rctx));
+  for (PetscInt reps = 0; reps < 20; reps++) {
+    for (PetscInt i = 1; i < k; i++) {
       PetscCall(VecMDot(t, i, V, val_mdot));
       PetscCall(VecMTDot(t, i, V, tval_mdot));
-      for (j = 0; j < i; j++) {
+      for (PetscInt j = 0; j < i; j++) {
         PetscCall(VecDot(t, V[j], &val_dot[j]));
         PetscCall(VecTDot(t, V[j], &tval_dot[j]));
       }
       /* Check result */
-      for (j = 0; j < i; j++) {
+      for (PetscInt j = 0; j < i; j++) {
         if (PetscAbsScalar(val_mdot[j] - val_dot[j]) / PetscAbsScalar(val_dot[j]) > 1e-5) {
           PetscCall(PetscPrintf(PETSC_COMM_WORLD, "[TEST FAILED] i=%" PetscInt_FMT ", j=%" PetscInt_FMT ", val_mdot[j]=%g, val_dot[j]=%g\n", i, j, (double)PetscAbsScalar(val_mdot[j]), (double)PetscAbsScalar(val_dot[j])));
           break;
@@ -125,7 +125,7 @@ int main(int argc, char **argv)
       }
     }
   }
-  if (test_repeated) {
+  if (test_repeated == PETSC_TRUE) {
     PetscInt m = 8 * 1024 * 1024;
 
     PetscCall(PetscOptionsGetInt(NULL, NULL, "-mdot_size", &m, NULL));

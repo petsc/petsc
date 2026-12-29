@@ -51,12 +51,12 @@ PetscErrorCode TSDiscGradGetX0AndXdot(TS ts, DM dm, Vec *X0, Vec *Xdot)
   TS_DiscGrad *dg = (TS_DiscGrad *)ts->data;
 
   PetscFunctionBegin;
-  if (X0) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSDiscGrad_X0", X0));
+  if (X0 != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSDiscGrad_X0", X0));
     else *X0 = ts->vec_sol;
   }
-  if (Xdot) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSDiscGrad_Xdot", Xdot));
+  if (Xdot != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSDiscGrad_Xdot", Xdot));
     else *Xdot = dg->Xdot;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -80,11 +80,11 @@ PetscErrorCode TSDiscGradGetX0AndXdot(TS ts, DM dm, Vec *X0, Vec *Xdot)
 PetscErrorCode TSDiscGradRestoreX0AndXdot(TS ts, DM dm, Vec *X0, Vec *Xdot)
 {
   PetscFunctionBegin;
-  if (X0) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSDiscGrad_X0", X0));
+  if (X0 != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSDiscGrad_X0", X0));
   }
-  if (Xdot) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSDiscGrad_Xdot", Xdot));
+  if (Xdot != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSDiscGrad_Xdot", Xdot));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -115,8 +115,7 @@ static PetscErrorCode DMCoarsenHook_TSDiscGrad(DM fine, DM coarse, PetscCtx ctx)
     PetscCall(TSSetFromOptions(tsCoarse));
     PetscCall(TSSetUp(tsCoarse));
     {
-      TS_DiscGrad *dgFine   = (TS_DiscGrad *)tsFine->data;
-      TS_DiscGrad *dgCoarse = (TS_DiscGrad *)tsCoarse->data;
+      TS_DiscGrad *dgFine = (TS_DiscGrad *)tsFine->data, *dgCoarse = (TS_DiscGrad *)tsCoarse->data;
 
       tsCoarse->steps               = tsFine->steps;
       tsCoarse->ptime               = tsFine->ptime;
@@ -194,9 +193,9 @@ static PetscErrorCode TSSetUp_DiscGrad(TS ts)
   DM           dm;
 
   PetscFunctionBegin;
-  if (!dg->X) PetscCall(VecDuplicate(ts->vec_sol, &dg->X));
-  if (!dg->X0) PetscCall(VecDuplicate(ts->vec_sol, &dg->X0));
-  if (!dg->Xdot) PetscCall(VecDuplicate(ts->vec_sol, &dg->Xdot));
+  if (dg->X == NULL) PetscCall(VecDuplicate(ts->vec_sol, &dg->X));
+  if (dg->X0 == NULL) PetscCall(VecDuplicate(ts->vec_sol, &dg->X0));
+  if (dg->Xdot == NULL) PetscCall(VecDuplicate(ts->vec_sol, &dg->Xdot));
 
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(DMCoarsenHookAdd(dm, DMCoarsenHook_TSDiscGrad, DMRestrictHook_TSDiscGrad, ts));
@@ -223,7 +222,7 @@ static PetscErrorCode TSView_DiscGrad(TS ts, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "  Discrete Gradients\n"));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Discrete Gradients\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -263,7 +262,7 @@ static PetscErrorCode TSDestroy_DiscGrad(TS ts)
   PetscFunctionBegin;
   PetscCall(TSReset_DiscGrad(ts));
   PetscCall(TSGetDM(ts, &dm));
-  if (dm) {
+  if (dm != NULL) {
     PetscCall(DMCoarsenHookRemove(dm, DMCoarsenHook_TSDiscGrad, DMRestrictHook_TSDiscGrad, ts));
     PetscCall(DMSubDomainHookRemove(dm, DMSubDomainHook_TSDiscGrad, DMSubDomainRestrictHook_TSDiscGrad, ts));
   }
@@ -313,7 +312,7 @@ static PetscErrorCode TSStep_DiscGrad(TS ts)
 
   PetscFunctionBegin;
   PetscCall(TSGetAdapt(ts, &adapt));
-  if (!ts->steprollback) PetscCall(VecCopy(ts->vec_sol, dg->X0));
+  if (ts->steprollback == PETSC_FALSE) PetscCall(VecCopy(ts->vec_sol, dg->X0));
 
   while (!ts->reason && status != TS_STEP_COMPLETE) {
     PetscReal shift = 1 / (0.5 * ts->time_step);
@@ -325,13 +324,13 @@ static PetscErrorCode TSStep_DiscGrad(TS ts)
     PetscCall(TSDiscGrad_SNESSolve(ts, NULL, dg->X));
     PetscCall(TSPostStage(ts, dg->stage_time, 0, &dg->X));
     PetscCall(TSAdaptCheckStage(adapt, ts, dg->stage_time, dg->X, &stageok));
-    if (!stageok) goto reject_step;
+    if (stageok == PETSC_FALSE) goto reject_step;
 
     PetscCall(VecAXPBYPCZ(dg->Xdot, -shift, shift, 0, dg->X0, dg->X));
     PetscCall(VecAXPY(ts->vec_sol, ts->time_step, dg->Xdot));
     PetscCall(TSAdaptChoose(adapt, ts, ts->time_step, NULL, &next_time_step, &accept));
-    status = accept ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
-    if (!accept) {
+    status = accept == PETSC_TRUE ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
+    if (accept == PETSC_FALSE) {
       PetscCall(VecCopy(dg->X0, ts->vec_sol));
       ts->time_step = next_time_step;
       goto reject_step;
@@ -356,8 +355,8 @@ static PetscErrorCode TSGetStages_DiscGrad(TS ts, PetscInt *ns, Vec **Y)
   TS_DiscGrad *dg = (TS_DiscGrad *)ts->data;
 
   PetscFunctionBegin;
-  if (ns) *ns = 1;
-  if (Y) *Y = &dg->X;
+  if (ns != NULL) *ns = 1;
+  if (Y != NULL) *Y = &dg->X;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -371,14 +370,12 @@ static PetscErrorCode TSGetStages_DiscGrad(TS ts, PetscInt *ns, Vec **Y)
 static PetscErrorCode SNESTSFormFunction_DiscGrad(SNES snes, Vec x, Vec y, TS ts)
 {
   TS_DiscGrad *dg = (TS_DiscGrad *)ts->data;
-  PetscReal    norm, shift = 1 / (0.5 * ts->time_step);
+  PetscReal    norm, shift = 1 / (0.5 * ts->time_step), Snorm;
   PetscInt     n, dim;
-  Vec          X0, Xdot, Xp, Xdiff;
+  Vec          X0, Xdot, Xp, Xdiff, G, SgF;
   Mat          S;
   PetscInt    *S_prealloc_arr;
-  PetscReal    Snorm;
   PetscScalar  F = 0, F0 = 0, Gp;
-  Vec          G, SgF;
   DM           dm, dmsave;
   MPI_Comm     comm;
 
@@ -403,7 +400,7 @@ static PetscErrorCode SNESTSFormFunction_DiscGrad(SNES snes, Vec x, Vec y, TS ts
   for (PetscInt i = 0; i < n; ++i) S_prealloc_arr[i] = 2;
   PetscCall(MatXAIJSetPreallocation(S, 1, S_prealloc_arr, NULL, NULL, NULL));
   PetscCall(MatSetUp(S));
-  PetscCheck(dg->Sfunc, comm, PETSC_ERR_ARG_WRONGSTATE, "Sfunc is not set, call TSDiscGradSetFormulation()");
+  PetscCheck(dg->Sfunc != NULL, comm, PETSC_ERR_ARG_WRONGSTATE, "Sfunc is not set, call TSDiscGradSetFormulation()");
   PetscCall((*dg->Sfunc)(ts, dg->stage_time, x, S, dg->funcCtx));
   PetscCall(PetscFree(S_prealloc_arr));
   PetscCall(PetscObjectSetName((PetscObject)S, "S"));
@@ -424,7 +421,7 @@ static PetscErrorCode SNESTSFormFunction_DiscGrad(SNES snes, Vec x, Vec y, TS ts
     PetscCall(VecZeroEntries(G));
     PetscCall(VecViewFromOptions(x, NULL, "-y_view"));
     PetscCall(VecViewFromOptions(Xdot, NULL, "-Xdot_view"));
-    PetscCheck(dg->IGfunc, comm, PETSC_ERR_ARG_WRONGSTATE, "IGfunc is not set, call TSDiscGradSetImplicitFormulation()");
+    PetscCheck(dg->IGfunc != NULL, comm, PETSC_ERR_ARG_WRONGSTATE, "IGfunc is not set, call TSDiscGradSetImplicitFormulation()");
     PetscCall((*dg->IGfunc)(ts, dg->stage_time, Xp, Xdot, y, dg->funcCtx));
     goto end;
   }
@@ -436,7 +433,7 @@ static PetscErrorCode SNESTSFormFunction_DiscGrad(SNES snes, Vec x, Vec y, TS ts
     const PetscReal *wq, *xq;
     Vec              Xquad, den;
 
-    PetscCheck(dg->Gfunc, comm, PETSC_ERR_ARG_WRONGSTATE, "Gfunc is not set, call TSDiscGradSetFormulation()");
+    PetscCheck(dg->Gfunc != NULL, comm, PETSC_ERR_ARG_WRONGSTATE, "Gfunc is not set, call TSDiscGradSetFormulation()");
     PetscCall(PetscObjectSetName((PetscObject)G, "G"));
     PetscCall(VecDuplicate(G, &Xquad));
     PetscCall(VecDuplicate(G, &den));
@@ -458,8 +455,8 @@ static PetscErrorCode SNESTSFormFunction_DiscGrad(SNES snes, Vec x, Vec y, TS ts
     PetscCall(VecDestroy(&den));
     PetscCall(PetscQuadratureDestroy(&quad));
   } else if (dg->discgrad == TS_DG_GONZALEZ) {
-    PetscCheck(dg->Ffunc, comm, PETSC_ERR_ARG_WRONGSTATE, "Ffunc is not set, call TSDiscGradSetFormulation()");
-    PetscCheck(dg->Gfunc, comm, PETSC_ERR_ARG_WRONGSTATE, "Gfunc is not set, call TSDiscGradSetFormulation()");
+    PetscCheck(dg->Ffunc != NULL, comm, PETSC_ERR_ARG_WRONGSTATE, "Ffunc is not set, call TSDiscGradSetFormulation()");
+    PetscCheck(dg->Gfunc != NULL, comm, PETSC_ERR_ARG_WRONGSTATE, "Gfunc is not set, call TSDiscGradSetFormulation()");
     PetscCall((*dg->Ffunc)(ts, dg->stage_time, Xp, &F, dg->funcCtx));
     PetscCall((*dg->Ffunc)(ts, dg->stage_time, X0, &F0, dg->funcCtx));
     PetscCall((*dg->Gfunc)(ts, dg->stage_time, x, G, dg->funcCtx));
@@ -467,18 +464,13 @@ static PetscErrorCode SNESTSFormFunction_DiscGrad(SNES snes, Vec x, Vec y, TS ts
     /* Adding Extra Gonzalez Term */
     PetscCall(VecDot(Xdiff, G, &Gp));
     PetscCall(VecNorm(Xdiff, NORM_2, &norm));
-    if (norm < PETSC_SQRT_MACHINE_EPSILON) {
-      Gp = 0;
-    } else {
-      /* Gp = (1/|xn+1 - xn|^2) * (F(xn+1) - F(xn) - Gp) */
-      Gp = (F - F0 - Gp) / PetscSqr(norm);
-    }
+    if (norm < PETSC_SQRT_MACHINE_EPSILON) Gp = 0;
+    else /* Gp = (1/|xn+1 - xn|^2) * (F(xn+1) - F(xn) - Gp) */ Gp = (F - F0 - Gp) / PetscSqr(norm);
     PetscCall(VecAXPY(G, Gp, Xdiff));
-  } else if (dg->discgrad == TS_DG_NONE) {
-    PetscCheck(dg->Gfunc, comm, PETSC_ERR_ARG_WRONGSTATE, "Gfunc is not set, call TSDiscGradSetFormulation()");
-    PetscCall((*dg->Gfunc)(ts, dg->stage_time, x, G, dg->funcCtx));
   } else {
-    SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "DG type not supported.");
+    PetscCheck(dg->discgrad == TS_DG_NONE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "DG type not supported.");
+    PetscCheck(dg->Gfunc != NULL, comm, PETSC_ERR_ARG_WRONGSTATE, "Gfunc is not set, call TSDiscGradSetFormulation()");
+    PetscCall((*dg->Gfunc)(ts, dg->stage_time, x, G, dg->funcCtx));
   }
   PetscCall(MatMult(S, G, SgF)); /* Xdot = S*gradF */
 
@@ -517,7 +509,7 @@ static PetscErrorCode SNESTSFormJacobian_DiscGrad(SNES snes, Vec x, Mat A, Mat B
 
   dmsave = ts->dm;
   ts->dm = dm;
-  if (dg->IGjac) PetscCall(TSComputeIJacobian_Internal(ts, dg->IGjac, NULL, dg->funcCtx, dg->stage_time, x, Xdot, shift, A, B, PETSC_FALSE));
+  if (dg->IGjac != NULL) PetscCall(TSComputeIJacobian_Internal(ts, dg->IGjac, NULL, dg->funcCtx, dg->stage_time, x, Xdot, shift, A, B, PETSC_FALSE));
   else PetscCall(TSComputeIJacobian(ts, dg->stage_time, x, Xdot, shift, A, B, PETSC_FALSE));
   ts->dm = dmsave;
   PetscCall(TSDiscGradRestoreX0AndXdot(ts, dm, NULL, &Xdot));

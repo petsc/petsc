@@ -16,7 +16,7 @@ static PetscErrorCode MatDestroy_SeqAIJCRL(Mat A)
 
   PetscFunctionBegin;
   /* Free everything in the Mat_AIJCRL data structure. */
-  if (aijcrl) PetscCall(PetscFree2(aijcrl->acols, aijcrl->icols));
+  if (aijcrl != NULL) PetscCall(PetscFree2(aijcrl->acols, aijcrl->icols));
   PetscCall(PetscFree(A->spptr));
   PetscCall(PetscObjectChangeTypeName((PetscObject)A, MATSEQAIJ));
   PetscCall(MatDestroy_SeqAIJ(A));
@@ -34,7 +34,7 @@ static PetscErrorCode MatSeqAIJCRL_create_aijcrl(Mat A)
   Mat_AIJCRL  *aijcrl = (Mat_AIJCRL *)A->spptr;
   PetscInt     m      = A->rmap->n; /* Number of rows in the matrix. */
   PetscInt    *aj     = a->j;       /* From the CSR representation; points to the beginning  of each row. */
-  PetscInt     i, j, rmax = a->rmax, *icols, *ilen = a->ilen;
+  PetscInt     j, rmax = a->rmax, *icols, *ilen = a->ilen;
   MatScalar   *aa = a->a;
   PetscScalar *acols;
 
@@ -47,7 +47,7 @@ static PetscErrorCode MatSeqAIJCRL_create_aijcrl(Mat A)
   PetscCall(PetscMalloc2(rmax * m, &aijcrl->acols, rmax * m, &aijcrl->icols));
   acols = aijcrl->acols;
   icols = aijcrl->icols;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     for (j = 0; j < ilen[i]; j++) {
       acols[j * m + i] = *aa++;
       icols[j * m + i] = *aj++;
@@ -88,11 +88,10 @@ PetscErrorCode MatMult_AIJCRL(Mat A, Vec xx, Vec yy)
   Mat_AIJCRL        *aijcrl = (Mat_AIJCRL *)A->spptr;
   PetscInt           m      = aijcrl->m; /* Number of rows in the matrix. */
   PetscInt           rmax = aijcrl->rmax, *icols = aijcrl->icols;
-  PetscScalar       *acols = aijcrl->acols;
-  PetscScalar       *y;
+  PetscScalar       *acols = aijcrl->acols, *y;
   const PetscScalar *x;
 #if !PetscDefined(USE_FORTRAN_KERNEL_MULTCRL)
-  PetscInt i, j, ii;
+  PetscInt ii;
 #endif
 
 #if PetscDefined(HAVE_PRAGMA_DISJOINT)
@@ -100,7 +99,7 @@ PetscErrorCode MatMult_AIJCRL(Mat A, Vec xx, Vec yy)
 #endif
 
   PetscFunctionBegin;
-  if (aijcrl->xscat) {
+  if (aijcrl->xscat != NULL) {
     PetscCall(VecCopy(xx, aijcrl->xwork));
     /* get remote values needed for local part of multiply */
     PetscCall(VecScatterBegin(aijcrl->xscat, xx, aijcrl->fwork, INSERT_VALUES, SCATTER_FORWARD));
@@ -116,18 +115,18 @@ PetscErrorCode MatMult_AIJCRL(Mat A, Vec xx, Vec yy)
 #else
 
   /* first column */
-  for (j = 0; j < m; j++) y[j] = acols[j] * x[icols[j]];
+  for (PetscInt j = 0; j < m; j++) y[j] = acols[j] * x[icols[j]];
 
   /* other columns */
   #if PetscDefined(HAVE_CRAY_VECTOR)
     #pragma _CRI preferstream
   #endif
-  for (i = 1; i < rmax; i++) {
+  for (PetscInt i = 1; i < rmax; i++) {
     ii = i * m;
   #if PetscDefined(HAVE_CRAY_VECTOR)
     #pragma _CRI prefervector
   #endif
-    for (j = 0; j < m; j++) y[j] = y[j] + acols[ii + j] * x[icols[ii + j]];
+    for (PetscInt j = 0; j < m; j++) y[j] = y[j] + acols[ii + j] * x[icols[ii + j]];
   }
 #endif
   PetscCall(PetscLogFlops(2.0 * aijcrl->nz - m));
@@ -149,7 +148,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJCRL(Mat A, MatType type, Mat
   PetscFunctionBegin;
   if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));
   PetscCall(PetscObjectTypeCompare((PetscObject)A, type, &sametype));
-  if (sametype) PetscFunctionReturn(PETSC_SUCCESS);
+  if (sametype == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscNew(&aijcrl));
   B->spptr = (void *)aijcrl;
@@ -161,7 +160,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJCRL(Mat A, MatType type, Mat
   B->ops->mult        = MatMult_AIJCRL;
 
   /* If A has already been assembled, compute the permutation. */
-  if (A->assembled) PetscCall(MatSeqAIJCRL_create_aijcrl(B));
+  if (A->assembled == PETSC_TRUE) PetscCall(MatSeqAIJCRL_create_aijcrl(B));
   PetscCall(PetscObjectChangeTypeName((PetscObject)B, MATSEQAIJCRL));
   *newmat = B;
   PetscFunctionReturn(PETSC_SUCCESS);

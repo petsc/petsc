@@ -126,12 +126,8 @@ PetscErrorCode ini_bou(Vec X, AppCtx *user)
   DMDACoor2d  **coors;
   PetscScalar **p;
   Vec           gc;
-  PetscInt      i, j;
   PetscInt      xs, ys, xm, ym, M, N;
-  PetscScalar   xi, yi;
-  PetscScalar   sigmax = user->sigmax, sigmay = user->sigmay;
-  PetscScalar   rho = user->rho;
-  PetscScalar   mux = user->mux, muy = user->muy;
+  PetscScalar   xi, yi, sigmax = user->sigmax, sigmay = user->sigmay, rho = user->rho, mux = user->mux, muy = user->muy;
   PetscMPIInt   rank;
 
   PetscFunctionBeginUser;
@@ -144,8 +140,8 @@ PetscErrorCode ini_bou(Vec X, AppCtx *user)
   PetscCall(DMDAVecGetArray(cda, gc, &coors));
   PetscCall(DMDAVecGetArray(user->da, X, &p));
   PetscCall(DMDAGetCorners(cda, &xs, &ys, NULL, &xm, &ym, NULL));
-  for (i = xs; i < xs + xm; i++) {
-    for (j = ys; j < ys + ym; j++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       xi = coors[j][i].x;
       yi = coors[j][i].y;
       if (i == 0 || j == 0 || i == M - 1 || j == N - 1) p[j][i] = 0.0;
@@ -218,8 +214,7 @@ PetscErrorCode diffuse(PetscScalar **p, PetscInt i, PetscInt j, PetscReal t, Pet
 
 PetscErrorCode BoundaryConditions(PetscScalar **p, DMDACoor2d **coors, PetscInt i, PetscInt j, PetscInt M, PetscInt N, PetscScalar **f, AppCtx *user)
 {
-  PetscScalar fwc, fthetac;
-  PetscScalar w = coors[j][i].y, theta = coors[j][i].x;
+  PetscScalar fwc, fthetac, w = coors[j][i].y, theta = coors[j][i].x;
 
   PetscFunctionBeginUser;
   if (user->bc == 0) { /* Natural boundary condition */
@@ -254,7 +249,6 @@ PetscErrorCode IFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, PetscCtx ct
   DM            cda;
   DMDACoor2d  **coors;
   PetscScalar **p, **f, **pdot;
-  PetscInt      j;
   PetscInt      xs, ys, xm, ym, M, N;
   Vec           localX, gc, localXdot;
   PetscScalar   p_adv1, p_adv2, p_diff;
@@ -281,10 +275,9 @@ PetscErrorCode IFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, PetscCtx ct
 
   user->disper_coe = PetscPowScalar((user->lambda * user->ws) / (2 * user->H), 2) * user->q * (1.0 - PetscExpScalar(-t / user->lambda));
   for (PetscInt i = xs; i < xs + xm; i++) {
-    for (j = ys; j < ys + ym; j++) {
-      if (i == 0 || j == 0 || i == M - 1 || j == N - 1) {
-        PetscCall(BoundaryConditions(p, coors, i, j, M, N, f, user));
-      } else {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      if (i == 0 || j == 0 || i == M - 1 || j == N - 1) PetscCall(BoundaryConditions(p, coors, i, j, M, N, f, user));
+      else {
         PetscCall(adv1(p, coors[j][i].y, i, j, M, &p_adv1, user));
         PetscCall(adv2(p, coors[j][i].x, i, j, N, &p_adv2, user));
         PetscCall(diffuse(p, i, j, t, &p_diff, user));

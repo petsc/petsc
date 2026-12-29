@@ -19,8 +19,8 @@ static PetscErrorCode PCDestroy_TFS(PC pc)
 
   PetscFunctionBegin;
   /* free the XXT datastructures */
-  if (tfs->xxt) PetscCall(XXT_free(tfs->xxt));
-  if (tfs->xyt) PetscCall(XYT_free(tfs->xyt));
+  if (tfs->xxt != NULL) PetscCall(XXT_free(tfs->xxt));
+  if (tfs->xyt != NULL) PetscCall(XYT_free(tfs->xyt));
   PetscCall(VecDestroy(&tfs->b));
   PetscCall(VecDestroy(&tfs->xd));
   PetscCall(VecDestroy(&tfs->xo));
@@ -81,19 +81,19 @@ static PetscErrorCode PCSetUp_TFS(PC pc)
   PC_TFS     *tfs = (PC_TFS *)pc->data;
   Mat         A   = pc->pmat;
   Mat_MPIAIJ *a   = (Mat_MPIAIJ *)A->data;
-  PetscInt   *localtoglobal, ncol, i;
+  PetscInt   *localtoglobal, ncol;
   PetscBool   ismpiaij;
 
   PetscFunctionBegin;
   PetscCheck(A->cmap->N == A->rmap->N, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_SIZ, "matrix must be square");
   PetscCall(PetscObjectTypeCompare((PetscObject)pc->pmat, MATMPIAIJ, &ismpiaij));
-  PetscCheck(ismpiaij, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Currently only supports MPIAIJ matrices");
+  PetscCheck(ismpiaij == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Currently only supports MPIAIJ matrices");
 
   /* generate the local to global mapping */
   ncol = a->A->cmap->n + a->B->cmap->n;
   PetscCall(PetscMalloc1(ncol, &localtoglobal));
-  for (i = 0; i < a->A->cmap->n; i++) localtoglobal[i] = A->cmap->rstart + i + 1;
-  for (i = 0; i < a->B->cmap->n; i++) localtoglobal[i + a->A->cmap->n] = a->garray[i] + 1;
+  for (PetscInt i = 0; i < a->A->cmap->n; i++) localtoglobal[i] = A->cmap->rstart + i + 1;
+  for (PetscInt i = 0; i < a->B->cmap->n; i++) localtoglobal[i + a->A->cmap->n] = a->garray[i] + 1;
 
   /* generate the vectors needed for the local solves */
   PetscCall(VecCreateSeqWithArray(PETSC_COMM_SELF, 1, a->A->rmap->n, NULL, &tfs->b));

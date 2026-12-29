@@ -163,7 +163,7 @@ M*/
 
 .seealso: `PetscLogState`, `PetscLogEvent`, `PetscLogStateStageEventIsActive()`
 M*/
-#define PetscLogStateEventCurrentlyActive(state, event) ((state) && PetscLogStateStageEventIsActive(state, (state)->current_stage, event))
+#define PetscLogStateEventCurrentlyActive(state, event) ((state) != NULL && PetscLogStateStageEventIsActive(state, (state)->current_stage, event) == PETSC_TRUE)
 
 /* PetscLogHandler with critical methods exposed for speed */
 typedef struct _n_PetscLogHandlerHot {
@@ -375,10 +375,10 @@ PETSC_EXTERN PetscErrorCode PetscLogClassIdGetName(PetscClassId, const char *[])
 @*/
 static inline PetscErrorCode PetscLogEventSync(PetscLogEvent e, MPI_Comm comm)
 {
-  if (PetscLogStateEventCurrentlyActive(petsc_log_state, e)) {
+  if (PetscLogStateEventCurrentlyActive(petsc_log_state, e) == PETSC_TRUE) {
     for (int i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
       PetscLogHandlerHot *h = &PetscLogHandlers[i];
-      if (h->eventSync) {
+      if (h->eventSync != NULL) {
         PetscErrorCode err = (*h->eventSync)(h->handler, e, comm);
         if (err != PETSC_SUCCESS) return err;
       }
@@ -389,10 +389,10 @@ static inline PetscErrorCode PetscLogEventSync(PetscLogEvent e, MPI_Comm comm)
 
 static inline PetscErrorCode PetscLogEventBegin_Internal(PetscLogEvent e, PetscObject o1, PetscObject o2, PetscObject o3, PetscObject o4)
 {
-  if (PetscLogStateEventCurrentlyActive(petsc_log_state, e)) {
+  if (PetscLogStateEventCurrentlyActive(petsc_log_state, e) == PETSC_TRUE) {
     for (int i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
       PetscLogHandlerHot *h = &PetscLogHandlers[i];
-      if (h->eventBegin) {
+      if (h->eventBegin != NULL) {
         PetscErrorCode err = (*h->eventBegin)(h->handler, e, o1, o2, o3, o4);
         if (err != PETSC_SUCCESS) return err;
       }
@@ -428,10 +428,10 @@ M*/
 
 static inline PetscErrorCode PetscLogEventEnd_Internal(PetscLogEvent e, PetscObject o1, PetscObject o2, PetscObject o3, PetscObject o4)
 {
-  if (PetscLogStateEventCurrentlyActive(petsc_log_state, e)) {
+  if (PetscLogStateEventCurrentlyActive(petsc_log_state, e) == PETSC_TRUE) {
     for (int i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
       PetscLogHandlerHot *h = &PetscLogHandlers[i];
-      if (h->eventEnd) {
+      if (h->eventEnd != NULL) {
         PetscErrorCode err = (*h->eventEnd)(h->handler, e, o1, o2, o3, o4);
         if (err != PETSC_SUCCESS) return err;
       }
@@ -482,10 +482,10 @@ M*/
 @*/
 static inline PetscErrorCode PetscLogObjectCreate(PetscObject o)
 {
-  if (petsc_log_state) {
+  if (petsc_log_state != NULL) {
     for (int i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
       PetscLogHandlerHot *h = &PetscLogHandlers[i];
-      if (h->objectCreate) {
+      if (h->objectCreate != NULL) {
         PetscErrorCode err = (*h->objectCreate)(h->handler, o);
         if (err != PETSC_SUCCESS) return err;
       }
@@ -511,10 +511,10 @@ static inline PetscErrorCode PetscLogObjectCreate(PetscObject o)
 @*/
 static inline PetscErrorCode PetscLogObjectDestroy(PetscObject o)
 {
-  if (petsc_log_state) {
+  if (petsc_log_state != NULL) {
     for (int i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
       PetscLogHandlerHot *h = &PetscLogHandlers[i];
-      if (h->objectDestroy) {
+      if (h->objectDestroy != NULL) {
         PetscErrorCode err = (*h->objectDestroy)(h->handler, o);
         if (err != PETSC_SUCCESS) return err;
       }

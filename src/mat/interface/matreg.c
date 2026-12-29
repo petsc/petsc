@@ -33,17 +33,17 @@ PetscErrorCode MatGetRootType_Private(Mat mat, MatType *rootType)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscCall(MatGetType(mat, &inType));
-  while (names) {
+  while (names != NULL) {
     PetscCall(PetscStrcmp(inType, names->mname, &found));
-    if (!found) PetscCall(PetscStrcmp(inType, names->sname, &found));
-    if (found) {
+    if (found == PETSC_FALSE) PetscCall(PetscStrcmp(inType, names->sname, &found));
+    if (found == PETSC_TRUE) {
       found     = PETSC_TRUE;
       *rootType = names->rname;
       break;
     }
     names = names->next;
   }
-  if (!found) *rootType = inType;
+  if (found == PETSC_FALSE) *rootType = inType;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -70,18 +70,18 @@ PetscErrorCode MatGetMPIMatType_Private(Mat mat, MatType *MPIType)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscCall(MatGetType(mat, &inType));
-  while (names) {
+  while (names != NULL) {
     PetscCall(PetscStrcmp(inType, names->sname, &found));
-    if (!found) PetscCall(PetscStrcmp(inType, names->mname, &found));
-    if (!found) PetscCall(PetscStrcmp(inType, names->rname, &found));
-    if (found) {
+    if (found == PETSC_FALSE) PetscCall(PetscStrcmp(inType, names->mname, &found));
+    if (found == PETSC_FALSE) PetscCall(PetscStrcmp(inType, names->rname, &found));
+    if (found == PETSC_TRUE) {
       found    = PETSC_TRUE;
       *MPIType = names->mname;
       break;
     }
     names = names->next;
   }
-  PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_SUP, "No corresponding parallel (MPI) type for this matrix");
+  PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "No corresponding parallel (MPI) type for this matrix");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -115,22 +115,23 @@ PetscErrorCode MatSetType(Mat mat, MatType matype)
 
   /* make this special case fast */
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, matype, &sametype));
-  if (sametype) PetscFunctionReturn(PETSC_SUCCESS);
+  if (sametype == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* suppose with one MPI process, one created an MPIAIJ (mpiaij) matrix with MatCreateMPIAIJWithArrays(), and later tried
      to change its type via '-mat_type aijcusparse'. Even there is only one MPI process, we need to adapt matype to
      'mpiaijcusparse' so that it will be treated as a subclass of MPIAIJ and proper MatCovert() will be called.
   */
-  if (((PetscObject)mat)->type_name) PetscCall(PetscStrbeginswith(((PetscObject)mat)->type_name, "mpi", &matMPI)); /* mat claims itself is an 'mpi' matrix */
-  if (matype) PetscCall(PetscStrbeginswith(matype, "seq", &requestSeq));                                           /* user is requesting a 'seq' matrix */
-  PetscCheck(!(matMPI && requestSeq), PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Changing an MPI matrix (%s) to a sequential one (%s) is not allowed. Please remove the 'seq' prefix from your matrix type.", ((PetscObject)mat)->type_name, matype);
+  if (((PetscObject)mat)->type_name != NULL) PetscCall(PetscStrbeginswith(((PetscObject)mat)->type_name, "mpi", &matMPI)); /* mat claims itself is an 'mpi' matrix */
+  if (matype != NULL) PetscCall(PetscStrbeginswith(matype, "seq", &requestSeq));                                           /* user is requesting a 'seq' matrix */
+  PetscCheck(!(matMPI == PETSC_TRUE && requestSeq == PETSC_TRUE), PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Changing an MPI matrix (%s) to a sequential one (%s) is not allowed. Please remove the 'seq' prefix from your matrix type.",
+             ((PetscObject)mat)->type_name, matype);
 
-  while (names) {
+  while (names != NULL) {
     PetscCall(PetscStrcmp(matype, names->rname, &found));
-    if (found) {
+    if (found == PETSC_TRUE) {
       PetscMPIInt size;
       PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)mat), &size));
-      if (size == 1 && !matMPI) matype = names->sname; /* try to align the requested type (matype) with the existing type per seq/mpi */
+      if (size == 1 && matMPI == PETSC_FALSE) matype = names->sname; /* try to align the requested type (matype) with the existing type per seq/mpi */
       else matype = names->mname;
       break;
     }
@@ -138,19 +139,19 @@ PetscErrorCode MatSetType(Mat mat, MatType matype)
   }
 
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, matype, &sametype));
-  if (sametype) PetscFunctionReturn(PETSC_SUCCESS);
+  if (sametype == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(MatList, matype, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown Mat type given: %s", matype);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown Mat type given: %s", matype);
 
-  if (mat->assembled && ((PetscObject)mat)->type_name) PetscCall(PetscStrbeginswith(matype, ((PetscObject)mat)->type_name, &subclass));
-  if (subclass) { /* mat is a subclass of the requested 'matype'? */
+  if (mat->assembled == PETSC_TRUE && ((PetscObject)mat)->type_name != NULL) PetscCall(PetscStrbeginswith(matype, ((PetscObject)mat)->type_name, &subclass));
+  if (subclass == PETSC_TRUE) { /* mat is a subclass of the requested 'matype'? */
     PetscCall(MatConvert(mat, matype, MAT_INPLACE_MATRIX, &mat));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (names && mat->assembled) {
+  if (names != NULL && mat->assembled == PETSC_TRUE) {
     PetscCall(PetscStrbeginswith(names->rname, "sell", &sametype));
-    if (sametype) {                                                  /* mattype is MATSELL or its subclass */
+    if (sametype == PETSC_TRUE) {                                    /* mattype is MATSELL or its subclass */
       PetscCall(MatConvert(mat, MATSELL, MAT_INPLACE_MATRIX, &mat)); /* convert to matsell first */
       PetscCall(MatConvert(mat, matype, MAT_INPLACE_MATRIX, &mat));
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -334,11 +335,10 @@ PetscErrorCode MatRegisterRootName(const char rname[], const char sname[], const
   PetscCall(PetscStrallocpy(rname, &names->rname));
   PetscCall(PetscStrallocpy(sname, &names->sname));
   PetscCall(PetscStrallocpy(mname, &names->mname));
-  if (!MatRootNameList) {
-    MatRootNameList = names;
-  } else {
+  if (MatRootNameList == NULL) MatRootNameList = names;
+  else {
     MatRootName next = MatRootNameList;
-    while (next->next) next = next->next;
+    while (next->next != NULL) next = next->next;
     next->next = names;
   }
   PetscFunctionReturn(PETSC_SUCCESS);

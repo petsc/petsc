@@ -8,10 +8,9 @@ int main(int argc, char **args)
   Vec         l, r;
   PetscBool   flg;
   PetscMPIInt size;
-  PetscInt    i, j;
   PetscScalar v, sigma2;
   PetscReal   h2, sigma1 = 100.0;
-  PetscInt    dim, Ii, J, n = 3, rstart, rend;
+  PetscInt    i, j, dim, Ii, J, n = 3, rstart, rend;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -58,9 +57,9 @@ int main(int argc, char **args)
 
   /* Check whether A is symmetric */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-check_symmetric", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatIsSymmetric(A, 0.0, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "A is not symmetric");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "A is not symmetric");
   }
   PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_TRUE));
 
@@ -87,23 +86,23 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatViewFromOptions(A, NULL, "-disp_mat"));
 
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatIsSymmetric(A, 0.0, &flg));
-    PetscCheck(!flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "A is symmetric");
+    PetscCheck(flg == PETSC_FALSE, PETSC_COMM_WORLD, PETSC_ERR_USER, "A is symmetric");
   }
   PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_FALSE));
   /* Check whether A is Hermitian, then set A->hermitian flag */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-check_Hermitian", &flg));
-  if (flg && size == 1) {
+  if (flg == PETSC_TRUE && size == 1) {
     PetscCall(MatIsHermitian(A, 0.0, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "A is not Hermitian");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "A is not Hermitian");
   }
   PetscCall(MatSetOption(A, MAT_HERMITIAN, PETSC_TRUE));
 
 #if PetscDefined(HAVE_SUPERLU_DIST)
   /* Test Cholesky factorization */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_choleskyfactor", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat           F;
     IS            perm, iperm;
     MatFactorInfo info;
@@ -129,9 +128,9 @@ int main(int argc, char **args)
 
   /* Test MatMult */
   PetscCall(MatMultEqual(A, As, 10, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "MatMult not equal");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "MatMult not equal");
   PetscCall(MatMultAddEqual(A, As, 10, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "MatMultAdd not equal");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "MatMultAdd not equal");
 
   PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));
   PetscCall(MatRealPart(B));
@@ -142,9 +141,9 @@ int main(int argc, char **args)
   PetscCall(VecCopy(r, l));
   PetscCall(MatDiagonalScale(A, r, l));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-check_Hermitian", &flg));
-  if (flg && size == 1) {
+  if (flg == PETSC_TRUE && size == 1) {
     PetscCall(MatIsHermitian(A, 0.0, &flg));
-    PetscCheck(!flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "A is Hermitian");
+    PetscCheck(flg == PETSC_FALSE, PETSC_COMM_WORLD, PETSC_ERR_USER, "A is Hermitian");
   }
   PetscCall(MatSetOption(A, MAT_HERMITIAN, PETSC_FALSE));
 

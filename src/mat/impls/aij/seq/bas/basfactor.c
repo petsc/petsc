@@ -7,10 +7,10 @@ static PetscErrorCode MatICCFactorSymbolic_SeqAIJ_Bas(Mat fact, Mat A, IS perm, 
   Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data;
   Mat_SeqSBAIJ   *b;
   PetscBool       perm_identity, diagDense;
-  PetscInt        reallocs = 0, i, *ai = a->i, *aj = a->j, am = A->rmap->n, *ui;
+  PetscInt        reallocs = 0;
+  PetscInt       *ai = a->i, *aj = a->j, *ui, *cols, *uj;
+  PetscInt        am = A->rmap->n, ncols;
   const PetscInt *rip, *riip, *adiag;
-  PetscInt        j;
-  PetscInt        ncols, *cols, *uj;
   PetscReal       fill = info->fill, levels = info->levels;
   IS              iperm;
   spbas_matrix    Pattern_0, Pattern_P;
@@ -18,22 +18,22 @@ static PetscErrorCode MatICCFactorSymbolic_SeqAIJ_Bas(Mat fact, Mat A, IS perm, 
   PetscFunctionBegin;
   PetscCheck(A->rmap->n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be square matrix, rows %" PetscInt_FMT " columns %" PetscInt_FMT, A->rmap->n, A->cmap->n);
   PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &adiag, &diagDense));
-  PetscCheck(diagDense, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entries");
+  PetscCheck(diagDense == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entries");
   PetscCall(ISIdentity(perm, &perm_identity));
   PetscCall(ISInvertPermutation(perm, PETSC_DECIDE, &iperm));
 
   /* ICC(0) without matrix ordering: simply copies fill pattern */
-  if (!levels && perm_identity) {
+  if (!levels && perm_identity == PETSC_TRUE) {
     PetscCall(PetscMalloc1(am + 1, &ui));
     ui[0] = 0;
 
-    for (i = 0; i < am; i++) ui[i + 1] = ui[i] + ai[i + 1] - adiag[i];
+    for (PetscInt i = 0; i < am; i++) ui[i + 1] = ui[i] + ai[i + 1] - adiag[i];
     PetscCall(PetscMalloc1(ui[am] + 1, &uj));
     cols = uj;
-    for (i = 0; i < am; i++) {
+    for (PetscInt i = 0; i < am; i++) {
       aj    = a->j + adiag[i];
       ncols = ui[i + 1] - ui[i];
-      for (j = 0; j < ncols; j++) *cols++ = *aj++;
+      for (PetscInt j = 0; j < ncols; j++) *cols++ = *aj++;
     }
   } else { /* case: levels>0 || (levels=0 && !perm_identity) */
     PetscCall(ISGetIndices(iperm, &riip));
@@ -82,11 +82,8 @@ static PetscErrorCode MatICCFactorSymbolic_SeqAIJ_Bas(Mat fact, Mat A, IS perm, 
 
   fact->info.factor_mallocs   = reallocs;
   fact->info.fill_ratio_given = fill;
-  if (ai[am] != 0) {
-    fact->info.fill_ratio_needed = (PetscReal)ui[am] / (PetscReal)ai[am];
-  } else {
-    fact->info.fill_ratio_needed = 0.0;
-  }
+  if (ai[am] != 0) fact->info.fill_ratio_needed = (PetscReal)ui[am] / (PetscReal)ai[am];
+  else fact->info.fill_ratio_needed = 0.0;
   /*  fact->ops->choleskyfactornumeric = MatCholeskyFactorNumeric_SeqAIJ_inplace; */
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -99,11 +96,9 @@ static PetscErrorCode MatCholeskyFactorNumeric_SeqAIJ_Bas(Mat B, Mat A, const Ma
   const PetscInt *rip, *riip;
   PetscInt        mbs = A->rmap->n, *bi = b->i, *bj = b->j;
   MatScalar      *ba      = b->a;
-  PetscReal       shiftnz = info->shiftamount;
-  PetscReal       droptol = -1;
+  PetscReal       shiftnz = info->shiftamount, droptol = -1, mem_reduction;
   PetscBool       perm_identity;
   spbas_matrix    Pattern, matrix_L, matrix_LT;
-  PetscReal       mem_reduction;
 
   PetscFunctionBegin;
   /* Reduce memory requirements:   erase values of B-matrix */
@@ -125,7 +120,7 @@ static PetscErrorCode MatCholeskyFactorNumeric_SeqAIJ_Bas(Mat B, Mat A, const Ma
     PetscBool success;
 
     ierr = (int)spbas_incomplete_cholesky(A, rip, riip, Pattern, droptol, shiftnz, &matrix_LT, &success);
-    if (!success) {
+    if (success == PETSC_FALSE) {
       shiftnz *= 1.5;
       if (shiftnz < 1e-5) shiftnz = 1e-5;
       PetscCall(PetscInfo(NULL, "spbas_incomplete_cholesky found a negative diagonal. Trying again with Manteuffel shift=%g\n", (double)shiftnz));
@@ -149,7 +144,7 @@ static PetscErrorCode MatCholeskyFactorNumeric_SeqAIJ_Bas(Mat B, Mat A, const Ma
 
   /* Set the appropriate solution functions */
   PetscCall(ISIdentity(ip, &perm_identity));
-  if (perm_identity) {
+  if (perm_identity == PETSC_TRUE) {
     B->ops->solve          = MatSolve_SeqSBAIJ_1_NaturalOrdering_inplace;
     B->ops->solvetranspose = MatSolve_SeqSBAIJ_1_NaturalOrdering_inplace;
     B->ops->forwardsolve   = MatForwardSolve_SeqSBAIJ_1_NaturalOrdering_inplace;

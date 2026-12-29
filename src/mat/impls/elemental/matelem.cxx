@@ -23,7 +23,7 @@ static PetscErrorCode MatView_Elemental(Mat A, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat format;
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO) {
@@ -36,7 +36,8 @@ static PetscErrorCode MatView_Elemental(Mat A, PetscViewer viewer)
         PetscCall(PetscPrintf(PetscObjectComm((PetscObject)viewer), "test matview_elemental 2\n"));
       }
 
-    } else if (format == PETSC_VIEWER_DEFAULT) {
+    } else {
+      PetscCheck(format == PETSC_VIEWER_DEFAULT, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Format");
       PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
       El::Print(*a->emat, "Elemental matrix (cyclic ordering)");
       PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_TRUE));
@@ -46,7 +47,7 @@ static PetscErrorCode MatView_Elemental(Mat A, PetscViewer viewer)
         PetscCall(MatView(Adense, viewer));
         PetscCall(MatDestroy(&Adense));
       }
-    } else SETERRQ(PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Format");
+    }
   } else {
     /* convert to dense format and call MatView() */
     Mat Adense;
@@ -107,19 +108,19 @@ static PetscErrorCode MatSetOption_Elemental(Mat A, MatOption op, PetscBool flg)
 static PetscErrorCode MatSetValues_Elemental(Mat A, PetscInt nr, const PetscInt *rows, PetscInt nc, const PetscInt *cols, const PetscScalar *vals, InsertMode imode)
 {
   Mat_Elemental *a = (Mat_Elemental *)A->data;
-  PetscInt       i, j, rrank, ridx, crank, cidx, erow, ecol, numQueues = 0;
+  PetscInt       rrank, ridx, crank, cidx, erow, ecol, numQueues = 0;
 
   PetscFunctionBegin;
   // TODO: Initialize matrix to all zeros?
 
   // Count the number of queues from this process
-  if (a->roworiented) {
-    for (i = 0; i < nr; i++) {
+  if (a->roworiented == PETSC_TRUE) {
+    for (PetscInt i = 0; i < nr; i++) {
       if (rows[i] < 0) continue;
       P2RO(A, 0, rows[i], &rrank, &ridx);
       RO2E(A, 0, rrank, ridx, &erow);
       PetscCheck(rrank >= 0 && ridx >= 0 && erow >= 0, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Incorrect row translation");
-      for (j = 0; j < nc; j++) {
+      for (PetscInt j = 0; j < nc; j++) {
         if (cols[j] < 0) continue;
         P2RO(A, 1, cols[j], &crank, &cidx);
         RO2E(A, 1, crank, cidx, &ecol);
@@ -146,11 +147,11 @@ static PetscErrorCode MatSetValues_Elemental(Mat A, PetscInt nr, const PetscInt 
 
     /* printf("numQueues=%d\n",numQueues); */
     a->emat->Reserve(numQueues);
-    for (i = 0; i < nr; i++) {
+    for (PetscInt i = 0; i < nr; i++) {
       if (rows[i] < 0) continue;
       P2RO(A, 0, rows[i], &rrank, &ridx);
       RO2E(A, 0, rrank, ridx, &erow);
-      for (j = 0; j < nc; j++) {
+      for (PetscInt j = 0; j < nc; j++) {
         if (cols[j] < 0) continue;
         P2RO(A, 1, cols[j], &crank, &cidx);
         RO2E(A, 1, crank, cidx, &ecol);
@@ -161,12 +162,12 @@ static PetscErrorCode MatSetValues_Elemental(Mat A, PetscInt nr, const PetscInt 
       }
     }
   } else { /* column-oriented */
-    for (j = 0; j < nc; j++) {
+    for (PetscInt j = 0; j < nc; j++) {
       if (cols[j] < 0) continue;
       P2RO(A, 1, cols[j], &crank, &cidx);
       RO2E(A, 1, crank, cidx, &ecol);
       PetscCheck(crank >= 0 && cidx >= 0 && ecol >= 0, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Incorrect col translation");
-      for (i = 0; i < nr; i++) {
+      for (PetscInt i = 0; i < nr; i++) {
         if (rows[i] < 0) continue;
         P2RO(A, 0, rows[i], &rrank, &ridx);
         RO2E(A, 0, rrank, ridx, &erow);
@@ -193,12 +194,12 @@ static PetscErrorCode MatSetValues_Elemental(Mat A, PetscInt nr, const PetscInt 
 
     /* printf("numQueues=%d\n",numQueues); */
     a->emat->Reserve(numQueues);
-    for (j = 0; j < nc; j++) {
+    for (PetscInt j = 0; j < nc; j++) {
       if (cols[j] < 0) continue;
       P2RO(A, 1, cols[j], &crank, &cidx);
       RO2E(A, 1, crank, cidx, &ecol);
 
-      for (i = 0; i < nr; i++) {
+      for (PetscInt i = 0; i < nr; i++) {
         if (rows[i] < 0) continue;
         P2RO(A, 0, rows[i], &rrank, &ridx);
         RO2E(A, 0, rrank, ridx, &erow);
@@ -300,9 +301,7 @@ static PetscErrorCode MatMultTransposeAdd_Elemental(Mat A, Vec X, Vec Y, Vec Z)
 
 PetscErrorCode MatMatMultNumeric_Elemental(Mat A, Mat B, Mat C)
 {
-  Mat_Elemental  *a   = (Mat_Elemental *)A->data;
-  Mat_Elemental  *b   = (Mat_Elemental *)B->data;
-  Mat_Elemental  *c   = (Mat_Elemental *)C->data;
+  Mat_Elemental  *a = (Mat_Elemental *)A->data, *b = (Mat_Elemental *)B->data, *c = (Mat_Elemental *)C->data;
   PetscElemScalar one = 1, zero = 0;
 
   PetscFunctionBegin;
@@ -325,9 +324,7 @@ PetscErrorCode MatMatMultSymbolic_Elemental(Mat A, Mat B, PetscReal, Mat Ce)
 
 static PetscErrorCode MatMatTransposeMultNumeric_Elemental(Mat A, Mat B, Mat C)
 {
-  Mat_Elemental  *a   = (Mat_Elemental *)A->data;
-  Mat_Elemental  *b   = (Mat_Elemental *)B->data;
-  Mat_Elemental  *c   = (Mat_Elemental *)C->data;
+  Mat_Elemental  *a = (Mat_Elemental *)A->data, *b = (Mat_Elemental *)B->data, *c = (Mat_Elemental *)C->data;
   PetscElemScalar one = 1, zero = 0;
 
   PetscFunctionBegin;
@@ -421,7 +418,7 @@ static PetscErrorCode MatProductSetFromOptions_Elemental_MPIDense(Mat C)
 
 static PetscErrorCode MatGetDiagonal_Elemental(Mat A, Vec D)
 {
-  PetscInt        i, nrows, ncols, nD, rrank, ridx, crank, cidx;
+  PetscInt        nrows, ncols, nD, rrank, ridx, crank, cidx;
   Mat_Elemental  *a = (Mat_Elemental *)A->data;
   PetscElemScalar v;
   MPI_Comm        comm;
@@ -430,7 +427,7 @@ static PetscErrorCode MatGetDiagonal_Elemental(Mat A, Vec D)
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
   PetscCall(MatGetSize(A, &nrows, &ncols));
   nD = nrows > ncols ? ncols : nrows;
-  for (i = 0; i < nD; i++) {
+  for (PetscInt i = 0; i < nD; i++) {
     PetscInt erow, ecol;
     P2RO(A, 0, i, &rrank, &ridx);
     RO2E(A, 0, rrank, ridx, &erow);
@@ -452,14 +449,14 @@ static PetscErrorCode MatDiagonalScale_Elemental(Mat X, Vec L, Vec R)
   const PetscElemScalar *d;
 
   PetscFunctionBegin;
-  if (R) {
+  if (R != nullptr) {
     PetscCall(VecGetArrayRead(R, (const PetscScalar **)&d));
     El::DistMatrix<PetscElemScalar, El::VC, El::STAR> de;
     de.LockedAttach(X->cmap->N, 1, *x->grid, 0, 0, d, X->cmap->n);
     El::DiagonalScale(El::RIGHT, El::NORMAL, de, *x->emat);
     PetscCall(VecRestoreArrayRead(R, (const PetscScalar **)&d));
   }
-  if (L) {
+  if (L != nullptr) {
     PetscCall(VecGetArrayRead(L, (const PetscScalar **)&d));
     El::DistMatrix<PetscElemScalar, El::VC, El::STAR> de;
     de.LockedAttach(X->rmap->N, 1, *x->grid, 0, 0, d, X->rmap->n);
@@ -483,8 +480,7 @@ static PetscErrorCode MatScale_Elemental(Mat X, PetscScalar a)
 */
 static PetscErrorCode MatAXPY_Elemental(Mat Y, PetscScalar a, Mat X, MatStructure)
 {
-  Mat_Elemental *x = (Mat_Elemental *)X->data;
-  Mat_Elemental *y = (Mat_Elemental *)Y->data;
+  Mat_Elemental *x = (Mat_Elemental *)X->data, *y = (Mat_Elemental *)Y->data;
 
   PetscFunctionBegin;
   El::Axpy((PetscElemScalar)a, *x->emat, *y->emat);
@@ -494,8 +490,7 @@ static PetscErrorCode MatAXPY_Elemental(Mat Y, PetscScalar a, Mat X, MatStructur
 
 static PetscErrorCode MatCopy_Elemental(Mat A, Mat B, MatStructure)
 {
-  Mat_Elemental *a = (Mat_Elemental *)A->data;
-  Mat_Elemental *b = (Mat_Elemental *)B->data;
+  Mat_Elemental *a = (Mat_Elemental *)A->data, *b = (Mat_Elemental *)B->data;
 
   PetscFunctionBegin;
   El::Copy(*a->emat, *b->emat);
@@ -594,13 +589,9 @@ static PetscErrorCode MatSolve_Elemental(Mat A, Vec B, Vec X)
   El::DistMatrix<PetscElemScalar, El::MC, El::MR> xer(xe);
   switch (A->factortype) {
   case MAT_FACTOR_LU:
-    if (pivoting == 0) {
-      El::lu::SolveAfter(El::NORMAL, *a->emat, xer);
-    } else if (pivoting == 1) {
-      El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, xer);
-    } else { /* pivoting == 2 */
-      El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, *a->Q, xer);
-    }
+    if (pivoting == 0) El::lu::SolveAfter(El::NORMAL, *a->emat, xer);
+    else if (pivoting == 1) El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, xer);
+    else El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, *a->Q, xer); // pivoting == 2
     break;
   case MAT_FACTOR_CHOLESKY:
     El::cholesky::SolveAfter(El::UPPER, El::NORMAL, *a->emat, xer);
@@ -625,8 +616,7 @@ static PetscErrorCode MatSolveAdd_Elemental(Mat A, Vec B, Vec Y, Vec X)
 
 static PetscErrorCode MatMatSolve_Elemental(Mat A, Mat B, Mat X)
 {
-  Mat_Elemental *a = (Mat_Elemental *)A->data;
-  Mat_Elemental *x;
+  Mat_Elemental *a = (Mat_Elemental *)A->data, *x;
   Mat            C;
   PetscInt       pivoting = a->pivoting;
   PetscBool      flg;
@@ -635,7 +625,7 @@ static PetscErrorCode MatMatSolve_Elemental(Mat A, Mat B, Mat X)
   PetscFunctionBegin;
   PetscCall(MatGetType(X, &type));
   PetscCall(PetscStrcmp(type, MATELEMENTAL, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(MatConvert(B, MATELEMENTAL, MAT_INITIAL_MATRIX, &C));
     x = (Mat_Elemental *)C->data;
   } else {
@@ -644,13 +634,9 @@ static PetscErrorCode MatMatSolve_Elemental(Mat A, Mat B, Mat X)
   }
   switch (A->factortype) {
   case MAT_FACTOR_LU:
-    if (pivoting == 0) {
-      El::lu::SolveAfter(El::NORMAL, *a->emat, *x->emat);
-    } else if (pivoting == 1) {
-      El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, *x->emat);
-    } else {
-      El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, *a->Q, *x->emat);
-    }
+    if (pivoting == 0) El::lu::SolveAfter(El::NORMAL, *a->emat, *x->emat);
+    else if (pivoting == 1) El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, *x->emat);
+    else El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, *a->Q, *x->emat);
     break;
   case MAT_FACTOR_CHOLESKY:
     El::cholesky::SolveAfter(El::UPPER, El::NORMAL, *a->emat, *x->emat);
@@ -659,7 +645,7 @@ static PetscErrorCode MatMatSolve_Elemental(Mat A, Mat B, Mat X)
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Unfactored Matrix or Unsupported MatFactorType");
     break;
   }
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(MatConvert(C, type, MAT_REUSE_MATRIX, &X));
     PetscCall(MatDestroy(&C));
   }
@@ -672,13 +658,9 @@ static PetscErrorCode MatLUFactor_Elemental(Mat A, IS, IS, const MatFactorInfo *
   PetscInt       pivoting = a->pivoting;
 
   PetscFunctionBegin;
-  if (pivoting == 0) {
-    El::LU(*a->emat);
-  } else if (pivoting == 1) {
-    El::LU(*a->emat, *a->P);
-  } else {
-    El::LU(*a->emat, *a->P, *a->Q);
-  }
+  if (pivoting == 0) El::LU(*a->emat);
+  else if (pivoting == 1) El::LU(*a->emat, *a->P);
+  else El::LU(*a->emat, *a->P, *a->Q);
   A->factortype = MAT_FACTOR_LU;
   A->assembled  = PETSC_TRUE;
 
@@ -800,27 +782,27 @@ static PetscErrorCode MatZeroEntries_Elemental(Mat A)
 static PetscErrorCode MatGetOwnershipIS_Elemental(Mat A, IS *rows, IS *cols)
 {
   Mat_Elemental *a = (Mat_Elemental *)A->data;
-  PetscInt       i, m, shift, stride, *idx;
+  PetscInt       m, shift, stride, *idx;
 
   PetscFunctionBegin;
-  if (rows) {
+  if (rows != nullptr) {
     m      = a->emat->LocalHeight();
     shift  = a->emat->ColShift();
     stride = a->emat->ColStride();
     PetscCall(PetscMalloc1(m, &idx));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       PetscInt rank, offset;
       E2RO(A, 0, shift + i * stride, &rank, &offset);
       RO2P(A, 0, rank, offset, &idx[i]);
     }
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, m, idx, PETSC_OWN_POINTER, rows));
   }
-  if (cols) {
+  if (cols != nullptr) {
     m      = a->emat->LocalWidth();
     shift  = a->emat->RowShift();
     stride = a->emat->RowStride();
     PetscCall(PetscMalloc1(m, &idx));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       PetscInt rank, offset;
       E2RO(A, 1, shift + i * stride, &rank, &offset);
       RO2P(A, 1, rank, offset, &idx[i]);
@@ -836,7 +818,7 @@ static PetscErrorCode MatConvert_Elemental_Dense(Mat A, MatType, MatReuse reuse,
   Mat_Elemental  *a = (Mat_Elemental *)A->data;
   MPI_Comm        comm;
   IS              isrows, iscols;
-  PetscInt        rrank, ridx, crank, cidx, nrows, ncols, i, j, erow, ecol, elrow, elcol;
+  PetscInt        rrank, ridx, crank, cidx, nrows, ncols, erow, ecol, elrow, elcol;
   const PetscInt *rows, *cols;
   PetscElemScalar v;
   const El::Grid &grid = a->emat->Grid();
@@ -844,9 +826,8 @@ static PetscErrorCode MatConvert_Elemental_Dense(Mat A, MatType, MatReuse reuse,
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
 
-  if (reuse == MAT_REUSE_MATRIX) {
-    Bmpi = *B;
-  } else {
+  if (reuse == MAT_REUSE_MATRIX) Bmpi = *B;
+  else {
     PetscCall(MatCreate(comm, &Bmpi));
     PetscCall(MatSetSizes(Bmpi, A->rmap->n, A->cmap->n, PETSC_DECIDE, PETSC_DECIDE));
     PetscCall(MatSetType(Bmpi, MATDENSE));
@@ -860,12 +841,12 @@ static PetscErrorCode MatConvert_Elemental_Dense(Mat A, MatType, MatReuse reuse,
   PetscCall(ISGetLocalSize(iscols, &ncols));
   PetscCall(ISGetIndices(iscols, &cols));
 
-  if (a->roworiented) {
-    for (i = 0; i < nrows; i++) {
+  if (a->roworiented == PETSC_TRUE) {
+    for (PetscInt i = 0; i < nrows; i++) {
       P2RO(A, 0, rows[i], &rrank, &ridx); /* convert indices between PETSc <-> (Rank,Offset) <-> Elemental */
       RO2E(A, 0, rrank, ridx, &erow);
       PetscCheck(rrank >= 0 && ridx >= 0 && erow >= 0, comm, PETSC_ERR_PLIB, "Incorrect row translation");
-      for (j = 0; j < ncols; j++) {
+      for (PetscInt j = 0; j < ncols; j++) {
         P2RO(A, 1, cols[j], &crank, &cidx);
         RO2E(A, 1, crank, cidx, &ecol);
         PetscCheck(crank >= 0 && cidx >= 0 && ecol >= 0, comm, PETSC_ERR_PLIB, "Incorrect col translation");
@@ -877,11 +858,11 @@ static PetscErrorCode MatConvert_Elemental_Dense(Mat A, MatType, MatReuse reuse,
       }
     }
   } else { /* column-oriented */
-    for (j = 0; j < ncols; j++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       P2RO(A, 1, cols[j], &crank, &cidx);
       RO2E(A, 1, crank, cidx, &ecol);
       PetscCheck(crank >= 0 && cidx >= 0 && ecol >= 0, comm, PETSC_ERR_PLIB, "Incorrect col translation");
-      for (i = 0; i < nrows; i++) {
+      for (PetscInt i = 0; i < nrows; i++) {
         P2RO(A, 0, rows[i], &rrank, &ridx); /* convert indices between PETSc <-> (Rank,Offset) <-> Elemental */
         RO2E(A, 0, rrank, ridx, &erow);
         PetscCheck(rrank >= 0 && ridx >= 0 && erow >= 0, comm, PETSC_ERR_PLIB, "Incorrect row translation");
@@ -895,11 +876,8 @@ static PetscErrorCode MatConvert_Elemental_Dense(Mat A, MatType, MatReuse reuse,
   }
   PetscCall(MatAssemblyBegin(Bmpi, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(Bmpi, MAT_FINAL_ASSEMBLY));
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &Bmpi));
-  } else {
-    *B = Bmpi;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &Bmpi));
+  else *B = Bmpi;
   PetscCall(ISDestroy(&isrows));
   PetscCall(ISDestroy(&iscols));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -908,7 +886,7 @@ static PetscErrorCode MatConvert_Elemental_Dense(Mat A, MatType, MatReuse reuse,
 PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_Elemental(Mat A, MatType, MatReuse reuse, Mat *newmat)
 {
   Mat                mat_elemental;
-  PetscInt           M = A->rmap->N, N = A->cmap->N, row, ncols;
+  PetscInt           M = A->rmap->N, N = A->cmap->N, ncols;
   const PetscInt    *cols;
   const PetscScalar *vals;
 
@@ -922,7 +900,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_Elemental(Mat A, MatType, MatReuse
     PetscCall(MatSetType(mat_elemental, MATELEMENTAL));
     PetscCall(MatSetUp(mat_elemental));
   }
-  for (row = 0; row < M; row++) {
+  for (PetscInt row = 0; row < M; row++) {
     PetscCall(MatGetRow(A, row, &ncols, &cols, &vals));
     /* PETSc-Elemental interface uses axpy for setting off-processor entries, only ADD_VALUES is allowed */
     PetscCall(MatSetValues(mat_elemental, 1, &row, ncols, cols, vals, ADD_VALUES));
@@ -931,18 +909,15 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_Elemental(Mat A, MatType, MatReuse
   PetscCall(MatAssemblyBegin(mat_elemental, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(mat_elemental, MAT_FINAL_ASSEMBLY));
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &mat_elemental));
-  } else {
-    *newmat = mat_elemental;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &mat_elemental));
+  else *newmat = mat_elemental;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PETSC_INTERN PetscErrorCode MatConvert_MPIAIJ_Elemental(Mat A, MatType, MatReuse reuse, Mat *newmat)
 {
   Mat                mat_elemental;
-  PetscInt           row, ncols, rstart = A->rmap->rstart, rend = A->rmap->rend, j;
+  PetscInt           ncols, rstart = A->rmap->rstart, rend = A->rmap->rend;
   const PetscInt    *cols;
   const PetscScalar *vals;
 
@@ -956,9 +931,9 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIAIJ_Elemental(Mat A, MatType, MatReuse
     PetscCall(MatSetType(mat_elemental, MATELEMENTAL));
     PetscCall(MatSetUp(mat_elemental));
   }
-  for (row = rstart; row < rend; row++) {
+  for (PetscInt row = rstart; row < rend; row++) {
     PetscCall(MatGetRow(A, row, &ncols, &cols, &vals));
-    for (j = 0; j < ncols; j++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       /* PETSc-Elemental interface uses axpy for setting off-processor entries, only ADD_VALUES is allowed */
       PetscCall(MatSetValues(mat_elemental, 1, &row, 1, &cols[j], &vals[j], ADD_VALUES));
     }
@@ -967,18 +942,15 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIAIJ_Elemental(Mat A, MatType, MatReuse
   PetscCall(MatAssemblyBegin(mat_elemental, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(mat_elemental, MAT_FINAL_ASSEMBLY));
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &mat_elemental));
-  } else {
-    *newmat = mat_elemental;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &mat_elemental));
+  else *newmat = mat_elemental;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PETSC_INTERN PetscErrorCode MatConvert_SeqSBAIJ_Elemental(Mat A, MatType, MatReuse reuse, Mat *newmat)
 {
   Mat                mat_elemental;
-  PetscInt           M = A->rmap->N, N = A->cmap->N, row, ncols, j;
+  PetscInt           M = A->rmap->N, N = A->cmap->N, ncols;
   const PetscInt    *cols;
   const PetscScalar *vals;
 
@@ -993,11 +965,11 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqSBAIJ_Elemental(Mat A, MatType, MatReu
     PetscCall(MatSetUp(mat_elemental));
   }
   PetscCall(MatGetRowUpperTriangular(A));
-  for (row = 0; row < M; row++) {
+  for (PetscInt row = 0; row < M; row++) {
     PetscCall(MatGetRow(A, row, &ncols, &cols, &vals));
     /* PETSc-Elemental interface uses axpy for setting off-processor entries, only ADD_VALUES is allowed */
     PetscCall(MatSetValues(mat_elemental, 1, &row, ncols, cols, vals, ADD_VALUES));
-    for (j = 0; j < ncols; j++) { /* lower triangular part */
+    for (PetscInt j = 0; j < ncols; j++) { /* lower triangular part */
       PetscScalar v;
       if (cols[j] == row) continue;
       v = A->hermitian == PETSC_BOOL3_TRUE ? PetscConj(vals[j]) : vals[j];
@@ -1009,18 +981,15 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqSBAIJ_Elemental(Mat A, MatType, MatReu
   PetscCall(MatAssemblyBegin(mat_elemental, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(mat_elemental, MAT_FINAL_ASSEMBLY));
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &mat_elemental));
-  } else {
-    *newmat = mat_elemental;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &mat_elemental));
+  else *newmat = mat_elemental;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PETSC_INTERN PetscErrorCode MatConvert_MPISBAIJ_Elemental(Mat A, MatType, MatReuse reuse, Mat *newmat)
 {
   Mat                mat_elemental;
-  PetscInt           M = A->rmap->N, N = A->cmap->N, row, ncols, j, rstart = A->rmap->rstart, rend = A->rmap->rend;
+  PetscInt           M = A->rmap->N, N = A->cmap->N, ncols, rstart = A->rmap->rstart, rend = A->rmap->rend;
   const PetscInt    *cols;
   const PetscScalar *vals;
 
@@ -1035,11 +1004,11 @@ PETSC_INTERN PetscErrorCode MatConvert_MPISBAIJ_Elemental(Mat A, MatType, MatReu
     PetscCall(MatSetUp(mat_elemental));
   }
   PetscCall(MatGetRowUpperTriangular(A));
-  for (row = rstart; row < rend; row++) {
+  for (PetscInt row = rstart; row < rend; row++) {
     PetscCall(MatGetRow(A, row, &ncols, &cols, &vals));
     /* PETSc-Elemental interface uses axpy for setting off-processor entries, only ADD_VALUES is allowed */
     PetscCall(MatSetValues(mat_elemental, 1, &row, ncols, cols, vals, ADD_VALUES));
-    for (j = 0; j < ncols; j++) { /* lower triangular part */
+    for (PetscInt j = 0; j < ncols; j++) { /* lower triangular part */
       PetscScalar v;
       if (cols[j] == row) continue;
       v = A->hermitian == PETSC_BOOL3_TRUE ? PetscConj(vals[j]) : vals[j];
@@ -1051,11 +1020,8 @@ PETSC_INTERN PetscErrorCode MatConvert_MPISBAIJ_Elemental(Mat A, MatType, MatReu
   PetscCall(MatAssemblyBegin(mat_elemental, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(mat_elemental, MAT_FINAL_ASSEMBLY));
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &mat_elemental));
-  } else {
-    *newmat = mat_elemental;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &mat_elemental));
+  else *newmat = mat_elemental;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1365,7 +1331,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_Elemental(Mat A)
     PetscOptionsBegin(PetscObjectComm((PetscObject)A), ((PetscObject)A)->prefix, "Elemental Options", "Mat");
     /* displayed default grid sizes (CommSize,1) are set by us arbitrarily until El::Grid() is called */
     PetscCall(PetscOptionsInt("-mat_elemental_grid_height", "Grid Height", "None", El::mpi::Size(cxxcomm), &optv1, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCheck((El::mpi::Size(cxxcomm) % optv1) == 0, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_INCOMP, "Grid Height %" PetscInt_FMT " must evenly divide CommSize %" PetscInt_FMT, optv1, (PetscInt)El::mpi::Size(cxxcomm));
       commgrid->grid = new El::Grid(cxxcomm, optv1); /* use user-provided grid height */
     } else {
@@ -1379,9 +1345,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_Elemental(Mat A)
     PetscCall(PetscOptionsInt("-mat_elemental_pivoting", "Pivoting", "None", a->pivoting, &a->pivoting, NULL));
 
     PetscOptionsEnd();
-  } else {
-    commgrid->grid_refct++;
-  }
+  } else commgrid->grid_refct++;
   PetscCall(PetscCommDestroy(&icomm));
   a->grid        = commgrid->grid;
   a->emat        = new El::DistMatrix<PetscElemScalar>(*a->grid);

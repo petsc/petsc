@@ -93,7 +93,7 @@ static PetscErrorCode MatDestroy_UMFPACK(Mat A)
   Mat_UMFPACK *lu = (Mat_UMFPACK *)A->data;
 
   PetscFunctionBegin;
-  if (lu->CleanUpUMFPACK) {
+  if (lu->CleanUpUMFPACK == PETSC_TRUE) {
     umfpack_UMF_free_symbolic(&lu->Symbolic);
     umfpack_UMF_free_numeric(&lu->Numeric);
     PetscCall(PetscFree(lu->Wi));
@@ -123,7 +123,7 @@ static PetscErrorCode MatSolve_UMFPACK_Private(Mat A, Vec b, Vec x, int uflag)
                                    &cite));
   /* solve Ax = b by umfpack_*_wsolve */
 
-  if (!lu->Wi) { /* first time, allocate working space for wsolve */
+  if (lu->Wi == NULL) { /* first time, allocate working space for wsolve */
     PetscCall(PetscMalloc1(A->rmap->n, &lu->Wi));
     PetscCall(PetscMalloc1(5 * A->rmap->n, &lu->W));
   }
@@ -174,7 +174,7 @@ static PetscErrorCode MatLUFactorNumeric_UMFPACK(Mat F, Mat A, const MatFactorIn
   if (!A->rmap->n) PetscFunctionReturn(PETSC_SUCCESS);
   /* numeric factorization of A' */
 
-  if (lu->flg == SAME_NONZERO_PATTERN && lu->Numeric) umfpack_UMF_free_numeric(&lu->Numeric);
+  if (lu->flg == SAME_NONZERO_PATTERN && lu->Numeric != NULL) umfpack_UMF_free_numeric(&lu->Numeric);
 #if PetscDefined(USE_COMPLEX)
   status = umfpack_UMF_numeric(ai, aj, (double *)av, NULL, lu->Symbolic, &lu->Numeric, lu->Control, lu->Info);
 #else
@@ -202,14 +202,13 @@ static PetscErrorCode MatLUFactorSymbolic_UMFPACK(Mat F, Mat A, IS r, IS c, cons
 {
   Mat_SeqAIJ  *a  = (Mat_SeqAIJ *)A->data;
   Mat_UMFPACK *lu = (Mat_UMFPACK *)F->data;
-  PetscInt     i, *ai = a->i, *aj = a->j, m = A->rmap->n, n = A->cmap->n, idx;
+  PetscInt    *ai = a->i, *aj = a->j, m = A->rmap->n, n = A->cmap->n, idx;
   int          status;
 #if !PetscDefined(USE_COMPLEX)
   PetscScalar *av = a->a;
 #endif
   const PetscInt *ra;
-  const char     *strategy[] = {"AUTO", "UNSYMMETRIC", "SYMMETRIC"};
-  const char     *scale[]    = {"NONE", "SUM", "MAX"};
+  const char     *strategy[] = {"AUTO", "UNSYMMETRIC", "SYMMETRIC"}, *scale[] = {"NONE", "SUM", "MAX"};
   PetscBool       flg;
 
   PetscFunctionBegin;
@@ -223,7 +222,7 @@ static PetscErrorCode MatLUFactorSymbolic_UMFPACK(Mat F, Mat A, IS r, IS c, cons
 
   /* Control parameters for symbolic factorization */
   PetscCall(PetscOptionsEList("-mat_umfpack_strategy", "ordering and pivoting strategy", "None", strategy, 3, strategy[0], &idx, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     switch (idx) {
     case 0:
       lu->Control[UMFPACK_STRATEGY] = UMFPACK_STRATEGY_AUTO;
@@ -237,7 +236,7 @@ static PetscErrorCode MatLUFactorSymbolic_UMFPACK(Mat F, Mat A, IS r, IS c, cons
     }
   }
   PetscCall(PetscOptionsEList("-mat_umfpack_ordering", "Internal ordering method", "None", UmfpackOrderingTypes, PETSC_STATIC_ARRAY_LENGTH(UmfpackOrderingTypes), UmfpackOrderingTypes[(int)lu->Control[UMFPACK_ORDERING]], &idx, &flg));
-  if (flg) lu->Control[UMFPACK_ORDERING] = (int)idx;
+  if (flg == PETSC_TRUE) lu->Control[UMFPACK_ORDERING] = (int)idx;
   PetscCall(PetscOptionsReal("-mat_umfpack_dense_col", "Control[UMFPACK_DENSE_COL]", "None", lu->Control[UMFPACK_DENSE_COL], &lu->Control[UMFPACK_DENSE_COL], NULL));
   PetscCall(PetscOptionsReal("-mat_umfpack_dense_row", "Control[UMFPACK_DENSE_ROW]", "None", lu->Control[UMFPACK_DENSE_ROW], &lu->Control[UMFPACK_DENSE_ROW], NULL));
   PetscCall(PetscOptionsReal("-mat_umfpack_amd_dense", "Control[UMFPACK_AMD_DENSE]", "None", lu->Control[UMFPACK_AMD_DENSE], &lu->Control[UMFPACK_AMD_DENSE], NULL));
@@ -249,7 +248,7 @@ static PetscErrorCode MatLUFactorSymbolic_UMFPACK(Mat F, Mat A, IS r, IS c, cons
   PetscCall(PetscOptionsReal("-mat_umfpack_pivot_tolerance", "Control[UMFPACK_PIVOT_TOLERANCE]", "None", lu->Control[UMFPACK_PIVOT_TOLERANCE], &lu->Control[UMFPACK_PIVOT_TOLERANCE], NULL));
   PetscCall(PetscOptionsReal("-mat_umfpack_sym_pivot_tolerance", "Control[UMFPACK_SYM_PIVOT_TOLERANCE]", "None", lu->Control[UMFPACK_SYM_PIVOT_TOLERANCE], &lu->Control[UMFPACK_SYM_PIVOT_TOLERANCE], NULL));
   PetscCall(PetscOptionsEList("-mat_umfpack_scale", "Control[UMFPACK_SCALE]", "None", scale, 3, scale[0], &idx, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     switch (idx) {
     case 0:
       lu->Control[UMFPACK_SCALE] = UMFPACK_SCALE_NONE;
@@ -270,11 +269,11 @@ static PetscErrorCode MatLUFactorSymbolic_UMFPACK(Mat F, Mat A, IS r, IS c, cons
   PetscCall(PetscOptionsReal("-mat_umfpack_irstep", "Control[UMFPACK_IRSTEP]", "None", lu->Control[UMFPACK_IRSTEP], &lu->Control[UMFPACK_IRSTEP], NULL));
   PetscOptionsEnd();
 
-  if (r) {
+  if (r != NULL) {
     PetscCall(ISGetIndices(r, &ra));
     PetscCall(PetscMalloc1(m, &lu->perm_c));
     /* we cannot simply memcpy on 64-bit archs */
-    for (i = 0; i < m; i++) lu->perm_c[i] = ra[i];
+    for (PetscInt i = 0; i < m; i++) lu->perm_c[i] = ra[i];
     PetscCall(ISRestoreIndices(r, &ra));
   }
 
@@ -282,7 +281,7 @@ static PetscErrorCode MatLUFactorSymbolic_UMFPACK(Mat F, Mat A, IS r, IS c, cons
   if (lu->Control[UMFPACK_PRL] > 1) umfpack_UMF_report_control(lu->Control);
 
   /* symbolic factorization of A' */
-  if (r) { /* use PETSc row ordering */
+  if (r != NULL) { /* use PETSc row ordering */
 #if !PetscDefined(USE_COMPLEX)
     status = umfpack_UMF_qsymbolic(n, m, ai, aj, av, lu->perm_c, &lu->Symbolic, lu->Control, lu->Info);
 #else
@@ -340,7 +339,7 @@ static PetscErrorCode MatView_Info_UMFPACK(Mat A, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPrintf(viewer, "  Control[UMFPACK_IRSTEP]: %g\n", lu->Control[UMFPACK_IRSTEP]));
 
   /* mat ordering */
-  if (!lu->perm_c) PetscCall(PetscViewerASCIIPrintf(viewer, "  Control[UMFPACK_ORDERING]: %s (not using the PETSc ordering)\n", UmfpackOrderingTypes[(int)lu->Control[UMFPACK_ORDERING]]));
+  if (lu->perm_c == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Control[UMFPACK_ORDERING]: %s (not using the PETSc ordering)\n", UmfpackOrderingTypes[(int)lu->Control[UMFPACK_ORDERING]]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -351,7 +350,7 @@ static PetscErrorCode MatView_UMFPACK(Mat A, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO) PetscCall(MatView_Info_UMFPACK(A, viewer));
   }

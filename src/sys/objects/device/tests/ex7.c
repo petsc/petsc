@@ -25,7 +25,7 @@ static PetscErrorCode TestAllocate(PetscDeviceContext dctx, PetscRandom rand, Pe
   PetscInt     n = 10;
 
   PetscFunctionBeginUser;
-  if (PetscMemTypeDevice(mtype)) {
+  if (PetscMemTypeDevice(mtype) == PETSC_TRUE) {
     PetscDeviceType dtype;
 
     PetscCall(PetscDeviceContextGetDeviceType(dctx, &dtype));
@@ -35,9 +35,9 @@ static PetscErrorCode TestAllocate(PetscDeviceContext dctx, PetscRandom rand, Pe
   // test basic allocation, deallocation
   PetscCall(IncrementSize(rand, &n));
   PetscCall(PetscDeviceMalloc(dctx, mtype, n, PETSC_DECIDE, &ptr));
-  PetscCheck(ptr, PETSC_COMM_SELF, PETSC_ERR_POINTER, "PetscDeviceMalloc() return NULL pointer for %s allocation size %" PetscInt_FMT, PetscMemTypeToString(mtype), n);
+  PetscCheck(ptr != NULL, PETSC_COMM_SELF, PETSC_ERR_POINTER, "PetscDeviceMalloc() return NULL pointer for %s allocation size %" PetscInt_FMT, PetscMemTypeToString(mtype), n);
   // this ensures the host pointer is at least valid
-  if (PetscMemTypeHost(mtype)) {
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) {
     PetscCall(PetscDeviceContextSynchronize(dctx));
     for (PetscInt i = 0; i < n; ++i) ptr[i] = (PetscScalar)i;
   }
@@ -68,20 +68,16 @@ static PetscErrorCode TestAllocate(PetscDeviceContext dctx, PetscRandom rand, Pe
   // test that calloc() produces cleared memory
   PetscCall(IncrementSize(rand, &n));
   PetscCall(PetscDeviceCalloc(dctx, mtype, n, PETSC_DECIDE, &ptr));
-  PetscCheck(ptr, PETSC_COMM_SELF, PETSC_ERR_POINTER, "PetscDeviceCalloc() returned NULL pointer for %s allocation size %" PetscInt_FMT, PetscMemTypeToString(mtype), n);
-  if (PetscMemTypeHost(mtype)) {
-    tmp_ptr = ptr;
-  } else {
+  PetscCheck(ptr != NULL, PETSC_COMM_SELF, PETSC_ERR_POINTER, "PetscDeviceCalloc() returned NULL pointer for %s allocation size %" PetscInt_FMT, PetscMemTypeToString(mtype), n);
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) tmp_ptr = ptr;
+  else {
     PetscCall(PetscDeviceMalloc(dctx, PETSC_MEMTYPE_HOST, n, PETSC_DECIDE, &tmp_ptr));
     PetscCall(PetscDeviceArrayCopy(dctx, tmp_ptr, ptr, n));
   }
   PetscCall(PetscDeviceContextSynchronize(dctx));
   for (PetscInt i = 0; i < n; ++i) PetscCheck(tmp_ptr[i] == (PetscScalar)0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscDeviceCalloc() returned memory that was not cleared, ptr[%" PetscInt_FMT "] %g != 0", i, (double)PetscAbsScalar(tmp_ptr[i]));
-  if (tmp_ptr == ptr) {
-    tmp_ptr = NULL;
-  } else {
-    PetscCall(PetscDeviceFree(dctx, tmp_ptr));
-  }
+  if (tmp_ptr == ptr) tmp_ptr = NULL;
+  else PetscCall(PetscDeviceFree(dctx, tmp_ptr));
   PetscCall(PetscDeviceFree(dctx, ptr));
 
   // test that devicearrayzero produces cleared memory
@@ -101,8 +97,7 @@ static PetscErrorCode TestAllocate(PetscDeviceContext dctx, PetscRandom rand, Pe
 
 static PetscErrorCode TestAsyncCoherence(PetscDeviceContext dctx, PetscRandom rand)
 {
-  const PetscInt      nsub = 2;
-  const PetscInt      n    = 1024;
+  const PetscInt      nsub = 2, n = 1024;
   PetscScalar        *ptr, *tmp_ptr;
   PetscDeviceType     dtype;
   PetscDeviceContext *sub;
@@ -167,7 +162,7 @@ static PetscErrorCode CheckBarrierCompletion(PetscDeviceContext dctx, const char
   PetscFunctionBeginUser;
   PetscCall(PetscDeviceContextGetStreamType(dctx, &stype));
   PetscCall(PetscDeviceContextQueryIdle(dctx, &idle));
-  PetscCheck(idle || (stype != PETSC_STREAM_DEFAULT_WITH_BARRIER && stype != PETSC_STREAM_NONBLOCKING_WITH_BARRIER), PETSC_COMM_SELF, PETSC_ERR_PLIB, "%s returned with pending work on stream type %s", operation, PetscStreamTypes[stype]);
+  PetscCheck(idle == PETSC_TRUE || (stype != PETSC_STREAM_DEFAULT_WITH_BARRIER && stype != PETSC_STREAM_NONBLOCKING_WITH_BARRIER), PETSC_COMM_SELF, PETSC_ERR_PLIB, "%s returned with pending work on stream type %s", operation, PetscStreamTypes[stype]);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -373,7 +368,7 @@ static PetscErrorCode TestAlignmentStress(PetscDeviceContext dctx, PetscMemType 
   PetscFunctionBeginUser;
   PetscCall(PetscDeviceContextGetDeviceType(dctx, &dtype));
   cupm = (PetscBool)(dtype == PETSC_DEVICE_CUDA || dtype == PETSC_DEVICE_HIP);
-  if (!cupm && PetscMemTypeDevice(mtype)) PetscFunctionReturn(PETSC_SUCCESS);
+  if (cupm == PETSC_FALSE && PetscMemTypeDevice(mtype) == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscDeviceMalloc(dctx, PETSC_MEMTYPE_HOST, 4097, PETSC_DECIDE, &host));
   for (PetscInt c = 0; c < 2; ++c) {
     PetscCall(PetscDeviceContextDuplicate(dctx, &ctx[c]));
@@ -382,10 +377,9 @@ static PetscErrorCode TestAlignmentStress(PetscDeviceContext dctx, PetscMemType 
   }
   for (PetscInt pass = 0; pass < 2; ++pass) {
     for (size_t a = 0; a < PETSC_STATIC_ARRAY_LENGTH(alignments); ++a) {
-      size_t alignment = alignments[a];
-      size_t expected  = alignment == (size_t)PETSC_DECIDE ? PETSC_DEVICE_ALIGNOF(*host) : alignment;
+      size_t alignment = alignments[a], expected = alignment == (size_t)PETSC_DECIDE ? PETSC_DEVICE_ALIGNOF(*host) : alignment;
 
-      if (!cupm && alignment != (size_t)PETSC_DECIDE && PETSC_MEMALIGN % alignment) continue;
+      if (cupm == PETSC_FALSE && alignment != (size_t)PETSC_DECIDE && PETSC_MEMALIGN % alignment) continue;
       for (PetscInt clear = 0; clear < 2; ++clear) {
         for (size_t k = 0; k < PETSC_STATIC_ARRAY_LENGTH(sizes); ++k, ++sequence) {
           PetscInt           slot = sequence % 12, n = sizes[(k + pass) % PETSC_STATIC_ARRAY_LENGTH(sizes)];
@@ -397,7 +391,7 @@ static PetscErrorCode TestAlignmentStress(PetscDeviceContext dctx, PetscMemType 
           lengths[slot] = n;
           values[slot]  = 1 + sequence % 251;
           if (!n) {
-            PetscCheck(!buffers[slot], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Zero-sized allocation did not return NULL");
+            PetscCheck(buffers[slot] == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Zero-sized allocation did not return NULL");
             continue;
           }
           PetscCall(CheckAlignment(buffers[slot], expected));
@@ -554,7 +548,7 @@ static PetscErrorCode TestAlignmentOrdering(PetscDeviceContext dctx, PetscMemTyp
       PetscCheck(output[k][j] == (k % 2 ? k + 1 : 0), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Stream handoff %" PetscInt_FMT " corrupted byte %" PetscInt_FMT " (got %u, memory type %s)", k, j, (unsigned)output[k][j], PetscMemTypeToString(mtype));
     PetscCall(PetscDeviceFree(dctx, output[k]));
   }
-  if (PetscMemTypeHost(mtype)) {
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) {
     const PetscInt nreuse = 32769;
     unsigned char *input, *device, *result;
 
@@ -578,7 +572,7 @@ static PetscErrorCode TestAlignmentOrdering(PetscDeviceContext dctx, PetscMemTyp
     PetscCall(PetscDeviceContextSynchronize(ctx[1]));
   }
   // Typed accesses must also use the explicit context while another remains current.
-  if (PetscMemTypeDevice(mtype)) PetscCall(TestScalarAlignment(ctx[0]));
+  if (PetscMemTypeDevice(mtype) == PETSC_TRUE) PetscCall(TestScalarAlignment(ctx[0]));
   PetscCall(PetscDeviceContextGetCurrentContext(&current));
   PetscCheck(current == dctx, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Explicit-context allocation changed the current context");
   for (PetscInt c = 0; c < 2; ++c) PetscCall(PetscDeviceContextDestroy(&ctx[c]));
@@ -716,20 +710,20 @@ int main(int argc, char *argv[])
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_stream_types", &test_stream_types, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_pinned_reuse", &test_pinned_reuse, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_memory_access", &test_memory_access, NULL));
-  if (test_stream_types) {
+  if (test_stream_types == PETSC_TRUE) {
     PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
     PetscCall(TestMemoryStreamTypes(dctx, PETSC_MEMTYPE_HOST));
     PetscCall(TestMemoryStreamTypes(dctx, PETSC_MEMTYPE_DEVICE));
-  } else if (test_pinned_reuse) {
+  } else if (test_pinned_reuse == PETSC_TRUE) {
     PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
     PetscCall(TestPinnedAllocationReuse(dctx));
-  } else if (test_memory_access) {
+  } else if (test_memory_access == PETSC_TRUE) {
     PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
     PetscCall(TestMemoryAccessOrdering(dctx));
-  } else if (test_context_policy) {
+  } else if (test_context_policy == PETSC_TRUE) {
     PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
     PetscCall(TestContextOrdering(dctx));
-  } else if (test_alignment) {
+  } else if (test_alignment == PETSC_TRUE) {
     PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
     PetscCall(TestTypeAlignment(dctx));
     PetscCall(TestAlignmentStress(dctx, PETSC_MEMTYPE_HOST));

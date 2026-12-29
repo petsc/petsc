@@ -52,7 +52,7 @@ static PetscErrorCode WriteResult(Tao tao, Vec X, CUTEstCtx *user, const char fi
   PetscFunctionBeginUser;
   /* Exclude the final verification evaluation from CUTEst's solve counters. */
   PetscCallCUTEst(CUTEST_ureport, calls, time);
-  PetscCheck(!user->hessian_x || (PetscReal)products == calls[3] - initial_calls[3], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Hessian multiplication count disagrees with CUTEst");
+  PetscCheck(user->hessian_x == NULL || (PetscReal)products == calls[3] - initial_calls[3], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Hessian multiplication count disagrees with CUTEst");
   PetscCall(VecDuplicate(X, &G));
   PetscCall(CUTEstFormObjectiveGradient(tao, X, &f, G, user));
   PetscCall(VecNorm(G, NORM_2, &gnorm));
@@ -62,7 +62,7 @@ static PetscErrorCode WriteResult(Tao tao, Vec X, CUTEstCtx *user, const char fi
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOSNES, &is_snes));
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOPYTHON, &is_python));
   solver = name;
-  if (is_snes) {
+  if (is_snes == PETSC_TRUE) {
     SNES      snes;
     SNESType  snes_type;
     PetscBool newton;
@@ -73,12 +73,12 @@ static PetscErrorCode WriteResult(Tao tao, Vec X, CUTEstCtx *user, const char fi
     PetscCall(SNESGetNonlinearStepFailures(snes, &rejected));
     snes_reason_name = SNESConvergedReasons[snes_reason];
     PetscCall(PetscObjectTypeCompare((PetscObject)snes, SNESPYTHON, &is_python));
-    if (is_python) PetscCall(SNESPythonGetType(snes, &solver));
+    if (is_python == PETSC_TRUE) PetscCall(SNESPythonGetType(snes, &solver));
     else {
       PetscCall(PetscStrncmp(snes_type, "newton", 6, &newton));
-      PetscCall(PetscSNPrintf(name, sizeof(name), "snes%s", newton ? snes_type + 6 : snes_type));
+      PetscCall(PetscSNPrintf(name, sizeof(name), "snes%s", newton == PETSC_TRUE ? snes_type + 6 : snes_type));
     }
-  } else if (is_python) PetscCall(TaoPythonGetType(tao, &solver));
+  } else if (is_python == PETSC_TRUE) PetscCall(TaoPythonGetType(tao, &solver));
   else PetscCall(PetscSNPrintf(name, sizeof(name), "tao%s", type));
   if (filename[0]) {
     PetscCall(PetscViewerASCIIOpen(PETSC_COMM_SELF, filename, &viewer));
@@ -91,7 +91,7 @@ static PetscErrorCode WriteResult(Tao tao, Vec X, CUTEstCtx *user, const char fi
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Solver:                    %s\n", solver));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Variables:                 %d\n", user->n));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Termination reason:        %s\n", TaoConvergedReasons[reason]));
-    if (is_snes) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  SNES termination reason:   %s\n", snes_reason_name));
+    if (is_snes == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  SNES termination reason:   %s\n", snes_reason_name));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Iterations:                %" PetscInt_FMT "\n", its));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n  %-26s %-16s %s\n", "", "Initial", "Final"));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "  %-26s %-16.8e %.8e\n", "Objective:", (double)initial_f, (double)f));

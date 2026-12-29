@@ -14,7 +14,7 @@ int main(int argc, char **argv)
   PetscDraw           draw;
   PetscDrawLG         lg;
   PetscDrawAxis       axis;
-  PetscInt            n = 15, i, nports = 1;
+  PetscInt            n = 15, nports = 1;
   int                 x = 0, y = 0, width = 400, height = 300;
   PetscBool           useports, flg;
   const char         *xlabel, *ylabel, *toplabel, *legend;
@@ -35,15 +35,15 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-nports", &nports, &useports));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-nolegend", &flg));
-  if (flg) legend = NULL;
+  if (flg == PETSC_TRUE) legend = NULL;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-notoplabel", &flg));
-  if (flg) toplabel = NULL;
+  if (flg == PETSC_TRUE) toplabel = NULL;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-noxlabel", &flg));
-  if (flg) xlabel = NULL;
+  if (flg == PETSC_TRUE) xlabel = NULL;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-noylabel", &flg));
-  if (flg) ylabel = NULL;
+  if (flg == PETSC_TRUE) ylabel = NULL;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-nolabels", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     toplabel = NULL;
     xlabel   = NULL;
     ylabel   = NULL;
@@ -51,7 +51,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscDrawCreate(PETSC_COMM_WORLD, NULL, "Title", x, y, width, height, &draw));
   PetscCall(PetscDrawSetFromOptions(draw));
-  if (useports) {
+  if (useports == PETSC_TRUE) {
     PetscCall(PetscDrawViewPortsCreate(draw, nports, &ports));
     PetscCall(PetscDrawViewPortsSet(ports, 0));
   }
@@ -63,7 +63,7 @@ int main(int argc, char **argv)
   PetscCall(PetscDrawLGSetLegend(lg, &legend));
   PetscCall(PetscDrawLGSetFromOptions(lg));
 
-  for (i = 0; i <= n; i++) {
+  for (PetscInt i = 0; i <= n; i++) {
     xd = (PetscReal)(i - 5);
     yd = xd * xd;
     PetscCall(PetscDrawLGAddPoint(lg, &xd, &yd));

@@ -47,21 +47,19 @@ static PetscErrorCode KSPSetUp_LSQR(KSP ksp)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp->pc, PCNONE, &nopreconditioner));
 
-  if (lsqr->vwork_m) PetscCall(VecDestroyVecs(lsqr->nwork_m, &lsqr->vwork_m));
+  if (lsqr->vwork_m != NULL) PetscCall(VecDestroyVecs(lsqr->nwork_m, &lsqr->vwork_m));
 
-  if (lsqr->vwork_n) PetscCall(VecDestroyVecs(lsqr->nwork_n, &lsqr->vwork_n));
+  if (lsqr->vwork_n != NULL) PetscCall(VecDestroyVecs(lsqr->nwork_n, &lsqr->vwork_n));
 
   lsqr->nwork_m = 2;
-  if (nopreconditioner) lsqr->nwork_n = 4;
+  if (nopreconditioner == PETSC_TRUE) lsqr->nwork_n = 4;
   else lsqr->nwork_n = 5;
   PetscCall(KSPCreateVecs(ksp, lsqr->nwork_n, &lsqr->vwork_n, lsqr->nwork_m, &lsqr->vwork_m));
 
-  if (lsqr->se_flg && !lsqr->se) {
+  if (lsqr->se_flg == PETSC_TRUE && lsqr->se == NULL) {
     PetscCall(VecDuplicate(lsqr->vwork_n[0], &lsqr->se));
     PetscCall(VecSet(lsqr->se, PETSC_INFINITY));
-  } else if (!lsqr->se_flg) {
-    PetscCall(VecDestroy(&lsqr->se));
-  }
+  } else if (lsqr->se_flg == PETSC_FALSE) PetscCall(VecDestroy(&lsqr->se));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -90,18 +88,16 @@ static PetscErrorCode KSPSolve_LSQR(KSP ksp)
   V  = lsqr->vwork_n[1];
   V1 = lsqr->vwork_n[2];
   W2 = lsqr->vwork_n[3];
-  if (!nopreconditioner) Z = lsqr->vwork_n[4];
+  if (nopreconditioner == PETSC_FALSE) Z = lsqr->vwork_n[4];
 
   /* standard error vector */
-  if (lsqr->se) PetscCall(VecSet(lsqr->se, 0.0));
+  if (lsqr->se != NULL) PetscCall(VecSet(lsqr->se, 0.0));
 
   /* Compute initial residual, temporarily use work vector u */
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, U)); /*   u <- b - Ax     */
     PetscCall(VecAYPX(U, -1.0, B));
-  } else {
-    PetscCall(VecCopy(B, U)); /*   u <- b (x is 0) */
-  }
+  } else PetscCall(VecCopy(B, U)); /*   u <- b (x is 0) */
 
   /* Test for nothing to do */
   PetscCall(VecNorm(U, NORM_2, &rnorm));
@@ -118,7 +114,7 @@ static PetscErrorCode KSPSolve_LSQR(KSP ksp)
   beta = rnorm;
   PetscCall(VecScale(U, 1.0 / beta));
   PetscCall(KSP_MatMultHermitianTranspose(ksp, Amat, U, V));
-  if (nopreconditioner) {
+  if (nopreconditioner == PETSC_TRUE) {
     PetscCall(VecNorm(V, NORM_2, &alpha));
     KSPCheckNorm(ksp, rnorm);
   } else {
@@ -128,7 +124,7 @@ static PetscErrorCode KSPSolve_LSQR(KSP ksp)
     if (alpha <= 0.0) {
       ksp->reason = KSP_DIVERGED_BREAKDOWN;
       PetscCall(PetscInfo(ksp, "Diverging due to breakdown alpha (%g) <= 0\n", (double)alpha));
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve breakdown alpha (%g) <= 0", (double)alpha);
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve breakdown alpha (%g) <= 0", (double)alpha);
       PetscFunctionReturn(PETSC_SUCCESS);
     }
     alpha = PetscSqrtReal(alpha);
@@ -136,13 +132,10 @@ static PetscErrorCode KSPSolve_LSQR(KSP ksp)
   }
   PetscCall(VecScale(V, 1.0 / alpha));
 
-  if (nopreconditioner) {
-    PetscCall(VecCopy(V, W));
-  } else {
-    PetscCall(VecCopy(Z, W));
-  }
+  if (nopreconditioner == PETSC_TRUE) PetscCall(VecCopy(V, W));
+  else PetscCall(VecCopy(Z, W));
 
-  if (lsqr->exact_norm) PetscCall(MatNorm(Amat, NORM_FROBENIUS, &lsqr->anorm));
+  if (lsqr->exact_norm == PETSC_TRUE) PetscCall(MatNorm(Amat, NORM_FROBENIUS, &lsqr->anorm));
   else lsqr->anorm = 0.0;
 
   lsqr->arnorm = alpha * beta;
@@ -150,22 +143,19 @@ static PetscErrorCode KSPSolve_LSQR(KSP ksp)
   rhobar       = alpha;
   i            = 0;
   do {
-    if (nopreconditioner) {
-      PetscCall(KSP_MatMult(ksp, Amat, V, U1));
-    } else {
-      PetscCall(KSP_MatMult(ksp, Amat, Z, U1));
-    }
+    if (nopreconditioner == PETSC_TRUE) PetscCall(KSP_MatMult(ksp, Amat, V, U1));
+    else PetscCall(KSP_MatMult(ksp, Amat, Z, U1));
     PetscCall(VecAXPY(U1, -alpha, U));
     PetscCall(VecNorm(U1, NORM_2, &beta));
     KSPCheckNorm(ksp, beta);
     if (beta > 0.0) {
       PetscCall(VecScale(U1, 1.0 / beta)); /* beta*U1 = Amat*V - alpha*U */
-      if (!lsqr->exact_norm) lsqr->anorm = PetscSqrtReal(PetscSqr(lsqr->anorm) + PetscSqr(alpha) + PetscSqr(beta));
+      if (lsqr->exact_norm == PETSC_FALSE) lsqr->anorm = PetscSqrtReal(PetscSqr(lsqr->anorm) + PetscSqr(alpha) + PetscSqr(beta));
     }
 
     PetscCall(KSP_MatMultHermitianTranspose(ksp, Amat, U1, V1));
     PetscCall(VecAXPY(V1, -beta, V));
-    if (nopreconditioner) {
+    if (nopreconditioner == PETSC_TRUE) {
       PetscCall(VecNorm(V1, NORM_2, &alpha));
       KSPCheckNorm(ksp, alpha);
     } else {
@@ -173,13 +163,13 @@ static PetscErrorCode KSPSolve_LSQR(KSP ksp)
       PetscCall(VecDotRealPart(V1, Z, &alpha));
       if (alpha < 0.0) {
         PetscCall(PetscInfo(ksp, "Diverging due to breakdown alpha (%g) < 0\n", (double)alpha));
-        PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve breakdown alpha (%g) < 0", (double)alpha);
+        PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve breakdown alpha (%g) < 0", (double)alpha);
         ksp->reason = KSP_DIVERGED_BREAKDOWN;
         break;
       }
     }
     if (alpha > 0.0) {
-      if (!nopreconditioner) {
+      if (nopreconditioner == PETSC_FALSE) {
         alpha = PetscSqrtReal(alpha);
         PetscCall(VecScale(Z, 1.0 / alpha));
       }
@@ -196,17 +186,14 @@ static PetscErrorCode KSPSolve_LSQR(KSP ksp)
 
     PetscCall(VecAXPY(X, phi / rho, W)); /*    x <- x + (phi/rho) w   */
 
-    if (lsqr->se) {
+    if (lsqr->se != NULL) {
       PetscCall(VecCopy(W, W2));
       PetscCall(VecSquare(W2));
       PetscCall(VecScale(W2, 1.0 / (rho * rho)));
       PetscCall(VecAXPY(lsqr->se, 1.0, W2)); /* lsqr->se <- lsqr->se + (w^2/rho^2) */
     }
-    if (nopreconditioner) {
-      PetscCall(VecAYPX(W, -theta / rho, V1)); /* w <- v - (theta/rho) w */
-    } else {
-      PetscCall(VecAYPX(W, -theta / rho, Z)); /* w <- z - (theta/rho) w */
-    }
+    if (nopreconditioner == PETSC_TRUE) PetscCall(VecAYPX(W, -theta / rho, V1)); /* w <- v - (theta/rho) w */
+    else PetscCall(VecAYPX(W, -theta / rho, Z));                                 /* w <- z - (theta/rho) w */
 
     lsqr->arnorm = alpha * PetscAbsScalar(tau);
     rnorm        = PetscRealPart(phibar);
@@ -227,7 +214,7 @@ static PetscErrorCode KSPSolve_LSQR(KSP ksp)
   if (i >= ksp->max_it && !ksp->reason) ksp->reason = KSP_DIVERGED_ITS;
 
   /* Finish off the standard error estimates */
-  if (lsqr->se) {
+  if (lsqr->se != NULL) {
     tmp = 1.0;
     PetscCall(MatGetSize(Amat, &size1, &size2));
     if (size1 > size2) tmp = size1 - size2;
@@ -244,8 +231,8 @@ static PetscErrorCode KSPDestroy_LSQR(KSP ksp)
 
   PetscFunctionBegin;
   /* Free work vectors */
-  if (lsqr->vwork_n) PetscCall(VecDestroyVecs(lsqr->nwork_n, &lsqr->vwork_n));
-  if (lsqr->vwork_m) PetscCall(VecDestroyVecs(lsqr->nwork_m, &lsqr->vwork_m));
+  if (lsqr->vwork_n != NULL) PetscCall(VecDestroyVecs(lsqr->nwork_n, &lsqr->vwork_n));
+  if (lsqr->vwork_m != NULL) PetscCall(VecDestroyVecs(lsqr->nwork_m, &lsqr->vwork_m));
   PetscCall(VecDestroy(&lsqr->se));
   /* Revert convergence test */
   PetscCall(KSPSetConvergenceTest(ksp, lsqr->converged, lsqr->cnvP, lsqr->convergeddestroy));
@@ -366,8 +353,8 @@ PetscErrorCode KSPLSQRGetNorms(KSP ksp, PetscReal *arnorm, PetscReal *anorm)
   KSP_LSQR *lsqr = (KSP_LSQR *)ksp->data;
 
   PetscFunctionBegin;
-  if (arnorm) *arnorm = lsqr->arnorm;
-  if (anorm) *anorm = lsqr->anorm;
+  if (arnorm != NULL) *arnorm = lsqr->arnorm;
+  if (anorm != NULL) *anorm = lsqr->anorm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -387,12 +374,9 @@ static PetscErrorCode KSPLSQRMonitorResidual_LSQR(KSP ksp, PetscInt n, PetscReal
   PetscCall(PetscStrtolower(normtype));
   PetscCall(PetscViewerPushFormat(viewer, format));
   PetscCall(PetscViewerASCIIAddTab(viewer, tablevel));
-  if (n == 0 && prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norm, norm of normal equations, and matrix norm for %s solve.\n", prefix));
-  if (!n) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " KSP resid norm %14.12e\n", n, (double)rnorm));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " KSP resid norm %14.12e normal eq resid norm %14.12e matrix norm %14.12e\n", n, (double)rnorm, (double)lsqr->arnorm, (double)lsqr->anorm));
-  }
+  if (n == 0 && prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norm, norm of normal equations, and matrix norm for %s solve.\n", prefix));
+  if (!n) PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " KSP resid norm %14.12e\n", n, (double)rnorm));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " KSP resid norm %14.12e normal eq resid norm %14.12e matrix norm %14.12e\n", n, (double)rnorm, (double)lsqr->arnorm, (double)lsqr->anorm));
   PetscCall(PetscViewerASCIISubtractTab(viewer, tablevel));
   PetscCall(PetscViewerPopFormat(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -531,19 +515,14 @@ static PetscErrorCode KSPView_LSQR(KSP ksp, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    if (lsqr->se) {
+  if (isascii == PETSC_TRUE) {
+    if (lsqr->se != NULL) {
       PetscReal rnorm;
       PetscCall(VecNorm(lsqr->se, NORM_2, &rnorm));
       PetscCall(PetscViewerASCIIPrintf(viewer, "  norm of standard error %g, iterations %" PetscInt_FMT "\n", (double)rnorm, ksp->its));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  standard error not computed\n"));
-    }
-    if (lsqr->exact_norm) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  using exact matrix norm\n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  using inexact matrix norm\n"));
-    }
+    } else PetscCall(PetscViewerASCIIPrintf(viewer, "  standard error not computed\n"));
+    if (lsqr->exact_norm == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using exact matrix norm\n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  using inexact matrix norm\n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -594,11 +573,11 @@ PetscErrorCode KSPLSQRConvergedDefault(KSP ksp, PetscInt n, PetscReal rnorm, KSP
   /* check for convergence in min{|b-A*x|} */
   if (lsqr->arnorm < ksp->rtol * ksp->rnorm0 + ksp->abstol * lsqr->anorm * xnorm) {
     PetscCall(PetscInfo(ksp, "LSQR solver has converged. Normal equation residual %14.12e is less than relative tolerance %14.12e times initial rhs norm %14.12e + absolute tolerance %14.12e times %s Frobenius norm of matrix %14.12e times solution %14.12e at iteration %" PetscInt_FMT "\n",
-                        (double)lsqr->arnorm, (double)ksp->rtol, (double)ksp->rnorm0, (double)ksp->abstol, lsqr->exact_norm ? "exact" : "approx.", (double)lsqr->anorm, (double)xnorm, n));
+                        (double)lsqr->arnorm, (double)ksp->rtol, (double)ksp->rnorm0, (double)ksp->abstol, lsqr->exact_norm == PETSC_TRUE ? "exact" : "approx.", (double)lsqr->anorm, (double)xnorm, n));
     *reason = KSP_CONVERGED_RTOL_NORMAL_EQUATIONS;
   } else if (lsqr->arnorm < ksp->abstol * lsqr->anorm * rnorm) {
     PetscCall(PetscInfo(ksp, "LSQR solver has converged. Normal equation residual %14.12e is less than absolute tolerance %14.12e times %s Frobenius norm of matrix %14.12e times residual %14.12e at iteration %" PetscInt_FMT "\n", (double)lsqr->arnorm,
-                        (double)ksp->abstol, lsqr->exact_norm ? "exact" : "approx.", (double)lsqr->anorm, (double)rnorm, n));
+                        (double)ksp->abstol, lsqr->exact_norm == PETSC_TRUE ? "exact" : "approx.", (double)lsqr->anorm, (double)rnorm, n));
     *reason = KSP_CONVERGED_ATOL_NORMAL_EQUATIONS;
   }
   PetscFunctionReturn(PETSC_SUCCESS);

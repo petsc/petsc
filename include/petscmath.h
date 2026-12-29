@@ -2088,7 +2088,7 @@ PETSC_EXTERN PetscBool  PetscIsNanReal(PetscReal);
 PETSC_EXTERN PetscBool  PetscIsNormalReal(PetscReal);
 static inline PetscBool PetscIsInfOrNanReal(PetscReal v)
 {
-  return PetscIsInfReal(v) || PetscIsNanReal(v) ? PETSC_TRUE : PETSC_FALSE;
+  return PetscIsInfReal(v) == PETSC_TRUE || PetscIsNanReal(v) == PETSC_TRUE ? PETSC_TRUE : PETSC_FALSE;
 }
 static inline PetscBool PetscIsInfScalar(PetscScalar v)
 {
@@ -2134,7 +2134,7 @@ static inline PetscBool PetscIsCloseAtTolScalar(PetscScalar lhs, PetscScalar rhs
 {
   PetscBool close = PetscIsCloseAtTol(PetscRealPart(lhs), PetscRealPart(rhs), rtol, atol);
 
-  if (PetscDefined(USE_COMPLEX)) close = (PetscBool)(close && PetscIsCloseAtTol(PetscImaginaryPart(lhs), PetscImaginaryPart(rhs), rtol, atol));
+  if (PetscDefined(USE_COMPLEX)) close = (PetscBool)(close == PETSC_TRUE && PetscIsCloseAtTol(PetscImaginaryPart(lhs), PetscImaginaryPart(rhs), rtol, atol) == PETSC_TRUE);
   return close;
 }
 

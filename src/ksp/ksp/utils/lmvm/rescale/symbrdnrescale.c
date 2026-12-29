@@ -7,8 +7,7 @@ const char *const MatLMVMSymBroydenScaleTypes[] = {"none", "scalar", "diagonal",
 static PetscErrorCode SymBroydenRescaleUpdateScalar(Mat B, SymBroydenRescale ldb)
 {
   Mat_LMVM *lmvm = (Mat_LMVM *)B->data;
-  PetscReal a, b, c, signew;
-  PetscReal sigma_inv, sigma;
+  PetscReal a, b, c, signew, sigma_inv, sigma;
   PetscInt  oldest, next;
 
   PetscFunctionBegin;
@@ -16,9 +15,8 @@ static PetscErrorCode SymBroydenRescaleUpdateScalar(Mat B, SymBroydenRescale ldb
   oldest = PetscMax(0, ldb->k - ldb->sigma_hist);
   PetscCall(MatNorm(lmvm->J0, NORM_INFINITY, &sigma_inv));
   sigma = 1.0 / sigma_inv;
-  if (ldb->sigma_hist == 0) {
-    signew = 1.0;
-  } else {
+  if (ldb->sigma_hist == 0) signew = 1.0;
+  else {
     signew = 0.0;
     if (ldb->alpha == 1.0) {
       for (PetscInt i = 0; i < next - oldest; ++i) signew += ldb->yts[i] / ldb->yty[i];
@@ -41,17 +39,11 @@ static PetscErrorCode SymBroydenRescaleUpdateScalar(Mat B, SymBroydenRescale ldb
       /* use quadratic formula to find roots */
       PetscReal sqrtdisc = PetscSqrtReal(b * b - 4 * a * c);
       if (b >= 0.0) {
-        if (a >= 0.0) {
-          signew = (2 * c) / (-b - sqrtdisc);
-        } else {
-          signew = (-b - sqrtdisc) / (2 * a);
-        }
+        if (a >= 0.0) signew = (2 * c) / (-b - sqrtdisc);
+        else signew = (-b - sqrtdisc) / (2 * a);
       } else {
-        if (a >= 0.0) {
-          signew = (-b + sqrtdisc) / (2 * a);
-        } else {
-          signew = (2 * c) / (-b + sqrtdisc);
-        }
+        if (a >= 0.0) signew = (-b + sqrtdisc) / (2 * a);
+        else signew = (2 * c) / (-b + sqrtdisc);
       }
       PetscCheck(signew > 0.0, PetscObjectComm((PetscObject)B), PETSC_ERR_CONV_FAILED, "Cannot find positive scalar");
     }
@@ -99,9 +91,7 @@ static PetscErrorCode DiagonalUpdate(SymBroydenRescale ldb, Vec D, Vec s, Vec y,
       PetscCall(VecCopy(DFP, W));
       PetscCall(VecConjugate(W));
       PetscCall(VecAXPY(DFP, 1.0, W));
-    } else {
-      PetscCall(VecScale(DFP, 2.0));
-    }
+    } else PetscCall(VecScale(DFP, 2.0));
 
     /*  Assemble */
     PetscCall(VecAXPBY(DFP, stDs / yts, -1.0, V));
@@ -109,10 +99,7 @@ static PetscErrorCode DiagonalUpdate(SymBroydenRescale ldb, Vec D, Vec s, Vec y,
 
   if (theta == 0.0) PetscCall(VecAXPY(D, 1.0, BFGS));
   else if (theta == 1.0) PetscCall(VecAXPY(D, 1.0 / yts, DFP));
-  else {
-    /*  Broyden update Dkp1 = Dk + (1-theta)*P + theta*Q + y_i^2/yts*/
-    PetscCall(VecAXPBYPCZ(D, 1.0 - theta, theta / yts, 1.0, BFGS, DFP));
-  }
+  else /*  Broyden update Dkp1 = Dk + (1-theta)*P + theta*Q + y_i^2/yts*/ PetscCall(VecAXPBYPCZ(D, 1.0 - theta, theta / yts, 1.0, BFGS, DFP));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -134,7 +121,7 @@ static PetscErrorCode SymBroydenRescaleUpdateDiagonal(Mat B, SymBroydenRescale l
   PetscCall(LMBasisGetVecRead(S, next - 1, &s_last));
   PetscCall(LMBasisGetVecRead(Y, next - 1, &y_last));
   PetscCall(MatLMVMGetJ0InvDiag(B, &invD));
-  if (ldb->forward) {
+  if (ldb->forward == PETSC_TRUE) {
     /* We are doing diagonal scaling of the forward Hessian B */
     /*  BFGS = DFP = inv(D); */
     PetscCall(VecCopy(invD, ldb->invDnew));
@@ -175,10 +162,7 @@ static PetscErrorCode SymBroydenRescaleUpdateDiagonal(Mat B, SymBroydenRescale l
     PetscReal ss_sum = 0; /*  No safeguard required */
     PetscInt  start  = PetscMax(oldest, lmvm->k - ldb->sigma_hist);
 
-    Vec D_minus_beta             = NULL;
-    Vec D_minus_beta_squared     = NULL;
-    Vec D_one_minus_beta         = NULL;
-    Vec D_one_minus_beta_squared = NULL;
+    Vec D_minus_beta = NULL, D_minus_beta_squared = NULL, D_one_minus_beta = NULL, D_one_minus_beta_squared = NULL;
     if (ldb->beta == 0.5) {
       D_minus_beta_squared = ldb->invDnew; // (D^(-0.5))^2 = D^-1
 
@@ -188,10 +172,9 @@ static PetscErrorCode SymBroydenRescaleUpdateDiagonal(Mat B, SymBroydenRescale l
     } else if (ldb->beta == 0.0) {
       PetscCall(VecCopy(ldb->invDnew, ldb->U));
       PetscCall(VecReciprocal(ldb->U));
-      D_one_minus_beta = ldb->U; // D^1
-    } else if (ldb->beta == 1.0) {
-      D_minus_beta = ldb->invDnew; // D^-1
-    } else {
+      D_one_minus_beta = ldb->U;                              // D^1
+    } else if (ldb->beta == 1.0) D_minus_beta = ldb->invDnew; // D^-1
+    else {
       PetscCall(VecCopy(ldb->invDnew, ldb->DFP));
       PetscCall(VecPow(ldb->DFP, ldb->beta));
       D_minus_beta = ldb->DFP;
@@ -258,10 +241,7 @@ static PetscErrorCode SymBroydenRescaleUpdateDiagonal(Mat B, SymBroydenRescale l
       /* yy_sum is never 0; if it were, we'd be at the minimum */
       sigma = ys_sum / yy_sum;
     } else {
-      PetscReal a         = ldb->alpha * yy_sum;
-      PetscReal b         = -(2.0 * ldb->alpha - 1.0) * ys_sum;
-      PetscReal c         = (ldb->alpha - 1.0) * ss_sum;
-      PetscReal sqrt_disc = PetscSqrtReal(b * b - 4 * a * c);
+      PetscReal a = ldb->alpha * yy_sum, b = -(2.0 * ldb->alpha - 1.0) * ys_sum, c = (ldb->alpha - 1.0) * ss_sum, sqrt_disc = PetscSqrtReal(b * b - 4 * a * c);
 
       // numerically stable computation of positive root
       if (b >= 0.0) {
@@ -286,14 +266,12 @@ static PetscErrorCode SymBroydenRescaleUpdateDiagonal(Mat B, SymBroydenRescale l
         }
       }
     }
-  } else {
-    sigma = 1.0;
-  }
+  } else sigma = 1.0;
   /*  If Q has small values, then Q^(r_beta - 1)
       can have very large values.  Hence, ys_sum
       and ss_sum can be infinity.  In this case,
       sigma can either be not-a-number or infinity. */
-  if (PetscIsNormalReal(sigma)) PetscCall(VecScale(ldb->invDnew, sigma));
+  if (PetscIsNormalReal(sigma) == PETSC_TRUE) PetscCall(VecScale(ldb->invDnew, sigma));
   /* Combine the old diagonal and the new diagonal using a convex limiter */
   if (ldb->rho == 1.0) PetscCall(VecCopy(ldb->invDnew, invD));
   else if (ldb->rho) PetscCall(VecAXPBY(invD, 1.0 - ldb->rho, ldb->rho, ldb->invDnew));
@@ -319,8 +297,7 @@ PETSC_INTERN PetscErrorCode SymBroydenRescaleUpdate(Mat B, SymBroydenRescale ldb
   PetscCall(PetscLogEventBegin(SBRDN_Rescale, NULL, NULL, NULL, NULL));
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
   if (next > ldb->k) {
-    PetscInt new_oldest = PetscMax(0, next - ldb->sigma_hist);
-    PetscInt ldb_oldest = PetscMax(0, ldb->k - ldb->sigma_hist);
+    PetscInt new_oldest = PetscMax(0, next - ldb->sigma_hist), ldb_oldest = PetscMax(0, ldb->k - ldb->sigma_hist);
 
     if (new_oldest > ldb_oldest) {
       for (PetscInt i = new_oldest; i < ldb->k; i++) {
@@ -357,7 +334,7 @@ PETSC_INTERN PetscErrorCode SymBroydenRescaleSetDelta(Mat B, SymBroydenRescale l
   ldb->delta = PetscMin(ldb->delta, ldb->delta_max);
   ldb->delta = PetscMax(ldb->delta, ldb->delta_min);
   // if there have been no updates yet, propagate delta to J0
-  if (!same && !lmvm->prev_set && (ldb->scale_type == MAT_LMVM_SYMBROYDEN_SCALE_SCALAR || ldb->scale_type == MAT_LMVM_SYMBROYDEN_SCALE_DIAGONAL)) {
+  if (same == PETSC_FALSE && lmvm->prev_set == PETSC_FALSE && (ldb->scale_type == MAT_LMVM_SYMBROYDEN_SCALE_SCALAR || ldb->scale_type == MAT_LMVM_SYMBROYDEN_SCALE_DIAGONAL)) {
     ldb->initialized = PETSC_FALSE;
     B->preallocated  = PETSC_FALSE; // make sure SyBroydenInitializeJ0() is called in the next MatCheckPreallocated()
   }
@@ -422,7 +399,7 @@ PETSC_INTERN PetscErrorCode SymBroydenRescaleSetFromOptions(Mat B, SymBroydenRes
   PetscCheck(!(ldb->alpha < 0.0) && !(ldb->alpha > 1.0), PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_OUTOFRANGE, "convex ratio in the J0 scaling cannot be outside the range of [0, 1]");
   PetscCheck(!(ldb->rho < 0.0) && !(ldb->rho > 1.0), PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_OUTOFRANGE, "convex update limiter in the J0 scaling cannot be outside the range of [0, 1]");
   PetscCheck(ldb->sigma_hist >= 0, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_OUTOFRANGE, "J0 scaling history length cannot be negative");
-  if (flg) PetscCall(SymBroydenRescaleSetType(ldb, stype));
+  if (flg == PETSC_TRUE) PetscCall(SymBroydenRescaleSetType(ldb, stype));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -431,7 +408,7 @@ static PetscErrorCode SymBroydenRescaleAllocate(Mat B, SymBroydenRescale ldb)
   Mat_LMVM *lmvm = (Mat_LMVM *)B->data;
 
   PetscFunctionBegin;
-  if (!ldb->allocated) {
+  if (ldb->allocated == PETSC_FALSE) {
     PetscCall(PetscMalloc3(ldb->sigma_hist, &ldb->yty, ldb->sigma_hist, &ldb->yts, ldb->sigma_hist, &ldb->sts));
     PetscCall(VecDuplicate(lmvm->Xprev, &ldb->invDnew));
     PetscCall(VecDuplicate(lmvm->Xprev, &ldb->BFGS));
@@ -454,7 +431,7 @@ PETSC_INTERN PetscErrorCode SymBroydenRescaleSetUp(Mat B, SymBroydenRescale ldb)
 
     PetscCall(MatLMVMGetJ0(B, &J0));
     PetscCall(PetscObjectTypeCompareAny((PetscObject)J0, &is_constant_or_diagonal, MATCONSTANTDIAGONAL, MATDIAGONAL, ""));
-    ldb->scale_type = is_constant_or_diagonal ? MAT_LMVM_SYMBROYDEN_SCALE_DIAGONAL : MAT_LMVM_SYMBROYDEN_SCALE_NONE;
+    ldb->scale_type = is_constant_or_diagonal == PETSC_TRUE ? MAT_LMVM_SYMBROYDEN_SCALE_DIAGONAL : MAT_LMVM_SYMBROYDEN_SCALE_NONE;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -462,7 +439,7 @@ PETSC_INTERN PetscErrorCode SymBroydenRescaleSetUp(Mat B, SymBroydenRescale ldb)
 PETSC_INTERN PetscErrorCode SymBroydenRescaleInitializeJ0(Mat B, SymBroydenRescale ldb)
 {
   PetscFunctionBegin;
-  if (!ldb->initialized) {
+  if (ldb->initialized == PETSC_FALSE) {
     PetscCall(SymBroydenRescaleSetUp(B, ldb));
     switch (ldb->scale_type) {
     case MAT_LMVM_SYMBROYDEN_SCALE_DIAGONAL: {
@@ -489,7 +466,7 @@ PETSC_INTERN PetscErrorCode SymBroydenRescaleView(SymBroydenRescale ldb, PetscVi
   PetscFunctionBegin;
   PetscBool isascii;
   PetscCall(PetscObjectTypeCompare((PetscObject)pv, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(pv, "Rescale type: %s\n", MatLMVMSymBroydenScaleTypes[ldb->scale_type]));
     if (ldb->scale_type == MAT_LMVM_SYMBROYDEN_SCALE_SCALAR || ldb->scale_type == MAT_LMVM_SYMBROYDEN_SCALE_DIAGONAL) {
       PetscCall(PetscViewerASCIIPrintf(pv, "Rescale history: %" PetscInt_FMT "\n", ldb->sigma_hist));
@@ -505,7 +482,7 @@ PETSC_INTERN PetscErrorCode SymBroydenRescaleReset(Mat B, SymBroydenRescale ldb,
   PetscFunctionBegin;
   ldb->k = 0;
   if (MatLMVMResetClearsBases(mode)) {
-    if (ldb->allocated) {
+    if (ldb->allocated == PETSC_TRUE) {
       PetscCall(PetscFree3(ldb->yty, ldb->yts, ldb->sts));
       PetscCall(VecDestroy(&ldb->invDnew));
       PetscCall(VecDestroy(&ldb->BFGS));
@@ -516,7 +493,7 @@ PETSC_INTERN PetscErrorCode SymBroydenRescaleReset(Mat B, SymBroydenRescale ldb,
       ldb->allocated = PETSC_FALSE;
     }
   }
-  if (B && ldb->initialized && !MatLMVMResetClearsAll(mode)) PetscCall(SymBroydenRescaleInitializeJ0(B, ldb)); // eagerly reset J0 if we are rescaling
+  if (B != NULL && ldb->initialized == PETSC_TRUE && !MatLMVMResetClearsAll(mode)) PetscCall(SymBroydenRescaleInitializeJ0(B, ldb)); // eagerly reset J0 if we are rescaling
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -30,7 +30,7 @@ PetscErrorCode ProcessOptions(AppCtx *options)
     len = options->numFields;
     PetscCall(PetscCalloc1(len, &options->numComponents));
     PetscCall(PetscOptionsIntArray("-num_components", "The number of components per field", "ex10.c", options->numComponents, &len, &flg));
-    PetscCheck(!flg || !(len != options->numFields), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Length of components array is %" PetscInt_FMT " should be %" PetscInt_FMT, len, options->numFields);
+    PetscCheck(flg == PETSC_FALSE || !(len != options->numFields), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Length of components array is %" PetscInt_FMT " should be %" PetscInt_FMT, len, options->numFields);
   }
   PetscCall(PetscOptionsBoundedInt("-num_groups", "Group permutation by this many label values", "ex10.c", options->numGroups, &options->numGroups, NULL, 0));
   PetscCall(PetscOptionsString("-order_type", "The ordering type, for example rcm or morton", "ex10.c", options->orderType, options->orderType, sizeof(options->orderType), NULL));
@@ -82,11 +82,8 @@ PetscErrorCode TestReordering(DM dm, AppCtx *user)
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&pA));
   PetscCall(DMDestroy(&pdm));
-  if (pbw > bw) {
-    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Ordering method %s increased bandwidth from %" PetscInt_FMT " to %" PetscInt_FMT "\n", order, bw, pbw));
-  } else {
-    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Ordering method %s reduced bandwidth from %" PetscInt_FMT " to %" PetscInt_FMT "\n", order, bw, pbw));
-  }
+  if (pbw > bw) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Ordering method %s increased bandwidth from %" PetscInt_FMT " to %" PetscInt_FMT "\n", order, bw, pbw));
+  else PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Ordering method %s reduced bandwidth from %" PetscInt_FMT " to %" PetscInt_FMT "\n", order, bw, pbw));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -148,9 +145,7 @@ int main(int argc, char **argv)
   if (user.numGroups < 1) {
     PetscCall(DMCreate(PETSC_COMM_WORLD, &dm));
     PetscCall(DMSetType(dm, DMPLEX));
-  } else {
-    PetscCall(CreateTestMesh(PETSC_COMM_WORLD, &dm, &user));
-  }
+  } else PetscCall(CreateTestMesh(PETSC_COMM_WORLD, &dm, &user));
   PetscCall(DMSetFromOptions(dm));
   PetscCall(DMViewFromOptions(dm, NULL, "-dm_view"));
   PetscCall(DMGetDimension(dm, &dim));
@@ -161,7 +156,7 @@ int main(int argc, char **argv)
     PetscCall(PetscCalloc1(len, &user.numDof));
     PetscOptionsBegin(PETSC_COMM_SELF, "", "Meshing Problem Options", "DMPLEX");
     PetscCall(PetscOptionsIntArray("-num_dof", "The dof signature for the section", "ex10.c", user.numDof, &len, &flg));
-    if (flg) PetscCheck(len == ((dim + 1) * PetscMax(1, user.numFields)), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Length of dof array is %" PetscInt_FMT " should be %" PetscInt_FMT, len, (dim + 1) * PetscMax(1, user.numFields));
+    if (flg == PETSC_TRUE) PetscCheck(len == ((dim + 1) * PetscMax(1, user.numFields)), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Length of dof array is %" PetscInt_FMT " should be %" PetscInt_FMT, len, (dim + 1) * PetscMax(1, user.numFields));
     PetscOptionsEnd();
   }
   if (user.numGroups < 1) {

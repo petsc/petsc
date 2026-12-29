@@ -8,7 +8,7 @@ static PetscErrorCode CheckIdle(PetscDeviceContext dctx, const char operation[])
 
   PetscFunctionBegin;
   PetscCall(PetscDeviceContextQueryIdle(dctx, &idle));
-  if (!idle) {
+  if (idle == PETSC_FALSE) {
     PetscCall(PetscDeviceContextView(dctx, NULL));
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscDeviceContext was not idle after %s!", operation);
   }
@@ -67,10 +67,10 @@ static PetscErrorCode TestDelay(PetscDeviceContext dctx)
   PetscCall(PetscDeviceContextDelay(other, 0.1));
   PetscCall(PetscTime(&end));
   PetscCall(PetscDeviceContextQueryIdle(other, &idle));
-  if (synchronous) {
-    PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Context is not idle after a synchronous delay");
+  if (synchronous == PETSC_TRUE) {
+    PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Context is not idle after a synchronous delay");
     PetscCheck(end - start >= 0.09, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Synchronous delay returned too early: %g seconds", (double)(end - start));
-  } else PetscCheck(!idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Delayed device context is unexpectedly idle");
+  } else PetscCheck(idle == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Delayed device context is unexpectedly idle");
   PetscCall(PetscDeviceContextSynchronize(other));
   PetscCall(CheckIdle(other, "synchronizing a delayed context"));
   PetscCall(PetscDeviceContextDestroy(&other));
@@ -90,13 +90,13 @@ static PetscErrorCode TestDefaultContext(void)
   void              *stream;
 
   PetscFunctionBeginUser;
-  PetscCheck(PetscDeviceContextDefault, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Default placeholder is null");
+  PetscCheck(PetscDeviceContextDefault != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Default placeholder is null");
   // No-work calls must not initialize a device just to resolve the placeholder.
   for (PetscInt i = 0; i < PETSC_DEVICE_MAX; ++i) initialized[i] = PetscDeviceInitialized((PetscDeviceType)i);
   PetscCall(PetscDeviceMalloc(PetscDeviceContextDefault, PETSC_MEMTYPE_HOST, 0, PETSC_DECIDE, &empty));
-  PetscCheck(!empty, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Zero-length allocation returned a pointer");
+  PetscCheck(empty == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Zero-length allocation returned a pointer");
   PetscCall(PetscDeviceCalloc(PetscDeviceContextDefault, PETSC_MEMTYPE_HOST, 0, PETSC_DECIDE, &empty));
-  PetscCheck(!empty, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Zero-length allocation returned a pointer");
+  PetscCheck(empty == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Zero-length allocation returned a pointer");
   PetscCall(PetscDeviceMemcpy(PetscDeviceContextDefault, NULL, NULL, 0));
   PetscCall(PetscDeviceMemcpy(PetscDeviceContextDefault, &value, source, sizeof(value)));
   PetscCall(PetscDeviceMemset(PetscDeviceContextDefault, NULL, 0, 0));

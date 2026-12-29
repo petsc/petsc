@@ -42,7 +42,7 @@ int main(int argc, char **argv)
   {
     DM cdm;
     PetscCall(DMGetCoordinateDM(dm, &cdm));
-    if (tensorCoords) PetscCall(DMPlexSetClosurePermutationTensor(cdm, PETSC_DETERMINE, NULL));
+    if (tensorCoords == PETSC_TRUE) PetscCall(DMPlexSetClosurePermutationTensor(cdm, PETSC_DETERMINE, NULL));
   }
 
   PetscCall(DMCreateLocalVector(dm, &U_loc));

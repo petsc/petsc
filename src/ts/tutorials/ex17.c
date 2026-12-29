@@ -49,25 +49,20 @@ int main(int argc, char **argv)
   Vec          u;  /* solution, residual vectors */
   Mat          J;  /* Jacobian matrix */
   PetscInt     nsteps;
-  PetscReal    vmin, vmax, norm;
+  PetscReal    vmin, vmax, norm, ftime, dt;
   DM           da;
-  PetscReal    ftime, dt;
   AppCtx       user; /* user-defined work context */
   JacobianType jacType;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create distributed array (DMDA) to manage parallel grid and vectors
   PetscCall(DMDACreate1d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, 11, 1, 1, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Extract global vectors from DMDA;
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Extract global vectors from DMDA;
   PetscCall(DMCreateGlobalVector(da, &u));
 
   /* Initialize user application context */
@@ -78,9 +73,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-boundary", &user.boundary, NULL));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-viewJacobian", &user.viewJacobian));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetType(ts, TSTHETA));
@@ -97,9 +90,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, ftime));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(FormInitialSolution(ts, u, &user));
   PetscCall(TSSetSolution(ts, u));
   dt = .01;
@@ -110,9 +101,8 @@ int main(int argc, char **argv)
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "Options for Jacobian evaluation", NULL);
   PetscCall(PetscOptionsEnum("-jac_type", "Type of Jacobian", "", JacobianTypes, (PetscEnum)jacType, (PetscEnum *)&jacType, NULL));
   PetscOptionsEnd();
-  if (jacType == JACOBIAN_ANALYTIC) {
-    PetscCall(TSSetIJacobian(ts, J, J, FormIJacobian, &user));
-  } else if (jacType == JACOBIAN_FD_COLORING) {
+  if (jacType == JACOBIAN_ANALYTIC) PetscCall(TSSetIJacobian(ts, J, J, FormIJacobian, &user));
+  else if (jacType == JACOBIAN_FD_COLORING) {
     SNES snes;
     PetscCall(TSGetSNES(ts, &snes));
     PetscCall(SNESSetJacobian(snes, J, J, SNESComputeJacobianDefaultColor, NULL));
@@ -122,19 +112,13 @@ int main(int argc, char **argv)
     PetscCall(SNESSetJacobian(snes, J, J, SNESComputeJacobianDefault, &user));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Integrate ODE system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Integrate ODE system
   PetscCall(TSSolve(ts, u));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Compute diagnostics of the solution
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Compute diagnostics of the solution
   PetscCall(VecNorm(u, NORM_1, &norm));
   PetscCall(VecMax(u, NULL, &vmax));
   PetscCall(VecMin(u, NULL, &vmin));
@@ -142,9 +126,7 @@ int main(int argc, char **argv)
   PetscCall(TSGetTime(ts, &ftime));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "timestep %" PetscInt_FMT ": time %g, solution norm %g, max %g, min %g\n", nsteps, (double)ftime, (double)norm, (double)vmax, (double)vmin));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.
   PetscCall(MatDestroy(&J));
   PetscCall(VecDestroy(&u));
   PetscCall(TSDestroy(&ts));
@@ -152,12 +134,12 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* ------------------------------------------------------------------- */
+
 static PetscErrorCode FormIFunction(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec F, void *ptr)
 {
   AppCtx      *user = (AppCtx *)ptr;
   DM           da;
-  PetscInt     i, Mx, xs, xm;
+  PetscInt     Mx, xs, xm;
   PetscReal    hx, sx;
   PetscScalar *u, *udot, *f;
   Vec          localU;
@@ -188,7 +170,7 @@ static PetscErrorCode FormIFunction(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     if (user->boundary == 0) {                /* Dirichlet BC */
       if (i == 0 || i == Mx - 1) f[i] = u[i]; /* F = U */
       else f[i] = udot[i] + (2. * u[i] - u[i - 1] - u[i + 1]) * sx;
@@ -207,13 +189,12 @@ static PetscErrorCode FormIFunction(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
 /*
   IJacobian - Compute IJacobian = dF/dU + a dF/dUdot
 */
 PetscErrorCode FormIJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a, Mat J, Mat Jpre, PetscCtx ctx)
 {
-  PetscInt    i, rstart, rend, Mx;
+  PetscInt    rstart, rend, Mx;
   PetscReal   hx, sx;
   AppCtx     *user = (AppCtx *)ctx;
   DM          da;
@@ -227,7 +208,7 @@ PetscErrorCode FormIJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a, M
   PetscCall(DMDAGetInfo(da, PETSC_IGNORE, &Mx, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE));
   hx = 1.0 / (PetscReal)(Mx - 1);
   sx = 1.0 / (hx * hx);
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     nc    = 0;
     row.i = i;
     if (user->boundary == 0 && (i == 0 || i == Mx - 1)) {
@@ -260,22 +241,20 @@ PetscErrorCode FormIJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a, M
     PetscCall(MatAssemblyBegin(J, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(J, MAT_FINAL_ASSEMBLY));
   }
-  if (user->viewJacobian) {
+  if (user->viewJacobian == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Jpre:\n"));
     PetscCall(MatView(Jpre, PETSC_VIEWER_STDOUT_WORLD));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 PetscErrorCode FormInitialSolution(TS ts, Vec U, void *ptr)
 {
   AppCtx      *user = (AppCtx *)ptr;
-  PetscReal    c    = user->c;
+  PetscReal    c    = user->c, hx, x, r;
   DM           da;
-  PetscInt     i, xs, xm, Mx;
+  PetscInt     xs, xm, Mx;
   PetscScalar *u;
-  PetscReal    hx, x, r;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &da));
@@ -290,7 +269,7 @@ PetscErrorCode FormInitialSolution(TS ts, Vec U, void *ptr)
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     x = i * hx;
     r = PetscSqrtReal((x - .5) * (x - .5));
     if (r < .125) u[i] = PetscExpReal(c * r * r * r);

@@ -207,7 +207,7 @@ PetscErrorCode Postevent(TS ts, PetscInt nev_zero, PetscInt evs_zero[], PetscRea
   AppCtx      *Ctx = (AppCtx *)ctx;
 
   PetscFunctionBeginUser;
-  if (Ctx->flg) {
+  if (Ctx->flg == PETSC_TRUE) {
     PetscCallBack("EventFunction", EventFunction(ts, t, U, Ctx->fvals, ctx));
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d] At t = %20.16g : %" PetscInt_FMT " events triggered, fvalues =", Ctx->rank, (double)t, nev_zero));
     for (PetscInt j = 0; j < nev_zero; j++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "\t%g", (double)Ctx->fvals[evs_zero[j]]));
@@ -216,7 +216,7 @@ PetscErrorCode Postevent(TS ts, PetscInt nev_zero, PetscInt evs_zero[], PetscRea
   }
 
   // change the state vector near t=5.0
-  if (PetscAbsReal(t - (PetscReal)5.0) < 0.01 && Ctx->change5) {
+  if (PetscAbsReal(t - (PetscReal)5.0) < 0.01 && Ctx->change5 == PETSC_TRUE) {
     PetscCall(VecGetArray(U, &x));
     if (Ctx->rank == 0) x[1] = -x[1];
     PetscCall(VecRestoreArray(U, &x));
@@ -226,10 +226,10 @@ PetscErrorCode Postevent(TS ts, PetscInt nev_zero, PetscInt evs_zero[], PetscRea
   if (Ctx->rank == 0) n++;             // first event -- on rank-0
   if (Ctx->rank == Ctx->size - 1) n++; // second event -- on last rank
   if (Ctx->rank == 1 % Ctx->size) {    // third event -- on rank = 1%ctx.size
-    if (Ctx->flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "vtol for sin: %g -> ", (double)Ctx->vtol[n]));
+    if (Ctx->flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "vtol for sin: %g -> ", (double)Ctx->vtol[n]));
     Ctx->vtol[n] *= 4;
     if (PetscAbsReal(t - (PetscReal)5.0) < 0.01) Ctx->vtol[n] /= 100; // one-off decrease
-    if (Ctx->flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%g\n", (double)Ctx->vtol[n]));
+    if (Ctx->flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%g\n", (double)Ctx->vtol[n]));
     n++;
   }
   PetscCall(TSSetEventTolerances(ts, 0, Ctx->vtol));
@@ -245,10 +245,10 @@ PetscErrorCode Postevent(TS ts, PetscInt nev_zero, PetscInt evs_zero[], PetscRea
   }
 #endif
 
-  if (Ctx->restart) PetscCall(TSRestartStep(ts));
+  if (Ctx->restart == PETSC_TRUE) PetscCall(TSRestartStep(ts));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/*---------------------------------------------------------------------------------------------*/
+
 /*
   Note, in the tests below, -ts_event_post_event_step is occasionally set to -1,
   which corresponds to PETSC_DECIDE in the API. It is not a very good practice to

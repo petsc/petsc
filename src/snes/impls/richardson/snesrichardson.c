@@ -31,7 +31,7 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
   SNESConvergedReason reason;
 
   PetscFunctionBegin;
-  PetscCheck(!snes->xl && !snes->xu && !snes->ops->computevariablebounds, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
 
   snes->reason = SNES_CONVERGED_ITERATING;
 
@@ -45,7 +45,7 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
   snes->norm = 0.;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
 
-  if (snes->npc && snes->functype == SNES_FUNCTION_PRECONDITIONED) {
+  if (snes->npc != NULL && snes->functype == SNES_FUNCTION_PRECONDITIONED) {
     PetscCall(SNESApplyNPC(snes, X, NULL, F));
     PetscCall(SNESGetConvergedReason(snes->npc, &reason));
     if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
@@ -54,22 +54,20 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
     }
     PetscCall(VecNorm(F, NORM_2, &fnorm));
   } else {
-    if (!snes->vec_func_init_set) PetscCall(SNESComputeFunction(snes, X, F));
+    if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
     else snes->vec_func_init_set = PETSC_FALSE;
 
     PetscCall(VecNorm(F, NORM_2, &fnorm));
     SNESCheckFunctionDomainError(snes, fnorm);
   }
-  if (snes->npc && snes->functype == SNES_FUNCTION_UNPRECONDITIONED) {
+  if (snes->npc != NULL && snes->functype == SNES_FUNCTION_UNPRECONDITIONED) {
     PetscCall(SNESApplyNPC(snes, X, F, Y));
     PetscCall(SNESGetConvergedReason(snes->npc, &reason));
     if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
       snes->reason = SNES_DIVERGED_INNER;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
-  } else {
-    PetscCall(VecCopy(F, Y));
-  }
+  } else PetscCall(VecCopy(F, Y));
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
   snes->norm = fnorm;
@@ -110,22 +108,18 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
     /* Call general purpose update function */
     PetscTryTypeMethod(snes, update, snes->iter);
 
-    if (snes->npc) {
+    if (snes->npc != NULL) {
       if (snes->functype == SNES_FUNCTION_PRECONDITIONED) {
         PetscCall(SNESApplyNPC(snes, X, NULL, Y));
         PetscCall(VecNorm(F, NORM_2, &fnorm));
         PetscCall(VecCopy(Y, F));
-      } else {
-        PetscCall(SNESApplyNPC(snes, X, F, Y));
-      }
+      } else PetscCall(SNESApplyNPC(snes, X, F, Y));
       PetscCall(SNESGetConvergedReason(snes->npc, &reason));
       if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
         snes->reason = SNES_DIVERGED_INNER;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
-    } else {
-      PetscCall(VecCopy(F, Y));
-    }
+    } else PetscCall(VecCopy(F, Y));
   }
   if (i == maxits + 1) {
     PetscCall(PetscInfo(snes, "Maximum number of iterations has been reached: %" PetscInt_FMT "\n", maxits));
@@ -179,7 +173,7 @@ PETSC_EXTERN PetscErrorCode SNESCreate_NRichardson(SNES snes)
   snes->npcside = PC_LEFT;
 
   PetscCall(SNESGetLineSearch(snes, &linesearch));
-  if (!((PetscObject)linesearch)->type_name) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHSECANT));
+  if (((PetscObject)linesearch)->type_name == NULL) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHSECANT));
 
   snes->alwayscomputesfinalresidual = PETSC_TRUE;
 

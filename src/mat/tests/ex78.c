@@ -40,7 +40,7 @@ int main(int argc, char **args)
   Vec         b, u = NULL, u_tmp;
   char        Ain[PETSC_MAX_PATH_LEN], rhs[PETSC_MAX_PATH_LEN], solu[PETSC_MAX_PATH_LEN];
   int         m, n = 0, nz, dummy; /* these are fscaned so kept as int */
-  PetscInt    i, col, row, shift = 1, sizes[3], nsizes;
+  PetscInt    col, row, shift = 1, sizes[3], nsizes;
   PetscScalar val;
   PetscReal   res_norm;
   FILE       *Afile, *bfile, *ufile;
@@ -56,20 +56,18 @@ int main(int argc, char **args)
   /* Read in matrix, rhs and exact solution from ascii files */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-Ain", Ain, sizeof(Ain), &flg_A));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-noshift", &flg));
-  if (flg) shift = 0;
-  if (flg_A) {
+  if (flg == PETSC_TRUE) shift = 0;
+  if (flg_A == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n Read matrix in ascii format ...\n"));
     PetscCall(PetscFOpen(PETSC_COMM_SELF, Ain, "r", &Afile));
     nsizes = 3;
     PetscCall(PetscOptionsGetIntArray(NULL, NULL, "-nosizesinfile", sizes, &nsizes, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCheck(nsizes == 3, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must pass in three m,n,nz as arguments for -nosizesinfile");
       m  = sizes[0];
       n  = sizes[1];
       nz = sizes[2];
-    } else {
-      PetscCheck(fscanf(Afile, "%d %d %d", &m, &n, &nz) == 3, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Badly formatted input file");
-    }
+    } else PetscCheck(fscanf(Afile, "%d %d %d", &m, &n, &nz) == 3, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Badly formatted input file");
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "m: %d, n: %d, nz: %d \n", m, n, nz));
     PetscCheck(m == n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Number of rows, cols must be same for this example");
     PetscCall(MatCreate(PETSC_COMM_SELF, &A));
@@ -78,7 +76,7 @@ int main(int argc, char **args)
     PetscCall(MatSeqAIJSetPreallocation(A, nz / m, NULL));
     PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
 
-    for (i = 0; i < nz; i++) {
+    for (PetscInt i = 0; i < nz; i++) {
       PetscCheck(fscanf(Afile, "%d %d %le", &row, &col, (double *)&val) == 3, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Badly formatted input file");
       row -= shift;
       col -= shift; /* set index set starts at 0 */
@@ -90,13 +88,13 @@ int main(int argc, char **args)
   }
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-rhs", rhs, sizeof(rhs), &flg_b));
-  if (flg_b) {
+  if (flg_b == PETSC_TRUE) {
     PetscCall(VecCreate(PETSC_COMM_SELF, &b));
     PetscCall(VecSetSizes(b, PETSC_DECIDE, n));
     PetscCall(VecSetFromOptions(b));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n Read rhs in ascii format ...\n"));
     PetscCall(PetscFOpen(PETSC_COMM_SELF, rhs, "r", &bfile));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       PetscCheck(fscanf(bfile, "%d %le", &dummy, (double *)&val) == 2, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Badly formatted input file");
       PetscCall(VecSetValues(b, 1, &i, &val, INSERT_VALUES));
     }
@@ -106,13 +104,13 @@ int main(int argc, char **args)
   }
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-solu", solu, sizeof(solu), &flg_u));
-  if (flg_u) {
+  if (flg_u == PETSC_TRUE) {
     PetscCall(VecCreate(PETSC_COMM_SELF, &u));
     PetscCall(VecSetSizes(u, PETSC_DECIDE, n));
     PetscCall(VecSetFromOptions(u));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n Read exact solution in ascii format ...\n"));
     PetscCall(PetscFOpen(PETSC_COMM_SELF, solu, "r", &ufile));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       PetscCheck(fscanf(ufile, "%d  %le", &dummy, (double *)&val) == 2, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Badly formatted input file");
       PetscCall(VecSetValues(u, 1, &i, &val, INSERT_VALUES));
     }
@@ -126,11 +124,11 @@ int main(int argc, char **args)
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_SELF, "matrix.dat", FILE_MODE_WRITE, &view));
   PetscCall(MatView(A, view));
 
-  if (flg_b) { /* Write rhs in PETSc binary file */
+  if (flg_b == PETSC_TRUE) { /* Write rhs in PETSc binary file */
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n Write rhs in binary to 'matrix.dat' ...\n"));
     PetscCall(VecView(b, view));
   }
-  if (flg_u) {
+  if (flg_u == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n Write exact solution in binary to 'matrix.dat' ...\n"));
     PetscCall(VecView(u, view));
   }
@@ -146,8 +144,8 @@ int main(int argc, char **args)
   }
 
   PetscCall(MatDestroy(&A));
-  if (flg_b) PetscCall(VecDestroy(&b));
-  if (flg_u) PetscCall(VecDestroy(&u));
+  if (flg_b == PETSC_TRUE) PetscCall(VecDestroy(&b));
+  if (flg_u == PETSC_TRUE) PetscCall(VecDestroy(&u));
   PetscCall(PetscViewerDestroy(&view));
   PetscCall(PetscFinalize());
   return 0;

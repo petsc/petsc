@@ -42,7 +42,7 @@ static PetscErrorCode PetscLogHandlerEventBegin_ROCTX(PetscLogHandler handler, P
   PetscLogEventInfo info;
 
   PetscFunctionBegin;
-  if (PetscDeviceInitialized(PETSC_DEVICE_HIP)) {
+  if (PetscDeviceInitialized(PETSC_DEVICE_HIP) == PETSC_TRUE) {
     PetscCall(PetscLogHandlerGetState(handler, &state));
     PetscCall(PetscLogStateEventGetInfo(state, event, &info));
     (void)roctxRangePush(info.name);
@@ -53,7 +53,7 @@ static PetscErrorCode PetscLogHandlerEventBegin_ROCTX(PetscLogHandler handler, P
 static PetscErrorCode PetscLogHandlerEventEnd_ROCTX(PetscLogHandler handler, PetscLogEvent event, PetscObject o1, PetscObject o2, PetscObject o3, PetscObject o4)
 {
   PetscFunctionBegin;
-  if (PetscDeviceInitialized(PETSC_DEVICE_HIP)) {
+  if (PetscDeviceInitialized(PETSC_DEVICE_HIP) == PETSC_TRUE) {
     (void)roctxRangePush("StreamSync0");
     /* Sync the default stream to ensure proper timing within event*/
     PetscCallHIP(hipDeviceSynchronize());

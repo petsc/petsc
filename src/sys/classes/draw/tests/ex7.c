@@ -7,15 +7,7 @@ int main(int argc, char **argv)
 {
   PetscDraw draw;
 
-  int i, j, w, h;
-  int k  = PETSC_DRAW_BLACK;
-  int r  = PETSC_DRAW_RED;
-  int g  = PETSC_DRAW_GREEN;
-  int b  = PETSC_DRAW_BLUE;
-  int y  = PETSC_DRAW_YELLOW;
-  int c0 = PETSC_DRAW_BASIC_COLORS;
-  int c2 = 255;
-  int c1 = (c0 + c2) / 2;
+  int i, j, w, h, k = PETSC_DRAW_BLACK, r = PETSC_DRAW_RED, g = PETSC_DRAW_GREEN, b = PETSC_DRAW_BLUE, y = PETSC_DRAW_YELLOW, c0 = PETSC_DRAW_BASIC_COLORS, c2 = 255, c1 = (c0 + c2) / 2;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

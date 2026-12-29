@@ -10,37 +10,37 @@ PetscErrorCode PCFactorSetDefaultOrdering_Factor(PC pc)
   const char *prefix;
 
   PetscFunctionBegin;
-  if (pc->pmat) {
+  if (pc->pmat != NULL) {
     PetscCall(PCGetOptionsPrefix(pc, &prefix));
     PetscCall(MatSetOptionsPrefixFactor(pc->pmat, prefix));
     PC_Factor *fact = (PC_Factor *)pc->data;
     PetscCall(MatSolverTypeGet(fact->solvertype, ((PetscObject)pc->pmat)->type_name, fact->factortype, NULL, &foundmtype, NULL));
-    if (foundmtype) {
-      if (!fact->fact) {
+    if (foundmtype == PETSC_TRUE) {
+      if (fact->fact == NULL) {
         /* factored matrix is not present at this point, we want to create it during PCSetUp.
            Since this can be called from setfromoptions, we destroy it when we are done with it */
         PetscCall(MatGetFactor(pc->pmat, fact->solvertype, fact->factortype, &fact->fact));
         destroy = PETSC_TRUE;
       }
-      if (!fact->fact) PetscFunctionReturn(PETSC_SUCCESS);
-      if (!fact->fact->assembled) {
+      if (fact->fact == NULL) PetscFunctionReturn(PETSC_SUCCESS);
+      if (fact->fact->assembled == PETSC_FALSE) {
         PetscCall(PetscStrcmp(fact->solvertype, fact->fact->solvertype, &flg));
-        if (!flg) {
+        if (flg == PETSC_FALSE) {
           Mat B;
           PetscCall(MatGetFactor(pc->pmat, fact->solvertype, fact->factortype, &B));
           PetscCall(MatHeaderReplace(fact->fact, &B));
         }
       }
-      if (!fact->ordering) {
+      if (fact->ordering == NULL) {
         PetscBool       canuseordering;
         MatOrderingType otype;
 
         PetscCall(MatFactorGetCanUseOrdering(fact->fact, &canuseordering));
-        if (canuseordering) PetscCall(MatFactorGetPreferredOrdering(fact->fact, fact->factortype, &otype));
+        if (canuseordering == PETSC_TRUE) PetscCall(MatFactorGetPreferredOrdering(fact->fact, fact->factortype, &otype));
         else otype = MATORDERINGEXTERNAL;
         PetscCall(PetscStrallocpy(otype, (char **)&fact->ordering));
       }
-      if (destroy) PetscCall(MatDestroy(&fact->fact));
+      if (destroy == PETSC_TRUE) PetscCall(MatDestroy(&fact->fact));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -472,7 +472,7 @@ PetscErrorCode PCFactorGetMatSolverType(PC pc, MatSolverType *stype)
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscAssertPointer(stype, 2);
   PetscCall(PetscObjectQueryFunction((PetscObject)pc, "PCFactorGetMatSolverType_C", &f));
-  if (f) PetscCall((*f)(pc, stype));
+  if (f != NULL) PetscCall((*f)(pc, stype));
   else *stype = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

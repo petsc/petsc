@@ -18,7 +18,7 @@ PetscBool VecTaggerRegisterAllCalled;
 PetscErrorCode VecTaggerInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (VecTaggerPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (VecTaggerPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   VecTaggerPackageInitialized = PETSC_TRUE;
 
   PetscCall(PetscClassIdRegister("Vector Indices Tagger", &VEC_TAGGER_CLASSID));

@@ -97,8 +97,7 @@ int main(int argc, char **argv)
   Tao           tao;
   AppCtx        user;
   IS            is_allstate, is_alldesign;
-  PetscInt      lo, hi, hi2, lo2, ksp_old;
-  PetscInt      ntests = 1;
+  PetscInt      lo, hi, hi2, lo2, ksp_old, ntests = 1;
   PetscLogStage stages[1];
 
   PetscFunctionBeginUser;
@@ -207,7 +206,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* ------------------------------------------------------------------- */
+
 /*
    dwork = Qy - d
    lwork = L*(u-ur).^2
@@ -232,7 +231,6 @@ PetscErrorCode FormFunction(Tao tao, Vec X, PetscReal *f, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
     state: g_s = Q' *(Qy - d) + 0.5*alpha*L*(u-ur).^2
     design: g_d = alpha*(L'y).*(u-ur)
@@ -291,20 +289,18 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *p
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /* A
 MatShell object
 */
 PetscErrorCode FormJacobianState(Tao tao, Vec X, Mat J, Mat JPre, Mat JInv, void *ptr)
 {
-  PetscInt i;
-  AppCtx  *user = (AppCtx *)ptr;
+  AppCtx *user = (AppCtx *)ptr;
 
   PetscFunctionBegin;
   PetscCall(Scatter(X, user->y, user->state_scatter, user->u, user->design_scatter));
   PetscCall(Scatter_yi(user->u, user->ui, user->ui_scatter, user->nt));
   PetscCall(Scatter_uxi_uyi(user->u, user->uxi, user->uxi_scatter, user->uyi, user->uyi_scatter, user->nt));
-  for (i = 0; i < user->nt; i++) {
+  for (PetscInt i = 0; i < user->nt; i++) {
     PetscCall(MatCopy(user->Divxy[0], user->C[i], SUBSET_NONZERO_PATTERN));
     PetscCall(MatCopy(user->Divxy[1], user->Cwork[i], SAME_NONZERO_PATTERN));
 
@@ -317,7 +313,6 @@ PetscErrorCode FormJacobianState(Tao tao, Vec X, Mat J, Mat JPre, Mat JInv, void
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /* B */
 PetscErrorCode FormJacobianDesign(Tao tao, Vec X, Mat J, void *ptr)
 {
@@ -330,8 +325,7 @@ PetscErrorCode FormJacobianDesign(Tao tao, Vec X, Mat J, void *ptr)
 
 PetscErrorCode StateMatMult(Mat J_shell, Vec X, Vec Y)
 {
-  PetscInt i;
-  AppCtx  *user;
+  AppCtx *user;
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(J_shell, &user));
@@ -339,7 +333,7 @@ PetscErrorCode StateMatMult(Mat J_shell, Vec X, Vec Y)
   user->block_index = 0;
   PetscCall(MatMult(user->JsBlock, user->yi[0], user->yiwork[0]));
 
-  for (i = 1; i < user->nt; i++) {
+  for (PetscInt i = 1; i < user->nt; i++) {
     user->block_index = i;
     PetscCall(MatMult(user->JsBlock, user->yi[i], user->yiwork[i]));
     PetscCall(MatMult(user->M, user->yi[i - 1], user->ziwork[i - 1]));
@@ -407,14 +401,13 @@ PetscErrorCode StateMatBlockMultTranspose(Mat J_shell, Vec X, Vec Y)
 
 PetscErrorCode DesignMatMult(Mat J_shell, Vec X, Vec Y)
 {
-  PetscInt i;
-  AppCtx  *user;
+  AppCtx *user;
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(J_shell, &user));
   PetscCall(Scatter_yi(user->y, user->yi, user->yi_scatter, user->nt));
   PetscCall(Scatter_uxi_uyi(X, user->uxiwork, user->uxi_scatter, user->uyiwork, user->uyi_scatter, user->nt));
-  for (i = 0; i < user->nt; i++) {
+  for (PetscInt i = 0; i < user->nt; i++) {
     PetscCall(VecPointwiseMult(user->uxiwork[i], user->yi[i], user->uxiwork[i]));
     PetscCall(VecPointwiseMult(user->uyiwork[i], user->yi[i], user->uyiwork[i]));
     PetscCall(Gather(user->uiwork[i], user->uxiwork[i], user->ux_scatter[i], user->uyiwork[i], user->uy_scatter[i]));
@@ -427,14 +420,13 @@ PetscErrorCode DesignMatMult(Mat J_shell, Vec X, Vec Y)
 
 PetscErrorCode DesignMatMultTranspose(Mat J_shell, Vec X, Vec Y)
 {
-  PetscInt i;
-  AppCtx  *user;
+  AppCtx *user;
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(J_shell, &user));
   PetscCall(Scatter_yi(user->y, user->yi, user->yi_scatter, user->nt));
   PetscCall(Scatter_yi(X, user->yiwork, user->yi_scatter, user->nt));
-  for (i = 0; i < user->nt; i++) {
+  for (PetscInt i = 0; i < user->nt; i++) {
     PetscCall(MatMult(user->Grad, user->yiwork[i], user->uiwork[i]));
     PetscCall(Scatter(user->uiwork[i], user->uxiwork[i], user->ux_scatter[i], user->uyiwork[i], user->uy_scatter[i]));
     PetscCall(VecPointwiseMult(user->uxiwork[i], user->yi[i], user->uxiwork[i]));
@@ -454,7 +446,7 @@ PetscErrorCode StateMatBlockPrecMult(PC PC_shell, Vec X, Vec Y)
   PetscFunctionBegin;
   PetscCall(PCShellGetContext(PC_shell, &user));
   i = user->block_index;
-  PetscCheck(user->c_formed, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not formed");
+  PetscCheck(user->c_formed == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not formed");
   PetscCall(MatSOR(user->C[i], X, 1.0, (MatSORType)(SOR_ZERO_INITIAL_GUESS | SOR_LOCAL_SYMMETRIC_SWEEP), 0.0, 1, 1, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -468,7 +460,7 @@ PetscErrorCode StateMatBlockPrecMultTranspose(PC PC_shell, Vec X, Vec Y)
   PetscCall(PCShellGetContext(PC_shell, &user));
 
   i = user->block_index;
-  PetscCheck(user->c_formed, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not formed");
+  PetscCheck(user->c_formed == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not formed");
   PetscCall(MatSOR(user->C[i], X, 1.0, (MatSORType)(SOR_ZERO_INITIAL_GUESS | SOR_LOCAL_SYMMETRIC_SWEEP), 0.0, 1, 1, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -476,7 +468,7 @@ PetscErrorCode StateMatBlockPrecMultTranspose(PC PC_shell, Vec X, Vec Y)
 PetscErrorCode StateMatInvMult(Mat J_shell, Vec X, Vec Y)
 {
   AppCtx  *user;
-  PetscInt its, i;
+  PetscInt its;
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(J_shell, &user));
@@ -484,9 +476,7 @@ PetscErrorCode StateMatInvMult(Mat J_shell, Vec X, Vec Y)
   if (Y == user->ytrue) {
     /* First solve is done using true solution to set up problem */
     PetscCall(KSPSetTolerances(user->solver, 1e-4, 1e-20, PETSC_CURRENT, PETSC_CURRENT));
-  } else {
-    PetscCall(KSPSetTolerances(user->solver, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT));
-  }
+  } else PetscCall(KSPSetTolerances(user->solver, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT));
   PetscCall(Scatter_yi(X, user->yi, user->yi_scatter, user->nt));
   PetscCall(Scatter_yi(Y, user->yiwork, user->yi_scatter, user->nt));
   PetscCall(Scatter_uxi_uyi(user->u, user->uxi, user->uxi_scatter, user->uyi, user->uyi_scatter, user->nt));
@@ -496,7 +486,7 @@ PetscErrorCode StateMatInvMult(Mat J_shell, Vec X, Vec Y)
 
   PetscCall(KSPGetIterationNumber(user->solver, &its));
   user->ksp_its = user->ksp_its + its;
-  for (i = 1; i < user->nt; i++) {
+  for (PetscInt i = 1; i < user->nt; i++) {
     PetscCall(MatMult(user->M, user->yiwork[i - 1], user->ziwork[i - 1]));
     PetscCall(VecAXPY(user->yi[i], 1.0, user->ziwork[i - 1]));
     user->block_index = i;
@@ -574,8 +564,7 @@ PetscErrorCode FormConstraints(Tao tao, Vec X, Vec C, void *ptr)
                                       ...         ;
                           0    ...      -M C(u_nt)]
      C(u) = eye + ht*Div*[diag(u1); diag(u2)]       */
-  PetscInt i;
-  AppCtx  *user = (AppCtx *)ptr;
+  AppCtx *user = (AppCtx *)ptr;
 
   PetscFunctionBegin;
   PetscCall(Scatter(X, user->y, user->state_scatter, user->u, user->design_scatter));
@@ -585,7 +574,7 @@ PetscErrorCode FormConstraints(Tao tao, Vec X, Vec C, void *ptr)
   user->block_index = 0;
   PetscCall(MatMult(user->JsBlock, user->yi[0], user->yiwork[0]));
 
-  for (i = 1; i < user->nt; i++) {
+  for (PetscInt i = 1; i < user->nt; i++) {
     user->block_index = i;
     PetscCall(MatMult(user->JsBlock, user->yi[i], user->yiwork[i]));
     PetscCall(MatMult(user->M, user->yi[i - 1], user->ziwork[i - 1]));
@@ -609,10 +598,8 @@ PetscErrorCode Scatter(Vec x, Vec state, VecScatter s_scat, Vec design, VecScatt
 
 PetscErrorCode Scatter_uxi_uyi(Vec u, Vec *uxi, VecScatter *scatx, Vec *uyi, VecScatter *scaty, PetscInt nt)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
-  for (i = 0; i < nt; i++) {
+  for (PetscInt i = 0; i < nt; i++) {
     PetscCall(VecScatterBegin(scatx[i], u, uxi[i], INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(scatx[i], u, uxi[i], INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterBegin(scaty[i], u, uyi[i], INSERT_VALUES, SCATTER_FORWARD));
@@ -633,10 +620,8 @@ PetscErrorCode Gather(Vec x, Vec state, VecScatter s_scat, Vec design, VecScatte
 
 PetscErrorCode Gather_uxi_uyi(Vec u, Vec *uxi, VecScatter *scatx, Vec *uyi, VecScatter *scaty, PetscInt nt)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
-  for (i = 0; i < nt; i++) {
+  for (PetscInt i = 0; i < nt; i++) {
     PetscCall(VecScatterBegin(scatx[i], uxi[i], u, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(scatx[i], uxi[i], u, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterBegin(scaty[i], uyi[i], u, INSERT_VALUES, SCATTER_REVERSE));
@@ -647,10 +632,8 @@ PetscErrorCode Gather_uxi_uyi(Vec u, Vec *uxi, VecScatter *scatx, Vec *uyi, VecS
 
 PetscErrorCode Scatter_yi(Vec y, Vec *yi, VecScatter *scat, PetscInt nt)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
-  for (i = 0; i < nt; i++) {
+  for (PetscInt i = 0; i < nt; i++) {
     PetscCall(VecScatterBegin(scat[i], y, yi[i], INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(scat[i], y, yi[i], INSERT_VALUES, SCATTER_FORWARD));
   }
@@ -659,10 +642,8 @@ PetscErrorCode Scatter_yi(Vec y, Vec *yi, VecScatter *scat, PetscInt nt)
 
 PetscErrorCode Gather_yi(Vec y, Vec *yi, VecScatter *scat, PetscInt nt)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
-  for (i = 0; i < nt; i++) {
+  for (PetscInt i = 0; i < nt; i++) {
     PetscCall(VecScatterBegin(scat[i], yi[i], y, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(scat[i], yi[i], y, INSERT_VALUES, SCATTER_REVERSE));
   }
@@ -671,11 +652,10 @@ PetscErrorCode Gather_yi(Vec y, Vec *yi, VecScatter *scat, PetscInt nt)
 
 PetscErrorCode HyperbolicInitialize(AppCtx *user)
 {
-  PetscInt    n, i, j, linear_index, istart, iend, iblock, lo, hi;
+  PetscInt    n, i, j, istart, iend, iblock, lo, hi;
   Vec         XX, YY, XXwork, YYwork, yi, uxi, ui, bc;
   PetscReal   h, sum;
-  PetscScalar hinv, neg_hinv, quarter = 0.25, one = 1.0, half_hinv, neg_half_hinv;
-  PetscScalar vx, vy, zero = 0.0;
+  PetscScalar hinv, neg_hinv, quarter = 0.25, one = 1.0, half_hinv, neg_half_hinv, vx, vy, zero = 0.0;
   IS          is_from_y, is_to_yi, is_from_u, is_to_uxi, is_to_uyi;
 
   PetscFunctionBegin;
@@ -800,7 +780,7 @@ PetscErrorCode HyperbolicInitialize(AppCtx *user)
   PetscCall(VecDuplicate(XX, &user->dwork));
 
   PetscCall(VecGetOwnershipRange(XX, &istart, &iend));
-  for (linear_index = istart; linear_index < iend; linear_index++) {
+  for (PetscInt linear_index = istart; linear_index < iend; linear_index++) {
     i  = linear_index % user->mx;
     j  = (linear_index - i) / user->mx;
     vx = h * (i + 0.5);

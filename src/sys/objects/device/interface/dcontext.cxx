@@ -44,7 +44,7 @@ public:
     PetscFunctionBegin;
     if (zero) {
       // reset the device if the user set it
-      if (Petsc::util::exchange(dctx->usersetdevice, PETSC_FALSE)) {
+      if (Petsc::util::exchange(dctx->usersetdevice, PETSC_FALSE) == PETSC_TRUE) {
         PetscTryTypeMethod(dctx, destroy);
         PetscCall(PetscDeviceDestroy(&dctx->device));
         PetscCall(PetscArrayzero(dctx->ops, 1));
@@ -153,7 +153,7 @@ PetscErrorCode PetscDeviceContextDestroy(PetscDeviceContext *dctx)
 {
   PetscFunctionBegin;
   PetscAssertPointer(dctx, 1);
-  if (!*dctx) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*dctx == nullptr) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidDeviceContext(*dctx, 1);
   PetscCall(PetscLogEventBegin(DCONTEXT_Destroy, nullptr, nullptr, nullptr, nullptr));
   if (--(PetscObjectCast(*dctx)->refct) <= 0) {
@@ -191,7 +191,7 @@ PetscErrorCode PetscDeviceContextSetStreamType(PetscDeviceContext dctx, PetscStr
   PetscValidDeviceContext(dctx, 1);
   PetscValidStreamType(type, 2);
   // only need to do complex swapping if the object has already been setup
-  if (dctx->setup && (dctx->streamType != type)) {
+  if (dctx->setup == PETSC_TRUE && (dctx->streamType != type)) {
     dctx->setup = PETSC_FALSE;
     PetscCall(PetscLogEventBegin(DCONTEXT_ChangeStream, dctx, nullptr, nullptr, nullptr));
     PetscUseTypeMethod(dctx, changestreamtype, type);
@@ -250,7 +250,7 @@ static PetscErrorCode PetscDeviceContextSetDevice_Private(PetscDeviceContext dct
   PetscFunctionBegin;
   PetscValidDeviceContext(dctx, 1);
   PetscValidDevice(device, 2);
-  if (dctx->device && (dctx->device->id == device->id)) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dctx->device != nullptr && (dctx->device->id == device->id)) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogEventBegin(DCONTEXT_SetDevice, dctx, nullptr, nullptr, nullptr));
   PetscTryTypeMethod(dctx, destroy);
   PetscCall(PetscDeviceDestroy(&dctx->device));
@@ -331,7 +331,7 @@ PetscErrorCode PetscDeviceContextGetDevice(PetscDeviceContext dctx, PetscDevice 
   PetscCall(PetscDeviceContextResolveDefault_Private(&dctx));
   PetscValidDeviceContext(dctx, 1);
   PetscAssertPointer(device, 2);
-  PetscAssert(dctx->device, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PetscDeviceContext %" PetscInt64_FMT " has no attached PetscDevice to get", PetscObjectCast(dctx)->id);
+  PetscAssert(dctx->device != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PetscDeviceContext %" PetscInt64_FMT " has no attached PetscDevice to get", PetscObjectCast(dctx)->id);
   *device = dctx->device;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -390,8 +390,8 @@ PetscErrorCode PetscDeviceContextSetUp(PetscDeviceContext dctx)
   PetscFunctionBegin;
   PetscCall(PetscDeviceContextResolveDefault_Private(&dctx));
   PetscValidDeviceContext(dctx, 1);
-  if (dctx->setup) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!dctx->device) {
+  if (dctx->setup == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dctx->device == nullptr) {
     const auto default_dtype = PETSC_DEVICE_DEFAULT();
 
     PetscCall(PetscInfo(dctx, "PetscDeviceContext %" PetscInt64_FMT " did not have an explicitly attached PetscDevice, using default with type %s\n", PetscObjectCast(dctx)->id, PetscDeviceTypes[default_dtype]));
@@ -410,7 +410,7 @@ static PetscErrorCode PetscDeviceContextDuplicate_Private(PetscDeviceContext dct
   PetscCall(PetscLogEventBegin(DCONTEXT_Duplicate, dctx, nullptr, nullptr, nullptr));
   PetscCall(PetscDeviceContextCreate(dctxdup));
   PetscCall(PetscDeviceContextSetStreamType(*dctxdup, stype));
-  if (const auto device = dctx->device) PetscCall(PetscDeviceContextSetDevice_Private(*dctxdup, device, dctx->usersetdevice));
+  if (dctx->device != nullptr) PetscCall(PetscDeviceContextSetDevice_Private(*dctxdup, dctx->device, dctx->usersetdevice));
   PetscCall(PetscDeviceContextSetUp(*dctxdup));
   PetscCall(PetscLogEventEnd(DCONTEXT_Duplicate, dctx, nullptr, nullptr, nullptr));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -490,7 +490,7 @@ PetscErrorCode PetscDeviceContextQueryIdle(PetscDeviceContext dctx, PetscBool *i
   PetscCall(PetscLogEventBegin(DCONTEXT_QueryIdle, dctx, nullptr, nullptr, nullptr));
   PetscUseTypeMethod(dctx, query, idle);
   PetscCall(PetscLogEventEnd(DCONTEXT_QueryIdle, dctx, nullptr, nullptr, nullptr));
-  PetscCall(PetscInfo(dctx, "PetscDeviceContext ('%s', id %" PetscInt64_FMT ") %s idle\n", PetscObjectCast(dctx)->name ? PetscObjectCast(dctx)->name : "unnamed", PetscObjectCast(dctx)->id, *idle ? "was" : "was not"));
+  PetscCall(PetscInfo(dctx, "PetscDeviceContext ('%s', id %" PetscInt64_FMT ") %s idle\n", PetscObjectCast(dctx)->name != nullptr ? PetscObjectCast(dctx)->name : "unnamed", PetscObjectCast(dctx)->id, *idle == PETSC_TRUE ? "was" : "was not"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -619,9 +619,10 @@ PetscErrorCode PetscDeviceContextForkWithStreamType(PetscDeviceContext dctx, Pet
     const auto numChildren    = dctx->numChildren;
     auto      &maxNumChildren = dctx->maxNumChildren;
     auto       numAllocated   = numChildren;
+    auto      &childIDs       = dctx->childIDs;
 
     /* no room, either from having too many kids or not having any */
-    if (auto &childIDs = dctx->childIDs) {
+    if (childIDs != nullptr) {
       // the difference is backwards because we have not updated maxNumChildren yet
       numAllocated -= maxNumChildren;
       /* have existing children, must reallocate them */
@@ -862,7 +863,7 @@ PetscErrorCode PetscDeviceContextSynchronize(PetscDeviceContext dctx)
   PetscValidDeviceContext(dctx, 1);
   PetscCall(PetscLogEventBegin(DCONTEXT_Sync, dctx, nullptr, nullptr, nullptr));
   /* if it isn't setup there is nothing to sync on */
-  if (dctx->setup) {
+  if (dctx->setup == PETSC_TRUE) {
     PetscUseTypeMethod(dctx, synchronize);
     PetscCall(PetscDeviceContextSyncClearMap_Internal(dctx));
   }
@@ -934,7 +935,7 @@ static PetscErrorCode PetscDeviceContextGetDefaultContextForDevice_Private(Petsc
 
     PetscCheck(devid >= 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Device ID (%" PetscInt_FMT ") must be positive", devid);
     if (static_cast<std::size_t>(devid) >= ctxlist.size()) PetscCallCXX(ctxlist.resize(devid + 1));
-    if (PetscUnlikely(!ctxlist[devid])) {
+    if (PetscUnlikely(ctxlist[devid] == nullptr)) {
       // we have not seen this device before
       PetscCall(PetscDeviceContextCreate(dctx));
       PetscCall(PetscInfo(*dctx, "Initializing default PetscDeviceContext (of type %s) for device %" PetscInt_FMT "\n", PetscDeviceTypes[dtype], devid));
@@ -1025,7 +1026,7 @@ PetscErrorCode PetscDeviceContextSetFromOptions(MPI_Comm comm, PetscDeviceContex
   PetscFunctionBegin;
   PetscValidDeviceContext(dctx, 2);
   /* set the device type first */
-  if (const auto device = dctx->device) PetscCall(PetscDeviceGetType(device, &dtype.first));
+  if (dctx->device != nullptr) PetscCall(PetscDeviceGetType(dctx->device, &dtype.first));
   PetscCall(PetscDeviceContextGetStreamType(dctx, &stype.first));
 
   if (comm == MPI_COMM_NULL) PetscCall(PetscObjectGetComm(pobj, &comm));
@@ -1040,8 +1041,8 @@ PetscErrorCode PetscDeviceContextSetFromOptions(MPI_Comm comm, PetscDeviceContex
   PetscOptionsEnd();
   // reset the comm (should be PETSC_COMM_SELF)
   if (comm != MPI_COMM_NULL) pobj->comm = old_comm;
-  if (dtype.second) PetscCall(PetscDeviceContextSetDefaultDeviceForType_Internal(dctx, dtype.first));
-  if (stype.second) PetscCall(PetscDeviceContextSetStreamType(dctx, stype.first));
+  if (dtype.second == PETSC_TRUE) PetscCall(PetscDeviceContextSetDefaultDeviceForType_Internal(dctx, dtype.first));
+  if (stype.second == PETSC_TRUE) PetscCall(PetscDeviceContextSetStreamType(dctx, stype.first));
   PetscCall(PetscDeviceContextSetUp(dctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1070,10 +1071,10 @@ PetscErrorCode PetscDeviceContextView(PetscDeviceContext dctx, PetscViewer viewe
   PetscFunctionBegin;
   PetscCall(PetscDeviceContextResolveDefault_Private(&dctx));
   PetscValidDeviceContext(dctx, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PETSC_COMM_WORLD, &viewer));
+  if (viewer == nullptr) PetscCall(PetscViewerASCIIGetStdout(PETSC_COMM_WORLD, &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare(PetscObjectCast(viewer), PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     auto        stype = PETSC_STREAM_DEFAULT;
     PetscViewer sub;
 
@@ -1086,19 +1087,16 @@ PetscErrorCode PetscDeviceContextView(PetscDeviceContext dctx, PetscViewer viewe
     if (const auto nchild = dctx->numChildren) {
       PetscCall(PetscViewerASCIIPushTab(sub));
       for (PetscInt i = 0; i < nchild; ++i) {
-        if (i == nchild - 1) {
-          PetscCall(PetscViewerASCIIPrintf(sub, "%" PetscInt64_FMT, dctx->childIDs[i]));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(sub, "%" PetscInt64_FMT ", ", dctx->childIDs[i]));
-        }
+        if (i == nchild - 1) PetscCall(PetscViewerASCIIPrintf(sub, "%" PetscInt64_FMT, dctx->childIDs[i]));
+        else PetscCall(PetscViewerASCIIPrintf(sub, "%" PetscInt64_FMT ", ", dctx->childIDs[i]));
       }
     }
     PetscCall(PetscViewerASCIIPopTab(sub));
     PetscCall(PetscViewerRestoreSubViewer(viewer, PETSC_COMM_SELF, &sub));
     PetscCall(PetscViewerASCIIPushTab(viewer));
   }
-  if (const auto device = dctx->device) PetscCall(PetscDeviceView(device, viewer));
-  if (isascii) PetscCall(PetscViewerASCIIPopTab(viewer));
+  if (dctx->device != nullptr) PetscCall(PetscDeviceView(dctx->device, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPopTab(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1126,7 +1124,7 @@ PetscErrorCode PetscDeviceContextViewFromOptions(PetscDeviceContext dctx, PetscO
   PetscFunctionBegin;
   PetscCall(PetscDeviceContextResolveDefault_Private(&dctx));
   PetscValidDeviceContext(dctx, 1);
-  if (obj) PetscValidHeader(obj, 2);
+  if (obj != nullptr) PetscValidHeader(obj, 2);
   PetscAssertPointer(name, 3);
   PetscCall(PetscObjectViewFromOptions(PetscObjectCast(dctx), obj, name));
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -8,8 +8,8 @@ PetscErrorCode MatSetUpMultiply_MPIBAIJ(Mat mat)
 {
   Mat_MPIBAIJ *baij = (Mat_MPIBAIJ *)mat->data;
   Mat_SeqBAIJ *B    = (Mat_SeqBAIJ *)baij->B->data;
-  PetscInt     i, j, *aj = B->j, ec = 0, *garray;
-  PetscInt     bs = mat->rmap->bs, *stmp;
+  PetscInt    *aj   = B->j, *garray, *stmp;
+  PetscInt     ec = 0, bs = mat->rmap->bs;
   IS           from, to;
   Vec          gvec;
 #if PetscDefined(USE_CTABLE)
@@ -24,8 +24,8 @@ PetscErrorCode MatSetUpMultiply_MPIBAIJ(Mat mat)
 #if PetscDefined(USE_CTABLE)
   /* use a table - Mark Adams */
   PetscCall(PetscHMapICreateWithSize(B->mbs, &gid1_lid1));
-  for (i = 0; i < B->mbs; i++) {
-    for (j = 0; j < B->ilen[i]; j++) {
+  for (PetscInt i = 0; i < B->mbs; i++) {
+    for (PetscInt j = 0; j < B->ilen[i]; j++) {
       PetscInt data, gid1 = aj[B->i[i] + j] + 1;
       PetscCall(PetscHMapIGetWithDefault(gid1_lid1, gid1, 0, &data));
       if (!data) {
@@ -47,10 +47,10 @@ PetscErrorCode MatSetUpMultiply_MPIBAIJ(Mat mat)
   }
   PetscCall(PetscSortInt(ec, garray));
   PetscCall(PetscHMapIClear(gid1_lid1));
-  for (i = 0; i < ec; i++) PetscCall(PetscHMapISet(gid1_lid1, garray[i] + 1, i + 1));
+  for (PetscInt i = 0; i < ec; i++) PetscCall(PetscHMapISet(gid1_lid1, garray[i] + 1, i + 1));
   /* compact out the extra columns in B */
-  for (i = 0; i < B->mbs; i++) {
-    for (j = 0; j < B->ilen[i]; j++) {
+  for (PetscInt i = 0; i < B->mbs; i++) {
+    for (PetscInt j = 0; j < B->ilen[i]; j++) {
       PetscInt gid1 = aj[B->i[i] + j] + 1;
       PetscCall(PetscHMapIGetWithDefault(gid1_lid1, gid1, 0, &lid));
       lid--;
@@ -65,8 +65,8 @@ PetscErrorCode MatSetUpMultiply_MPIBAIJ(Mat mat)
   /* Make an array as long as the number of columns */
   /* mark those columns that are in baij->B */
   PetscCall(PetscCalloc1(Nbs, &indices));
-  for (i = 0; i < B->mbs; i++) {
-    for (j = 0; j < B->ilen[i]; j++) {
+  for (PetscInt i = 0; i < B->mbs; i++) {
+    for (PetscInt j = 0; j < B->ilen[i]; j++) {
       if (!indices[aj[B->i[i] + j]]) ec++;
       indices[aj[B->i[i] + j]] = 1;
     }
@@ -75,16 +75,16 @@ PetscErrorCode MatSetUpMultiply_MPIBAIJ(Mat mat)
   /* form array of columns we need */
   PetscCall(PetscMalloc1(ec, &garray));
   ec = 0;
-  for (i = 0; i < Nbs; i++) {
+  for (PetscInt i = 0; i < Nbs; i++) {
     if (indices[i]) garray[ec++] = i;
   }
 
   /* make indices now point into garray */
-  for (i = 0; i < ec; i++) indices[garray[i]] = i;
+  for (PetscInt i = 0; i < ec; i++) indices[garray[i]] = i;
 
   /* compact out the extra columns in B */
-  for (i = 0; i < B->mbs; i++) {
-    for (j = 0; j < B->ilen[i]; j++) aj[B->i[i] + j] = indices[aj[B->i[i] + j]];
+  for (PetscInt i = 0; i < B->mbs; i++) {
+    for (PetscInt j = 0; j < B->ilen[i]; j++) aj[B->i[i] + j] = indices[aj[B->i[i] + j]];
   }
   B->nbs = ec;
   PetscCall(PetscLayoutDestroy(&baij->B->cmap));
@@ -99,7 +99,7 @@ PetscErrorCode MatSetUpMultiply_MPIBAIJ(Mat mat)
   PetscCall(ISCreateBlock(PETSC_COMM_SELF, bs, ec, garray, PETSC_COPY_VALUES, &from));
 
   PetscCall(PetscMalloc1(ec, &stmp));
-  for (i = 0; i < ec; i++) stmp[i] = i;
+  for (PetscInt i = 0; i < ec; i++) stmp[i] = i;
   PetscCall(ISCreateBlock(PETSC_COMM_SELF, bs, ec, stmp, PETSC_OWN_POINTER, &to));
 
   /* create temporary global vector to generate scatter context */
@@ -130,7 +130,7 @@ PetscErrorCode MatDisAssemble_MPIBAIJ(Mat A)
   Mat_MPIBAIJ *baij = (Mat_MPIBAIJ *)A->data;
   Mat          B    = baij->B, Bnew;
   Mat_SeqBAIJ *Bbaij;
-  PetscInt     i, j, mbs, n = A->cmap->N, col, *garray = baij->garray;
+  PetscInt     mbs, n = A->cmap->N, col, *garray = baij->garray;
   PetscInt     bs2 = baij->bs2, *nz = NULL, m = A->rmap->n;
   MatScalar   *a;
 
@@ -138,7 +138,7 @@ PetscErrorCode MatDisAssemble_MPIBAIJ(Mat A)
   /* free stuff related to matrix-vec multiply */
   PetscCall(VecDestroy(&baij->lvec));
   PetscCall(VecScatterDestroy(&baij->Mvctx));
-  if (baij->colmap) {
+  if (baij->colmap != NULL) {
 #if PetscDefined(USE_CTABLE)
     PetscCall(PetscHMapIDestroy(&baij->colmap));
 #else
@@ -147,7 +147,7 @@ PetscErrorCode MatDisAssemble_MPIBAIJ(Mat A)
   }
 
   /* make sure that B is assembled so we can access its values */
-  if (B) {
+  if (B != NULL) {
     PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
     Bbaij = (Mat_SeqBAIJ *)B->data;
@@ -156,7 +156,7 @@ PetscErrorCode MatDisAssemble_MPIBAIJ(Mat A)
 
     /* invent new B and copy stuff over */
     PetscCall(PetscMalloc1(mbs, &nz));
-    for (i = 0; i < mbs; i++) nz[i] = Bbaij->i[i + 1] - Bbaij->i[i];
+    for (PetscInt i = 0; i < mbs; i++) nz[i] = Bbaij->i[i + 1] - Bbaij->i[i];
     PetscCall(MatCreate(PetscObjectComm((PetscObject)B), &Bnew));
     PetscCall(MatSetSizes(Bnew, m, n, m, n));
     PetscCall(MatSetType(Bnew, ((PetscObject)B)->type_name));
@@ -172,8 +172,8 @@ PetscErrorCode MatDisAssemble_MPIBAIJ(Mat A)
     }
 
     PetscCall(MatSetOption(Bnew, MAT_ROW_ORIENTED, PETSC_FALSE));
-    for (i = 0; i < mbs; i++) {
-      for (j = Bbaij->i[i]; j < Bbaij->i[i + 1]; j++) {
+    for (PetscInt i = 0; i < mbs; i++) {
+      for (PetscInt j = Bbaij->i[i]; j < Bbaij->i[i + 1]; j++) {
         col = garray[Bbaij->j[j]];
         PetscCall(MatSetValuesBlocked_SeqBAIJ(Bnew, 1, &i, 1, &col, PetscSafePointerPlusOffset(a, j * bs2), B->insertmode));
       }
@@ -198,17 +198,17 @@ static Vec       uglydd = NULL, uglyoo = NULL;        /* work vectors used to sc
 
 static PetscErrorCode MatMPIBAIJDiagonalScaleLocalSetUp(Mat inA, Vec scale)
 {
-  Mat_MPIBAIJ *ina = (Mat_MPIBAIJ *)inA->data; /*access private part of matrix */
-  Mat_SeqBAIJ *B   = (Mat_SeqBAIJ *)ina->B->data;
-  PetscInt     bs = inA->rmap->bs, i, n, nt, j, cstart, cend, no, *garray = ina->garray, *lindices;
-  PetscInt    *r_rmapd, *r_rmapo;
+  Mat_MPIBAIJ *ina    = (Mat_MPIBAIJ *)inA->data; /*access private part of matrix */
+  Mat_SeqBAIJ *B      = (Mat_SeqBAIJ *)ina->B->data;
+  PetscInt     bs     = inA->rmap->bs, n, nt, cstart, cend, no;
+  PetscInt    *garray = ina->garray, *lindices, *r_rmapd, *r_rmapo;
 
   PetscFunctionBegin;
   PetscCall(MatGetOwnershipRange(inA, &cstart, &cend));
   PetscCall(MatGetSize(ina->A, NULL, &n));
   PetscCall(PetscCalloc1(inA->rmap->mapping->n, &r_rmapd));
   nt = 0;
-  for (i = 0; i < inA->rmap->mapping->n; i++) {
+  for (PetscInt i = 0; i < inA->rmap->mapping->n; i++) {
     if (inA->rmap->mapping->indices[i] * bs >= cstart && inA->rmap->mapping->indices[i] * bs < cend) {
       nt++;
       r_rmapd[i] = inA->rmap->mapping->indices[i] + 1;
@@ -216,20 +216,19 @@ static PetscErrorCode MatMPIBAIJDiagonalScaleLocalSetUp(Mat inA, Vec scale)
   }
   PetscCheck(nt * bs == n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Hmm nt*bs %" PetscInt_FMT " n %" PetscInt_FMT, nt * bs, n);
   PetscCall(PetscMalloc1(n, &uglyrmapd));
-  for (i = 0; i < inA->rmap->mapping->n; i++) {
-    if (r_rmapd[i]) {
-      for (j = 0; j < bs; j++) uglyrmapd[(r_rmapd[i] - 1) * bs + j - cstart] = i * bs + j;
-    }
+  for (PetscInt i = 0; i < inA->rmap->mapping->n; i++) {
+    if (r_rmapd[i])
+      for (PetscInt j = 0; j < bs; j++) uglyrmapd[(r_rmapd[i] - 1) * bs + j - cstart] = i * bs + j;
   }
   PetscCall(PetscFree(r_rmapd));
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, n, &uglydd));
 
   PetscCall(PetscCalloc1(ina->Nbs, &lindices));
-  for (i = 0; i < B->nbs; i++) lindices[garray[i]] = i + 1;
+  for (PetscInt i = 0; i < B->nbs; i++) lindices[garray[i]] = i + 1;
   no = inA->rmap->mapping->n - nt;
   PetscCall(PetscCalloc1(inA->rmap->mapping->n, &r_rmapo));
   nt = 0;
-  for (i = 0; i < inA->rmap->mapping->n; i++) {
+  for (PetscInt i = 0; i < inA->rmap->mapping->n; i++) {
     if (lindices[inA->rmap->mapping->indices[i]]) {
       nt++;
       r_rmapo[i] = lindices[inA->rmap->mapping->indices[i]];
@@ -238,10 +237,9 @@ static PetscErrorCode MatMPIBAIJDiagonalScaleLocalSetUp(Mat inA, Vec scale)
   PetscCheck(nt <= no, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Hmm nt %" PetscInt_FMT " no %" PetscInt_FMT, nt, n);
   PetscCall(PetscFree(lindices));
   PetscCall(PetscMalloc1(nt * bs, &uglyrmapo));
-  for (i = 0; i < inA->rmap->mapping->n; i++) {
-    if (r_rmapo[i]) {
-      for (j = 0; j < bs; j++) uglyrmapo[(r_rmapo[i] - 1) * bs + j] = i * bs + j;
-    }
+  for (PetscInt i = 0; i < inA->rmap->mapping->n; i++) {
+    if (r_rmapo[i])
+      for (PetscInt j = 0; j < bs; j++) uglyrmapo[(r_rmapo[i] - 1) * bs + j] = i * bs + j;
   }
   PetscCall(PetscFree(r_rmapo));
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, nt * bs, &uglyoo));
@@ -256,7 +254,7 @@ PetscErrorCode MatDiagonalScaleLocal_MPIBAIJ(Mat A, Vec scale)
   const PetscScalar *s;
 
   PetscFunctionBegin;
-  if (!uglyrmapd) PetscCall(MatMPIBAIJDiagonalScaleLocalSetUp(A, scale));
+  if (uglyrmapd == NULL) PetscCall(MatMPIBAIJDiagonalScaleLocalSetUp(A, scale));
 
   PetscCall(VecGetArrayRead(scale, &s));
 

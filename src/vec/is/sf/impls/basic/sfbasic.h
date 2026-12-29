@@ -42,23 +42,23 @@ static inline PetscErrorCode PetscSFGetRootInfo_Basic(PetscSF sf, PetscMPIInt *n
   PetscSF_Basic *bas = (PetscSF_Basic *)sf->data;
 
   PetscFunctionBegin;
-  if (nrootranks) *nrootranks = bas->niranks;
-  if (ndrootranks) *ndrootranks = bas->ndiranks;
-  if (rootranks) *rootranks = bas->iranks;
-  if (rootoffset) *rootoffset = bas->ioffset;
-  if (rootloc) *rootloc = bas->irootloc;
+  if (nrootranks != NULL) *nrootranks = bas->niranks;
+  if (ndrootranks != NULL) *ndrootranks = bas->ndiranks;
+  if (rootranks != NULL) *rootranks = bas->iranks;
+  if (rootoffset != NULL) *rootoffset = bas->ioffset;
+  if (rootloc != NULL) *rootloc = bas->irootloc;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static inline PetscErrorCode PetscSFGetLeafInfo_Basic(PetscSF sf, PetscMPIInt *nleafranks, PetscMPIInt *ndleafranks, const PetscMPIInt **leafranks, const PetscInt **leafoffset, const PetscInt **leafloc, const PetscInt **leafrremote)
 {
   PetscFunctionBegin;
-  if (nleafranks) *nleafranks = sf->nranks;
-  if (ndleafranks) *ndleafranks = sf->ndranks;
-  if (leafranks) *leafranks = sf->ranks;
-  if (leafoffset) *leafoffset = sf->roffset;
-  if (leafloc) *leafloc = sf->rmine;
-  if (leafrremote) *leafrremote = sf->rremote;
+  if (nleafranks != NULL) *nleafranks = sf->nranks;
+  if (ndleafranks != NULL) *ndleafranks = sf->ndranks;
+  if (leafranks != NULL) *leafranks = sf->ranks;
+  if (leafoffset != NULL) *leafoffset = sf->roffset;
+  if (leafloc != NULL) *leafloc = sf->rmine;
+  if (leafrremote != NULL) *leafrremote = sf->rremote;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

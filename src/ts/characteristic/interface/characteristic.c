@@ -23,12 +23,12 @@ static PetscErrorCode CharacteristicView(Characteristic c, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(c, CHARACTERISTIC_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)c), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)c), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(c, 1, viewer, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (!isascii) PetscTryTypeMethod(c, view, viewer);
+  if (isascii == PETSC_FALSE) PetscTryTypeMethod(c, view, viewer);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -47,7 +47,7 @@ static PetscErrorCode CharacteristicView(Characteristic c, PetscViewer viewer)
 PetscErrorCode CharacteristicDestroy(Characteristic *c)
 {
   PetscFunctionBegin;
-  if (!*c) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*c == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*c, CHARACTERISTIC_CLASSID, 1);
   if (--((PetscObject)*c)->refct > 0) PetscFunctionReturn(PETSC_SUCCESS);
 
@@ -162,9 +162,9 @@ PetscErrorCode CharacteristicSetType(Characteristic c, CharacteristicType type)
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)c, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (c->data) {
+  if (c->data != NULL) {
     /* destroy the old private Characteristic context */
     PetscUseTypeMethod(c, destroy);
     c->ops->destroy = NULL;
@@ -172,7 +172,7 @@ PetscErrorCode CharacteristicSetType(Characteristic c, CharacteristicType type)
   }
 
   PetscCall(PetscFunctionListFind(CharacteristicList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)c), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown Characteristic type given: %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)c), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown Characteristic type given: %s", type);
   c->setupcalled = PETSC_FALSE;
   PetscCall((*r)(c));
   PetscCall(PetscObjectChangeTypeName((PetscObject)c, type));
@@ -197,12 +197,12 @@ PetscErrorCode CharacteristicSetUp(Characteristic c)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(c, CHARACTERISTIC_CLASSID, 1);
 
-  if (!((PetscObject)c)->type_name) PetscCall(CharacteristicSetType(c, CHARACTERISTICDA));
+  if (((PetscObject)c)->type_name == NULL) PetscCall(CharacteristicSetType(c, CHARACTERISTICDA));
 
-  if (c->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (c->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscLogEventBegin(CHARACTERISTIC_SetUp, c, NULL, NULL, NULL));
-  if (!c->setupcalled) PetscUseTypeMethod(c, setup);
+  if (c->setupcalled == PETSC_FALSE) PetscUseTypeMethod(c, setup);
   PetscCall(PetscLogEventEnd(CHARACTERISTIC_SetUp, c, NULL, NULL, NULL));
   c->setupcalled = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -427,22 +427,14 @@ PetscErrorCode CharacteristicSolve(Characteristic c, PetscReal dt, Vec solution)
 {
   CharacteristicPointDA2D Qi;
   DM                      da = c->velocityDA;
-  Vec                     velocityLocal, velocityLocalOld;
-  Vec                     fieldLocal;
+  Vec                     velocityLocal, velocityLocalOld, fieldLocal;
   DMDALocalInfo           info;
   PetscScalar           **solArray;
-  void                   *velocityArray;
-  void                   *velocityArrayOld;
-  void                   *fieldArray;
-  PetscScalar            *interpIndices;
-  PetscScalar            *velocityValues, *velocityValuesOld;
-  PetscScalar            *fieldValues;
+  void                   *velocityArray, *velocityArrayOld, *fieldArray;
+  PetscScalar            *interpIndices, *velocityValues, *velocityValuesOld, *fieldValues;
   PetscMPIInt             rank;
-  PetscInt                dim;
+  PetscInt                dim, dof, gx, gy, is, ie, js, je;
   PetscMPIInt             neighbors[9];
-  PetscInt                dof;
-  PetscInt                gx, gy;
-  PetscInt                n, is, ie, js, je, comp;
 
   PetscFunctionBegin;
   c->queueSize = 0;
@@ -469,7 +461,7 @@ PetscErrorCode CharacteristicSolve(Characteristic c, PetscReal dt, Vec solution)
     */
   PetscCall(PetscLogEventBegin(CHARACTERISTIC_QueueSetup, NULL, NULL, NULL, NULL));
   /* GET POSITION AT HALF TIME IN THE PAST */
-  if (c->velocityInterpLocal) {
+  if (c->velocityInterpLocal != NULL) {
     PetscCall(DMGetLocalVector(c->velocityDA, &velocityLocal));
     PetscCall(DMGetLocalVector(c->velocityDA, &velocityLocalOld));
     PetscCall(DMGlobalToLocalBegin(c->velocityDA, c->velocity, INSERT_VALUES, velocityLocal));
@@ -484,7 +476,7 @@ PetscErrorCode CharacteristicSolve(Characteristic c, PetscReal dt, Vec solution)
     for (Qi.i = is; Qi.i < ie; Qi.i++) {
       interpIndices[0] = Qi.i;
       interpIndices[1] = Qi.j;
-      if (c->velocityInterpLocal) PetscCall(c->velocityInterpLocal(velocityArray, interpIndices, c->numVelocityComp, c->velocityComp, velocityValues, c->velocityCtx));
+      if (c->velocityInterpLocal != NULL) PetscCall(c->velocityInterpLocal(velocityArray, interpIndices, c->numVelocityComp, c->velocityComp, velocityValues, c->velocityCtx));
       else PetscCall(c->velocityInterp(c->velocity, interpIndices, c->numVelocityComp, c->velocityComp, velocityValues, c->velocityCtx));
       Qi.x = Qi.i - velocityValues[0] * dt / 2.0;
       Qi.y = Qi.j - velocityValues[1] * dt / 2.0;
@@ -506,12 +498,12 @@ PetscErrorCode CharacteristicSolve(Characteristic c, PetscReal dt, Vec solution)
   PetscCall(PetscLogEventBegin(CHARACTERISTIC_HalfTimeLocal, NULL, NULL, NULL, NULL));
   /* Calculate velocity at t_n+1/2 (local values) */
   PetscCall(PetscInfo(NULL, "Calculating local velocities at t_{n - 1/2}\n"));
-  for (n = 0; n < c->queueSize; n++) {
+  for (PetscInt n = 0; n < c->queueSize; n++) {
     Qi = c->queue[n];
     if (c->neighbors[Qi.proc] == rank) {
       interpIndices[0] = Qi.x;
       interpIndices[1] = Qi.y;
-      if (c->velocityInterpLocal) {
+      if (c->velocityInterpLocal != NULL) {
         PetscCall(c->velocityInterpLocal(velocityArray, interpIndices, c->numVelocityComp, c->velocityComp, velocityValues, c->velocityCtx));
         PetscCall(c->velocityInterpLocal(velocityArrayOld, interpIndices, c->numVelocityComp, c->velocityComp, velocityValuesOld, c->velocityCtx));
       } else {
@@ -532,11 +524,11 @@ PetscErrorCode CharacteristicSolve(Characteristic c, PetscReal dt, Vec solution)
   /* Calculate velocity at t_n+1/2 (fill remote requests) */
   PetscCall(PetscLogEventBegin(CHARACTERISTIC_HalfTimeRemote, NULL, NULL, NULL, NULL));
   PetscCall(PetscInfo(NULL, "Calculating %" PetscInt_FMT " remote velocities at t_{n - 1/2}\n", c->queueRemoteSize));
-  for (n = 0; n < c->queueRemoteSize; n++) {
+  for (PetscInt n = 0; n < c->queueRemoteSize; n++) {
     Qi               = c->queueRemote[n];
     interpIndices[0] = Qi.x;
     interpIndices[1] = Qi.y;
-    if (c->velocityInterpLocal) {
+    if (c->velocityInterpLocal != NULL) {
       PetscCall(c->velocityInterpLocal(velocityArray, interpIndices, c->numVelocityComp, c->velocityComp, velocityValues, c->velocityCtx));
       PetscCall(c->velocityInterpLocal(velocityArrayOld, interpIndices, c->numVelocityComp, c->velocityComp, velocityValuesOld, c->velocityCtx));
     } else {
@@ -551,7 +543,7 @@ PetscErrorCode CharacteristicSolve(Characteristic c, PetscReal dt, Vec solution)
   PetscCall(PetscLogEventBegin(CHARACTERISTIC_HalfTimeExchange, NULL, NULL, NULL, NULL));
   PetscCall(CharacteristicGetValuesBegin(c));
   PetscCall(CharacteristicGetValuesEnd(c));
-  if (c->velocityInterpLocal) {
+  if (c->velocityInterpLocal != NULL) {
     PetscCall(DMDAVecRestoreArray(c->velocityDA, velocityLocal, &velocityArray));
     PetscCall(DMDAVecRestoreArray(c->velocityDA, velocityLocalOld, &velocityArrayOld));
     PetscCall(DMRestoreLocalVector(c->velocityDA, &velocityLocal));
@@ -566,7 +558,7 @@ PetscErrorCode CharacteristicSolve(Characteristic c, PetscReal dt, Vec solution)
   /* GET POSITION AT t_n (local values) */
   PetscCall(PetscLogEventBegin(CHARACTERISTIC_FullTimeLocal, NULL, NULL, NULL, NULL));
   PetscCall(PetscInfo(NULL, "Calculating position at t_{n}\n"));
-  for (n = 0; n < c->queueSize; n++) {
+  for (PetscInt n = 0; n < c->queueSize; n++) {
     Qi   = c->queue[n];
     Qi.x = Qi.i - Qi.x * dt;
     Qi.y = Qi.j - Qi.y * dt;
@@ -587,20 +579,20 @@ PetscErrorCode CharacteristicSolve(Characteristic c, PetscReal dt, Vec solution)
 
   /* GET VALUE AT FULL TIME IN THE PAST (LOCAL REQUESTS) */
   PetscCall(PetscLogEventBegin(CHARACTERISTIC_FullTimeLocal, NULL, NULL, NULL, NULL));
-  if (c->fieldInterpLocal) {
+  if (c->fieldInterpLocal != NULL) {
     PetscCall(DMGetLocalVector(c->fieldDA, &fieldLocal));
     PetscCall(DMGlobalToLocalBegin(c->fieldDA, c->field, INSERT_VALUES, fieldLocal));
     PetscCall(DMGlobalToLocalEnd(c->fieldDA, c->field, INSERT_VALUES, fieldLocal));
     PetscCall(DMDAVecGetArray(c->fieldDA, fieldLocal, &fieldArray));
   }
   PetscCall(PetscInfo(NULL, "Calculating local field at t_{n}\n"));
-  for (n = 0; n < c->queueSize; n++) {
+  for (PetscInt n = 0; n < c->queueSize; n++) {
     if (c->neighbors[c->queue[n].proc] == rank) {
       interpIndices[0] = c->queue[n].x;
       interpIndices[1] = c->queue[n].y;
-      if (c->fieldInterpLocal) PetscCall(c->fieldInterpLocal(fieldArray, interpIndices, c->numFieldComp, c->fieldComp, fieldValues, c->fieldCtx));
+      if (c->fieldInterpLocal != NULL) PetscCall(c->fieldInterpLocal(fieldArray, interpIndices, c->numFieldComp, c->fieldComp, fieldValues, c->fieldCtx));
       else PetscCall(c->fieldInterp(c->field, interpIndices, c->numFieldComp, c->fieldComp, fieldValues, c->fieldCtx));
-      for (comp = 0; comp < c->numFieldComp; comp++) c->queue[n].field[comp] = fieldValues[comp];
+      for (PetscInt comp = 0; comp < c->numFieldComp; comp++) c->queue[n].field[comp] = fieldValues[comp];
     }
   }
   PetscCall(PetscLogEventEnd(CHARACTERISTIC_FullTimeLocal, NULL, NULL, NULL, NULL));
@@ -612,28 +604,27 @@ PetscErrorCode CharacteristicSolve(Characteristic c, PetscReal dt, Vec solution)
   /* GET VALUE AT FULL TIME IN THE PAST (REMOTE REQUESTS) */
   PetscCall(PetscLogEventBegin(CHARACTERISTIC_FullTimeRemote, NULL, NULL, NULL, NULL));
   PetscCall(PetscInfo(NULL, "Calculating %" PetscInt_FMT " remote field points at t_{n}\n", c->queueRemoteSize));
-  for (n = 0; n < c->queueRemoteSize; n++) {
+  for (PetscInt n = 0; n < c->queueRemoteSize; n++) {
     interpIndices[0] = c->queueRemote[n].x;
     interpIndices[1] = c->queueRemote[n].y;
 
     /* for debugging purposes */
     if (1) { /* hacked bounds test...let's do better */
-      PetscScalar im = interpIndices[0];
-      PetscScalar jm = interpIndices[1];
+      PetscScalar im = interpIndices[0], jm = interpIndices[1];
 
       PetscCheck((im >= (PetscScalar)is - 1.) && (im <= (PetscScalar)ie) && (jm >= (PetscScalar)js - 1.) && (jm <= (PetscScalar)je), PETSC_COMM_SELF, PETSC_ERR_LIB, "Nonlocal point: (%g,%g)", (double)PetscAbsScalar(im), (double)PetscAbsScalar(jm));
     }
 
-    if (c->fieldInterpLocal) PetscCall(c->fieldInterpLocal(fieldArray, interpIndices, c->numFieldComp, c->fieldComp, fieldValues, c->fieldCtx));
+    if (c->fieldInterpLocal != NULL) PetscCall(c->fieldInterpLocal(fieldArray, interpIndices, c->numFieldComp, c->fieldComp, fieldValues, c->fieldCtx));
     else PetscCall(c->fieldInterp(c->field, interpIndices, c->numFieldComp, c->fieldComp, fieldValues, c->fieldCtx));
-    for (comp = 0; comp < c->numFieldComp; comp++) c->queueRemote[n].field[comp] = fieldValues[comp];
+    for (PetscInt comp = 0; comp < c->numFieldComp; comp++) c->queueRemote[n].field[comp] = fieldValues[comp];
   }
   PetscCall(PetscLogEventEnd(CHARACTERISTIC_FullTimeRemote, NULL, NULL, NULL, NULL));
 
   PetscCall(PetscLogEventBegin(CHARACTERISTIC_FullTimeExchange, NULL, NULL, NULL, NULL));
   PetscCall(CharacteristicGetValuesBegin(c));
   PetscCall(CharacteristicGetValuesEnd(c));
-  if (c->fieldInterpLocal) {
+  if (c->fieldInterpLocal != NULL) {
     PetscCall(DMDAVecRestoreArray(c->fieldDA, fieldLocal, &fieldArray));
     PetscCall(DMRestoreLocalVector(c->fieldDA, &fieldLocal));
   }
@@ -643,9 +634,9 @@ PetscErrorCode CharacteristicSolve(Characteristic c, PetscReal dt, Vec solution)
   PetscCall(PetscLogEventBegin(CHARACTERISTIC_DAUpdate, NULL, NULL, NULL, NULL));
   PetscCall(DMDAGetInfo(c->fieldDA, NULL, NULL, NULL, NULL, NULL, NULL, NULL, &dof, NULL, NULL, NULL, NULL, NULL));
   PetscCall(DMDAVecGetArray(c->fieldDA, solution, &solArray));
-  for (n = 0; n < c->queueSize; n++) {
+  for (PetscInt n = 0; n < c->queueSize; n++) {
     Qi = c->queue[n];
-    for (comp = 0; comp < c->numFieldComp; comp++) solArray[Qi.j][Qi.i * dof + c->fieldComp[comp]] = Qi.field[comp];
+    for (PetscInt comp = 0; comp < c->numFieldComp; comp++) solArray[Qi.j][Qi.i * dof + c->fieldComp[comp]] = Qi.field[comp];
   }
   PetscCall(DMDAVecRestoreArray(c->fieldDA, solution, &solArray));
   PetscCall(PetscLogEventEnd(CHARACTERISTIC_DAUpdate, NULL, NULL, NULL, NULL));
@@ -680,7 +671,6 @@ PetscErrorCode CharacteristicAddPoint(Characteristic c, CharacteristicPointDA2D 
 PetscErrorCode CharacteristicSendCoordinatesBegin(Characteristic c)
 {
   PetscMPIInt rank, tag = 121;
-  PetscInt    n;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)c), &rank));
@@ -688,20 +678,20 @@ PetscErrorCode CharacteristicSendCoordinatesBegin(Characteristic c)
   PetscCall(PetscArrayzero(c->needCount, c->numNeighbors));
   for (PetscInt i = 0; i < c->queueSize; i++) c->needCount[c->queue[i].proc]++;
   c->fillCount[0] = 0;
-  for (n = 1; n < c->numNeighbors; n++) PetscCallMPI(MPIU_Irecv(&c->fillCount[n], 1, MPIU_INT, c->neighbors[n], tag, PetscObjectComm((PetscObject)c), &c->request[n - 1]));
-  for (n = 1; n < c->numNeighbors; n++) PetscCallMPI(MPIU_Send(&c->needCount[n], 1, MPIU_INT, c->neighbors[n], tag, PetscObjectComm((PetscObject)c)));
+  for (PetscInt n = 1; n < c->numNeighbors; n++) PetscCallMPI(MPIU_Irecv(&c->fillCount[n], 1, MPIU_INT, c->neighbors[n], tag, PetscObjectComm((PetscObject)c), &c->request[n - 1]));
+  for (PetscInt n = 1; n < c->numNeighbors; n++) PetscCallMPI(MPIU_Send(&c->needCount[n], 1, MPIU_INT, c->neighbors[n], tag, PetscObjectComm((PetscObject)c)));
   PetscCallMPI(MPI_Waitall(c->numNeighbors - 1, c->request, c->status));
   /* Initialize the remote queue */
   c->queueLocalMax = c->localOffsets[0] = 0;
   c->queueRemoteMax = c->remoteOffsets[0] = 0;
-  for (n = 1; n < c->numNeighbors; n++) {
+  for (PetscInt n = 1; n < c->numNeighbors; n++) {
     c->remoteOffsets[n] = c->queueRemoteMax;
     c->queueRemoteMax += c->fillCount[n];
     c->localOffsets[n] = c->queueLocalMax;
     c->queueLocalMax += c->needCount[n];
   }
   /* HACK BEGIN */
-  for (n = 1; n < c->numNeighbors; n++) c->localOffsets[n] += c->needCount[0];
+  for (PetscInt n = 1; n < c->numNeighbors; n++) c->localOffsets[n] += c->needCount[0];
   c->needCount[0] = 0;
   /* HACK END */
   if (c->queueRemoteMax) PetscCall(PetscMalloc1(c->queueRemoteMax, &c->queueRemote));
@@ -709,11 +699,11 @@ PetscErrorCode CharacteristicSendCoordinatesBegin(Characteristic c)
   c->queueRemoteSize = c->queueRemoteMax;
 
   /* Send and Receive requests for values at t_n+1/2, giving the coordinates for interpolation */
-  for (n = 1; n < c->numNeighbors; n++) {
+  for (PetscInt n = 1; n < c->numNeighbors; n++) {
     PetscCall(PetscInfo(NULL, "Receiving %" PetscInt_FMT " requests for values from proc %d\n", c->fillCount[n], c->neighbors[n]));
     PetscCallMPI(MPIU_Irecv(&(c->queueRemote[c->remoteOffsets[n]]), c->fillCount[n], c->itemType, c->neighbors[n], tag, PetscObjectComm((PetscObject)c), &c->request[n - 1]));
   }
-  for (n = 1; n < c->numNeighbors; n++) {
+  for (PetscInt n = 1; n < c->numNeighbors; n++) {
     PetscCall(PetscInfo(NULL, "Sending %" PetscInt_FMT " requests for values from proc %d\n", c->needCount[n], c->neighbors[n]));
     PetscCallMPI(MPIU_Send(&(c->queue[c->localOffsets[n]]), c->needCount[n], c->itemType, c->neighbors[n], tag, PetscObjectComm((PetscObject)c)));
   }
@@ -739,12 +729,11 @@ PetscErrorCode CharacteristicSendCoordinatesEnd(Characteristic c)
 PetscErrorCode CharacteristicGetValuesBegin(Characteristic c)
 {
   PetscMPIInt tag = 121;
-  PetscInt    n;
 
   PetscFunctionBegin;
   /* SEND AND RECEIVE FILLED REQUESTS for velocities at t_n+1/2 */
-  for (n = 1; n < c->numNeighbors; n++) PetscCallMPI(MPIU_Irecv(&(c->queue[c->localOffsets[n]]), c->needCount[n], c->itemType, c->neighbors[n], tag, PetscObjectComm((PetscObject)c), &c->request[n - 1]));
-  for (n = 1; n < c->numNeighbors; n++) PetscCallMPI(MPIU_Send(&(c->queueRemote[c->remoteOffsets[n]]), c->fillCount[n], c->itemType, c->neighbors[n], tag, PetscObjectComm((PetscObject)c)));
+  for (PetscInt n = 1; n < c->numNeighbors; n++) PetscCallMPI(MPIU_Irecv(&(c->queue[c->localOffsets[n]]), c->needCount[n], c->itemType, c->neighbors[n], tag, PetscObjectComm((PetscObject)c), &c->request[n - 1]));
+  for (PetscInt n = 1; n < c->numNeighbors; n++) PetscCallMPI(MPIU_Send(&(c->queueRemote[c->remoteOffsets[n]]), c->fillCount[n], c->itemType, c->neighbors[n], tag, PetscObjectComm((PetscObject)c)));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -763,17 +752,16 @@ PetscErrorCode CharacteristicGetValuesEnd(Characteristic c)
 static PetscErrorCode CharacteristicHeapSort(Characteristic c, Queue queue, PetscInt size)
 {
   CharacteristicPointDA2D temp;
-  PetscInt                n;
 
   PetscFunctionBegin;
   if (0) { /* Check the order of the queue before sorting */
     PetscCall(PetscInfo(NULL, "Before Heap sort\n"));
-    for (n = 0; n < size; n++) PetscCall(PetscInfo(NULL, "%" PetscInt_FMT " %d\n", n, queue[n].proc));
+    for (PetscInt n = 0; n < size; n++) PetscCall(PetscInfo(NULL, "%" PetscInt_FMT " %d\n", n, queue[n].proc));
   }
 
   /* SORTING PHASE */
-  for (n = (size / 2) - 1; n >= 0; n--) PetscCall(CharacteristicSiftDown(c, queue, n, size - 1)); /* Rich had size-1 here, Matt had size*/
-  for (n = size - 1; n >= 1; n--) {
+  for (PetscInt n = (size / 2) - 1; n >= 0; n--) PetscCall(CharacteristicSiftDown(c, queue, n, size - 1)); /* Rich had size-1 here, Matt had size*/
+  for (PetscInt n = size - 1; n >= 1; n--) {
     temp     = queue[0];
     queue[0] = queue[n];
     queue[n] = temp;
@@ -781,7 +769,7 @@ static PetscErrorCode CharacteristicHeapSort(Characteristic c, Queue queue, Pets
   }
   if (0) { /* Check the order of the queue after sorting */
     PetscCall(PetscInfo(NULL, "Avter  Heap sort\n"));
-    for (n = 0; n < size; n++) PetscCall(PetscInfo(NULL, "%" PetscInt_FMT " %d\n", n, queue[n].proc));
+    for (PetscInt n = 0; n < size; n++) PetscCall(PetscInfo(NULL, "%" PetscInt_FMT " %d\n", n, queue[n].proc));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -796,7 +784,7 @@ static PetscErrorCode CharacteristicSiftDown(Characteristic c, Queue queue, Pets
   CharacteristicPointDA2D temp;
 
   PetscFunctionBegin;
-  while ((root * 2 <= bottom) && (!done)) {
+  while ((root * 2 <= bottom) && (done == PETSC_FALSE)) {
     if (root * 2 == bottom) maxChild = root * 2;
     else if (queue[root * 2].proc > queue[root * 2 + 1].proc) maxChild = root * 2;
     else maxChild = root * 2 + 1;
@@ -817,8 +805,8 @@ static PetscErrorCode DMDAGetNeighborsRank(DM da, PetscMPIInt neighbors[])
   DMBoundaryType bx, by;
   PetscBool      IPeriodic = PETSC_FALSE, JPeriodic = PETSC_FALSE;
   MPI_Comm       comm;
-  PetscMPIInt    rank;
-  PetscMPIInt  **procs, pi, pj, pim, pip, pjm, pjp, PIi, PJi;
+  PetscMPIInt    rank, pi, pj, pim, pip, pjm, pjp, PIi, PJi;
+  PetscMPIInt  **procs;
   PetscInt       PI, PJ;
 
   PetscFunctionBegin;
@@ -859,12 +847,12 @@ static PetscErrorCode DMDAGetNeighborsRank(DM da, PetscMPIInt neighbors[])
   neighbors[7] = procs[pjm][pi];
   neighbors[8] = procs[pjm][pim];
 
-  if (!IPeriodic) {
+  if (IPeriodic == PETSC_FALSE) {
     if (pi == 0) neighbors[1] = neighbors[2] = neighbors[8] = neighbors[0];
     if (pi == PI - 1) neighbors[4] = neighbors[5] = neighbors[6] = neighbors[0];
   }
 
-  if (!JPeriodic) {
+  if (JPeriodic == PETSC_FALSE) {
     if (pj == 0) neighbors[6] = neighbors[7] = neighbors[8] = neighbors[0];
     if (pj == PJ - 1) neighbors[2] = neighbors[3] = neighbors[4] = neighbors[0];
   }

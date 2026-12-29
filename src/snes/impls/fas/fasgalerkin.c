@@ -47,7 +47,7 @@ PetscErrorCode SNESFASSetGalerkin(SNES snes, PetscBool flg)
   PetscValidHeaderSpecificType(snes, SNES_CLASSID, 1, SNESFAS);
   fas           = (SNES_FAS *)snes->data;
   fas->galerkin = flg;
-  if (fas->next) PetscCall(SNESFASSetGalerkin(fas->next, flg));
+  if (fas->next != NULL) PetscCall(SNESFASSetGalerkin(fas->next, flg));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -77,10 +77,8 @@ PetscErrorCode SNESFASSetGalerkin(SNES snes, PetscBool flg)
 @*/
 PetscErrorCode SNESFASGalerkinFunctionDefault(SNES snes, Vec X, Vec F, PetscCtx ctx)
 {
-  SNES      fassnes;
-  SNES_FAS *fas;
-  SNES_FAS *prevfas;
-  SNES      prevsnes;
+  SNES      fassnes, prevsnes;
+  SNES_FAS *fas, *prevfas;
   Vec       b_temp;
 
   PetscFunctionBegin;

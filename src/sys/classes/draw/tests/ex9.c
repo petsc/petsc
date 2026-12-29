@@ -8,7 +8,7 @@ int main(int argc, char **argv)
   PetscDraw     draw;
   PetscDrawHG   hist;
   PetscDrawAxis axis;
-  int           n = 20, i, x = 0, y = 0, width = 400, height = 300, bins = 8;
+  int           n = 20, x = 0, y = 0, width = 400, height = 300, bins = 8;
   PetscInt      w = 400, h = 300, nn = 20, b = 8, c = PETSC_DRAW_GREEN;
   int           color = PETSC_DRAW_GREEN;
   const char   *xlabel, *ylabel, *toplabel;
@@ -32,7 +32,7 @@ int main(int argc, char **argv)
   PetscCall(PetscCIntCast(nn, &n));
   PetscCall(PetscCIntCast(b, &bins));
   PetscCall(PetscCIntCast(c, &color));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     xlabel   = NULL;
     ylabel   = NULL;
     toplabel = NULL;
@@ -47,7 +47,7 @@ int main(int argc, char **argv)
   PetscCall(PetscDrawAxisSetLabels(axis, toplabel, xlabel, ylabel));
   /* PetscCall(PetscDrawHGSetFromOptions(hist)); */
 
-  for (i = 0; i < n; i++) {
+  for (int i = 0; i < n; i++) {
     xd = (PetscReal)(i - 5);
     PetscCall(PetscDrawHGAddValue(hist, xd * xd));
   }

@@ -376,7 +376,7 @@ static PetscErrorCode CheckReferences(IS is, PetscBool held)
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectGetReference((PetscObject)is, &refct));
-  PetscCheck(refct == (held ? 2 : 1), PETSC_COMM_SELF, PETSC_ERR_PLIB, "IS has %" PetscInt_FMT " references, expected %d", refct, held ? 2 : 1);
+  PetscCheck(refct == (held == PETSC_TRUE ? 2 : 1), PETSC_COMM_SELF, PETSC_ERR_PLIB, "IS has %" PetscInt_FMT " references, expected %d", refct, held == PETSC_TRUE ? 2 : 1);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -397,7 +397,7 @@ int main(int argc, char **argv)
   PetscCheck(size == 2, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This example requires 2 processes");
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-empty_rank0", &empty_rank0, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-scaling_only", &scaling_only, NULL)); // no deflation space, the scaling only applies to the fine level
-  PetscCall(GetFineLevelType(scaling_only ? "pc_hpddm_coarse_" : "pc_hpddm_levels_1_", &fine));
+  PetscCall(GetFineLevelType(scaling_only == PETSC_TRUE ? "pc_hpddm_coarse_" : "pc_hpddm_levels_1_", &fine));
   PetscCall(CreateOperator(&A));
   PetscCall(PCCreate(PETSC_COMM_WORLD, &pc));
   PetscCall(PCSetType(pc, PCHPDDM));
@@ -414,7 +414,7 @@ int main(int argc, char **argv)
     else {
       if (pass == 2) PetscCall(PCReset(pc));
       PetscCall(CreateDeflation(empty_rank0, &is, &U, &D));
-      if (scaling_only) PetscCall(PCHPDDMSetScaling(pc, is, D));
+      if (scaling_only == PETSC_TRUE) PetscCall(PCHPDDMSetScaling(pc, is, D));
       else if (pass == 0) {
         PetscCall(PCHPDDMSetScaling(pc, is, D)); // the scaling alone stores the IS
         PetscCall(CheckReferences(is, PETSC_TRUE));
@@ -429,7 +429,7 @@ int main(int argc, char **argv)
         PetscCall(PCHPDDMSetDeflationMat(pc, NULL, NULL));
         PetscCall(CheckReferences(is, PETSC_FALSE));
       }
-      if (!scaling_only) {
+      if (scaling_only == PETSC_FALSE) {
         if (pass == 2) { // the deflation space reuses the IS stored by the scaling
           PetscCall(PCHPDDMSetScaling(pc, is, D));
           PetscCall(PCHPDDMSetDeflationMat(pc, NULL, U));
@@ -452,7 +452,7 @@ int main(int argc, char **argv)
     PetscCall(PCSetModifySubMatrices(pc, ModifySubmatrices, NULL));
     PetscCall(PCSetFromOptions(pc));
     PetscCall(PCSetUp(pc));
-    if (scaling_only) PetscCall(CreateFineReference(A, fine, &T));
+    if (scaling_only == PETSC_TRUE) PetscCall(CreateFineReference(A, fine, &T));
     else {
       PetscCall(PCHPDDMGetCoarseCorrectionType(pc, &correction));
       PetscCall(CreateReference(A, empty_rank0, fine, correction, &T));

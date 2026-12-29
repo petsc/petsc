@@ -16,8 +16,6 @@ PETSC_INTERN MPI_Op      VecStrideMin_Op;
 PETSC_INTERN void MPIAPI VecStrideMax_Local(void *, void *, PetscMPIInt *, MPI_Datatype *);
 PETSC_INTERN void MPIAPI VecStrideMin_Local(void *, void *, PetscMPIInt *, MPI_Datatype *);
 
-/* ----------------------------------------------------------------------------*/
-
 typedef struct _VecOps *VecOps;
 struct _VecOps {
   PetscErrorCode (*duplicate)(Vec, Vec *);                                          /* get single vector */
@@ -227,8 +225,8 @@ PETSC_EXTERN PetscLogEvent VEC_HIPCopyFromGPU;
 
 PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode VecView_Seq(Vec, PetscViewer);
 #if PetscDefined(HAVE_VIENNACL)
-PETSC_EXTERN PetscErrorCode VecViennaCLAllocateCheckHost(Vec v);
-PETSC_EXTERN PetscErrorCode VecViennaCLCopyFromGPU(Vec v);
+PETSC_EXTERN PetscErrorCode VecViennaCLAllocateCheckHost(Vec);
+PETSC_EXTERN PetscErrorCode VecViennaCLCopyFromGPU(Vec);
 #endif
 
 /*
@@ -300,7 +298,7 @@ static inline PetscErrorCode VecStashValuesBlocked_Private(VecStash *stash, Pets
   if ((stash->n + 1) > stash->nmax) PetscCall(VecStashExpand_Private(stash, 1));
   array                = stash->array + stash_bs * stash->n;
   stash->idx[stash->n] = row;
-  if (values) PetscCall(PetscArraycpy(array, values, stash_bs));
+  if (values != NULL) PetscCall(PetscArraycpy(array, values, stash_bs));
   else PetscCall(PetscArrayzero(array, stash_bs));
   stash->n++;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -410,9 +408,8 @@ static inline PetscErrorCode PetscSortedIntUpperBound(const PetscInt *array, Pet
     const PetscCount step = count / 2;
     PetscCount       it   = first + step;
 
-    if (value < array[it]) {
-      count = step;
-    } else {
+    if (value < array[it]) count = step;
+    else {
       first = it + 1;
       count -= step + 1;
     }
@@ -476,12 +473,9 @@ PETSC_INTERN PetscErrorCode VecWAXPYAsync_Private(Vec, PetscScalar, Vec, Vec, Pe
 #define VecMethodDispatch(v, dctx, async_name, name, async_arg_types, ...) \
   do { \
     PetscErrorCode(*_8_f) async_arg_types = NULL; \
-    if (dctx) PetscCall(PetscObjectQueryFunction((PetscObject)(v), async_name, &_8_f)); \
-    if (_8_f) { \
-      PetscCall((*_8_f)(v, __VA_ARGS__, dctx)); \
-    } else { \
-      PetscUseTypeMethod(v, name, __VA_ARGS__); \
-    } \
+    if (dctx != NULL) PetscCall(PetscObjectQueryFunction((PetscObject)(v), async_name, &_8_f)); \
+    if (_8_f != NULL) PetscCall((*_8_f)(v, __VA_ARGS__, dctx)); \
+    else PetscUseTypeMethod(v, name, __VA_ARGS__); \
   } while (0)
 
 // return in lda the vector's local size aligned to <alignment> bytes, where lda is an integer pointer

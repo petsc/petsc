@@ -38,7 +38,7 @@ PetscErrorCode TaoInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (TaoPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TaoPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TaoPackageInitialized = PETSC_TRUE;
   /* Register Classes */
   PetscCall(PetscClassIdRegister("Tao", &TAO_CLASSID));
@@ -66,11 +66,11 @@ PetscErrorCode TaoInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("tao", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(TAO_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(TAO_CLASSID));
     PetscCall(PetscStrInList("taoterm", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(TAOTERM_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(TAOTERM_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(TaoFinalizePackage));

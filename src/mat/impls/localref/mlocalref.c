@@ -49,17 +49,11 @@ static PetscErrorCode MatSetValuesLocal_LocalRef_Scalar(Mat A, PetscInt nrow, co
   MatIndexSpaceGet_Private(buf, nrow, ncol, irowm, icolm);
   /* If the row IS defining this submatrix was an ISBLOCK, then the unblocked LGMapApply is the right one to use.  If
    * instead it was (say) an ISSTRIDE with a block size > 1, then we need to use LGMapApplyBlock */
-  if (lr->rowisblock) {
-    PetscCall(ISLocalToGlobalMappingApply(A->rmap->mapping, nrow, irow, irowm));
-  } else {
-    PetscCall(ISLocalToGlobalMappingApplyBlock(A->rmap->mapping, nrow, irow, irowm));
-  }
+  if (lr->rowisblock == PETSC_TRUE) PetscCall(ISLocalToGlobalMappingApply(A->rmap->mapping, nrow, irow, irowm));
+  else PetscCall(ISLocalToGlobalMappingApplyBlock(A->rmap->mapping, nrow, irow, irowm));
   /* As above, but for the column IS. */
-  if (lr->colisblock) {
-    PetscCall(ISLocalToGlobalMappingApply(A->cmap->mapping, ncol, icol, icolm));
-  } else {
-    PetscCall(ISLocalToGlobalMappingApplyBlock(A->cmap->mapping, ncol, icol, icolm));
-  }
+  if (lr->colisblock == PETSC_TRUE) PetscCall(ISLocalToGlobalMappingApply(A->cmap->mapping, ncol, icol, icolm));
+  else PetscCall(ISLocalToGlobalMappingApplyBlock(A->cmap->mapping, ncol, icol, icolm));
   PetscCall((*lr->SetValues)(lr->Top, nrow, irowm, ncol, icolm, y, addv));
   MatIndexSpaceRestore_Private(buf, nrow, ncol, irowm, icolm);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -69,8 +63,8 @@ static PetscErrorCode MatSetValuesLocal_LocalRef_Scalar(Mat A, PetscInt nrow, co
 static PetscErrorCode ISL2GCompose(IS is, ISLocalToGlobalMapping ltog, ISLocalToGlobalMapping *cltog)
 {
   const PetscInt *idx;
-  PetscInt        m, *idxm;
-  PetscInt        bs;
+  PetscInt        m, bs;
+  PetscInt       *idxm;
   PetscBool       isblock;
 
   PetscFunctionBegin;
@@ -78,7 +72,7 @@ static PetscErrorCode ISL2GCompose(IS is, ISLocalToGlobalMapping ltog, ISLocalTo
   PetscValidHeaderSpecific(ltog, IS_LTOGM_CLASSID, 2);
   PetscAssertPointer(cltog, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)is, ISBLOCK, &isblock));
-  if (isblock) {
+  if (isblock == PETSC_TRUE) {
     PetscInt lbs;
 
     PetscCall(ISGetBlockSize(is, &bs));
@@ -98,7 +92,7 @@ static PetscErrorCode ISL2GCompose(IS is, ISLocalToGlobalMapping ltog, ISLocalTo
   PetscCall(ISGetIndices(is, &idx));
   PetscCall(ISGetBlockSize(is, &bs));
   PetscCall(PetscMalloc1(m, &idxm));
-  if (ltog) PetscCall(ISLocalToGlobalMappingApply(ltog, m, idx, idxm));
+  if (ltog != NULL) PetscCall(ISLocalToGlobalMappingApply(ltog, m, idx, idxm));
   else PetscCall(PetscArraycpy(idxm, idx, m));
   PetscCall(ISLocalToGlobalMappingCreate(PetscObjectComm((PetscObject)is), bs, m, idxm, PETSC_OWN_POINTER, cltog));
   PetscCall(ISRestoreIndices(is, &idx));
@@ -118,7 +112,7 @@ static PetscErrorCode ISL2GComposeBlock(IS is, ISLocalToGlobalMapping ltog, ISLo
   PetscCall(ISBlockGetIndices(is, &idx));
   PetscCall(ISLocalToGlobalMappingGetBlockSize(ltog, &bs));
   PetscCall(PetscMalloc1(m, &idxm));
-  if (ltog) PetscCall(ISLocalToGlobalMappingApplyBlock(ltog, m, idx, idxm));
+  if (ltog != NULL) PetscCall(ISLocalToGlobalMappingApplyBlock(ltog, m, idx, idxm));
   else PetscCall(PetscArraycpy(idxm, idx, m));
   PetscCall(ISLocalToGlobalMappingCreate(PetscObjectComm((PetscObject)is), bs, m, idxm, PETSC_OWN_POINTER, cltog));
   PetscCall(ISBlockRestoreIndices(is, &idx));
@@ -194,7 +188,7 @@ PetscErrorCode MatCreateLocalRef(Mat A, IS isrow, IS iscol, Mat *newmat)
   PetscValidHeaderSpecific(isrow, IS_CLASSID, 2);
   PetscValidHeaderSpecific(iscol, IS_CLASSID, 3);
   PetscAssertPointer(newmat, 4);
-  PetscCheck(A->rmap->mapping, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Matrix must have local to global mapping provided before this call");
+  PetscCheck(A->rmap->mapping != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Matrix must have local to global mapping provided before this call");
   *newmat = NULL;
 
   PetscCall(MatCreate(PETSC_COMM_SELF, &B));
@@ -210,7 +204,7 @@ PetscErrorCode MatCreateLocalRef(Mat A, IS isrow, IS iscol, Mat *newmat)
   B->data = (void *)lr;
 
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATLOCALREF, &islr));
-  if (islr) {
+  if (islr == PETSC_TRUE) {
     Mat_LocalRef *alr = (Mat_LocalRef *)A->data;
     lr->Top           = alr->Top;
   } else {
@@ -233,9 +227,7 @@ PetscErrorCode MatCreateLocalRef(Mat A, IS isrow, IS iscol, Mat *newmat)
     if (isrow == iscol && A->rmap->mapping == A->cmap->mapping) {
       PetscCall(PetscObjectReference((PetscObject)rltog));
       cltog = rltog;
-    } else {
-      PetscCall(ISL2GCompose(iscol, A->cmap->mapping, &cltog));
-    }
+    } else PetscCall(ISL2GCompose(iscol, A->cmap->mapping, &cltog));
     /* Remember if the ISes we used to pull out the submatrix are of type ISBLOCK.  Will be used later in
      * MatSetValuesLocal_LocalRef_Scalar. */
     PetscCall(PetscObjectTypeCompare((PetscObject)isrow, ISBLOCK, &lr->rowisblock));
@@ -261,9 +253,7 @@ PetscErrorCode MatCreateLocalRef(Mat A, IS isrow, IS iscol, Mat *newmat)
       if (isrow == iscol && A->rmap->mapping == A->cmap->mapping) {
         PetscCall(PetscObjectReference((PetscObject)rltog));
         cltog = rltog;
-      } else {
-        PetscCall(ISL2GComposeBlock(iscol, A->cmap->mapping, &cltog));
-      }
+      } else PetscCall(ISL2GComposeBlock(iscol, A->cmap->mapping, &cltog));
       PetscCall(MatSetLocalToGlobalMapping(B, rltog, cltog));
       PetscCall(ISLocalToGlobalMappingDestroy(&rltog));
       PetscCall(ISLocalToGlobalMappingDestroy(&cltog));

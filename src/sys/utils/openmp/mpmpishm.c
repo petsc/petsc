@@ -51,7 +51,7 @@ static inline PetscErrorCode PetscOmpCtrlCreateBarrier(PetscOmpCtrl ctrl)
   PetscFunctionBegin;
 #if defined(USE_MMAP_ALLOCATE_SHARED_MEMORY) && PetscDefined(HAVE_MMAP)
   size = sizeof(pthread_barrier_t);
-  if (ctrl->is_omp_master) {
+  if (ctrl->is_omp_master == PETSC_TRUE) {
     /* use PETSC_COMM_SELF in PetscGetTmp, since it is a collective call. Using omp_comm would otherwise bcast the partially populated pathname to slaves */
     PetscCall(PetscGetTmp(PETSC_COMM_SELF, pathname, PETSC_MAX_PATH_LEN));
     PetscCall(PetscStrlcat(pathname, "/petsc-shm-XXXXXX", PETSC_MAX_PATH_LEN));
@@ -76,14 +76,14 @@ static inline PetscErrorCode PetscOmpCtrlCreateBarrier(PetscOmpCtrl ctrl)
     PetscCallMPI(MPI_Barrier(ctrl->omp_comm));
   }
 #else
-  size = ctrl->is_omp_master ? sizeof(pthread_barrier_t) : 0;
+  size = ctrl->is_omp_master == PETSC_TRUE ? sizeof(pthread_barrier_t) : 0;
   PetscCallMPI(MPI_Win_allocate_shared(size, 1, MPI_INFO_NULL, ctrl->omp_comm, &baseptr, &ctrl->omp_win));
   PetscCallMPI(MPI_Win_shared_query(ctrl->omp_win, 0, &size, &disp_unit, &baseptr));
 #endif
   ctrl->barrier = (pthread_barrier_t *)baseptr;
 
   /* omp master initializes the barrier */
-  if (ctrl->is_omp_master) {
+  if (ctrl->is_omp_master == PETSC_TRUE) {
     PetscCallMPI(MPI_Comm_size(ctrl->omp_comm, &ctrl->omp_comm_size));
     PetscCallExternal(pthread_barrierattr_init, &attr);
     PetscCallExternal(pthread_barrierattr_setpshared, &attr, PTHREAD_PROCESS_SHARED); /* make the barrier also work for processes */
@@ -102,7 +102,7 @@ static inline PetscErrorCode PetscOmpCtrlDestroyBarrier(PetscOmpCtrl ctrl)
   PetscFunctionBegin;
   /* this MPI_Barrier is to make sure slaves have finished using the omp barrier before master destroys it */
   PetscCallMPI(MPI_Barrier(ctrl->omp_comm));
-  if (ctrl->is_omp_master) PetscCallExternal(pthread_barrier_destroy, ctrl->barrier);
+  if (ctrl->is_omp_master == PETSC_TRUE) PetscCallExternal(pthread_barrier_destroy, ctrl->barrier);
 
 #if defined(USE_MMAP_ALLOCATE_SHARED_MEMORY) && PetscDefined(HAVE_MMAP)
   PetscCallExternal(munmap, ctrl->barrier, sizeof(pthread_barrier_t));
@@ -141,9 +141,7 @@ PetscErrorCode PetscOmpCtrlCreate(MPI_Comm petsc_comm, PetscInt nthreads, PetscO
   PetscFunctionBegin;
   PetscCall(PetscNew(&ctrl));
 
-  /*=================================================================================
-    Init hwloc
-   ==================================================================================*/
+  // Init hwloc
   PetscCallExternal(hwloc_topology_init, &ctrl->topology);
 #if HWLOC_API_VERSION >= 0x00020000
   /* to filter out unneeded info and have faster hwloc_topology_load */
@@ -152,12 +150,12 @@ PetscErrorCode PetscOmpCtrlCreate(MPI_Comm petsc_comm, PetscInt nthreads, PetscO
 #endif
   PetscCallExternal(hwloc_topology_load, ctrl->topology);
 
-  /*=================================================================================
-    Split petsc_comm into multiple omp_comms. Ranks in an omp_comm have access to
-    physically shared memory. Rank 0 of each omp_comm is called an OMP master, and
-    others are called slaves. OMP Masters make up a new comm called omp_master_comm,
-    which is usually passed to third party libraries.
-   ==================================================================================*/
+  /*
+     Split petsc_comm into multiple omp_comms. Ranks in an omp_comm have access to
+     physically shared memory. Rank 0 of each omp_comm is called an OMP master, and
+     others are called slaves. OMP Masters make up a new comm called omp_master_comm,
+     which is usually passed to third party libraries.
+  */
 
   /* fetch the stored shared memory communicator */
   PetscCall(PetscShmCommGet(petsc_comm, &pshmcomm));
@@ -197,36 +195,34 @@ PetscErrorCode PetscOmpCtrlCreate(MPI_Comm petsc_comm, PetscInt nthreads, PetscO
   }
   PetscCallMPI(MPI_Comm_split(petsc_comm, color, 0 /*key*/, &ctrl->omp_master_comm));
 
-  /*=================================================================================
-    Each omp_comm has a pthread_barrier_t in its shared memory, which is used to put
-    slave ranks in sleep and idle their CPU, so that the master can fork OMP threads
-    and run them on the idle CPUs.
-   ==================================================================================*/
+  /*
+     Each omp_comm has a pthread_barrier_t in its shared memory, which is used to put
+     slave ranks in sleep and idle their CPU, so that the master can fork OMP threads
+     and run them on the idle CPUs.
+  */
   PetscCall(PetscOmpCtrlCreateBarrier(ctrl));
 
-  /*=================================================================================
-    omp master logs its cpu binding (i.e., cpu set) and computes a new binding that
-    is the union of the bindings of all ranks in the omp_comm
-    =================================================================================*/
+  /*
+     omp master logs its cpu binding (i.e., cpu set) and computes a new binding that
+     is the union of the bindings of all ranks in the omp_comm
+  */
 
   ctrl->cpuset = hwloc_bitmap_alloc();
-  PetscCheck(ctrl->cpuset, PETSC_COMM_SELF, PETSC_ERR_LIB, "hwloc_bitmap_alloc() failed");
+  PetscCheck(ctrl->cpuset != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "hwloc_bitmap_alloc() failed");
   PetscCallExternal(hwloc_get_cpubind, ctrl->topology, ctrl->cpuset, HWLOC_CPUBIND_PROCESS);
 
   /* hwloc main developer said they will add new APIs hwloc_bitmap_{nr,to,from}_ulongs in 2.1 to help us simplify the following bitmap pack/unpack code */
   nr_cpu_ulongs = (hwloc_bitmap_last(hwloc_topology_get_topology_cpuset(ctrl->topology)) + sizeof(unsigned long) * 8) / sizeof(unsigned long) / 8;
   PetscCall(PetscMalloc1(nr_cpu_ulongs, &cpu_ulongs));
-  if (nr_cpu_ulongs == 1) {
-    cpu_ulongs[0] = hwloc_bitmap_to_ulong(ctrl->cpuset);
-  } else {
+  if (nr_cpu_ulongs == 1) cpu_ulongs[0] = hwloc_bitmap_to_ulong(ctrl->cpuset);
+  else
     for (PetscMPIInt i = 0; i < nr_cpu_ulongs; i++) cpu_ulongs[i] = hwloc_bitmap_to_ith_ulong(ctrl->cpuset, (unsigned)i);
-  }
 
-  PetscCallMPI(MPI_Reduce(ctrl->is_omp_master ? MPI_IN_PLACE : cpu_ulongs, cpu_ulongs, nr_cpu_ulongs, MPI_UNSIGNED_LONG, MPI_BOR, 0, ctrl->omp_comm));
+  PetscCallMPI(MPI_Reduce(ctrl->is_omp_master == PETSC_TRUE ? MPI_IN_PLACE : cpu_ulongs, cpu_ulongs, nr_cpu_ulongs, MPI_UNSIGNED_LONG, MPI_BOR, 0, ctrl->omp_comm));
 
-  if (ctrl->is_omp_master) {
+  if (ctrl->is_omp_master == PETSC_TRUE) {
     ctrl->omp_cpuset = hwloc_bitmap_alloc();
-    PetscCheck(ctrl->omp_cpuset, PETSC_COMM_SELF, PETSC_ERR_LIB, "hwloc_bitmap_alloc() failed");
+    PetscCheck(ctrl->omp_cpuset != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "hwloc_bitmap_alloc() failed");
     if (nr_cpu_ulongs == 1) {
 #if HWLOC_API_VERSION >= 0x00020000
       PetscCallExternal(hwloc_bitmap_from_ulong, ctrl->omp_cpuset, cpu_ulongs[0]);
@@ -267,7 +263,7 @@ PetscErrorCode PetscOmpCtrlDestroy(PetscOmpCtrl *pctrl)
   hwloc_topology_destroy(ctrl->topology);
   PetscCall(PetscOmpCtrlDestroyBarrier(ctrl));
   PetscCallMPI(MPI_Comm_free(&ctrl->omp_comm));
-  if (ctrl->is_omp_master) {
+  if (ctrl->is_omp_master == PETSC_TRUE) {
     hwloc_bitmap_free(ctrl->omp_cpuset);
     PetscCallMPI(MPI_Comm_free(&ctrl->omp_master_comm));
   }
@@ -297,9 +293,9 @@ PetscErrorCode PetscOmpCtrlDestroy(PetscOmpCtrl *pctrl)
 PetscErrorCode PetscOmpCtrlGetOmpComms(PetscOmpCtrl ctrl, MPI_Comm *omp_comm, MPI_Comm *omp_master_comm, PetscBool *is_omp_master)
 {
   PetscFunctionBegin;
-  if (omp_comm) *omp_comm = ctrl->omp_comm;
-  if (omp_master_comm) *omp_master_comm = ctrl->omp_master_comm;
-  if (is_omp_master) *is_omp_master = ctrl->is_omp_master;
+  if (omp_comm != NULL) *omp_comm = ctrl->omp_comm;
+  if (omp_master_comm != NULL) *omp_master_comm = ctrl->omp_master_comm;
+  if (is_omp_master != NULL) *is_omp_master = ctrl->is_omp_master;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

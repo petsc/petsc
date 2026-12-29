@@ -4,11 +4,10 @@
 static PetscErrorCode VecAssemblyBegin_Nest(Vec v)
 {
   Vec_Nest *vs = (Vec_Nest *)v->data;
-  PetscInt  i;
 
   PetscFunctionBegin;
-  for (i = 0; i < vs->nb; i++) {
-    PetscCheck(vs->v[i], PetscObjectComm((PetscObject)v), PETSC_ERR_SUP, "Nest  vector cannot contain NULL blocks");
+  for (PetscInt i = 0; i < vs->nb; i++) {
+    PetscCheck(vs->v[i] != NULL, PetscObjectComm((PetscObject)v), PETSC_ERR_SUP, "Nest  vector cannot contain NULL blocks");
     PetscCall(VecAssemblyBegin(vs->v[i]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -17,24 +16,22 @@ static PetscErrorCode VecAssemblyBegin_Nest(Vec v)
 static PetscErrorCode VecAssemblyEnd_Nest(Vec v)
 {
   Vec_Nest *vs = (Vec_Nest *)v->data;
-  PetscInt  i;
 
   PetscFunctionBegin;
-  for (i = 0; i < vs->nb; i++) PetscCall(VecAssemblyEnd(vs->v[i]));
+  for (PetscInt i = 0; i < vs->nb; i++) PetscCall(VecAssemblyEnd(vs->v[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecDestroy_Nest(Vec v)
 {
   Vec_Nest *vs = (Vec_Nest *)v->data;
-  PetscInt  i;
 
   PetscFunctionBegin;
-  if (vs->v) {
-    for (i = 0; i < vs->nb; i++) PetscCall(VecDestroy(&vs->v[i]));
+  if (vs->v != NULL) {
+    for (PetscInt i = 0; i < vs->nb; i++) PetscCall(VecDestroy(&vs->v[i]));
     PetscCall(PetscFree(vs->v));
   }
-  for (i = 0; i < vs->nb; i++) PetscCall(ISDestroy(&vs->is[i]));
+  for (PetscInt i = 0; i < vs->nb; i++) PetscCall(ISDestroy(&vs->is[i]));
   PetscCall(PetscFree(vs->is));
   PetscCall(PetscObjectComposeFunction((PetscObject)v, "VecNestGetSubVec_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)v, "VecNestGetSubVecs_C", NULL));
@@ -50,13 +47,11 @@ static PetscErrorCode VecDestroy_Nest(Vec v)
 
 static PetscErrorCode VecCopy_Nest(Vec x, Vec y)
 {
-  Vec_Nest *bx = (Vec_Nest *)x->data;
-  Vec_Nest *by = (Vec_Nest *)y->data;
-  PetscInt  i;
+  Vec_Nest *bx = (Vec_Nest *)x->data, *by = (Vec_Nest *)y->data;
 
   PetscFunctionBegin;
   VecNestCheckCompatible2(x, 1, y, 2);
-  for (i = 0; i < bx->nb; i++) PetscCall(VecCopy(bx->v[i], by->v[i]));
+  for (PetscInt i = 0; i < bx->nb; i++) PetscCall(VecCopy(bx->v[i], by->v[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -65,13 +60,12 @@ static PetscErrorCode VecDuplicate_Nest(Vec x, Vec *y)
   Vec_Nest *bx = (Vec_Nest *)x->data;
   Vec       Y;
   Vec      *sub;
-  PetscInt  i;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(bx->nb, &sub));
-  for (i = 0; i < bx->nb; i++) PetscCall(VecDuplicate(bx->v[i], &sub[i]));
+  for (PetscInt i = 0; i < bx->nb; i++) PetscCall(VecDuplicate(bx->v[i], &sub[i]));
   PetscCall(VecCreateNest(PetscObjectComm((PetscObject)x), bx->nb, bx->is, sub, &Y));
-  for (i = 0; i < bx->nb; i++) PetscCall(VecDestroy(&sub[i]));
+  for (PetscInt i = 0; i < bx->nb; i++) PetscCall(VecDestroy(&sub[i]));
   PetscCall(PetscFree(sub));
   *y = Y;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -79,16 +73,15 @@ static PetscErrorCode VecDuplicate_Nest(Vec x, Vec *y)
 
 static PetscErrorCode VecDot_Nest(Vec x, Vec y, PetscScalar *val)
 {
-  Vec_Nest   *bx = (Vec_Nest *)x->data;
-  Vec_Nest   *by = (Vec_Nest *)y->data;
-  PetscInt    i, nr;
+  Vec_Nest   *bx = (Vec_Nest *)x->data, *by = (Vec_Nest *)y->data;
+  PetscInt    nr;
   PetscScalar x_dot_y, _val;
 
   PetscFunctionBegin;
   VecNestCheckCompatible2(x, 1, y, 2);
   nr   = bx->nb;
   _val = 0.0;
-  for (i = 0; i < nr; i++) {
+  for (PetscInt i = 0; i < nr; i++) {
     PetscCall(VecDot(bx->v[i], by->v[i], &x_dot_y));
     _val = _val + x_dot_y;
   }
@@ -98,16 +91,15 @@ static PetscErrorCode VecDot_Nest(Vec x, Vec y, PetscScalar *val)
 
 static PetscErrorCode VecTDot_Nest(Vec x, Vec y, PetscScalar *val)
 {
-  Vec_Nest   *bx = (Vec_Nest *)x->data;
-  Vec_Nest   *by = (Vec_Nest *)y->data;
-  PetscInt    i, nr;
+  Vec_Nest   *bx = (Vec_Nest *)x->data, *by = (Vec_Nest *)y->data;
+  PetscInt    nr;
   PetscScalar x_dot_y, _val;
 
   PetscFunctionBegin;
   VecNestCheckCompatible2(x, 1, y, 2);
   nr   = bx->nb;
   _val = 0.0;
-  for (i = 0; i < nr; i++) {
+  for (PetscInt i = 0; i < nr; i++) {
     PetscCall(VecTDot(bx->v[i], by->v[i], &x_dot_y));
     _val = _val + x_dot_y;
   }
@@ -117,9 +109,8 @@ static PetscErrorCode VecTDot_Nest(Vec x, Vec y, PetscScalar *val)
 
 static PetscErrorCode VecDotNorm2_Nest(Vec x, Vec y, PetscScalar *dp, PetscScalar *nm)
 {
-  Vec_Nest   *bx = (Vec_Nest *)x->data;
-  Vec_Nest   *by = (Vec_Nest *)y->data;
-  PetscInt    i, nr;
+  Vec_Nest   *bx = (Vec_Nest *)x->data, *by = (Vec_Nest *)y->data;
+  PetscInt    nr;
   PetscScalar x_dot_y, _dp, _nm;
   PetscReal   norm2_y;
 
@@ -128,7 +119,7 @@ static PetscErrorCode VecDotNorm2_Nest(Vec x, Vec y, PetscScalar *dp, PetscScala
   nr  = bx->nb;
   _dp = 0.0;
   _nm = 0.0;
-  for (i = 0; i < nr; i++) {
+  for (PetscInt i = 0; i < nr; i++) {
     PetscCall(VecDotNorm2(bx->v[i], by->v[i], &x_dot_y, &norm2_y));
     _dp += x_dot_y;
     _nm += norm2_y;
@@ -140,104 +131,95 @@ static PetscErrorCode VecDotNorm2_Nest(Vec x, Vec y, PetscScalar *dp, PetscScala
 
 static PetscErrorCode VecAXPY_Nest(Vec y, PetscScalar alpha, Vec x)
 {
-  Vec_Nest *bx = (Vec_Nest *)x->data;
-  Vec_Nest *by = (Vec_Nest *)y->data;
-  PetscInt  i, nr;
+  Vec_Nest *bx = (Vec_Nest *)x->data, *by = (Vec_Nest *)y->data;
+  PetscInt  nr;
 
   PetscFunctionBegin;
   VecNestCheckCompatible2(y, 1, x, 3);
   nr = bx->nb;
-  for (i = 0; i < nr; i++) PetscCall(VecAXPY(by->v[i], alpha, bx->v[i]));
+  for (PetscInt i = 0; i < nr; i++) PetscCall(VecAXPY(by->v[i], alpha, bx->v[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecAYPX_Nest(Vec y, PetscScalar alpha, Vec x)
 {
-  Vec_Nest *bx = (Vec_Nest *)x->data;
-  Vec_Nest *by = (Vec_Nest *)y->data;
-  PetscInt  i, nr;
+  Vec_Nest *bx = (Vec_Nest *)x->data, *by = (Vec_Nest *)y->data;
+  PetscInt  nr;
 
   PetscFunctionBegin;
   VecNestCheckCompatible2(y, 1, x, 3);
   nr = bx->nb;
-  for (i = 0; i < nr; i++) PetscCall(VecAYPX(by->v[i], alpha, bx->v[i]));
+  for (PetscInt i = 0; i < nr; i++) PetscCall(VecAYPX(by->v[i], alpha, bx->v[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecAXPBY_Nest(Vec y, PetscScalar alpha, PetscScalar beta, Vec x)
 {
-  Vec_Nest *bx = (Vec_Nest *)x->data;
-  Vec_Nest *by = (Vec_Nest *)y->data;
-  PetscInt  i, nr;
+  Vec_Nest *bx = (Vec_Nest *)x->data, *by = (Vec_Nest *)y->data;
+  PetscInt  nr;
 
   PetscFunctionBegin;
   VecNestCheckCompatible2(y, 1, x, 4);
   nr = bx->nb;
-  for (i = 0; i < nr; i++) PetscCall(VecAXPBY(by->v[i], alpha, beta, bx->v[i]));
+  for (PetscInt i = 0; i < nr; i++) PetscCall(VecAXPBY(by->v[i], alpha, beta, bx->v[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecAXPBYPCZ_Nest(Vec z, PetscScalar alpha, PetscScalar beta, PetscScalar gamma, Vec x, Vec y)
 {
-  Vec_Nest *bx = (Vec_Nest *)x->data;
-  Vec_Nest *by = (Vec_Nest *)y->data;
-  Vec_Nest *bz = (Vec_Nest *)z->data;
-  PetscInt  i, nr;
+  Vec_Nest *bx = (Vec_Nest *)x->data, *by = (Vec_Nest *)y->data, *bz = (Vec_Nest *)z->data;
+  PetscInt  nr;
 
   PetscFunctionBegin;
   VecNestCheckCompatible3(z, 1, x, 5, y, 6);
   nr = bx->nb;
-  for (i = 0; i < nr; i++) PetscCall(VecAXPBYPCZ(bz->v[i], alpha, beta, gamma, bx->v[i], by->v[i]));
+  for (PetscInt i = 0; i < nr; i++) PetscCall(VecAXPBYPCZ(bz->v[i], alpha, beta, gamma, bx->v[i], by->v[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecScale_Nest(Vec x, PetscScalar alpha)
 {
   Vec_Nest *bx = (Vec_Nest *)x->data;
-  PetscInt  i, nr;
+  PetscInt  nr;
 
   PetscFunctionBegin;
   nr = bx->nb;
-  for (i = 0; i < nr; i++) PetscCall(VecScale(bx->v[i], alpha));
+  for (PetscInt i = 0; i < nr; i++) PetscCall(VecScale(bx->v[i], alpha));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecPointwiseMult_Nest(Vec w, Vec x, Vec y)
 {
-  Vec_Nest *bx = (Vec_Nest *)x->data;
-  Vec_Nest *by = (Vec_Nest *)y->data;
-  Vec_Nest *bw = (Vec_Nest *)w->data;
-  PetscInt  i, nr;
+  Vec_Nest *bx = (Vec_Nest *)x->data, *by = (Vec_Nest *)y->data, *bw = (Vec_Nest *)w->data;
+  PetscInt  nr;
 
   PetscFunctionBegin;
   VecNestCheckCompatible3(w, 1, x, 2, y, 3);
   nr = bx->nb;
-  for (i = 0; i < nr; i++) PetscCall(VecPointwiseMult(bw->v[i], bx->v[i], by->v[i]));
+  for (PetscInt i = 0; i < nr; i++) PetscCall(VecPointwiseMult(bw->v[i], bx->v[i], by->v[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecPointwiseDivide_Nest(Vec w, Vec x, Vec y)
 {
-  Vec_Nest *bx = (Vec_Nest *)x->data;
-  Vec_Nest *by = (Vec_Nest *)y->data;
-  Vec_Nest *bw = (Vec_Nest *)w->data;
-  PetscInt  i, nr;
+  Vec_Nest *bx = (Vec_Nest *)x->data, *by = (Vec_Nest *)y->data, *bw = (Vec_Nest *)w->data;
+  PetscInt  nr;
 
   PetscFunctionBegin;
   VecNestCheckCompatible3(w, 1, x, 2, y, 3);
   nr = bx->nb;
-  for (i = 0; i < nr; i++) PetscCall(VecPointwiseDivide(bw->v[i], bx->v[i], by->v[i]));
+  for (PetscInt i = 0; i < nr; i++) PetscCall(VecPointwiseDivide(bw->v[i], bx->v[i], by->v[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecReciprocal_Nest(Vec x)
 {
   Vec_Nest *bx = (Vec_Nest *)x->data;
-  PetscInt  i, nr;
+  PetscInt  nr;
 
   PetscFunctionBegin;
   nr = bx->nb;
-  for (i = 0; i < nr; i++) PetscCall(VecReciprocal(bx->v[i]));
+  for (PetscInt i = 0; i < nr; i++) PetscCall(VecReciprocal(bx->v[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -259,9 +241,8 @@ static PetscErrorCode VecReplaceZeros_Nest(Vec x, PetscScalar alpha, PetscCount 
 static PetscErrorCode VecNorm_Nest(Vec xin, NormType type, PetscReal *z)
 {
   Vec_Nest *bx = (Vec_Nest *)xin->data;
-  PetscInt  i, nr;
-  PetscReal z_i;
-  PetscReal _z;
+  PetscInt  nr;
+  PetscReal z_i, _z;
 
   PetscFunctionBegin;
   nr = bx->nb;
@@ -273,12 +254,12 @@ static PetscErrorCode VecNorm_Nest(Vec xin, NormType type, PetscReal *z)
     PetscCall(VecDot(xin, xin, &dot));
     _z = PetscAbsScalar(PetscSqrtScalar(dot));
   } else if (type == NORM_1) {
-    for (i = 0; i < nr; i++) {
+    for (PetscInt i = 0; i < nr; i++) {
       PetscCall(VecNorm(bx->v[i], type, &z_i));
       _z = _z + z_i;
     }
   } else if (type == NORM_INFINITY) {
-    for (i = 0; i < nr; i++) {
+    for (PetscInt i = 0; i < nr; i++) {
       PetscCall(VecNorm(bx->v[i], type, &z_i));
       if (z_i > _z) _z = z_i;
     }
@@ -318,61 +299,58 @@ static PetscErrorCode VecMTDot_Nest(Vec x, PetscInt nv, const Vec y[], PetscScal
 static PetscErrorCode VecSet_Nest(Vec x, PetscScalar alpha)
 {
   Vec_Nest *bx = (Vec_Nest *)x->data;
-  PetscInt  i, nr;
+  PetscInt  nr;
 
   PetscFunctionBegin;
   nr = bx->nb;
-  for (i = 0; i < nr; i++) PetscCall(VecSet(bx->v[i], alpha));
+  for (PetscInt i = 0; i < nr; i++) PetscCall(VecSet(bx->v[i], alpha));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecConjugate_Nest(Vec x)
 {
   Vec_Nest *bx = (Vec_Nest *)x->data;
-  PetscInt  j, nr;
+  PetscInt  nr;
 
   PetscFunctionBegin;
   nr = bx->nb;
-  for (j = 0; j < nr; j++) PetscCall(VecConjugate(bx->v[j]));
+  for (PetscInt j = 0; j < nr; j++) PetscCall(VecConjugate(bx->v[j]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecSwap_Nest(Vec x, Vec y)
 {
-  Vec_Nest *bx = (Vec_Nest *)x->data;
-  Vec_Nest *by = (Vec_Nest *)y->data;
-  PetscInt  i, nr;
+  Vec_Nest *bx = (Vec_Nest *)x->data, *by = (Vec_Nest *)y->data;
+  PetscInt  nr;
 
   PetscFunctionBegin;
   VecNestCheckCompatible2(x, 1, y, 2);
   nr = bx->nb;
-  for (i = 0; i < nr; i++) PetscCall(VecSwap(bx->v[i], by->v[i]));
+  for (PetscInt i = 0; i < nr; i++) PetscCall(VecSwap(bx->v[i], by->v[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecWAXPY_Nest(Vec w, PetscScalar alpha, Vec x, Vec y)
 {
-  Vec_Nest *bx = (Vec_Nest *)x->data;
-  Vec_Nest *by = (Vec_Nest *)y->data;
-  Vec_Nest *bw = (Vec_Nest *)w->data;
-  PetscInt  i, nr;
+  Vec_Nest *bx = (Vec_Nest *)x->data, *by = (Vec_Nest *)y->data, *bw = (Vec_Nest *)w->data;
+  PetscInt  nr;
 
   PetscFunctionBegin;
   VecNestCheckCompatible3(w, 1, x, 3, y, 4);
   nr = bx->nb;
-  for (i = 0; i < nr; i++) PetscCall(VecWAXPY(bw->v[i], alpha, bx->v[i], by->v[i]));
+  for (PetscInt i = 0; i < nr; i++) PetscCall(VecWAXPY(bw->v[i], alpha, bx->v[i], by->v[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecMin_Nest(Vec x, PetscInt *p, PetscReal *v)
 {
-  PetscInt  i, lp = -1, lw = -1;
+  PetscInt  lp = -1, lw = -1;
   PetscReal lv;
   Vec_Nest *bx = (Vec_Nest *)x->data;
 
   PetscFunctionBegin;
   *v = PETSC_MAX_REAL;
-  for (i = 0; i < bx->nb; i++) {
+  for (PetscInt i = 0; i < bx->nb; i++) {
     PetscInt tp;
     PetscCall(VecMin(bx->v[i], &tp, &lv));
     if (lv < *v) {
@@ -381,7 +359,7 @@ static PetscErrorCode VecMin_Nest(Vec x, PetscInt *p, PetscReal *v)
       lp = tp;
     }
   }
-  if (p && lw > -1) {
+  if (p != NULL && lw > -1) {
     PetscInt        st, en;
     const PetscInt *idxs;
 
@@ -399,13 +377,13 @@ static PetscErrorCode VecMin_Nest(Vec x, PetscInt *p, PetscReal *v)
 
 static PetscErrorCode VecMax_Nest(Vec x, PetscInt *p, PetscReal *v)
 {
-  PetscInt  i, lp = -1, lw = -1;
+  PetscInt  lp = -1, lw = -1;
   PetscReal lv;
   Vec_Nest *bx = (Vec_Nest *)x->data;
 
   PetscFunctionBegin;
   *v = PETSC_MIN_REAL;
-  for (i = 0; i < bx->nb; i++) {
+  for (PetscInt i = 0; i < bx->nb; i++) {
     PetscInt tp;
     PetscCall(VecMax(bx->v[i], &tp, &lv));
     if (lv > *v) {
@@ -414,7 +392,7 @@ static PetscErrorCode VecMax_Nest(Vec x, PetscInt *p, PetscReal *v)
       lp = tp;
     }
   }
-  if (p && lw > -1) {
+  if (p != NULL && lw > -1) {
     PetscInt        st, en;
     const PetscInt *idxs;
 
@@ -434,22 +412,21 @@ static PetscErrorCode VecView_Nest(Vec x, PetscViewer viewer)
 {
   Vec_Nest *bx = (Vec_Nest *)x->data;
   PetscBool isascii;
-  PetscInt  i;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "VecNest, rows=%" PetscInt_FMT ", structure:\n", bx->nb));
-    for (i = 0; i < bx->nb; i++) {
+    for (PetscInt i = 0; i < bx->nb; i++) {
       VecType  type;
       char     name[256] = "", prefix[256] = "";
       PetscInt NR;
 
       PetscCall(VecGetSize(bx->v[i], &NR));
       PetscCall(VecGetType(bx->v[i], &type));
-      if (((PetscObject)bx->v[i])->name) PetscCall(PetscSNPrintf(name, sizeof(name), "name=\"%s\", ", ((PetscObject)bx->v[i])->name));
-      if (((PetscObject)bx->v[i])->prefix) PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "prefix=\"%s\", ", ((PetscObject)bx->v[i])->prefix));
+      if (((PetscObject)bx->v[i])->name != NULL) PetscCall(PetscSNPrintf(name, sizeof(name), "name=\"%s\", ", ((PetscObject)bx->v[i])->name));
+      if (((PetscObject)bx->v[i])->prefix != NULL) PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "prefix=\"%s\", ", ((PetscObject)bx->v[i])->prefix));
 
       PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ") : %s%stype=%s, rows=%" PetscInt_FMT "\n", i, name, prefix, type, NR));
 
@@ -465,14 +442,14 @@ static PetscErrorCode VecView_Nest(Vec x, PetscViewer viewer)
 static PetscErrorCode VecSize_Nest_Recursive(Vec x, PetscBool globalsize, PetscInt *L)
 {
   Vec_Nest *bx;
-  PetscInt  size, i, nr;
+  PetscInt  size, nr;
   PetscBool isnest;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)x, VECNEST, &isnest));
-  if (!isnest) {
+  if (isnest == PETSC_FALSE) {
     /* Not nest */
-    if (globalsize) PetscCall(VecGetSize(x, &size));
+    if (globalsize == PETSC_TRUE) PetscCall(VecGetSize(x, &size));
     else PetscCall(VecGetLocalSize(x, &size));
     *L = *L + size;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -483,7 +460,7 @@ static PetscErrorCode VecSize_Nest_Recursive(Vec x, PetscBool globalsize, PetscI
   nr = bx->nb;
 
   /* now descend recursively */
-  for (i = 0; i < nr; i++) PetscCall(VecSize_Nest_Recursive(bx->v[i], globalsize, L));
+  for (PetscInt i = 0; i < nr; i++) PetscCall(VecSize_Nest_Recursive(bx->v[i], globalsize, L));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -505,16 +482,15 @@ static PetscErrorCode VecGetLocalSize_Nest(Vec x, PetscInt *n)
 
 static PetscErrorCode VecMaxPointwiseDivide_Nest(Vec x, Vec y, PetscReal *max)
 {
-  Vec_Nest *bx = (Vec_Nest *)x->data;
-  Vec_Nest *by = (Vec_Nest *)y->data;
-  PetscInt  i, nr;
+  Vec_Nest *bx = (Vec_Nest *)x->data, *by = (Vec_Nest *)y->data;
+  PetscInt  nr;
   PetscReal local_max, m;
 
   PetscFunctionBegin;
   VecNestCheckCompatible2(x, 1, y, 2);
   nr = bx->nb;
   m  = 0.0;
-  for (i = 0; i < nr; i++) {
+  for (PetscInt i = 0; i < nr; i++) {
     PetscCall(VecMaxPointwiseDivide(bx->v[i], by->v[i], &local_max));
     if (local_max > m) m = local_max;
   }
@@ -525,20 +501,19 @@ static PetscErrorCode VecMaxPointwiseDivide_Nest(Vec x, Vec y, PetscReal *max)
 static PetscErrorCode VecGetSubVector_Nest(Vec X, IS is, Vec *x)
 {
   Vec_Nest *bx = (Vec_Nest *)X->data;
-  PetscInt  i;
 
   PetscFunctionBegin;
   *x = NULL;
-  for (i = 0; i < bx->nb; i++) {
+  for (PetscInt i = 0; i < bx->nb; i++) {
     PetscBool issame = PETSC_FALSE;
     PetscCall(ISEqual(is, bx->is[i], &issame));
-    if (issame) {
+    if (issame == PETSC_TRUE) {
       *x = bx->v[i];
       PetscCall(PetscObjectReference((PetscObject)*x));
       break;
     }
   }
-  PetscCheck(*x, PetscObjectComm((PetscObject)is), PETSC_ERR_ARG_OUTOFRANGE, "Index set not found in nested Vec");
+  PetscCheck(*x != NULL, PetscObjectComm((PetscObject)is), PETSC_ERR_ARG_OUTOFRANGE, "Index set not found in nested Vec");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -553,13 +528,13 @@ static PetscErrorCode VecRestoreSubVector_Nest(Vec X, IS is, Vec *x)
 static PetscErrorCode VecGetArray_Nest(Vec X, PetscScalar **x)
 {
   Vec_Nest *bx = (Vec_Nest *)X->data;
-  PetscInt  i, m, rstart, rend;
+  PetscInt  m, rstart, rend;
 
   PetscFunctionBegin;
   PetscCall(VecGetOwnershipRange(X, &rstart, &rend));
   PetscCall(VecGetLocalSize(X, &m));
   PetscCall(PetscMalloc1(m, x));
-  for (i = 0; i < bx->nb; i++) {
+  for (PetscInt i = 0; i < bx->nb; i++) {
     Vec                subvec = bx->v[i];
     IS                 isy    = bx->is[i];
     PetscInt           sm;
@@ -582,12 +557,12 @@ static PetscErrorCode VecGetArray_Nest(Vec X, PetscScalar **x)
 static PetscErrorCode VecRestoreArray_Nest(Vec X, PetscScalar **x)
 {
   Vec_Nest *bx = (Vec_Nest *)X->data;
-  PetscInt  i, m, rstart, rend;
+  PetscInt  m, rstart, rend;
 
   PetscFunctionBegin;
   PetscCall(VecGetOwnershipRange(X, &rstart, &rend));
   PetscCall(VecGetLocalSize(X, &m));
-  for (i = 0; i < bx->nb; i++) {
+  for (PetscInt i = 0; i < bx->nb; i++) {
     Vec             subvec = bx->v[i];
     IS              isy    = bx->is[i];
     PetscInt        sm;
@@ -628,7 +603,6 @@ static PetscErrorCode VecCreateLocalVector_Nest(Vec v, Vec *w)
   Vec        *ww;
   IS         *wis;
   Vec_Nest   *bv = (Vec_Nest *)v->data;
-  PetscInt    i;
   PetscMPIInt size;
 
   PetscFunctionBegin;
@@ -638,8 +612,8 @@ static PetscErrorCode VecCreateLocalVector_Nest(Vec v, Vec *w)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscMalloc2(bv->nb, &ww, bv->nb, &wis));
-  for (i = 0; i < bv->nb; i++) PetscCall(VecCreateLocalVector(bv->v[i], &ww[i]));
-  for (i = 0; i < bv->nb; i++) {
+  for (PetscInt i = 0; i < bv->nb; i++) PetscCall(VecCreateLocalVector(bv->v[i], &ww[i]));
+  for (PetscInt i = 0; i < bv->nb; i++) {
     PetscInt off;
 
     PetscCall(VecGetOwnershipRange(v, &off, NULL));
@@ -647,7 +621,7 @@ static PetscErrorCode VecCreateLocalVector_Nest(Vec v, Vec *w)
     PetscCall(ISShift(wis[i], -off, wis[i]));
   }
   PetscCall(VecCreateNest(PETSC_COMM_SELF, bv->nb, wis, ww, w));
-  for (i = 0; i < bv->nb; i++) {
+  for (PetscInt i = 0; i < bv->nb; i++) {
     PetscCall(VecDestroy(&ww[i]));
     PetscCall(ISDestroy(&wis[i]));
   }
@@ -657,58 +631,50 @@ static PetscErrorCode VecCreateLocalVector_Nest(Vec v, Vec *w)
 
 static PetscErrorCode VecGetLocalVector_Nest(Vec v, Vec w)
 {
-  Vec_Nest *bv = (Vec_Nest *)v->data;
-  Vec_Nest *bw = (Vec_Nest *)w->data;
-  PetscInt  i;
+  Vec_Nest *bv = (Vec_Nest *)v->data, *bw = (Vec_Nest *)w->data;
 
   PetscFunctionBegin;
   PetscCheckTypeName(v, VECNEST);
   PetscCheckTypeName(w, VECNEST);
   PetscCheck(bv->nb == bw->nb, PetscObjectComm((PetscObject)w), PETSC_ERR_ARG_WRONG, "Invalid local vector");
-  for (i = 0; i < bv->nb; i++) PetscCall(VecGetLocalVector(bv->v[i], bw->v[i]));
+  for (PetscInt i = 0; i < bv->nb; i++) PetscCall(VecGetLocalVector(bv->v[i], bw->v[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecRestoreLocalVector_Nest(Vec v, Vec w)
 {
-  Vec_Nest *bv = (Vec_Nest *)v->data;
-  Vec_Nest *bw = (Vec_Nest *)w->data;
-  PetscInt  i;
+  Vec_Nest *bv = (Vec_Nest *)v->data, *bw = (Vec_Nest *)w->data;
 
   PetscFunctionBegin;
   PetscCheckTypeName(v, VECNEST);
   PetscCheckTypeName(w, VECNEST);
   PetscCheck(bv->nb == bw->nb, PetscObjectComm((PetscObject)w), PETSC_ERR_ARG_WRONG, "Invalid local vector");
-  for (i = 0; i < bv->nb; i++) PetscCall(VecRestoreLocalVector(bv->v[i], bw->v[i]));
+  for (PetscInt i = 0; i < bv->nb; i++) PetscCall(VecRestoreLocalVector(bv->v[i], bw->v[i]));
   PetscCall(PetscObjectStateIncrease((PetscObject)v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecGetLocalVectorRead_Nest(Vec v, Vec w)
 {
-  Vec_Nest *bv = (Vec_Nest *)v->data;
-  Vec_Nest *bw = (Vec_Nest *)w->data;
-  PetscInt  i;
+  Vec_Nest *bv = (Vec_Nest *)v->data, *bw = (Vec_Nest *)w->data;
 
   PetscFunctionBegin;
   PetscCheckTypeName(v, VECNEST);
   PetscCheckTypeName(w, VECNEST);
   PetscCheck(bv->nb == bw->nb, PetscObjectComm((PetscObject)w), PETSC_ERR_ARG_WRONG, "Invalid local vector");
-  for (i = 0; i < bv->nb; i++) PetscCall(VecGetLocalVectorRead(bv->v[i], bw->v[i]));
+  for (PetscInt i = 0; i < bv->nb; i++) PetscCall(VecGetLocalVectorRead(bv->v[i], bw->v[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecRestoreLocalVectorRead_Nest(Vec v, Vec w)
 {
-  Vec_Nest *bv = (Vec_Nest *)v->data;
-  Vec_Nest *bw = (Vec_Nest *)w->data;
-  PetscInt  i;
+  Vec_Nest *bv = (Vec_Nest *)v->data, *bw = (Vec_Nest *)w->data;
 
   PetscFunctionBegin;
   PetscCheckTypeName(v, VECNEST);
   PetscCheckTypeName(w, VECNEST);
   PetscCheck(bv->nb == bw->nb, PetscObjectComm((PetscObject)w), PETSC_ERR_ARG_WRONG, "Invalid local vector");
-  for (i = 0; i < bv->nb; i++) PetscCall(VecRestoreLocalVectorRead(bv->v[i], bw->v[i]));
+  for (PetscInt i = 0; i < bv->nb; i++) PetscCall(VecRestoreLocalVectorRead(bv->v[i], bw->v[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -723,17 +689,13 @@ static PetscErrorCode VecSetRandom_Nest(Vec v, PetscRandom r)
 
 static PetscErrorCode VecErrorWeightedNorms_Nest(Vec U, Vec Y, Vec E, NormType wnormtype, PetscReal atol, Vec vatol, PetscReal rtol, Vec vrtol, PetscReal ignore_max, PetscReal *norm, PetscInt *norm_loc, PetscReal *norma, PetscInt *norma_loc, PetscReal *normr, PetscInt *normr_loc)
 {
-  Vec_Nest *bu = (Vec_Nest *)U->data;
-  Vec_Nest *by = (Vec_Nest *)Y->data;
-  Vec_Nest *be = E ? (Vec_Nest *)E->data : NULL;
-  Vec_Nest *ba = vatol ? (Vec_Nest *)vatol->data : NULL;
-  Vec_Nest *br = vrtol ? (Vec_Nest *)vrtol->data : NULL;
+  Vec_Nest *bu = (Vec_Nest *)U->data, *by = (Vec_Nest *)Y->data, *be = E != NULL ? (Vec_Nest *)E->data : NULL, *ba = vatol != NULL ? (Vec_Nest *)vatol->data : NULL, *br = vrtol != NULL ? (Vec_Nest *)vrtol->data : NULL;
 
   PetscFunctionBegin;
   VecNestCheckCompatible2(U, 1, Y, 2);
-  if (E) VecNestCheckCompatible2(U, 1, E, 3);
-  if (vatol) VecNestCheckCompatible2(U, 1, vatol, 6);
-  if (vrtol) VecNestCheckCompatible2(U, 1, vrtol, 8);
+  if (E != NULL) VecNestCheckCompatible2(U, 1, E, 3);
+  if (vatol != NULL) VecNestCheckCompatible2(U, 1, vatol, 6);
+  if (vrtol != NULL) VecNestCheckCompatible2(U, 1, vrtol, 8);
   *norm      = 0.0;
   *norma     = 0.0;
   *normr     = 0.0;
@@ -744,7 +706,7 @@ static PetscErrorCode VecErrorWeightedNorms_Nest(Vec U, Vec Y, Vec E, NormType w
     PetscReal n, na, nr;
     PetscInt  n_loc, na_loc, nr_loc;
 
-    PetscCall(VecErrorWeightedNorms(bu->v[i], by->v[i], be ? be->v[i] : NULL, wnormtype, atol, ba ? ba->v[i] : NULL, rtol, br ? br->v[i] : NULL, ignore_max, &n, &n_loc, &na, &na_loc, &nr, &nr_loc));
+    PetscCall(VecErrorWeightedNorms(bu->v[i], by->v[i], be != NULL ? be->v[i] : NULL, wnormtype, atol, ba != NULL ? ba->v[i] : NULL, rtol, br != NULL ? br->v[i] : NULL, ignore_max, &n, &n_loc, &na, &na_loc, &nr, &nr_loc));
     if (wnormtype == NORM_INFINITY) {
       *norm  = PetscMax(*norm, n);
       *norma = PetscMax(*norma, na);
@@ -826,12 +788,11 @@ static PetscErrorCode VecNestSetOps_Private(struct _VecOps *ops)
 static PetscErrorCode VecNestGetSubVecs_Private(Vec x, PetscInt m, const PetscInt idxm[], Vec vec[])
 {
   Vec_Nest *b = (Vec_Nest *)x->data;
-  PetscInt  i;
   PetscInt  row;
 
   PetscFunctionBegin;
   if (!m) PetscFunctionReturn(PETSC_SUCCESS);
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     row = idxm[i];
     PetscCheck(row < b->nb, PetscObjectComm((PetscObject)x), PETSC_ERR_ARG_OUTOFRANGE, "Row too large: row %" PetscInt_FMT " max %" PetscInt_FMT, row, b->nb - 1);
     vec[i] = b->v[row];
@@ -876,8 +837,8 @@ static PetscErrorCode VecNestGetSubVecs_Nest(Vec X, PetscInt *N, Vec **sx)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectStateIncrease((PetscObject)X));
-  if (N) *N = b->nb;
-  if (sx) *sx = b->v;
+  if (N != NULL) *N = b->nb;
+  if (sx != NULL) *sx = b->v;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -912,8 +873,8 @@ PetscErrorCode VecNestGetSubVecs(Vec X, PetscInt *N, Vec *sx[])
 
 static PetscErrorCode VecNestSetSubVec_Private(Vec X, PetscInt idxm, Vec x)
 {
-  Vec_Nest *bx = (Vec_Nest *)X->data;
-  PetscInt  i, offset = 0, n = 0, bs;
+  Vec_Nest *bx     = (Vec_Nest *)X->data;
+  PetscInt  offset = 0, n = 0, bs;
   IS        is;
   PetscBool issame = PETSC_FALSE;
   PetscInt  N      = 0;
@@ -928,7 +889,7 @@ static PetscErrorCode VecNestSetSubVec_Private(Vec X, PetscInt idxm, Vec x)
 
   /* check if we need to update the IS for the block */
   offset = X->map->rstart;
-  for (i = 0; i < idxm; i++) {
+  for (PetscInt i = 0; i < idxm; i++) {
     n = 0;
     PetscCall(VecGetLocalSize(bx->v[i], &n));
     offset += n;
@@ -945,7 +906,7 @@ static PetscErrorCode VecNestSetSubVec_Private(Vec X, PetscInt idxm, Vec x)
   /* check if they are equal */
   PetscCall(ISEqual(is, bx->is[idxm], &issame));
 
-  if (!issame) {
+  if (issame == PETSC_FALSE) {
     /* The IS of given vector has a different layout compared to the existing block vector.
      Destroy the existing reference and update the IS. */
     PetscCall(ISDestroy(&bx->is[idxm]));
@@ -954,7 +915,7 @@ static PetscErrorCode VecNestSetSubVec_Private(Vec X, PetscInt idxm, Vec x)
 
     offset += n;
     /* Since the current IS[idxm] changed, we need to update all the subsequent IS */
-    for (i = idxm + 1; i < bx->nb; i++) {
+    for (PetscInt i = idxm + 1; i < bx->nb; i++) {
       /* get the local size and block size */
       PetscCall(VecGetLocalSize(bx->v[i], &n));
       PetscCall(VecGetBlockSize(bx->v[i], &bs));
@@ -1022,8 +983,8 @@ static PetscErrorCode VecNestGetSubVecsRead_Nest(Vec X, PetscInt *N, Vec **sx)
 
   PetscFunctionBegin;
   for (PetscInt i = 0; i < b->nb; i++) PetscCall(VecLockReadPush(b->v[i]));
-  if (N) *N = b->nb;
-  if (sx) *sx = b->v;
+  if (N != NULL) *N = b->nb;
+  if (sx != NULL) *sx = b->v;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1056,8 +1017,8 @@ static PetscErrorCode VecNestRestoreSubVecsRead_Nest(Vec X, PetscInt *N, Vec **s
   Vec_Nest *b = (Vec_Nest *)X->data;
 
   PetscFunctionBegin;
-  if (N) *N = 0;
-  if (sx) {
+  if (N != NULL) *N = 0;
+  if (sx != NULL) {
     PetscCheck(*sx == b->v, PetscObjectComm((PetscObject)X), PETSC_ERR_ARG_WRONG, "Restoring incorrect array of vectors");
     *sx = NULL;
   }
@@ -1093,11 +1054,9 @@ PetscErrorCode VecNestSetSubVec(Vec X, PetscInt idxm, Vec sx)
 
 static PetscErrorCode VecNestSetSubVecs_Nest(Vec X, PetscInt N, PetscInt *idxm, Vec *sx)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscCall(PetscObjectStateIncrease((PetscObject)X));
-  for (i = 0; i < N; i++) PetscCall(VecNestSetSubVec_Private(X, idxm[i], sx[i]));
+  for (PetscInt i = 0; i < N; i++) PetscCall(VecNestSetSubVec_Private(X, idxm[i], sx[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1165,17 +1124,16 @@ PetscErrorCode VecNestGetSize(Vec X, PetscInt *N)
 static PetscErrorCode VecSetUp_Nest_Private(Vec V, PetscInt nb, Vec x[])
 {
   Vec_Nest *ctx = (Vec_Nest *)V->data;
-  PetscInt  i;
 
   PetscFunctionBegin;
-  if (ctx->setup_called) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ctx->setup_called == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   ctx->nb = nb;
   PetscCheck(ctx->nb >= 0, PetscObjectComm((PetscObject)V), PETSC_ERR_ARG_WRONG, "Cannot create VECNEST with < 0 blocks.");
 
   /* Create space */
   PetscCall(PetscMalloc1(ctx->nb, &ctx->v));
-  for (i = 0; i < ctx->nb; i++) {
+  for (PetscInt i = 0; i < ctx->nb; i++) {
     ctx->v[i] = x[i];
     PetscCall(PetscObjectReference((PetscObject)x[i]));
     /* Do not allocate memory for internal sub blocks */
@@ -1190,13 +1148,13 @@ static PetscErrorCode VecSetUp_Nest_Private(Vec V, PetscInt nb, Vec x[])
 static PetscErrorCode VecSetUp_NestIS_Private(Vec V, PetscInt nb, IS is[])
 {
   Vec_Nest *ctx = (Vec_Nest *)V->data;
-  PetscInt  i, offset, m, n, M, N;
+  PetscInt  offset, m, n, M, N;
 
   PetscFunctionBegin;
   (void)nb;
-  if (is) { /* Do some consistency checks and reference the is */
+  if (is != NULL) { /* Do some consistency checks and reference the is */
     offset = V->map->rstart;
-    for (i = 0; i < ctx->nb; i++) {
+    for (PetscInt i = 0; i < ctx->nb; i++) {
       PetscCall(ISGetSize(is[i], &M));
       PetscCall(VecGetSize(ctx->v[i], &N));
       PetscCheck(M == N, PetscObjectComm((PetscObject)V), PETSC_ERR_ARG_INCOMP, "In slot %" PetscInt_FMT ", IS of size %" PetscInt_FMT " is not compatible with Vec of size %" PetscInt_FMT, i, M, N);
@@ -1209,7 +1167,7 @@ static PetscErrorCode VecSetUp_NestIS_Private(Vec V, PetscInt nb, IS is[])
     }
   } else { /* Create a contiguous ISStride for each entry */
     offset = V->map->rstart;
-    for (i = 0; i < ctx->nb; i++) {
+    for (PetscInt i = 0; i < ctx->nb; i++) {
       PetscInt bs;
       PetscCall(VecGetLocalSize(ctx->v[i], &n));
       PetscCall(VecGetBlockSize(ctx->v[i], &bs));

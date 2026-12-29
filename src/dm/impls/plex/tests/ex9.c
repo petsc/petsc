@@ -54,12 +54,12 @@ static PetscErrorCode ProcessOptions(AppCtx *options)
     len = options->numFields;
     PetscCall(PetscMalloc1(len, &options->numComponents));
     PetscCall(PetscOptionsIntArray("-num_components", "The number of components per field", "ex9.c", options->numComponents, &len, &flg));
-    PetscCheck(!flg || !(len != options->numFields), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Length of components array is %" PetscInt_FMT " should be %" PetscInt_FMT, len, options->numFields);
+    PetscCheck(flg == PETSC_FALSE || !(len != options->numFields), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Length of components array is %" PetscInt_FMT " should be %" PetscInt_FMT, len, options->numFields);
   }
   len = (options->dim + 1) * PetscMax(1, options->numFields);
   PetscCall(PetscMalloc1(len, &options->numDof));
   PetscCall(PetscOptionsIntArray("-num_dof", "The dof signature for the section", "ex9.c", options->numDof, &len, &flg));
-  PetscCheck(!flg || len == (options->dim + 1) * PetscMax(1, options->numFields), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Length of dof array is %" PetscInt_FMT " should be %" PetscInt_FMT, len, (options->dim + 1) * PetscMax(1, options->numFields));
+  PetscCheck(flg == PETSC_FALSE || len == (options->dim + 1) * PetscMax(1, options->numFields), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Length of dof array is %" PetscInt_FMT " should be %" PetscInt_FMT, len, (options->dim + 1) * PetscMax(1, options->numFields));
 
   /* We are specifying the scalar dof, so augment it for multiple components */
   {
@@ -82,13 +82,11 @@ static PetscErrorCode ProcessOptions(AppCtx *options)
 static PetscErrorCode CreateSimplex_2D(MPI_Comm comm, DM *newdm)
 {
   DM          dm;
-  PetscInt    numPoints[2]        = {4, 2};
-  PetscInt    coneSize[6]         = {3, 3, 0, 0, 0, 0};
-  PetscInt    cones[6]            = {2, 3, 4, 5, 4, 3};
-  PetscInt    coneOrientations[6] = {0, 0, 0, 0, 0, 0};
-  PetscScalar vertexCoords[8]     = {-0.5, 0.5, 0.0, 0.0, 0.0, 1.0, 0.5, 0.5};
-  PetscInt    markerPoints[8]     = {2, 1, 3, 1, 4, 1, 5, 1};
-  PetscInt    dim = 2, depth = 1, p;
+  PetscInt    numPoints[2] = {4, 2};
+  PetscInt    coneSize[6] = {3, 3, 0, 0, 0, 0}, cones[6] = {2, 3, 4, 5, 4, 3}, coneOrientations[6] = {0, 0, 0, 0, 0, 0};
+  PetscScalar vertexCoords[8] = {-0.5, 0.5, 0.0, 0.0, 0.0, 1.0, 0.5, 0.5};
+  PetscInt    markerPoints[8] = {2, 1, 3, 1, 4, 1, 5, 1};
+  PetscInt    dim = 2, depth = 1;
 
   PetscFunctionBegin;
   PetscCall(DMCreate(comm, &dm));
@@ -96,7 +94,7 @@ static PetscErrorCode CreateSimplex_2D(MPI_Comm comm, DM *newdm)
   PetscCall(DMSetType(dm, DMPLEX));
   PetscCall(DMSetDimension(dm, dim));
   PetscCall(DMPlexCreateFromDAG(dm, depth, numPoints, coneSize, cones, coneOrientations, vertexCoords));
-  for (p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+  for (PetscInt p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
   *newdm = dm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -104,13 +102,12 @@ static PetscErrorCode CreateSimplex_2D(MPI_Comm comm, DM *newdm)
 static PetscErrorCode CreateSimplex_3D(MPI_Comm comm, DM *newdm)
 {
   DM          dm;
-  PetscInt    numPoints[2]        = {5, 2};
-  PetscInt    coneSize[23]        = {4, 4, 0, 0, 0, 0, 0};
-  PetscInt    cones[8]            = {2, 4, 3, 5, 3, 4, 6, 5};
-  PetscInt    coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-  PetscScalar vertexCoords[15]    = {0.0, 0.0, -0.5, 0.0, -0.5, 0.0, 1.0, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.5};
-  PetscInt    markerPoints[10]    = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1};
-  PetscInt    dim = 3, depth = 1, p;
+  PetscInt    numPoints[2] = {5, 2};
+  PetscInt    coneSize[23] = {4, 4, 0, 0, 0, 0, 0};
+  PetscInt    cones[8] = {2, 4, 3, 5, 3, 4, 6, 5}, coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+  PetscScalar vertexCoords[15] = {0.0, 0.0, -0.5, 0.0, -0.5, 0.0, 1.0, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.5};
+  PetscInt    markerPoints[10] = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1};
+  PetscInt    dim = 3, depth = 1;
 
   PetscFunctionBegin;
   PetscCall(DMCreate(comm, &dm));
@@ -118,7 +115,7 @@ static PetscErrorCode CreateSimplex_3D(MPI_Comm comm, DM *newdm)
   PetscCall(DMSetType(dm, DMPLEX));
   PetscCall(DMSetDimension(dm, dim));
   PetscCall(DMPlexCreateFromDAG(dm, depth, numPoints, coneSize, cones, coneOrientations, vertexCoords));
-  for (p = 0; p < 5; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+  for (PetscInt p = 0; p < 5; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
   *newdm = dm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -126,13 +123,11 @@ static PetscErrorCode CreateSimplex_3D(MPI_Comm comm, DM *newdm)
 static PetscErrorCode CreateQuad_2D(MPI_Comm comm, DM *newdm)
 {
   DM          dm;
-  PetscInt    numPoints[2]        = {6, 2};
-  PetscInt    coneSize[8]         = {4, 4, 0, 0, 0, 0, 0, 0};
-  PetscInt    cones[8]            = {2, 3, 4, 5, 3, 6, 7, 4};
-  PetscInt    coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-  PetscScalar vertexCoords[12]    = {-0.5, 0.0, 0.0, 0.0, 0.0, 1.0, -0.5, 1.0, 0.5, 0.0, 0.5, 1.0};
-  PetscInt    markerPoints[12]    = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1, 7, 1};
-  PetscInt    dim = 2, depth = 1, p;
+  PetscInt    numPoints[2] = {6, 2};
+  PetscInt    coneSize[8] = {4, 4, 0, 0, 0, 0, 0, 0}, cones[8] = {2, 3, 4, 5, 3, 6, 7, 4}, coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+  PetscScalar vertexCoords[12] = {-0.5, 0.0, 0.0, 0.0, 0.0, 1.0, -0.5, 1.0, 0.5, 0.0, 0.5, 1.0};
+  PetscInt    markerPoints[12] = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1, 7, 1};
+  PetscInt    dim = 2, depth = 1;
 
   PetscFunctionBegin;
   PetscCall(DMCreate(comm, &dm));
@@ -140,7 +135,7 @@ static PetscErrorCode CreateQuad_2D(MPI_Comm comm, DM *newdm)
   PetscCall(DMSetType(dm, DMPLEX));
   PetscCall(DMSetDimension(dm, dim));
   PetscCall(DMPlexCreateFromDAG(dm, depth, numPoints, coneSize, cones, coneOrientations, vertexCoords));
-  for (p = 0; p < 6; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+  for (PetscInt p = 0; p < 6; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
   *newdm = dm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -148,13 +143,12 @@ static PetscErrorCode CreateQuad_2D(MPI_Comm comm, DM *newdm)
 static PetscErrorCode CreateHex_3D(MPI_Comm comm, DM *newdm)
 {
   DM          dm;
-  PetscInt    numPoints[2]         = {12, 2};
-  PetscInt    coneSize[14]         = {8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-  PetscInt    cones[16]            = {2, 5, 4, 3, 6, 7, 8, 9, 3, 4, 11, 10, 7, 12, 13, 8};
-  PetscInt    coneOrientations[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-  PetscScalar vertexCoords[36]     = {-0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -0.5, 1.0, 0.0, -0.5, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0, -0.5, 1.0, 1.0, 0.5, 0.0, 0.0, 0.5, 1.0, 0.0, 0.5, 0.0, 1.0, 0.5, 1.0, 1.0};
-  PetscInt    markerPoints[24]     = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1, 7, 1, 8, 1, 9, 1, 10, 1, 11, 1, 12, 1, 13, 1};
-  PetscInt    dim = 3, depth = 1, p;
+  PetscInt    numPoints[2] = {12, 2};
+  PetscInt    coneSize[14] = {8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  PetscInt    cones[16] = {2, 5, 4, 3, 6, 7, 8, 9, 3, 4, 11, 10, 7, 12, 13, 8}, coneOrientations[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  PetscScalar vertexCoords[36] = {-0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -0.5, 1.0, 0.0, -0.5, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0, -0.5, 1.0, 1.0, 0.5, 0.0, 0.0, 0.5, 1.0, 0.0, 0.5, 0.0, 1.0, 0.5, 1.0, 1.0};
+  PetscInt    markerPoints[24] = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1, 7, 1, 8, 1, 9, 1, 10, 1, 11, 1, 12, 1, 13, 1};
+  PetscInt    dim = 3, depth = 1;
 
   PetscFunctionBegin;
   PetscCall(DMCreate(comm, &dm));
@@ -162,7 +156,7 @@ static PetscErrorCode CreateHex_3D(MPI_Comm comm, DM *newdm)
   PetscCall(DMSetType(dm, DMPLEX));
   PetscCall(DMSetDimension(dm, dim));
   PetscCall(DMPlexCreateFromDAG(dm, depth, numPoints, coneSize, cones, coneOrientations, vertexCoords));
-  for (p = 0; p < 12; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+  for (PetscInt p = 0; p < 12; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
   *newdm = dm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -175,18 +169,12 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *newdm)
   PetscFunctionBegin;
   switch (dim) {
   case 2:
-    if (cellSimplex) {
-      PetscCall(CreateSimplex_2D(comm, newdm));
-    } else {
-      PetscCall(CreateQuad_2D(comm, newdm));
-    }
+    if (cellSimplex == PETSC_TRUE) PetscCall(CreateSimplex_2D(comm, newdm));
+    else PetscCall(CreateQuad_2D(comm, newdm));
     break;
   case 3:
-    if (cellSimplex) {
-      PetscCall(CreateSimplex_3D(comm, newdm));
-    } else {
-      PetscCall(CreateHex_3D(comm, newdm));
-    }
+    if (cellSimplex == PETSC_TRUE) PetscCall(CreateSimplex_3D(comm, newdm));
+    else PetscCall(CreateHex_3D(comm, newdm));
     break;
   default:
     SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "Cannot make meshes for dimension %" PetscInt_FMT, dim);
@@ -203,7 +191,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *newdm)
     PetscCall(DMDestroy(newdm));
     *newdm = rdm;
   }
-  if (user->interpolate) {
+  if (user->interpolate == PETSC_TRUE) {
     DM idm;
 
     PetscCall(DMPlexInterpolate(*newdm, &idm));
@@ -216,7 +204,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *newdm)
 
 static PetscErrorCode TestCone(DM dm, AppCtx *user)
 {
-  PetscInt           numRuns, cStart, cEnd, c, i;
+  PetscInt           numRuns, cStart, cEnd;
   PetscReal          maxTimePerRun = user->maxConeTime;
   PetscLogStage      stage;
   PetscLogEvent      event;
@@ -232,8 +220,8 @@ static PetscErrorCode TestCone(DM dm, AppCtx *user)
   PetscCall(PetscLogStagePush(stage));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
   PetscCall(PetscLogEventBegin(event, 0, 0, 0, 0));
-  for (i = 0; i < user->iterations; ++i) {
-    for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt i = 0; i < user->iterations; ++i) {
+    for (PetscInt c = cStart; c < cEnd; ++c) {
       const PetscInt *cone;
 
       PetscCall(DMPlexGetCone(dm, c, &cone));
@@ -246,20 +234,20 @@ static PetscErrorCode TestCone(DM dm, AppCtx *user)
   numRuns = (cEnd - cStart) * user->iterations;
   PetscCheck(eventInfo.count == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Number of event calls %d should be 1", eventInfo.count);
   PetscCheck((PetscInt)eventInfo.flops == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Number of event flops %" PetscInt_FMT " should be 0", (PetscInt)eventInfo.flops);
-  if (user->printTimes) {
+  if (user->printTimes == PETSC_TRUE) {
     PetscCall(PetscSynchronizedPrintf(comm, "[%d] Cones: %" PetscInt_FMT " Total time: %.3es Average time per cone: %.3es\n", rank, numRuns, eventInfo.time, eventInfo.time / numRuns));
     PetscCall(PetscSynchronizedFlush(comm, PETSC_STDOUT));
   } else if (eventInfo.time > maxTimePerRun * numRuns) {
     PetscCall(PetscSynchronizedPrintf(comm, "[%d] Cones: %" PetscInt_FMT " Average time per cone: %gs standard: %gs\n", rank, numRuns, eventInfo.time / numRuns, (double)maxTimePerRun));
     PetscCall(PetscSynchronizedFlush(comm, PETSC_STDOUT));
-    PetscCheck(!user->errors, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Average time for cone %g > standard %g", eventInfo.time / numRuns, (double)maxTimePerRun);
+    PetscCheck(user->errors == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Average time for cone %g > standard %g", eventInfo.time / numRuns, (double)maxTimePerRun);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode TestTransitiveClosure(DM dm, AppCtx *user)
 {
-  PetscInt           numRuns, cStart, cEnd, c, i;
+  PetscInt           numRuns, cStart, cEnd;
   PetscReal          maxTimePerRun = user->maxClosureTime;
   PetscLogStage      stage;
   PetscLogEvent      event;
@@ -275,8 +263,8 @@ static PetscErrorCode TestTransitiveClosure(DM dm, AppCtx *user)
   PetscCall(PetscLogStagePush(stage));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
   PetscCall(PetscLogEventBegin(event, 0, 0, 0, 0));
-  for (i = 0; i < user->iterations; ++i) {
-    for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt i = 0; i < user->iterations; ++i) {
+    for (PetscInt c = cStart; c < cEnd; ++c) {
       PetscInt *closure = NULL;
       PetscInt  closureSize;
 
@@ -291,13 +279,13 @@ static PetscErrorCode TestTransitiveClosure(DM dm, AppCtx *user)
   numRuns = (cEnd - cStart) * user->iterations;
   PetscCheck(eventInfo.count == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Number of event calls %d should be 1", eventInfo.count);
   PetscCheck((PetscInt)eventInfo.flops == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Number of event flops %" PetscInt_FMT " should be 0", (PetscInt)eventInfo.flops);
-  if (user->printTimes) {
+  if (user->printTimes == PETSC_TRUE) {
     PetscCall(PetscSynchronizedPrintf(comm, "[%d] Closures: %" PetscInt_FMT " Total time: %.3es Average time per cone: %.3es\n", rank, numRuns, eventInfo.time, eventInfo.time / numRuns));
     PetscCall(PetscSynchronizedFlush(comm, PETSC_STDOUT));
   } else if (eventInfo.time > maxTimePerRun * numRuns) {
     PetscCall(PetscSynchronizedPrintf(comm, "[%d] Closures: %" PetscInt_FMT " Average time per cone: %gs standard: %gs\n", rank, numRuns, eventInfo.time / numRuns, (double)maxTimePerRun));
     PetscCall(PetscSynchronizedFlush(comm, PETSC_STDOUT));
-    PetscCheck(!user->errors, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Average time for closure %g > standard %g", eventInfo.time / numRuns, (double)maxTimePerRun);
+    PetscCheck(user->errors == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Average time for closure %g > standard %g", eventInfo.time / numRuns, (double)maxTimePerRun);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -306,9 +294,9 @@ static PetscErrorCode TestVecClosure(DM dm, PetscBool useIndex, PetscBool useSpe
 {
   PetscSection       s;
   Vec                v;
-  PetscInt           numRuns, cStart, cEnd, c, i;
+  PetscInt           numRuns, cStart, cEnd;
   PetscScalar        tmpArray[64];
-  PetscScalar       *userArray     = user->reuseArray ? tmpArray : NULL;
+  PetscScalar       *userArray     = user->reuseArray == PETSC_TRUE ? tmpArray : NULL;
   PetscReal          maxTimePerRun = user->maxVecClosureTime;
   PetscLogStage      stage;
   PetscLogEvent      event;
@@ -319,8 +307,8 @@ static PetscErrorCode TestVecClosure(DM dm, PetscBool useIndex, PetscBool useSpe
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
-  if (useIndex) {
-    if (useSpectral) {
+  if (useIndex == PETSC_TRUE) {
+    if (useSpectral == PETSC_TRUE) {
       PetscCall(PetscLogStageRegister("DMPlex Vector Closure with Index Test", &stage));
       PetscCall(PetscLogEventRegister("VecClosureInd", PETSC_OBJECT_CLASSID, &event));
     } else {
@@ -328,7 +316,7 @@ static PetscErrorCode TestVecClosure(DM dm, PetscBool useIndex, PetscBool useSpe
       PetscCall(PetscLogEventRegister("VecClosureSpecInd", PETSC_OBJECT_CLASSID, &event));
     }
   } else {
-    if (useSpectral) {
+    if (useSpectral == PETSC_TRUE) {
       PetscCall(PetscLogStageRegister("DMPlex Vector Spectral Closure Test", &stage));
       PetscCall(PetscLogEventRegister("VecClosureSpec", PETSC_OBJECT_CLASSID, &event));
     } else {
@@ -340,19 +328,19 @@ static PetscErrorCode TestVecClosure(DM dm, PetscBool useIndex, PetscBool useSpe
   PetscCall(DMSetNumFields(dm, user->numFields));
   PetscCall(DMPlexCreateSection(dm, NULL, user->numComponents, user->numDof, 0, NULL, NULL, NULL, NULL, &s));
   PetscCall(DMSetLocalSection(dm, s));
-  if (useIndex) PetscCall(DMPlexCreateClosureIndex(dm, s));
-  if (useSpectral) PetscCall(DMPlexSetClosurePermutationTensor(dm, PETSC_DETERMINE, s));
+  if (useIndex == PETSC_TRUE) PetscCall(DMPlexCreateClosureIndex(dm, s));
+  if (useSpectral == PETSC_TRUE) PetscCall(DMPlexSetClosurePermutationTensor(dm, PETSC_DETERMINE, s));
   PetscCall(PetscSectionDestroy(&s));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
   PetscCall(DMGetLocalVector(dm, &v));
   PetscCall(PetscLogEventBegin(event, 0, 0, 0, 0));
-  for (i = 0; i < user->iterations; ++i) {
-    for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt i = 0; i < user->iterations; ++i) {
+    for (PetscInt c = cStart; c < cEnd; ++c) {
       PetscScalar *closure     = userArray;
       PetscInt     closureSize = 64;
 
       PetscCall(DMPlexVecGetClosure(dm, s, v, c, &closureSize, &closure));
-      if (!user->reuseArray) PetscCall(DMPlexVecRestoreClosure(dm, s, v, c, &closureSize, &closure));
+      if (user->reuseArray == PETSC_FALSE) PetscCall(DMPlexVecRestoreClosure(dm, s, v, c, &closureSize, &closure));
     }
   }
   PetscCall(PetscLogEventEnd(event, 0, 0, 0, 0));
@@ -363,20 +351,18 @@ static PetscErrorCode TestVecClosure(DM dm, PetscBool useIndex, PetscBool useSpe
   numRuns = (cEnd - cStart) * user->iterations;
   PetscCheck(eventInfo.count == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Number of event calls %d should be 1", eventInfo.count);
   PetscCheck((PetscInt)eventInfo.flops == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Number of event flops %" PetscInt_FMT " should be 0", (PetscInt)eventInfo.flops);
-  if (user->printTimes || eventInfo.time > maxTimePerRun * numRuns) {
-    const char *title          = "VecClosures";
-    const char *titleIndex     = "VecClosures with Index";
-    const char *titleSpec      = "VecClosures Spectral";
-    const char *titleSpecIndex = "VecClosures Spectral with Index";
+  if (user->printTimes == PETSC_TRUE || eventInfo.time > maxTimePerRun * numRuns) {
+    const char *title = "VecClosures", *titleIndex = "VecClosures with Index", *titleSpec = "VecClosures Spectral", *titleSpecIndex = "VecClosures Spectral with Index";
 
-    if (user->printTimes) {
-      PetscCall(PetscSynchronizedPrintf(comm, "[%d] %s: %" PetscInt_FMT " Total time: %.3es Average time per vector closure: %.3es\n", rank, useIndex ? (useSpectral ? titleSpecIndex : titleIndex) : (useSpectral ? titleSpec : title), numRuns,
+    if (user->printTimes == PETSC_TRUE) {
+      PetscCall(PetscSynchronizedPrintf(comm, "[%d] %s: %" PetscInt_FMT " Total time: %.3es Average time per vector closure: %.3es\n", rank, useIndex == PETSC_TRUE ? (useSpectral == PETSC_TRUE ? titleSpecIndex : titleIndex) : (useSpectral == PETSC_TRUE ? titleSpec : title), numRuns,
                                         eventInfo.time, eventInfo.time / numRuns));
       PetscCall(PetscSynchronizedFlush(comm, PETSC_STDOUT));
     } else {
-      PetscCall(PetscSynchronizedPrintf(comm, "[%d] %s: %" PetscInt_FMT " Average time per vector closure: %gs standard: %gs\n", rank, useIndex ? (useSpectral ? titleSpecIndex : titleIndex) : (useSpectral ? titleSpec : title), numRuns, eventInfo.time / numRuns, (double)maxTimePerRun));
+      PetscCall(PetscSynchronizedPrintf(comm, "[%d] %s: %" PetscInt_FMT " Average time per vector closure: %gs standard: %gs\n", rank, useIndex == PETSC_TRUE ? (useSpectral == PETSC_TRUE ? titleSpecIndex : titleIndex) : (useSpectral == PETSC_TRUE ? titleSpec : title), numRuns,
+                                        eventInfo.time / numRuns, (double)maxTimePerRun));
       PetscCall(PetscSynchronizedFlush(comm, PETSC_STDOUT));
-      PetscCheck(!user->errors, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Average time for vector closure %g > standard %g", eventInfo.time / numRuns, (double)maxTimePerRun);
+      PetscCheck(user->errors == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Average time for vector closure %g > standard %g", eventInfo.time / numRuns, (double)maxTimePerRun);
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -404,7 +390,7 @@ int main(int argc, char **argv)
   PetscCall(TestTransitiveClosure(dm, &user));
   PetscCall(TestVecClosure(dm, PETSC_FALSE, PETSC_FALSE, &user));
   PetscCall(TestVecClosure(dm, PETSC_TRUE, PETSC_FALSE, &user));
-  if (!user.cellSimplex && user.spectral) {
+  if (user.cellSimplex == PETSC_FALSE && user.spectral == PETSC_TRUE) {
     PetscCall(TestVecClosure(dm, PETSC_FALSE, PETSC_TRUE, &user));
     PetscCall(TestVecClosure(dm, PETSC_TRUE, PETSC_TRUE, &user));
   }

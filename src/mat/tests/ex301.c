@@ -5,7 +5,7 @@ static char help[] = "Tests for bugs in A->offloadmask consistency for GPU matri
 int main(int argc, char **args)
 {
   Mat         A;
-  PetscInt    i, j, rstart, rend, m = 3;
+  PetscInt    rstart, rend, m = 3;
   PetscScalar one = 1.0, zero = 0.0, negativeone = -1.0;
   PetscReal   norm;
   PetscBool   check_assemblies = PETSC_FALSE;
@@ -15,9 +15,9 @@ int main(int argc, char **args)
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_assemblies", &check_assemblies, NULL));
-  if (check_assemblies) PetscCall(PetscLogDefaultBegin());
+  if (check_assemblies == PETSC_TRUE) PetscCall(PetscLogDefaultBegin());
 
-  for (i = 0; i < 2; i++) {
+  for (PetscInt i = 0; i < 2; i++) {
     /* Create the matrix and set it to contain explicit zero entries on the diagonal. */
     PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
     PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, m * m, m * m));
@@ -36,12 +36,12 @@ int main(int argc, char **args)
       PetscCall(MatDiagonalSet(A, x, INSERT_VALUES));
       break;
     case 1:
-      for (j = rstart; j < rend; j++) PetscCall(MatSetValue(A, j, j, one, INSERT_VALUES));
+      for (PetscInt j = rstart; j < rend; j++) PetscCall(MatSetValue(A, j, j, one, INSERT_VALUES));
       PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
       PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
       break;
     case 2:
-      for (j = rstart; j < rend; j++) PetscCall(MatSetValuesRow(A, j, &one));
+      for (PetscInt j = rstart; j < rend; j++) PetscCall(MatSetValuesRow(A, j, &one));
       PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
       PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
     default:
@@ -56,7 +56,7 @@ int main(int argc, char **args)
 
     /* C = A*A is the identity, built on the device by some GPU types. It has a full diagonal, so MatDiagonalSet()
        and MatShift() must update it in place on every rank, including one with no rows when m is 1 */
-    if (check_assemblies) {
+    if (check_assemblies == PETSC_TRUE) {
       Mat                C;
       PetscLogEvent      assembly;
       PetscEventPerfInfo before, after;

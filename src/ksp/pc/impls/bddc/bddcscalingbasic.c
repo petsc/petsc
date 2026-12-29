@@ -22,9 +22,9 @@ static PetscErrorCode PCBDDCMatTransposeMatSolve_SeqDense(Mat A, Mat B, Mat X)
   PetscFunctionBegin;
   PetscCall(PetscBLASIntCast(A->rmap->n, &m));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)B, &flg, MATSEQDENSE, MATMPIDENSE, NULL));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix B must be MATDENSE matrix");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix B must be MATDENSE matrix");
   PetscCall(PetscObjectTypeCompareAny((PetscObject)X, &flg, MATSEQDENSE, MATMPIDENSE, NULL));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix X must be MATDENSE matrix");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix X must be MATDENSE matrix");
 
   PetscCall(MatGetSize(B, NULL, &n));
   PetscCall(PetscBLASIntCast(n, &nrhs));
@@ -65,38 +65,34 @@ static PetscErrorCode PCBDDCScalingExtension_Deluxe(PC pc, Vec x, Vec y)
   PetscCall(VecSet(pcbddc->work_scaling, 0.0));
   PetscCall(VecSet(y, 0.0));
   if (deluxe_ctx->n_simple) { /* scale deluxe vertices using diagonal scaling */
-    PetscInt           i;
     const PetscScalar *array_x, *array_D;
     PetscScalar       *array;
     PetscCall(VecGetArrayRead(x, &array_x));
     PetscCall(VecGetArrayRead(pcis->D, &array_D));
     PetscCall(VecGetArray(pcbddc->work_scaling, &array));
-    for (i = 0; i < deluxe_ctx->n_simple; i++) array[deluxe_ctx->idx_simple_B[i]] = array_x[deluxe_ctx->idx_simple_B[i]] * array_D[deluxe_ctx->idx_simple_B[i]];
+    for (PetscInt i = 0; i < deluxe_ctx->n_simple; i++) array[deluxe_ctx->idx_simple_B[i]] = array_x[deluxe_ctx->idx_simple_B[i]] * array_D[deluxe_ctx->idx_simple_B[i]];
     PetscCall(VecRestoreArray(pcbddc->work_scaling, &array));
     PetscCall(VecRestoreArrayRead(pcis->D, &array_D));
     PetscCall(VecRestoreArrayRead(x, &array_x));
   }
   /* sequential part : all problems and Schur applications collapsed into a single matrix-vector multiplication or a matvec and a solve */
-  if (deluxe_ctx->seq_mat) {
-    PetscInt i;
-    for (i = 0; i < deluxe_ctx->seq_n; i++) {
-      if (deluxe_ctx->change) {
+  if (deluxe_ctx->seq_mat != NULL) {
+    for (PetscInt i = 0; i < deluxe_ctx->seq_n; i++) {
+      if (deluxe_ctx->change != NULL) {
         PetscCall(VecScatterBegin(deluxe_ctx->seq_scctx[i], x, deluxe_ctx->seq_work2[i], INSERT_VALUES, SCATTER_FORWARD));
         PetscCall(VecScatterEnd(deluxe_ctx->seq_scctx[i], x, deluxe_ctx->seq_work2[i], INSERT_VALUES, SCATTER_FORWARD));
-        if (deluxe_ctx->change_with_qr) {
+        if (deluxe_ctx->change_with_qr == PETSC_TRUE) {
           Mat change;
 
           PetscCall(KSPGetOperators(deluxe_ctx->change[i], &change, NULL));
           PetscCall(MatMultTranspose(change, deluxe_ctx->seq_work2[i], deluxe_ctx->seq_work1[i]));
-        } else {
-          PetscCall(KSPSolve(deluxe_ctx->change[i], deluxe_ctx->seq_work2[i], deluxe_ctx->seq_work1[i]));
-        }
+        } else PetscCall(KSPSolve(deluxe_ctx->change[i], deluxe_ctx->seq_work2[i], deluxe_ctx->seq_work1[i]));
       } else {
         PetscCall(VecScatterBegin(deluxe_ctx->seq_scctx[i], x, deluxe_ctx->seq_work1[i], INSERT_VALUES, SCATTER_FORWARD));
         PetscCall(VecScatterEnd(deluxe_ctx->seq_scctx[i], x, deluxe_ctx->seq_work1[i], INSERT_VALUES, SCATTER_FORWARD));
       }
       PetscCall(MatMultTranspose(deluxe_ctx->seq_mat[i], deluxe_ctx->seq_work1[i], deluxe_ctx->seq_work2[i]));
-      if (deluxe_ctx->seq_mat_inv_sum[i]) {
+      if (deluxe_ctx->seq_mat_inv_sum[i] != NULL) {
         PetscScalar *x;
 
         PetscCall(VecGetArray(deluxe_ctx->seq_work2[i], &x));
@@ -105,7 +101,7 @@ static PetscErrorCode PCBDDCScalingExtension_Deluxe(PC pc, Vec x, Vec y)
         PetscCall(MatSolveTranspose(deluxe_ctx->seq_mat_inv_sum[i], deluxe_ctx->seq_work1[i], deluxe_ctx->seq_work2[i]));
         PetscCall(VecResetArray(deluxe_ctx->seq_work1[i]));
       }
-      if (deluxe_ctx->change) {
+      if (deluxe_ctx->change != NULL) {
         Mat change;
 
         PetscCall(KSPGetOperators(deluxe_ctx->change[i], &change, NULL));
@@ -160,20 +156,18 @@ static PetscErrorCode PCBDDCScalingRestriction_Deluxe(PC pc, Vec x, Vec y)
   PetscCall(VecScatterBegin(pcis->global_to_B, x, y, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterEnd(pcis->global_to_B, x, y, INSERT_VALUES, SCATTER_FORWARD));
   if (deluxe_ctx->n_simple) { /* scale deluxe vertices using diagonal scaling */
-    PetscInt           i;
     PetscScalar       *array_y;
     const PetscScalar *array_D;
     PetscCall(VecGetArray(y, &array_y));
     PetscCall(VecGetArrayRead(pcis->D, &array_D));
-    for (i = 0; i < deluxe_ctx->n_simple; i++) array_y[deluxe_ctx->idx_simple_B[i]] *= array_D[deluxe_ctx->idx_simple_B[i]];
+    for (PetscInt i = 0; i < deluxe_ctx->n_simple; i++) array_y[deluxe_ctx->idx_simple_B[i]] *= array_D[deluxe_ctx->idx_simple_B[i]];
     PetscCall(VecRestoreArrayRead(pcis->D, &array_D));
     PetscCall(VecRestoreArray(y, &array_y));
   }
   /* sequential part : all problems and Schur applications collapsed into a single matrix-vector multiplication or a matvec and a solve */
-  if (deluxe_ctx->seq_mat) {
-    PetscInt i;
-    for (i = 0; i < deluxe_ctx->seq_n; i++) {
-      if (deluxe_ctx->change) {
+  if (deluxe_ctx->seq_mat != NULL) {
+    for (PetscInt i = 0; i < deluxe_ctx->seq_n; i++) {
+      if (deluxe_ctx->change != NULL) {
         Mat change;
 
         PetscCall(VecScatterBegin(deluxe_ctx->seq_scctx[i], y, deluxe_ctx->seq_work2[i], INSERT_VALUES, SCATTER_FORWARD));
@@ -184,7 +178,7 @@ static PetscErrorCode PCBDDCScalingRestriction_Deluxe(PC pc, Vec x, Vec y)
         PetscCall(VecScatterBegin(deluxe_ctx->seq_scctx[i], y, deluxe_ctx->seq_work1[i], INSERT_VALUES, SCATTER_FORWARD));
         PetscCall(VecScatterEnd(deluxe_ctx->seq_scctx[i], y, deluxe_ctx->seq_work1[i], INSERT_VALUES, SCATTER_FORWARD));
       }
-      if (deluxe_ctx->seq_mat_inv_sum[i]) {
+      if (deluxe_ctx->seq_mat_inv_sum[i] != NULL) {
         PetscScalar *x;
 
         PetscCall(VecGetArray(deluxe_ctx->seq_work1[i], &x));
@@ -194,15 +188,13 @@ static PetscErrorCode PCBDDCScalingRestriction_Deluxe(PC pc, Vec x, Vec y)
         PetscCall(VecResetArray(deluxe_ctx->seq_work2[i]));
       }
       PetscCall(MatMult(deluxe_ctx->seq_mat[i], deluxe_ctx->seq_work1[i], deluxe_ctx->seq_work2[i]));
-      if (deluxe_ctx->change) {
-        if (deluxe_ctx->change_with_qr) {
+      if (deluxe_ctx->change != NULL) {
+        if (deluxe_ctx->change_with_qr == PETSC_TRUE) {
           Mat change;
 
           PetscCall(KSPGetOperators(deluxe_ctx->change[i], &change, NULL));
           PetscCall(MatMult(change, deluxe_ctx->seq_work2[i], deluxe_ctx->seq_work1[i]));
-        } else {
-          PetscCall(KSPSolveTranspose(deluxe_ctx->change[i], deluxe_ctx->seq_work2[i], deluxe_ctx->seq_work1[i]));
-        }
+        } else PetscCall(KSPSolveTranspose(deluxe_ctx->change[i], deluxe_ctx->seq_work2[i], deluxe_ctx->seq_work1[i]));
         PetscCall(VecScatterBegin(deluxe_ctx->seq_scctx[i], deluxe_ctx->seq_work1[i], y, INSERT_VALUES, SCATTER_REVERSE));
         PetscCall(VecScatterEnd(deluxe_ctx->seq_scctx[i], deluxe_ctx->seq_work1[i], y, INSERT_VALUES, SCATTER_REVERSE));
       } else {
@@ -239,9 +231,9 @@ PetscErrorCode PCBDDCScalingSetUp(PC pc)
   PetscCall(VecDestroy(&pcbddc->work_scaling));
   PetscCall(VecDuplicate(pcis->vec1_B, &pcbddc->work_scaling));
   /* always rebuild pcis->D */
-  if (pcis->use_stiffness_scaling) {
+  if (pcis->use_stiffness_scaling == PETSC_TRUE) {
     PetscScalar *a;
-    PetscInt     i, n;
+    PetscInt     n;
 
     PetscCall(MatGetDiagonal(pcbddc->local_mat, pcis->vec1_N));
     PetscCall(VecScatterBegin(pcis->N_to_B, pcis->vec1_N, pcis->D, INSERT_VALUES, SCATTER_FORWARD));
@@ -249,7 +241,7 @@ PetscErrorCode PCBDDCScalingSetUp(PC pc)
     PetscCall(VecAbs(pcis->D));
     PetscCall(VecGetLocalSize(pcis->D, &n));
     PetscCall(VecGetArray(pcis->D, &a));
-    for (i = 0; i < n; i++)
+    for (PetscInt i = 0; i < n; i++)
       if (PetscAbsScalar(a[i]) < PETSC_SMALL) a[i] = 1.0;
     PetscCall(VecRestoreArray(pcis->D, &a));
   }
@@ -260,8 +252,8 @@ PetscErrorCode PCBDDCScalingSetUp(PC pc)
   PetscCall(VecScatterEnd(pcis->global_to_B, pcis->vec1_global, pcis->vec1_B, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecPointwiseDivide(pcis->D, pcis->D, pcis->vec1_B));
   /* now setup */
-  if (pcbddc->use_deluxe_scaling) {
-    if (!pcbddc->deluxe_ctx) PetscCall(PCBDDCScalingCreate_Deluxe(pc));
+  if (pcbddc->use_deluxe_scaling == PETSC_TRUE) {
+    if (pcbddc->deluxe_ctx == NULL) PetscCall(PCBDDCScalingCreate_Deluxe(pc));
     PetscCall(PCBDDCScalingSetUp_Deluxe(pc));
     PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCBDDCScalingRestriction_C", PCBDDCScalingRestriction_Deluxe));
     PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCBDDCScalingExtension_C", PCBDDCScalingExtension_Deluxe));
@@ -274,8 +266,7 @@ PetscErrorCode PCBDDCScalingSetUp(PC pc)
   /* test */
   if (pcbddc->dbg_flag) {
     Mat         B0_B  = NULL;
-    Vec         B0_Bv = NULL, B0_Bv2 = NULL;
-    Vec         vec2_global;
+    Vec         B0_Bv = NULL, B0_Bv2 = NULL, vec2_global;
     PetscViewer viewer = pcbddc->dbg_viewer;
     PetscReal   error;
 
@@ -299,7 +290,7 @@ PetscErrorCode PCBDDCScalingSetUp(PC pc)
       PetscCall(MatMult(B0_B, pcis->vec1_B, B0_Bv));
     }
     PetscCall(PCBDDCScalingExtension(pc, pcis->vec1_B, pcis->vec1_global));
-    if (pcbddc->benign_saddle_point) {
+    if (pcbddc->benign_saddle_point == PETSC_TRUE) {
       error = 0.;
       PetscCall(VecScatterBegin(pcis->global_to_B, pcis->vec1_global, pcis->vec1_B, INSERT_VALUES, SCATTER_FORWARD));
       PetscCall(VecScatterEnd(pcis->global_to_B, pcis->vec1_global, pcis->vec1_B, INSERT_VALUES, SCATTER_FORWARD));
@@ -339,7 +330,7 @@ PetscErrorCode PCBDDCScalingDestroy(PC pc)
   PC_BDDC *pcbddc = (PC_BDDC *)pc->data;
 
   PetscFunctionBegin;
-  if (pcbddc->deluxe_ctx) PetscCall(PCBDDCScalingDestroy_Deluxe(pc));
+  if (pcbddc->deluxe_ctx != NULL) PetscCall(PCBDDCScalingDestroy_Deluxe(pc));
   PetscCall(VecDestroy(&pcbddc->work_scaling));
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCBDDCScalingRestriction_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCBDDCScalingExtension_C", NULL));
@@ -369,12 +360,10 @@ static PetscErrorCode PCBDDCScalingDestroy_Deluxe(PC pc)
 
 static PetscErrorCode PCBDDCScalingReset_Deluxe_Solvers(PCBDDCDeluxeScaling deluxe_ctx)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscCall(PetscFree(deluxe_ctx->idx_simple_B));
   deluxe_ctx->n_simple = 0;
-  for (i = 0; i < deluxe_ctx->seq_n; i++) {
+  for (PetscInt i = 0; i < deluxe_ctx->seq_n; i++) {
     PetscCall(VecScatterDestroy(&deluxe_ctx->seq_scctx[i]));
     PetscCall(VecDestroy(&deluxe_ctx->seq_work1[i]));
     PetscCall(VecDestroy(&deluxe_ctx->seq_work2[i]));
@@ -396,18 +385,18 @@ static PetscErrorCode PCBDDCScalingSetUp_Deluxe(PC pc)
 
   PetscFunctionBegin;
   /* reset data structures if the topology has changed */
-  if (pcbddc->recompute_topography) PetscCall(PCBDDCScalingReset_Deluxe_Solvers(deluxe_ctx));
+  if (pcbddc->recompute_topography == PETSC_TRUE) PetscCall(PCBDDCScalingReset_Deluxe_Solvers(deluxe_ctx));
 
   /* Compute data structures to solve sequential problems */
   PetscCall(PCBDDCScalingSetUp_Deluxe_Private(pc));
 
   /* diagonal scaling on interface dofs not contained in cc */
-  if (sub_schurs->is_vertices || sub_schurs->is_dir) {
+  if (sub_schurs->is_vertices != NULL || sub_schurs->is_dir != NULL) {
     PetscInt n_com, n_dir;
     n_com = 0;
-    if (sub_schurs->is_vertices) PetscCall(ISGetLocalSize(sub_schurs->is_vertices, &n_com));
+    if (sub_schurs->is_vertices != NULL) PetscCall(ISGetLocalSize(sub_schurs->is_vertices, &n_com));
     n_dir = 0;
-    if (sub_schurs->is_dir) PetscCall(ISGetLocalSize(sub_schurs->is_dir, &n_dir));
+    if (sub_schurs->is_dir != NULL) PetscCall(ISGetLocalSize(sub_schurs->is_dir, &n_dir));
     if (!deluxe_ctx->n_simple) {
       deluxe_ctx->n_simple = n_dir + n_com;
       PetscCall(PetscMalloc1(deluxe_ctx->n_simple, &deluxe_ctx->idx_simple_B));
@@ -430,9 +419,7 @@ static PetscErrorCode PCBDDCScalingSetUp_Deluxe(PC pc)
         PetscCall(ISRestoreIndices(sub_schurs->is_dir, &idxs));
       }
       PetscCall(PetscSortInt(deluxe_ctx->n_simple, deluxe_ctx->idx_simple_B));
-    } else {
-      PetscCheck(deluxe_ctx->n_simple == n_dir + n_com, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Number of simply scaled dofs %" PetscInt_FMT " is different from the previous one computed %" PetscInt_FMT, n_dir + n_com, deluxe_ctx->n_simple);
-    }
+    } else PetscCheck(deluxe_ctx->n_simple == n_dir + n_com, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Number of simply scaled dofs %" PetscInt_FMT " is different from the previous one computed %" PetscInt_FMT, n_dir + n_com, deluxe_ctx->n_simple);
   } else {
     deluxe_ctx->n_simple     = 0;
     deluxe_ctx->idx_simple_B = NULL;
@@ -446,12 +433,12 @@ static PetscErrorCode PCBDDCScalingSetUp_Deluxe_Private(PC pc)
   PCBDDCDeluxeScaling deluxe_ctx = pcbddc->deluxe_ctx;
   PCBDDCSubSchurs     sub_schurs = pcbddc->sub_schurs;
   PetscScalar        *matdata, *matdata2;
-  PetscInt            i, max_subset_size, cum, cum2;
+  PetscInt            max_subset_size, cum, cum2;
   const PetscInt     *idxs;
   PetscBool           newsetup = PETSC_FALSE;
 
   PetscFunctionBegin;
-  PetscCheck(sub_schurs, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "Missing PCBDDCSubSchurs");
+  PetscCheck(sub_schurs != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "Missing PCBDDCSubSchurs");
   if (!sub_schurs->n_subs) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* Allocate arrays for subproblems */
@@ -467,21 +454,21 @@ static PetscErrorCode PCBDDCScalingSetUp_Deluxe_Private(PC pc)
 
   /* Create objects for deluxe */
   max_subset_size = 0;
-  for (i = 0; i < sub_schurs->n_subs; i++) {
+  for (PetscInt i = 0; i < sub_schurs->n_subs; i++) {
     PetscInt subset_size;
     PetscCall(ISGetLocalSize(sub_schurs->is_subs[i], &subset_size));
     max_subset_size = PetscMax(subset_size, max_subset_size);
   }
-  if (newsetup) PetscCall(PetscMalloc1(2 * max_subset_size, &deluxe_ctx->workspace));
+  if (newsetup == PETSC_TRUE) PetscCall(PetscMalloc1(2 * max_subset_size, &deluxe_ctx->workspace));
   cum = cum2 = 0;
   PetscCall(ISGetIndices(sub_schurs->is_Ej_all, &idxs));
   PetscCall(MatSeqAIJGetArray(sub_schurs->S_Ej_all, &matdata));
   PetscCall(MatSeqAIJGetArray(sub_schurs->sum_S_Ej_all, &matdata2));
-  for (i = 0; i < deluxe_ctx->seq_n; i++) {
+  for (PetscInt i = 0; i < deluxe_ctx->seq_n; i++) {
     PetscInt subset_size;
 
     PetscCall(ISGetLocalSize(sub_schurs->is_subs[i], &subset_size));
-    if (newsetup) {
+    if (newsetup == PETSC_TRUE) {
       IS sub;
       /* work vectors */
       PetscCall(VecCreateSeqWithArray(PETSC_COMM_SELF, 1, subset_size, deluxe_ctx->workspace, &deluxe_ctx->seq_work1[i]));
@@ -500,7 +487,7 @@ static PetscErrorCode PCBDDCScalingSetUp_Deluxe_Private(PC pc)
     /* \sum_k S^k_E_j */
     PetscCall(MatDestroy(&deluxe_ctx->seq_mat_inv_sum[i]));
     PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, subset_size, subset_size, matdata2 + cum2, &deluxe_ctx->seq_mat_inv_sum[i]));
-    PetscCall(MatSetOption(deluxe_ctx->seq_mat_inv_sum[i], MAT_SPD, (PetscBool)(sub_schurs->is_symmetric && sub_schurs->is_posdef)));
+    PetscCall(MatSetOption(deluxe_ctx->seq_mat_inv_sum[i], MAT_SPD, (PetscBool)(sub_schurs->is_symmetric == PETSC_TRUE && sub_schurs->is_posdef == PETSC_TRUE)));
     PetscCall(MatSetOption(deluxe_ctx->seq_mat_inv_sum[i], MAT_HERMITIAN, sub_schurs->is_hermitian));
     switch (sub_schurs->mat_factor_type) {
     case MAT_FACTOR_CHOLESKY:
@@ -512,26 +499,22 @@ static PetscErrorCode PCBDDCScalingSetUp_Deluxe_Private(PC pc)
     default:
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Unsupported factor type %s", MatFactorTypes[sub_schurs->mat_factor_type]);
     }
-    if (pcbddc->deluxe_singlemat) {
+    if (pcbddc->deluxe_singlemat == PETSC_TRUE) {
       Mat X, Y;
-      if (!sub_schurs->is_hermitian) {
-        PetscCall(MatTranspose(deluxe_ctx->seq_mat[i], MAT_INITIAL_MATRIX, &X));
-      } else {
+      if (sub_schurs->is_hermitian == PETSC_FALSE) PetscCall(MatTranspose(deluxe_ctx->seq_mat[i], MAT_INITIAL_MATRIX, &X));
+      else {
         PetscCall(PetscObjectReference((PetscObject)deluxe_ctx->seq_mat[i]));
         X = deluxe_ctx->seq_mat[i];
       }
       PetscCall(MatDuplicate(X, MAT_DO_NOT_COPY_VALUES, &Y));
-      if (!sub_schurs->is_hermitian) {
-        PetscCall(PCBDDCMatTransposeMatSolve_SeqDense(deluxe_ctx->seq_mat_inv_sum[i], X, Y));
-      } else {
-        PetscCall(MatMatSolve(deluxe_ctx->seq_mat_inv_sum[i], X, Y));
-      }
+      if (sub_schurs->is_hermitian == PETSC_FALSE) PetscCall(PCBDDCMatTransposeMatSolve_SeqDense(deluxe_ctx->seq_mat_inv_sum[i], X, Y));
+      else PetscCall(MatMatSolve(deluxe_ctx->seq_mat_inv_sum[i], X, Y));
       PetscCall(MatDestroy(&deluxe_ctx->seq_mat_inv_sum[i]));
       PetscCall(MatDestroy(&deluxe_ctx->seq_mat[i]));
       PetscCall(MatDestroy(&X));
-      if (deluxe_ctx->change) {
+      if (deluxe_ctx->change != NULL) {
         Mat C, CY;
-        PetscCheck(deluxe_ctx->change_with_qr, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only QR based change of basis");
+        PetscCheck(deluxe_ctx->change_with_qr == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only QR based change of basis");
         PetscCall(KSPGetOperators(deluxe_ctx->change[i], &C, NULL));
         PetscCall(MatMatMult(C, Y, MAT_INITIAL_MATRIX, PETSC_CURRENT, &CY));
         PetscCall(MatMatTransposeMult(CY, C, MAT_REUSE_MATRIX, PETSC_CURRENT, &Y));
@@ -547,14 +530,14 @@ static PetscErrorCode PCBDDCScalingSetUp_Deluxe_Private(PC pc)
   PetscCall(ISRestoreIndices(sub_schurs->is_Ej_all, &idxs));
   PetscCall(MatSeqAIJRestoreArray(sub_schurs->S_Ej_all, &matdata));
   PetscCall(MatSeqAIJRestoreArray(sub_schurs->sum_S_Ej_all, &matdata2));
-  if (pcbddc->deluxe_singlemat) {
+  if (pcbddc->deluxe_singlemat == PETSC_TRUE) {
     deluxe_ctx->change         = NULL;
     deluxe_ctx->change_with_qr = PETSC_FALSE;
   }
 
-  if (deluxe_ctx->change && !deluxe_ctx->change_with_qr) {
-    for (i = 0; i < deluxe_ctx->seq_n; i++) {
-      if (newsetup) {
+  if (deluxe_ctx->change != NULL && deluxe_ctx->change_with_qr == PETSC_FALSE) {
+    for (PetscInt i = 0; i < deluxe_ctx->seq_n; i++) {
+      if (newsetup == PETSC_TRUE) {
         PC pc;
 
         PetscCall(KSPGetPC(deluxe_ctx->change[i], &pc));

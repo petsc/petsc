@@ -28,7 +28,7 @@ typedef struct {
   PetscScalar *bottom, *top, *left, *right;
 } AppCtx;
 
-/* -------- User-defined Routines --------- */
+// User-defined Routines
 
 static PetscErrorCode FormBoundaryConditions_Enneper(SNES, AppCtx **);
 static PetscErrorCode FormBoundaryConditions_Sins(SNES, AppCtx **);
@@ -88,7 +88,7 @@ int main(int argc, char **argv)
   PetscCall(SNESSetApplicationContext(snes, user));
 
   /*  Set local callbacks */
-  if (use_obj) PetscCall(DMDASNESSetObjectiveLocal(da, (DMDASNESObjectiveFn *)FormObjectiveLocal, NULL));
+  if (use_obj == PETSC_TRUE) PetscCall(DMDASNESSetObjectiveLocal(da, (DMDASNESObjectiveFn *)FormObjectiveLocal, NULL));
   PetscCall(DMDASNESSetFunctionLocal(da, INSERT_VALUES, (DMDASNESFunctionFn *)FormFunctionLocal, NULL));
   PetscCall(DMDASNESSetJacobianLocal(da, (DMDASNESJacobianFn *)FormJacobianLocal, NULL));
 
@@ -112,20 +112,17 @@ int main(int argc, char **argv)
 PetscErrorCode FormObjectiveLocal(DMDALocalInfo *info, PetscScalar **x, PetscReal *v, void *ptr)
 {
   AppCtx     *user = (AppCtx *)ptr;
-  PetscInt    mx = info->mx, my = info->my;
-  PetscInt    xs = info->xs, xm = info->xm, ys = info->ys, ym = info->ym;
-  PetscInt    i, j;
-  PetscScalar hx, hy;
-  PetscScalar f2, f4, d1, d2, d3, d4, xc, xl, xr, xt, xb;
+  PetscInt    mx = info->mx, my = info->my, xs = info->xs, xm = info->xm, ys = info->ys, ym = info->ym;
+  PetscScalar hx, hy, f2, f4, d1, d2, d3, d4, xc, xl, xr, xt, xb;
   PetscReal   ft = 0, area;
 
   PetscFunctionBeginUser;
-  PetscCheck(user, PetscObjectComm((PetscObject)info->da), PETSC_ERR_PLIB, "Missing application context");
+  PetscCheck(user != NULL, PetscObjectComm((PetscObject)info->da), PETSC_ERR_PLIB, "Missing application context");
   hx   = 1.0 / (mx + 1);
   hy   = 1.0 / (my + 1);
   area = 0.5 * hx * hy;
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       xc = x[j][i];
       xl = xr = xb = xt = xc;
 
@@ -164,28 +161,28 @@ PetscErrorCode FormObjectiveLocal(DMDALocalInfo *info, PetscScalar **x, PetscRea
 
   /* Compute triangular areas along the border of the domain. */
   if (xs == 0) { /* left side */
-    for (j = ys; j < ys + ym; j++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       d3 = (user->left[j + 1] - user->left[j + 2]) / hy;
       d2 = (user->left[j + 1] - x[j][0]) / hx;
       ft += PetscSqrtReal(1.0 + d3 * d3 + d2 * d2);
     }
   }
   if (ys == 0) { /* bottom side */
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       d2 = (user->bottom[i + 1] - user->bottom[i + 2]) / hx;
       d3 = (user->bottom[i + 1] - x[0][i]) / hy;
       ft += PetscSqrtReal(1.0 + d3 * d3 + d2 * d2);
     }
   }
   if (xs + xm == mx) { /* right side */
-    for (j = ys; j < ys + ym; j++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       d1 = (x[j][mx - 1] - user->right[j + 1]) / hx;
       d4 = (user->right[j] - user->right[j + 1]) / hy;
       ft += PetscSqrtReal(1.0 + d1 * d1 + d4 * d4);
     }
   }
   if (ys + ym == my) { /* top side */
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       d1 = (x[my - 1][i] - user->top[i + 1]) / hy;
       d4 = (user->top[i + 1] - user->top[i]) / hx;
       ft += PetscSqrtReal(1.0 + d1 * d1 + d4 * d4);
@@ -210,22 +207,18 @@ PetscErrorCode FormObjectiveLocal(DMDALocalInfo *info, PetscScalar **x, PetscRea
 PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, PetscScalar **g, void *ptr)
 {
   AppCtx     *user = (AppCtx *)ptr;
-  PetscInt    mx = info->mx, my = info->my;
-  PetscInt    xs = info->xs, xm = info->xm, ys = info->ys, ym = info->ym;
-  PetscInt    i, j;
-  PetscScalar hx, hy, hydhx, hxdhy;
-  PetscScalar f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb;
-  PetscScalar df1dxc, df2dxc, df3dxc, df4dxc, df5dxc, df6dxc;
+  PetscInt    mx = info->mx, my = info->my, xs = info->xs, xm = info->xm, ys = info->ys, ym = info->ym;
+  PetscScalar hx, hy, hydhx, hxdhy, f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb, df1dxc, df2dxc, df3dxc, df4dxc, df5dxc, df6dxc;
 
   PetscFunctionBeginUser;
-  PetscCheck(user, PetscObjectComm((PetscObject)info->da), PETSC_ERR_PLIB, "Missing application context");
+  PetscCheck(user != NULL, PetscObjectComm((PetscObject)info->da), PETSC_ERR_PLIB, "Missing application context");
   hx    = 1.0 / (mx + 1);
   hy    = 1.0 / (my + 1);
   hydhx = hy / hx;
   hxdhy = hx / hy;
 
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       xc  = x[j][i];
       xlt = xrb = xl = xr = xb = xt = xc;
 
@@ -301,24 +294,20 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, PetscScal
 PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Mat H, Mat Hp, void *ptr)
 {
   AppCtx     *user = (AppCtx *)ptr;
-  PetscInt    mx = info->mx, my = info->my;
-  PetscInt    xs = info->xs, xm = info->xm, ys = info->ys, ym = info->ym;
-  PetscInt    i, j, k;
+  PetscInt    mx = info->mx, my = info->my, xs = info->xs, xm = info->xm, ys = info->ys, ym = info->ym, k;
   MatStencil  row, col[7];
-  PetscScalar hx, hy, hydhx, hxdhy;
-  PetscScalar f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb;
-  PetscScalar hl, hr, ht, hb, hc, htl, hbr;
+  PetscScalar hx, hy, hydhx, hxdhy, f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb, hl, hr, ht, hb, hc, htl, hbr;
   PetscScalar v[7];
 
   PetscFunctionBeginUser;
-  PetscCheck(user, PetscObjectComm((PetscObject)info->da), PETSC_ERR_PLIB, "Missing application context");
+  PetscCheck(user != NULL, PetscObjectComm((PetscObject)info->da), PETSC_ERR_PLIB, "Missing application context");
   hx    = 1.0 / (mx + 1);
   hy    = 1.0 / (my + 1);
   hydhx = hy / hx;
   hxdhy = hx / hy;
 
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       xc  = x[j][i];
       xlt = xrb = xl = xr = xb = xt = xc;
 
@@ -455,13 +444,9 @@ PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Mat H, Ma
 
 PetscErrorCode FormBoundaryConditions_Enneper(SNES snes, AppCtx **ouser)
 {
-  PetscInt     i, j, k, limit = 0, maxits = 5;
-  PetscInt     mx, my;
-  PetscInt     bsize = 0, lsize = 0, tsize = 0, rsize = 0;
-  PetscScalar  one = 1.0, two = 2.0, three = 3.0;
-  PetscScalar  det, hx, hy, xt = 0, yt = 0;
+  PetscInt     limit = 0, maxits = 5, mx, my, bsize = 0, lsize = 0, tsize = 0, rsize = 0;
+  PetscScalar  one = 1.0, two = 2.0, three = 3.0, det, hx, hy, xt = 0, yt = 0, u1, u2, nf1, nf2, njac11, njac12, njac21, njac22;
   PetscReal    fnorm, tol = 1e-10;
-  PetscScalar  u1, u2, nf1, nf2, njac11, njac12, njac21, njac22;
   PetscScalar  b = -0.5, t = 0.5, l = -0.5, r = 0.5;
   PetscScalar *boundary;
   AppCtx      *user;
@@ -485,7 +470,7 @@ PetscErrorCode FormBoundaryConditions_Enneper(SNES snes, AppCtx **ouser)
   hx = 1.0 / (mx + 1.0);
   hy = 1.0 / (my + 1.0);
 
-  for (j = 0; j < 4; j++) {
+  for (PetscInt j = 0; j < 4; j++) {
     if (j == 0) {
       yt       = b;
       xt       = l;
@@ -508,10 +493,10 @@ PetscErrorCode FormBoundaryConditions_Enneper(SNES snes, AppCtx **ouser)
       boundary = user->right;
     }
 
-    for (i = 0; i < limit; i++) {
+    for (PetscInt i = 0; i < limit; i++) {
       u1 = xt;
       u2 = -yt;
-      for (k = 0; k < maxits; k++) {
+      for (PetscInt k = 0; k < maxits; k++) {
         nf1   = u1 + u1 * u2 * u2 - u1 * u1 * u1 / three - xt;
         nf2   = -u2 - u1 * u1 * u2 + u2 * u2 * u2 / three - yt;
         fnorm = PetscRealPart(PetscSqrtScalar(nf1 * nf1 + nf2 * nf2));
@@ -548,10 +533,8 @@ PetscErrorCode DestroyBoundaryConditions(AppCtx **ouser)
 
 PetscErrorCode FormBoundaryConditions_Sins(SNES snes, AppCtx **ouser)
 {
-  PetscInt     mx, my;
-  PetscInt     limit, bsize = 0, lsize = 0, tsize = 0, rsize = 0;
-  PetscScalar  hx, hy, xt = 0, yt = 0;
-  PetscScalar  b = 0.0, t = 1.0, l = 0.0, r = 1.0;
+  PetscInt     mx, my, limit, bsize = 0, lsize = 0, tsize = 0, rsize = 0;
+  PetscScalar  hx, hy, xt = 0, yt = 0, b = 0.0, t = 1.0, l = 0.0, r = 1.0;
   PetscScalar *boundary;
   AppCtx      *user;
   DM           da;

@@ -19,9 +19,7 @@ int main(int argc, char **argv)
     localvert[1] = 1;
     localvert[2] = 2;
     localvert[3] = 3;
-  } else {
-    nlocal = 0;
-  }
+  } else nlocal = 0;
 
   /* Test AOCreateBasic() */
   PetscCall(AOCreateBasic(PETSC_COMM_WORLD, nlocal, localvert, NULL, &ao));

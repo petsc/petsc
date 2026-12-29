@@ -33,7 +33,7 @@ PetscErrorCode MatLoad_Dense_HDF5(Mat mat, PetscViewer viewer)
   /* we store dense matrix columns as blocks, like MATLAB save(filename,variables,'-v7.3') does */
   hdf5->horizontal = PETSC_TRUE;
 
-  PetscCheck(((PetscObject)mat)->name, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Mat name must be set with PetscObjectSetName() before MatLoad()");
+  PetscCheck(((PetscObject)mat)->name != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Mat name must be set with PetscObjectSetName() before MatLoad()");
 #if PetscDefined(USE_REAL_SINGLE)
   scalartype = H5T_NATIVE_FLOAT;
 #elif PetscDefined(USE_REAL___FLOAT128)
@@ -76,7 +76,7 @@ PetscErrorCode MatLoad_Dense_HDF5(Mat mat, PetscViewer viewer)
     PetscBool     flg;
     Mat_SeqDense *impl;
     PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATSEQDENSE, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       impl = (Mat_SeqDense *)mat->data;
       PetscCall(MatSeqDenseSetPreallocation(mat, a));
     } else {

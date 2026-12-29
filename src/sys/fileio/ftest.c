@@ -28,8 +28,10 @@ static PetscErrorCode PetscTestOwnership(const char fname[], char mode, uid_t fu
   PetscFunctionBegin;
   if (mode == 'r') m = R_OK;
   else if (mode == 'w') m = W_OK;
-  else if (mode == 'x') m = X_OK;
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Mode must be one of r, w, or x");
+  else {
+    PetscCheck(mode == 'x', PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Mode must be one of r, w, or x");
+    m = X_OK;
+  }
   #if PetscDefined(HAVE_ACCESS)
   if (!access(fname, m)) {
     PetscCall(PetscInfo(NULL, "System call access() succeeded on file %s\n", fname));
@@ -51,10 +53,7 @@ static PetscErrorCode PetscTestOwnership(const char fname[], char mode, uid_t fu
 {
   uid_t  uid;
   gid_t *gid = NULL;
-  int    numGroups;
-  int    rbit = S_IROTH;
-  int    wbit = S_IWOTH;
-  int    ebit = S_IXOTH;
+  int    numGroups, rbit = S_IROTH, wbit = S_IWOTH, ebit = S_IXOTH;
   #if !PetscDefined(MISSING_GETGROUPS)
   int err;
   #endif
@@ -85,9 +84,7 @@ static PetscErrorCode PetscTestOwnership(const char fname[], char mode, uid_t fu
     wbit = S_IWUSR;
     ebit = S_IXUSR;
   } else {
-    int g;
-
-    for (g = 0; g <= numGroups; g++) {
+    for (int g = 0; g <= numGroups; g++) {
       if (fgid == gid[g]) {
         rbit = S_IRGRP;
         wbit = S_IWGRP;
@@ -167,10 +164,10 @@ PetscErrorCode PetscTestFile(const char fname[], char mode, PetscBool *flg)
 
   PetscFunctionBegin;
   *flg = PETSC_FALSE;
-  if (!fname) PetscFunctionReturn(PETSC_SUCCESS);
+  if (fname == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscGetFileStat(fname, &fuid, &fgid, &fmode, &exists));
-  if (!exists) PetscFunctionReturn(PETSC_SUCCESS);
+  if (exists == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   /* Except for systems that have this broken stat macros (rare), this is the correct way to check for a regular file */
   if (!S_ISREG(fmode)) PetscFunctionReturn(PETSC_SUCCESS);
   /* return if asked to check for existence only */
@@ -207,10 +204,10 @@ PetscErrorCode PetscTestDirectory(const char dirname[], char mode, PetscBool *fl
 
   PetscFunctionBegin;
   *flg = PETSC_FALSE;
-  if (!dirname) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dirname == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscGetFileStat(dirname, &fuid, &fgid, &fmode, &exists));
-  if (!exists) PetscFunctionReturn(PETSC_SUCCESS);
+  if (exists == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   /* Except for systems that have this broken stat macros (rare), this
      is the correct way to check for a directory */
   if (!S_ISDIR(fmode)) PetscFunctionReturn(PETSC_SUCCESS);
@@ -252,13 +249,13 @@ PetscErrorCode PetscLs(MPI_Comm comm, const char dirname[], char found[], size_t
   SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP_SYS, "Cannot run external programs on this machine");
 #endif
   f = fgets(found, (int)tlen, fp);
-  if (f) *flg = PETSC_TRUE;
+  if (f != NULL) *flg = PETSC_TRUE;
   else *flg = PETSC_FALSE;
-  while (f) {
+  while (f != NULL) {
     PetscCall(PetscStrlen(found, &len));
     f = fgets(found + len, (int)(tlen - len), fp);
   }
-  if (*flg) PetscCall(PetscInfo(NULL, "ls on %s gives \n%s\n", dirname, found));
+  if (*flg == PETSC_TRUE) PetscCall(PetscInfo(NULL, "ls on %s gives \n%s\n", dirname, found));
 #if PetscDefined(HAVE_POPEN)
   PetscCall(PetscPClose(comm, fp));
 #else

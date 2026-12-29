@@ -31,7 +31,6 @@ namespace Petsc
 namespace khash
 {
 
-// ==========================================================================================
 // KHashTable - The hash table implementation which underpins UnorderedMap (and possibly
 // UnorderedSet in the future).
 //
@@ -49,7 +48,6 @@ namespace khash
 // Eq:
 // The comparison type, provides a bool operator()(const Value&, const Value&) to compare two
 // different Value's
-// ==========================================================================================
 
 template <typename Value, typename Hash, typename Eq>
 class KHashTable : util::compressed_pair<Hash, Eq> {
@@ -269,9 +267,7 @@ private:
   size_type                        upper_bound_ = 0;
 };
 
-// ==========================================================================================
 // KHashTable::table_iterator
-// ==========================================================================================
 
 template <typename V, typename H, typename KE>
 template <bool is_const_it>
@@ -406,10 +402,9 @@ private:
   {
     PetscFunctionBegin;
     if (PetscDefined(USE_DEBUG)) {
-      std::int64_t map_begin = map_begin_offset;
-      std::int64_t map_end   = map_end_offset;
+      std::int64_t map_begin = map_begin_offset, map_end = map_end_offset;
 
-      PetscCheck(map_, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Iterator has a NULL map pointer");
+      PetscCheck(map_ != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Iterator has a NULL map pointer");
       map_end += map_->bucket_count();
       PetscCheck((it_ >= map_begin) && (it_ < map_end), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Iterator index value %" PRId32 " is out of range for map (%p): [%" PRId64 ", %" PRId64 ")", it_, (void *)map_, map_begin, map_end);
     } else {
@@ -420,9 +415,7 @@ private:
   }
 };
 
-// ==========================================================================================
 // KHashTable - Private API
-// ==========================================================================================
 
 // Generic iterator constructor
 template <typename V, typename H, typename KE>
@@ -447,9 +440,7 @@ inline KHashTable<V, H, KE>::KHashTable(Iter first, Iter last, std::random_acces
   PetscFunctionReturnVoid();
 }
 
-// ------------------------------------------------------------------------------------------
 // KHashTable - Private API - flag bucket API - accessors
-// ------------------------------------------------------------------------------------------
 
 template <typename V, typename H, typename KE>
 inline constexpr typename KHashTable<V, H, KE>::khash_int KHashTable<V, H, KE>::flag_bucket_index_(khash_int it) noexcept
@@ -481,9 +472,7 @@ inline const typename KHashTable<V, H, KE>::flags_type &KHashTable<V, H, KE>::fl
   return flag_bucket_at_(it, flags_);
 }
 
-// ------------------------------------------------------------------------------------------
 // KHashTable - Private API - flag bucket API - query
-// ------------------------------------------------------------------------------------------
 
 template <typename V, typename H, typename KE>
 template <unsigned selector>
@@ -535,9 +524,7 @@ inline bool KHashTable<V, H, KE>::khash_is_either_(khash_int it) const noexcept
   return khash_is_either_(it, flags_);
 }
 
-// ------------------------------------------------------------------------------------------
 // KHashTable - Private API - flag bucket API - set
-// ------------------------------------------------------------------------------------------
 
 template <typename V, typename H, typename KE>
 template <unsigned flag_selector, bool set>
@@ -546,11 +533,8 @@ inline PetscErrorCode KHashTable<V, H, KE>::khash_set_flag_(khash_int it, std::v
   static_assert(flag_selector > 0U && flag_selector <= 3U, "");
 
   PetscFunctionBegin;
-  if (set) {
-    flag_bucket_at_(it, flags) |= flag_selector << flag_bucket_index_(it);
-  } else {
-    flag_bucket_at_(it, flags) &= ~(flag_selector << flag_bucket_index_(it));
-  }
+  if (set) flag_bucket_at_(it, flags) |= flag_selector << flag_bucket_index_(it);
+  else flag_bucket_at_(it, flags) &= ~(flag_selector << flag_bucket_index_(it));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -623,9 +607,8 @@ inline std::pair<typename KHashTable<V, H, KE>::iterator, bool> KHashTable<V, H,
     auto       i    = hash & mask;
 
     PetscAssertAbort(nb > 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Have %zu bucket count after rehash", nb);
-    if (khash_is_empty_(i)) {
-      it = i; // for speed up
-    } else {
+    if (khash_is_empty_(i)) it = i; // for speed up
+    else {
       const auto last = i;
       auto       site = nb;
       khash_int  step = 0;
@@ -646,9 +629,7 @@ inline std::pair<typename KHashTable<V, H, KE>::iterator, bool> KHashTable<V, H,
         if (khash_is_empty_(i) && (site != nb)) {
           // reuse a deleted element (I think)
           it = site;
-        } else {
-          it = i;
-        }
+        } else it = i;
       }
     }
   }
@@ -696,9 +677,7 @@ inline PetscErrorCode KHashTable<V, H, KE>::khash_erase_(khash_int it) noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // KHashTable - Protected API
-// ==========================================================================================
 
 template <typename V, typename H, typename KE>
 inline typename KHashTable<V, H, KE>::iterator KHashTable<V, H, KE>::make_iterator_(khash_int it) noexcept
@@ -755,9 +734,7 @@ inline std::pair<typename KHashTable<V, H, KE>::iterator, bool> KHashTable<V, H,
   return find_and_emplace_final_(std::forward<KeyValueType>(key_value), [&] { return std::forward<KeyValueType>(key_value); });
 }
 
-// ==========================================================================================
 // KHashTable - Public API
-// ==========================================================================================
 
 // Generic iterator constructor
 template <typename V, typename H, typename KE>
@@ -1188,7 +1165,6 @@ struct indirect_equal : KeyEqual {
 
 } // namespace khash
 
-// ==========================================================================================
 // UnorderedMap - A drop-in replacement for std::unordered_map that is more memory efficient
 // and performant.
 //
@@ -1207,7 +1183,6 @@ struct indirect_equal : KeyEqual {
 //                                             |                       | resize
 // - erase                                     | Only to the element   | Only to the element
 //                                             | erased                | erased
-// ==========================================================================================
 template <typename K, typename T, typename H = std::hash<K>,
 #if PETSC_CPP_VERSION >= 14
           typename KE = std::equal_to<>
@@ -1270,9 +1245,7 @@ private:
   PETSC_NODISCARD std::pair<iterator, bool> emplace_(Key &&, Args &&...) noexcept;
 };
 
-// ==========================================================================================
 // UnorderedMap - Private API
-// ==========================================================================================
 
 template <typename K, typename T, typename H, typename KE>
 template <typename KeyTuple, typename MappedTuple>
@@ -1295,9 +1268,7 @@ inline std::pair<typename UnorderedMap<K, T, H, KE>::iterator, bool> UnorderedMa
   return this->emplace_(std::piecewise_construct, std::forward_as_tuple(std::forward<Key>(key)), std::forward_as_tuple(std::forward<Args>(mapped_type_constructor_args)...));
 }
 
-// ==========================================================================================
 // UnorderedMap - Public API
-// ==========================================================================================
 
 template <typename K, typename T, typename H, typename KE>
 inline typename UnorderedMap<K, T, H, KE>::iterator UnorderedMap<K, T, H, KE>::find(const key_type &key) noexcept
@@ -1371,9 +1342,7 @@ inline bool UnorderedMap<K, T, H, KE>::contains(const key_type &key) const noexc
   return this->find(key) != this->end();
 }
 
-// ==========================================================================================
 // UnorderedMap - Global functions
-// ==========================================================================================
 
 template <typename K, typename T, typename H, typename KE>
 PETSC_NODISCARD bool operator==(const UnorderedMap<K, T, H, KE> &lhs, const UnorderedMap<K, T, H, KE> &rhs) noexcept

@@ -9,7 +9,7 @@ int main(int argc, char **args)
 {
   Mat         A;
   Vec         min, max, maxabs, e;
-  PetscInt    m, n, j, imin[M], imax[M], imaxabs[M], indices[N], row, testcase = 0;
+  PetscInt    m, n, imin[M], imax[M], imaxabs[M], indices[N], row, testcase = 0;
   PetscScalar values[N];
   PetscMPIInt size, rank;
   PetscReal   enorm;
@@ -22,20 +22,15 @@ int main(int argc, char **args)
 
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   if (testcase == 1) { /* proc[0] holds entire A and other processes have no entry */
-    if (rank == 0) {
-      PetscCall(MatSetSizes(A, M, N, PETSC_DECIDE, PETSC_DECIDE));
-    } else {
-      PetscCall(MatSetSizes(A, 0, 0, PETSC_DECIDE, PETSC_DECIDE));
-    }
+    if (rank == 0) PetscCall(MatSetSizes(A, M, N, PETSC_DECIDE, PETSC_DECIDE));
+    else PetscCall(MatSetSizes(A, 0, 0, PETSC_DECIDE, PETSC_DECIDE));
     testcase = 0;
-  } else {
-    PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, M, N));
-  }
+  } else PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, M, N));
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatSetUp(A));
 
   if (rank == 0) { /* proc[0] sets matrix A */
-    for (j = 0; j < N; j++) indices[j] = j;
+    for (PetscInt j = 0; j < N; j++) indices[j] = j;
     switch (testcase) {
     case 1: /* see testcast 0 */
       break;
@@ -150,7 +145,7 @@ int main(int argc, char **args)
   PetscCall(VecWAXPY(e, 1.0, max, min)); /* e = max + min */
   PetscCall(VecNorm(e, NORM_INFINITY, &enorm));
   PetscCheck(enorm <= PETSC_MACHINE_EPSILON, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "max+min > PETSC_MACHINE_EPSILON ");
-  for (j = 0; j < n; j++) PetscCheck(imin[j] == imax[j], PETSC_COMM_SELF, PETSC_ERR_PLIB, "imin[%" PetscInt_FMT "] %" PetscInt_FMT " != imax %" PetscInt_FMT, j, imin[j], imax[j]);
+  for (PetscInt j = 0; j < n; j++) PetscCheck(imin[j] == imax[j], PETSC_COMM_SELF, PETSC_ERR_PLIB, "imin[%" PetscInt_FMT "] %" PetscInt_FMT " != imax %" PetscInt_FMT, j, imin[j], imax[j]);
 
   /* MatGetRowMaxAbs() */
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n MatGetRowMaxAbs\n"));
@@ -189,7 +184,7 @@ int main(int argc, char **args)
     PetscCall(VecWAXPY(e, 1.0, max, min)); /* e = max + min */
     PetscCall(VecNorm(e, NORM_INFINITY, &enorm));
     PetscCheck(enorm <= PETSC_MACHINE_EPSILON, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "max+min > PETSC_MACHINE_EPSILON ");
-    for (j = 0; j < n; j++) PetscCheck(imin[j] == imax[j], PETSC_COMM_SELF, PETSC_ERR_PLIB, "imin[%" PetscInt_FMT "] %" PetscInt_FMT " != imax %" PetscInt_FMT " for seqdense matrix", j, imin[j], imax[j]);
+    for (PetscInt j = 0; j < n; j++) PetscCheck(imin[j] == imax[j], PETSC_COMM_SELF, PETSC_ERR_PLIB, "imin[%" PetscInt_FMT "] %" PetscInt_FMT " != imax %" PetscInt_FMT " for seqdense matrix", j, imin[j], imax[j]);
 
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatGetRowMaxAbs for seqdense matrix\n"));
     PetscCall(MatGetRowMaxAbs(Adense, maxabs_d, imaxabs));
@@ -205,7 +200,7 @@ int main(int argc, char **args)
   { /* BAIJ matrix */
     Mat                B;
     Vec                maxabsB, maxabsB2;
-    PetscInt           bs = 2, *imaxabsB, *imaxabsB2, rstart, rend, cstart, cend, ncols, col, Brows[2], Bcols[2];
+    PetscInt           bs = 2, *imaxabsB, *imaxabsB2, rstart, rend, cstart, cend, ncols, Brows[2], Bcols[2];
     const PetscInt    *cols;
     const PetscScalar *vals, *vals2;
     PetscScalar        Bvals[4];
@@ -222,7 +217,7 @@ int main(int argc, char **args)
     PetscCall(VecNorm(e, NORM_INFINITY, &enorm));
     PetscCheck(enorm <= PETSC_MACHINE_EPSILON, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "norm(-maxabs + maxabs_d) %g > PETSC_MACHINE_EPSILON", (double)enorm);
 
-    for (j = 0; j < n; j++) PetscCheck(imaxabs[j] == imaxabsB[j], PETSC_COMM_SELF, PETSC_ERR_PLIB, "imaxabs[%" PetscInt_FMT "] %" PetscInt_FMT " != imaxabsB %" PetscInt_FMT, j, imin[j], imax[j]);
+    for (PetscInt j = 0; j < n; j++) PetscCheck(imaxabs[j] == imaxabsB[j], PETSC_COMM_SELF, PETSC_ERR_PLIB, "imaxabs[%" PetscInt_FMT "] %" PetscInt_FMT " != imaxabsB %" PetscInt_FMT, j, imin[j], imax[j]);
     PetscCall(MatDestroy(&B));
 
     /* Test bs = 2: Create B with bs*bs block structure of A */
@@ -239,12 +234,12 @@ int main(int argc, char **args)
 
     for (row = rstart; row < rend; row++) {
       PetscCall(MatGetRow(A, row, &ncols, &cols, &vals));
-      for (col = 0; col < ncols; col++) {
-        for (j = 0; j < bs; j++) {
+      for (PetscInt col = 0; col < ncols; col++) {
+        for (PetscInt j = 0; j < bs; j++) {
           Brows[j] = bs * row + j;
           Bcols[j] = bs * cols[col] + j;
         }
-        for (j = 0; j < bs * bs; j++) Bvals[j] = vals[col];
+        for (PetscInt j = 0; j < bs * bs; j++) Bvals[j] = vals[col];
         PetscCall(MatSetValues(B, bs, Brows, bs, Bcols, Bvals, INSERT_VALUES));
       }
       PetscCall(MatRestoreRow(A, row, &ncols, &cols, &vals));
@@ -261,7 +256,7 @@ int main(int argc, char **args)
     PetscCall(VecRestoreArrayRead(maxabsB, &vals));
     PetscCall(VecRestoreArrayRead(maxabsB2, &vals2));
 
-    for (col = 0; col < n; col++) PetscCheck(imaxabsB[col] == imaxabsB2[bs * col] / bs, PETSC_COMM_SELF, PETSC_ERR_PLIB, "col %" PetscInt_FMT " imaxabsB != imaxabsB2", col);
+    for (PetscInt col = 0; col < n; col++) PetscCheck(imaxabsB[col] == imaxabsB2[bs * col] / bs, PETSC_COMM_SELF, PETSC_ERR_PLIB, "col %" PetscInt_FMT " imaxabsB != imaxabsB2", col);
     PetscCall(VecDestroy(&maxabsB));
     PetscCall(MatDestroy(&B));
     PetscCall(VecDestroy(&maxabsB2));

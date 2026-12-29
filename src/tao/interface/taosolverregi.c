@@ -75,7 +75,7 @@ PetscErrorCode TaoRegisterAll(void)
 #endif
 
   PetscFunctionBegin;
-  if (TaoRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TaoRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TaoRegisterAllCalled = PETSC_TRUE;
 #if !PetscDefined(USE_COMPLEX)
   PetscCall(TaoRegister(TAOLMVM, TaoCreate_LMVM));

@@ -16,10 +16,10 @@ static PetscErrorCode PCSetUp_QR(PC pc)
   PetscCall(PCGetOptionsPrefix(pc, &prefix));
   PetscCall(MatSetOptionsPrefix(pc->pmat, prefix));
   pc->failedreason = PC_NOERROR;
-  if (dir->hdr.reusefill && pc->setupcalled) ((PC_Factor *)dir)->info.fill = dir->hdr.actualfill;
+  if (dir->hdr.reusefill == PETSC_TRUE && pc->setupcalled == PETSC_TRUE) ((PC_Factor *)dir)->info.fill = dir->hdr.actualfill;
 
   PetscCall(MatSetErrorIfFailure(pc->pmat, pc->erroriffailure));
-  if (dir->hdr.inplace) {
+  if (dir->hdr.inplace == PETSC_TRUE) {
     MatFactorType ftype;
 
     PetscCall(MatGetFactorType(pc->pmat, &ftype));
@@ -35,8 +35,8 @@ static PetscErrorCode PCSetUp_QR(PC pc)
   } else {
     MatInfo info;
 
-    if (!pc->setupcalled) {
-      if (!((PC_Factor *)dir)->fact) PetscCall(MatGetFactor(pc->pmat, ((PC_Factor *)dir)->solvertype, MAT_FACTOR_QR, &((PC_Factor *)dir)->fact));
+    if (pc->setupcalled == PETSC_FALSE) {
+      if (((PC_Factor *)dir)->fact == NULL) PetscCall(MatGetFactor(pc->pmat, ((PC_Factor *)dir)->solvertype, MAT_FACTOR_QR, &((PC_Factor *)dir)->fact));
       PetscCall(MatQRFactorSymbolic(((PC_Factor *)dir)->fact, pc->pmat, dir->col, &((PC_Factor *)dir)->info));
       PetscCall(MatGetInfo(((PC_Factor *)dir)->fact, MAT_LOCAL, &info));
       dir->hdr.actualfill = info.fill_ratio_needed;
@@ -44,9 +44,7 @@ static PetscErrorCode PCSetUp_QR(PC pc)
       PetscCall(MatQRFactorSymbolic(((PC_Factor *)dir)->fact, pc->pmat, dir->col, &((PC_Factor *)dir)->info));
       PetscCall(MatGetInfo(((PC_Factor *)dir)->fact, MAT_LOCAL, &info));
       dir->hdr.actualfill = info.fill_ratio_needed;
-    } else {
-      PetscCall(MatFactorGetError(((PC_Factor *)dir)->fact, &err));
-    }
+    } else PetscCall(MatFactorGetError(((PC_Factor *)dir)->fact, &err));
     PetscCall(MatFactorGetError(((PC_Factor *)dir)->fact, &err));
     if (err) { /* FactorSymbolic() fails */
       pc->failedreason = (PCFailedReason)err;
@@ -61,7 +59,7 @@ static PetscErrorCode PCSetUp_QR(PC pc)
   }
 
   PetscCall(PCFactorGetMatSolverType(pc, &stype));
-  if (!stype) {
+  if (stype == NULL) {
     MatSolverType solverpackage;
     PetscCall(MatFactorGetSolverType(((PC_Factor *)dir)->fact, &solverpackage));
     PetscCall(PCFactorSetMatSolverType(pc, solverpackage));
@@ -74,7 +72,7 @@ static PetscErrorCode PCReset_QR(PC pc)
   PC_QR *dir = (PC_QR *)pc->data;
 
   PetscFunctionBegin;
-  if (!dir->hdr.inplace && ((PC_Factor *)dir)->fact) PetscCall(MatDestroy(&((PC_Factor *)dir)->fact));
+  if (dir->hdr.inplace == PETSC_FALSE && ((PC_Factor *)dir)->fact != NULL) PetscCall(MatDestroy(&((PC_Factor *)dir)->fact));
   PetscCall(ISDestroy(&dir->col));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -98,7 +96,7 @@ static PetscErrorCode PCApply_QR(PC pc, Vec x, Vec y)
   Mat    fact;
 
   PetscFunctionBegin;
-  fact = dir->hdr.inplace ? pc->pmat : ((PC_Factor *)dir)->fact;
+  fact = dir->hdr.inplace == PETSC_TRUE ? pc->pmat : ((PC_Factor *)dir)->fact;
   PetscCall(MatSolve(fact, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -109,7 +107,7 @@ static PetscErrorCode PCMatApply_QR(PC pc, Mat X, Mat Y)
   Mat    fact;
 
   PetscFunctionBegin;
-  fact = dir->hdr.inplace ? pc->pmat : ((PC_Factor *)dir)->fact;
+  fact = dir->hdr.inplace == PETSC_TRUE ? pc->pmat : ((PC_Factor *)dir)->fact;
   PetscCall(MatMatSolve(fact, X, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -120,7 +118,7 @@ static PetscErrorCode PCApplyTranspose_QR(PC pc, Vec x, Vec y)
   Mat    fact;
 
   PetscFunctionBegin;
-  fact = dir->hdr.inplace ? pc->pmat : ((PC_Factor *)dir)->fact;
+  fact = dir->hdr.inplace == PETSC_TRUE ? pc->pmat : ((PC_Factor *)dir)->fact;
   PetscCall(MatSolveTranspose(fact, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

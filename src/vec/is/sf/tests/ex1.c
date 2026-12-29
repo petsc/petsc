@@ -10,12 +10,12 @@ static PetscErrorCode CheckGraphNotSet(PetscSF sf)
   const PetscSFNode *iremote;
 
   PetscFunctionBegin;
-  PetscCheck(!sf->graphset, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is set");
+  PetscCheck(sf->graphset == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is set");
   PetscCall(PetscSFGetGraph(sf, &nroots, &nleaves, &ilocal, &iremote));
   PetscCheck(nroots < 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is set");
   PetscCheck(nleaves < 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is set");
-  PetscCheck(!ilocal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is set");
-  PetscCheck(!iremote, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is set");
+  PetscCheck(ilocal == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is set");
+  PetscCheck(iremote == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is set");
   PetscCheck(sf->minleaf == PETSC_INT_MAX, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF minimum leaf is not PETSC_INT_MAX");
   PetscCheck(sf->maxleaf == PETSC_INT_MIN, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF minimum leaf is not PETSC_INT_MIN");
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -23,17 +23,16 @@ static PetscErrorCode CheckGraphNotSet(PetscSF sf)
 
 static PetscErrorCode CheckGraphEmpty(PetscSF sf)
 {
-  PetscInt           nroots, nleaves;
+  PetscInt           nroots, nleaves, minleaf, maxleaf;
   const PetscInt    *ilocal;
   const PetscSFNode *iremote;
-  PetscInt           minleaf, maxleaf;
 
   PetscFunctionBegin;
   PetscCall(PetscSFGetGraph(sf, &nroots, &nleaves, &ilocal, &iremote));
   PetscCheck(!nroots, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is not empty");
   PetscCheck(!nleaves, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is not empty");
-  PetscCheck(!ilocal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is not empty");
-  PetscCheck(!iremote, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is not empty");
+  PetscCheck(ilocal == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is not empty");
+  PetscCheck(iremote == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is not empty");
   PetscCall(PetscSFGetLeafRange(sf, &minleaf, &maxleaf));
   PetscCheck(minleaf == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF minimum leaf is not 0");
   PetscCheck(maxleaf == -1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF maximum leaf is not -1");

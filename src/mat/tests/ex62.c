@@ -25,13 +25,12 @@ int main(int argc, char **args)
   Mat          A, A_save, B, C, P, C1, R;
   PetscViewer  viewer;
   PetscMPIInt  size, rank;
-  PetscInt     i, j, *idxn, PM, PN = PETSC_DECIDE, rstart, rend;
+  PetscInt    *idxn, PM, PN = PETSC_DECIDE, rstart, rend;
   PetscReal    norm;
   PetscRandom  rdm;
   char         file[2][PETSC_MAX_PATH_LEN] = {{0}};
   PetscScalar *a, rval, alpha;
-  PetscBool    Test_MatMatMult = PETSC_TRUE, Test_MatTrMat = PETSC_TRUE, Test_MatMatTr = PETSC_TRUE;
-  PetscBool    Test_MatPtAP = PETSC_TRUE, Test_MatRARt = PETSC_TRUE, flg, seqaij, flgA, flgB;
+  PetscBool    Test_MatMatMult = PETSC_TRUE, Test_MatTrMat = PETSC_TRUE, Test_MatMatTr = PETSC_TRUE, Test_MatPtAP = PETSC_TRUE, Test_MatRARt = PETSC_TRUE, flg, seqaij, flgA, flgB;
   MatInfo      info;
   PetscInt     nzp = 5; /* num of nonzeros in each row of P */
   MatType      mattype;
@@ -49,7 +48,7 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsInt("-PN", "Number of columns of P", "", PN, &PN, NULL));
   PetscCall(PetscOptionsInt("-mcheck", "Number of matmult checks", "", mcheck, &mcheck, NULL));
   PetscCall(PetscOptionsString("-fA", "Path for matrix A", "", file[0], file[0], sizeof(file[0]), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate a file name for matrix A with the -fA option.");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate a file name for matrix A with the -fA option.");
   PetscCall(PetscOptionsString("-fB", "Path for matrix B", "", file[1], file[1], sizeof(file[1]), &flg));
   PetscCall(PetscOptionsFList("-A_mat_type", "Matrix type", "MatSetType", MatList, MATAIJ, A_mattype, sizeof(A_mattype), &flgA));
   PetscCall(PetscOptionsFList("-B_mat_type", "Matrix type", "MatSetType", MatList, MATAIJ, B_mattype, sizeof(B_mattype), &flgB));
@@ -60,7 +59,7 @@ int main(int argc, char **args)
   PetscCall(MatLoad(A_save, viewer));
   PetscCall(PetscViewerDestroy(&viewer));
 
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file[1], FILE_MODE_READ, &viewer));
     PetscCall(MatCreate(PETSC_COMM_WORLD, &B));
     PetscCall(MatLoad(B, viewer));
@@ -70,8 +69,8 @@ int main(int argc, char **args)
     B = A_save;
   }
 
-  if (flgA) PetscCall(MatConvert(A_save, A_mattype, MAT_INPLACE_MATRIX, &A_save));
-  if (flgB) PetscCall(MatConvert(B, B_mattype, MAT_INPLACE_MATRIX, &B));
+  if (flgA == PETSC_TRUE) PetscCall(MatConvert(A_save, A_mattype, MAT_INPLACE_MATRIX, &A_save));
+  if (flgB == PETSC_TRUE) PetscCall(MatConvert(B, B_mattype, MAT_INPLACE_MATRIX, &B));
   PetscCall(MatSetFromOptions(A_save));
   PetscCall(MatSetFromOptions(B));
 
@@ -83,8 +82,7 @@ int main(int argc, char **args)
   PetscCall(PetscRandomSetFromOptions(rdm));
 
   /* 1) MatMatMult() */
-  /* ----------------*/
-  if (Test_MatMatMult) {
+  if (Test_MatMatMult == PETSC_TRUE) {
     PetscCall(MatDuplicate(A_save, MAT_COPY_VALUES, &A));
 
     /* (1.1) Test developer API */
@@ -99,7 +97,7 @@ int main(int argc, char **args)
     PetscCall(MatProductSymbolic(C));
     PetscCall(MatProductNumeric(C));
     PetscCall(MatMatMultEqual(A, B, C, mcheck, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in C=A*B");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in C=A*B");
 
     /* Test reuse symbolic C */
     alpha = 0.9;
@@ -107,7 +105,7 @@ int main(int argc, char **args)
     PetscCall(MatProductNumeric(C));
 
     PetscCall(MatMatMultEqual(A, B, C, mcheck, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in C=A*B");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in C=A*B");
     PetscCall(MatDestroy(&C));
 
     /* (1.2) Test user driver */
@@ -115,13 +113,13 @@ int main(int argc, char **args)
 
     /* Test MAT_REUSE_MATRIX - reuse symbolic C */
     alpha = 1.0;
-    for (i = 0; i < 2; i++) {
+    for (PetscInt i = 0; i < 2; i++) {
       alpha -= 0.1;
       PetscCall(MatScale(A, alpha));
       PetscCall(MatMatMult(A, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &C));
     }
     PetscCall(MatMatMultEqual(A, B, C, mcheck, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult()");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult()");
     PetscCall(MatDestroy(&A));
 
     /* Test MatProductClear() */
@@ -130,7 +128,7 @@ int main(int argc, char **args)
 
     /* Test MatMatMult() for dense and aij matrices */
     PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &flg, MATSEQAIJ, MATMPIAIJ, ""));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(MatConvert(A_save, MATDENSE, MAT_INITIAL_MATRIX, &A));
       PetscCall(MatMatMult(A, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
       PetscCall(MatDestroy(&C));
@@ -139,7 +137,6 @@ int main(int argc, char **args)
   }
 
   /* Create P and R = P^T  */
-  /* --------------------- */
   PetscCall(MatGetSize(B, &PM, NULL));
   if (PN < 0) PN = PM / 2;
   PetscCall(MatCreate(PETSC_COMM_WORLD, &P));
@@ -148,9 +145,9 @@ int main(int argc, char **args)
   PetscCall(MatSeqAIJSetPreallocation(P, nzp, NULL));
   PetscCall(MatMPIAIJSetPreallocation(P, nzp, NULL, nzp, NULL));
   PetscCall(MatGetOwnershipRange(P, &rstart, &rend));
-  for (i = 0; i < nzp; i++) PetscCall(PetscRandomGetValue(rdm, &a[i]));
-  for (i = rstart; i < rend; i++) {
-    for (j = 0; j < nzp; j++) {
+  for (PetscInt i = 0; i < nzp; i++) PetscCall(PetscRandomGetValue(rdm, &a[i]));
+  for (PetscInt i = rstart; i < rend; i++) {
+    for (PetscInt j = 0; j < nzp; j++) {
       PetscCall(PetscRandomGetValue(rdm, &rval));
       idxn[j] = (PetscInt)(PetscRealPart(rval) * PN);
     }
@@ -166,8 +163,7 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(R));
 
   /* 2) MatTransposeMatMult() */
-  /* ------------------------ */
-  if (Test_MatTrMat) {
+  if (Test_MatTrMat == PETSC_TRUE) {
     /* (2.1) Test developer driver C = P^T*B */
     PetscCall(MatProductCreate(P, B, NULL, &C));
     PetscCall(MatSetOptionsPrefix(C, "AtB_"));
@@ -176,14 +172,14 @@ int main(int argc, char **args)
     PetscCall(MatProductSetFill(C, PETSC_DETERMINE));
     PetscCall(MatProductSetFromOptions(C));
     PetscCall(MatHasOperation(C, MATOP_PRODUCTSYMBOLIC, &flg));
-    if (flg) {                                                 /* run tests if supported */
+    if (flg == PETSC_TRUE) {                                   /* run tests if supported */
       PetscCall(MatProductSymbolic(C));                        /* equivalent to MatSetUp() */
       PetscCall(MatSetOption(C, MAT_USE_INODES, PETSC_FALSE)); /* illustrate how to call MatSetOption() */
       PetscCall(MatProductNumeric(C));
       PetscCall(MatProductNumeric(C)); /* test reuse symbolic C */
 
       PetscCall(MatTransposeMatMultEqual(P, B, C, mcheck, &flg));
-      PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error: developer driver C = P^T*B");
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error: developer driver C = P^T*B");
       PetscCall(MatDestroy(&C));
 
       /* (2.2) Test user driver C = P^T*B */
@@ -201,18 +197,15 @@ int main(int argc, char **args)
       /* Test MatDuplicate() of C=P^T*B */
       PetscCall(MatDuplicate(C, MAT_COPY_VALUES, &C1));
       PetscCall(MatDestroy(&C1));
-    } else {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatTransposeMatMult not supported\n"));
-    }
+    } else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatTransposeMatMult not supported\n"));
     PetscCall(MatDestroy(&C));
   }
 
   /* 3) MatMatTransposeMult() */
-  /* ------------------------ */
-  if (Test_MatMatTr) {
+  if (Test_MatMatTr == PETSC_TRUE) {
     /* C = B*R^T */
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATSEQAIJ, &seqaij));
-    if (seqaij) {
+    if (seqaij == PETSC_TRUE) {
       PetscCall(MatMatTransposeMult(B, R, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
       PetscCall(MatSetOptionsPrefix(C, "ABt_")); /* enable '-ABt_' for matrix C */
       PetscCall(MatGetInfo(C, MAT_GLOBAL_SUM, &info));
@@ -230,8 +223,7 @@ int main(int argc, char **args)
   }
 
   /* 4) Test MatPtAP() */
-  /*-------------------*/
-  if (Test_MatPtAP) {
+  if (Test_MatPtAP == PETSC_TRUE) {
     PetscCall(MatDuplicate(A_save, MAT_COPY_VALUES, &A));
 
     /* (4.1) Test developer API */
@@ -244,31 +236,30 @@ int main(int argc, char **args)
     PetscCall(MatProductSymbolic(C));
     PetscCall(MatProductNumeric(C));
     PetscCall(MatPtAPMultEqual(A, P, C, mcheck, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatProduct_PtAP");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatProduct_PtAP");
     PetscCall(MatProductNumeric(C)); /* reuse symbolic C */
 
     PetscCall(MatPtAPMultEqual(A, P, C, mcheck, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatProduct_PtAP with reused symbolic");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatProduct_PtAP with reused symbolic");
     PetscCall(MatDestroy(&C));
 
     /* (4.2) Test user driver */
     PetscCall(MatPtAP(A, P, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
     PetscCall(MatPtAPMultEqual(A, P, C, mcheck, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatPtAP with MAT_INITIAL_MATRIX");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatPtAP with MAT_INITIAL_MATRIX");
 
     /* Test MAT_REUSE_MATRIX - reuse symbolic C */
     alpha = 1.0;
-    for (i = 0; i < 2; i++) {
+    for (PetscInt i = 0; i < 2; i++) {
       alpha -= 0.1;
       PetscCall(MatScale(A, alpha));
       PetscCall(MatPtAP(A, P, MAT_REUSE_MATRIX, PETSC_DETERMINE, &C));
     }
     PetscCall(MatPtAPMultEqual(A, P, C, mcheck, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatPtAP with MAT_REUSE_MATRIX");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatPtAP with MAT_REUSE_MATRIX");
 
     /* 5) Test MatRARt() */
-    /* ----------------- */
-    if (Test_MatRARt) {
+    if (Test_MatRARt == PETSC_TRUE) {
       Mat RARt;
 
       /* (5.1) Test developer driver RARt = R*A*Rt */
@@ -279,7 +270,7 @@ int main(int argc, char **args)
       PetscCall(MatProductSetFill(RARt, PETSC_DETERMINE));
       PetscCall(MatProductSetFromOptions(RARt));
       PetscCall(MatHasOperation(RARt, MATOP_PRODUCTSYMBOLIC, &flg));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         PetscCall(MatProductSymbolic(RARt));                        /* equivalent to MatSetUp() */
         PetscCall(MatSetOption(RARt, MAT_USE_INODES, PETSC_FALSE)); /* illustrate how to call MatSetOption() */
         PetscCall(MatProductNumeric(RARt));
@@ -292,9 +283,7 @@ int main(int argc, char **args)
 
         PetscCall(MatNormDifference(C, RARt, &norm));
         PetscCheck(norm <= PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "|PtAP - RARt| = %g", (double)norm);
-      } else {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatRARt not supported\n"));
-      }
+      } else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatRARt not supported\n"));
       PetscCall(MatDestroy(&RARt));
     }
 

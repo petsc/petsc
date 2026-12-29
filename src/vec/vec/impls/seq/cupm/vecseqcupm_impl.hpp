@@ -37,9 +37,7 @@ namespace cupm
 namespace impl
 {
 
-// ==========================================================================================
 // VecSeq_CUPM - Private API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline Vec_Seq *VecSeq_CUPM<T>::VecIMPLCast_(Vec v) noexcept
@@ -148,7 +146,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::VecCreate_IMPL_Private_(Vec v, PetscBool *
   PetscMPIInt size;
 
   PetscFunctionBegin;
-  if (alloc_missing) *alloc_missing = PETSC_FALSE;
+  if (alloc_missing != nullptr) *alloc_missing = PETSC_FALSE;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm(PetscObjectCast(v)), &size));
   PetscCheck(size <= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must create VecSeq on communicator of size 1, have size %d", size);
   PetscCall(VecCreate_Seq_Private(v, host_array));
@@ -197,7 +195,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::PointwiseBinary_(BinaryFuncT &&binary, Vec
   if (const auto n = zout->map->n) {
     cupmStream_t stream;
 
-    if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+    if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
     PetscCall(GetHandlesFrom_(dctx, &stream));
     // clang-format off
     PetscCallThrust(
@@ -218,9 +216,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::PointwiseBinary_(BinaryFuncT &&binary, Vec
     // clang-format on
     PetscCall(PetscLogGpuFlops(n));
     PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
-  } else {
-    PetscCall(MaybeIncrementEmptyLocalVec(zout));
-  }
+  } else PetscCall(MaybeIncrementEmptyLocalVec(zout));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -229,7 +225,7 @@ template <typename BinaryFuncT>
 inline PetscErrorCode VecSeq_CUPM<T>::PointwiseBinaryDispatch_(PetscErrorCode (*VecSeqFunction)(Vec, Vec, Vec), BinaryFuncT &&binary, Vec wout, Vec xin, Vec yin, PetscDeviceContext dctx) noexcept
 {
   PetscFunctionBegin;
-  if (xin->boundtocpu || yin->boundtocpu) PetscCall((*VecSeqFunction)(wout, xin, yin));
+  if (xin->boundtocpu == PETSC_TRUE || yin->boundtocpu == PETSC_TRUE) PetscCall((*VecSeqFunction)(wout, xin, yin));
   else PetscCall(PointwiseBinary_(std::forward<BinaryFuncT>(binary), xin, yin, wout, dctx)); // note order of arguments! xin and yin are read, wout is written!
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -238,7 +234,7 @@ template <device::cupm::DeviceType T>
 template <typename UnaryFuncT>
 inline PetscErrorCode VecSeq_CUPM<T>::PointwiseUnary_(UnaryFuncT &&unary, Vec xinout, Vec yout, PetscDeviceContext dctx) noexcept
 {
-  const auto inplace = !yout || (xinout == yout);
+  const auto inplace = yout == nullptr || (xinout == yout);
 
   PetscFunctionBegin;
   if (const auto n = xinout->map->n) {
@@ -259,25 +255,20 @@ inline PetscErrorCode VecSeq_CUPM<T>::PointwiseUnary_(UnaryFuncT &&unary, Vec xi
       PetscFunctionReturn(PETSC_SUCCESS);
     };
 
-    if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+    if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
     PetscCall(GetHandlesFrom_(dctx, &stream));
     if (inplace) PetscCall(apply(DeviceArrayReadWrite(dctx, xinout).data()));
     else PetscCall(apply(DeviceArrayRead(dctx, xinout).data(), DeviceArrayWrite(dctx, yout).data()));
     PetscCall(PetscLogGpuFlops(n));
     PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
   } else {
-    if (inplace) {
-      PetscCall(MaybeIncrementEmptyLocalVec(xinout));
-    } else {
-      PetscCall(MaybeIncrementEmptyLocalVec(yout));
-    }
+    if (inplace) PetscCall(MaybeIncrementEmptyLocalVec(xinout));
+    else PetscCall(MaybeIncrementEmptyLocalVec(yout));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // VecSeq_CUPM - Public API - Constructors
-// ==========================================================================================
 
 // VecCreateSeqCUPM()
 template <device::cupm::DeviceType T>
@@ -315,9 +306,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::Duplicate(Vec v, Vec *y) noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // VecSeq_CUPM - Public API - Utility
-// ==========================================================================================
 
 // v->ops->bindtocpu
 template <device::cupm::DeviceType T>
@@ -345,9 +334,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::BindToCPU(Vec v, PetscBool usehost) noexce
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // VecSeq_CUPM - Public API - Mutators
-// ==========================================================================================
 
 // v->ops->getlocalvector or v->ops->getlocalvectorread
 template <device::cupm::DeviceType T>
@@ -359,27 +346,30 @@ inline PetscErrorCode VecSeq_CUPM<T>::GetLocalVector(Vec v, Vec w) noexcept
   PetscFunctionBegin;
   PetscCheckTypeNames(v, VECSEQCUPM(), VECMPICUPM());
   PetscCall(PetscObjectTypeCompare(PetscObjectCast(w), VECSEQCUPM(), &wisseqcupm));
-  if (wisseqcupm) {
-    if (const auto wseq = VecIMPLCast(w)) {
-      if (auto &alloced = wseq->array_allocated) {
+  if (wisseqcupm == PETSC_TRUE) {
+    const auto wseq = VecIMPLCast(w);
+    const auto wcu  = VecCUPMCast(w);
+
+    if (wseq != nullptr) {
+      if (wseq->array_allocated != nullptr) {
         const auto useit = UseCUPMHostAlloc(util::exchange(w->pinned_memory, PETSC_FALSE));
 
-        PetscCall(PetscFree(alloced));
+        PetscCall(PetscFree(wseq->array_allocated));
       }
       wseq->array         = nullptr;
       wseq->unplacedarray = nullptr;
     }
-    if (const auto wcu = VecCUPMCast(w)) {
-      if (auto &device_array = wcu->array_d) {
+    if (wcu != nullptr) {
+      if (wcu->array_d != nullptr) {
         cupmStream_t stream;
 
         PetscCall(GetHandles_(&stream));
-        PetscCall(PetscCUPMFreeAsync(&device_array, stream));
+        PetscCall(PetscCUPMFreeAsync(&wcu->array_d, stream));
       }
       PetscCall(PetscFree(w->spptr /* wcu */));
     }
   }
-  if (v->petscnative && wisseqcupm) {
+  if (v->petscnative == PETSC_TRUE && wisseqcupm == PETSC_TRUE) {
     PetscCall(PetscFree(w->data));
     w->data          = v->data;
     w->offloadmask   = v->offloadmask;
@@ -389,13 +379,10 @@ inline PetscErrorCode VecSeq_CUPM<T>::GetLocalVector(Vec v, Vec w) noexcept
   } else {
     const auto array = &VecIMPLCast(w)->array;
 
-    if (access == PETSC_MEMORY_ACCESS_READ) {
-      PetscCall(VecGetArrayRead(v, const_cast<const PetscScalar **>(array)));
-    } else {
-      PetscCall(VecGetArray(v, array));
-    }
+    if (access == PETSC_MEMORY_ACCESS_READ) PetscCall(VecGetArrayRead(v, const_cast<const PetscScalar **>(array)));
+    else PetscCall(VecGetArray(v, array));
     w->offloadmask = PETSC_OFFLOAD_CPU;
-    if (wisseqcupm) {
+    if (wisseqcupm == PETSC_TRUE) {
       PetscDeviceContext dctx;
 
       PetscCall(GetHandles_(&dctx));
@@ -415,7 +402,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::RestoreLocalVector(Vec v, Vec w) noexcept
   PetscFunctionBegin;
   PetscCheckTypeNames(v, VECSEQCUPM(), VECMPICUPM());
   PetscCall(PetscObjectTypeCompare(PetscObjectCast(w), VECSEQCUPM(), &wisseqcupm));
-  if (v->petscnative && wisseqcupm) {
+  if (v->petscnative == PETSC_TRUE && wisseqcupm == PETSC_TRUE) {
     // the assignments to nullptr are __critical__, as w may persist after this call returns
     // and shouldn't share data with v!
     v->pinned_memory = w->pinned_memory;
@@ -425,12 +412,9 @@ inline PetscErrorCode VecSeq_CUPM<T>::RestoreLocalVector(Vec v, Vec w) noexcept
   } else {
     const auto array = &VecIMPLCast(w)->array;
 
-    if (access == PETSC_MEMORY_ACCESS_READ) {
-      PetscCall(VecRestoreArrayRead(v, const_cast<const PetscScalar **>(array)));
-    } else {
-      PetscCall(VecRestoreArray(v, array));
-    }
-    if (w->spptr && wisseqcupm) {
+    if (access == PETSC_MEMORY_ACCESS_READ) PetscCall(VecRestoreArrayRead(v, const_cast<const PetscScalar **>(array)));
+    else PetscCall(VecRestoreArray(v, array));
+    if (w->spptr != nullptr && wisseqcupm == PETSC_TRUE) {
       cupmStream_t stream;
 
       PetscCall(GetHandles_(&stream));
@@ -441,9 +425,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::RestoreLocalVector(Vec v, Vec w) noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // VecSeq_CUPM - Public API - Compute Methods
-// ==========================================================================================
 
 // VecAYPXAsync_Private
 template <device::cupm::DeviceType T>
@@ -454,11 +436,11 @@ inline PetscErrorCode VecSeq_CUPM<T>::AYPXAsync(Vec yin, PetscScalar alpha, Vec 
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny(PetscObjectCast(xin), &xiscupm, VECSEQCUPM(), VECMPICUPM(), ""));
-  if (!xiscupm) {
+  if (xiscupm == PETSC_FALSE) {
     PetscCall(VecAYPX_Seq(yin, alpha, xin));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+  if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   if (alpha == PetscScalar(0.0)) {
     cupmStream_t stream;
 
@@ -480,9 +462,8 @@ inline PetscErrorCode VecSeq_CUPM<T>::AYPXAsync(Vec yin, PetscScalar alpha, Vec 
       const auto xptr = DeviceArrayRead(dctx, xin);
 
       PetscCall(PetscLogGpuTimeBegin());
-      if (alphaIsOne) {
-        PetscCallCUPMBLAS(cupmBlasXaxpy(cupmBlasHandle, n, calpha, xptr.cupmdata(), 1, yptr.cupmdata(), 1));
-      } else {
+      if (alphaIsOne) PetscCallCUPMBLAS(cupmBlasXaxpy(cupmBlasHandle, n, calpha, xptr.cupmdata(), 1, yptr.cupmdata(), 1));
+      else {
         const auto one = cupmScalarCast(1.0);
 
         PetscCallCUPMBLAS(cupmBlasXscal(cupmBlasHandle, n, calpha, yptr.cupmdata(), 1));
@@ -513,20 +494,18 @@ inline PetscErrorCode VecSeq_CUPM<T>::AXPYAsync(Vec yin, PetscScalar alpha, Vec 
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny(PetscObjectCast(xin), &xiscupm, VECSEQCUPM(), VECMPICUPM(), ""));
-  if (xiscupm) {
+  if (xiscupm == PETSC_TRUE) {
     const auto       n = static_cast<cupmBlasInt_t>(yin->map->n);
     cupmBlasHandle_t cupmBlasHandle;
 
-    if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+    if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
     PetscCall(GetHandlesFrom_(dctx, &cupmBlasHandle));
     PetscCall(PetscLogGpuTimeBegin());
     PetscCallCUPMBLAS(cupmBlasXaxpy(cupmBlasHandle, n, cupmScalarPtrCast(&alpha), DeviceArrayRead(dctx, xin), 1, DeviceArrayReadWrite(dctx, yin), 1));
     PetscCall(PetscLogGpuTimeEnd());
     PetscCall(PetscLogGpuFlops(2 * n));
     if (n > 0) PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
-  } else {
-    PetscCall(VecAXPY_Seq(yin, alpha, xin));
-  }
+  } else PetscCall(VecAXPY_Seq(yin, alpha, xin));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -865,16 +844,14 @@ inline PetscErrorCode VecSeq_CUPM<T>::WAXPYAsync(Vec win, PetscScalar alpha, Vec
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny(PetscObjectCast(xin), &xiscupm, VECSEQCUPM(), VECMPICUPM(), ""));
   PetscCall(PetscObjectTypeCompareAny(PetscObjectCast(yin), &yiscupm, VECSEQCUPM(), VECMPICUPM(), ""));
-  if (!xiscupm || !yiscupm) {
+  if (xiscupm == PETSC_FALSE || yiscupm == PETSC_FALSE) {
     PetscCall(VecWAXPY_Seq(win, alpha, xin, yin));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
-  if (alpha == PetscScalar(0.0)) {
-    PetscCall(CopyAsync(yin, win, dctx));
-  } else if (alpha == PetscScalar(-1.0)) {
-    PetscCall(PointwiseBinary_(device::cupm::functors::minus<PetscScalar>{}, yin, xin, win, dctx));
-  } else {
+  if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+  if (alpha == PetscScalar(0.0)) PetscCall(CopyAsync(yin, win, dctx));
+  else if (alpha == PetscScalar(-1.0)) PetscCall(PointwiseBinary_(device::cupm::functors::minus<PetscScalar>{}, yin, xin, win, dctx));
+  else {
     PetscCall(PointwiseBinary_(device::cupm::functors::make_axpy(alpha), xin, yin, win, dctx));
     PetscCall(PetscLogGpuFlops(win->map->n));
   }
@@ -908,7 +885,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetStdBasisAsync(Vec s, PetscInt i, PetscD
   cupmStream_t stream;
 
   PetscFunctionBegin;
-  if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+  if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   PetscCall(GetHandlesFrom_(dctx, &stream));
   {
     const auto nl   = s->map->n;
@@ -1030,7 +1007,7 @@ template <std::size_t N>
 using MAXPYCoefficients = device::cupm::kernels::util::Coefficients<PetscScalar[N]>;
 
 template <typename... Args>
-PETSC_KERNEL_DECL static void MAXPY_kernel(const PetscInt size, PetscScalar *PETSC_RESTRICT xptr, const MAXPYCoefficients<sizeof...(Args)> alpha, Args... yptr)
+PETSC_KERNEL_DECL static void MAXPY_kernel(PetscInt size, PetscScalar *PETSC_RESTRICT xptr, const MAXPYCoefficients<sizeof...(Args)> alpha, Args... yptr)
 {
   constexpr int      N        = sizeof...(Args);
   const PetscScalar *yptr_p[] = {yptr...};
@@ -1101,12 +1078,12 @@ inline PetscErrorCode VecSeq_CUPM<T>::MAXPYAsync(Vec xin, PetscInt nv, const Pet
   PetscBool    yiscupm = PETSC_TRUE;
 
   PetscFunctionBegin;
-  for (PetscInt i = 0; i < nv && yiscupm; i++) PetscCall(PetscObjectTypeCompareAny(PetscObjectCast(yin[i]), &yiscupm, VECSEQCUPM(), VECMPICUPM(), ""));
-  if (!yiscupm) {
+  for (PetscInt i = 0; i < nv && yiscupm == PETSC_TRUE; i++) PetscCall(PetscObjectTypeCompareAny(PetscObjectCast(yin[i]), &yiscupm, VECSEQCUPM(), VECMPICUPM(), ""));
+  if (yiscupm == PETSC_FALSE) {
     PetscCall(VecMAXPY_Seq(xin, nv, alpha, yin));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+  if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   PetscCall(GetHandlesFrom_(dctx, &stream));
   {
     const auto xptr = DeviceArrayReadWrite(dctx, xin);
@@ -1167,7 +1144,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::Dot(Vec xin, Vec yin, PetscScalar *z) noex
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny(PetscObjectCast(yin), &yiscupm, VECSEQCUPM(), VECMPICUPM(), ""));
-  if (!yiscupm) {
+  if (yiscupm == PETSC_FALSE) {
     PetscCall(VecDot_Seq(xin, yin, z));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -1182,9 +1159,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::Dot(Vec xin, Vec yin, PetscScalar *z) noex
     PetscCallCUPMBLAS(cupmBlasXdot(cupmBlasHandle, n, DeviceArrayRead(dctx, yin), 1, DeviceArrayRead(dctx, xin), 1, cupmScalarPtrCast(z)));
     PetscCall(PetscLogGpuTimeEnd());
     PetscCall(PetscLogGpuFlops(2 * n - 1));
-  } else {
-    *z = 0.0;
-  }
+  } else *z = 0.0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1194,7 +1169,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::Dot(Vec xin, Vec yin, PetscScalar *z) noex
 namespace kernels
 {
 
-PETSC_DEVICE_INLINE_DECL static PetscInt EntriesPerGroup(const PetscInt size) noexcept
+PETSC_DEVICE_INLINE_DECL static PetscInt EntriesPerGroup(PetscInt size) noexcept
 {
   const auto group_entries = (size - 1) / gridDim.x + 1;
   // for very small vectors, a group should still do some work
@@ -1202,7 +1177,7 @@ PETSC_DEVICE_INLINE_DECL static PetscInt EntriesPerGroup(const PetscInt size) no
 }
 
 template <typename... ConstPetscScalarPointer>
-PETSC_KERNEL_DECL static void MDot_kernel(const PetscScalar *PETSC_RESTRICT x, const PetscInt size, PetscScalar *PETSC_RESTRICT results, ConstPetscScalarPointer... y)
+PETSC_KERNEL_DECL static void MDot_kernel(const PetscScalar *PETSC_RESTRICT x, PetscInt size, PetscScalar *PETSC_RESTRICT results, ConstPetscScalarPointer... y)
 {
   constexpr int      N        = sizeof...(ConstPetscScalarPointer);
   const PetscScalar *ylocal[] = {y...};
@@ -1414,9 +1389,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::MDot(Vec xin, PetscInt nv, const Vec yin[]
     PetscCall(MDot_(std::integral_constant<bool, PetscDefined(USE_COMPLEX)>{}, xin, nv, yin, z, dctx));
     PetscCall(PetscLogGpuFlops(nv * (2.0 * n - 1)));
     PetscCall(PetscDeviceContextSynchronize(dctx));
-  } else {
-    PetscCall(PetscArrayzero(z, nv));
-  }
+  } else PetscCall(PetscArrayzero(z, nv));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1428,7 +1401,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetAsync(Vec xin, PetscScalar alpha, Petsc
   cupmStream_t stream;
 
   PetscFunctionBegin;
-  if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+  if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   PetscCall(GetHandlesFrom_(dctx, &stream));
   {
     const auto xptr = DeviceArrayWrite(dctx, xin);
@@ -1455,10 +1428,9 @@ inline PetscErrorCode VecSeq_CUPM<T>::ScaleAsync(Vec xin, PetscScalar alpha, Pet
 {
   PetscFunctionBegin;
   if (PetscUnlikely(alpha == PetscScalar(1.0))) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
-  if (PetscUnlikely(alpha == PetscScalar(0.0))) {
-    PetscCall(SetAsync(xin, alpha, dctx));
-  } else if (const auto n = static_cast<cupmBlasInt_t>(xin->map->n)) {
+  if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+  if (PetscUnlikely(alpha == PetscScalar(0.0))) PetscCall(SetAsync(xin, alpha, dctx));
+  else if (const auto n = static_cast<cupmBlasInt_t>(xin->map->n)) {
     cupmBlasHandle_t cupmBlasHandle;
 
     PetscCall(GetHandlesFrom_(dctx, &cupmBlasHandle));
@@ -1467,9 +1439,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::ScaleAsync(Vec xin, PetscScalar alpha, Pet
     PetscCall(PetscLogGpuTimeEnd());
     PetscCall(PetscLogGpuFlops(n));
     PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
-  } else {
-    PetscCall(MaybeIncrementEmptyLocalVec(xin));
-  }
+  } else PetscCall(MaybeIncrementEmptyLocalVec(xin));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1490,7 +1460,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::TDot(Vec xin, Vec yin, PetscScalar *z) noe
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny(PetscObjectCast(yin), &yiscupm, VECSEQCUPM(), VECMPICUPM(), ""));
-  if (!yiscupm) {
+  if (yiscupm == PETSC_FALSE) {
     PetscCall(VecTDot_Seq(xin, yin, z));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -1503,9 +1473,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::TDot(Vec xin, Vec yin, PetscScalar *z) noe
     PetscCallCUPMBLAS(cupmBlasXdotu(cupmBlasHandle, n, DeviceArrayRead(dctx, xin), 1, DeviceArrayRead(dctx, yin), 1, cupmScalarPtrCast(z)));
     PetscCall(PetscLogGpuTimeEnd());
     PetscCall(PetscLogGpuFlops(2 * n - 1));
-  } else {
-    *z = 0.0;
-  }
+  } else *z = 0.0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1522,24 +1490,22 @@ inline PetscErrorCode VecSeq_CUPM<T>::CopyAsync(Vec xin, Vec yout, PetscDeviceCo
     cupmStream_t stream;
 
     // translate from PetscOffloadMask to cupmMemcpyKind
-    if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+    if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
     switch (const auto ymask = yout->offloadmask) {
     case PETSC_OFFLOAD_CPU:
     case PETSC_OFFLOAD_UNALLOCATED: {
       PetscBool yiscupm;
 
       PetscCall(PetscObjectTypeCompareAny(PetscObjectCast(yout), &yiscupm, VECSEQCUPM(), VECMPICUPM(), ""));
-      if (yiscupm && !yout->boundtocpu) {
+      if (yiscupm == PETSC_TRUE && yout->boundtocpu == PETSC_FALSE) {
         /* If GPU vector, also ensure output is on GPU unless explicitly bound to CPU */
-        mode = PetscOffloadDevice(xmask) ? cupmMemcpyDeviceToDevice : cupmMemcpyHostToDevice;
-      } else {
-        mode = PetscOffloadDevice(xmask) ? cupmMemcpyDeviceToHost : cupmMemcpyHostToHost;
-      }
+        mode = PetscOffloadDevice(xmask) == PETSC_TRUE ? cupmMemcpyDeviceToDevice : cupmMemcpyHostToDevice;
+      } else mode = PetscOffloadDevice(xmask) == PETSC_TRUE ? cupmMemcpyDeviceToHost : cupmMemcpyHostToHost;
       break;
     }
     case PETSC_OFFLOAD_BOTH:
     case PETSC_OFFLOAD_GPU:
-      mode = PetscOffloadDevice(xmask) ? cupmMemcpyDeviceToDevice : cupmMemcpyHostToDevice;
+      mode = PetscOffloadDevice(xmask) == PETSC_TRUE ? cupmMemcpyDeviceToDevice : cupmMemcpyHostToDevice;
       break;
     default:
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Incompatible offload mask %s", PetscOffloadMaskToString(ymask));
@@ -1574,9 +1540,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::CopyAsync(Vec xin, Vec yout, PetscDeviceCo
     // Complete device-to-host copies before CPU operations can access yout.
     if (mode == cupmMemcpyDeviceToHost) PetscCall(PetscDeviceContextSynchronize(dctx));
     else PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
-  } else {
-    PetscCall(MaybeIncrementEmptyLocalVec(yout));
-  }
+  } else PetscCall(MaybeIncrementEmptyLocalVec(yout));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1598,8 +1562,8 @@ inline PetscErrorCode VecSeq_CUPM<T>::SwapAsync(Vec xin, Vec yin, PetscDeviceCon
   PetscFunctionBegin;
   if (xin == yin) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectTypeCompareAny(PetscObjectCast(yin), &yiscupm, VECSEQCUPM(), VECMPICUPM(), ""));
-  PetscCheck(yiscupm, PetscObjectComm(PetscObjectCast(yin)), PETSC_ERR_SUP, "Cannot swap with Y of type %s", PetscObjectCast(yin)->type_name);
-  if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+  PetscCheck(yiscupm == PETSC_TRUE, PetscObjectComm(PetscObjectCast(yin)), PETSC_ERR_SUP, "Cannot swap with Y of type %s", PetscObjectCast(yin)->type_name);
+  if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   if (const auto n = static_cast<cupmBlasInt_t>(xin->map->n)) {
     cupmBlasHandle_t cupmBlasHandle;
 
@@ -1632,18 +1596,15 @@ inline PetscErrorCode VecSeq_CUPM<T>::AXPBYAsync(Vec yin, PetscScalar alpha, Pet
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny(PetscObjectCast(xin), &xiscupm, VECSEQCUPM(), VECMPICUPM(), ""));
-  if (!xiscupm) {
+  if (xiscupm == PETSC_FALSE) {
     PetscCall(VecAXPBY_Seq(yin, alpha, beta, xin));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
-  if (alpha == PetscScalar(0.0)) {
-    PetscCall(ScaleAsync(yin, beta, dctx));
-  } else if (beta == PetscScalar(1.0)) {
-    PetscCall(AXPYAsync(yin, alpha, xin, dctx));
-  } else if (alpha == PetscScalar(1.0)) {
-    PetscCall(AYPXAsync(yin, beta, xin, dctx));
-  } else if (const auto n = static_cast<cupmBlasInt_t>(yin->map->n)) {
+  if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+  if (alpha == PetscScalar(0.0)) PetscCall(ScaleAsync(yin, beta, dctx));
+  else if (beta == PetscScalar(1.0)) PetscCall(AXPYAsync(yin, alpha, xin, dctx));
+  else if (alpha == PetscScalar(1.0)) PetscCall(AYPXAsync(yin, beta, xin, dctx));
+  else if (const auto n = static_cast<cupmBlasInt_t>(yin->map->n)) {
     const auto       betaIsZero = beta == PetscScalar(0.0);
     const auto       aptr       = cupmScalarPtrCast(&alpha);
     cupmBlasHandle_t cupmBlasHandle;
@@ -1672,9 +1633,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::AXPBYAsync(Vec yin, PetscScalar alpha, Pet
     PetscCall(PetscLogGpuTimeEnd());
     PetscCall(PetscLogGpuFlops((betaIsZero ? 1 : 3) * n));
     PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
-  } else {
-    PetscCall(MaybeIncrementEmptyLocalVec(yin));
-  }
+  } else PetscCall(MaybeIncrementEmptyLocalVec(yin));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1692,7 +1651,7 @@ template <device::cupm::DeviceType T>
 inline PetscErrorCode VecSeq_CUPM<T>::AXPBYPCZAsync(Vec zin, PetscScalar alpha, PetscScalar beta, PetscScalar gamma, Vec xin, Vec yin, PetscDeviceContext dctx) noexcept
 {
   PetscFunctionBegin;
-  if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+  if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   if (gamma != PetscScalar(1.0)) PetscCall(ScaleAsync(zin, gamma, dctx));
   else if (alpha != PetscScalar(0.0) && beta != PetscScalar(0.0) && xin->boundtocpu == PETSC_FALSE && yin->boundtocpu == PETSC_FALSE) {
     const PetscScalar a[] = {alpha, beta};
@@ -1791,9 +1750,7 @@ protected:
       const auto val = err / tol;
 
       return {wnormtype == NORM_INFINITY ? val : PetscSqr(val), 1};
-    } else {
-      return {0.0, 0};
-    }
+    } else return {0.0, 0};
   }
 
   PetscReal ignore_max_;
@@ -1956,8 +1913,8 @@ inline PetscErrorCode VecSeq_CUPM<T>::ErrorWnorm(Vec U, Vec Y, Vec E, NormType w
     const auto yptr = yarr.data();
 
     PetscFunctionBegin;
-    if (!vatol && !vrtol) {
-      if (E) {
+    if (vatol == nullptr && vrtol == nullptr) {
+      if (E != nullptr) {
         // clang-format off
         PetscCall(
           detail::ExecuteWNorm<detail::ErrorWNormETransform>(
@@ -1978,8 +1935,8 @@ inline PetscErrorCode VecSeq_CUPM<T>::ErrorWnorm(Vec U, Vec Y, Vec E, NormType w
         );
         // clang-format on
       }
-    } else if (!vatol) {
-      if (E) {
+    } else if (vatol == nullptr) {
+      if (E != nullptr) {
         // clang-format off
         PetscCall(
           detail::ExecuteWNorm<detail::ErrorWNormETransform>(
@@ -2000,8 +1957,8 @@ inline PetscErrorCode VecSeq_CUPM<T>::ErrorWnorm(Vec U, Vec Y, Vec E, NormType w
         );
         // clang-format on
       }
-    } else if (!vrtol) {
-      if (E) {
+    } else if (vrtol == nullptr) {
+      if (E != nullptr) {
         // clang-format off
           PetscCall(
             detail::ExecuteWNorm<detail::ErrorWNormETransform>(
@@ -2023,7 +1980,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::ErrorWnorm(Vec U, Vec Y, Vec E, NormType w
         // clang-format on
       }
     } else {
-      if (E) {
+      if (E != nullptr) {
         // clang-format off
           PetscCall(
             detail::ExecuteWNorm<detail::ErrorWNormETransform>(
@@ -2172,7 +2129,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::MinMax_(TupleFuncT &&tuple_ftr, UnaryFuncT
 {
   PetscFunctionBegin;
   PetscCheckTypeNames(v, VECSEQCUPM(), VECMPICUPM());
-  if (p) *p = -1;
+  if (p != nullptr) *p = -1;
   if (const auto n = v->map->n) {
     PetscDeviceContext dctx;
     cupmStream_t       stream;
@@ -2189,7 +2146,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::MinMax_(TupleFuncT &&tuple_ftr, UnaryFuncT
     {
       const auto vptr = DeviceArrayRead(dctx, v);
 
-      if (p) {
+      if (p != nullptr) {
         const auto zip = thrust::make_zip_iterator(thrust::make_tuple(vptr.data(), thrust::make_counting_iterator(PetscInt{0})));
         // clang-format off
         PetscCallThrust(
@@ -2261,9 +2218,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::Sum(Vec v, PetscScalar *sum) noexcept
     }
     // REVIEW ME: must be at least n additions
     PetscCall(PetscLogGpuFlops(n));
-  } else {
-    *sum = 0.0;
-  }
+  } else *sum = 0.0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2293,11 +2248,9 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetRandom(Vec v, PetscRandom rand) noexcep
 
     PetscCall(GetHandles_(&dctx));
     PetscCall(PetscObjectTypeCompare(PetscObjectCast(rand), PETSCCURAND, &iscurand));
-    if (iscurand) PetscCall(PetscRandomGetValues(rand, n, DeviceArrayWrite(dctx, v)));
+    if (iscurand == PETSC_TRUE) PetscCall(PetscRandomGetValues(rand, n, DeviceArrayWrite(dctx, v)));
     else PetscCall(PetscRandomGetValues(rand, n, HostArrayWrite(dctx, v)));
-  } else {
-    PetscCall(MaybeIncrementEmptyLocalVec(v));
-  }
+  } else PetscCall(MaybeIncrementEmptyLocalVec(v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2326,7 +2279,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetValuesCOO(Vec x, const PetscScalar v[],
   PetscFunctionBegin;
   PetscCall(GetHandles_(&dctx, &stream));
   PetscCall(PetscGetMemType(v, &memtype));
-  if (PetscMemTypeHost(memtype)) {
+  if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
     const auto size = VecIMPLCast(x)->coo_n;
 
     // If user gave v[] in host, we might need to copy it to device if any
@@ -2338,11 +2291,9 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetValuesCOO(Vec x, const PetscScalar v[],
     const auto vcu = VecCUPMCast(x);
 
     PetscCall(PetscCUPMLaunchKernel1D(n, 0, stream, kernels::add_coo_values, vv, n, vcu->jmap1_d, vcu->perm1_d, imode, imode == INSERT_VALUES ? DeviceArrayWrite(dctx, x).data() : DeviceArrayReadWrite(dctx, x).data()));
-  } else {
-    PetscCall(MaybeIncrementEmptyLocalVec(x));
-  }
+  } else PetscCall(MaybeIncrementEmptyLocalVec(x));
 
-  if (PetscMemTypeHost(memtype)) PetscCall(PetscDeviceFree(dctx, vv));
+  if (PetscMemTypeHost(memtype) == PETSC_TRUE) PetscCall(PetscDeviceFree(dctx, vv));
   PetscCall(PetscDeviceContextSynchronize(dctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -45,8 +45,7 @@ typedef struct {
 
 static void f0_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) f0[0] += u_x[uOff_x[0] + d * dim + d];
+  for (PetscInt d = 0; d < dim; ++d) f0[0] += u_x[uOff_x[0] + d * dim + d];
 }
 
 /* 2D Dirichlet potential example
@@ -64,8 +63,7 @@ static PetscErrorCode linear_u(PetscInt dim, PetscReal time, const PetscReal x[]
 }
 static PetscErrorCode linear_q(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt c;
-  for (c = 0; c < Nc; ++c) u[c] = c ? 0.0 : 1.0;
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = c ? 0.0 : 1.0;
   return PETSC_SUCCESS;
 }
 
@@ -77,10 +75,9 @@ static void f0_linear_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscIn
 static void f0_bd_linear_q(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
   PetscScalar potential;
-  PetscInt    d;
 
   PetscCallAbort(PETSC_COMM_SELF, linear_u(dim, t, x, dim, &potential, NULL));
-  for (d = 0; d < dim; ++d) f0[d] = -potential * n[d];
+  for (PetscInt d = 0; d < dim; ++d) f0[d] = -potential * n[d];
 }
 
 /* 2D Dirichlet potential example
@@ -93,16 +90,13 @@ static void f0_bd_linear_q(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Pets
 */
 static PetscErrorCode quadratic_u(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-
   u[0] = 0.0;
-  for (d = 0; d < dim; ++d) u[0] += x[d] * x[d];
+  for (PetscInt d = 0; d < dim; ++d) u[0] += x[d] * x[d];
   return PETSC_SUCCESS;
 }
 static PetscErrorCode quadratic_q(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt c;
-  for (c = 0; c < Nc; ++c) u[c] = 2.0 * x[c];
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = 2.0 * x[c];
   return PETSC_SUCCESS;
 }
 
@@ -114,10 +108,9 @@ static void f0_quadratic_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Pets
 static void f0_bd_quadratic_q(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
   PetscScalar potential;
-  PetscInt    d;
 
   PetscCallAbort(PETSC_COMM_SELF, quadratic_u(dim, t, x, dim, &potential, NULL));
-  for (d = 0; d < dim; ++d) f0[d] = -potential * n[d];
+  for (PetscInt d = 0; d < dim; ++d) f0[d] = -potential * n[d];
 }
 
 /* 2D Dirichlet potential example
@@ -130,19 +123,15 @@ static void f0_bd_quadratic_q(PetscInt dim, PetscInt Nf, PetscInt NfAux, const P
 */
 static PetscErrorCode quartic_u(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-
   u[0] = 1.0;
-  for (d = 0; d < dim; ++d) u[0] *= x[d] * (1.0 - x[d]);
+  for (PetscInt d = 0; d < dim; ++d) u[0] *= x[d] * (1.0 - x[d]);
   return PETSC_SUCCESS;
 }
 static PetscErrorCode quartic_q(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt c, d;
-
-  for (c = 0; c < Nc; ++c) {
+  for (PetscInt c = 0; c < Nc; ++c) {
     u[c] = 1.0;
-    for (d = 0; d < dim; ++d) {
+    for (PetscInt d = 0; d < dim; ++d) {
       if (c == d) u[c] *= 1 - 2.0 * x[d];
       else u[c] *= x[d] * (1.0 - x[d]);
     }
@@ -168,8 +157,7 @@ static void f0_quartic_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscI
 
 static void f0_q(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt c;
-  for (c = 0; c < dim; ++c) f0[c] = u[uOff[0] + c];
+  for (PetscInt c = 0; c < dim; ++c) f0[c] = u[uOff[0] + c];
 }
 
 /* <\nabla\cdot w, u> = <\nabla w, Iu> */
@@ -291,7 +279,7 @@ static PetscErrorCode SetupDiscretization(DM dm, PetscErrorCode (*setup)(DM, App
   PetscCall(DMSetField(dm, 1, NULL, (PetscObject)feu));
   PetscCall(DMCreateDS(dm));
   PetscCall((*setup)(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }

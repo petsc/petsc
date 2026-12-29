@@ -162,8 +162,7 @@ typedef struct {
 static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 {
   PetscFunctionBeginUser;
-  PetscInt d                      = 2;
-  PetscInt maxSpecies             = 2;
+  PetscInt d = 2, maxSpecies = 2;
   options->error                  = PETSC_FALSE;
   options->remapFreq              = 1;
   options->efield_monitor         = PETSC_FALSE;
@@ -246,7 +245,7 @@ static PetscErrorCode SetupContext(DM dm, DM sw, AppCtx *ctx)
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
-  if (ctx->efield_monitor) {
+  if (ctx->efield_monitor == PETSC_TRUE) {
     PetscDraw     draw;
     PetscDrawAxis axis;
 
@@ -260,7 +259,7 @@ static PetscErrorCode SetupContext(DM dm, DM sw, AppCtx *ctx)
     PetscCall(PetscDrawLGSetLimits(ctx->drawlgE, 0., ctx->steps * ctx->stepSize, ctx->drawlgEmin, 0.));
   }
 
-  if (ctx->initial_monitor) {
+  if (ctx->initial_monitor == PETSC_TRUE) {
     PetscDraw     drawic_x, drawic_v;
     PetscDrawAxis axis1, axis2;
     PetscReal     dmboxlower[2], dmboxupper[2];
@@ -320,7 +319,7 @@ static PetscErrorCode SetupContext(DM dm, DM sw, AppCtx *ctx)
     PetscCall(PetscDrawDestroy(&drawcell_v));
   }
 
-  if (ctx->positions_monitor) {
+  if (ctx->positions_monitor == PETSC_TRUE) {
     PetscDraw     draw;
     PetscDrawAxis axis;
 
@@ -334,7 +333,7 @@ static PetscErrorCode SetupContext(DM dm, DM sw, AppCtx *ctx)
     PetscCall(PetscDrawAxisSetLabels(axis, "Particles", "x", "v"));
     PetscCall(PetscDrawSPReset(ctx->drawspX));
   }
-  if (ctx->poisson_monitor) {
+  if (ctx->poisson_monitor == PETSC_TRUE) {
     Vec           rho, rhohat, phi;
     PetscDraw     draw;
     PetscDrawAxis axis;
@@ -419,7 +418,7 @@ static PetscErrorCode CheckNonNegativeWeights(DM sw, AppCtx *ctx)
   PetscInt           Np;
 
   PetscFunctionBeginUser;
-  if (!ctx->checkweights) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ctx->checkweights == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMSwarmGetField(sw, "w_q", NULL, NULL, (void **)&w));
   PetscCall(DMSwarmGetLocalSize(sw, &Np));
   for (PetscInt p = 0; p < Np; ++p) PetscCheck(w[p] >= 0.0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Particle %" PetscInt_FMT " has negative weight %g", p, w[p]);
@@ -520,7 +519,7 @@ static PetscErrorCode MonitorEField(TS ts, PetscInt step, PetscReal t, Vec U, vo
   MPI_Comm    comm;
 
   PetscFunctionBeginUser;
-  if (step < 0 || !ctx->validE) PetscFunctionReturn(PETSC_SUCCESS);
+  if (step < 0 || ctx->validE == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectGetComm((PetscObject)ts, &comm));
   PetscCall(TSGetDM(ts, &sw));
   PetscCall(DMGetDimension(sw, &dim));
@@ -737,7 +736,7 @@ static PetscErrorCode MonitorPositions_2D(TS ts, PetscInt step, PetscReal t, Vec
   PetscScalar    *x, *v, *weight;
   PetscReal       lower[3], upper[3], speed;
   const PetscInt *s;
-  PetscInt        dim, cStart, cEnd, c;
+  PetscInt        dim, cStart, cEnd;
 
   PetscFunctionBeginUser;
   if (step > 0 && step % ctx->ostep == 0) {
@@ -757,23 +756,18 @@ static PetscErrorCode MonitorPositions_2D(TS ts, PetscInt step, PetscReal t, Vec
     PetscCall(PetscDrawAxisSetLabels(axis, title, "x", "v"));
     PetscCall(PetscDrawSPSetLimits(ctx->drawspX, lower[0], upper[0], lower[1], upper[1]));
     PetscCall(PetscDrawSPSetLimits(ctx->drawspX, lower[0], upper[0], -12, 12));
-    for (c = 0; c < cEnd - cStart; ++c) {
-      PetscInt *pidx, Npc, q;
+    for (PetscInt c = 0; c < cEnd - cStart; ++c) {
+      PetscInt *pidx, Npc;
       PetscCall(DMSwarmSortGetPointsPerCell(sw, c, &Npc, &pidx));
-      for (q = 0; q < Npc; ++q) {
+      for (PetscInt q = 0; q < Npc; ++q) {
         const PetscInt p = pidx[q];
         if (s[p] == 0) {
           speed = 0.;
           for (PetscInt d = 0; d < dim; ++d) speed += PetscSqr(v[p * dim + d]);
           speed = PetscSqrtReal(speed);
-          if (dim == 1) {
-            PetscCall(PetscDrawSPAddPointColorized(ctx->drawspX, &x[p * dim], &v[p * dim], &speed));
-          } else {
-            PetscCall(PetscDrawSPAddPointColorized(ctx->drawspX, &x[p * dim], &x[p * dim + 1], &speed));
-          }
-        } else if (s[p] == 1) {
-          PetscCall(PetscDrawSPAddPoint(ctx->drawspX, &x[p * dim], &v[p * dim]));
-        }
+          if (dim == 1) PetscCall(PetscDrawSPAddPointColorized(ctx->drawspX, &x[p * dim], &v[p * dim], &speed));
+          else PetscCall(PetscDrawSPAddPointColorized(ctx->drawspX, &x[p * dim], &x[p * dim + 1], &speed));
+        } else if (s[p] == 1) PetscCall(PetscDrawSPAddPoint(ctx->drawspX, &x[p * dim], &v[p * dim]));
       }
       PetscCall(DMSwarmSortRestorePointsPerCell(sw, c, &Npc, &pidx));
     }
@@ -800,7 +794,7 @@ static PetscErrorCode MonitorPoisson(TS ts, PetscInt step, PetscReal t, Vec U, v
     PetscCall(TSGetDM(ts, &sw));
     PetscCall(DMSwarmGetCellDM(sw, &dm));
 
-    if (ctx->validE) {
+    if (ctx->validE == PETSC_TRUE) {
       PetscScalar *x, *E, *weight;
       PetscReal    lower[3], upper[3], xval;
       PetscDraw    draw;
@@ -891,7 +885,7 @@ static PetscErrorCode SetupParameters(MPI_Comm comm, AppCtx *ctx)
     PetscBool         flg;
 
     PetscCall(PetscOptionsCreateViewer(comm, NULL, NULL, "-param_view", &viewer, &format, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscViewerPushFormat(viewer, format));
       PetscCall(PetscBagView(bag, viewer));
       PetscCall(PetscViewerFlush(viewer));
@@ -919,7 +913,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *ctx, DM *dm)
   PetscInt        cdim, cStart, cEnd;
 
   PetscCall(DMGetCoordinateField(*dm, &coordField));
-  PetscCheck(coordField, comm, PETSC_ERR_USER, "DM must have a coordinate field");
+  PetscCheck(coordField != NULL, comm, PETSC_ERR_USER, "DM must have a coordinate field");
   PetscCall(DMGetCoordinateDim(*dm, &cdim));
   PetscCall(DMPlexGetHeightStratum(*dm, 0, &cStart, &cEnd));
   PetscCall(ISCreateStride(PETSC_COMM_SELF, cEnd - cStart, cStart, 1, &cellIS));
@@ -1094,17 +1088,15 @@ PetscErrorCode PetscPDFPertubedConstant1D(const PetscReal x[], const PetscReal d
 
 PetscErrorCode PetscPDFCosine1D(const PetscReal x[], const PetscReal scale[], PetscReal p[])
 {
-  const PetscReal alpha = scale ? scale[0] : 0.0;
-  const PetscReal k     = scale ? scale[1] : 1.;
-  p[0]                  = (1 + alpha * PetscCosReal(k * x[0]));
+  const PetscReal alpha = scale != NULL ? scale[0] : 0.0, k = scale != NULL ? scale[1] : 1.;
+  p[0] = (1 + alpha * PetscCosReal(k * x[0]));
   return PETSC_SUCCESS;
 }
 
 PetscErrorCode PetscPDFCosine2D(const PetscReal x[], const PetscReal scale[], PetscReal p[])
 {
-  const PetscReal alpha = scale ? scale[0] : 0.;
-  const PetscReal k     = scale ? scale[0] : 1.;
-  p[0]                  = (1 + alpha * PetscCosReal(k * (x[0] + x[1])));
+  const PetscReal alpha = scale != NULL ? scale[0] : 0., k = scale != NULL ? scale[0] : 1.;
+  p[0] = (1 + alpha * PetscCosReal(k * (x[0] + x[1])));
   return PETSC_SUCCESS;
 }
 
@@ -1166,7 +1158,7 @@ static PetscErrorCode InitializeParticles_Centroid(DM sw)
   PetscOptionsBegin(comm, "", "DMSwarm Options", "DMSWARM");
   PetscCall(DMSwarmGetNumSpecies(sw, &Ns));
   PetscCall(PetscOptionsInt("-dm_swarm_num_species", "The number of species", "DMSwarmSetNumSpecies", Ns, &Ns, &flg));
-  if (flg) PetscCall(DMSwarmSetNumSpecies(sw, Ns));
+  if (flg == PETSC_TRUE) PetscCall(DMSwarmSetNumSpecies(sw, Ns));
   PetscCall(PetscOptionsBoundedInt("-dm_swarm_print_coords", "Debug output level for particle coordinate computations", "InitializeParticles", 0, &swarm->printCoords, NULL, 0));
   PetscCall(PetscOptionsBoundedInt("-dm_swarm_print_weights", "Debug output level for particle weight computations", "InitializeWeights", 0, &swarm->printWeights, NULL, 0));
   PetscOptionsEnd();
@@ -1278,8 +1270,7 @@ static PetscErrorCode InitializeWeights(DM sw, PetscReal totalWeight, PetscProbF
   const PetscInt   order = 5;
   PetscReal        xi0[3];
   PetscReal        xwtot = 0., pwtot = 0.;
-  PetscInt         xNq;
-  PetscInt         dim, Ns, xcStart, xcEnd, vcStart, vcEnd, debug = ((DM_Swarm *)sw->data)->printWeights;
+  PetscInt         xNq, dim, Ns, xcStart, xcEnd, vcStart, vcEnd, debug = ((DM_Swarm *)sw->data)->printWeights;
   MPI_Comm         comm;
   PetscMPIInt      rank;
 
@@ -1305,8 +1296,8 @@ static PetscErrorCode InitializeWeights(DM sw, PetscReal totalWeight, PetscProbF
   PetscCall(DMSwarmGetField(sw, "w_q", NULL, NULL, (void **)&weight));
   for (PetscInt c = xcStart; c < xcEnd; ++c) {
     PetscReal          xv0[3], xJ[9], xinvJ[9], xdetJ, xqr[3], xden, xw = 0.;
-    PetscInt          *pidx, Npc;
-    PetscInt           xNc;
+    PetscInt          *pidx;
+    PetscInt           Npc, xNc;
     const PetscScalar *xarray;
     PetscScalar       *xcoords = NULL;
     PetscBool          xisDG;
@@ -1501,9 +1492,8 @@ static PetscErrorCode CreateSwarm(DM dm, AppCtx *ctx, DM *sw)
   PetscCall(DMSwarmSetCellDMActive(*sw, "space"));
   ctx->swarm = *sw;
   // TODO: This is redundant init since it is done in InitializeSolveAndSwarm, however DMSetUp() requires the local size be set
-  if (ctx->perturbed_weights) {
-    PetscCall(InitializeParticles_PerturbedWeights(*sw, ctx));
-  } else {
+  if (ctx->perturbed_weights == PETSC_TRUE) PetscCall(InitializeParticles_PerturbedWeights(*sw, ctx));
+  else {
     PetscCall(DMSwarmComputeLocalSizeFromOptions(*sw));
     PetscCall(DMSwarmInitializeCoordinates(*sw));
     PetscCall(DMSwarmInitializeVelocitiesFromOptions(*sw, v0));
@@ -1872,7 +1862,7 @@ static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec G, PetscCtx ctx
   const PetscScalar *u;
   PetscScalar       *g;
   PetscReal         *E, m_p = 1., q_p = -1.;
-  PetscInt           dim, d, Np, p;
+  PetscInt           dim, Np;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &sw));
@@ -1884,8 +1874,8 @@ static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec G, PetscCtx ctx
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArray(G, &g));
   Np /= 2 * dim;
-  for (p = 0; p < Np; ++p) {
-    for (d = 0; d < dim; ++d) {
+  for (PetscInt p = 0; p < Np; ++p) {
+    for (PetscInt d = 0; d < dim; ++d) {
       g[(p * 2 + 0) * dim + d] = u[(p * 2 + 1) * dim + d];
       g[(p * 2 + 1) * dim + d] = q_p * E[p * dim + d] / m_p;
     }
@@ -1906,7 +1896,7 @@ static PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec U, Mat J, Mat P, Petsc
 {
   DM               sw;
   const PetscReal *coords, *vel;
-  PetscInt         dim, d, Np, p, rStart;
+  PetscInt         dim, Np, rStart;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &sw));
@@ -1916,11 +1906,11 @@ static PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec U, Mat J, Mat P, Petsc
   PetscCall(DMSwarmGetField(sw, DMSwarmPICField_coor, NULL, NULL, (void **)&coords));
   PetscCall(DMSwarmGetField(sw, "velocity", NULL, NULL, (void **)&vel));
   Np /= 2 * dim;
-  for (p = 0; p < Np; ++p) {
+  for (PetscInt p = 0; p < Np; ++p) {
     // TODO This is not right because dv/dx has the electric field in it
     PetscScalar vals[4] = {0., 1., -1, 0.};
 
-    for (d = 0; d < dim; ++d) {
+    for (PetscInt d = 0; d < dim; ++d) {
       const PetscInt rows[2] = {(p * 2 + 0) * dim + d + rStart, (p * 2 + 1) * dim + d + rStart};
       PetscCall(MatSetValues(J, 2, rows, 2, rows, vals, INSERT_VALUES));
     }
@@ -1938,7 +1928,7 @@ static PetscErrorCode RHSFunctionX(TS ts, PetscReal t, Vec V, Vec Xres, void *Ct
   DM                 sw;
   const PetscScalar *v;
   PetscScalar       *xres;
-  PetscInt           Np, p, d, dim;
+  PetscInt           Np, dim;
 
   PetscFunctionBeginUser;
   PetscCall(PetscLogEventBegin(ctx->RhsXEvent, ts, 0, 0, 0));
@@ -1948,8 +1938,8 @@ static PetscErrorCode RHSFunctionX(TS ts, PetscReal t, Vec V, Vec Xres, void *Ct
   PetscCall(VecGetArrayRead(V, &v));
   PetscCall(VecGetArray(Xres, &xres));
   Np /= dim;
-  for (p = 0; p < Np; ++p) {
-    for (d = 0; d < dim; ++d) xres[p * dim + d] = v[p * dim + d];
+  for (PetscInt p = 0; p < Np; ++p) {
+    for (PetscInt d = 0; d < dim; ++d) xres[p * dim + d] = v[p * dim + d];
   }
   PetscCall(VecRestoreArrayRead(V, &v));
   PetscCall(VecRestoreArray(Xres, &xres));
@@ -1965,7 +1955,7 @@ static PetscErrorCode RHSFunctionV(TS ts, PetscReal t, Vec X, Vec Vres, void *Ct
   const PetscScalar *x;
   PetscScalar       *vres;
   PetscReal         *E, m_p, q_p;
-  PetscInt           Np, p, dim, d;
+  PetscInt           Np, dim;
   Parameter         *param;
 
   PetscFunctionBeginUser;
@@ -1982,8 +1972,8 @@ static PetscErrorCode RHSFunctionV(TS ts, PetscReal t, Vec X, Vec Vres, void *Ct
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArray(Vres, &vres));
   Np /= dim;
-  for (p = 0; p < Np; ++p) {
-    for (d = 0; d < dim; ++d) vres[p * dim + d] = q_p * E[p * dim + d] / m_p;
+  for (PetscInt p = 0; p < Np; ++p) {
+    for (PetscInt d = 0; d < dim; ++d) vres[p * dim + d] = q_p * E[p * dim + d] / m_p;
   }
   PetscCall(VecRestoreArrayRead(X, &x));
   /*
@@ -1995,12 +1985,12 @@ static PetscErrorCode RHSFunctionV(TS ts, PetscReal t, Vec X, Vec Vres, void *Ct
     PetscInt  step;
 
     PetscCall(TSGetStepNumber(ts, &step));
-    if (pr) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "step: %" PetscInt_FMT "\n", step));
+    if (pr == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "step: %" PetscInt_FMT "\n", step));
     for (PetscInt p = 0; p < Np; ++p) {
-      if (pr) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "Residual: %.12g %.12g\n", (double)PetscRealPart(vres[p * dim + 0]), (double)PetscRealPart(vres[p * dim + 1])));
+      if (pr == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "Residual: %.12g %.12g\n", (double)PetscRealPart(vres[p * dim + 0]), (double)PetscRealPart(vres[p * dim + 1])));
       PetscCheck(PetscAbsScalar(vres[p * dim + 1]) < PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Y velocity should be 0., not %g", (double)PetscRealPart(vres[p * dim + 1]));
     }
-    if (pr) PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));
+    if (pr == PETSC_TRUE) PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));
   }
   PetscCall(VecRestoreArray(Vres, &vres));
   PetscCall(DMSwarmRestoreField(sw, "E_field", NULL, NULL, (void **)&E));
@@ -2013,7 +2003,7 @@ PetscErrorCode RHSJacobianS(TS ts, PetscReal t, Vec U, Mat S, PetscCtx ctx)
 {
   PetscScalar vals[4] = {0., 1., -1., 0.};
   DM          sw;
-  PetscInt    dim, d, Np, p, rStart;
+  PetscInt    dim, Np, rStart;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &sw));
@@ -2021,8 +2011,8 @@ PetscErrorCode RHSJacobianS(TS ts, PetscReal t, Vec U, Mat S, PetscCtx ctx)
   PetscCall(VecGetLocalSize(U, &Np));
   PetscCall(MatGetOwnershipRange(S, &rStart, NULL));
   Np /= 2 * dim;
-  for (p = 0; p < Np; ++p) {
-    for (d = 0; d < dim; ++d) {
+  for (PetscInt p = 0; p < Np; ++p) {
+    for (PetscInt d = 0; d < dim; ++d) {
       const PetscInt rows[2] = {(p * 2 + 0) * dim + d + rStart, (p * 2 + 1) * dim + d + rStart};
       PetscCall(MatSetValues(S, 2, rows, 2, rows, vals, INSERT_VALUES));
     }
@@ -2086,7 +2076,7 @@ PetscErrorCode RHSFunctionG(TS ts, PetscReal t, Vec U, Vec G, PetscCtx ctx)
   const PetscScalar *u;
   PetscScalar       *g;
   PetscReal          m_p = 1., q_p = -1.;
-  PetscInt           dim, d, Np, p;
+  PetscInt           dim, Np;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &sw));
@@ -2103,8 +2093,8 @@ PetscErrorCode RHSFunctionG(TS ts, PetscReal t, Vec U, Vec G, PetscCtx ctx)
   PetscCall(DMSwarmGetField(sw, DMSwarmPICField_coor, NULL, NULL, (void **)&coords));
   PetscCall(DMSwarmGetField(sw, "velocity", NULL, NULL, (void **)&vel));
   PetscCall(DMSwarmGetField(sw, "E_field", NULL, NULL, (void **)&E));
-  for (p = 0; p < Np; ++p) {
-    for (d = 0; d < dim; ++d) {
+  for (PetscInt p = 0; p < Np; ++p) {
+    for (PetscInt d = 0; d < dim; ++d) {
       g[(p * 2 + 0) * dim + d] = -(q_p / m_p) * E[p * dim + d];
       g[(p * 2 + 1) * dim + d] = u[(p * 2 + 1) * dim + d];
     }
@@ -2269,11 +2259,10 @@ static PetscErrorCode InitializeSolveAndSwarm(TS ts, PetscBool useInitial)
   PetscCall(TSGetDM(ts, &sw));
   PetscCall(DMGetApplicationContext(sw, &ctx));
   PetscCall(DMGetDimension(sw, &dim));
-  if (useInitial) {
+  if (useInitial == PETSC_TRUE) {
     PetscReal v0[2] = {1., 0.};
-    if (ctx->perturbed_weights) {
-      PetscCall(InitializeParticles_PerturbedWeights(sw, ctx));
-    } else {
+    if (ctx->perturbed_weights == PETSC_TRUE) PetscCall(InitializeParticles_PerturbedWeights(sw, ctx));
+    else {
       PetscCall(DMSwarmComputeLocalSizeFromOptions(sw));
       PetscCall(DMSwarmInitializeCoordinates(sw));
       PetscCall(DMSwarmInitializeVelocitiesFromOptions(sw, v0));
@@ -2342,13 +2331,9 @@ static PetscErrorCode MigrateParticles(TS ts)
       PetscCall(VecGetArray(gv, &v));
       for (PetscInt p = 0; p < Np; ++p) {
         for (PetscInt d = 0; d < dim; ++d) {
-          if (pos[p * dim + d] < lower[d]) {
-            x[p * dim + d] = pos[p * dim + d] + (upper[d] - lower[d]);
-          } else if (pos[p * dim + d] > upper[d]) {
-            x[p * dim + d] = pos[p * dim + d] - (upper[d] - lower[d]);
-          } else {
-            x[p * dim + d] = pos[p * dim + d];
-          }
+          if (pos[p * dim + d] < lower[d]) x[p * dim + d] = pos[p * dim + d] + (upper[d] - lower[d]);
+          else if (pos[p * dim + d] > upper[d]) x[p * dim + d] = pos[p * dim + d] - (upper[d] - lower[d]);
+          else x[p * dim + d] = pos[p * dim + d];
           PetscCheck(x[p * dim + d] >= lower[d] && x[p * dim + d] <= upper[d], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "p: %" PetscInt_FMT "x[%" PetscInt_FMT "] %g", p, d, (double)x[p * dim + d]);
           v[p * dim + d] = mom[p * dim + d];
         }
@@ -2374,8 +2359,8 @@ static PetscErrorCode MigrateParticles(TS ts)
 
     PetscCall(TSGetStepNumber(ts, &step));
     PetscCall(TSGetTime(ts, &ptime));
-    if (ctx->efield_monitor) PetscCall(MonitorEField(ts, step, ptime, NULL, ctx));
-    if (ctx->poisson_monitor) PetscCall(MonitorPoisson(ts, step, ptime, NULL, ctx));
+    if (ctx->efield_monitor == PETSC_TRUE) PetscCall(MonitorEField(ts, step, ptime, NULL, ctx));
+    if (ctx->poisson_monitor == PETSC_TRUE) PetscCall(MonitorPoisson(ts, step, ptime, NULL, ctx));
     PetscCall(DMSwarmRemap(sw));
     ctx->validE = PETSC_FALSE;
   }
@@ -2416,11 +2401,11 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxSteps(ts, 100));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
 
-  if (ctx.efield_monitor) PetscCall(TSMonitorSet(ts, MonitorEField, &ctx, NULL));
-  if (ctx.moment_monitor) PetscCall(TSMonitorSet(ts, MonitorMoments, &ctx, NULL));
-  if (ctx.initial_monitor) PetscCall(TSMonitorSet(ts, MonitorInitialConditions, &ctx, NULL));
-  if (ctx.positions_monitor) PetscCall(TSMonitorSet(ts, MonitorPositions_2D, &ctx, NULL));
-  if (ctx.poisson_monitor) PetscCall(TSMonitorSet(ts, MonitorPoisson, &ctx, NULL));
+  if (ctx.efield_monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, MonitorEField, &ctx, NULL));
+  if (ctx.moment_monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, MonitorMoments, &ctx, NULL));
+  if (ctx.initial_monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, MonitorInitialConditions, &ctx, NULL));
+  if (ctx.positions_monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, MonitorPositions_2D, &ctx, NULL));
+  if (ctx.poisson_monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, MonitorPoisson, &ctx, NULL));
   if (ctx.velocity_monitor >= 0) PetscCall(TSMonitorSet(ts, MonitorVelocity, &ctx, NULL));
 
   PetscCall(TSSetFromOptions(ts));

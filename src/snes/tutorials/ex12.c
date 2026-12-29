@@ -113,10 +113,7 @@ static void quadratic_u_field_2d(PetscInt dim, PetscInt Nf, PetscInt NfAux, cons
 
 static PetscErrorCode ball_u_2d(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  const PetscReal alpha   = 500.;
-  const PetscReal radius2 = PetscSqr(0.15);
-  const PetscReal r2      = PetscSqr(x[0] - 0.5) + PetscSqr(x[1] - 0.5);
-  const PetscReal xi      = alpha * (radius2 - r2);
+  const PetscReal alpha = 500., radius2 = PetscSqr(0.15), r2 = PetscSqr(x[0] - 0.5) + PetscSqr(x[1] - 0.5), xi = alpha * (radius2 - r2);
 
   *u = PetscTanhScalar(xi) + 1.0;
   return PETSC_SUCCESS;
@@ -124,8 +121,7 @@ static PetscErrorCode ball_u_2d(PetscInt dim, PetscReal time, const PetscReal x[
 
 static PetscErrorCode cross_u_2d(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  const PetscReal alpha = 50 * 4;
-  const PetscReal xy    = (x[0] - 0.5) * (x[1] - 0.5);
+  const PetscReal alpha = 50 * 4, xy = (x[0] - 0.5) * (x[1] - 0.5);
 
   *u = PetscSinReal(alpha * xy) * (alpha * PetscAbsReal(xy) < 2 * PETSC_PI ? 1 : 0.01);
   return PETSC_SUCCESS;
@@ -149,8 +145,7 @@ static void f0_ball_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt 
 
 static void f0_cross_u_2d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal alpha = 50 * 4;
-  const PetscReal xy    = (x[0] - 0.5) * (x[1] - 0.5);
+  const PetscReal alpha = 50 * 4, xy = (x[0] - 0.5) * (x[1] - 0.5);
 
   f0[0] = PetscSinReal(alpha * xy) * (alpha * PetscAbsReal(xy) < 2 * PETSC_PI ? 1 : 0.01);
 }
@@ -169,16 +164,14 @@ static void f0_bd_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uO
 /* gradU[comp*dim+d] = {u_x, u_y} or {u_x, u_y, u_z} */
 static void f1_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) f1[d] = u_x[d];
+  for (PetscInt d = 0; d < dim; ++d) f1[d] = u_x[d];
 }
 
 /* < \nabla v, \nabla u + {\nabla u}^T >
    This just gives \nabla u, give the perdiagonal for the transpose */
 static void g3_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g3[d * dim + d] = 1.0;
+  for (PetscInt d = 0; d < dim; ++d) g3[d * dim + d] = 1.0;
 }
 
 /*
@@ -243,14 +236,12 @@ static PetscErrorCode nu_2d(PetscInt dim, PetscReal time, const PetscReal x[], P
 static PetscErrorCode checkerboardCoeff(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
   AppCtx  *user = (AppCtx *)ctx;
-  PetscInt div  = user->div;
-  PetscInt k    = user->k;
-  PetscInt mask = 0, ind = 0, d;
+  PetscInt div = user->div, k = user->k, mask = 0, ind = 0;
 
   PetscFunctionBeginUser;
-  for (d = 0; d < dim; ++d) mask = (mask + (PetscInt)(x[d] * div)) % 2;
-  if (user->kgrid) {
-    for (d = 0; d < dim; ++d) {
+  for (PetscInt d = 0; d < dim; ++d) mask = (mask + (PetscInt)(x[d] * div)) % 2;
+  if (user->kgrid != NULL) {
+    for (PetscInt d = 0; d < dim; ++d) {
       if (d > 0) ind *= dim;
       ind += (PetscInt)(x[d] * div);
     }
@@ -268,22 +259,19 @@ void f0_analytic_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOf
 /* gradU[comp*dim+d] = {u_x, u_y} or {u_x, u_y, u_z} */
 void f1_analytic_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) f1[d] = (x[0] + x[1]) * u_x[d];
+  for (PetscInt d = 0; d < dim; ++d) f1[d] = (x[0] + x[1]) * u_x[d];
 }
 
 void f1_field_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) f1[d] = a[0] * u_x[d];
+  for (PetscInt d = 0; d < dim; ++d) f1[d] = a[0] * u_x[d];
 }
 
 /* < \nabla v, \nabla u + {\nabla u}^T >
    This just gives \nabla u, give the perdiagonal for the transpose */
 void g3_analytic_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g3[d * dim + d] = x[0] + x[1];
+  for (PetscInt d = 0; d < dim; ++d) g3[d * dim + d] = x[0] + x[1];
 }
 
 void g3_field_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
@@ -364,10 +352,7 @@ static PetscErrorCode quadratic_u_3d(PetscInt dim, PetscReal time, const PetscRe
 
 static PetscErrorCode ball_u_3d(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  const PetscReal alpha   = 500.;
-  const PetscReal radius2 = PetscSqr(0.15);
-  const PetscReal r2      = PetscSqr(x[0] - 0.5) + PetscSqr(x[1] - 0.5) + PetscSqr(x[2] - 0.5);
-  const PetscReal xi      = alpha * (radius2 - r2);
+  const PetscReal alpha = 500., radius2 = PetscSqr(0.15), r2 = PetscSqr(x[0] - 0.5) + PetscSqr(x[1] - 0.5) + PetscSqr(x[2] - 0.5), xi = alpha * (radius2 - r2);
 
   *u = PetscTanhScalar(xi) + 1.0;
   return PETSC_SUCCESS;
@@ -380,8 +365,7 @@ static void quadratic_u_field_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, cons
 
 static PetscErrorCode cross_u_3d(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  const PetscReal alpha = 50 * 4;
-  const PetscReal xyz   = (x[0] - 0.5) * (x[1] - 0.5) * (x[2] - 0.5);
+  const PetscReal alpha = 50 * 4, xyz = (x[0] - 0.5) * (x[1] - 0.5) * (x[2] - 0.5);
 
   *u = PetscSinReal(alpha * xyz) * (alpha * PetscAbsReal(xyz) < 2 * PETSC_PI ? (alpha * PetscAbsReal(xyz) > -2 * PETSC_PI ? 1.0 : 0.01) : 0.01);
   return PETSC_SUCCESS;
@@ -389,8 +373,7 @@ static PetscErrorCode cross_u_3d(PetscInt dim, PetscReal time, const PetscReal x
 
 static void f0_cross_u_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal alpha = 50 * 4;
-  const PetscReal xyz   = (x[0] - 0.5) * (x[1] - 0.5) * (x[2] - 0.5);
+  const PetscReal alpha = 50 * 4, xyz = (x[0] - 0.5) * (x[1] - 0.5) * (x[2] - 0.5);
 
   f0[0] = PetscSinReal(alpha * xyz) * (alpha * PetscAbsReal(xyz) < 2 * PETSC_PI ? (alpha * PetscAbsReal(xyz) > -2 * PETSC_PI ? 1.0 : 0.01) : 0.01);
 }
@@ -479,11 +462,11 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscOptionsBegin(comm, "", "Mesh conversion options", "DMPLEX");
     PetscCall(PetscOptionsFList("-dm_plex_convert_type", "Convert DMPlex to another format", "ex12", DMList, DMPLEX, convType, sizeof(convType), &flg));
     PetscOptionsEnd();
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       DM dmConv;
 
       PetscCall(DMConvert(*dm, convType, &dmConv));
-      if (dmConv) {
+      if (dmConv != NULL) {
         PetscCall(DMDestroy(dm));
         *dm = dmConv;
       }
@@ -492,10 +475,10 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     }
   }
   PetscCall(DMViewFromOptions(*dm, NULL, "-dm_view"));
-  if (user->rand) {
+  if (user->rand == PETSC_TRUE) {
     PetscRandom r;
     PetscReal   val;
-    PetscInt    dim, N, i;
+    PetscInt    dim, N;
 
     PetscCall(DMGetDimension(*dm, &dim));
     N = PetscPowInt(user->div, dim);
@@ -505,7 +488,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(PetscRandomSetInterval(r, 0.0, user->k));
     PetscCall(PetscRandomSetSeed(r, 1973));
     PetscCall(PetscRandomSeed(r));
-    for (i = 0; i < N; ++i) {
+    for (PetscInt i = 0; i < N; ++i) {
       PetscCall(PetscRandomGetValueReal(r, &val));
       user->kgrid[i] = 1 + (PetscInt)val;
     }
@@ -529,8 +512,8 @@ static PetscErrorCode SetupProblem(DM dm, AppCtx *user)
   PetscCall(DMGetPeriodicity(dm, NULL, NULL, &L));
   switch (user->variableCoefficient) {
   case COEFF_NONE:
-    if (L && L[0]) {
-      if (L && L[1]) {
+    if (L != NULL && L[0]) {
+      if (L != NULL && L[1]) {
         PetscCall(PetscDSSetResidual(ds, 0, f0_xytrig_u, f1_u));
         PetscCall(PetscDSSetJacobian(ds, 0, 0, NULL, NULL, NULL, g3_uu));
       } else {
@@ -591,12 +574,9 @@ static PetscErrorCode SetupProblem(DM dm, AppCtx *user)
       user->exactFuncs[0] = zero;
       break;
     default:
-      if (L && L[0]) {
-        if (L && L[1]) {
-          user->exactFuncs[0] = xytrig_u_2d;
-        } else {
-          user->exactFuncs[0] = xtrig_u_2d;
-        }
+      if (L != NULL && L[0]) {
+        if (L != NULL && L[1]) user->exactFuncs[0] = xytrig_u_2d;
+        else user->exactFuncs[0] = xtrig_u_2d;
       } else {
         user->exactFuncs[0]  = quadratic_u_2d;
         user->exactFields[0] = quadratic_u_field_2d;
@@ -647,11 +627,11 @@ static PetscErrorCode SetupProblem(DM dm, AppCtx *user)
   /* Setup Boundary Conditions */
   if (user->bcType == DIRICHLET) {
     PetscCall(DMGetLabel(dm, "marker", &label));
-    if (!label) {
+    if (label == NULL) {
       /* Right now, p4est cannot create labels immediately */
-      PetscCall(PetscDSAddBoundaryByName(ds, user->fieldBC ? DM_BC_ESSENTIAL_FIELD : DM_BC_ESSENTIAL, "wall", "marker", 1, &id, 0, 0, NULL, user->fieldBC ? (PetscVoidFn *)user->exactFields[0] : (PetscVoidFn *)user->exactFuncs[0], NULL, user, NULL));
+      PetscCall(PetscDSAddBoundaryByName(ds, user->fieldBC == PETSC_TRUE ? DM_BC_ESSENTIAL_FIELD : DM_BC_ESSENTIAL, "wall", "marker", 1, &id, 0, 0, NULL, user->fieldBC == PETSC_TRUE ? (PetscVoidFn *)user->exactFields[0] : (PetscVoidFn *)user->exactFuncs[0], NULL, user, NULL));
     } else {
-      PetscCall(DMAddBoundary(dm, user->fieldBC ? DM_BC_ESSENTIAL_FIELD : DM_BC_ESSENTIAL, "wall", label, 1, &id, 0, 0, NULL, user->fieldBC ? (PetscVoidFn *)user->exactFields[0] : (PetscVoidFn *)user->exactFuncs[0], NULL, user, NULL));
+      PetscCall(DMAddBoundary(dm, user->fieldBC == PETSC_TRUE ? DM_BC_ESSENTIAL_FIELD : DM_BC_ESSENTIAL, "wall", label, 1, &id, 0, 0, NULL, user->fieldBC == PETSC_TRUE ? (PetscVoidFn *)user->exactFields[0] : (PetscVoidFn *)user->exactFuncs[0], NULL, user, NULL));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -698,12 +678,12 @@ static PetscErrorCode SetupAuxDM(DM dm, PetscFE feAux, AppCtx *user)
   PetscFunctionBegin;
   /* MUST call DMGetCoordinateDM() in order to get p4est setup if present */
   PetscCall(DMGetCoordinateDM(dm, &coordDM));
-  if (!feAux) PetscFunctionReturn(PETSC_SUCCESS);
+  if (feAux == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMClone(dm, &dmAux));
   PetscCall(DMSetCoordinateDM(dmAux, coordDM));
   PetscCall(DMSetField(dmAux, 0, NULL, (PetscObject)feAux));
   PetscCall(DMCreateDS(dmAux));
-  if (user->fieldBC) PetscCall(SetupBC(dm, dmAux, user));
+  if (user->fieldBC == PETSC_TRUE) PetscCall(SetupBC(dm, dmAux, user));
   else PetscCall(SetupMaterial(dm, dmAux, user));
   PetscCall(DMDestroy(&dmAux));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -727,7 +707,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
     PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, 1, simplex, "mat_", -1, &feAux));
     PetscCall(PetscObjectSetName((PetscObject)feAux, "coefficient"));
     PetscCall(PetscFECopyQuadrature(fe, feAux));
-  } else if (user->fieldBC) {
+  } else if (user->fieldBC == PETSC_TRUE) {
     PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, 1, simplex, "bc_", -1, &feAux));
     PetscCall(PetscFECopyQuadrature(fe, feAux));
   }
@@ -735,13 +715,13 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe));
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(SetupAuxDM(cdm, feAux, user));
     if (user->bcType == DIRICHLET) {
       PetscBool hasLabel;
 
       PetscCall(DMHasLabel(cdm, "marker", &hasLabel));
-      if (!hasLabel) PetscCall(CreateBCLabel(cdm, "marker"));
+      if (hasLabel == PETSC_FALSE) PetscCall(CreateBCLabel(cdm, "marker"));
     }
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
@@ -777,7 +757,7 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectSetName((PetscObject)u, "potential"));
 
   PetscCall(DMCreateMatrix(dm, &J));
-  if (user.jacobianMF) {
+  if (user.jacobianMF == PETSC_TRUE) {
     PetscInt M, m, N, n;
 
     PetscCall(MatGetSize(J, &M, &N));
@@ -795,12 +775,10 @@ int main(int argc, char **argv)
     userJ.user = &user;
 
     PetscCall(DMCreateLocalVector(dm, &userJ.u));
-    if (user.fieldBC) PetscCall(DMProjectFieldLocal(dm, 0.0, userJ.u, user.exactFields, INSERT_BC_VALUES, userJ.u));
+    if (user.fieldBC == PETSC_TRUE) PetscCall(DMProjectFieldLocal(dm, 0.0, userJ.u, user.exactFields, INSERT_BC_VALUES, userJ.u));
     else PetscCall(DMProjectFunctionLocal(dm, 0.0, user.exactFuncs, NULL, INSERT_BC_VALUES, userJ.u));
     PetscCall(MatShellSetContext(A, &userJ));
-  } else {
-    A = J;
-  }
+  } else A = J;
 
   nullSpace = NULL;
   if (user.bcType != DIRICHLET) {
@@ -813,9 +791,9 @@ int main(int argc, char **argv)
 
   PetscCall(SNESSetFromOptions(snes));
 
-  if (user.fieldBC) PetscCall(DMProjectField(dm, 0.0, u, user.exactFields, INSERT_ALL_VALUES, u));
+  if (user.fieldBC == PETSC_TRUE) PetscCall(DMProjectField(dm, 0.0, u, user.exactFields, INSERT_ALL_VALUES, u));
   else PetscCall(DMProjectFunction(dm, 0.0, user.exactFuncs, NULL, INSERT_ALL_VALUES, u));
-  if (user.restart) {
+  if (user.restart == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscViewer viewer;
     char        filename[PETSC_MAX_PATH_LEN];
@@ -831,7 +809,7 @@ int main(int argc, char **argv)
     PetscCall(PetscViewerDestroy(&viewer));
 #endif
   }
-  if (user.showInitial) {
+  if (user.showInitial == PETSC_TRUE) {
     Vec lv;
     PetscCall(DMGetLocalVector(dm, &lv));
     PetscCall(DMGlobalToLocalBegin(dm, u, INSERT_VALUES, lv));
@@ -842,14 +820,14 @@ int main(int argc, char **argv)
   if (user.runType == RUN_FULL || user.runType == RUN_EXACT) {
     PetscErrorCode (*initialGuess[1])(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar u[], PetscCtx ctx) = {zero};
 
-    if (user.nonzInit) initialGuess[0] = ecks;
+    if (user.nonzInit == PETSC_TRUE) initialGuess[0] = ecks;
     if (user.runType == RUN_FULL) PetscCall(DMProjectFunction(dm, 0.0, initialGuess, NULL, INSERT_VALUES, u));
     PetscCall(VecViewFromOptions(u, NULL, "-guess_vec_view"));
     PetscCall(SNESSolve(snes, NULL, u));
     PetscCall(SNESGetSolution(snes, &u));
     PetscCall(SNESGetDM(snes, &dm));
 
-    if (user.showSolution) {
+    if (user.showSolution == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Solution\n"));
       PetscCall(VecFilter(u, 3.0e-9));
       PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
@@ -871,7 +849,7 @@ int main(int argc, char **argv)
     /* Check discretization error */
     PetscCall(SNESGetFunction(snes, &r, NULL, NULL));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Initial guess\n"));
-    if (!user.quiet) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
+    if (user.quiet == PETSC_FALSE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(DMComputeL2Diff(dm, 0.0, user.exactFuncs, NULL, u, &error));
     if (error < tol) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "L_2 Error: < %2.1e\n", (double)tol));
     else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "L_2 Error: %g\n", (double)error));
@@ -879,7 +857,7 @@ int main(int argc, char **argv)
     PetscCall(SNESComputeFunction(snes, u, r));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Initial Residual\n"));
     PetscCall(VecFilter(r, 1.0e-10));
-    if (!user.quiet) PetscCall(VecView(r, PETSC_VIEWER_STDOUT_WORLD));
+    if (user.quiet == PETSC_FALSE) PetscCall(VecView(r, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecNorm(r, NORM_2, &res));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "L_2 Residual: %g\n", (double)res));
     /* Check Jacobian */
@@ -894,14 +872,14 @@ int main(int argc, char **argv)
       PetscCall(VecAXPY(r, 1.0, b));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Au - b = Au + F(0)\n"));
       PetscCall(VecFilter(r, 1.0e-10));
-      if (!user.quiet) PetscCall(VecView(r, PETSC_VIEWER_STDOUT_WORLD));
+      if (user.quiet == PETSC_FALSE) PetscCall(VecView(r, PETSC_VIEWER_STDOUT_WORLD));
       PetscCall(VecNorm(r, NORM_2, &res));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Linear L_2 Residual: %g\n", (double)res));
       /* check solver */
-      if (user.checkksp) {
+      if (user.checkksp == PETSC_TRUE) {
         KSP ksp;
 
-        if (nullSpace) PetscCall(MatNullSpaceRemove(nullSpace, u));
+        if (nullSpace != NULL) PetscCall(MatNullSpaceRemove(nullSpace, u));
         PetscCall(SNESComputeJacobian(snes, u, A, J));
         PetscCall(MatMult(A, u, b));
         PetscCall(SNESGetKSP(snes, &ksp));
@@ -919,10 +897,10 @@ int main(int argc, char **argv)
     Vec nu;
 
     PetscCall(DMGetAuxiliaryVec(dm, NULL, 0, 0, &nu));
-    if (nu) PetscCall(VecViewFromOptions(nu, NULL, "-coeff_view"));
+    if (nu != NULL) PetscCall(VecViewFromOptions(nu, NULL, "-coeff_view"));
   }
 
-  if (user.bdIntegral) {
+  if (user.bdIntegral == PETSC_TRUE) {
     DMLabel         label;
     PetscBdPointFn *func[1] = {bd_integral_2d};
     PetscInt        id      = 1;
@@ -936,7 +914,7 @@ int main(int argc, char **argv)
   }
 
   PetscCall(MatNullSpaceDestroy(&nullSpace));
-  if (user.jacobianMF) PetscCall(VecDestroy(&userJ.u));
+  if (user.jacobianMF == PETSC_TRUE) PetscCall(VecDestroy(&userJ.u));
   if (A != J) PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&J));
   PetscCall(VecDestroy(&u));

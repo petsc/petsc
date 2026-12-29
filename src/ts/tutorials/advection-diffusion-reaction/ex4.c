@@ -47,9 +47,7 @@ int main(int argc, char **argv)
   DM     da;
   AppCtx appctx;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
@@ -67,53 +65,43 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetScalar(NULL, NULL, "-delta", &appctx.delta, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-upwind", &appctx.upwind, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create distributed array (DMDA) to manage parallel grid and vectors
   PetscCall(DMDACreate1d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, 8, 2, 1, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
   PetscCall(DMDASetFieldName(da, 0, "rho"));
   PetscCall(DMDASetFieldName(da, 1, "c"));
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Extract global vectors from DMDA; then duplicate for remaining
      vectors that are the same types
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(DMCreateGlobalVector(da, &U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetType(ts, TSROSW));
   PetscCall(TSSetDM(ts, da));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetIFunction(ts, NULL, IFunction, &appctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(InitialConditions(da, U));
   PetscCall(TSSetSolution(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetTimeStep(ts, .0001));
   PetscCall(TSSetMaxTime(ts, 1.0));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(VecDestroy(&U));
   PetscCall(TSDestroy(&ts));
   PetscCall(DMDestroy(&da));
@@ -121,7 +109,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* ------------------------------------------------------------------- */
+
 /*
    IFunction - Evaluates nonlinear function, F(U).
 
@@ -137,7 +125,7 @@ PetscErrorCode IFunction(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec F, void *p
 {
   AppCtx     *appctx = (AppCtx *)ptr;
   DM          da;
-  PetscInt    i, Mx, xs, xm;
+  PetscInt    Mx, xs, xm;
   PetscReal   hx, sx;
   PetscScalar rho, c, rhoxx, cxx, cx, rhox, kcxrhox;
   Field      *u, *f, *udot;
@@ -187,19 +175,17 @@ PetscErrorCode IFunction(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec F, void *p
   /*
      Compute function over the locally owned part of the grid
   */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     rho   = u[i].rho;
     rhoxx = (-2.0 * rho + u[i - 1].rho + u[i + 1].rho) * sx;
     c     = u[i].c;
     cxx   = (-2.0 * c + u[i - 1].c + u[i + 1].c) * sx;
 
-    if (!appctx->upwind) {
+    if (appctx->upwind == PETSC_FALSE) {
       rhox    = .5 * (u[i + 1].rho - u[i - 1].rho) / hx;
       cx      = .5 * (u[i + 1].c - u[i - 1].c) / hx;
       kcxrhox = appctx->kappa * (cxx * rho + cx * rhox);
-    } else {
-      kcxrhox = appctx->kappa * ((u[i + 1].c - u[i].c) * u[i + 1].rho - (u[i].c - u[i - 1].c) * u[i].rho) * sx;
-    }
+    } else kcxrhox = appctx->kappa * ((u[i + 1].c - u[i].c) * u[i + 1].rho - (u[i].c - u[i - 1].c) * u[i].rho) * sx;
 
     f[i].rho = udot[i].rho - appctx->epsilon * rhoxx + kcxrhox - appctx->mu * PetscAbsScalar(rho) * (1.0 - rho) * PetscMax(0, PetscRealPart(c - appctx->cstar)) + appctx->beta * rho;
     f[i].c   = udot[i].c - appctx->delta * cxx + appctx->lambda * c + appctx->alpha * rho * c / (appctx->gamma + c);
@@ -215,10 +201,9 @@ PetscErrorCode IFunction(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec F, void *p
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 PetscErrorCode InitialConditions(DM da, Vec U)
 {
-  PetscInt  i, xs, xm, Mx;
+  PetscInt  xs, xm, Mx;
   Field    *u;
   PetscReal hx, x;
 
@@ -240,7 +225,7 @@ PetscErrorCode InitialConditions(DM da, Vec U)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     x = i * hx;
     if (i < Mx - 1) u[i].rho = 0.0;
     else u[i].rho = 1.0;

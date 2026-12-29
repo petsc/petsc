@@ -7,7 +7,7 @@ static char help[] = "Test PETSc integer hash set.\n\n";
 int main(int argc, char **argv)
 {
   PetscHSetI ht = NULL, hd;
-  PetscInt   n, off, array[4], na, nb, i, *marray, size;
+  PetscInt   n, off, array[4], na, nb, *marray, size;
   PetscBool  has, flag;
 
   PetscFunctionBeginUser;
@@ -115,7 +115,7 @@ int main(int argc, char **argv)
   PetscCall(PetscHSetIGetCapacity(hd, &nb));
   PetscTestCheck(na >= n);
   PetscTestCheck(nb >= n);
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscCall(PetscHSetIAdd(ht, i + 1));
     PetscCall(PetscHSetIAdd(hd, i + 1 + n));
   }
@@ -132,7 +132,7 @@ int main(int argc, char **argv)
   PetscCall(PetscHSetIDestroy(&ht));
   PetscTestCheck(off == (2 * n));
   PetscCall(PetscSortInt(off, marray));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscTestCheck(marray[i] == (i + 1));
     PetscTestCheck(marray[n + i] == (i + 1 + n));
   }

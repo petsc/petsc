@@ -48,7 +48,7 @@ int main(int argc, char **args)
   Mat           A, Ae, RHS = NULL, RHS1 = NULL, C, F, X;
   Vec           u, x, b;
   PetscMPIInt   size;
-  PetscInt      m, n, nfact, nsolve, nrhs;
+  PetscInt      m, n, nrhs;
   PetscReal     norm, tol = 10 * PETSC_SQRT_MACHINE_EPSILON;
   IS            perm = NULL, iperm = NULL, ford = NULL;
   MatFactorInfo info;
@@ -68,7 +68,7 @@ int main(int argc, char **args)
 
   /* Determine file from which we read the matrix A */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  if (flg) { /* Load matrix A */
+  if (flg == PETSC_TRUE) { /* Load matrix A */
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
     PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
     PetscCall(MatSetFromOptions(A));
@@ -100,12 +100,12 @@ int main(int argc, char **args)
   /* test MATNEST support */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_nest", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat B;
 
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_nest_bordered", &flg, NULL));
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       Mat mats[9] = {NULL, NULL, A, NULL, A, NULL, A, NULL, NULL};
 
       /* Create a nested matrix representing
@@ -133,12 +133,12 @@ int main(int argc, char **args)
       flg = PETSC_FALSE;
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-expl", &flg, NULL));
 #if PetscDefined(USE_COMPLEX)
-      if (chol) { /* Hermitian transpose not supported by MUMPS Cholesky factor */
-        if (!flg) PetscCall(MatCreateTranspose(mats[1], &mats[2]));
+      if (chol == PETSC_TRUE) { /* Hermitian transpose not supported by MUMPS Cholesky factor */
+        if (flg == PETSC_FALSE) PetscCall(MatCreateTranspose(mats[1], &mats[2]));
         else PetscCall(MatTranspose(mats[1], MAT_INITIAL_MATRIX, &mats[2]));
         flg = PETSC_TRUE;
       } else {
-        if (!flg) {
+        if (flg == PETSC_FALSE) {
           Mat B;
 
           PetscCall(MatDuplicate(mats[1], MAT_COPY_VALUES, &B));
@@ -158,7 +158,7 @@ int main(int argc, char **args)
         } else PetscCall(MatHermitianTranspose(mats[1], MAT_INITIAL_MATRIX, &mats[2]));
       }
 #else
-      if (!flg) {
+      if (flg == PETSC_FALSE) {
         Mat B;
 
         PetscCall(MatDuplicate(mats[1], MAT_COPY_VALUES, &B));
@@ -233,7 +233,7 @@ int main(int argc, char **args)
 
   /* Test Factorization */
   // MUMPS rejects an external ordering together with ICNTL(7) and in parallel, so pass none
-  if (flg && !is_mumps) PetscCall(MatGetOrdering(A, MATORDERINGND, &perm, &iperm)); // TODO FIXME: MatConvert_Nest_AIJ() does not support chained MatCreate[Hermitian]Transpose()
+  if (flg == PETSC_TRUE && is_mumps == PETSC_FALSE) PetscCall(MatGetOrdering(A, MATORDERINGND, &perm, &iperm)); // TODO FIXME: MatConvert_Nest_AIJ() does not support chained MatCreate[Hermitian]Transpose()
 
   // Get factor matrix F using the solver type from the options database
   if (chol == PETSC_TRUE) PetscCall(MatGetFactor(A, pack, MAT_FACTOR_CHOLESKY, &F));
@@ -242,17 +242,17 @@ int main(int argc, char **args)
   // Set per-solver flags and print solver name
 #if PetscDefined(HAVE_SUPERLU)
   PetscCall(PetscStrcmp(pack, MATSOLVERSUPERLU, &match));
-  if (match) {
+  if (match == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, " SUPERLU LU:\n"));
     matsolvexx = PETSC_FALSE; /* Test MatMatSolve(F,RHS,RHS), RHS is a dense matrix, need further work */
   }
 #endif
 #if PetscDefined(HAVE_SUPERLU_DIST)
   PetscCall(PetscStrcmp(pack, MATSOLVERSUPERLU_DIST, &match));
-  if (match) {
+  if (match == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, " SUPERLU_DIST LU:\n"));
     matsolvexx = PETSC_TRUE;
-    if (symm) { /* A is symmetric */
+    if (symm == PETSC_TRUE) { /* A is symmetric */
       testMatMatSolveTranspose = PETSC_TRUE;
       testMatSolveTranspose    = PETSC_TRUE;
     } else { /* superlu_dist does not support solving A^t x = rhs yet */
@@ -263,11 +263,11 @@ int main(int argc, char **args)
 #endif
 #if PetscDefined(HAVE_MUMPS)
   PetscCall(PetscStrcmp(pack, MATSOLVERMUMPS, &match));
-  if (match) {
+  if (match == PETSC_TRUE) {
     if (chol == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " MUMPS CHOLESKY:\n"));
     else PetscCall(PetscPrintf(PETSC_COMM_WORLD, " MUMPS LU:\n"));
     matsolvexx = PETSC_TRUE;
-    if (test_mumps_opts) {
+    if (test_mumps_opts == PETSC_TRUE) {
       /* test mumps options */
       PetscInt  icntl;
       PetscReal cntl;
@@ -283,14 +283,14 @@ int main(int argc, char **args)
 #endif
 #if PetscDefined(HAVE_MKL_PARDISO)
   PetscCall(PetscStrcmp(pack, MATSOLVERMKL_PARDISO, &match));
-  if (match) {
+  if (match == PETSC_TRUE) {
     if (chol == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " MKL_PARDISO CHOLESKY:\n"));
     else PetscCall(PetscPrintf(PETSC_COMM_WORLD, " MKL_PARDISO LU:\n"));
   }
 #endif
 #if PetscDefined(HAVE_CUDA)
   PetscCall(PetscStrcmp(pack, MATSOLVERCUSPARSE, &match));
-  if (match) {
+  if (match == PETSC_TRUE) {
     if (chol == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " CUSPARSE CHOLESKY:\n"));
     else PetscCall(PetscPrintf(PETSC_COMM_WORLD, " CUSPARSE LU:\n"));
     testMatSolveTranspose    = PETSC_FALSE;
@@ -321,43 +321,40 @@ int main(int argc, char **args)
   PetscCall(MatFactorInfoInitialize(&info));
   info.fill      = 5.0;
   info.shifttype = (PetscReal)MAT_SHIFT_NONE;
-  if (chol) {
-    PetscCall(MatCholeskyFactorSymbolic(F, A, perm, &info));
-  } else {
-    PetscCall(MatLUFactorSymbolic(F, A, perm, iperm, &info));
-  }
+  if (chol == PETSC_TRUE) PetscCall(MatCholeskyFactorSymbolic(F, A, perm, &info));
+  else PetscCall(MatLUFactorSymbolic(F, A, perm, iperm, &info));
 
   // Test MatFactorGetOrdering(): only MUMPS provides the ordering, on the first MPI process only
   PetscCall(MatFactorGetOrdering(F, &ford));
-  if (is_mumps) {
+  if (is_mumps == PETSC_TRUE) {
     PetscMPIInt rank;
     PetscInt    N, nord;
 
     PetscCall(MatGetSize(A, &N, NULL));
     PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
-    PetscCheck(ford, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatFactorGetOrdering() returned no ordering for MUMPS");
+    PetscCheck(ford != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatFactorGetOrdering() returned no ordering for MUMPS");
     PetscCall(ISGetLocalSize(ford, &nord));
     PetscCheck(nord == (rank ? 0 : N), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Ordering has local size %" PetscInt_FMT ", expected %" PetscInt_FMT, nord, rank ? (PetscInt)0 : N);
     if (!rank) {
       PetscBool perm_flg, same = PETSC_TRUE;
 
       PetscCall(ISGetInfo(ford, IS_PERMUTATION, IS_LOCAL, PETSC_TRUE, &perm_flg));
-      PetscCheck(perm_flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Ordering returned by MatFactorGetOrdering() is not a permutation");
-      if (perm) PetscCall(ISEqual(ford, perm, &same));
-      PetscCheck(same, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Ordering returned by MatFactorGetOrdering() differs from the external ordering");
+      PetscCheck(perm_flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Ordering returned by MatFactorGetOrdering() is not a permutation");
+      if (perm != NULL) PetscCall(ISEqual(ford, perm, &same));
+      PetscCheck(same == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Ordering returned by MatFactorGetOrdering() differs from the external ordering");
     }
-  } else PetscCheck(!ford, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatFactorGetOrdering() returned an ordering for a factorization that does not provide one");
+  } else PetscCheck(ford == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatFactorGetOrdering() returned an ordering for a factorization that does not provide one");
   PetscCall(ISDestroy(&ford));
 
-  for (nfact = 0; nfact < 2; nfact++) {
-    if (chol) {
+  for (PetscInt nfact = 0; nfact < 2; nfact++) {
+    if (chol == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, " %" PetscInt_FMT "-the CHOLESKY numfactorization \n", nfact));
       PetscCall(MatCholeskyFactorNumeric(F, A, &info));
     } else {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, " %" PetscInt_FMT "-the LU numfactorization \n", nfact));
       PetscCall(MatLUFactorNumeric(F, A, &info));
     }
-    if (view) {
+    if (view == PETSC_TRUE) {
       PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_WORLD, PETSC_VIEWER_ASCII_INFO));
       PetscCall(MatView(F, PETSC_VIEWER_STDOUT_WORLD));
       PetscCall(PetscViewerPopFormat(PETSC_VIEWER_STDOUT_WORLD));
@@ -381,7 +378,7 @@ int main(int argc, char **args)
 
   #if !PetscDefined(USE_COMPLEX)
       /* Test MatGetInertia() */
-      if (test_inertia) { /* A is symmetric */
+      if (test_inertia == PETSC_TRUE) { /* A is symmetric */
         PetscCall(MatGetInertia(F, &nneg, &nzero, &npos));
         PetscCall(PetscViewerASCIIPrintf(PETSC_VIEWER_STDOUT_WORLD, " MatInertia: nneg: %" PetscInt_FMT ", nzero: %" PetscInt_FMT ", npos: %" PetscInt_FMT "\n", nneg, nzero, npos));
       }
@@ -393,7 +390,7 @@ int main(int argc, char **args)
     /* mumps interface allows repeated call of MatCholeskyFactorSymbolic(), while the succession calls do nothing */
     PetscCall(PetscStrcmp(pack, MATSOLVERMUMPS, &match));
     if (match == PETSC_TRUE) {
-      if (chol) {
+      if (chol == PETSC_TRUE) {
         PetscCall(MatCholeskyFactorSymbolic(F, A, perm, &info));
         PetscCall(MatCholeskyFactorNumeric(F, A, &info));
       } else {
@@ -404,10 +401,10 @@ int main(int argc, char **args)
 #endif
 
     /* Test MatMatSolve(), A X = B, where B can be dense or sparse */
-    if (testMatMatSolve) {
+    if (testMatMatSolve == PETSC_TRUE) {
       if (!nfact) PetscCall(MatMatMult(Ae, C, MAT_INITIAL_MATRIX, 2.0, &RHS));
       else PetscCall(MatMatMult(Ae, C, MAT_REUSE_MATRIX, 2.0, &RHS));
-      for (nsolve = 0; nsolve < 2; nsolve++) {
+      for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   %" PetscInt_FMT "-the MatMatSolve \n", nsolve));
         PetscCall(MatMatSolve(F, RHS, X));
 
@@ -417,7 +414,7 @@ int main(int argc, char **args)
         if (norm > tol) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%" PetscInt_FMT "-the MatMatSolve: Norm of error %g, nsolve %" PetscInt_FMT "\n", nsolve, (double)norm, nsolve));
       }
 
-      if (matsolvexx) {
+      if (matsolvexx == PETSC_TRUE) {
         /* Test MatMatSolve(F,RHS,RHS), RHS is a dense matrix */
         PetscCall(MatCopy(RHS, X, SAME_NONZERO_PATTERN));
         PetscCall(MatMatSolve(F, X, X));
@@ -434,7 +431,7 @@ int main(int argc, char **args)
         PetscCall(MatTranspose(RHS, MAT_INITIAL_MATRIX, &RHST));
         PetscCall(MatConvert(RHST, MATAIJ, MAT_INITIAL_MATRIX, &spRHST));
         PetscCall(MatCreateTranspose(spRHST, &spRHS));
-        for (nsolve = 0; nsolve < 2; nsolve++) {
+        for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
           PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   %" PetscInt_FMT "-the sparse MatMatSolve \n", nsolve));
           PetscCall(MatMatSolve(F, spRHS, X));
 
@@ -450,14 +447,11 @@ int main(int argc, char **args)
     }
 
     /* Test testMatMatSolveTranspose(), A^T X = B, where B can be dense or sparse */
-    if (testMatMatSolveTranspose) {
-      if (!nfact) {
-        PetscCall(MatTransposeMatMult(Ae, C, MAT_INITIAL_MATRIX, 2.0, &RHS1));
-      } else {
-        PetscCall(MatTransposeMatMult(Ae, C, MAT_REUSE_MATRIX, 2.0, &RHS1));
-      }
+    if (testMatMatSolveTranspose == PETSC_TRUE) {
+      if (!nfact) PetscCall(MatTransposeMatMult(Ae, C, MAT_INITIAL_MATRIX, 2.0, &RHS1));
+      else PetscCall(MatTransposeMatMult(Ae, C, MAT_REUSE_MATRIX, 2.0, &RHS1));
 
-      for (nsolve = 0; nsolve < 2; nsolve++) {
+      for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   %" PetscInt_FMT "-the MatMatSolveTranspose\n", nsolve));
         PetscCall(MatMatSolveTranspose(F, RHS1, X));
 
@@ -474,7 +468,7 @@ int main(int argc, char **args)
         PetscCall(MatTranspose(RHS1, MAT_INITIAL_MATRIX, &RHST));
         PetscCall(MatConvert(RHST, MATAIJ, MAT_INITIAL_MATRIX, &spRHST));
         PetscCall(MatCreateTranspose(spRHST, &spRHS));
-        for (nsolve = 0; nsolve < 2; nsolve++) {
+        for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
           PetscCall(MatMatSolveTranspose(F, spRHS, X));
 
           /* Check the error */
@@ -489,8 +483,8 @@ int main(int argc, char **args)
     }
 
     /* Test MatSolve() */
-    if (testMatSolve) {
-      for (nsolve = 0; nsolve < 2; nsolve++) {
+    if (testMatSolve == PETSC_TRUE) {
+      for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
         PetscCall(VecSetRandom(x, rand));
         PetscCall(VecCopy(x, u));
         PetscCall(MatMult(Ae, x, b));
@@ -512,8 +506,8 @@ int main(int argc, char **args)
     }
 
     /* Test MatSolveTranspose() */
-    if (testMatSolveTranspose) {
-      for (nsolve = 0; nsolve < 2; nsolve++) {
+    if (testMatSolveTranspose == PETSC_TRUE) {
+      for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
         PetscCall(VecSetRandom(x, rand));
         PetscCall(VecCopy(x, u));
         PetscCall(MatMultTranspose(Ae, x, b));

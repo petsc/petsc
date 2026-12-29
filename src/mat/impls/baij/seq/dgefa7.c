@@ -12,13 +12,13 @@
 
 PetscErrorCode PetscKernel_A_gets_inverse_A_7(MatScalar *a, PetscReal shift, PetscBool allowzeropivot, PetscBool *zeropivotdetected)
 {
-  PetscInt   i__2, i__3, kp1, j, k, l, ll, i, ipvt[7], kb, k3;
-  PetscInt   k4, j3;
+  PetscInt   i__2, i__3, kp1, k, l, k3, k4, j3;
+  PetscInt   ipvt[7];
   MatScalar *aa, *ax, *ay, work[49], stmp;
   MatReal    tmp, max;
 
   PetscFunctionBegin;
-  if (zeropivotdetected) *zeropivotdetected = PETSC_FALSE;
+  if (zeropivotdetected != NULL) *zeropivotdetected = PETSC_FALSE;
   shift = .25 * shift * (1.e-12 + PetscAbsScalar(a[0]) + PetscAbsScalar(a[8]) + PetscAbsScalar(a[16]) + PetscAbsScalar(a[24]) + PetscAbsScalar(a[32]) + PetscAbsScalar(a[40]) + PetscAbsScalar(a[48]));
 
   /* Parameter adjustments */
@@ -34,7 +34,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_7(MatScalar *a, PetscReal shift, Pet
     aa   = &a[k4];
     max  = PetscAbsScalar(aa[0]);
     l    = 1;
-    for (ll = 1; ll < i__2; ll++) {
+    for (PetscInt ll = 1; ll < i__2; ll++) {
       tmp = PetscAbsScalar(aa[ll]);
       if (tmp > max) {
         max = tmp;
@@ -46,9 +46,9 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_7(MatScalar *a, PetscReal shift, Pet
 
     if (a[l + k3] == 0.0) {
       if (shift == 0.0) {
-        PetscCheck(allowzeropivot, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot, row %" PetscInt_FMT, k - 1);
+        PetscCheck(allowzeropivot == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot, row %" PetscInt_FMT, k - 1);
         PetscCall(PetscInfo(NULL, "Zero pivot, row %" PetscInt_FMT "\n", k - 1));
-        if (zeropivotdetected) *zeropivotdetected = PETSC_TRUE;
+        if (zeropivotdetected != NULL) *zeropivotdetected = PETSC_TRUE;
       } else {
         /* SHIFT is applied to SINGLE diagonal entry; does this make any sense? */
         a[l + k3] = shift;
@@ -66,11 +66,11 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_7(MatScalar *a, PetscReal shift, Pet
     stmp = -1. / a[k4];
     i__2 = 7 - k;
     aa   = &a[1 + k4];
-    for (ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
+    for (PetscInt ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
 
     /* row elimination with column indexing */
     ax = &a[k4 + 1];
-    for (j = kp1; j <= 7; ++j) {
+    for (PetscInt j = kp1; j <= 7; ++j) {
       j3   = 7 * j;
       stmp = a[l + j3];
       if (l != k) {
@@ -80,14 +80,14 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_7(MatScalar *a, PetscReal shift, Pet
 
       i__3 = 7 - k;
       ay   = &a[1 + k + j3];
-      for (ll = 0; ll < i__3; ll++) ay[ll] += stmp * ax[ll];
+      for (PetscInt ll = 0; ll < i__3; ll++) ay[ll] += stmp * ax[ll];
     }
   }
   ipvt[6] = 7;
   if (a[56] == 0.0) {
-    PetscCheck(PetscLikely(allowzeropivot), PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot, row 6");
+    PetscCheck(PetscLikely(allowzeropivot == PETSC_TRUE), PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot, row 6");
     PetscCall(PetscInfo(NULL, "Zero pivot, row 6\n"));
-    if (zeropivotdetected) *zeropivotdetected = PETSC_TRUE;
+    if (zeropivotdetected != NULL) *zeropivotdetected = PETSC_TRUE;
   }
 
   /* Now form the inverse */
@@ -99,30 +99,30 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_7(MatScalar *a, PetscReal shift, Pet
     stmp  = -a[k4];
     i__2  = k - 1;
     aa    = &a[k3 + 1];
-    for (ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
+    for (PetscInt ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
     kp1 = k + 1;
     if (7 < kp1) continue;
     ax = aa;
-    for (j = kp1; j <= 7; ++j) {
+    for (PetscInt j = kp1; j <= 7; ++j) {
       j3        = 7 * j;
       stmp      = a[k + j3];
       a[k + j3] = 0.0;
       ay        = &a[j3 + 1];
-      for (ll = 0; ll < k; ll++) ay[ll] += stmp * ax[ll];
+      for (PetscInt ll = 0; ll < k; ll++) ay[ll] += stmp * ax[ll];
     }
   }
 
   /* form inverse(u)*inverse(l) */
-  for (kb = 1; kb <= 6; ++kb) {
+  for (PetscInt kb = 1; kb <= 6; ++kb) {
     k   = 7 - kb;
     k3  = 7 * k;
     kp1 = k + 1;
     aa  = a + k3;
-    for (i = kp1; i <= 7; ++i) {
+    for (PetscInt i = kp1; i <= 7; ++i) {
       work[i - 1] = aa[i];
       aa[i]       = 0.0;
     }
-    for (j = kp1; j <= 7; ++j) {
+    for (PetscInt j = kp1; j <= 7; ++j) {
       stmp = work[j - 1];
       ax   = &a[7 * j + 1];
       ay   = &a[k3 + 1];

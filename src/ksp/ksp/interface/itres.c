@@ -44,17 +44,16 @@ PetscErrorCode KSPInitialResidual(KSP ksp, Vec vsoln, Vec vt1, Vec vt2, Vec vres
   PetscValidHeaderSpecific(vres, VEC_CLASSID, 5);
   PetscValidHeaderSpecific(vb, VEC_CLASSID, 6);
   PetscCall(PCGetOperators(ksp->pc, &Amat, NULL));
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, vsoln, vt1));
     PetscCall(VecWAXPY(vt2, -1.0, vt1, vb));
   } else PetscCall(VecCopy(vb, vt2));
-  if (ksp->pc_side == PC_RIGHT) {
-    PetscCall(VecCopy(vt2, vres));
-  } else if (ksp->pc_side == PC_LEFT) {
-    PetscCall(KSP_PCApply(ksp, vt2, vres));
-  } else if (ksp->pc_side == PC_SYMMETRIC) {
+  if (ksp->pc_side == PC_RIGHT) PetscCall(VecCopy(vt2, vres));
+  else if (ksp->pc_side == PC_LEFT) PetscCall(KSP_PCApply(ksp, vt2, vres));
+  else {
+    PetscCheck(ksp->pc_side == PC_SYMMETRIC, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Invalid preconditioning side %d", (int)ksp->pc_side);
     PetscCall(PCApplySymmetricLeft(ksp->pc, vt2, vres));
-  } else SETERRQ(PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Invalid preconditioning side %d", (int)ksp->pc_side);
+  }
   /* This may be true only on a subset of MPI processes; setting it here so it will be detected by the first norm computation in the Krylov method */
   PetscCall(VecFlag(vres, ksp->reason == KSP_DIVERGED_PC_FAILED));
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -42,11 +42,10 @@ static PetscErrorCode TestCentroidLocation(DM dm, AppCtx *user)
   PetscSF            cellSF = NULL;
   const PetscSFNode *cells;
   PetscScalar       *a;
-  PetscInt           cdim, n;
-  PetscInt           cStart, cEnd, c;
+  PetscInt           cdim, n, cStart, cEnd;
 
   PetscFunctionBeginUser;
-  if (!user->centroids) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->centroids == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMGetCoordinateDim(dm, &cdim));
   PetscCall(DMGetCoordinatesLocalSetUp(dm));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
@@ -54,24 +53,24 @@ static PetscErrorCode TestCentroidLocation(DM dm, AppCtx *user)
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, (cEnd - cStart) * cdim, &points));
   PetscCall(VecSetBlockSize(points, cdim));
   PetscCall(VecGetArray(points, &a));
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     PetscReal centroid[3];
-    PetscInt  off = (c - cStart) * cdim, d;
+    PetscInt  off = (c - cStart) * cdim;
 
     PetscCall(DMPlexComputeCellGeometryFVM(dm, c, NULL, centroid, NULL));
-    for (d = 0; d < cdim; ++d) a[off + d] = centroid[d];
+    for (PetscInt d = 0; d < cdim; ++d) a[off + d] = centroid[d];
   }
   PetscCall(VecRestoreArray(points, &a));
   PetscCall(DMLocatePoints(dm, points, DM_POINTLOCATION_NONE, &cellSF));
   PetscCall(VecDestroy(&points));
   PetscCall(PetscSFGetGraph(cellSF, NULL, &n, NULL, &cells));
   if (n != (cEnd - cStart)) {
-    for (c = 0; c < n; ++c) {
+    for (PetscInt c = 0; c < n; ++c) {
       if (cells[c].index != c + cStart) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Could not locate centroid of cell %" PetscInt_FMT ", error %" PetscInt_FMT "\n", c + cStart, cells[c].index));
     }
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Located %" PetscInt_FMT " points instead of %" PetscInt_FMT, n, cEnd - cStart);
   }
-  for (c = cStart; c < cEnd; ++c) PetscCheck(cells[c - cStart].index == c, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Could not locate centroid of cell %" PetscInt_FMT ", instead found %" PetscInt_FMT, c, cells[c - cStart].index);
+  for (PetscInt c = cStart; c < cEnd; ++c) PetscCheck(cells[c - cStart].index == c, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Could not locate centroid of cell %" PetscInt_FMT ", instead found %" PetscInt_FMT, c, cells[c - cStart].index);
   PetscCall(PetscSFDestroy(&cellSF));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -88,7 +87,7 @@ static PetscErrorCode TestCustomLocation(DM dm, AppCtx *user)
   MPI_Comm           comm;
 
   PetscFunctionBeginUser;
-  if (!user->custom) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->custom == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMGetCoordinateDim(dm, &cdim));
 
   // Locate serially on each process
@@ -110,7 +109,7 @@ static PetscErrorCode TestCustomLocation(DM dm, AppCtx *user)
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCall(PetscSynchronizedPrintf(comm, "[%d] Found %" PetscInt_FMT " particles\n", rank, Nfd));
   for (PetscInt p = 0; p < Nfd; ++p) {
-    const PetscInt     point = found ? found[p] : p;
+    const PetscInt     point = found != NULL ? found[p] : p;
     const PetscScalar *array;
     PetscScalar       *ccoords = NULL;
     PetscInt           numCoords;

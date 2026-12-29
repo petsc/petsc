@@ -13,6 +13,7 @@ int main(int argc, char **args)
   char        file[PETSC_MAX_PATH_LEN];
   PetscBool   flg, preload = PETSC_TRUE;
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(PetscLogDefaultBegin());
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
@@ -80,7 +81,7 @@ PetscErrorCode PetscLogView_VecScatter(PetscViewer viewer)
   PetscMPIInt        rank, size;
   char               arch[128], hostname[128], username[128], pname[PETSC_MAX_PATH_LEN], date[128], version[256];
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscTime(&locTotalTime));
   locTotalTime -= petsc_BaseTime;
   PetscCallMPI(MPI_Comm_size(comm, &size));

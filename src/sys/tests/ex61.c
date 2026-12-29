@@ -29,7 +29,7 @@ int main(int argc, char *argv[])
     // name = FOO
     // value = bar
     PetscCall(PetscStrchr(current_var, '=', &value));
-    PetscCheck(value, PETSC_COMM_SELF, PETSC_ERR_PLIB, "= not found in %s", current_var);
+    PetscCheck(value != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "= not found in %s", current_var);
     PetscCheck(value >= current_var, PETSC_COMM_SELF, PETSC_ERR_PLIB, "= not found in %s", current_var);
     // value points to '=' so increment it first
     ++value;
@@ -40,9 +40,9 @@ int main(int argc, char *argv[])
 
     PetscCall(PetscArrayzero(env, PETSC_MAX_PATH_LEN));
     PetscCall(PetscOptionsGetenv(PETSC_COMM_WORLD, name, env, sizeof(env), &set));
-    PetscCheck(set, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Test harness failed to set %s", name);
+    PetscCheck(set == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Test harness failed to set %s", name);
     PetscCall(PetscStrcmp(value, env, &equal));
-    PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Test harness failed to set %s to the right value. Expected '%s', have '%s'", name, value, env);
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Test harness failed to set %s to the right value. Expected '%s', have '%s'", name, value, env);
     PetscCall(PetscFree(name));
   }
   PetscCall(PetscStrToArrayDestroy(num_env, env_vars_arr));

@@ -34,7 +34,7 @@ PETSC_EXTERN PetscErrorCode VecMatlabEngineGet_Default(PetscObject obj, void *me
   PetscCall(VecGetArray(vec, &array));
   PetscCall(VecGetLocalSize(vec, &n));
   mat = engGetVariable((Engine *)mengine, obj->name);
-  PetscCheck(mat, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to get object %s from matlab", obj->name);
+  PetscCheck(mat != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to get object %s from matlab", obj->name);
   PetscCall(PetscArraycpy(array, mxGetPr(mat), n));
   PetscCall(VecRestoreArray(vec, &array));
   PetscFunctionReturn(PETSC_SUCCESS);

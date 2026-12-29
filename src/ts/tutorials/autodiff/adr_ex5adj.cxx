@@ -11,9 +11,7 @@ static char help[] = "Demonstrates adjoint sensitivity analysis for Reaction-Dif
    For documentation on ColPack, see
      $PETSC_ARCH/externalpackages/git.colpack/README.md
 */
-/* ------------------------------------------------------------------------
-  See ../advection-diffusion-reaction/ex5 for a description of the problem
-  ------------------------------------------------------------------------- */
+// See ../advection-diffusion-reaction/ex5 for a description of the problem
 
 /*
   Runtime options:
@@ -78,7 +76,7 @@ int main(int argc, char **argv)
   AdolcCtx      *adctx;
   Vec            lambda[1];
   PetscBool      forwardonly = PETSC_FALSE, implicitform = PETSC_FALSE, byhand = PETSC_FALSE;
-  PetscInt       gxm, gym, i, dofs = 2, ctrl[3] = {0, 0, 0};
+  PetscInt       gxm, gym, dofs = 2, ctrl[3] = {0, 0, 0};
   PetscScalar  **Seed = NULL, **Rec = NULL, *u_vec;
   unsigned int **JP = NULL;
   ISColoring     iscoloring;
@@ -101,58 +99,46 @@ int main(int argc, char **argv)
   appctx.kappa = .06;
   appctx.adctx = adctx;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create distributed array (DMDA) to manage parallel grid and vectors
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_PERIODIC, DM_BOUNDARY_PERIODIC, DMDA_STENCIL_STAR, 65, 65, PETSC_DECIDE, PETSC_DECIDE, 2, 1, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
   PetscCall(DMDASetFieldName(da, 0, "u"));
   PetscCall(DMDASetFieldName(da, 1, "v"));
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Extract global vectors from DMDA; then duplicate for remaining
      vectors that are the same types
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(DMCreateGlobalVector(da, &x));
   PetscCall(VecDuplicate(x, &r));
   PetscCall(VecDuplicate(x, &xdot));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetType(ts, TSCN));
   PetscCall(TSSetDM(ts, da));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
-  if (!implicitform) {
-    PetscCall(TSSetRHSFunction(ts, NULL, RHSFunctionPassive, &appctx));
-  } else {
-    PetscCall(DMDATSSetIFunctionLocal(da, INSERT_VALUES, (DMDATSIFunctionLocalFn *)IFunctionLocalPassive, &appctx));
-  }
+  if (implicitform == PETSC_FALSE) PetscCall(TSSetRHSFunction(ts, NULL, RHSFunctionPassive, &appctx));
+  else PetscCall(DMDATSSetIFunctionLocal(da, INSERT_VALUES, (DMDATSIFunctionLocalFn *)IFunctionLocalPassive, &appctx));
 
-  if (!adctx->no_an) {
+  if (adctx->no_an == PETSC_FALSE) {
     PetscCall(DMDAGetGhostCorners(da, NULL, NULL, NULL, &gxm, &gym, NULL));
     adctx->m = dofs * gxm * gym;
     adctx->n = dofs * gxm * gym; /* Number of dependent and independent variables */
 
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       Trace function(s) just once
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-    if (!implicitform) {
-      PetscCall(RHSFunctionActive(ts, 1.0, x, r, &appctx));
-    } else {
-      PetscCall(IFunctionActive(ts, 1.0, x, xdot, r, &appctx));
-    }
+    // Trace function(s) just once
+    if (implicitform == PETSC_FALSE) PetscCall(RHSFunctionActive(ts, 1.0, x, r, &appctx));
+    else PetscCall(IFunctionActive(ts, 1.0, x, xdot, r, &appctx));
 
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-      In the case where ADOL-C generates the Jacobian in compressed format,
-      seed and recovery matrices are required. Since the sparsity structure
-      of the Jacobian does not change over the course of the time
-      integration, we can save computational effort by only generating
-      these objects once.
-       - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-    if (adctx->sparse) {
+    /*
+       In the case where ADOL-C generates the Jacobian in compressed format,
+       seed and recovery matrices are required. Since the sparsity structure
+       of the Jacobian does not change over the course of the time
+       integration, we can save computational effort by only generating
+       these objects once.
+    */
+    if (adctx->sparse == PETSC_TRUE) {
       /*
          Generate sparsity pattern
 
@@ -163,7 +149,7 @@ int main(int argc, char **argv)
       PetscCall(PetscMalloc1(adctx->n, &u_vec));
       JP = (unsigned int **)malloc(adctx->m * sizeof(unsigned int *));
       jac_pat(1, adctx->m, adctx->n, u_vec, JP, ctrl);
-      if (adctx->sparse_view) PetscCall(PrintSparsity(MPI_COMM_WORLD, adctx->m, JP));
+      if (adctx->sparse_view == PETSC_TRUE) PetscCall(PrintSparsity(MPI_COMM_WORLD, adctx->m, JP));
 
       /*
         Extract a column colouring
@@ -188,7 +174,7 @@ int main(int argc, char **argv)
 
       /* Store results and free workspace */
       adctx->Rec = Rec;
-      for (i = 0; i < adctx->m; i++) free(JP[i]);
+      for (PetscInt i = 0; i < adctx->m; i++) free(JP[i]);
       free(JP);
       PetscCall(PetscFree(u_vec));
 
@@ -204,41 +190,37 @@ int main(int argc, char **argv)
     adctx->Seed = Seed;
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set Jacobian
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (!implicitform) {
-    if (!byhand) PetscCall(TSSetRHSJacobian(ts, NULL, NULL, RHSJacobianAdolc, &appctx));
+  // Set Jacobian
+  if (implicitform == PETSC_FALSE) {
+    if (byhand == PETSC_FALSE) PetscCall(TSSetRHSJacobian(ts, NULL, NULL, RHSJacobianAdolc, &appctx));
     else PetscCall(TSSetRHSJacobian(ts, NULL, NULL, RHSJacobianByHand, &appctx));
   } else {
-    if (appctx.aijpc) {
+    if (appctx.aijpc == PETSC_TRUE) {
       Mat A, B;
 
       PetscCall(DMSetMatType(da, MATSELL));
       PetscCall(DMCreateMatrix(da, &A));
       PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &B));
       /* FIXME do we need to change viewer to display matrix in natural ordering as DMCreateMatrix_DA does? */
-      if (!byhand) PetscCall(TSSetIJacobian(ts, A, B, IJacobianAdolc, &appctx));
+      if (byhand == PETSC_FALSE) PetscCall(TSSetIJacobian(ts, A, B, IJacobianAdolc, &appctx));
       else PetscCall(TSSetIJacobian(ts, A, B, IJacobianByHand, &appctx));
       PetscCall(MatDestroy(&A));
       PetscCall(MatDestroy(&B));
     } else {
-      if (!byhand) PetscCall(TSSetIJacobian(ts, NULL, NULL, IJacobianAdolc, &appctx));
+      if (byhand == PETSC_FALSE) PetscCall(TSSetIJacobian(ts, NULL, NULL, IJacobianAdolc, &appctx));
       else PetscCall(TSSetIJacobian(ts, NULL, NULL, IJacobianByHand, &appctx));
     }
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(InitialConditions(da, x));
   PetscCall(TSSetSolution(ts, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Have the TS save its trajectory so that TSAdjointSolve() may be used
-    and set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (!forwardonly) {
+  /*
+     Have the TS save its trajectory so that TSAdjointSolve() may be used
+     and set solver options
+  */
+  if (forwardonly == PETSC_FALSE) {
     PetscCall(TSSetSaveTrajectory(ts));
     PetscCall(TSSetMaxTime(ts, 200.0));
     PetscCall(TSSetTimeStep(ts, 0.5));
@@ -249,14 +231,10 @@ int main(int argc, char **argv)
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve ODE system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve ODE system
   PetscCall(TSSolve(ts, x));
-  if (!forwardonly) {
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       Start the Adjoint model
-       - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  if (forwardonly == PETSC_FALSE) {
+    // Start the Adjoint model
     PetscCall(VecDuplicate(x, &lambda[0]));
     /*   Reset initial conditions for the adjoint integration */
     PetscCall(InitializeLambda(da, lambda[0], 0.5, 0.5));
@@ -265,15 +243,13 @@ int main(int argc, char **argv)
     PetscCall(VecDestroy(&lambda[0]));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.
   PetscCall(VecDestroy(&xdot));
   PetscCall(VecDestroy(&r));
   PetscCall(VecDestroy(&x));
   PetscCall(TSDestroy(&ts));
-  if (!adctx->no_an) {
-    if (adctx->sparse) PetscCall(AdolcFree2(Rec));
+  if (adctx->no_an == PETSC_FALSE) {
+    if (adctx->sparse == PETSC_TRUE) PetscCall(AdolcFree2(Rec));
     PetscCall(AdolcFree2(Seed));
   }
   PetscCall(DMDestroy(&da));
@@ -284,7 +260,7 @@ int main(int argc, char **argv)
 
 PetscErrorCode InitialConditions(DM da, Vec U)
 {
-  PetscInt  i, j, xs, ys, xm, ym, Mx, My;
+  PetscInt  xs, ys, xm, ym, Mx, My;
   Field   **u;
   PetscReal hx, hy, x, y;
 
@@ -307,9 +283,9 @@ PetscErrorCode InitialConditions(DM da, Vec U)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     y = j * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x = i * hx;
       if (PetscApproximateGTE(x, 1.0) && PetscApproximateLTE(x, 1.5) && PetscApproximateGTE(y, 1.0) && PetscApproximateLTE(y, 1.5))
         u[j][i].v = PetscPowReal(PetscSinReal(4.0 * PETSC_PI * x), 2.0) * PetscPowReal(PetscSinReal(4.0 * PETSC_PI * y), 2.0) / 4.0;
@@ -351,7 +327,7 @@ PetscErrorCode InitializeLambda(DM da, Vec lambda, PetscReal x, PetscReal y)
 PetscErrorCode IFunctionLocalPassive(DMDALocalInfo *info, PetscReal t, Field **u, Field **udot, Field **f, void *ptr)
 {
   AppCtx     *appctx = (AppCtx *)ptr;
-  PetscInt    i, j, xs, ys, xm, ym;
+  PetscInt    xs, ys, xm, ym;
   PetscReal   hx, hy, sx, sy;
   PetscScalar uc, uxx, uyy, vc, vxx, vyy;
 
@@ -368,8 +344,8 @@ PetscErrorCode IFunctionLocalPassive(DMDALocalInfo *info, PetscReal t, Field **u
   ym = info->ym;
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       uc        = u[j][i].u;
       uxx       = (-2.0 * uc + u[j][i - 1].u + u[j][i + 1].u) * sx;
       uyy       = (-2.0 * uc + u[j - 1][i].u + u[j + 1][i].u) * sy;
@@ -391,7 +367,7 @@ PetscErrorCode IFunctionActive(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec F, v
   DMDALocalInfo info;
   Field       **u, **f, **udot;
   Vec           localU;
-  PetscInt      i, j, xs, ys, xm, ym, gxs, gys, gxm, gym;
+  PetscInt      xs, ys, xm, ym, gxs, gys, gxm, gym;
   PetscReal     hx, hy, sx, sy;
   adouble       uc, uxx, uyy, vc, vxx, vyy;
   AField      **f_a, *f_c, **u_a, *u_c;
@@ -456,16 +432,16 @@ PetscErrorCode IFunctionActive(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec F, v
     NOTE: Ghost points are marked as independent, in place of the points they represent on
           other processors / on other boundaries.
   */
-  for (j = gys; j < gys + gym; j++) {
-    for (i = gxs; i < gxs + gxm; i++) {
+  for (PetscInt j = gys; j < gys + gym; j++) {
+    for (PetscInt i = gxs; i < gxs + gxm; i++) {
       u_a[j][i].u <<= u[j][i].u;
       u_a[j][i].v <<= u[j][i].v;
     }
   }
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       uc          = u_a[j][i].u;
       uxx         = (-2.0 * uc + u_a[j][i - 1].u + u_a[j][i + 1].u) * sx;
       uyy         = (-2.0 * uc + u_a[j - 1][i].u + u_a[j + 1][i].u) * sy;
@@ -483,8 +459,8 @@ PetscErrorCode IFunctionActive(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec F, v
     NOTE: Marking dependence of dummy variables makes the index notation much simpler when forming
           the Jacobian later.
   */
-  for (j = gys; j < gys + gym; j++) {
-    for (i = gxs; i < gxs + gxm; i++) {
+  for (PetscInt j = gys; j < gys + gym; j++) {
+    for (PetscInt i = gxs; i < gxs + gxm; i++) {
       if ((i < xs) || (i >= xs + xm) || (j < ys) || (j >= ys + ym)) {
         f_a[j][i].u >>= dummy;
         f_a[j][i].v >>= dummy;
@@ -518,7 +494,7 @@ PetscErrorCode RHSFunctionPassive(TS ts, PetscReal ftime, Vec U, Vec F, void *pt
 {
   AppCtx     *appctx = (AppCtx *)ptr;
   DM          da;
-  PetscInt    i, j, xs, ys, xm, ym, Mx, My;
+  PetscInt    xs, ys, xm, ym, Mx, My;
   PetscReal   hx, hy, sx, sy;
   PetscScalar uc, uxx, uyy, vc, vxx, vyy;
   Field     **u, **f;
@@ -560,8 +536,8 @@ PetscErrorCode RHSFunctionPassive(TS ts, PetscReal ftime, Vec U, Vec F, void *pt
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       uc        = u[j][i].u;
       uxx       = (-2.0 * uc + u[j][i - 1].u + u[j][i + 1].u) * sx;
       uyy       = (-2.0 * uc + u[j - 1][i].u + u[j + 1][i].u) * sy;
@@ -598,7 +574,7 @@ PetscErrorCode RHSFunctionActive(TS ts, PetscReal ftime, Vec U, Vec F, void *ptr
 {
   AppCtx   *appctx = (AppCtx *)ptr;
   DM        da;
-  PetscInt  i, j, xs, ys, xm, ym, gxs, gys, gxm, gym, Mx, My;
+  PetscInt  xs, ys, xm, ym, gxs, gys, gxm, gym, Mx, My;
   PetscReal hx, hy, sx, sy;
   AField  **f_a, *f_c, **u_a, *u_c;
   adouble   uc, uxx, uyy, vc, vxx, vyy;
@@ -668,8 +644,8 @@ PetscErrorCode RHSFunctionActive(TS ts, PetscReal ftime, Vec U, Vec F, void *ptr
     NOTE: Ghost points are marked as independent, in place of the points they represent on
           other processors / on other boundaries.
   */
-  for (j = gys; j < gys + gym; j++) {
-    for (i = gxs; i < gxs + gxm; i++) {
+  for (PetscInt j = gys; j < gys + gym; j++) {
+    for (PetscInt i = gxs; i < gxs + gxm; i++) {
       u_a[j][i].u <<= u[j][i].u;
       u_a[j][i].v <<= u[j][i].v;
     }
@@ -678,8 +654,8 @@ PetscErrorCode RHSFunctionActive(TS ts, PetscReal ftime, Vec U, Vec F, void *ptr
   /*
     Compute function over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       uc          = u_a[j][i].u;
       uxx         = (-2.0 * uc + u_a[j][i - 1].u + u_a[j][i + 1].u) * sx;
       uyy         = (-2.0 * uc + u_a[j - 1][i].u + u_a[j + 1][i].u) * sy;
@@ -696,8 +672,8 @@ PetscErrorCode RHSFunctionActive(TS ts, PetscReal ftime, Vec U, Vec F, void *ptr
     NOTE: Ghost points are marked as dependent in order to vastly simplify index notation
           during Jacobian assembly.
   */
-  for (j = gys; j < gys + gym; j++) {
-    for (i = gxs; i < gxs + gxm; i++) {
+  for (PetscInt j = gys; j < gys + gym; j++) {
+    for (PetscInt i = gxs; i < gxs + gxm; i++) {
       f_a[j][i].u >>= f[j][i].u;
       f_a[j][i].v >>= f[j][i].v;
     }
@@ -778,7 +754,7 @@ PetscErrorCode IJacobianByHand(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a,
 {
   AppCtx     *appctx = (AppCtx *)ctx; /* user-defined application context */
   DM          da;
-  PetscInt    i, j, Mx, My, xs, ys, xm, ym;
+  PetscInt    Mx, My, xs, ys, xm, ym;
   PetscReal   hx, hy, sx, sy;
   PetscScalar uc, vc;
   Field     **u;
@@ -825,7 +801,7 @@ PetscErrorCode IJacobianByHand(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a,
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     stencil[0].j = j - 1;
     stencil[1].j = j + 1;
     stencil[2].j = j;
@@ -834,7 +810,7 @@ PetscErrorCode IJacobianByHand(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a,
     stencil[5].j = j;
     rowstencil.k = 0;
     rowstencil.j = j;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       uc = u[j][i].u;
       vc = u[j][i].v;
 
@@ -867,7 +843,7 @@ PetscErrorCode IJacobianByHand(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a,
       rowstencil.c = 0;
 
       PetscCall(MatSetValuesStencil(A, 1, &rowstencil, 6, stencil, entries, INSERT_VALUES));
-      if (appctx->aijpc) PetscCall(MatSetValuesStencil(B, 1, &rowstencil, 6, stencil, entries, INSERT_VALUES));
+      if (appctx->aijpc == PETSC_TRUE) PetscCall(MatSetValuesStencil(B, 1, &rowstencil, 6, stencil, entries, INSERT_VALUES));
       stencil[0].c = 1;
       entries[0]   = -appctx->D2 * sy;
       stencil[1].c = 1;
@@ -882,7 +858,7 @@ PetscErrorCode IJacobianByHand(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a,
       entries[5]   = -vc * vc;
 
       PetscCall(MatSetValuesStencil(A, 1, &rowstencil, 6, stencil, entries, INSERT_VALUES));
-      if (appctx->aijpc) PetscCall(MatSetValuesStencil(B, 1, &rowstencil, 6, stencil, entries, INSERT_VALUES));
+      if (appctx->aijpc == PETSC_TRUE) PetscCall(MatSetValuesStencil(B, 1, &rowstencil, 6, stencil, entries, INSERT_VALUES));
       /* f[j][i].v = appctx->D2*(vxx + vyy) + uc*vc*vc - (appctx->gamma + appctx->kappa)*vc; */
     }
   }
@@ -896,7 +872,7 @@ PetscErrorCode IJacobianByHand(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a,
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_LOCATION_ERR, PETSC_TRUE));
-  if (appctx->aijpc) {
+  if (appctx->aijpc == PETSC_TRUE) {
     PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatSetOption(B, MAT_NEW_NONZERO_LOCATION_ERR, PETSC_TRUE));
@@ -908,7 +884,7 @@ PetscErrorCode RHSJacobianByHand(TS ts, PetscReal t, Vec U, Mat A, Mat B, PetscC
 {
   AppCtx     *appctx = (AppCtx *)ctx; /* user-defined application context */
   DM          da;
-  PetscInt    i, j, Mx, My, xs, ys, xm, ym;
+  PetscInt    Mx, My, xs, ys, xm, ym;
   PetscReal   hx, hy, sx, sy;
   PetscScalar uc, vc;
   Field     **u;
@@ -956,7 +932,7 @@ PetscErrorCode RHSJacobianByHand(TS ts, PetscReal t, Vec U, Mat A, Mat B, PetscC
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     stencil[0].j = j - 1;
     stencil[1].j = j + 1;
     stencil[2].j = j;
@@ -965,7 +941,7 @@ PetscErrorCode RHSJacobianByHand(TS ts, PetscReal t, Vec U, Mat A, Mat B, PetscC
     stencil[5].j = j;
     rowstencil.k = 0;
     rowstencil.j = j;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       uc = u[j][i].u;
       vc = u[j][i].v;
 
@@ -1027,7 +1003,7 @@ PetscErrorCode RHSJacobianByHand(TS ts, PetscReal t, Vec U, Mat A, Mat B, PetscC
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_LOCATION_ERR, PETSC_TRUE));
-  if (appctx->aijpc) {
+  if (appctx->aijpc == PETSC_TRUE) {
     PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatSetOption(B, MAT_NEW_NONZERO_LOCATION_ERR, PETSC_TRUE));

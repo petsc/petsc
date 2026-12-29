@@ -32,15 +32,13 @@ PetscErrorCode VecStashCreate_Private(MPI_Comm comm, PetscInt bs, VecStash *stas
   nopt = stash->size;
   PetscCall(PetscMalloc1(nopt, &opt));
   PetscCall(PetscOptionsGetIntArray(NULL, NULL, "-vecstash_initial_size", opt, &nopt, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     if (nopt == 1) max = opt[0];
     else if (nopt == stash->size) max = opt[stash->rank];
     else if (stash->rank < nopt) max = opt[stash->rank];
     else max = 0; /* use default */
     stash->umax = max;
-  } else {
-    stash->umax = 0;
-  }
+  } else stash->umax = 0;
   PetscCall(PetscFree(opt));
 
   if (bs <= 0) bs = 1;
@@ -136,8 +134,8 @@ PetscErrorCode VecStashScatterEnd_Private(VecStash *stash)
 PetscErrorCode VecStashGetInfo_Private(VecStash *stash, PetscInt *nstash, PetscInt *reallocs)
 {
   PetscFunctionBegin;
-  if (nstash) *nstash = stash->n * stash->bs;
-  if (reallocs) {
+  if (nstash != NULL) *nstash = stash->n * stash->bs;
+  if (reallocs != NULL) {
     if (stash->reallocs < 0) *reallocs = 0;
     else *reallocs = stash->reallocs;
   }
@@ -218,8 +216,8 @@ PetscErrorCode VecStashExpand_Private(VecStash *stash, PetscInt incr)
 PetscErrorCode VecStashScatterBegin_Private(VecStash *stash, const PetscInt *owners)
 {
   PetscMPIInt  size = stash->size, tag1 = stash->tag1, tag2 = stash->tag2, j, *owner, nsends, nreceives;
-  PetscInt    *start, *nprocs, inreceives;
-  PetscInt     nmax, *sindices, *rindices, idx, bs = stash->bs, lastidx;
+  PetscInt    *start, *nprocs, *sindices, *rindices;
+  PetscInt     inreceives, nmax, idx, bs = stash->bs, lastidx;
   PetscScalar *rvalues, *svalues;
   MPI_Comm     comm = stash->comm;
   MPI_Request *send_waits, *recv_waits;
@@ -342,7 +340,7 @@ PetscErrorCode VecStashScatterGetMesg_Private(VecStash *stash, PetscMPIInt *nval
   flg_v = stash->nprocs;
   /* If a matching pair of receives are found, process them, and return the data to
      the calling function. Until then keep receiving messages */
-  while (!match_found) {
+  while (match_found == PETSC_FALSE) {
     PetscCallMPI(MPI_Waitany(2 * stash->nrecvs, stash->recv_waits, &i, &recv_status));
     /* Now pack the received message into a structure which is usable by others */
     if (i % 2) {

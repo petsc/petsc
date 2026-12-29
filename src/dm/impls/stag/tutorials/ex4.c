@@ -92,10 +92,11 @@ int main(int argc, char **argv)
                              0, 1, 1,                                                                   /* dof: 0 per vertex, 1 per edge, 1 per face/element */
                              DMSTAG_STENCIL_BOX, 1,                                                     /* elementwise stencil width */
                              NULL, NULL, &ctx->levels[ctx->n_levels - 1]->dm_stokes));
-  } else if (ctx->dim == 3) {
+  } else {
+    PetscCheck(ctx->dim == 3, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Unsupported dimension: %" PetscInt_FMT, ctx->dim);
     PetscCall(DMStagCreate3d(ctx->comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, ctx->cells_x, ctx->cells_y, ctx->cells_z, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 0, 0, 1, 1, /* dof: 1 per face, 1 per element */
                              DMSTAG_STENCIL_BOX, 1, NULL, NULL, NULL, &ctx->levels[ctx->n_levels - 1]->dm_stokes));
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Unsupported dimension: %" PetscInt_FMT, ctx->dim);
+  }
   dm_stokes = ctx->levels[ctx->n_levels - 1]->dm_stokes;
   PetscCall(DMSetFromOptions(dm_stokes));
   PetscCall(DMStagGetGlobalSizes(dm_stokes, &ctx->cells_x, &ctx->cells_y, &ctx->cells_z));
@@ -103,8 +104,10 @@ int main(int argc, char **argv)
   PetscCall(DMStagSetUniformCoordinatesProduct(dm_stokes, ctx->xmin, ctx->xmax, ctx->ymin, ctx->ymax, ctx->zmin, ctx->zmax));
 
   if (ctx->dim == 2) PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 2, 0, 1, 0, &ctx->levels[ctx->n_levels - 1]->dm_coefficients));
-  else if (ctx->dim == 3) PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 2, 0, 1, &ctx->levels[ctx->n_levels - 1]->dm_coefficients));
-  else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Unsupported dimension: %" PetscInt_FMT, ctx->dim);
+  else {
+    PetscCheck(ctx->dim == 3, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Unsupported dimension: %" PetscInt_FMT, ctx->dim);
+    PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 2, 0, 1, &ctx->levels[ctx->n_levels - 1]->dm_coefficients));
+  }
   dm_coefficients = ctx->levels[ctx->n_levels - 1]->dm_coefficients;
   PetscCall(DMSetUp(dm_coefficients));
   PetscCall(DMStagSetUniformCoordinatesProduct(dm_coefficients, ctx->xmin, ctx->xmax, ctx->ymin, ctx->ymax, ctx->zmin, ctx->zmax));
@@ -125,11 +128,11 @@ int main(int argc, char **argv)
     ctx->levels[level]->hx_characteristic = (ctx->xmax - ctx->xmin) / N[0];
     ctx->levels[level]->hy_characteristic = (ctx->ymax - ctx->ymin) / N[1];
     if (N[2]) ctx->levels[level]->hz_characteristic = (ctx->zmax - ctx->zmin) / N[2];
-    if (ctx->dim == 2) {
-      hx_avg_inv = 2.0 / (ctx->levels[level]->hx_characteristic + ctx->levels[level]->hy_characteristic);
-    } else if (ctx->dim == 3) {
+    if (ctx->dim == 2) hx_avg_inv = 2.0 / (ctx->levels[level]->hx_characteristic + ctx->levels[level]->hy_characteristic);
+    else {
+      PetscCheck(ctx->dim == 3, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not Implemented for dimension %" PetscInt_FMT, ctx->dim);
       hx_avg_inv = 3.0 / (ctx->levels[level]->hx_characteristic + ctx->levels[level]->hy_characteristic + ctx->levels[level]->hz_characteristic);
-    } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not Implemented for dimension %" PetscInt_FMT, ctx->dim);
+    }
     ctx->levels[level]->K_cont  = ctx->eta_characteristic * hx_avg_inv;
     ctx->levels[level]->K_bound = ctx->eta_characteristic * hx_avg_inv * hx_avg_inv;
   }
@@ -147,7 +150,7 @@ int main(int argc, char **argv)
   }
 
   /* Attach a constant-pressure nullspace to the fine-level operator */
-  if (!ctx->pin_pressure) PetscCall(AttachNullspace(dm_stokes, A));
+  if (ctx->pin_pressure == PETSC_FALSE) PetscCall(AttachNullspace(dm_stokes, A));
 
   /* Set up solver */
   PetscCall(KSPCreate(ctx->comm, &ksp));
@@ -174,7 +177,7 @@ int main(int argc, char **argv)
   }
 
   /* Create and set a custom matrix from which the preconditioner is constructed */
-  if (custom_pc_mat) {
+  if (custom_pc_mat == PETSC_TRUE) {
     SystemParameters system_parameters;
 
     PetscCall(SystemParametersCreate(&system_parameters, ctx));
@@ -182,9 +185,7 @@ int main(int argc, char **argv)
     PetscCall(CreateSystem(system_parameters, &P, NULL));
     PetscCall(SystemParametersDestroy(&system_parameters));
     PetscCall(KSPSetOperators(ksp, A, P));
-  } else {
-    PetscCall(KSPSetOperators(ksp, A, A));
-  }
+  } else PetscCall(KSPSetOperators(ksp, A, A));
 
   PetscCall(KSPSetDM(ksp, dm_stokes));
   PetscCall(KSPSetDMActive(ksp, KSP_DMACTIVE_ALL, PETSC_FALSE));
@@ -197,7 +198,7 @@ int main(int argc, char **argv)
 
   /* Construct an auxiliary operator for use a Schur complement preconditioner,
      and tell PCFieldSplit to use it (which has no effect if not using that PC) */
-  if (build_auxiliary_operator && !rediscretize) {
+  if (build_auxiliary_operator == PETSC_TRUE && rediscretize == PETSC_FALSE) {
     PC pc;
 
     PetscCall(KSPGetPC(ksp, &pc));
@@ -206,7 +207,7 @@ int main(int argc, char **argv)
     PetscCall(KSPSetFromOptions(ksp));
   }
 
-  if (rediscretize) {
+  if (rediscretize == PETSC_TRUE) {
     /* Set up an ABF solver with rediscretized geometric multigrid on the velocity-velocity block */
     PC  pc, pc_faces;
     KSP ksp_faces;
@@ -217,7 +218,7 @@ int main(int argc, char **argv)
     PetscCall(PCSetType(pc, PCFIELDSPLIT));
     PetscCall(PCFieldSplitSetType(pc, PC_COMPOSITE_SCHUR));
     PetscCall(PCFieldSplitSetSchurFactType(pc, PC_FIELDSPLIT_SCHUR_FACT_UPPER));
-    if (build_auxiliary_operator) {
+    if (build_auxiliary_operator == PETSC_TRUE) {
       PetscCall(CreateAuxiliaryOperator(ctx, ctx->n_levels - 1, &S_hat));
       PetscCall(PCFieldSplitSetSchurPre(pc, PC_FIELDSPLIT_SCHUR_PRE_USER, S_hat));
     }
@@ -225,11 +226,11 @@ int main(int argc, char **argv)
     /* Create rediscretized velocity-only DMs and operators */
     PetscCall(PetscMalloc1(ctx->n_levels, &A_faces));
     for (PetscInt level = 0; level < ctx->n_levels; ++level) {
-      if (ctx->dim == 2) {
-        PetscCall(DMStagCreateCompatibleDMStag(ctx->levels[level]->dm_stokes, 0, 1, 0, 0, &ctx->levels[level]->dm_faces));
-      } else if (ctx->dim == 3) {
+      if (ctx->dim == 2) PetscCall(DMStagCreateCompatibleDMStag(ctx->levels[level]->dm_stokes, 0, 1, 0, 0, &ctx->levels[level]->dm_faces));
+      else {
+        PetscCheck(ctx->dim == 3, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not Implemented for dimension %" PetscInt_FMT, ctx->dim);
         PetscCall(DMStagCreateCompatibleDMStag(ctx->levels[level]->dm_stokes, 0, 0, 1, 0, &ctx->levels[level]->dm_faces));
-      } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not Implemented for dimension %" PetscInt_FMT, ctx->dim);
+      }
       {
         SystemParameters system_parameters;
 
@@ -269,8 +270,7 @@ int main(int argc, char **argv)
       /* Transfer Operators */
       if (level > 0) {
         Mat restriction, interpolation;
-        DM  dm_level   = ctx->levels[level]->dm_faces;
-        DM  dm_coarser = ctx->levels[level - 1]->dm_faces;
+        DM  dm_level = ctx->levels[level]->dm_faces, dm_coarser = ctx->levels[level - 1]->dm_faces;
 
         PetscCall(DMCreateInterpolation(dm_coarser, dm_level, &interpolation, NULL));
         PetscCall(PCMGSetInterpolation(pc_faces, level, interpolation));
@@ -292,7 +292,7 @@ int main(int argc, char **argv)
   }
 
   /* Dump solution by converting to DMDAs and dumping */
-  if (dump_solution) PetscCall(DumpSolution(ctx, ctx->n_levels - 1, x));
+  if (dump_solution == PETSC_TRUE) PetscCall(DumpSolution(ctx, ctx->n_levels - 1, x));
 
   /* Destroy PETSc objects and finalize */
   PetscCall(MatDestroy(&A));
@@ -334,76 +334,50 @@ static PetscScalar GetEta_layers(Ctx ctx, PetscScalar x, PetscScalar y, PetscSca
 static PetscScalar GetRho_sinker_box2(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
   (void)z;
-  const PetscReal d  = ctx->xmax - ctx->xmin;
-  const PetscReal xx = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy = PetscRealPart(y) / d - 0.5;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5;
   return (xx * xx > 0.15 * 0.15 || yy * yy > 0.15 * 0.15) ? ctx->rho1 : ctx->rho2;
 }
 
 static PetscScalar GetEta_sinker_box2(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
   (void)z;
-  const PetscReal d  = ctx->xmax - ctx->xmin;
-  const PetscReal xx = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy = PetscRealPart(y) / d - 0.5;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5;
   return (xx * xx > 0.15 * 0.15 || yy * yy > 0.15 * 0.15) ? ctx->eta1 : ctx->eta2;
 }
 
 static PetscScalar GetRho_sinker_box3(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
-  const PetscReal d          = ctx->xmax - ctx->xmin;
-  const PetscReal xx         = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy         = PetscRealPart(y) / d - 0.5;
-  const PetscReal zz         = PetscRealPart(z) / d - 0.5;
-  const PetscReal half_width = 0.15;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5, zz = PetscRealPart(z) / d - 0.5, half_width = 0.15;
   return (PetscAbsReal(xx) > half_width || PetscAbsReal(yy) > half_width || PetscAbsReal(zz) > half_width) ? ctx->rho1 : ctx->rho2;
 }
 
 static PetscScalar GetEta_sinker_box3(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
-  const PetscReal d          = ctx->xmax - ctx->xmin;
-  const PetscReal xx         = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy         = PetscRealPart(y) / d - 0.5;
-  const PetscReal zz         = PetscRealPart(z) / d - 0.5;
-  const PetscReal half_width = 0.15;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5, zz = PetscRealPart(z) / d - 0.5, half_width = 0.15;
   return (PetscAbsReal(xx) > half_width || PetscAbsReal(yy) > half_width || PetscAbsReal(zz) > half_width) ? ctx->eta1 : ctx->eta2;
 }
 
 static PetscScalar GetRho_sinker_sphere3(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
-  const PetscReal d          = ctx->xmax - ctx->xmin;
-  const PetscReal xx         = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy         = PetscRealPart(y) / d - 0.5;
-  const PetscReal zz         = PetscRealPart(z) / d - 0.5;
-  const PetscReal half_width = 0.3;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5, zz = PetscRealPart(z) / d - 0.5, half_width = 0.3;
   return (xx * xx + yy * yy + zz * zz > half_width * half_width) ? ctx->rho1 : ctx->rho2;
 }
 
 static PetscScalar GetEta_sinker_sphere3(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
-  const PetscReal d          = ctx->xmax - ctx->xmin;
-  const PetscReal xx         = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy         = PetscRealPart(y) / d - 0.5;
-  const PetscReal zz         = PetscRealPart(z) / d - 0.5;
-  const PetscReal half_width = 0.3;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5, zz = PetscRealPart(z) / d - 0.5, half_width = 0.3;
   return (xx * xx + yy * yy + zz * zz > half_width * half_width) ? ctx->eta1 : ctx->eta2;
 }
 
 static PetscScalar GetEta_blob3(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
-  const PetscReal d  = ctx->xmax - ctx->xmin;
-  const PetscReal xx = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy = PetscRealPart(y) / d - 0.5;
-  const PetscReal zz = PetscRealPart(z) / d - 0.5;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5, zz = PetscRealPart(z) / d - 0.5;
   return ctx->eta1 + ctx->eta2 * PetscExpScalar(-20.0 * (xx * xx + yy * yy + zz * zz));
 }
 
 static PetscScalar GetRho_blob3(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
-  const PetscReal d  = ctx->xmax - ctx->xmin;
-  const PetscReal xx = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy = PetscRealPart(y) / d - 0.5;
-  const PetscReal zz = PetscRealPart(z) / d - 0.5;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5, zz = PetscRealPart(z) / d - 0.5;
   return ctx->rho1 + ctx->rho2 * PetscExpScalar(-20.0 * (xx * xx + yy * yy + zz * zz));
 }
 
@@ -447,11 +421,8 @@ static PetscErrorCode CtxCreateAndSetFromOptions(Ctx *p_ctx)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-pin_pressure", &ctx->pin_pressure, NULL));
   ctx->dim = 3;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-dim", &ctx->dim, NULL));
-  if (ctx->dim <= 2) {
-    ctx->cells_x = 32;
-  } else {
-    ctx->cells_x = 16;
-  }
+  if (ctx->dim <= 2) ctx->cells_x = 32;
+  else ctx->cells_x = 16;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-s", &ctx->cells_x, NULL)); /* shortcut. Usually, use -stag_grid_x etc. */
   ctx->cells_z = ctx->cells_y = ctx->cells_x;
   ctx->xmin = ctx->ymin = ctx->zmin = 0.0;
@@ -459,7 +430,7 @@ static PetscErrorCode CtxCreateAndSetFromOptions(Ctx *p_ctx)
     PetscBool nondimensional = PETSC_TRUE;
 
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-nondimensional", &nondimensional, NULL));
-    if (nondimensional) {
+    if (nondimensional == PETSC_TRUE) {
       ctx->xmax = ctx->ymax = ctx->zmax = 1.0;
       ctx->rho1                         = 0.0;
       ctx->rho2                         = 1.0;
@@ -483,12 +454,10 @@ static PetscErrorCode CtxCreateAndSetFromOptions(Ctx *p_ctx)
     isoviscous = PETSC_FALSE;
     PetscCall(PetscOptionsGetScalar(NULL, NULL, "-eta1", &ctx->eta1, NULL));
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-isoviscous", &isoviscous, NULL));
-    if (isoviscous) {
+    if (isoviscous == PETSC_TRUE) {
       ctx->eta2   = ctx->eta1;
       ctx->GetEta = GetEta_constant; /* override */
-    } else {
-      PetscCall(PetscOptionsGetScalar(NULL, NULL, "-eta2", &ctx->eta2, NULL));
-    }
+    } else PetscCall(PetscOptionsGetScalar(NULL, NULL, "-eta2", &ctx->eta2, NULL));
   }
   {
     char      mode[1024] = "sinker";
@@ -497,29 +466,30 @@ static PetscErrorCode CtxCreateAndSetFromOptions(Ctx *p_ctx)
     PetscCall(PetscOptionsGetString(NULL, NULL, "-coefficients", mode, sizeof(mode), NULL));
     PetscCall(PetscStrncmp(mode, "layers", sizeof(mode), &is_layers));
     PetscCall(PetscStrncmp(mode, "sinker", sizeof(mode), &is_sinker_box));
-    if (!is_sinker_box) PetscCall(PetscStrncmp(mode, "sinker_box", sizeof(mode), &is_sinker_box));
+    if (is_sinker_box == PETSC_FALSE) PetscCall(PetscStrncmp(mode, "sinker_box", sizeof(mode), &is_sinker_box));
     PetscCall(PetscStrncmp(mode, "sinker_sphere", sizeof(mode), &is_sinker_sphere));
     PetscCall(PetscStrncmp(mode, "blob", sizeof(mode), &is_blob));
 
-    if (is_layers) {
+    if (is_layers == PETSC_TRUE) {
       ctx->GetRho = GetRho_layers;
       ctx->GetEta = GetEta_layers;
     }
-    if (is_blob) {
+    if (is_blob == PETSC_TRUE) {
       PetscCheck(ctx->dim == 3, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not implemented for dimension %" PetscInt_FMT, ctx->dim);
       ctx->GetRho = GetRho_blob3;
       ctx->GetEta = GetEta_blob3;
     }
-    if (is_sinker_box) {
+    if (is_sinker_box == PETSC_TRUE) {
       if (ctx->dim == 2) {
         ctx->GetRho = GetRho_sinker_box2;
         ctx->GetEta = GetEta_sinker_box2;
-      } else if (ctx->dim == 3) {
+      } else {
+        PetscCheck(ctx->dim == 3, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not implemented for dimension %" PetscInt_FMT, ctx->dim);
         ctx->GetRho = GetRho_sinker_box3;
         ctx->GetEta = GetEta_sinker_box3;
-      } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not implemented for dimension %" PetscInt_FMT, ctx->dim);
+      }
     }
-    if (is_sinker_sphere) {
+    if (is_sinker_sphere == PETSC_TRUE) {
       PetscCheck(ctx->dim == 3, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not implemented for dimension %" PetscInt_FMT, ctx->dim);
       ctx->GetRho = GetRho_sinker_sphere3;
       ctx->GetEta = GetEta_sinker_sphere3;
@@ -567,36 +537,29 @@ static PetscErrorCode SystemParametersDestroy(SystemParameters *parameters)
 static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *pRhs)
 {
   PetscInt    N[2];
-  PetscInt    ex, ey, startx, starty, nx, ny;
   Mat         A;
-  Vec         rhs;
+  Vec         rhs, coefficients_local;
   PetscReal   hx, hy, dv;
-  Vec         coefficients_local;
   PetscBool   build_rhs;
   DM          dm_main, dm_coefficients;
   PetscScalar K_cont, K_bound;
-  Ctx         ctx   = parameters->ctx;
-  PetscInt    level = parameters->level;
+  Ctx         ctx = parameters->ctx;
+  PetscInt    startx, starty, nx, ny, level = parameters->level;
 
   PetscFunctionBeginUser;
-  if (parameters->faces_only) {
-    dm_main = ctx->levels[level]->dm_faces;
-  } else {
-    dm_main = ctx->levels[level]->dm_stokes;
-  }
+  if (parameters->faces_only == PETSC_TRUE) dm_main = ctx->levels[level]->dm_faces;
+  else dm_main = ctx->levels[level]->dm_stokes;
   dm_coefficients = ctx->levels[level]->dm_coefficients;
   K_cont          = ctx->levels[level]->K_cont;
   K_bound         = ctx->levels[level]->K_bound;
   PetscCall(DMCreateMatrix(dm_main, pA));
   A         = *pA;
   build_rhs = (PetscBool)(pRhs != NULL);
-  PetscCheck(!(parameters->faces_only && build_rhs), PetscObjectComm((PetscObject)dm_main), PETSC_ERR_SUP, "RHS for faces-only not supported");
-  if (build_rhs) {
+  PetscCheck(!(parameters->faces_only == PETSC_TRUE && build_rhs == PETSC_TRUE), PetscObjectComm((PetscObject)dm_main), PETSC_ERR_SUP, "RHS for faces-only not supported");
+  if (build_rhs == PETSC_TRUE) {
     PetscCall(DMCreateGlobalVector(dm_main, pRhs));
     rhs = *pRhs;
-  } else {
-    rhs = NULL;
-  }
+  } else rhs = NULL;
   PetscCall(DMStagGetCorners(dm_main, &startx, &starty, NULL, &nx, &ny, NULL, NULL, NULL, NULL));
   PetscCall(DMStagGetGlobalSizes(dm_main, &N[0], &N[1], NULL));
   hx = ctx->levels[level]->hx_characteristic;
@@ -606,39 +569,34 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
   PetscCall(DMGlobalToLocal(dm_coefficients, ctx->levels[level]->coeff, INSERT_VALUES, coefficients_local));
 
   /* Loop over all local elements */
-  for (ey = starty; ey < starty + ny; ++ey) { /* With DMStag, always iterate x fastest, y second fastest, z slowest */
-    for (ex = startx; ex < startx + nx; ++ex) {
-      const PetscBool left_boundary   = (PetscBool)(ex == 0);
-      const PetscBool right_boundary  = (PetscBool)(ex == N[0] - 1);
-      const PetscBool bottom_boundary = (PetscBool)(ey == 0);
-      const PetscBool top_boundary    = (PetscBool)(ey == N[1] - 1);
+  for (PetscInt ey = starty; ey < starty + ny; ++ey) { /* With DMStag, always iterate x fastest, y second fastest, z slowest */
+    for (PetscInt ex = startx; ex < startx + nx; ++ex) {
+      const PetscBool left_boundary = (PetscBool)(ex == 0), right_boundary = (PetscBool)(ex == N[0] - 1), bottom_boundary = (PetscBool)(ey == 0), top_boundary = (PetscBool)(ey == N[1] - 1);
 
       if (ey == N[1] - 1) {
         /* Top boundary velocity Dirichlet */
         DMStagStencil     row;
-        const PetscScalar val_rhs = 0.0;
-        const PetscScalar val_A   = K_bound;
+        const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
         row.i   = ex;
         row.j   = ey;
         row.loc = DMSTAG_UP;
         row.c   = 0;
         PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
-        if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+        if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
       }
 
       if (ey == 0) {
         /* Bottom boundary velocity Dirichlet */
         DMStagStencil     row;
-        const PetscScalar val_rhs = 0.0;
-        const PetscScalar val_A   = K_bound;
+        const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
         row.i   = ex;
         row.j   = ey;
         row.loc = DMSTAG_DOWN;
         row.c   = 0;
         PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
-        if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+        if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
       } else {
         /* Y-momentum equation : (u_xx + u_yy) - p_y = f^y
            includes non-zero forcing and free-slip boundary conditions */
@@ -646,9 +604,10 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
         DMStagStencil row, col[11];
         PetscScalar   val_A[11];
         DMStagStencil rhoPoint[2];
-        PetscScalar   rho[2], val_rhs;
+        PetscScalar   rho[2];
+        PetscScalar   val_rhs, eta_left, eta_right, eta_up, eta_down;
         DMStagStencil etaPoint[4];
-        PetscScalar   eta[4], eta_left, eta_right, eta_up, eta_down;
+        PetscScalar   eta[4];
 
         row.i   = ex;
         row.j   = ey;
@@ -694,8 +653,8 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
 
         col[count]   = row;
         val_A[count] = -2.0 * dv * (eta_down + eta_up) / (hy * hy);
-        if (!left_boundary) val_A[count] += -1.0 * dv * eta_left / (hx * hx);
-        if (!right_boundary) val_A[count] += -1.0 * dv * eta_right / (hx * hx);
+        if (left_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_left / (hx * hx);
+        if (right_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_right / (hx * hx);
         ++count;
 
         col[count].i   = ex;
@@ -710,7 +669,7 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
         col[count].c   = 0;
         val_A[count]   = 2.0 * dv * eta_up / (hy * hy);
         ++count;
-        if (!left_boundary) {
+        if (left_boundary == PETSC_FALSE) {
           col[count].i   = ex - 1;
           col[count].j   = ey;
           col[count].loc = DMSTAG_DOWN;
@@ -718,7 +677,7 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
           val_A[count]   = dv * eta_left / (hx * hx);
           ++count;
         }
-        if (!right_boundary) {
+        if (right_boundary == PETSC_FALSE) {
           col[count].i   = ex + 1;
           col[count].j   = ey;
           col[count].loc = DMSTAG_DOWN;
@@ -750,7 +709,7 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
         col[count].c   = 0;
         val_A[count]   = dv * eta_right / (hx * hy);
         ++count; /* up right x edge */
-        if (!parameters->faces_only) {
+        if (parameters->faces_only == PETSC_FALSE) {
           col[count].i   = ex;
           col[count].j   = ey - 1;
           col[count].loc = DMSTAG_ELEMENT;
@@ -766,35 +725,33 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
         }
 
         PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, count, col, val_A, INSERT_VALUES));
-        if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+        if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
       }
 
       if (ex == N[0] - 1) {
         /* Right Boundary velocity Dirichlet */
         /* Redundant in the corner */
         DMStagStencil     row;
-        const PetscScalar val_rhs = 0.0;
-        const PetscScalar val_A   = K_bound;
+        const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
         row.i   = ex;
         row.j   = ey;
         row.loc = DMSTAG_RIGHT;
         row.c   = 0;
         PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
-        if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+        if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
       }
       if (ex == 0) {
         /* Left velocity Dirichlet */
         DMStagStencil     row;
-        const PetscScalar val_rhs = 0.0;
-        const PetscScalar val_A   = K_bound;
+        const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
         row.i   = ex;
         row.j   = ey;
         row.loc = DMSTAG_LEFT;
         row.c   = 0;
         PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
-        if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+        if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
       } else {
         /* X-momentum equation : (u_xx + u_yy) - p_x = f^x
           zero RHS, including free-slip boundary conditions */
@@ -836,11 +793,11 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
         count        = 0;
         col[count]   = row;
         val_A[count] = -2.0 * dv * (eta_left + eta_right) / (hx * hx);
-        if (!bottom_boundary) val_A[count] += -1.0 * dv * eta_down / (hy * hy);
-        if (!top_boundary) val_A[count] += -1.0 * dv * eta_up / (hy * hy);
+        if (bottom_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_down / (hy * hy);
+        if (top_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_up / (hy * hy);
         ++count;
 
-        if (!bottom_boundary) {
+        if (bottom_boundary == PETSC_FALSE) {
           col[count].i   = ex;
           col[count].j   = ey - 1;
           col[count].loc = DMSTAG_LEFT;
@@ -848,7 +805,7 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
           val_A[count]   = dv * eta_down / (hy * hy);
           ++count;
         }
-        if (!top_boundary) {
+        if (top_boundary == PETSC_FALSE) {
           col[count].i   = ex;
           col[count].j   = ey + 1;
           col[count].loc = DMSTAG_LEFT;
@@ -892,7 +849,7 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
         col[count].c   = 0;
         val_A[count]   = dv * eta_up / (hx * hy);
         ++count; /* up right */
-        if (!parameters->faces_only) {
+        if (parameters->faces_only == PETSC_FALSE) {
           col[count].i   = ex - 1;
           col[count].j   = ey;
           col[count].loc = DMSTAG_ELEMENT;
@@ -908,7 +865,7 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
         }
 
         PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, count, col, val_A, INSERT_VALUES));
-        if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+        if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
       }
 
       /* P equation : u_x + v_y = 0
@@ -918,18 +875,17 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
 
         Note: the scaling by dv is not chosen in a principled way and is likely sub-optimal
        */
-      if (!parameters->faces_only) {
-        if (ctx->pin_pressure && ex == 0 && ey == 0) { /* Pin the first pressure node to zero, if requested */
+      if (parameters->faces_only == PETSC_FALSE) {
+        if (ctx->pin_pressure == PETSC_TRUE && ex == 0 && ey == 0) { /* Pin the first pressure node to zero, if requested */
           DMStagStencil     row;
-          const PetscScalar val_A   = K_bound;
-          const PetscScalar val_rhs = 0.0;
+          const PetscScalar val_A = K_bound, val_rhs = 0.0;
 
           row.i   = ex;
           row.j   = ey;
           row.loc = DMSTAG_ELEMENT;
           row.c   = 0;
           PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
-          if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+          if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
         } else {
           DMStagStencil     row, col[5];
           PetscScalar       val_A[5];
@@ -962,7 +918,7 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
           col[4]     = row;
           val_A[4]   = 0.0;
           PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 5, col, val_A, INSERT_VALUES));
-          if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+          if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
         }
       }
     }
@@ -970,50 +926,43 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
   PetscCall(DMRestoreLocalVector(dm_coefficients, &coefficients_local));
 
   /* Add additional inverse viscosity terms (for use in building a matrix used to construct the preconditioner) */
-  if (parameters->include_inverse_visc) {
-    PetscCheck(!parameters->faces_only, PetscObjectComm((PetscObject)dm_main), PETSC_ERR_SUP, "Does not make sense with faces only");
+  if (parameters->include_inverse_visc == PETSC_TRUE) {
+    PetscCheck(parameters->faces_only == PETSC_FALSE, PetscObjectComm((PetscObject)dm_main), PETSC_ERR_SUP, "Does not make sense with faces only");
     PetscCall(OperatorInsertInverseViscosityPressureTerms(dm_main, dm_coefficients, ctx->levels[level]->coeff, 1.0, A));
   }
 
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
-  if (build_rhs) PetscCall(VecAssemblyBegin(rhs));
+  if (build_rhs == PETSC_TRUE) PetscCall(VecAssemblyBegin(rhs));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-  if (build_rhs) PetscCall(VecAssemblyEnd(rhs));
+  if (build_rhs == PETSC_TRUE) PetscCall(VecAssemblyEnd(rhs));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *pRhs)
 {
   PetscInt    N[3];
-  PetscInt    ex, ey, ez, startx, starty, startz, nx, ny, nz;
   Mat         A;
   PetscReal   hx, hy, hz, dv;
-  PetscInt    pinx, piny, pinz;
   Vec         coeff_local, rhs;
   PetscBool   build_rhs;
   DM          dm_main, dm_coefficients;
   PetscScalar K_cont, K_bound;
-  Ctx         ctx   = parameters->ctx;
-  PetscInt    level = parameters->level;
+  Ctx         ctx = parameters->ctx;
+  PetscInt    startx, starty, startz, nx, ny, nz, pinx, piny, pinz, level = parameters->level;
 
   PetscFunctionBeginUser;
-  if (parameters->faces_only) {
-    dm_main = ctx->levels[level]->dm_faces;
-  } else {
-    dm_main = ctx->levels[level]->dm_stokes;
-  }
+  if (parameters->faces_only == PETSC_TRUE) dm_main = ctx->levels[level]->dm_faces;
+  else dm_main = ctx->levels[level]->dm_stokes;
   dm_coefficients = ctx->levels[level]->dm_coefficients;
   K_cont          = ctx->levels[level]->K_cont;
   K_bound         = ctx->levels[level]->K_bound;
   PetscCall(DMCreateMatrix(dm_main, pA));
   A         = *pA;
   build_rhs = (PetscBool)(pRhs != NULL);
-  if (build_rhs) {
+  if (build_rhs == PETSC_TRUE) {
     PetscCall(DMCreateGlobalVector(dm_main, pRhs));
     rhs = *pRhs;
-  } else {
-    rhs = NULL;
-  }
+  } else rhs = NULL;
   PetscCall(DMStagGetCorners(dm_main, &startx, &starty, &startz, &nx, &ny, &nz, NULL, NULL, NULL));
   PetscCall(DMStagGetGlobalSizes(dm_main, &N[0], &N[1], &N[2]));
   hx = ctx->levels[level]->hx_characteristic;
@@ -1036,26 +985,21 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
      - velocity dof on the right, top, and front faces of the element (only on domain boundaries)
 
    */
-  for (ez = startz; ez < startz + nz; ++ez) {
-    for (ey = starty; ey < starty + ny; ++ey) {
-      for (ex = startx; ex < startx + nx; ++ex) {
-        const PetscBool left_boundary   = (PetscBool)(ex == 0);
-        const PetscBool right_boundary  = (PetscBool)(ex == N[0] - 1);
-        const PetscBool bottom_boundary = (PetscBool)(ey == 0);
-        const PetscBool top_boundary    = (PetscBool)(ey == N[1] - 1);
-        const PetscBool back_boundary   = (PetscBool)(ez == 0);
-        const PetscBool front_boundary  = (PetscBool)(ez == N[2] - 1);
+  for (PetscInt ez = startz; ez < startz + nz; ++ez) {
+    for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx; ++ex) {
+        const PetscBool left_boundary = (PetscBool)(ex == 0), right_boundary = (PetscBool)(ex == N[0] - 1), bottom_boundary = (PetscBool)(ey == 0), top_boundary = (PetscBool)(ey == N[1] - 1), back_boundary = (PetscBool)(ez == 0);
+        const PetscBool front_boundary = (PetscBool)(ez == N[2] - 1);
 
         /* Note that below, we depend on the check above that there is never one
            element (globally) in a given direction.  Thus, for example, an
            element is never both on the left and right boundary */
 
         /* X-faces - right boundary */
-        if (right_boundary) {
+        if (right_boundary == PETSC_TRUE) {
           /* Right x-velocity Dirichlet */
           DMStagStencil     row;
-          const PetscScalar val_rhs = 0.0;
-          const PetscScalar val_A   = K_bound;
+          const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
           row.i   = ex;
           row.j   = ey;
@@ -1063,7 +1007,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
           row.loc = DMSTAG_RIGHT;
           row.c   = 0;
           PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
-          if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+          if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
         }
 
         /* X faces - left*/
@@ -1076,13 +1020,12 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
           row.loc = DMSTAG_LEFT;
           row.c   = 0;
 
-          if (left_boundary) {
+          if (left_boundary == PETSC_TRUE) {
             /* Left x-velocity Dirichlet */
-            const PetscScalar val_rhs = 0.0;
-            const PetscScalar val_A   = K_bound;
+            const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
             PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
-            if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+            if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
           } else {
             /* X-momentum equation */
             PetscInt          count;
@@ -1135,10 +1078,10 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
 
             col[count]   = row;
             val_A[count] = -2.0 * dv * (eta_left + eta_right) / (hx * hx);
-            if (!top_boundary) val_A[count] += -1.0 * dv * eta_up / (hy * hy);
-            if (!bottom_boundary) val_A[count] += -1.0 * dv * eta_down / (hy * hy);
-            if (!back_boundary) val_A[count] += -1.0 * dv * eta_back / (hz * hz);
-            if (!front_boundary) val_A[count] += -1.0 * dv * eta_front / (hz * hz);
+            if (top_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_up / (hy * hy);
+            if (bottom_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_down / (hy * hy);
+            if (back_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_back / (hz * hz);
+            if (front_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_front / (hz * hz);
             ++count;
 
             col[count].i   = ex - 1;
@@ -1155,7 +1098,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
             col[count].c   = 0;
             val_A[count]   = 2.0 * dv * eta_right / (hx * hx);
             ++count;
-            if (!bottom_boundary) {
+            if (bottom_boundary == PETSC_FALSE) {
               col[count].i   = ex;
               col[count].j   = ey - 1;
               col[count].k   = ez;
@@ -1164,7 +1107,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
               val_A[count]   = dv * eta_down / (hy * hy);
               ++count;
             }
-            if (!top_boundary) {
+            if (top_boundary == PETSC_FALSE) {
               col[count].i   = ex;
               col[count].j   = ey + 1;
               col[count].k   = ez;
@@ -1173,7 +1116,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
               val_A[count]   = dv * eta_up / (hy * hy);
               ++count;
             }
-            if (!back_boundary) {
+            if (back_boundary == PETSC_FALSE) {
               col[count].i   = ex;
               col[count].j   = ey;
               col[count].k   = ez - 1;
@@ -1182,7 +1125,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
               val_A[count]   = dv * eta_back / (hz * hz);
               ++count;
             }
-            if (!front_boundary) {
+            if (front_boundary == PETSC_FALSE) {
               col[count].i   = ex;
               col[count].j   = ey;
               col[count].k   = ez + 1;
@@ -1252,7 +1195,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
             val_A[count]   = dv * eta_front / (hx * hz);
             ++count; /* front right */
 
-            if (!parameters->faces_only) {
+            if (parameters->faces_only == PETSC_FALSE) {
               col[count].i   = ex - 1;
               col[count].j   = ey;
               col[count].k   = ez;
@@ -1270,16 +1213,15 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
             }
 
             PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, count, col, val_A, INSERT_VALUES));
-            if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+            if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
           }
         }
 
         /* Y faces - top boundary */
-        if (top_boundary) {
+        if (top_boundary == PETSC_TRUE) {
           /* Top y-velocity Dirichlet */
           DMStagStencil     row;
-          const PetscScalar val_rhs = 0.0;
-          const PetscScalar val_A   = K_bound;
+          const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
           row.i   = ex;
           row.j   = ey;
@@ -1287,7 +1229,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
           row.loc = DMSTAG_UP;
           row.c   = 0;
           PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
-          if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+          if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
         }
 
         /* Y faces - down */
@@ -1300,13 +1242,12 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
           row.loc = DMSTAG_DOWN;
           row.c   = 0;
 
-          if (bottom_boundary) {
+          if (bottom_boundary == PETSC_TRUE) {
             /* Bottom y-velocity Dirichlet */
-            const PetscScalar val_rhs = 0.0;
-            const PetscScalar val_A   = K_bound;
+            const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
             PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
-            if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+            if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
           } else {
             /* Y-momentum equation (including non-zero forcing) */
             PetscInt      count;
@@ -1315,7 +1256,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
             DMStagStencil eta_point[6], rho_point[4];
             PetscScalar   eta[6], rho[4], eta_left, eta_right, eta_up, eta_down, eta_back, eta_front; /* relative to the bottom face */
 
-            if (build_rhs) {
+            if (build_rhs == PETSC_TRUE) {
               /* get rho values  (note .c = 1) */
               /* Note that we have rho at perhaps strange points (edges not corners) */
               rho_point[0].i   = ex;
@@ -1387,10 +1328,10 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
 
             col[count]   = row;
             val_A[count] = -2.0 * dv * (eta_up + eta_down) / (hy * hy);
-            if (!left_boundary) val_A[count] += -1.0 * dv * eta_left / (hx * hx);
-            if (!right_boundary) val_A[count] += -1.0 * dv * eta_right / (hx * hx);
-            if (!back_boundary) val_A[count] += -1.0 * dv * eta_back / (hz * hz);
-            if (!front_boundary) val_A[count] += -1.0 * dv * eta_front / (hz * hz);
+            if (left_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_left / (hx * hx);
+            if (right_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_right / (hx * hx);
+            if (back_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_back / (hz * hz);
+            if (front_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_front / (hz * hz);
             ++count;
 
             col[count].i   = ex;
@@ -1408,7 +1349,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
             val_A[count]   = 2.0 * dv * eta_up / (hy * hy);
             ++count;
 
-            if (!left_boundary) {
+            if (left_boundary == PETSC_FALSE) {
               col[count].i   = ex - 1;
               col[count].j   = ey;
               col[count].k   = ez;
@@ -1417,7 +1358,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
               val_A[count]   = dv * eta_left / (hx * hx);
               ++count;
             }
-            if (!right_boundary) {
+            if (right_boundary == PETSC_FALSE) {
               col[count].i   = ex + 1;
               col[count].j   = ey;
               col[count].k   = ez;
@@ -1426,7 +1367,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
               val_A[count]   = dv * eta_right / (hx * hx);
               ++count;
             }
-            if (!back_boundary) {
+            if (back_boundary == PETSC_FALSE) {
               col[count].i   = ex;
               col[count].j   = ey;
               col[count].k   = ez - 1;
@@ -1435,7 +1376,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
               val_A[count]   = dv * eta_back / (hz * hz);
               ++count;
             }
-            if (!front_boundary) {
+            if (front_boundary == PETSC_FALSE) {
               col[count].i   = ex;
               col[count].j   = ey;
               col[count].k   = ez + 1;
@@ -1505,7 +1446,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
             val_A[count]   = dv * eta_front / (hy * hz);
             ++count; /* front up */
 
-            if (!parameters->faces_only) {
+            if (parameters->faces_only == PETSC_FALSE) {
               col[count].i   = ex;
               col[count].j   = ey - 1;
               col[count].k   = ez;
@@ -1523,15 +1464,14 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
             }
 
             PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, count, col, val_A, INSERT_VALUES));
-            if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+            if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
           }
         }
 
-        if (front_boundary) {
+        if (front_boundary == PETSC_TRUE) {
           /* Front z-velocity Dirichlet */
           DMStagStencil     row;
-          const PetscScalar val_rhs = 0.0;
-          const PetscScalar val_A   = K_bound;
+          const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
           row.i   = ex;
           row.j   = ey;
@@ -1539,7 +1479,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
           row.loc = DMSTAG_FRONT;
           row.c   = 0;
           PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
-          if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+          if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
         }
 
         /* Z faces - back */
@@ -1552,13 +1492,12 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
           row.loc = DMSTAG_BACK;
           row.c   = 0;
 
-          if (back_boundary) {
+          if (back_boundary == PETSC_TRUE) {
             /* Back z-velocity Dirichlet */
-            const PetscScalar val_rhs = 0.0;
-            const PetscScalar val_A   = K_bound;
+            const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
             PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
-            if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+            if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
           } else {
             /* Z-momentum equation */
             PetscInt          count;
@@ -1611,10 +1550,10 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
 
             col[count]   = row;
             val_A[count] = -2.0 * dv * (eta_back + eta_front) / (hz * hz);
-            if (!left_boundary) val_A[count] += -1.0 * dv * eta_left / (hx * hx);
-            if (!right_boundary) val_A[count] += -1.0 * dv * eta_right / (hx * hx);
-            if (!top_boundary) val_A[count] += -1.0 * dv * eta_up / (hy * hy);
-            if (!bottom_boundary) val_A[count] += -1.0 * dv * eta_down / (hy * hy);
+            if (left_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_left / (hx * hx);
+            if (right_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_right / (hx * hx);
+            if (top_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_up / (hy * hy);
+            if (bottom_boundary == PETSC_FALSE) val_A[count] += -1.0 * dv * eta_down / (hy * hy);
             ++count;
 
             col[count].i   = ex;
@@ -1632,7 +1571,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
             val_A[count]   = 2.0 * dv * eta_front / (hz * hz);
             ++count;
 
-            if (!left_boundary) {
+            if (left_boundary == PETSC_FALSE) {
               col[count].i   = ex - 1;
               col[count].j   = ey;
               col[count].k   = ez;
@@ -1641,7 +1580,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
               val_A[count]   = dv * eta_left / (hx * hx);
               ++count;
             }
-            if (!right_boundary) {
+            if (right_boundary == PETSC_FALSE) {
               col[count].i   = ex + 1;
               col[count].j   = ey;
               col[count].k   = ez;
@@ -1650,7 +1589,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
               val_A[count]   = dv * eta_right / (hx * hx);
               ++count;
             }
-            if (!bottom_boundary) {
+            if (bottom_boundary == PETSC_FALSE) {
               col[count].i   = ex;
               col[count].j   = ey - 1;
               col[count].k   = ez;
@@ -1659,7 +1598,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
               val_A[count]   = dv * eta_down / (hy * hy);
               ++count;
             }
-            if (!top_boundary) {
+            if (top_boundary == PETSC_FALSE) {
               col[count].i   = ex;
               col[count].j   = ey + 1;
               col[count].k   = ez;
@@ -1729,7 +1668,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
             val_A[count]   = dv * eta_up / (hy * hz);
             ++count; /* back up */
 
-            if (!parameters->faces_only) {
+            if (parameters->faces_only == PETSC_FALSE) {
               col[count].i   = ex;
               col[count].j   = ey;
               col[count].k   = ez - 1;
@@ -1747,12 +1686,12 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
             }
 
             PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, count, col, val_A, INSERT_VALUES));
-            if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+            if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
           }
         }
 
         /* Elements */
-        if (!parameters->faces_only) {
+        if (parameters->faces_only == PETSC_FALSE) {
           DMStagStencil row;
 
           row.i   = ex;
@@ -1761,13 +1700,12 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
           row.loc = DMSTAG_ELEMENT;
           row.c   = 0;
 
-          if (ctx->pin_pressure && ex == pinx && ey == piny && ez == pinz) {
+          if (ctx->pin_pressure == PETSC_TRUE && ex == pinx && ey == piny && ez == pinz) {
             /* Pin a pressure node to zero, if requested */
-            const PetscScalar val_A   = K_bound;
-            const PetscScalar val_rhs = 0.0;
+            const PetscScalar val_A = K_bound, val_rhs = 0.0;
 
             PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
-            if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+            if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
           } else {
             /* Continuity equation */
             /* Note that this includes an explicit zero on the diagonal. This is only needed for
@@ -1816,7 +1754,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
             col[6]     = row;
             val_A[6]   = 0.0;
             PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 7, col, val_A, INSERT_VALUES));
-            if (build_rhs) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
+            if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
           }
         }
       }
@@ -1825,40 +1763,36 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
   PetscCall(DMRestoreLocalVector(dm_coefficients, &coeff_local));
 
   /* Add additional inverse viscosity terms (for use in building a matrix used to construct the preconditioner) */
-  if (parameters->include_inverse_visc) {
-    PetscCheck(!parameters->faces_only, PetscObjectComm((PetscObject)dm_main), PETSC_ERR_SUP, "Does not make sense with faces only");
+  if (parameters->include_inverse_visc == PETSC_TRUE) {
+    PetscCheck(parameters->faces_only == PETSC_FALSE, PetscObjectComm((PetscObject)dm_main), PETSC_ERR_SUP, "Does not make sense with faces only");
     PetscCall(OperatorInsertInverseViscosityPressureTerms(dm_main, dm_coefficients, ctx->levels[level]->coeff, 1.0, A));
   }
 
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
-  if (build_rhs) PetscCall(VecAssemblyBegin(rhs));
+  if (build_rhs == PETSC_TRUE) PetscCall(VecAssemblyBegin(rhs));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-  if (build_rhs) PetscCall(VecAssemblyEnd(rhs));
+  if (build_rhs == PETSC_TRUE) PetscCall(VecAssemblyEnd(rhs));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode CreateSystem(SystemParameters parameters, Mat *pA, Vec *pRhs)
 {
   PetscFunctionBeginUser;
-  if (parameters->ctx->dim == 2) {
-    PetscCall(CreateSystem2d(parameters, pA, pRhs));
-  } else if (parameters->ctx->dim == 3) {
+  if (parameters->ctx->dim == 2) PetscCall(CreateSystem2d(parameters, pA, pRhs));
+  else {
+    PetscCheck(parameters->ctx->dim == 3, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, parameters->ctx->dim);
     PetscCall(CreateSystem3d(parameters, pA, pRhs));
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, parameters->ctx->dim);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode PopulateCoefficientData(Ctx ctx, PetscInt level)
 {
-  PetscInt    dim;
+  PetscInt    dim, startx, starty, startz, nx, ny, nz, slot_prev, slot_center, slot_rho_downleft, slot_rho_backleft, slot_rho_backdown, slot_eta_element, slot_eta_downleft, slot_eta_backleft, slot_eta_backdown;
   PetscInt    N[3];
-  PetscInt    ex, ey, ez, startx, starty, startz, nx, ny, nz;
-  PetscInt    slot_prev, slot_center;
-  PetscInt    slot_rho_downleft, slot_rho_backleft, slot_rho_backdown, slot_eta_element, slot_eta_downleft, slot_eta_backleft, slot_eta_backdown;
-  Vec         coeff_local;
+  Vec         coeff_local, coeff;
   PetscReal **arr_coordinates_x, **arr_coordinates_y, **arr_coordinates_z;
   DM          dm_coefficients;
-  Vec         coeff;
 
   PetscFunctionBeginUser;
   dm_coefficients = ctx->levels[level]->dm_coefficients;
@@ -1886,31 +1820,28 @@ PetscErrorCode PopulateCoefficientData(Ctx ctx, PetscInt level)
 
     PetscCall(DMStagVecGetArray(dm_coefficients, coeff_local, &arr_coefficients));
     /* Note that these ranges are with respect to the local representation */
-    for (ey = starty; ey < starty + ny; ++ey) {
-      for (ex = startx; ex < startx + nx; ++ex) {
+    for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx; ++ex) {
         arr_coefficients[ey][ex][slot_eta_element]  = ctx->GetEta(ctx, arr_coordinates_x[ex][slot_center], arr_coordinates_y[ey][slot_center], 0.0);
         arr_coefficients[ey][ex][slot_eta_downleft] = ctx->GetEta(ctx, arr_coordinates_x[ex][slot_prev], arr_coordinates_y[ey][slot_prev], 0.0);
         arr_coefficients[ey][ex][slot_rho_downleft] = ctx->GetRho(ctx, arr_coordinates_x[ex][slot_prev], arr_coordinates_y[ey][slot_prev], 0.0);
       }
     }
     PetscCall(DMStagVecRestoreArray(dm_coefficients, coeff_local, &arr_coefficients));
-  } else if (dim == 3) {
+  } else {
     PetscScalar ****arr_coefficients;
 
+    PetscCheck(dim == 3, PetscObjectComm((PetscObject)dm_coefficients), PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, dim);
     PetscCall(DMStagGetLocationSlot(dm_coefficients, DMSTAG_BACK_LEFT, 0, &slot_eta_backleft));
     PetscCall(DMStagGetLocationSlot(dm_coefficients, DMSTAG_BACK_LEFT, 1, &slot_rho_backleft));
     PetscCall(DMStagGetLocationSlot(dm_coefficients, DMSTAG_BACK_DOWN, 0, &slot_eta_backdown));
     PetscCall(DMStagGetLocationSlot(dm_coefficients, DMSTAG_BACK_DOWN, 1, &slot_rho_backdown));
     PetscCall(DMStagVecGetArray(dm_coefficients, coeff_local, &arr_coefficients));
     /* Note that these are with respect to the entire local representation, including ghosts */
-    for (ez = startz; ez < startz + nz; ++ez) {
-      for (ey = starty; ey < starty + ny; ++ey) {
-        for (ex = startx; ex < startx + nx; ++ex) {
-          const PetscScalar x_prev   = arr_coordinates_x[ex][slot_prev];
-          const PetscScalar y_prev   = arr_coordinates_y[ey][slot_prev];
-          const PetscScalar z_prev   = arr_coordinates_z[ez][slot_prev];
-          const PetscScalar x_center = arr_coordinates_x[ex][slot_center];
-          const PetscScalar y_center = arr_coordinates_y[ey][slot_center];
+    for (PetscInt ez = startz; ez < startz + nz; ++ez) {
+      for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+        for (PetscInt ex = startx; ex < startx + nx; ++ex) {
+          const PetscScalar x_prev = arr_coordinates_x[ex][slot_prev], y_prev = arr_coordinates_y[ey][slot_prev], z_prev = arr_coordinates_z[ez][slot_prev], x_center = arr_coordinates_x[ex][slot_center], y_center = arr_coordinates_y[ey][slot_center];
           const PetscScalar z_center = arr_coordinates_z[ez][slot_center];
 
           arr_coefficients[ez][ey][ex][slot_eta_element]  = ctx->GetEta(ctx, x_center, y_center, z_center);
@@ -1924,7 +1855,7 @@ PetscErrorCode PopulateCoefficientData(Ctx ctx, PetscInt level)
       }
     }
     PetscCall(DMStagVecRestoreArray(dm_coefficients, coeff_local, &arr_coefficients));
-  } else SETERRQ(PetscObjectComm((PetscObject)dm_coefficients), PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, dim);
+  }
   PetscCall(DMStagRestoreProductCoordinateArraysRead(dm_coefficients, &arr_coordinates_x, &arr_coordinates_y, &arr_coordinates_z));
   PetscCall(DMLocalToGlobal(dm_coefficients, coeff_local, INSERT_VALUES, coeff));
   PetscCall(DMRestoreLocalVector(dm_coefficients, &coeff_local));
@@ -1933,20 +1864,19 @@ PetscErrorCode PopulateCoefficientData(Ctx ctx, PetscInt level)
 
 static PetscErrorCode CreateAuxiliaryOperator(Ctx ctx, PetscInt level, Mat *p_S_hat)
 {
-  DM  dm_element;
+  DM  dm_element, dm_stokes, dm_coefficients;
   Mat S_hat;
-  DM  dm_stokes, dm_coefficients;
   Vec coeff;
 
   PetscFunctionBeginUser;
   dm_stokes       = ctx->levels[level]->dm_stokes;
   dm_coefficients = ctx->levels[level]->dm_coefficients;
   coeff           = ctx->levels[level]->coeff;
-  if (ctx->dim == 2) {
-    PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 0, 1, 0, &dm_element));
-  } else if (ctx->dim == 3) {
+  if (ctx->dim == 2) PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 0, 1, 0, &dm_element));
+  else {
+    PetscCheck(ctx->dim == 3, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not implemented for dimension %" PetscInt_FMT, ctx->dim);
     PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 0, 0, 1, &dm_element));
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not implemented for dimension %" PetscInt_FMT, ctx->dim);
+  }
   PetscCall(DMCreateMatrix(dm_element, p_S_hat));
   S_hat = *p_S_hat;
   PetscCall(OperatorInsertInverseViscosityPressureTerms(dm_element, dm_coefficients, coeff, 1.0, S_hat));
@@ -1958,7 +1888,7 @@ static PetscErrorCode CreateAuxiliaryOperator(Ctx ctx, PetscInt level, Mat *p_S_
 
 static PetscErrorCode OperatorInsertInverseViscosityPressureTerms(DM dm, DM dm_coefficients, Vec coefficients, PetscScalar scale, Mat mat)
 {
-  PetscInt dim, ex, ey, ez, startx, starty, startz, nx, ny, nz;
+  PetscInt dim, startx, starty, startz, nx, ny, nz;
   Vec      coeff_local;
 
   PetscFunctionBeginUser;
@@ -1970,9 +1900,9 @@ static PetscErrorCode OperatorInsertInverseViscosityPressureTerms(DM dm, DM dm_c
     startz = 0;
     nz     = 1;
   }
-  for (ez = startz; ez < startz + nz; ++ez) {
-    for (ey = starty; ey < starty + ny; ++ey) {
-      for (ex = startx; ex < startx + nx; ++ex) {
+  for (PetscInt ez = startz; ez < startz + nz; ++ez) {
+    for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx; ++ex) {
         DMStagStencil from, to;
         PetscScalar   val;
 
@@ -2027,16 +1957,9 @@ static PetscErrorCode AttachNullspace(DM dmSol, Mat A)
 
 static PetscErrorCode DumpSolution(Ctx ctx, PetscInt level, Vec x)
 {
-  DM       dm_stokes, dm_coefficients;
-  Vec      coeff;
-  DM       dm_vel_avg;
-  Vec      vel_avg;
-  DM       da_vel_avg, da_p, da_eta_element;
-  Vec      vec_vel_avg, vec_p, vec_eta_element;
-  DM       da_eta_down_left, da_rho_down_left, da_eta_back_left, da_rho_back_left, da_eta_back_down, da_rho_back_down;
-  Vec      vec_eta_down_left, vec_rho_down_left, vec_eta_back_left, vec_rho_back_left, vec_eta_back_down, vec_rho_back_down;
-  PetscInt ex, ey, ez, startx, starty, startz, nx, ny, nz;
-  Vec      stokesLocal;
+  DM       dm_stokes, dm_coefficients, dm_vel_avg, da_vel_avg, da_p, da_eta_element, da_eta_down_left, da_rho_down_left, da_eta_back_left, da_rho_back_left, da_eta_back_down, da_rho_back_down;
+  Vec      coeff, vel_avg, vec_vel_avg, vec_p, vec_eta_element, vec_eta_down_left, vec_rho_down_left, vec_eta_back_left, vec_rho_back_left, vec_eta_back_down, vec_rho_back_down, stokesLocal;
+  PetscInt startx, starty, startz, nx, ny, nz;
 
   PetscFunctionBeginUser;
   dm_stokes       = ctx->levels[level]->dm_stokes;
@@ -2046,11 +1969,11 @@ static PetscErrorCode DumpSolution(Ctx ctx, PetscInt level, Vec x)
   /* For convenience, create a new DM and Vec which will hold averaged velocities
      Note that this could also be accomplished with direct array access, using
      DMStagVecGetArray() and related functions */
-  if (ctx->dim == 2) {
-    PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 0, 2, 0, &dm_vel_avg)); /* 2 dof per element */
-  } else if (ctx->dim == 3) {
+  if (ctx->dim == 2) PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 0, 2, 0, &dm_vel_avg)); /* 2 dof per element */
+  else {
+    PetscCheck(ctx->dim == 3, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not Implemented for dimension %" PetscInt_FMT, ctx->dim);
     PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 0, 0, 3, &dm_vel_avg)); /* 3 dof per element */
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not Implemented for dimension %" PetscInt_FMT, ctx->dim);
+  }
   PetscCall(DMSetUp(dm_vel_avg));
   PetscCall(DMStagSetUniformCoordinatesProduct(dm_vel_avg, ctx->xmin, ctx->xmax, ctx->ymin, ctx->ymax, ctx->zmin, ctx->zmax));
   PetscCall(DMCreateGlobalVector(dm_vel_avg, &vel_avg));
@@ -2058,8 +1981,8 @@ static PetscErrorCode DumpSolution(Ctx ctx, PetscInt level, Vec x)
   PetscCall(DMGlobalToLocal(dm_stokes, x, INSERT_VALUES, stokesLocal));
   PetscCall(DMStagGetCorners(dm_vel_avg, &startx, &starty, &startz, &nx, &ny, &nz, NULL, NULL, NULL));
   if (ctx->dim == 2) {
-    for (ey = starty; ey < starty + ny; ++ey) {
-      for (ex = startx; ex < startx + nx; ++ex) {
+    for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx; ++ex) {
         DMStagStencil from[4], to[2];
         PetscScalar   valFrom[4], valTo[2];
 
@@ -2094,9 +2017,9 @@ static PetscErrorCode DumpSolution(Ctx ctx, PetscInt level, Vec x)
       }
     }
   } else if (ctx->dim == 3) {
-    for (ez = startz; ez < startz + nz; ++ez) {
-      for (ey = starty; ey < starty + ny; ++ey) {
-        for (ex = startx; ex < startx + nx; ++ex) {
+    for (PetscInt ez = startz; ez < startz + nz; ++ez) {
+      for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+        for (PetscInt ex = startx; ex < startx + nx; ++ex) {
           DMStagStencil from[6], to[3];
           PetscScalar   valFrom[6], valTo[3];
 

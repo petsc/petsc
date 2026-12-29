@@ -560,7 +560,7 @@ PETSC_EXTERN_TYPEDEF typedef PetscErrorCode SNESNGSFn(SNES snes, Vec u, Vec b, P
 S*/
 PETSC_EXTERN_TYPEDEF typedef PetscErrorCode SNESUpdateFn(SNES snes, PetscInt step);
 
-/* --------- Solving systems of nonlinear equations --------------- */
+// Solving systems of nonlinear equations
 PETSC_EXTERN PetscErrorCode SNESSetFunction(SNES, Vec, SNESFunctionFn *, PetscCtx);
 PETSC_EXTERN PetscErrorCode SNESGetFunction(SNES, Vec *, SNESFunctionFn **, PetscCtxRt);
 PETSC_EXTERN PetscErrorCode SNESComputeFunction(SNES, Vec, Vec);
@@ -733,7 +733,7 @@ PETSC_EXTERN PetscErrorCode SNESShellGetContext(SNES, PetscCtxRt);
 PETSC_EXTERN PetscErrorCode SNESShellSetContext(SNES, PetscCtx);
 PETSC_EXTERN PetscErrorCode SNESShellSetSolve(SNES, PetscErrorCode (*)(SNES, Vec));
 
-/* --------- Routines specifically for line search methods --------------- */
+// Routines specifically for line search methods
 
 /*S
    SNESLineSearch - Abstract PETSc object that manages line-search operations for nonlinear solvers
@@ -1484,7 +1484,7 @@ PETSC_EXTERN PetscErrorCode SNESNewtonALSetFunction(SNES, SNESFunctionFn *, Pets
 PETSC_EXTERN PetscErrorCode SNESNewtonALGetFunction(SNES, SNESFunctionFn **, PetscCtxRt);
 PETSC_EXTERN PetscErrorCode SNESNewtonALComputeFunction(SNES, Vec, Vec);
 PETSC_EXTERN PetscErrorCode SNESNewtonALGetLoadParameter(SNES, PetscReal *);
-PETSC_EXTERN PetscErrorCode SNESNewtonALSetDiagonalScaling(SNES snes, Vec v);
+PETSC_EXTERN PetscErrorCode SNESNewtonALSetDiagonalScaling(SNES, Vec);
 
 /*MC
    SNESNewtonALCorrectionType - the approach used by `SNESNEWTONAL` to determine

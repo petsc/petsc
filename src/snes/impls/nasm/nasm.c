@@ -33,20 +33,19 @@ const char *const SNESNASMFJTypes[] = {"FINALOUTER", "FINALINNER", "INITIAL"};
 static PetscErrorCode SNESReset_NASM(SNES snes)
 {
   SNES_NASM *nasm = (SNES_NASM *)snes->data;
-  PetscInt   i;
 
   PetscFunctionBegin;
-  for (i = 0; i < nasm->n; i++) {
-    if (nasm->xl) PetscCall(VecDestroy(&nasm->xl[i]));
-    if (nasm->x) PetscCall(VecDestroy(&nasm->x[i]));
-    if (nasm->y) PetscCall(VecDestroy(&nasm->y[i]));
-    if (nasm->b) PetscCall(VecDestroy(&nasm->b[i]));
+  for (PetscInt i = 0; i < nasm->n; i++) {
+    if (nasm->xl != NULL) PetscCall(VecDestroy(&nasm->xl[i]));
+    if (nasm->x != NULL) PetscCall(VecDestroy(&nasm->x[i]));
+    if (nasm->y != NULL) PetscCall(VecDestroy(&nasm->y[i]));
+    if (nasm->b != NULL) PetscCall(VecDestroy(&nasm->b[i]));
 
-    if (nasm->subsnes) PetscCall(SNESDestroy(&nasm->subsnes[i]));
-    if (nasm->oscatter) PetscCall(VecScatterDestroy(&nasm->oscatter[i]));
-    if (nasm->oscatter_copy) PetscCall(VecScatterDestroy(&nasm->oscatter_copy[i]));
-    if (nasm->iscatter) PetscCall(VecScatterDestroy(&nasm->iscatter[i]));
-    if (nasm->gscatter) PetscCall(VecScatterDestroy(&nasm->gscatter[i]));
+    if (nasm->subsnes != NULL) PetscCall(SNESDestroy(&nasm->subsnes[i]));
+    if (nasm->oscatter != NULL) PetscCall(VecScatterDestroy(&nasm->oscatter[i]));
+    if (nasm->oscatter_copy != NULL) PetscCall(VecScatterDestroy(&nasm->oscatter_copy[i]));
+    if (nasm->iscatter != NULL) PetscCall(VecScatterDestroy(&nasm->iscatter[i]));
+    if (nasm->gscatter != NULL) PetscCall(VecScatterDestroy(&nasm->gscatter[i]));
   }
 
   PetscCall(PetscFree(nasm->x));
@@ -62,7 +61,7 @@ static PetscErrorCode SNESReset_NASM(SNES snes)
   PetscCall(PetscFree(nasm->iscatter));
   PetscCall(PetscFree(nasm->gscatter));
 
-  if (nasm->weight_set) PetscCall(VecDestroy(&nasm->weight));
+  if (nasm->weight_set == PETSC_TRUE) PetscCall(VecDestroy(&nasm->weight));
 
   nasm->eventrestrictinterp = 0;
   nasm->eventsubsolve       = 0;
@@ -99,64 +98,60 @@ static PetscErrorCode SNESSetUp_NASM(SNES snes)
   SNES_NASM  *nasm = (SNES_NASM *)snes->data;
   DM          dm, subdm;
   DM         *subdms;
-  PetscInt    i;
   const char *optionsprefix;
   Vec         F;
 
   PetscFunctionBegin;
-  if (!nasm->subsnes) {
-    PetscCall(SNESGetDM(snes, &dm));
-    if (dm) {
-      nasm->usesdm = PETSC_TRUE;
-      PetscCall(DMCreateDomainDecomposition(dm, &nasm->n, NULL, NULL, NULL, &subdms));
-      PetscCheck(subdms, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM has no default decomposition defined.  Set subsolves manually with SNESNASMSetSubdomains().");
-      PetscCall(DMCreateDomainDecompositionScatters(dm, nasm->n, subdms, &nasm->iscatter, &nasm->oscatter, &nasm->gscatter));
-      PetscCall(PetscMalloc1(nasm->n, &nasm->oscatter_copy));
-      for (i = 0; i < nasm->n; i++) PetscCall(VecScatterCopy(nasm->oscatter[i], &nasm->oscatter_copy[i]));
+  PetscCheck(nasm->subsnes == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must set subproblems manually if there is no DM!");
+  PetscCall(SNESGetDM(snes, &dm));
+  PetscCheck(dm != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Cannot construct local problems automatically without a DM!");
+  nasm->usesdm = PETSC_TRUE;
+  PetscCall(DMCreateDomainDecomposition(dm, &nasm->n, NULL, NULL, NULL, &subdms));
+  PetscCheck(subdms != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM has no default decomposition defined.  Set subsolves manually with SNESNASMSetSubdomains().");
+  PetscCall(DMCreateDomainDecompositionScatters(dm, nasm->n, subdms, &nasm->iscatter, &nasm->oscatter, &nasm->gscatter));
+  PetscCall(PetscMalloc1(nasm->n, &nasm->oscatter_copy));
+  for (PetscInt i = 0; i < nasm->n; i++) PetscCall(VecScatterCopy(nasm->oscatter[i], &nasm->oscatter_copy[i]));
 
-      PetscCall(SNESGetOptionsPrefix(snes, &optionsprefix));
-      PetscCall(PetscMalloc1(nasm->n, &nasm->subsnes));
-      for (i = 0; i < nasm->n; i++) {
-        PetscCall(SNESCreate(PetscObjectComm((PetscObject)subdms[i]), &nasm->subsnes[i]));
-        PetscCall(PetscObjectIncrementTabLevel((PetscObject)nasm->subsnes[i], (PetscObject)snes, 1));
-        PetscCall(SNESAppendOptionsPrefix(nasm->subsnes[i], optionsprefix));
-        PetscCall(SNESAppendOptionsPrefix(nasm->subsnes[i], "sub_"));
-        PetscCall(SNESSetDM(nasm->subsnes[i], subdms[i]));
-        if (snes->ops->ctxcompute) {
-          PetscCall(SNESSetComputeApplicationContext(nasm->subsnes[i], snes->ops->ctxcompute, snes->ops->ctxdestroy));
-        } else {
-          PetscCtx ctx;
+  PetscCall(SNESGetOptionsPrefix(snes, &optionsprefix));
+  PetscCall(PetscMalloc1(nasm->n, &nasm->subsnes));
+  for (PetscInt i = 0; i < nasm->n; i++) {
+    PetscCall(SNESCreate(PetscObjectComm((PetscObject)subdms[i]), &nasm->subsnes[i]));
+    PetscCall(PetscObjectIncrementTabLevel((PetscObject)nasm->subsnes[i], (PetscObject)snes, 1));
+    PetscCall(SNESAppendOptionsPrefix(nasm->subsnes[i], optionsprefix));
+    PetscCall(SNESAppendOptionsPrefix(nasm->subsnes[i], "sub_"));
+    PetscCall(SNESSetDM(nasm->subsnes[i], subdms[i]));
+    if (snes->ops->ctxcompute != NULL) PetscCall(SNESSetComputeApplicationContext(nasm->subsnes[i], snes->ops->ctxcompute, snes->ops->ctxdestroy));
+    else {
+      PetscCtx ctx;
 
-          PetscCall(SNESGetApplicationContext(snes, &ctx));
-          PetscCall(SNESSetApplicationContext(nasm->subsnes[i], ctx));
-        }
-        PetscCall(SNESSetFromOptions(nasm->subsnes[i]));
-        PetscCall(DMDestroy(&subdms[i]));
-      }
-      PetscCall(PetscFree(subdms));
-    } else SETERRQ(PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Cannot construct local problems automatically without a DM!");
-  } else SETERRQ(PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must set subproblems manually if there is no DM!");
+      PetscCall(SNESGetApplicationContext(snes, &ctx));
+      PetscCall(SNESSetApplicationContext(nasm->subsnes[i], ctx));
+    }
+    PetscCall(SNESSetFromOptions(nasm->subsnes[i]));
+    PetscCall(DMDestroy(&subdms[i]));
+  }
+  PetscCall(PetscFree(subdms));
   /* allocate the global vectors */
-  if (!nasm->x) PetscCall(PetscCalloc1(nasm->n, &nasm->x));
-  if (!nasm->xl) PetscCall(PetscCalloc1(nasm->n, &nasm->xl));
-  if (!nasm->y) PetscCall(PetscCalloc1(nasm->n, &nasm->y));
-  if (!nasm->b) PetscCall(PetscCalloc1(nasm->n, &nasm->b));
+  if (nasm->x == NULL) PetscCall(PetscCalloc1(nasm->n, &nasm->x));
+  if (nasm->xl == NULL) PetscCall(PetscCalloc1(nasm->n, &nasm->xl));
+  if (nasm->y == NULL) PetscCall(PetscCalloc1(nasm->n, &nasm->y));
+  if (nasm->b == NULL) PetscCall(PetscCalloc1(nasm->n, &nasm->b));
 
-  for (i = 0; i < nasm->n; i++) {
+  for (PetscInt i = 0; i < nasm->n; i++) {
     PetscCall(SNESGetFunction(nasm->subsnes[i], &F, NULL, NULL));
-    if (!nasm->x[i]) PetscCall(VecDuplicate(F, &nasm->x[i]));
-    if (!nasm->y[i]) PetscCall(VecDuplicate(F, &nasm->y[i]));
-    if (!nasm->b[i]) PetscCall(VecDuplicate(F, &nasm->b[i]));
-    if (!nasm->xl[i]) {
+    if (nasm->x[i] == NULL) PetscCall(VecDuplicate(F, &nasm->x[i]));
+    if (nasm->y[i] == NULL) PetscCall(VecDuplicate(F, &nasm->y[i]));
+    if (nasm->b[i] == NULL) PetscCall(VecDuplicate(F, &nasm->b[i]));
+    if (nasm->xl[i] == NULL) {
       PetscCall(SNESGetDM(nasm->subsnes[i], &subdm));
       PetscCall(DMCreateLocalVector(subdm, &nasm->xl[i]));
       PetscCall(DMGlobalToLocalHookAdd(subdm, DMGlobalToLocalSubDomainDirichletHook_Private, NULL, nasm->xl[i]));
     }
   }
-  if (nasm->finaljacobian) {
+  if (nasm->finaljacobian == PETSC_TRUE) {
     PetscCall(SNESSetUpMatrices(snes));
     if (nasm->fjtype == 2) PetscCall(VecDuplicate(snes->vec_sol, &nasm->xinit));
-    for (i = 0; i < nasm->n; i++) PetscCall(SNESSetUpMatrices(nasm->subsnes[i]));
+    for (PetscInt i = 0; i < nasm->n; i++) PetscCall(SNESSetUpMatrices(nasm->subsnes[i]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -170,16 +165,16 @@ static PetscErrorCode SNESSetFromOptions_NASM(SNES snes, PetscOptionItems PetscO
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Nonlinear Additive Schwarz options");
   PetscCall(PetscOptionsEnum("-snes_nasm_type", "Type of restriction/extension", "", SNESNASMTypes, (PetscEnum)nasm->type, (PetscEnum *)&asmtype, &flg));
-  if (flg) PetscCall(SNESNASMSetType(snes, asmtype));
+  if (flg == PETSC_TRUE) PetscCall(SNESNASMSetType(snes, asmtype));
   flg    = PETSC_FALSE;
   monflg = PETSC_TRUE;
   PetscCall(PetscOptionsReal("-snes_nasm_damping", "The new solution is obtained as old solution plus dmp times (sum of the solutions on the subdomains)", "SNESNASMSetDamping", nasm->damping, &nasm->damping, &flg));
-  if (flg) PetscCall(SNESNASMSetDamping(snes, nasm->damping));
+  if (flg == PETSC_TRUE) PetscCall(SNESNASMSetDamping(snes, nasm->damping));
   PetscCall(PetscOptionsDeprecated("-snes_nasm_sub_view", NULL, "3.15", "Use -snes_view ::ascii_info_detail"));
   PetscCall(PetscOptionsBool("-snes_nasm_finaljacobian", "Compute the global jacobian of the final iterate (for ASPIN)", "", nasm->finaljacobian, &nasm->finaljacobian, NULL));
   PetscCall(PetscOptionsEList("-snes_nasm_finaljacobian_type", "The type of the final jacobian computed.", "", SNESNASMFJTypes, 3, SNESNASMFJTypes[0], &nasm->fjtype, NULL));
   PetscCall(PetscOptionsBool("-snes_nasm_log", "Log times for subSNES solves and restriction", "", monflg, &monflg, &flg));
-  if (flg && monflg) {
+  if (flg == PETSC_TRUE && monflg == PETSC_TRUE) {
     PetscCall(PetscLogEventRegister("SNESNASMSubSolve", ((PetscObject)snes)->classid, &nasm->eventsubsolve));
     PetscCall(PetscLogEventRegister("SNESNASMRestrict", ((PetscObject)snes)->classid, &nasm->eventrestrictinterp));
   }
@@ -191,7 +186,7 @@ static PetscErrorCode SNESView_NASM(SNES snes, PetscViewer viewer)
 {
   SNES_NASM        *nasm = (SNES_NASM *)snes->data;
   PetscMPIInt       rank, size;
-  PetscInt          i, N, bsz;
+  PetscInt          N, bsz;
   PetscBool         isascii, isstring;
   PetscViewer       sviewer;
   MPI_Comm          comm;
@@ -205,14 +200,14 @@ static PetscErrorCode SNESView_NASM(SNES snes, PetscViewer viewer)
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPIU_Allreduce(&nasm->n, &N, 1, MPIU_INT, MPI_SUM, comm));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  total subdomain blocks = %" PetscInt_FMT "\n", N));
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format != PETSC_VIEWER_ASCII_INFO_DETAIL) {
-      if (nasm->subsnes) {
+      if (nasm->subsnes != NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "  Local solver information for first block on rank 0:\n"));
         PetscCall(SNESGetOptionsPrefix(snes, &prefix));
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  Use -%ssnes_view ::ascii_info_detail to display information for all blocks\n", prefix ? prefix : ""));
+        PetscCall(PetscViewerASCIIPrintf(viewer, "  Use -%ssnes_view ::ascii_info_detail to display information for all blocks\n", prefix != NULL ? prefix : ""));
         PetscCall(PetscViewerASCIIPushTab(viewer));
         PetscCall(PetscViewerGetSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
         if (rank == 0) {
@@ -233,7 +228,7 @@ static PetscErrorCode SNESView_NASM(SNES snes, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(PetscViewerASCIIPrintf(viewer, "- - - - - - - - - - - - - - - - - -\n"));
       PetscCall(PetscViewerGetSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
-      for (i = 0; i < nasm->n; i++) {
+      for (PetscInt i = 0; i < nasm->n; i++) {
         PetscCall(VecGetLocalSize(nasm->x[i], &bsz));
         PetscCall(PetscViewerASCIIPrintf(sviewer, "[%d] local block number %" PetscInt_FMT ", size = %" PetscInt_FMT "\n", rank, i, bsz));
         PetscCall(SNESView(nasm->subsnes[i], sviewer));
@@ -242,10 +237,10 @@ static PetscErrorCode SNESView_NASM(SNES snes, PetscViewer viewer)
       PetscCall(PetscViewerRestoreSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
       PetscCall(PetscViewerASCIIPopTab(viewer));
     }
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     PetscCall(PetscViewerStringSPrintf(viewer, " blocks=%" PetscInt_FMT ",type=%s", N, SNESNASMTypes[nasm->type]));
     PetscCall(PetscViewerGetSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
-    if (nasm->subsnes && rank == 0) PetscCall(SNESView(nasm->subsnes[0], sviewer));
+    if (nasm->subsnes != NULL && rank == 0) PetscCall(SNESView(nasm->subsnes[0], sviewer));
     PetscCall(PetscViewerRestoreSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -338,7 +333,7 @@ PetscErrorCode SNESNASMSetSubdomains(SNES snes, PetscInt n, SNES subsnes[], VecS
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQueryFunction((PetscObject)snes, "SNESNASMSetSubdomains_C", &f));
-  if (f) PetscCall((f)(snes, n, subsnes, iscatter, oscatter, gscatter));
+  if (f != NULL) PetscCall((f)(snes, n, subsnes, iscatter, oscatter, gscatter));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -347,22 +342,19 @@ static PetscErrorCode SNESNASMSetSubdomains_NASM(SNES snes, PetscInt n, SNES sub
   SNES_NASM *nasm = (SNES_NASM *)snes->data;
 
   PetscFunctionBegin;
-  PetscCheck(!snes->setupcalled, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNESNASMSetSubdomains() should be called before calling SNESSetUp().");
+  PetscCheck(snes->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNESNASMSetSubdomains() should be called before calling SNESSetUp().");
 
   /* tear down the previously set things */
   PetscCall(SNESReset(snes));
 
   nasm->n = n;
-  if (oscatter) {
+  if (oscatter != NULL)
     for (PetscInt i = 0; i < n; i++) PetscCall(PetscObjectReference((PetscObject)oscatter[i]));
-  }
-  if (iscatter) {
+  if (iscatter != NULL)
     for (PetscInt i = 0; i < n; i++) PetscCall(PetscObjectReference((PetscObject)iscatter[i]));
-  }
-  if (gscatter) {
+  if (gscatter != NULL)
     for (PetscInt i = 0; i < n; i++) PetscCall(PetscObjectReference((PetscObject)gscatter[i]));
-  }
-  if (oscatter) {
+  if (oscatter != NULL) {
     PetscCall(PetscMalloc1(n, &nasm->oscatter));
     PetscCall(PetscMalloc1(n, &nasm->oscatter_copy));
     for (PetscInt i = 0; i < n; i++) {
@@ -370,16 +362,16 @@ static PetscErrorCode SNESNASMSetSubdomains_NASM(SNES snes, PetscInt n, SNES sub
       PetscCall(VecScatterCopy(oscatter[i], &nasm->oscatter_copy[i]));
     }
   }
-  if (iscatter) {
+  if (iscatter != NULL) {
     PetscCall(PetscMalloc1(n, &nasm->iscatter));
     for (PetscInt i = 0; i < n; i++) nasm->iscatter[i] = iscatter[i];
   }
-  if (gscatter) {
+  if (gscatter != NULL) {
     PetscCall(PetscMalloc1(n, &nasm->gscatter));
     for (PetscInt i = 0; i < n; i++) nasm->gscatter[i] = gscatter[i];
   }
 
-  if (subsnes) {
+  if (subsnes != NULL) {
     PetscCall(PetscMalloc1(n, &nasm->subsnes));
     for (PetscInt i = 0; i < n; i++) nasm->subsnes[i] = subsnes[i];
   }
@@ -411,7 +403,7 @@ PetscErrorCode SNESNASMGetSubdomains(SNES snes, PetscInt *n, SNES *subsnes[], Ve
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQueryFunction((PetscObject)snes, "SNESNASMGetSubdomains_C", &f));
-  if (f) PetscCall((f)(snes, n, subsnes, iscatter, oscatter, gscatter));
+  if (f != NULL) PetscCall((f)(snes, n, subsnes, iscatter, oscatter, gscatter));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -420,11 +412,11 @@ static PetscErrorCode SNESNASMGetSubdomains_NASM(SNES snes, PetscInt *n, SNES *s
   SNES_NASM *nasm = (SNES_NASM *)snes->data;
 
   PetscFunctionBegin;
-  if (n) *n = nasm->n;
-  if (oscatter) *oscatter = nasm->oscatter;
-  if (iscatter) *iscatter = nasm->iscatter;
-  if (gscatter) *gscatter = nasm->gscatter;
-  if (subsnes) *subsnes = nasm->subsnes;
+  if (n != NULL) *n = nasm->n;
+  if (oscatter != NULL) *oscatter = nasm->oscatter;
+  if (iscatter != NULL) *iscatter = nasm->iscatter;
+  if (gscatter != NULL) *gscatter = nasm->gscatter;
+  if (subsnes != NULL) *subsnes = nasm->subsnes;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -453,7 +445,7 @@ PetscErrorCode SNESNASMGetSubdomainVecs(SNES snes, PetscInt *n, Vec *x[], Vec *y
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQueryFunction((PetscObject)snes, "SNESNASMGetSubdomainVecs_C", &f));
-  if (f) PetscCall((f)(snes, n, x, y, b, xl));
+  if (f != NULL) PetscCall((f)(snes, n, x, y, b, xl));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -462,11 +454,11 @@ static PetscErrorCode SNESNASMGetSubdomainVecs_NASM(SNES snes, PetscInt *n, Vec 
   SNES_NASM *nasm = (SNES_NASM *)snes->data;
 
   PetscFunctionBegin;
-  if (n) *n = nasm->n;
-  if (x) *x = nasm->x;
-  if (y) *y = nasm->y;
-  if (b) *b = nasm->b;
-  if (xl) *xl = nasm->xl;
+  if (n != NULL) *n = nasm->n;
+  if (x != NULL) *x = nasm->x;
+  if (y != NULL) *y = nasm->y;
+  if (b != NULL) *b = nasm->b;
+  if (xl != NULL) *xl = nasm->xl;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -494,7 +486,7 @@ PetscErrorCode SNESNASMSetComputeFinalJacobian(SNES snes, PetscBool flg)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQueryFunction((PetscObject)snes, "SNESNASMSetComputeFinalJacobian_C", &f));
-  if (f) PetscCall((f)(snes, flg));
+  if (f != NULL) PetscCall((f)(snes, flg));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -588,7 +580,6 @@ static PetscErrorCode SNESNASMSolveLocal_Private(SNES snes, Vec B, Vec Y, Vec X)
 {
   SNES_NASM *nasm = (SNES_NASM *)snes->data;
   SNES       subsnes;
-  PetscInt   i;
   PetscReal  dmp;
   Vec        Xl, Bl, Yl, Xlloc;
   VecScatter iscat, oscat, gscat, oscat_copy;
@@ -600,7 +591,7 @@ static PetscErrorCode SNESNASMSolveLocal_Private(SNES snes, Vec B, Vec Y, Vec X)
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(VecSet(Y, 0));
   if (nasm->eventrestrictinterp) PetscCall(PetscLogEventBegin(nasm->eventrestrictinterp, snes, 0, 0, 0));
-  for (i = 0; i < nasm->n; i++) { /* scatter the global solution to the overlap solution and the local solution */
+  for (PetscInt i = 0; i < nasm->n; i++) { /* scatter the global solution to the overlap solution and the local solution */
     Xl         = nasm->x[i];
     Xlloc      = nasm->xl[i];
     oscat      = nasm->oscatter[i];
@@ -609,7 +600,7 @@ static PetscErrorCode SNESNASMSolveLocal_Private(SNES snes, Vec B, Vec Y, Vec X)
     PetscCall(VecScatterBegin(oscat, X, Xl, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterBegin(gscat, X, Xlloc, INSERT_VALUES, SCATTER_FORWARD));
 
-    if (B) {
+    if (B != NULL) {
       /* scatter the RHS to the local RHS */
       Bl = nasm->b[i];
       PetscCall(VecScatterBegin(oscat_copy, B, Bl, INSERT_VALUES, SCATTER_FORWARD));
@@ -618,7 +609,7 @@ static PetscErrorCode SNESNASMSolveLocal_Private(SNES snes, Vec B, Vec Y, Vec X)
   if (nasm->eventrestrictinterp) PetscCall(PetscLogEventEnd(nasm->eventrestrictinterp, snes, 0, 0, 0));
 
   if (nasm->eventsubsolve) PetscCall(PetscLogEventBegin(nasm->eventsubsolve, snes, 0, 0, 0));
-  for (i = 0; i < nasm->n; i++) {
+  for (PetscInt i = 0; i < nasm->n; i++) {
     PetscErrorCode (*bl)(DM, Vec, void *);
     void *bctx;
 
@@ -633,14 +624,14 @@ static PetscErrorCode SNESNASMSolveLocal_Private(SNES snes, Vec B, Vec Y, Vec X)
     gscat      = nasm->gscatter[i];
     PetscCall(VecScatterEnd(oscat, X, Xl, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(gscat, X, Xlloc, INSERT_VALUES, SCATTER_FORWARD));
-    if (B) {
+    if (B != NULL) {
       Bl = nasm->b[i];
       PetscCall(VecScatterEnd(oscat_copy, B, Bl, INSERT_VALUES, SCATTER_FORWARD));
     } else Bl = NULL;
 
     PetscCall(SNESGetDM(subsnes, &subdm));
     PetscCall(DMSNESGetBoundaryLocal(subdm, &bl, &bctx));
-    if (bl) PetscCall((*bl)(subdm, Xlloc, bctx));
+    if (bl != NULL) PetscCall((*bl)(subdm, Xlloc, bctx));
 
     PetscCall(DMSubDomainRestrict(dm, oscat, gscat, subdm));
     PetscCall(VecCopy(Xl, Yl));
@@ -650,14 +641,15 @@ static PetscErrorCode SNESNASMSolveLocal_Private(SNES snes, Vec B, Vec Y, Vec X)
     if (type == PC_ASM_BASIC) {
       PetscCall(VecScatterBegin(oscat, Yl, Y, ADD_VALUES, SCATTER_REVERSE));
       PetscCall(VecScatterEnd(oscat, Yl, Y, ADD_VALUES, SCATTER_REVERSE));
-    } else if (type == PC_ASM_RESTRICT) {
+    } else {
+      PetscCheck(type == PC_ASM_RESTRICT, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Only basic and restrict types are supported for SNESNASM");
       PetscCall(VecScatterBegin(iscat, Yl, Y, ADD_VALUES, SCATTER_REVERSE));
       PetscCall(VecScatterEnd(iscat, Yl, Y, ADD_VALUES, SCATTER_REVERSE));
-    } else SETERRQ(PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Only basic and restrict types are supported for SNESNASM");
+    }
   }
   if (nasm->eventsubsolve) PetscCall(PetscLogEventEnd(nasm->eventsubsolve, snes, 0, 0, 0));
   if (nasm->eventrestrictinterp) PetscCall(PetscLogEventBegin(nasm->eventrestrictinterp, snes, 0, 0, 0));
-  if (nasm->weight_set) PetscCall(VecPointwiseMult(Y, Y, nasm->weight));
+  if (nasm->weight_set == PETSC_TRUE) PetscCall(VecPointwiseMult(Y, Y, nasm->weight));
   if (nasm->eventrestrictinterp) PetscCall(PetscLogEventEnd(nasm->eventrestrictinterp, snes, 0, 0, 0));
   PetscCall(SNESNASMGetDamping(snes, &dmp));
   PetscCall(VecAXPY(X, dmp, Y));
@@ -666,11 +658,10 @@ static PetscErrorCode SNESNASMSolveLocal_Private(SNES snes, Vec B, Vec Y, Vec X)
 
 static PetscErrorCode SNESNASMComputeFinalJacobian_Private(SNES snes, Vec Xfinal)
 {
-  Vec        X    = Xfinal;
+  Vec        X    = Xfinal, Xlloc, Xl, Fl, F;
   SNES_NASM *nasm = (SNES_NASM *)snes->data;
   SNES       subsnes;
-  PetscInt   i, lag = 1;
-  Vec        Xlloc, Xl, Fl, F;
+  PetscInt   lag = 1;
   VecScatter oscat, gscat;
   DM         dm, subdm;
 
@@ -683,14 +674,14 @@ static PetscErrorCode SNESNASMComputeFinalJacobian_Private(SNES snes, Vec Xfinal
   PetscCall(SNESGetDM(snes, &dm));
   if (nasm->eventrestrictinterp) PetscCall(PetscLogEventBegin(nasm->eventrestrictinterp, snes, 0, 0, 0));
   if (nasm->fjtype != 1) {
-    for (i = 0; i < nasm->n; i++) {
+    for (PetscInt i = 0; i < nasm->n; i++) {
       Xlloc = nasm->xl[i];
       gscat = nasm->gscatter[i];
       PetscCall(VecScatterBegin(gscat, X, Xlloc, INSERT_VALUES, SCATTER_FORWARD));
     }
   }
   if (nasm->eventrestrictinterp) PetscCall(PetscLogEventEnd(nasm->eventrestrictinterp, snes, 0, 0, 0));
-  for (i = 0; i < nasm->n; i++) {
+  for (PetscInt i = 0; i < nasm->n; i++) {
     Fl      = nasm->subsnes[i]->vec_func;
     Xl      = nasm->x[i];
     Xlloc   = nasm->xl[i];
@@ -715,16 +706,13 @@ static PetscErrorCode SNESNASMComputeFinalJacobian_Private(SNES snes, Vec Xfinal
 
 static PetscErrorCode SNESSolve_NASM(SNES snes)
 {
-  Vec              F;
-  Vec              X;
-  Vec              B;
-  Vec              Y;
+  Vec              F, X, B, Y;
   PetscReal        fnorm = 0.0;
   SNESNormSchedule normschedule;
   SNES_NASM       *nasm = (SNES_NASM *)snes->data;
 
   PetscFunctionBegin;
-  PetscCheck(!snes->xl & !snes->xu && !snes->ops->computevariablebounds, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck((snes->xl == NULL) & (snes->xu == NULL) && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
 
   PetscCall(PetscCitationsRegister(SNESCitation, &SNEScite));
   X = snes->vec_sol;
@@ -740,7 +728,7 @@ static PetscErrorCode SNESSolve_NASM(SNES snes)
   PetscCall(SNESGetNormSchedule(snes, &normschedule));
   if (normschedule == SNES_NORM_ALWAYS || normschedule == SNES_NORM_INITIAL_ONLY || normschedule == SNES_NORM_INITIAL_FINAL_ONLY || !snes->max_its) {
     /* compute the initial function and preconditioned update delX */
-    if (!snes->vec_func_init_set) PetscCall(SNESComputeFunction(snes, X, F));
+    if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
     else snes->vec_func_init_set = PETSC_FALSE;
 
     PetscCall(VecNorm(F, NORM_2, &fnorm)); /* fnorm <- ||F||  */
@@ -786,7 +774,7 @@ static PetscErrorCode SNESSolve_NASM(SNES snes)
     /* Call general purpose update function */
     PetscTryTypeMethod(snes, update, snes->iter);
   }
-  if (nasm->finaljacobian) {
+  if (nasm->finaljacobian == PETSC_TRUE) {
     PetscCall(SNESNASMComputeFinalJacobian_Private(snes, X));
     SNESCheckJacobianDomainError(snes);
   }

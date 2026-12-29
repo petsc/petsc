@@ -32,7 +32,7 @@ struct _n_User {
 };
 PetscErrorCode Adjoint2(Vec, PetscScalar[], User);
 
-/* ----------------------- Explicit form of the ODE  -------------------- */
+// Explicit form of the ODE
 
 static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec F, PetscCtx ctx)
 {
@@ -80,8 +80,7 @@ static PetscErrorCode RHSHessianProductUU(TS ts, PetscReal t, Vec U, Vec *Vl, Ve
   const PetscScalar *vl, *vr, *u;
   PetscScalar       *vhv;
   PetscScalar        dJdU[2][2][2] = {{{0}}};
-  PetscInt           i, j, k;
-  User               user = (User)ctx;
+  User               user          = (User)ctx;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
@@ -92,10 +91,10 @@ static PetscErrorCode RHSHessianProductUU(TS ts, PetscReal t, Vec U, Vec *Vl, Ve
   dJdU[1][0][0] = -2. * user->mu * u[1];
   dJdU[1][1][0] = -2. * user->mu * u[0];
   dJdU[1][0][1] = -2. * user->mu * u[0];
-  for (j = 0; j < 2; j++) {
+  for (PetscInt j = 0; j < 2; j++) {
     vhv[j] = 0;
-    for (k = 0; k < 2; k++)
-      for (i = 0; i < 2; i++) vhv[j] += vl[i] * dJdU[i][j][k] * vr[k];
+    for (PetscInt k = 0; k < 2; k++)
+      for (PetscInt i = 0; i < 2; i++) vhv[j] += vl[i] * dJdU[i][j][k] * vr[k];
   }
   PetscCall(VecRestoreArrayRead(U, &u));
   PetscCall(VecRestoreArrayRead(Vl[0], &vl));
@@ -104,7 +103,7 @@ static PetscErrorCode RHSHessianProductUU(TS ts, PetscReal t, Vec U, Vec *Vl, Ve
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ----------------------- Implicit form of the ODE  -------------------- */
+// Implicit form of the ODE
 
 static PetscErrorCode IFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, PetscCtx ctx)
 {
@@ -177,8 +176,7 @@ static PetscErrorCode IHessianProductUU(TS ts, PetscReal t, Vec U, Vec *Vl, Vec 
   const PetscScalar *vl, *vr, *u;
   PetscScalar       *vhv;
   PetscScalar        dJdU[2][2][2] = {{{0}}};
-  PetscInt           i, j, k;
-  User               user = (User)ctx;
+  User               user          = (User)ctx;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
@@ -188,10 +186,10 @@ static PetscErrorCode IHessianProductUU(TS ts, PetscReal t, Vec U, Vec *Vl, Vec 
   dJdU[1][0][0] = 2. * user->mu * u[1];
   dJdU[1][1][0] = 2. * user->mu * u[0];
   dJdU[1][0][1] = 2. * user->mu * u[0];
-  for (j = 0; j < 2; j++) {
+  for (PetscInt j = 0; j < 2; j++) {
     vhv[j] = 0;
-    for (k = 0; k < 2; k++)
-      for (i = 0; i < 2; i++) vhv[j] += vl[i] * dJdU[i][j][k] * vr[k];
+    for (PetscInt k = 0; k < 2; k++)
+      for (PetscInt i = 0; i < 2; i++) vhv[j] += vl[i] * dJdU[i][j][k] * vr[k];
   }
   PetscCall(VecRestoreArrayRead(U, &u));
   PetscCall(VecRestoreArrayRead(Vl[0], &vl));
@@ -200,7 +198,7 @@ static PetscErrorCode IHessianProductUU(TS ts, PetscReal t, Vec U, Vec *Vl, Vec 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------ User-defined routines for TAO -------------------------- */
+// User-defined routines for TAO
 
 static PetscErrorCode FormFunctionGradient(Tao tao, Vec IC, PetscReal *f, Vec G, PetscCtx ctx)
 {
@@ -277,7 +275,7 @@ static PetscErrorCode MatrixFreeHessian(Tao tao, Vec U, Mat H, Mat Hpre, PetscCt
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------ Routines calculating second-order derivatives -------------- */
+// Routines calculating second-order derivatives
 
 /*
   Compute the Hessian-vector product for the cost function using Second-order adjoint
@@ -315,11 +313,8 @@ PetscErrorCode Adjoint2(Vec U, PetscScalar arr[], User ctx)
   PetscCall(MatDenseRestoreColumn(tlmsen, &x_ptr));
 
   PetscCall(TSSetCostGradients(ts, 1, ctx->Lambda, NULL));
-  if (ctx->implicitform) {
-    PetscCall(TSSetIHessianProduct(ts, ctx->Ihp1, IHessianProductUU, NULL, NULL, NULL, NULL, NULL, NULL, ctx));
-  } else {
-    PetscCall(TSSetRHSHessianProduct(ts, ctx->Ihp1, RHSHessianProductUU, NULL, NULL, NULL, NULL, NULL, NULL, ctx));
-  }
+  if (ctx->implicitform == PETSC_TRUE) PetscCall(TSSetIHessianProduct(ts, ctx->Ihp1, IHessianProductUU, NULL, NULL, NULL, NULL, NULL, NULL, ctx));
+  else PetscCall(TSSetRHSHessianProduct(ts, ctx->Ihp1, RHSHessianProductUU, NULL, NULL, NULL, NULL, NULL, NULL, ctx));
   PetscCall(TSAdjointSolve(ts));
 
   PetscCall(VecGetArray(ctx->Lambda2[0], &x_ptr));
@@ -439,7 +434,7 @@ int main(int argc, char **argv)
   /* Create timestepping solver context */
   PetscCall(TSCreate(PETSC_COMM_WORLD, &user.ts));
   PetscCall(TSSetEquationType(user.ts, TS_EQ_ODE_EXPLICIT)); /* less Jacobian evaluations when adjoint BEuler is used, otherwise no effect */
-  if (user.implicitform) {
+  if (user.implicitform == PETSC_TRUE) {
     PetscCall(TSSetIFunction(user.ts, NULL, IFunction, &user));
     PetscCall(TSSetIJacobian(user.ts, user.A, user.A, IJacobian, &user));
     PetscCall(TSSetType(user.ts, TSCN));
@@ -451,7 +446,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(user.ts, user.ftime));
   PetscCall(TSSetExactFinalTime(user.ts, TS_EXACTFINALTIME_MATCHSTEP));
 
-  if (monitor) PetscCall(TSMonitorSet(user.ts, Monitor, &user, NULL));
+  if (monitor == PETSC_TRUE) PetscCall(TSMonitorSet(user.ts, Monitor, &user, NULL));
 
   /* Set ODE initial conditions */
   PetscCall(VecGetArray(user.U, &x_ptr));
@@ -509,7 +504,7 @@ int main(int argc, char **argv)
     PetscCall(TaoSetType(tao, TAOBLMVM));
     PetscCall(TaoSetObjectiveAndGradient(tao, NULL, FormFunctionGradient, (void *)&user));
 
-    if (mf) {
+    if (mf == PETSC_TRUE) {
       PetscCall(MatCreateShell(PETSC_COMM_SELF, 2, 2, 2, 2, (void *)&user, &user.H));
       PetscCall(MatShellSetOperation(user.H, MATOP_MULT, (PetscErrorCodeFn *)HessianProductMat));
       PetscCall(MatSetOption(user.H, MAT_SYMMETRIC, PETSC_TRUE));
@@ -523,7 +518,7 @@ int main(int argc, char **argv)
 
     /* Not use any preconditioner */
     PetscCall(TaoGetKSP(tao, &ksp));
-    if (ksp) {
+    if (ksp != NULL) {
       PetscCall(KSPGetPC(ksp, &pc));
       PetscCall(PCSetType(pc, PCNONE));
     }

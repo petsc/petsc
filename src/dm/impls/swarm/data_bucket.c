@@ -1,14 +1,14 @@
 #include "../src/dm/impls/swarm/data_bucket.h"
 
 /* string helpers */
-PetscErrorCode DMSwarmDataFieldStringInList(const char name[], const PetscInt N, const DMSwarmDataField gfield[], PetscBool *val)
+PetscErrorCode DMSwarmDataFieldStringInList(const char name[], PetscInt N, const DMSwarmDataField gfield[], PetscBool *val)
 {
   PetscFunctionBegin;
   *val = PETSC_FALSE;
   for (PetscInt i = 0; i < N; ++i) {
     PetscBool flg;
     PetscCall(PetscStrcmp(name, gfield[i]->name, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       *val = PETSC_TRUE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -16,14 +16,14 @@ PetscErrorCode DMSwarmDataFieldStringInList(const char name[], const PetscInt N,
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMSwarmDataFieldStringFindInList(const char name[], const PetscInt N, const DMSwarmDataField gfield[], PetscInt *index)
+PetscErrorCode DMSwarmDataFieldStringFindInList(const char name[], PetscInt N, const DMSwarmDataField gfield[], PetscInt *index)
 {
   PetscFunctionBegin;
   *index = -1;
   for (PetscInt i = 0; i < N; ++i) {
     PetscBool flg;
     PetscCall(PetscStrcmp(name, gfield[i]->name, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       *index = i;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -31,7 +31,7 @@ PetscErrorCode DMSwarmDataFieldStringFindInList(const char name[], const PetscIn
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMSwarmDataFieldCreate(const char registration_function[], const char name[], const size_t size, const PetscInt L, DMSwarmDataField *DF)
+PetscErrorCode DMSwarmDataFieldCreate(const char registration_function[], const char name[], size_t size, PetscInt L, DMSwarmDataField *DF)
 {
   DMSwarmDataField df;
 
@@ -84,11 +84,10 @@ PetscErrorCode DMSwarmDataBucketCreate(DMSwarmDataBucket *DB)
 PetscErrorCode DMSwarmDataBucketDestroy(DMSwarmDataBucket *DB)
 {
   DMSwarmDataBucket db = *DB;
-  PetscInt          f;
 
   PetscFunctionBegin;
   /* release fields */
-  for (f = 0; f < db->nfields; ++f) PetscCall(DMSwarmDataFieldDestroy(&db->field[f]));
+  for (PetscInt f = 0; f < db->nfields; ++f) PetscCall(DMSwarmDataFieldDestroy(&db->field[f]));
   /* this will catch the initially allocated objects in the event that no fields are registered */
   if (db->field != NULL) PetscCall(PetscFree(db->field));
   PetscCall(PetscFree(db));
@@ -98,12 +97,10 @@ PetscErrorCode DMSwarmDataBucketDestroy(DMSwarmDataBucket *DB)
 
 PetscErrorCode DMSwarmDataBucketQueryForActiveFields(DMSwarmDataBucket db, PetscBool *any_active_fields)
 {
-  PetscInt f;
-
   PetscFunctionBegin;
   *any_active_fields = PETSC_FALSE;
-  for (f = 0; f < db->nfields; ++f) {
-    if (db->field[f]->active) {
+  for (PetscInt f = 0; f < db->nfields; ++f) {
+    if (db->field[f]->active == PETSC_TRUE) {
       *any_active_fields = PETSC_TRUE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -172,7 +169,7 @@ PetscErrorCode DMSwarmDataBucketGetDMSwarmDataFieldIdByName(DMSwarmDataBucket db
   PetscFunctionBegin;
   *idx = -1;
   PetscCall(DMSwarmDataFieldStringInList(name, db->nfields, (const DMSwarmDataField *)db->field, &found));
-  PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot find DMSwarmDataField with name %s", name);
+  PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot find DMSwarmDataField with name %s", name);
   PetscCall(DMSwarmDataFieldStringFindInList(name, db->nfields, (const DMSwarmDataField *)db->field, idx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -203,7 +200,7 @@ PetscErrorCode DMSwarmDataBucketGetDMSwarmDataFieldByName(DMSwarmDataBucket db, 
 
   PetscFunctionBegin;
   PetscCall(DMSwarmDataFieldStringInList(name, db->nfields, (const DMSwarmDataField *)db->field, &found));
-  PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot find DMSwarmDataField with name %s", name);
+  PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot find DMSwarmDataField with name %s", name);
   PetscCall(DMSwarmDataFieldStringFindInList(name, db->nfields, (const DMSwarmDataField *)db->field, &idx));
   *gfield = db->field[idx];
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -254,7 +251,7 @@ PetscErrorCode DMSwarmDataFieldSetBlockSize(DMSwarmDataField df, PetscInt blocks
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMSwarmDataFieldSetSize(DMSwarmDataField df, const PetscInt new_L)
+PetscErrorCode DMSwarmDataFieldSetSize(DMSwarmDataField df, PetscInt new_L)
 {
   PetscFunctionBegin;
   PetscCheck(new_L >= 0, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot set size of DMSwarmDataField to be < 0");
@@ -271,7 +268,7 @@ PetscErrorCode DMSwarmDataFieldSetSize(DMSwarmDataField df, const PetscInt new_L
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMSwarmDataFieldZeroBlock(DMSwarmDataField df, const PetscInt start, const PetscInt end)
+PetscErrorCode DMSwarmDataFieldZeroBlock(DMSwarmDataField df, PetscInt start, PetscInt end)
 {
   PetscFunctionBegin;
   PetscCheck(start <= end, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot zero a block of entries if start(%" PetscInt_FMT ") > end(%" PetscInt_FMT ")", start, end);
@@ -284,15 +281,15 @@ PetscErrorCode DMSwarmDataFieldZeroBlock(DMSwarmDataField df, const PetscInt sta
 /*
  A negative buffer value will simply be ignored and the old buffer value will be used.
  */
-PetscErrorCode DMSwarmDataBucketSetSizes(DMSwarmDataBucket db, const PetscInt L, const PetscInt buffer)
+PetscErrorCode DMSwarmDataBucketSetSizes(DMSwarmDataBucket db, PetscInt L, PetscInt buffer)
 {
-  PetscInt  current_allocated, current_used, new_used, new_unused, new_buffer, new_allocated, f, end;
+  PetscInt  current_allocated, current_used, new_used, new_unused, new_buffer, new_allocated, end;
   PetscBool any_active_fields;
 
   PetscFunctionBegin;
   PetscCheck(db->finalised != PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_USER, "You must call DMSwarmDataBucketFinalize() before DMSwarmDataBucketSetSizes()");
   PetscCall(DMSwarmDataBucketQueryForActiveFields(db, &any_active_fields));
-  PetscCheck(!any_active_fields, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot safely re-size as at least one DMSwarmDataField is currently being accessed");
+  PetscCheck(any_active_fields == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot safely re-size as at least one DMSwarmDataField is currently being accessed");
 
   current_allocated = db->allocated;
   current_used      = PetscMax(db->L, 0);
@@ -306,7 +303,7 @@ PetscErrorCode DMSwarmDataBucketSetSizes(DMSwarmDataBucket db, const PetscInt L,
   /* action */
   if (new_allocated > current_allocated) {
     /* increase size to new_used + new_buffer and zero new space */
-    for (f = 0; f < db->nfields; f++) {
+    for (PetscInt f = 0; f < db->nfields; f++) {
       PetscCall(DMSwarmDataFieldSetSize(db->field[f], new_allocated));
       PetscCall(DMSwarmDataFieldZeroBlock(db->field[f], current_allocated, new_allocated));
     }
@@ -316,7 +313,7 @@ PetscErrorCode DMSwarmDataBucketSetSizes(DMSwarmDataBucket db, const PetscInt L,
   } else {
     if (new_unused > 2 * new_buffer) {
       /* shrink array to new_used + new_buffer */
-      for (f = 0; f < db->nfields; ++f) PetscCall(DMSwarmDataFieldSetSize(db->field[f], new_allocated));
+      for (PetscInt f = 0; f < db->nfields; ++f) PetscCall(DMSwarmDataFieldSetSize(db->field[f], new_allocated));
       db->L         = new_used;
       db->buffer    = new_buffer;
       db->allocated = new_used + new_buffer;
@@ -328,7 +325,7 @@ PetscErrorCode DMSwarmDataBucketSetSizes(DMSwarmDataBucket db, const PetscInt L,
   /* if we shrunk, zero old entries from new_used to current_used or end of array */
   end = PetscMin(current_used, new_allocated);
   if (end > new_used) {
-    for (f = 0; f < db->nfields; ++f) {
+    for (PetscInt f = 0; f < db->nfields; ++f) {
       DMSwarmDataField field = db->field[f];
       PetscCall(DMSwarmDataFieldZeroBlock(field, new_used, end));
     }
@@ -336,13 +333,11 @@ PetscErrorCode DMSwarmDataBucketSetSizes(DMSwarmDataBucket db, const PetscInt L,
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMSwarmDataBucketSetInitialSizes(DMSwarmDataBucket db, const PetscInt L, const PetscInt buffer)
+PetscErrorCode DMSwarmDataBucketSetInitialSizes(DMSwarmDataBucket db, PetscInt L, PetscInt buffer)
 {
-  PetscInt f;
-
   PetscFunctionBegin;
   PetscCall(DMSwarmDataBucketSetSizes(db, L, buffer));
-  for (f = 0; f < db->nfields; ++f) {
+  for (PetscInt f = 0; f < db->nfields; ++f) {
     DMSwarmDataField field = db->field[f];
     PetscCall(DMSwarmDataFieldZeroBlock(field, 0, db->allocated));
   }
@@ -352,38 +347,38 @@ PetscErrorCode DMSwarmDataBucketSetInitialSizes(DMSwarmDataBucket db, const Pets
 PetscErrorCode DMSwarmDataBucketGetSizes(DMSwarmDataBucket db, PetscInt *L, PetscInt *buffer, PetscInt *allocated)
 {
   PetscFunctionBegin;
-  if (L) *L = db->L;
-  if (buffer) *buffer = db->buffer;
-  if (allocated) *allocated = db->allocated;
+  if (L != NULL) *L = db->L;
+  if (buffer != NULL) *buffer = db->buffer;
+  if (allocated != NULL) *allocated = db->allocated;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode DMSwarmDataBucketGetGlobalSizes(MPI_Comm comm, DMSwarmDataBucket db, PetscInt *L, PetscInt *buffer, PetscInt *allocated)
 {
   PetscFunctionBegin;
-  if (L) PetscCallMPI(MPIU_Allreduce(&db->L, L, 1, MPIU_INT, MPI_SUM, comm));
-  if (buffer) PetscCallMPI(MPIU_Allreduce(&db->buffer, buffer, 1, MPIU_INT, MPI_SUM, comm));
-  if (allocated) PetscCallMPI(MPIU_Allreduce(&db->allocated, allocated, 1, MPIU_INT, MPI_SUM, comm));
+  if (L != NULL) PetscCallMPI(MPIU_Allreduce(&db->L, L, 1, MPIU_INT, MPI_SUM, comm));
+  if (buffer != NULL) PetscCallMPI(MPIU_Allreduce(&db->buffer, buffer, 1, MPIU_INT, MPI_SUM, comm));
+  if (allocated != NULL) PetscCallMPI(MPIU_Allreduce(&db->allocated, allocated, 1, MPIU_INT, MPI_SUM, comm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode DMSwarmDataBucketGetDMSwarmDataFields(DMSwarmDataBucket db, PetscInt *L, DMSwarmDataField *fields[])
 {
   PetscFunctionBegin;
-  if (L) *L = db->nfields;
-  if (fields) *fields = db->field;
+  if (L != NULL) *L = db->nfields;
+  if (fields != NULL) *fields = db->field;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode DMSwarmDataFieldGetAccess(const DMSwarmDataField gfield)
 {
   PetscFunctionBegin;
-  PetscCheck(!gfield->active, PETSC_COMM_SELF, PETSC_ERR_USER, "Field \"%s\" is already active. You must call DMSwarmDataFieldRestoreAccess()", gfield->name);
+  PetscCheck(gfield->active == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_USER, "Field \"%s\" is already active. You must call DMSwarmDataFieldRestoreAccess()", gfield->name);
   gfield->active = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMSwarmDataFieldAccessPoint(const DMSwarmDataField gfield, const PetscInt pid, void **ctx_p)
+PetscErrorCode DMSwarmDataFieldAccessPoint(const DMSwarmDataField gfield, PetscInt pid, void **ctx_p)
 {
   PetscFunctionBegin;
   *ctx_p = NULL;
@@ -398,7 +393,7 @@ PetscErrorCode DMSwarmDataFieldAccessPoint(const DMSwarmDataField gfield, const 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMSwarmDataFieldAccessPointOffset(const DMSwarmDataField gfield, const size_t offset, const PetscInt pid, void **ctx_p)
+PetscErrorCode DMSwarmDataFieldAccessPointOffset(const DMSwarmDataField gfield, size_t offset, PetscInt pid, void **ctx_p)
 {
   PetscFunctionBegin;
 #if defined(DMSWARM_DATAFIELD_POINT_ACCESS_GUARD)
@@ -424,7 +419,7 @@ PetscErrorCode DMSwarmDataFieldRestoreAccess(DMSwarmDataField gfield)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMSwarmDataFieldVerifyAccess(const DMSwarmDataField gfield, const size_t size)
+PetscErrorCode DMSwarmDataFieldVerifyAccess(const DMSwarmDataField gfield, size_t size)
 {
   PetscFunctionBegin;
 #if defined(DMSWARM_DATAFIELD_POINT_ACCESS_GUARD)
@@ -436,7 +431,7 @@ PetscErrorCode DMSwarmDataFieldVerifyAccess(const DMSwarmDataField gfield, const
 PetscErrorCode DMSwarmDataFieldGetAtomicSize(const DMSwarmDataField gfield, size_t *size)
 {
   PetscFunctionBegin;
-  if (size) *size = gfield->atomic_size;
+  if (size != NULL) *size = gfield->atomic_size;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -461,7 +456,7 @@ PetscErrorCode DMSwarmDataFieldGetAtomicSize(const DMSwarmDataField gfield, size
 PetscErrorCode DMSwarmDataFieldGetEntries(const DMSwarmDataField gfield, void **data)
 {
   PetscFunctionBegin;
-  if (data) *data = gfield->data;
+  if (data != NULL) *data = gfield->data;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -483,19 +478,16 @@ PetscErrorCode DMSwarmDataFieldGetEntries(const DMSwarmDataField gfield, void **
 PetscErrorCode DMSwarmDataFieldRestoreEntries(const DMSwarmDataField gfield, void **data)
 {
   PetscFunctionBegin;
-  if (data) *data = NULL;
+  if (data != NULL) *data = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /* y = x */
-PetscErrorCode DMSwarmDataBucketCopyPoint(const DMSwarmDataBucket xb, const PetscInt pid_x, const DMSwarmDataBucket yb, const PetscInt pid_y)
+PetscErrorCode DMSwarmDataBucketCopyPoint(const DMSwarmDataBucket xb, PetscInt pid_x, const DMSwarmDataBucket yb, PetscInt pid_y)
 {
-  PetscInt f;
-
   PetscFunctionBegin;
-  for (f = 0; f < xb->nfields; ++f) {
-    void *dest;
-    void *src;
+  for (PetscInt f = 0; f < xb->nfields; ++f) {
+    void *dest, *src;
 
     PetscCall(DMSwarmDataFieldGetAccess(xb->field[f]));
     if (xb != yb) PetscCall(DMSwarmDataFieldGetAccess(yb->field[f]));
@@ -508,21 +500,20 @@ PetscErrorCode DMSwarmDataBucketCopyPoint(const DMSwarmDataBucket xb, const Pets
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMSwarmDataBucketCreateFromSubset(DMSwarmDataBucket DBIn, const PetscInt N, const PetscInt list[], DMSwarmDataBucket *DB)
+PetscErrorCode DMSwarmDataBucketCreateFromSubset(DMSwarmDataBucket DBIn, PetscInt N, const PetscInt list[], DMSwarmDataBucket *DB)
 {
-  PetscInt          nfields;
+  PetscInt          nfields, L, buffer, allocated;
   DMSwarmDataField *fields;
-  PetscInt          f, L, buffer, allocated, p;
 
   PetscFunctionBegin;
   PetscCall(DMSwarmDataBucketCreate(DB));
   /* copy contents of DBIn */
   PetscCall(DMSwarmDataBucketGetDMSwarmDataFields(DBIn, &nfields, &fields));
   PetscCall(DMSwarmDataBucketGetSizes(DBIn, &L, &buffer, &allocated));
-  for (f = 0; f < nfields; ++f) PetscCall(DMSwarmDataBucketRegisterField(*DB, "DMSwarmDataBucketCreateFromSubset", fields[f]->name, fields[f]->atomic_size, NULL));
+  for (PetscInt f = 0; f < nfields; ++f) PetscCall(DMSwarmDataBucketRegisterField(*DB, "DMSwarmDataBucketCreateFromSubset", fields[f]->name, fields[f]->atomic_size, NULL));
   PetscCall(DMSwarmDataBucketFinalize(*DB));
   PetscCall(DMSwarmDataBucketSetSizes(*DB, L, buffer));
-  for (f = 0; f < nfields; ++f) {
+  for (PetscInt f = 0; f < nfields; ++f) {
     DMSwarmDataField gfield;
 
     PetscCall(DMSwarmDataBucketGetDMSwarmDataFieldByName(*DB, fields[f]->name, &gfield));
@@ -530,12 +521,12 @@ PetscErrorCode DMSwarmDataBucketCreateFromSubset(DMSwarmDataBucket DBIn, const P
     gfield->petsc_type = fields[f]->petsc_type;
   }
   /* now copy the desired guys from DBIn => DB */
-  for (p = 0; p < N; ++p) PetscCall(DMSwarmDataBucketCopyPoint(DBIn, list[p], *DB, list[p]));
+  for (PetscInt p = 0; p < N; ++p) PetscCall(DMSwarmDataBucketCopyPoint(DBIn, list[p], *DB, list[p]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /* insert into an existing location */
-PetscErrorCode DMSwarmDataFieldInsertPoint(const DMSwarmDataField field, const PetscInt index, const void *data)
+PetscErrorCode DMSwarmDataFieldInsertPoint(const DMSwarmDataField field, PetscInt index, const void *data)
 {
   PetscFunctionBegin;
 #if defined(DMSWARM_DATAFIELD_POINT_ACCESS_GUARD)
@@ -548,9 +539,8 @@ PetscErrorCode DMSwarmDataFieldInsertPoint(const DMSwarmDataField field, const P
 }
 
 /* remove data at index - replace with last point */
-PetscErrorCode DMSwarmDataBucketRemovePointAtIndex(const DMSwarmDataBucket db, const PetscInt index)
+PetscErrorCode DMSwarmDataBucketRemovePointAtIndex(const DMSwarmDataBucket db, PetscInt index)
 {
-  PetscInt  f;
   PetscBool any_active_fields;
 
   PetscFunctionBegin;
@@ -560,12 +550,11 @@ PetscErrorCode DMSwarmDataBucketRemovePointAtIndex(const DMSwarmDataBucket db, c
   PetscCheck(index < db->allocated, PETSC_COMM_SELF, PETSC_ERR_USER, "index must be < %" PetscInt_FMT, db->L + db->buffer);
 #endif
   PetscCall(DMSwarmDataBucketQueryForActiveFields(db, &any_active_fields));
-  PetscCheck(!any_active_fields, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot safely remove point as at least one DMSwarmDataField is currently being accessed");
-  if (index >= db->L) { /* this point is not in the list - no need to error, but I will anyway */
-    SETERRQ(PETSC_COMM_SELF, PETSC_ERR_USER, "You should not be trying to remove point at index=%" PetscInt_FMT " since it's < db->L = %" PetscInt_FMT, index, db->L);
-  }
+  PetscCheck(any_active_fields == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot safely remove point as at least one DMSwarmDataField is currently being accessed");
+  /* this point is not in the list - no need to error, but I will anyway */
+  PetscCheck(index < db->L, PETSC_COMM_SELF, PETSC_ERR_USER, "You should not be trying to remove point at index=%" PetscInt_FMT " since it's < db->L = %" PetscInt_FMT, index, db->L);
   if (index != db->L - 1) { /* not last point in list */
-    for (f = 0; f < db->nfields; ++f) {
+    for (PetscInt f = 0; f < db->nfields; ++f) {
       DMSwarmDataField field = db->field[f];
 
       /* copy then remove */
@@ -580,7 +569,7 @@ PetscErrorCode DMSwarmDataBucketRemovePointAtIndex(const DMSwarmDataBucket db, c
 }
 
 /* copy x into y */
-PetscErrorCode DMSwarmDataFieldCopyPoint(const PetscInt pid_x, const DMSwarmDataField field_x, const PetscInt pid_y, const DMSwarmDataField field_y)
+PetscErrorCode DMSwarmDataFieldCopyPoint(PetscInt pid_x, const DMSwarmDataField field_x, PetscInt pid_y, const DMSwarmDataField field_y)
 {
   PetscFunctionBegin;
 #if defined(DMSWARM_DATAFIELD_POINT_ACCESS_GUARD)
@@ -596,7 +585,7 @@ PetscErrorCode DMSwarmDataFieldCopyPoint(const PetscInt pid_x, const DMSwarmData
 }
 
 /* zero only the datafield at this point */
-PetscErrorCode DMSwarmDataFieldZeroPoint(const DMSwarmDataField field, const PetscInt index)
+PetscErrorCode DMSwarmDataFieldZeroPoint(const DMSwarmDataField field, PetscInt index)
 {
   PetscFunctionBegin;
 #if defined(DMSWARM_DATAFIELD_POINT_ACCESS_GUARD)
@@ -609,15 +598,13 @@ PetscErrorCode DMSwarmDataFieldZeroPoint(const DMSwarmDataField field, const Pet
 }
 
 /* zero ALL data for this point */
-PetscErrorCode DMSwarmDataBucketZeroPoint(const DMSwarmDataBucket db, const PetscInt index)
+PetscErrorCode DMSwarmDataBucketZeroPoint(const DMSwarmDataBucket db, PetscInt index)
 {
-  PetscInt f;
-
   PetscFunctionBegin;
   /* check point is valid */
   PetscCheck(index >= 0, PETSC_COMM_SELF, PETSC_ERR_USER, "index must be >= 0");
   PetscCheck(index < db->allocated, PETSC_COMM_SELF, PETSC_ERR_USER, "index must be < %" PetscInt_FMT, db->allocated);
-  for (f = 0; f < db->nfields; ++f) {
+  for (PetscInt f = 0; f < db->nfields; ++f) {
     DMSwarmDataField field = db->field[f];
     PetscCall(DMSwarmDataFieldZeroPoint(field, index));
   }
@@ -644,8 +631,7 @@ PetscErrorCode DMSwarmDataBucketRemovePoint(DMSwarmDataBucket db)
 /*  Should be redone to user PetscViewer */
 static PetscErrorCode DMSwarmDataBucketView_stdout(MPI_Comm comm, DMSwarmDataBucket db)
 {
-  PetscInt f;
-  double   memory_usage_total = 0.0;
+  double memory_usage_total = 0.0;
 
   PetscFunctionBegin;
   PetscCall(PetscPrintf(comm, "DMSwarmDataBucketView: \n"));
@@ -654,22 +640,20 @@ static PetscErrorCode DMSwarmDataBucketView_stdout(MPI_Comm comm, DMSwarmDataBuc
   PetscCall(PetscPrintf(comm, "  allocated          = %" PetscInt_FMT " \n", db->allocated));
   PetscCall(PetscPrintf(comm, "  nfields registered = %" PetscInt_FMT " \n", db->nfields));
 
-  for (f = 0; f < db->nfields; ++f) {
+  for (PetscInt f = 0; f < db->nfields; ++f) {
     double memory_usage_f = (double)(db->field[f]->atomic_size * db->allocated) * 1.0e-6;
     memory_usage_total += memory_usage_f;
   }
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &memory_usage_total, 1, MPI_DOUBLE, MPI_SUM, comm));
 
-  for (f = 0; f < db->nfields; ++f) {
+  for (PetscInt f = 0; f < db->nfields; ++f) {
     double memory_usage_f = (double)(db->field[f]->atomic_size * db->allocated) * 1.0e-6;
     PetscCall(PetscPrintf(comm, "    [%3" PetscInt_FMT "] %15s : Mem. usage       = %1.2e (MB) [rank0]\n", f, db->field[f]->name, memory_usage_f));
     PetscCall(PetscPrintf(comm, "                            blocksize        = %" PetscInt_FMT " \n", db->field[f]->bs));
     if (db->field[f]->bs != 1) {
       PetscCall(PetscPrintf(comm, "                            atomic size      = %zu [full block, bs=%" PetscInt_FMT "]\n", db->field[f]->atomic_size, db->field[f]->bs));
       PetscCall(PetscPrintf(comm, "                            atomic size/item = %zu \n", (size_t)(db->field[f]->atomic_size / db->field[f]->bs)));
-    } else {
-      PetscCall(PetscPrintf(comm, "                            atomic size      = %zu \n", db->field[f]->atomic_size));
-    }
+    } else PetscCall(PetscPrintf(comm, "                            atomic size      = %zu \n", db->field[f]->atomic_size));
   }
   PetscCall(PetscPrintf(comm, "  Total mem. usage                           = %1.2e (MB) (collective)\n", memory_usage_total));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -719,23 +703,19 @@ PetscErrorCode DMSwarmDataBucketView(MPI_Comm comm, DMSwarmDataBucket db, const 
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (size == 1) {
-    PetscCall(DMSwarmDataBucketView_Seq(comm, db, filename, type));
-  } else {
-    PetscCall(DMSwarmDataBucketView_MPI(comm, db, filename, type));
-  }
+  if (size == 1) PetscCall(DMSwarmDataBucketView_Seq(comm, db, filename, type));
+  else PetscCall(DMSwarmDataBucketView_MPI(comm, db, filename, type));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode DMSwarmDataBucketDuplicateFields(DMSwarmDataBucket dbA, DMSwarmDataBucket *dbB)
 {
   DMSwarmDataBucket db2;
-  PetscInt          f;
 
   PetscFunctionBegin;
   PetscCall(DMSwarmDataBucketCreate(&db2));
   /* copy contents from dbA into db2 */
-  for (f = 0; f < dbA->nfields; ++f) {
+  for (PetscInt f = 0; f < dbA->nfields; ++f) {
     DMSwarmDataField field;
     size_t           atomic_size;
     char            *name;
@@ -757,8 +737,7 @@ PetscErrorCode DMSwarmDataBucketDuplicateFields(DMSwarmDataBucket dbA, DMSwarmDa
  */
 PetscErrorCode DMSwarmDataBucketInsertValues(DMSwarmDataBucket db1, DMSwarmDataBucket db2)
 {
-  PetscInt n_mp_points1, n_mp_points2;
-  PetscInt n_mp_points1_new;
+  PetscInt n_mp_points1, n_mp_points2, n_mp_points1_new;
 
   PetscFunctionBegin;
   PetscCall(DMSwarmDataBucketGetSizes(db1, &n_mp_points1, NULL, NULL));
@@ -786,19 +765,19 @@ PetscErrorCode DMSwarmDataBucketCreatePackedArray(DMSwarmDataBucket db, size_t *
   }
   PetscCall(PetscMalloc(sizeof_marker_contents, &buffer));
   PetscCall(PetscMemzero(buffer, sizeof_marker_contents));
-  if (bytes) *bytes = sizeof_marker_contents;
-  if (buf) *buf = buffer;
+  if (bytes != NULL) *bytes = sizeof_marker_contents;
+  if (buf != NULL) *buf = buffer;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode DMSwarmDataBucketDestroyPackedArray(DMSwarmDataBucket db, void **buf)
 {
   PetscFunctionBegin;
-  if (buf) PetscCall(PetscFree(*buf));
+  if (buf != NULL) PetscCall(PetscFree(*buf));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMSwarmDataBucketFillPackedArray(DMSwarmDataBucket db, const PetscInt index, void *buf)
+PetscErrorCode DMSwarmDataBucketFillPackedArray(DMSwarmDataBucket db, PetscInt index, void *buf)
 {
   void  *data, *data_p;
   size_t asize, offset;
@@ -817,7 +796,7 @@ PetscErrorCode DMSwarmDataBucketFillPackedArray(DMSwarmDataBucket db, const Pets
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMSwarmDataBucketInsertPackedArray(DMSwarmDataBucket db, const PetscInt idx, void *data)
+PetscErrorCode DMSwarmDataBucketInsertPackedArray(DMSwarmDataBucket db, PetscInt idx, void *data)
 {
   void  *data_p;
   size_t offset;

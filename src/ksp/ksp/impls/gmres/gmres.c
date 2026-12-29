@@ -32,8 +32,7 @@ static PetscErrorCode KSPGMRESBuildSoln(PetscScalar *, Vec, Vec, KSP, PetscInt);
 
 PetscErrorCode KSPSetUp_GMRES(KSP ksp)
 {
-  PetscInt   hh, hes, rs, cc;
-  PetscInt   restart_size, k;
+  PetscInt   hh, hes, rs, cc, restart_size;
   KSP_GMRES *gmres = (KSP_GMRES *)ksp->data;
 
   PetscFunctionBegin;
@@ -45,7 +44,7 @@ PetscErrorCode KSPSetUp_GMRES(KSP ksp)
 
   PetscCall(PetscCalloc5(hh, &gmres->hh_origin, hes, &gmres->hes_origin, rs, &gmres->rs_origin, cc, &gmres->cc_origin, cc, &gmres->ss_origin));
 
-  if (ksp->calc_sings) {
+  if (ksp->calc_sings == PETSC_TRUE) {
     /* Allocate workspace to hold Hessenberg matrix needed by LAPACK */
     PetscCall(PetscMalloc1((restart_size + 3) * (restart_size + 9), &gmres->Rsvd));
     PetscCall(PetscMalloc1(6 * (restart_size + 2), &gmres->Dsvd));
@@ -57,12 +56,12 @@ PetscErrorCode KSPSetUp_GMRES(KSP ksp)
   PetscCall(PetscMalloc1(gmres->vecs_allocated, &gmres->vecs));
   PetscCall(PetscMalloc1(VEC_OFFSET + 2 + restart_size, &gmres->user_work));
   PetscCall(PetscMalloc1(VEC_OFFSET + 2 + restart_size, &gmres->mwork_alloc));
-  if (gmres->q_preallocate || ksp->normtype == KSP_NORM_NONE) gmres->vv_allocated = VEC_OFFSET + 2 + PetscMin(restart_size, ksp->max_it);
+  if (gmres->q_preallocate == PETSC_TRUE || ksp->normtype == KSP_NORM_NONE) gmres->vv_allocated = VEC_OFFSET + 2 + PetscMin(restart_size, ksp->max_it);
   else gmres->vv_allocated = VEC_OFFSET + 2 + PetscMin(PetscMin(5, restart_size), ksp->max_it);
   PetscCall(KSPCreateVecs(ksp, gmres->vv_allocated, &gmres->user_work[0], 0, NULL));
   gmres->mwork_alloc[0] = gmres->vv_allocated;
   gmres->nwork_alloc    = 1;
-  for (k = 0; k < gmres->vv_allocated; k++) gmres->vecs[k] = gmres->user_work[0][k];
+  for (PetscInt k = 0; k < gmres->vv_allocated; k++) gmres->vecs[k] = gmres->user_work[0][k];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -91,13 +90,13 @@ static PetscErrorCode KSPGMRESCycle(PetscInt *itcount, KSP ksp)
   PetscBool  hapend = PETSC_FALSE;
 
   PetscFunctionBegin;
-  if (itcount) *itcount = 0;
+  if (itcount != NULL) *itcount = 0;
   PetscCall(VecNormalize(VEC_VV(0), &res));
   KSPCheckNorm(ksp, res);
 
   /* the constant .1 is arbitrary, just some measure at how incorrect the residuals are */
   if ((ksp->rnorm > 0.0) && (PetscAbsReal(res - ksp->rnorm) > gmres->breakdowntol * gmres->rnorm0)) {
-    PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_CONV_FAILED, "Residual norm computed by GMRES recursion formula %g is far from the computed residual norm %g at restart, residual norm at start of cycle %g",
+    PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_CONV_FAILED, "Residual norm computed by GMRES recursion formula %g is far from the computed residual norm %g at restart, residual norm at start of cycle %g",
                (double)ksp->rnorm, (double)res, (double)gmres->rnorm0);
     PetscCall(PetscInfo(ksp, "Residual norm computed by GMRES recursion formula %g is far from the computed residual norm %g at restart, residual norm at start of cycle %g\n", (double)ksp->rnorm, (double)res, (double)gmres->rnorm0));
     ksp->reason = KSP_DIVERGED_BREAKDOWN;
@@ -161,18 +160,18 @@ static PetscErrorCode KSPGMRESCycle(PetscInt *itcount, KSP ksp)
     PetscCall((*ksp->converged)(ksp, ksp->its, res, &ksp->reason, ksp->cnvP));
 
     /* Catch error in happy breakdown and signal convergence and break from loop */
-    if (hapend) {
+    if (hapend == PETSC_TRUE) {
       if (ksp->normtype == KSP_NORM_NONE) { /* convergence test was skipped in this case */
         ksp->reason = KSP_CONVERGED_HAPPY_BREAKDOWN;
       } else if (!ksp->reason) {
-        PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy break down, but convergence was not indicated. Residual norm = %g", (double)res);
+        PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy break down, but convergence was not indicated. Residual norm = %g", (double)res);
         ksp->reason = KSP_DIVERGED_BREAKDOWN;
         break;
       }
     }
   }
 
-  if (itcount) *itcount = it;
+  if (itcount != NULL) *itcount = it;
 
   /*
     Down here we have to solve for the "best" coefficients of the Krylov
@@ -194,13 +193,12 @@ static PetscErrorCode KSPGMRESCycle(PetscInt *itcount, KSP ksp)
 
 static PetscErrorCode KSPSolve_GMRES(KSP ksp)
 {
-  PetscInt   its, itcount, i;
   KSP_GMRES *gmres      = (KSP_GMRES *)ksp->data;
   PetscBool  guess_zero = ksp->guess_zero;
-  PetscInt   N          = gmres->restart_size + 1;
+  PetscInt   its, itcount, N = gmres->restart_size + 1;
 
   PetscFunctionBegin;
-  PetscCheck(!ksp->calc_sings || gmres->Rsvd, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
+  PetscCheck(ksp->calc_sings == PETSC_FALSE || gmres->Rsvd != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));
   ksp->its = 0;
@@ -216,13 +214,13 @@ static PetscErrorCode KSPSolve_GMRES(KSP ksp)
     if the cycle is complete for the computation of the Ritz pairs */
     if (its == gmres->restart_size) {
       gmres->fullcycle++;
-      if (ksp->calc_ritz) {
-        if (!gmres->hes_ritz) {
+      if (ksp->calc_ritz == PETSC_TRUE) {
+        if (gmres->hes_ritz == NULL) {
           PetscCall(PetscMalloc1(N * N, &gmres->hes_ritz));
           PetscCall(VecDuplicateVecs(VEC_VV(0), N, &gmres->vecb));
         }
         PetscCall(PetscArraycpy(gmres->hes_ritz, gmres->hes_origin, N * N));
-        for (i = 0; i < gmres->restart_size + 1; i++) PetscCall(VecCopy(VEC_VV(i), gmres->vecb[i]));
+        for (PetscInt i = 0; i < gmres->restart_size + 1; i++) PetscCall(VecCopy(VEC_VV(i), gmres->vecb[i]));
       }
     }
     itcount += its;
@@ -249,7 +247,7 @@ PetscErrorCode KSPReset_GMRES(KSP ksp)
   PetscCall(PetscFree(gmres->vecs));
   for (PetscInt i = 0; i < gmres->nwork_alloc; i++) PetscCall(VecDestroyVecs(gmres->mwork_alloc[i], &gmres->user_work[i]));
   gmres->nwork_alloc = 0;
-  if (gmres->vecb) PetscCall(VecDestroyVecs(gmres->restart_size + 1, &gmres->vecb));
+  if (gmres->vecb != NULL) PetscCall(VecDestroyVecs(gmres->restart_size + 1, &gmres->vecb));
 
   PetscCall(PetscFree(gmres->user_work));
   PetscCall(PetscFree(gmres->mwork_alloc));
@@ -292,7 +290,7 @@ PetscErrorCode KSPDestroy_GMRES(KSP ksp)
 static PetscErrorCode KSPGMRESBuildSoln(PetscScalar *nrs, Vec vs, Vec vdest, KSP ksp, PetscInt it)
 {
   PetscScalar tt;
-  PetscInt    ii, k, j;
+  PetscInt    k;
   KSP_GMRES  *gmres = (KSP_GMRES *)ksp->data;
 
   PetscFunctionBegin;
@@ -303,21 +301,20 @@ static PetscErrorCode KSPGMRESBuildSoln(PetscScalar *nrs, Vec vs, Vec vdest, KSP
     PetscCall(VecCopy(vs, vdest)); /* VecCopy() is smart, exists immediately if vguess == vdest */
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (*HH(it, it) != 0.0) {
-    nrs[it] = *GRS(it) / *HH(it, it);
-  } else {
-    PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "You reached the break down in GMRES; HH(it,it) = 0");
+  if (*HH(it, it) != 0.0) nrs[it] = *GRS(it) / *HH(it, it);
+  else {
+    PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "You reached the break down in GMRES; HH(it,it) = 0");
     ksp->reason = KSP_DIVERGED_BREAKDOWN;
 
     PetscCall(PetscInfo(ksp, "Likely your matrix or preconditioner is singular. HH(it,it) is identically zero; it = %" PetscInt_FMT " GRS(it) = %g\n", it, (double)PetscAbsScalar(*GRS(it))));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  for (ii = 1; ii <= it; ii++) {
+  for (PetscInt ii = 1; ii <= it; ii++) {
     k  = it - ii;
     tt = *GRS(k);
-    for (j = k + 1; j <= it; j++) tt = tt - *HH(k, j) * nrs[j];
+    for (PetscInt j = k + 1; j <= it; j++) tt = tt - *HH(k, j) * nrs[j];
     if (*HH(k, k) == 0.0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Likely your matrix or preconditioner is singular. HH(k,k) is identically zero; k = %" PetscInt_FMT, k);
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Likely your matrix or preconditioner is singular. HH(k,k) is identically zero; k = %" PetscInt_FMT, k);
       ksp->reason = KSP_DIVERGED_BREAKDOWN;
       PetscCall(PetscInfo(ksp, "Likely your matrix or preconditioner is singular. HH(k,k) is identically zero; k = %" PetscInt_FMT "\n", k));
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -362,10 +359,10 @@ static PetscErrorCode KSPGMRESUpdateHessenberg(KSP ksp, PetscInt it, PetscBool h
      2) the new column of the Hessenberg matrix
     thus obtaining the updated value of the residual
   */
-  if (!hapend) {
+  if (hapend == PETSC_FALSE) {
     tt = PetscSqrtScalar(PetscConj(*hh) * *hh + PetscConj(*(hh + 1)) * *(hh + 1));
     if (tt == 0.0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "tt == 0.0");
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "tt == 0.0");
       ksp->reason = KSP_DIVERGED_NULL;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -393,7 +390,7 @@ static PetscErrorCode KSPGMRESUpdateHessenberg(KSP ksp, PetscInt it, PetscBool h
 PetscErrorCode KSPGMRESGetNewVectors(KSP ksp, PetscInt it)
 {
   KSP_GMRES *gmres = (KSP_GMRES *)ksp->data;
-  PetscInt   nwork = gmres->nwork_alloc, k, nalloc;
+  PetscInt   nwork = gmres->nwork_alloc, nalloc;
 
   PetscFunctionBegin;
   nalloc = PetscMin(ksp->max_it, gmres->vector_allocation_size);
@@ -407,7 +404,7 @@ PetscErrorCode KSPGMRESGetNewVectors(KSP ksp, PetscInt it)
   PetscCall(KSPCreateVecs(ksp, nalloc, &gmres->user_work[nwork], 0, NULL));
 
   gmres->mwork_alloc[nwork] = nalloc;
-  for (k = 0; k < nalloc; k++) gmres->vecs[it + VEC_OFFSET + k] = gmres->user_work[nwork][k];
+  for (PetscInt k = 0; k < nalloc; k++) gmres->vecs[it + VEC_OFFSET + k] = gmres->user_work[nwork][k];
   gmres->nwork_alloc++;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -417,17 +414,17 @@ static PetscErrorCode KSPBuildSolution_GMRES(KSP ksp, Vec ptr, Vec *result)
   KSP_GMRES *gmres = (KSP_GMRES *)ksp->data;
 
   PetscFunctionBegin;
-  if (!ptr) {
-    if (!gmres->sol_temp) PetscCall(VecDuplicate(ksp->vec_sol, &gmres->sol_temp));
+  if (ptr == NULL) {
+    if (gmres->sol_temp == NULL) PetscCall(VecDuplicate(ksp->vec_sol, &gmres->sol_temp));
     ptr = gmres->sol_temp;
   }
-  if (!gmres->nrs) {
+  if (gmres->nrs == NULL) {
     /* allocate the work area */
     PetscCall(PetscMalloc1(gmres->restart_size, &gmres->nrs));
   }
 
   PetscCall(KSPGMRESBuildSoln(gmres->nrs, ksp->vec_sol, ptr, ksp, gmres->it));
-  if (result) *result = ptr;
+  if (result != NULL) *result = ptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -454,17 +451,12 @@ PetscErrorCode KSPView_GMRES(KSP ksp, PetscViewer viewer)
     default:
       SETERRQ(PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_OUTOFRANGE, "Unknown orthogonalization");
     }
-  } else if (ksp->orthog == KSPOrthogonalizationModifiedGramSchmidt) {
-    cstr = "modified Gram-Schmidt orthogonalization";
-  } else {
-    cstr = "unknown orthogonalization";
-  }
-  if (isascii) {
+  } else if (ksp->orthog == KSPOrthogonalizationModifiedGramSchmidt) cstr = "modified Gram-Schmidt orthogonalization";
+  else cstr = "unknown orthogonalization";
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  restart=%" PetscInt_FMT ", using %s\n", gmres->restart_size, cstr));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  happy breakdown tolerance=%g\n", (double)gmres->haptol));
-  } else if (isstring) {
-    PetscCall(PetscViewerStringSPrintf(viewer, "%s restart %" PetscInt_FMT, cstr, gmres->restart_size));
-  }
+  } else if (isstring == PETSC_TRUE) PetscCall(PetscViewerStringSPrintf(viewer, "%s restart %" PetscInt_FMT, cstr, gmres->restart_size));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -500,7 +492,7 @@ PetscErrorCode KSPGMRESMonitorKrylov(KSP ksp, PetscInt its, PetscReal fgnorm, vo
   PetscFunctionBegin;
   PetscCall(PetscViewersGetViewer(viewers, gmres->it + 1, &viewer));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(PetscViewerSetType(viewer, PETSCVIEWERDRAW));
     PetscCall(PetscViewerDrawSetInfo(viewer, NULL, "Krylov GMRES Monitor", PETSC_DECIDE, PETSC_DECIDE, 300, 300));
   }
@@ -519,18 +511,18 @@ PetscErrorCode KSPSetFromOptions_GMRES(KSP ksp, PetscOptionItems PetscOptionsObj
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP GMRES Options");
   PetscCall(PetscOptionsInt("-ksp_gmres_vector_allocation_size", "Number of work vectors to allocate at a time", "KSPGMRESSetVectorAllocationSize", gmres->vector_allocation_size, &vector_allocation_size, &flg));
-  if (flg) PetscCall(KSPGMRESSetVectorAllocationSize(ksp, vector_allocation_size));
+  if (flg == PETSC_TRUE) PetscCall(KSPGMRESSetVectorAllocationSize(ksp, vector_allocation_size));
   PetscCall(PetscOptionsInt("-ksp_gmres_restart", "Number of Krylov search directions", "KSPGMRESSetRestart", gmres->restart_size, &restart, &flg));
-  if (flg) PetscCall(KSPGMRESSetRestart(ksp, restart));
+  if (flg == PETSC_TRUE) PetscCall(KSPGMRESSetRestart(ksp, restart));
   PetscCall(PetscOptionsReal("-ksp_gmres_haptol", "Tolerance for exact convergence (happy breakdown)", "KSPGMRESSetHapTol", gmres->haptol, &haptol, &flg));
-  if (flg) PetscCall(KSPGMRESSetHapTol(ksp, haptol));
+  if (flg == PETSC_TRUE) PetscCall(KSPGMRESSetHapTol(ksp, haptol));
   PetscCall(PetscOptionsReal("-ksp_gmres_breakdown_tolerance", "Divergence breakdown tolerance during GMRES restart", "KSPGMRESSetBreakdownTolerance", gmres->breakdowntol, &breakdowntol, &flg));
-  if (flg) PetscCall(KSPGMRESSetBreakdownTolerance(ksp, breakdowntol));
+  if (flg == PETSC_TRUE) PetscCall(KSPGMRESSetBreakdownTolerance(ksp, breakdowntol));
   PetscCall(PetscOptionsName("-ksp_gmres_preallocate", "Preallocate Krylov vectors", "KSPGMRESSetPreAllocateVectors", &set));
-  if (set) PetscCall(KSPGMRESSetPreAllocateVectors(ksp));
+  if (set == PETSC_TRUE) PetscCall(KSPGMRESSetPreAllocateVectors(ksp));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-ksp_gmres_krylov_monitor", "Plot the Krylov directions", "KSPMonitorSet", flg, &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscViewers viewers;
 
     PetscCall(PetscViewersCreate(PetscObjectComm((PetscObject)ksp), &viewers));
@@ -579,9 +571,8 @@ PetscErrorCode KSPGMRESSetRestart_GMRES(KSP ksp, PetscInt restart_size)
 
   PetscFunctionBegin;
   PetscCheck(restart_size >= 1, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_OUTOFRANGE, "Restart must be positive");
-  if (!ksp->setupstage) {
-    gmres->restart_size = restart_size;
-  } else if (gmres->restart_size != restart_size) {
+  if (!ksp->setupstage) gmres->restart_size = restart_size;
+  else if (gmres->restart_size != restart_size) {
     gmres->restart_size = restart_size;
     ksp->setupstage     = KSP_SETUP_NEW;
     /* free the data structures, then create them again */

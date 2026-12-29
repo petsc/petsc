@@ -460,34 +460,32 @@ static PetscErrorCode PCSetFromOptions_GAMG_AGG(PC pc, PetscOptionItems PetscOpt
   PC_MG       *mg          = (PC_MG *)pc->data;
   PC_GAMG     *pc_gamg     = (PC_GAMG *)mg->innerctx;
   PC_GAMG_AGG *pc_gamg_agg = (PC_GAMG_AGG *)pc_gamg->subctx;
-  PetscBool    n_aggressive_flg, old_sq_provided = PETSC_FALSE, new_sq_provided = PETSC_FALSE, new_sqr_graph = pc_gamg_agg->use_aggressive_square_graph;
+  PetscBool    n_aggressive_flg, old_sq_provided = PETSC_FALSE, new_sq_provided = PETSC_FALSE, new_sqr_graph = pc_gamg_agg->use_aggressive_square_graph, flg;
   PetscInt     nsq_graph_old = 0;
-  PetscReal    thr           = pc_gamg->prolongator_filter;
-  PetscReal    scale         = pc_gamg->prolongator_filter_scale;
-  PetscBool    flg;
+  PetscReal    thr = pc_gamg->prolongator_filter, scale = pc_gamg->prolongator_filter_scale;
 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "GAMG-AGG options");
   PetscCall(PetscOptionsInt("-pc_gamg_agg_nsmooths", "number of smoothing steps to construct prolongation, usually 1", "PCGAMGSetNSmooths", pc_gamg_agg->nsmooths, &pc_gamg_agg->nsmooths, NULL));
   // aggressive coarsening logic with deprecated -pc_gamg_square_graph
   PetscCall(PetscOptionsInt("-pc_gamg_aggressive_coarsening", "Number of aggressive coarsening (MIS-2) levels from finest", "PCGAMGSetAggressiveLevels", pc_gamg_agg->aggressive_coarsening_levels, &pc_gamg_agg->aggressive_coarsening_levels, &n_aggressive_flg));
-  if (!n_aggressive_flg)
+  if (n_aggressive_flg == PETSC_FALSE)
     PetscCall(PetscOptionsInt("-pc_gamg_square_graph", "Number of aggressive coarsening (MIS-2) levels from finest (deprecated alias for -pc_gamg_aggressive_coarsening)", "PCGAMGSetAggressiveLevels", nsq_graph_old, &nsq_graph_old, &old_sq_provided));
   PetscCall(PetscOptionsBool("-pc_gamg_aggressive_square_graph", "Use square graph $(A^T A)$ for aggressive coarsening, if false, MIS-k (k=2) is used, see PCGAMGMISkSetAggressive()", "PCGAMGSetAggressiveSquareGraph", new_sqr_graph, &pc_gamg_agg->use_aggressive_square_graph, &new_sq_provided));
-  if (!new_sq_provided && old_sq_provided) {
+  if (new_sq_provided == PETSC_FALSE && old_sq_provided == PETSC_TRUE) {
     pc_gamg_agg->aggressive_coarsening_levels = nsq_graph_old; // could be zero
     pc_gamg_agg->use_aggressive_square_graph  = PETSC_TRUE;
   }
-  if (new_sq_provided && old_sq_provided)
+  if (new_sq_provided == PETSC_TRUE && old_sq_provided == PETSC_TRUE)
     PetscCall(PetscInfo(pc, "Warning: both -pc_gamg_square_graph and -pc_gamg_aggressive_coarsening are used. -pc_gamg_square_graph is deprecated, Number of aggressive levels is %" PetscInt_FMT "\n", pc_gamg_agg->aggressive_coarsening_levels));
   PetscCall(PetscOptionsBool("-pc_gamg_mis_k_minimum_degree_ordering", "Use minimum degree ordering for greedy MIS", "PCGAMGMISkSetMinDegreeOrdering", pc_gamg_agg->use_minimum_degree_ordering, &pc_gamg_agg->use_minimum_degree_ordering, NULL));
   PetscCall(PetscOptionsBool("-pc_gamg_low_memory_threshold_filter", "Use the (built-in) low memory graph/matrix filter", "PCGAMGSetLowMemoryFilter", pc_gamg_agg->use_low_mem_filter, &pc_gamg_agg->use_low_mem_filter, NULL));
   PetscCall(PetscOptionsInt("-pc_gamg_aggressive_mis_k", "Number of levels of multigrid to use.", "PCGAMGMISkSetAggressive", pc_gamg_agg->aggressive_mis_k, &pc_gamg_agg->aggressive_mis_k, NULL));
   PetscCall(PetscOptionsBool("-pc_gamg_graph_symmetrize", "Symmetrize graph for coarsening", "PCGAMGSetGraphSymmetrize", pc_gamg_agg->graph_symmetrize, &pc_gamg_agg->graph_symmetrize, NULL));
   PetscCall(PetscOptionsBoundedReal("-pc_gamg_prolongator_filter", "Relative Frobenius-norm threshold for block filtering of the prolongator (0=disabled)", "PCGAMGSetProlongatorFilter", thr, &thr, &flg, 0.0));
-  if (flg) PetscCall(PCGAMGSetProlongatorFilter(pc, thr));
+  if (flg == PETSC_TRUE) PetscCall(PCGAMGSetProlongatorFilter(pc, thr));
   PetscCall(PetscOptionsRangeReal("-pc_gamg_prolongator_filter_scale", "Per-level scaling of the prolongator filter threshold", "PCGAMGSetProlongatorFilterScale", scale, &scale, &flg, 0.0, 1.0));
-  if (flg) PetscCall(PCGAMGSetProlongatorFilterScale(pc, scale));
+  if (flg == PETSC_TRUE) PetscCall(PCGAMGSetProlongatorFilterScale(pc, scale));
 
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -533,7 +531,7 @@ static PetscErrorCode PCSetCoordinates_AGG(PC pc, PetscInt ndm, PetscInt a_nloc,
 {
   PC_MG   *mg      = (PC_MG *)pc->data;
   PC_GAMG *pc_gamg = (PC_GAMG *)mg->innerctx;
-  PetscInt arrsz, kk, ii, jj, nloc, ndatarows, ndf;
+  PetscInt arrsz, nloc, ndatarows, ndf;
   Mat      mat = pc->pmat;
 
   PetscFunctionBegin;
@@ -542,9 +540,9 @@ static PetscErrorCode PCSetCoordinates_AGG(PC pc, PetscInt ndm, PetscInt a_nloc,
   nloc = a_nloc;
 
   /* SA: null space vectors */
-  PetscCall(MatGetBlockSize(mat, &ndf));               /* this does not work for Stokes */
-  if (coords && ndf == 1) pc_gamg->data_cell_cols = 1; /* scalar w/ coords and SA (not needed) */
-  else if (coords) {
+  PetscCall(MatGetBlockSize(mat, &ndf));                       /* this does not work for Stokes */
+  if (coords != NULL && ndf == 1) pc_gamg->data_cell_cols = 1; /* scalar w/ coords and SA (not needed) */
+  else if (coords != NULL) {
     PetscCheck(ndm <= ndf, PETSC_COMM_SELF, PETSC_ERR_PLIB, "degrees of motion %" PetscInt_FMT " > block size %" PetscInt_FMT, ndm, ndf);
     pc_gamg->data_cell_cols = (ndm == 2 ? 3 : 6); /* displacement elasticity */
     if (ndm != ndf) PetscCheck(pc_gamg->data_cell_cols == ndf, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Don't know how to create null space for ndm=%" PetscInt_FMT ", ndf=%" PetscInt_FMT ".  Use MatSetNearNullSpace().", ndm, ndf);
@@ -553,27 +551,27 @@ static PetscErrorCode PCSetCoordinates_AGG(PC pc, PetscInt ndm, PetscInt a_nloc,
   PetscCheck(pc_gamg->data_cell_cols > 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "pc_gamg->data_cell_cols %" PetscInt_FMT " <= 0", pc_gamg->data_cell_cols);
   arrsz = nloc * pc_gamg->data_cell_rows * pc_gamg->data_cell_cols;
 
-  if (!pc_gamg->data || (pc_gamg->data_sz != arrsz)) {
+  if (pc_gamg->data == NULL || (pc_gamg->data_sz != arrsz)) {
     PetscCall(PetscFree(pc_gamg->data));
     PetscCall(PetscMalloc1(arrsz + 1, &pc_gamg->data));
   }
   /* copy data in - column-oriented */
-  for (kk = 0; kk < nloc; kk++) {
+  for (PetscInt kk = 0; kk < nloc; kk++) {
     const PetscInt M    = nloc * pc_gamg->data_cell_rows; /* stride into data */
     PetscReal     *data = &pc_gamg->data[kk * ndatarows]; /* start of cell */
 
     if (pc_gamg->data_cell_cols == 1) *data = 1.0;
     else {
       /* translational modes */
-      for (ii = 0; ii < ndatarows; ii++) {
-        for (jj = 0; jj < ndatarows; jj++) {
+      for (PetscInt ii = 0; ii < ndatarows; ii++) {
+        for (PetscInt jj = 0; jj < ndatarows; jj++) {
           if (ii == jj) data[ii * M + jj] = 1.0;
           else data[ii * M + jj] = 0.0;
         }
       }
 
       /* rotational modes */
-      if (coords) {
+      if (coords != NULL) {
         if (ndm == 2) {
           data += 2 * M;
           data[0] = -coords[2 * kk + 1];
@@ -614,27 +612,27 @@ static PetscErrorCode PCSetData_AGG(PC pc, Mat a_A)
 
   PetscFunctionBegin;
   PetscCall(MatGetNearNullSpace(a_A, &mnull));
-  if (!mnull) {
+  if (mnull == NULL) {
     DM dm;
 
     PetscCall(PCGetDM(pc, &dm));
-    if (!dm) PetscCall(MatGetDM(a_A, &dm));
-    if (dm) {
+    if (dm == NULL) PetscCall(MatGetDM(a_A, &dm));
+    if (dm != NULL) {
       PetscObject deformation;
       PetscInt    Nf;
 
       PetscCall(DMGetNumFields(dm, &Nf));
       if (Nf) {
         PetscCall(DMGetField(dm, 0, NULL, &deformation));
-        if (deformation) {
+        if (deformation != NULL) {
           PetscCall(PetscObjectQuery(deformation, "nearnullspace", (PetscObject *)&mnull));
-          if (!mnull) PetscCall(PetscObjectQuery(deformation, "nullspace", (PetscObject *)&mnull));
+          if (mnull == NULL) PetscCall(PetscObjectQuery(deformation, "nullspace", (PetscObject *)&mnull));
         }
       }
     }
   }
 
-  if (!mnull) {
+  if (mnull == NULL) {
     PetscInt bs, NN, MM;
 
     PetscCall(MatGetBlockSize(a_A, &bs));
@@ -644,27 +642,27 @@ static PetscErrorCode PCSetData_AGG(PC pc, Mat a_A)
   } else {
     PetscReal         *nullvec;
     PetscBool          has_const;
-    PetscInt           i, j, mlocal, nvec, bs;
+    PetscInt           j, mlocal, nvec, bs;
     const Vec         *vecs;
     const PetscScalar *v;
 
     PetscCall(MatGetLocalSize(a_A, &mlocal, NULL));
     PetscCall(MatNullSpaceGetVecs(mnull, &has_const, &nvec, &vecs));
-    for (i = 0; i < nvec; i++) {
+    for (PetscInt i = 0; i < nvec; i++) {
       PetscCall(VecGetLocalSize(vecs[i], &j));
       PetscCheck(j == mlocal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Attached null space vector size %" PetscInt_FMT " != matrix size %" PetscInt_FMT, j, mlocal);
     }
-    pc_gamg->data_sz = (nvec + !!has_const) * mlocal;
-    PetscCall(PetscMalloc1((nvec + !!has_const) * mlocal, &nullvec));
-    if (has_const)
-      for (i = 0; i < mlocal; i++) nullvec[i] = 1.0;
-    for (i = 0; i < nvec; i++) {
+    pc_gamg->data_sz = (nvec + (has_const == PETSC_TRUE)) * mlocal;
+    PetscCall(PetscMalloc1((nvec + (has_const == PETSC_TRUE)) * mlocal, &nullvec));
+    if (has_const == PETSC_TRUE)
+      for (PetscInt i = 0; i < mlocal; i++) nullvec[i] = 1.0;
+    for (PetscInt i = 0; i < nvec; i++) {
       PetscCall(VecGetArrayRead(vecs[i], &v));
-      for (j = 0; j < mlocal; j++) nullvec[(i + !!has_const) * mlocal + j] = PetscRealPart(v[j]);
+      for (j = 0; j < mlocal; j++) nullvec[(i + (has_const == PETSC_TRUE)) * mlocal + j] = PetscRealPart(v[j]);
       PetscCall(VecRestoreArrayRead(vecs[i], &v));
     }
     pc_gamg->data           = nullvec;
-    pc_gamg->data_cell_cols = (nvec + !!has_const);
+    pc_gamg->data_cell_cols = (nvec + (has_const == PETSC_TRUE));
     PetscCall(MatGetBlockSize(a_A, &bs));
     pc_gamg->data_cell_rows = bs;
   }
@@ -713,7 +711,7 @@ static PetscErrorCode formProl0(PetscCoarsenData *agg_llists, PetscInt bs, Petsc
     PetscBool ise;
 
     PetscCall(PetscCDIsEmptyAt(agg_llists, mm, &ise));
-    if (!ise) nSelected++;
+    if (ise == PETSC_FALSE) nSelected++;
   }
   PetscCall(MatGetOwnershipRangeColumn(a_Prol, &ii, &jj));
   PetscCheck((ii / nSAvec) == my0crs, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ii %" PetscInt_FMT " /nSAvec %" PetscInt_FMT "  != my0crs %" PetscInt_FMT, ii, nSAvec, my0crs);
@@ -733,8 +731,7 @@ static PetscErrorCode formProl0(PetscCoarsenData *agg_llists, PetscInt bs, Petsc
     if (jj > 0) {
       const PetscInt lid = mm, cgid = my0crs + clid;
       PetscInt       cids[100]; /* max bs */
-      PetscBLASInt   asz, M, N;
-      PetscBLASInt   Mdata, LDA, LWORK;
+      PetscBLASInt   asz, M, N, Mdata, LDA, LWORK;
       PetscScalar   *qqc, *qqr, *TAU, *WORK;
       PetscInt      *fids;
       PetscReal     *data;
@@ -753,7 +750,7 @@ static PetscErrorCode formProl0(PetscCoarsenData *agg_llists, PetscInt bs, Petsc
 
       aggID = 0;
       PetscCall(PetscCDGetHeadPos(agg_llists, lid, &pos));
-      while (pos) {
+      while (pos != NULL) {
         PetscInt gid1;
 
         PetscCall(PetscCDIntNdGetID(pos, &gid1));
@@ -830,14 +827,14 @@ static PetscErrorCode PCView_GAMG_AGG(PC pc, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPrintf(viewer, "      AGG specific options\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "        Number of levels of aggressive coarsening %" PetscInt_FMT "\n", pc_gamg_agg->aggressive_coarsening_levels));
   if (pc_gamg_agg->aggressive_coarsening_levels > 0) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "        %s aggressive coarsening\n", !pc_gamg_agg->use_aggressive_square_graph ? "MIS-k" : "Square graph"));
-    if (!pc_gamg_agg->use_aggressive_square_graph) PetscCall(PetscViewerASCIIPrintf(viewer, "        MIS-%" PetscInt_FMT " coarsening on aggressive levels\n", pc_gamg_agg->aggressive_mis_k));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "        %s aggressive coarsening\n", pc_gamg_agg->use_aggressive_square_graph == PETSC_FALSE ? "MIS-k" : "Square graph"));
+    if (pc_gamg_agg->use_aggressive_square_graph == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "        MIS-%" PetscInt_FMT " coarsening on aggressive levels\n", pc_gamg_agg->aggressive_mis_k));
   }
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscViewerASCIIPushTab(viewer));
-  if (pc_gamg_agg->crs) PetscCall(MatCoarsenView(pc_gamg_agg->crs, viewer));
+  if (pc_gamg_agg->crs != NULL) PetscCall(MatCoarsenView(pc_gamg_agg->crs, viewer));
   else PetscCall(PetscViewerASCIIPrintf(viewer, "Coarsening algorithm not yet selected\n"));
   PetscCall(PetscViewerASCIIPopTab(viewer));
   PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -875,14 +872,14 @@ static PetscErrorCode PCGAMGCreateGraph_AGG(PC pc, Mat Amat, Mat *a_Gmat)
                pc_gamg_agg->crs->strength_index[ii], bs);
   }
   PetscCall(PetscObjectTypeCompare((PetscObject)pc_gamg_agg->crs, MATCOARSENHEM, &ishem));
-  if (ishem) {
+  if (ishem == PETSC_TRUE) {
     if (pc_gamg_agg->aggressive_coarsening_levels) PetscCall(PetscInfo(pc, "HEM and aggressive coarsening ignored: HEM using %" PetscInt_FMT " iterations\n", pc_gamg_agg->crs->max_it));
     pc_gamg_agg->aggressive_coarsening_levels = 0;                                         // aggressive and HEM does not make sense
     PetscCall(MatCoarsenSetMaximumIterations(pc_gamg_agg->crs, pc_gamg_agg->crs->max_it)); // for code coverage
     PetscCall(MatCoarsenSetThreshold(pc_gamg_agg->crs, vfilter));                          // for code coverage
   } else {
     PetscCall(PetscObjectTypeCompare((PetscObject)pc_gamg_agg->crs, MATCOARSENMIS, &ismis));
-    if (ismis && pc_gamg_agg->aggressive_coarsening_levels && !pc_gamg_agg->use_aggressive_square_graph) {
+    if (ismis == PETSC_TRUE && pc_gamg_agg->aggressive_coarsening_levels && pc_gamg_agg->use_aggressive_square_graph == PETSC_FALSE) {
       PetscCall(PetscInfo(pc, "MIS and aggressive coarsening and no square graph: force square graph\n"));
       pc_gamg_agg->use_aggressive_square_graph = PETSC_TRUE;
     }
@@ -891,18 +888,18 @@ static PetscErrorCode PCGAMGCreateGraph_AGG(PC pc, Mat Amat, Mat *a_Gmat)
   PetscCall(PetscLogEventBegin(petsc_gamg_setup_events[GAMG_GRAPH], 0, 0, 0, 0));
   PetscCall(MatGetInfo(Amat, MAT_LOCAL, &info0)); /* global reduction */
 
-  if (ishem || pc_gamg_agg->use_low_mem_filter) {
-    PetscCall(MatCreateGraph(Amat, pc_gamg_agg->graph_symmetrize, (vfilter >= 0 || ishem) ? PETSC_TRUE : PETSC_FALSE, vfilter, pc_gamg_agg->crs->strength_index_size, pc_gamg_agg->crs->strength_index, a_Gmat));
+  if (ishem == PETSC_TRUE || pc_gamg_agg->use_low_mem_filter == PETSC_TRUE) {
+    PetscCall(MatCreateGraph(Amat, pc_gamg_agg->graph_symmetrize, (vfilter >= 0 || ishem == PETSC_TRUE) ? PETSC_TRUE : PETSC_FALSE, vfilter, pc_gamg_agg->crs->strength_index_size, pc_gamg_agg->crs->strength_index, a_Gmat));
   } else {
     // make scalar graph, symmetrize if not known to be symmetric, scale, but do not filter (expensive)
     PetscCall(MatCreateGraph(Amat, pc_gamg_agg->graph_symmetrize, PETSC_TRUE, -1, pc_gamg_agg->crs->strength_index_size, pc_gamg_agg->crs->strength_index, a_Gmat));
     if (vfilter >= 0) {
-      PetscInt           Istart, Iend, ncols, nnz0, nnz1, NN, MM, nloc;
       Mat                tGmat, Gmat = *a_Gmat;
       MPI_Comm           comm;
       const PetscScalar *vals;
       const PetscInt    *idx;
-      PetscInt          *d_nnz, *o_nnz, kk, *garray = NULL, *AJ, maxcols = 0;
+      PetscInt          *d_nnz, *o_nnz, *garray = NULL, *AJ;
+      PetscInt           Istart, Iend, ncols, nnz0, nnz1, NN, MM, nloc, kk, maxcols = 0;
       MatScalar         *AA; // this is checked in graph
       PetscBool          isseqaij;
       Mat                a, b, c;
@@ -923,7 +920,7 @@ static PetscErrorCode PCGAMGCreateGraph_AGG(PC pc, Mat Amat, Mat *a_Gmat)
       PetscCall(MatGetOwnershipRange(Gmat, &Istart, &Iend));
       nloc = Iend - Istart;
       PetscCall(PetscMalloc2(nloc, &d_nnz, nloc, &o_nnz));
-      if (isseqaij) {
+      if (isseqaij == PETSC_TRUE) {
         a = Gmat;
         b = NULL;
       } else {
@@ -940,7 +937,7 @@ static PetscErrorCode PCGAMGCreateGraph_AGG(PC pc, Mat Amat, Mat *a_Gmat)
         if (ncols > maxcols) maxcols = ncols;
         PetscCall(MatRestoreRow(a, row, &ncols, NULL, NULL));
       }
-      if (b) {
+      if (b != NULL) {
         for (PetscInt row = 0; row < nloc; row++) {
           PetscCall(MatGetRow(b, row, &ncols, NULL, NULL));
           o_nnz[row] = ncols;
@@ -956,7 +953,7 @@ static PetscErrorCode PCGAMGCreateGraph_AGG(PC pc, Mat Amat, Mat *a_Gmat)
       PetscCall(PetscFree2(d_nnz, o_nnz));
       PetscCall(PetscMalloc2(maxcols, &AA, maxcols, &AJ));
       nnz0 = nnz1 = 0;
-      for (c = a, kk = 0; c && kk < 2; c = b, kk++) {
+      for (c = a, kk = 0; c != NULL && kk < 2; c = b, kk++) {
         for (PetscInt row = 0, grow = Istart, ncol_row, jj; row < nloc; row++, grow++) {
           PetscCall(MatGetRow(c, row, &ncols, &idx, &vals));
           for (ncol_row = jj = 0; jj < ncols; jj++, nnz0++) {
@@ -1013,10 +1010,10 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
   PetscBool      isMPI;
   Mat_SeqAIJ    *matA_1, *matB_1 = NULL;
   MPI_Comm       comm;
-  PetscInt       lid, *ii, *idx, ix, Iend, my0, n, j;
+  PetscInt       ix, Iend, my0, n;
   Mat_MPIAIJ    *mpimat_2 = NULL, *mpimat_1 = NULL;
-  const PetscInt nloc          = Gmat_2->rmap->n;
-  PetscInt      *lid_cprowID_1 = NULL, *lid_parent_gid, *cpcol_2_par_orig = NULL;
+  const PetscInt nloc = Gmat_2->rmap->n;
+  PetscInt      *ii, *idx, *lid_cprowID_1 = NULL, *lid_parent_gid, *cpcol_2_par_orig = NULL;
   NState        *lid_state, *cpcol_1_state = NULL, *cpcol_2_state = NULL;
   PetscSF        sf_1 = NULL, sf_2 = NULL;
   PetscMPIInt    rank;
@@ -1028,10 +1025,10 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
 
   /* get submatrices */
   PetscCall(PetscStrbeginswith(((PetscObject)Gmat_1)->type_name, MATMPIAIJ, &isMPI));
-  PetscCall(PetscInfo(pc, "isMPI = %s\n", isMPI ? "yes" : "no"));
+  PetscCall(PetscInfo(pc, "isMPI = %s\n", isMPI == PETSC_TRUE ? "yes" : "no"));
   PetscCall(PetscMalloc3(nloc, &lid_state, nloc, &lid_parent_gid, nloc, &lid_cprowID_1));
-  for (lid = 0; lid < nloc; lid++) lid_cprowID_1[lid] = -1;
-  if (isMPI) {
+  for (PetscInt lid = 0; lid < nloc; lid++) lid_cprowID_1[lid] = -1;
+  if (isMPI == PETSC_TRUE) {
     /* grab matrix objects */
     mpimat_2 = (Mat_MPIAIJ *)Gmat_2->data;
     mpimat_1 = (Mat_MPIAIJ *)Gmat_1->data;
@@ -1050,22 +1047,22 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
     PetscBool isAIJ;
 
     PetscCall(PetscStrbeginswith(((PetscObject)Gmat_1)->type_name, MATSEQAIJ, &isAIJ));
-    PetscCheck(isAIJ, PETSC_COMM_SELF, PETSC_ERR_USER, "Require AIJ matrix.");
+    PetscCheck(isAIJ == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "Require AIJ matrix.");
     matA_1 = (Mat_SeqAIJ *)Gmat_1->data;
   }
-  if (nloc > 0) PetscCheck(!matB_1 || matB_1->compressedrow.use, PETSC_COMM_SELF, PETSC_ERR_PLIB, "matB_1 && !matB_1->compressedrow.use: PETSc bug???");
+  if (nloc > 0) PetscCheck(matB_1 == NULL || matB_1->compressedrow.use == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "matB_1 && !matB_1->compressedrow.use: PETSc bug???");
   /* get state of locals and selected gid for deleted */
-  for (lid = 0; lid < nloc; lid++) {
+  for (PetscInt lid = 0; lid < nloc; lid++) {
     lid_parent_gid[lid] = -1;
     lid_state[lid]      = DELETED;
   }
 
   /* set lid_state */
-  for (lid = 0; lid < nloc; lid++) {
+  for (PetscInt lid = 0; lid < nloc; lid++) {
     PetscCDIntNd *pos;
 
     PetscCall(PetscCDGetHeadPos(aggs_2, lid, &pos));
-    if (pos) {
+    if (pos != NULL) {
       PetscInt gid1;
 
       PetscCall(PetscCDIntNdGetID(pos, &gid1));
@@ -1075,14 +1072,14 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
   }
 
   /* map local to selected local, DELETED means a ghost owns it */
-  for (lid = 0; lid < nloc; lid++) {
+  for (PetscInt lid = 0; lid < nloc; lid++) {
     NState state = lid_state[lid];
 
     if (IS_SELECTED(state)) {
       PetscCDIntNd *pos;
 
       PetscCall(PetscCDGetHeadPos(aggs_2, lid, &pos));
-      while (pos) {
+      while (pos != NULL) {
         PetscInt gid1;
 
         PetscCall(PetscCDIntNdGetID(pos, &gid1));
@@ -1092,7 +1089,7 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
     }
   }
   /* get 'cpcol_1/2_state' & cpcol_2_par_orig */
-  if (isMPI) {
+  if (isMPI == PETSC_TRUE) {
     PetscInt nghost_1, nghost_2;
 
     PetscCall(VecGetLocalSize(mpimat_1->lvec, &nghost_1));
@@ -1110,7 +1107,7 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
     PetscCall(PetscSFBcastBegin(sf_2, MPIU_INT, lid_parent_gid, cpcol_2_par_orig, MPI_REPLACE));
     PetscCall(PetscSFBcastEnd(sf_2, MPIU_INT, lid_parent_gid, cpcol_2_par_orig, MPI_REPLACE));
   } /* ismpi */
-  for (lid = 0; lid < nloc; lid++) {
+  for (PetscInt lid = 0; lid < nloc; lid++) {
     NState state = lid_state[lid];
 
     if (IS_SELECTED(state)) {
@@ -1118,7 +1115,7 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
       ii  = matA_1->i;
       n   = ii[lid + 1] - ii[lid];
       idx = matA_1->j + ii[lid];
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         PetscInt lidj   = idx[j], sgid;
         NState   statej = lid_state[lidj];
 
@@ -1130,12 +1127,12 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
 
             /* looking for local from local so id_llist_2 works */
             PetscCall(PetscCDGetHeadPos(aggs_2, slid, &pos));
-            while (pos) {
+            while (pos != NULL) {
               PetscInt gid;
 
               PetscCall(PetscCDIntNdGetID(pos, &gid));
               if (gid == gidj) {
-                PetscCheck(last, PETSC_COMM_SELF, PETSC_ERR_PLIB, "last cannot be null");
+                PetscCheck(last != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "last cannot be null");
                 PetscCall(PetscCDRemoveNextNode(aggs_2, slid, last));
                 PetscCall(PetscCDAppendNode(aggs_2, lid, pos));
                 hav = 1;
@@ -1149,7 +1146,7 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
             }
           } else { /* I'm stealing this local, owned by a ghost */
             PetscCheck(sgid == -1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Mat has an un-symmetric graph. Use '-%spc_gamg_sym_graph true' to symmetrize the graph or '-%spc_gamg_threshold -1' if the matrix is structurally symmetric.",
-                       ((PetscObject)pc)->prefix ? ((PetscObject)pc)->prefix : "", ((PetscObject)pc)->prefix ? ((PetscObject)pc)->prefix : "");
+                       ((PetscObject)pc)->prefix != NULL ? ((PetscObject)pc)->prefix : "", ((PetscObject)pc)->prefix != NULL ? ((PetscObject)pc)->prefix : "");
             PetscCall(PetscCDAppendID(aggs_2, lid, lidj + my0));
           }
         }
@@ -1162,7 +1159,7 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
         ii  = matB_1->compressedrow.i;
         n   = ii[ix + 1] - ii[ix];
         idx = matB_1->j + ii[ix];
-        for (j = 0; j < n; j++) {
+        for (PetscInt j = 0; j < n; j++) {
           PetscInt cpid   = idx[j];
           NState   statej = cpcol_1_state[cpid];
 
@@ -1174,13 +1171,13 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
 
               /* remove from 'oldslidj' list */
               PetscCall(PetscCDGetHeadPos(aggs_2, oldslidj, &pos));
-              while (pos) {
+              while (pos != NULL) {
                 PetscInt gid;
 
                 PetscCall(PetscCDIntNdGetID(pos, &gid));
                 if (lid + my0 == gid) {
                   /* id_llist_2[lastid] = id_llist_2[flid];   /\* remove lid from oldslidj list *\/ */
-                  PetscCheck(last, PETSC_COMM_SELF, PETSC_ERR_PLIB, "last cannot be null");
+                  PetscCheck(last != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "last cannot be null");
                   PetscCall(PetscCDRemoveNextNode(aggs_2, oldslidj, last));
                   /* ghost statej will add this later */
                   hav = 1;
@@ -1201,7 +1198,7 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
     } /* selected/deleted */
   } /* node loop */
 
-  if (isMPI) {
+  if (isMPI == PETSC_TRUE) {
     PetscInt       *cpcol_2_parent;
     const PetscInt *cpcol_2_gid = mpimat_2->garray;
     PetscInt        cpid, nghost_2;
@@ -1220,8 +1217,7 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
       NState state = cpcol_2_state[cpid];
 
       if (state == DELETED) {
-        PetscInt sgid_new = cpcol_2_parent[cpid];
-        PetscInt sgid_old = cpcol_2_par_orig[cpid];
+        PetscInt sgid_new = cpcol_2_parent[cpid], sgid_old = cpcol_2_par_orig[cpid];
 
         if (sgid_old == -1 && sgid_new != -1) {
           PetscInt gid = cpcol_2_gid[cpid];
@@ -1232,7 +1228,7 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
     }
 
     /* look for deleted ghosts and see if they moved - remove it */
-    for (lid = 0; lid < nloc; lid++) {
+    for (PetscInt lid = 0; lid < nloc; lid++) {
       NState state = lid_state[lid];
 
       if (IS_SELECTED(state)) {
@@ -1240,7 +1236,7 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
 
         /* look for deleted ghosts and see if they moved */
         PetscCall(PetscCDGetHeadPos(aggs_2, lid, &pos));
-        while (pos) {
+        while (pos != NULL) {
           PetscInt gid;
 
           PetscCall(PetscCDIntNdGetID(pos, &gid));
@@ -1264,13 +1260,12 @@ static PetscErrorCode fixAggregatesWithSquare(PC pc, Mat Gmat_2, Mat Gmat_1, Pet
       PetscInt sgid_new = cpcol_2_parent[cpid];
 
       if (sgid_new >= my0 && sgid_new < Iend) { /* this is mine */
-        PetscInt      gid      = cpcol_2_gid[cpid];
-        PetscInt      slid_new = sgid_new - my0, hav = 0;
+        PetscInt      gid = cpcol_2_gid[cpid], slid_new = sgid_new - my0, hav = 0;
         PetscCDIntNd *pos;
 
         /* search for this gid to see if I have it */
         PetscCall(PetscCDGetHeadPos(aggs_2, slid_new, &pos));
-        while (pos) {
+        while (pos != NULL) {
           PetscInt gidj;
 
           PetscCall(PetscCDIntNdGetID(pos, &gidj));
@@ -1315,11 +1310,10 @@ static PetscErrorCode PCGAMGCoarsen_AGG(PC a_pc, Mat *a_Gmat1, PetscCoarsenData 
   PC_GAMG_AGG *pc_gamg_agg = (PC_GAMG_AGG *)pc_gamg->subctx;
   Mat          Gmat2, Gmat1 = *a_Gmat1; /* aggressive graph */
   IS           perm;
-  PetscInt     Istart, Iend, Ii, nloc, bs, nn;
+  PetscInt     Istart, Iend, nloc, bs, nn, iSwapIndex;
   PetscInt    *permute, *degree;
   PetscBool   *bIndexSet;
   PetscReal    hashfact;
-  PetscInt     iSwapIndex;
   PetscRandom  random;
   MPI_Comm     comm;
 
@@ -1333,20 +1327,20 @@ static PetscErrorCode PCGAMGCoarsen_AGG(PC a_pc, Mat *a_Gmat1, PetscCoarsenData 
   /* get MIS aggs - randomize */
   PetscCall(PetscMalloc2(nloc, &permute, nloc, &degree));
   PetscCall(PetscCalloc1(nloc, &bIndexSet));
-  for (Ii = 0; Ii < nloc; Ii++) permute[Ii] = Ii;
+  for (PetscInt Ii = 0; Ii < nloc; Ii++) permute[Ii] = Ii;
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &random));
   PetscCall(MatGetOwnershipRange(Gmat1, &Istart, &Iend));
-  for (Ii = 0; Ii < nloc; Ii++) {
+  for (PetscInt Ii = 0; Ii < nloc; Ii++) {
     PetscInt nc;
 
     PetscCall(MatGetRow(Gmat1, Istart + Ii, &nc, NULL, NULL));
     degree[Ii] = nc;
     PetscCall(MatRestoreRow(Gmat1, Istart + Ii, &nc, NULL, NULL));
   }
-  for (Ii = 0; Ii < nloc; Ii++) {
+  for (PetscInt Ii = 0; Ii < nloc; Ii++) {
     PetscCall(PetscRandomGetValueReal(random, &hashfact));
     iSwapIndex = (PetscInt)(hashfact * nloc) % nloc;
-    if (!bIndexSet[iSwapIndex] && iSwapIndex != Ii) {
+    if (bIndexSet[iSwapIndex] == PETSC_FALSE && iSwapIndex != Ii) {
       PetscInt iTemp = permute[iSwapIndex];
 
       permute[iSwapIndex]   = permute[Ii];
@@ -1358,19 +1352,19 @@ static PetscErrorCode PCGAMGCoarsen_AGG(PC a_pc, Mat *a_Gmat1, PetscCoarsenData 
     }
   }
   // apply minimum degree ordering -- NEW
-  if (pc_gamg_agg->use_minimum_degree_ordering) PetscCall(PetscSortIntWithArray(nloc, degree, permute));
+  if (pc_gamg_agg->use_minimum_degree_ordering == PETSC_TRUE) PetscCall(PetscSortIntWithArray(nloc, degree, permute));
   PetscCall(PetscFree(bIndexSet));
   PetscCall(PetscRandomDestroy(&random));
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, nloc, permute, PETSC_USE_POINTER, &perm));
   PetscCall(PetscLogEventBegin(petsc_gamg_setup_events[GAMG_MIS], 0, 0, 0, 0));
   // square graph
-  if (pc_gamg->current_level < pc_gamg_agg->aggressive_coarsening_levels && pc_gamg_agg->use_aggressive_square_graph) PetscCall(PCGAMGSquareGraph_GAMG(a_pc, Gmat1, &Gmat2));
+  if (pc_gamg->current_level < pc_gamg_agg->aggressive_coarsening_levels && pc_gamg_agg->use_aggressive_square_graph == PETSC_TRUE) PetscCall(PCGAMGSquareGraph_GAMG(a_pc, Gmat1, &Gmat2));
   else Gmat2 = Gmat1;
   // switch to old MIS-1 for square graph
   if (pc_gamg->current_level < pc_gamg_agg->aggressive_coarsening_levels) {
-    if (!pc_gamg_agg->use_aggressive_square_graph) PetscCall(MatCoarsenMISKSetDistance(pc_gamg_agg->crs, pc_gamg_agg->aggressive_mis_k)); // hardwire to MIS-2
-    else PetscCall(MatCoarsenSetType(pc_gamg_agg->crs, MATCOARSENMIS));                                                                   // old MIS -- side effect
-  } else if (pc_gamg_agg->use_aggressive_square_graph && pc_gamg_agg->aggressive_coarsening_levels > 0) {                                 // we reset the MIS
+    if (pc_gamg_agg->use_aggressive_square_graph == PETSC_FALSE) PetscCall(MatCoarsenMISKSetDistance(pc_gamg_agg->crs, pc_gamg_agg->aggressive_mis_k)); // hardwire to MIS-2
+    else PetscCall(MatCoarsenSetType(pc_gamg_agg->crs, MATCOARSENMIS));                                                                                 // old MIS -- side effect
+  } else if (pc_gamg_agg->use_aggressive_square_graph == PETSC_TRUE && pc_gamg_agg->aggressive_coarsening_levels > 0) {                                 // we reset the MIS
     const char *prefix;
 
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)a_pc, &prefix));
@@ -1415,12 +1409,12 @@ static PetscErrorCode PCGAMGConstructProlongator_AGG(PC pc, Mat Amat, PetscCoars
   PC_MG         *mg      = (PC_MG *)pc->data;
   PC_GAMG       *pc_gamg = (PC_GAMG *)mg->innerctx;
   const PetscInt col_bs  = pc_gamg->data_cell_cols;
-  PetscInt       Istart, Iend, nloc, ii, jj, kk, my0, nLocalSelected, bs;
+  PetscInt       Istart, Iend, nloc, ii, kk, my0, nLocalSelected, bs, myCrs0, nbnodes = 0;
   Mat            Gmat, Prol;
   PetscMPIInt    size;
   MPI_Comm       comm;
   PetscReal     *data_w_ghost;
-  PetscInt       myCrs0, nbnodes = 0, *flid_fgid;
+  PetscInt      *flid_fgid;
   MatType        mtype;
 
   PetscFunctionBegin;
@@ -1441,7 +1435,7 @@ static PetscErrorCode PCGAMGConstructProlongator_AGG(PC pc, Mat Amat, PetscCoars
 
     /* filter out singletons 0 or 1? */
     PetscCall(PetscCDIsEmptyAt(agg_lists, ii, &ise));
-    if (!ise) nLocalSelected++;
+    if (ise == PETSC_FALSE) nLocalSelected++;
   }
 
   /* create prolongator, create P matrix */
@@ -1454,7 +1448,7 @@ static PetscErrorCode PCGAMGConstructProlongator_AGG(PC pc, Mat Amat, PetscCoars
   PetscBool flg;
   PetscCall(MatBoundToCPU(Amat, &flg));
   PetscCall(MatBindToCPU(Prol, flg));
-  if (flg) PetscCall(MatSetBindingPropagates(Prol, PETSC_TRUE));
+  if (flg == PETSC_TRUE) PetscCall(MatSetBindingPropagates(Prol, PETSC_TRUE));
 #endif
   PetscCall(MatSeqAIJSetPreallocation(Prol, col_bs, NULL));
   PetscCall(MatMPIAIJSetPreallocation(Prol, col_bs, NULL, col_bs, NULL));
@@ -1481,7 +1475,7 @@ static PetscErrorCode PCGAMGConstructProlongator_AGG(PC pc, Mat Amat, PetscCoars
     PetscReal *tmp_gdata, *tmp_ldata, *tp2;
 
     PetscCall(PetscMalloc1(nloc, &tmp_ldata));
-    for (jj = 0; jj < col_bs; jj++) {
+    for (PetscInt jj = 0; jj < col_bs; jj++) {
       for (kk = 0; kk < bs; kk++) {
         PetscInt         stride;
         const PetscReal *tp = PetscSafePointerPlusOffset(pc_gamg->data, jj * bs * nloc + kk);
@@ -1667,7 +1661,7 @@ static PetscErrorCode PCGAMGProlongatorBlockFilter_AGG(PC pc, Mat Prol, PetscInt
      implemented by all matrix types; in those cases the zeros are left in the sparsity pattern;
      the step-3 correction in PCGAMGKernelPreservingFilter_AGG() skips exactly-zero entries, so a dropped
      block stays dropped either way, it just still costs storage here. */
-  if (Prol->ops->eliminatezeros) PetscCall(MatEliminateZeros(Prol, PETSC_FALSE));
+  if (Prol->ops->eliminatezeros != NULL) PetscCall(MatEliminateZeros(Prol, PETSC_FALSE));
   else PetscCall(PetscInfo(pc, "PCGAMGProlongatorBlockFilter_AGG: skipping zero elimination for %s; filtered entries are zeroed but not removed\n", ((PetscObject)Prol)->type_name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1712,9 +1706,9 @@ static PetscErrorCode PCGAMGKernelPreservingFilter_AGG(PC pc, Mat Prol, PetscRea
     PetscBool info_active = PETSC_FALSE;
     MatInfo   info0, info1;
     PetscCall(PetscInfoEnabled(((PetscObject)pc)->classid, &info_active));
-    if (info_active) PetscCall(MatGetInfo(Prol, MAT_GLOBAL_SUM, &info0));
+    if (info_active == PETSC_TRUE) PetscCall(MatGetInfo(Prol, MAT_GLOBAL_SUM, &info0));
     PetscCall(PCGAMGProlongatorBlockFilter_AGG(pc, Prol, nSAvec, threshold));
-    if (info_active) {
+    if (info_active == PETSC_TRUE) {
       PetscCall(MatGetInfo(Prol, MAT_GLOBAL_SUM, &info1));
       PetscCall(PetscInfo(pc, "Prolongator filter: nnz before=%g after=%g reduction=%g%%\n", info0.nz_used, info1.nz_used, (info0.nz_used > 0) ? 100.0 * (info0.nz_used - info1.nz_used) / info0.nz_used : 0.0));
     }
@@ -1769,8 +1763,7 @@ static PetscErrorCode PCGAMGKernelPreservingFilter_AGG(PC pc, Mat Prol, PetscRea
       then build a hash map from global ghost column index to local ghost index
       so that `MatGetRow()` global column indices can be mapped to the ghosted array.
     */
-    PetscInt         nloc = cEnd - cStart;
-    PetscInt         ghost_stride;
+    PetscInt         nloc       = cEnd - cStart, ghost_stride;
     PetscReal       *Bc_ghosted = NULL;
     const PetscReal *Bc_ghosted_ro;
     PetscMPIInt      comm_size;
@@ -1787,7 +1780,7 @@ static PetscErrorCode PCGAMGKernelPreservingFilter_AGG(PC pc, Mat Prol, PetscRea
       PetscBool    isaij;
 
       PetscCall(PetscObjectBaseTypeCompare((PetscObject)Prol, MATMPIAIJ, &isaij));
-      PetscCheck(isaij, PetscObjectComm((PetscObject)Prol), PETSC_ERR_SUP, "Prolongator filter requires an MPIAIJ-based prolongator, not %s", ((PetscObject)Prol)->type_name);
+      PetscCheck(isaij == PETSC_TRUE, PetscObjectComm((PetscObject)Prol), PETSC_ERR_SUP, "Prolongator filter requires an MPIAIJ-based prolongator, not %s", ((PetscObject)Prol)->type_name);
       PetscCall(VecGetLocalSize(mpimat->lvec, &num_ghosts));
       nnodes       = nloc + num_ghosts;
       ghost_stride = nnodes;
@@ -1990,8 +1983,7 @@ static PetscErrorCode PCGAMGKernelPreservingFilter_AGG(PC pc, Mat Prol, PetscRea
 
         /* Pass 2: apply all corrections at once */
         for (PetscInt row = 0; row < nrows; row++) {
-          PetscInt grow = rStart + row;
-          PetscInt nc   = row_offsets[row + 1] - row_offsets[row];
+          PetscInt grow = rStart + row, nc = row_offsets[row + 1] - row_offsets[row];
           if (nc > 0) PetscCall(MatSetValues(Prol, 1, &grow, nc, col_buf + row_offsets[row], new_vals + row_offsets[row], INSERT_VALUES));
         }
         PetscCall(PetscFree(row_offsets));
@@ -2047,8 +2039,7 @@ static PetscErrorCode PCGAMGOptimizeProlongator_AGG(PC pc, Mat Amat, Mat *a_P)
   KSP          eksp;
   Vec          bb, xx;
   PC           epc;
-  PetscReal    alpha, emax, emin;
-  PetscReal    pfilter = pc_gamg->prolongator_filter * PetscPowRealInt(pc_gamg->prolongator_filter_scale, pc_gamg->current_level);
+  PetscReal    alpha, emax, emin, pfilter = pc_gamg->prolongator_filter * PetscPowRealInt(pc_gamg->prolongator_filter_scale, pc_gamg->current_level);
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)Amat, &comm));
@@ -2076,7 +2067,7 @@ static PetscErrorCode PCGAMGOptimizeProlongator_AGG(PC pc, Mat Amat, Mat *a_P)
         PetscBool isset, sflg;
 
         PetscCall(MatIsSPDKnown(Amat, &isset, &sflg));
-        if (isset && sflg) PetscCall(KSPSetType(eksp, KSPCG));
+        if (isset == PETSC_TRUE && sflg == PETSC_TRUE) PetscCall(KSPSetType(eksp, KSPCG));
       }
       PetscCall(KSPSetErrorIfNotConverged(eksp, pc->erroriffailure));
       PetscCall(KSPSetNormType(eksp, KSP_NORM_NONE));
@@ -2100,7 +2091,7 @@ static PetscErrorCode PCGAMGOptimizeProlongator_AGG(PC pc, Mat Amat, Mat *a_P)
       PetscCall(VecDestroy(&bb));
       PetscCall(KSPDestroy(&eksp));
     }
-    if (pc_gamg->use_sa_esteig) {
+    if (pc_gamg->use_sa_esteig == PETSC_TRUE) {
       mg->min_eigen_DinvA[pc_gamg->current_level] = emin;
       mg->max_eigen_DinvA[pc_gamg->current_level] = emax;
       PetscCall(PetscInfo(pc, "%s: Smooth P0: level %" PetscInt_FMT ", cache spectra %g %g\n", ((PetscObject)pc)->prefix, pc_gamg->current_level, (double)emin, (double)emax));

@@ -23,38 +23,37 @@
 @*/
 PetscErrorCode DMPlexCreateProcessSF(DM dm, PetscSF sfPoint, IS *processRanks, PetscSF *sfProcess)
 {
-  PetscInt           numRoots, numLeaves, l;
+  PetscInt           numRoots, numLeaves;
   const PetscInt    *localPoints;
   const PetscSFNode *remotePoints;
-  PetscInt          *localPointsNew;
+  PetscInt          *localPointsNew, *ranksNew;
   PetscSFNode       *remotePointsNew;
   PetscMPIInt       *ranks;
-  PetscInt          *ranksNew;
   PetscMPIInt        size;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(sfPoint, PETSCSF_CLASSID, 2);
-  if (processRanks) PetscAssertPointer(processRanks, 3);
-  if (sfProcess) PetscAssertPointer(sfProcess, 4);
+  if (processRanks != NULL) PetscAssertPointer(processRanks, 3);
+  if (sfProcess != NULL) PetscAssertPointer(sfProcess, 4);
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
   PetscCall(PetscSFGetGraph(sfPoint, &numRoots, &numLeaves, &localPoints, &remotePoints));
   PetscCall(PetscMalloc1(numLeaves, &ranks));
-  for (l = 0; l < numLeaves; ++l) ranks[l] = (PetscMPIInt)remotePoints[l].rank;
+  for (PetscInt l = 0; l < numLeaves; ++l) ranks[l] = (PetscMPIInt)remotePoints[l].rank;
   PetscCall(PetscSortRemoveDupsMPIInt(&numLeaves, ranks));
   PetscCall(PetscMalloc1(numLeaves, &ranksNew));
   PetscCall(PetscMalloc1(numLeaves, &localPointsNew));
   PetscCall(PetscMalloc1(numLeaves, &remotePointsNew));
-  for (l = 0; l < numLeaves; ++l) {
+  for (PetscInt l = 0; l < numLeaves; ++l) {
     ranksNew[l]              = ranks[l];
     localPointsNew[l]        = l;
     remotePointsNew[l].index = 0;
     remotePointsNew[l].rank  = ranksNew[l];
   }
   PetscCall(PetscFree(ranks));
-  if (processRanks) PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)dm), numLeaves, ranksNew, PETSC_OWN_POINTER, processRanks));
+  if (processRanks != NULL) PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)dm), numLeaves, ranksNew, PETSC_OWN_POINTER, processRanks));
   else PetscCall(PetscFree(ranksNew));
-  if (sfProcess) {
+  if (sfProcess != NULL) {
     PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)dm), sfProcess));
     PetscCall(PetscObjectSetName((PetscObject)*sfProcess, "Process SF"));
     PetscCall(PetscSFSetFromOptions(*sfProcess));
@@ -82,7 +81,7 @@ PetscErrorCode DMPlexCreateCoarsePointIS(DM dm, IS *fpointIS)
 {
   DMPlexTransform tr;
   PetscInt       *fpoints;
-  PetscInt        pStart, pEnd, p, vStart, vEnd, v;
+  PetscInt        pStart, pEnd, p, vStart, vEnd;
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
@@ -91,7 +90,7 @@ PetscErrorCode DMPlexCreateCoarsePointIS(DM dm, IS *fpointIS)
   PetscCall(DMPlexTransformSetUp(tr));
   PetscCall(PetscMalloc1(pEnd - pStart, &fpoints));
   for (p = 0; p < pEnd - pStart; ++p) fpoints[p] = -1;
-  for (v = vStart; v < vEnd; ++v) {
+  for (PetscInt v = vStart; v < vEnd; ++v) {
     PetscInt vNew = -1; /* quiet overzealous may be used uninitialized check */
 
     PetscCall(DMPlexTransformGetTargetPoint(tr, DM_POLYTOPE_POINT, DM_POLYTOPE_POINT, p, 0, &vNew));
@@ -119,7 +118,7 @@ PetscErrorCode DMPlexSetTransformType(DM dm, DMPlexTransformType type)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMPLEX);
-  if (type) PetscAssertPointer(type, 2);
+  if (type != NULL) PetscAssertPointer(type, 2);
   PetscCall(PetscFree(mesh->transformType));
   PetscCall(PetscStrallocpy(type, &mesh->transformType));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -174,11 +173,11 @@ PetscErrorCode DMPlexSetTransform(DM dm, DMPlexTransform tr)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMPLEX);
-  if (tr) PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 2);
+  if (tr != NULL) PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)tr));
   PetscCall(DMPlexTransformDestroy(&mesh->transform));
   // We need to remove the DM because we replace that exact DM with the transformed one in plexcreate.c
-  if (tr) PetscCall(DMPlexTransformSetDM(tr, NULL));
+  if (tr != NULL) PetscCall(DMPlexTransformSetDM(tr, NULL));
   mesh->transform = tr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -413,7 +412,7 @@ PetscErrorCode DMRefine_Plex(DM dm, MPI_Comm comm, DM *rdm)
   PetscFunctionBegin;
   PetscCall(DMPlexGetRefinementUniform(dm, &isUniform));
   PetscCall(DMViewFromOptions(dm, NULL, "-initref_dm_view"));
-  if (isUniform) {
+  if (isUniform == PETSC_TRUE) {
     DMPlexTransform     tr;
     DM                  cdm, rcdm;
     DMPlexTransformType trType;
@@ -425,7 +424,7 @@ PetscErrorCode DMRefine_Plex(DM dm, MPI_Comm comm, DM *rdm)
     PetscCall(DMPlexTransformCreate(PetscObjectComm((PetscObject)dm), &tr));
     PetscCall(DMPlexTransformSetDM(tr, dm));
     PetscCall(DMPlexGetTransformType(dm, &trType));
-    if (trType) PetscCall(DMPlexTransformSetType(tr, trType));
+    if (trType != NULL) PetscCall(DMPlexTransformSetType(tr, trType));
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)dm, &prefix));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)tr, prefix));
     PetscCall(PetscObjectGetOptions((PetscObject)dm, &options));
@@ -454,18 +453,16 @@ PetscErrorCode DMRefine_Plex(DM dm, MPI_Comm comm, DM *rdm)
     }
     PetscCall(DMPlexGetUseCeed(cdm, &useCeed));
     PetscCall(DMPlexSetUseCeed(rcdm, useCeed));
-    if (useCeed) {
+    if (useCeed == PETSC_TRUE) {
       PetscCall(DMPlexSetUseMatClosurePermutation(rcdm, PETSC_FALSE));
       PetscCall(DMUseTensorOrder(rcdm, PETSC_TRUE));
     }
     PetscCall(DMPlexTransformCreateDiscLabels(tr, *rdm));
     PetscCall(DMPlexGetSaveTransform(dm, &save));
-    if (save) PetscCall(DMPlexSetTransform(*rdm, tr));
+    if (save == PETSC_TRUE) PetscCall(DMPlexSetTransform(*rdm, tr));
     PetscCall(DMPlexTransformDestroy(&tr));
-  } else {
-    PetscCall(DMPlexRefine_Internal(dm, NULL, NULL, NULL, rdm));
-  }
-  if (*rdm) {
+  } else PetscCall(DMPlexRefine_Internal(dm, NULL, NULL, NULL, rdm));
+  if (*rdm != NULL) {
     ((DM_Plex *)(*rdm)->data)->printFEM = ((DM_Plex *)dm->data)->printFEM;
     ((DM_Plex *)(*rdm)->data)->printL2  = ((DM_Plex *)dm->data)->printL2;
   }
@@ -481,7 +478,7 @@ PetscErrorCode DMRefineHierarchy_Plex(DM dm, PetscInt nlevels, DM rdm[])
   PetscFunctionBegin;
   PetscCall(DMPlexGetRefinementUniform(dm, &isUniform));
   PetscCall(DMGetCoordinatesLocalized(dm, &localized));
-  if (isUniform) {
+  if (isUniform == PETSC_TRUE) {
     for (PetscInt r = 0; r < nlevels; ++r) {
       DMPlexTransform tr;
       DM              codm, rcodm;
@@ -505,14 +502,14 @@ PetscErrorCode DMRefineHierarchy_Plex(DM dm, PetscInt nlevels, DM rdm[])
       PetscCall(DMCopyDisc(codm, rcodm));
       PetscCall(DMPlexGetUseCeed(codm, &useCeed));
       PetscCall(DMPlexSetUseCeed(rcodm, useCeed));
-      if (useCeed) {
+      if (useCeed == PETSC_TRUE) {
         PetscCall(DMPlexSetUseMatClosurePermutation(rcodm, PETSC_FALSE));
         PetscCall(DMUseTensorOrder(rcodm, PETSC_TRUE));
       }
       PetscCall(DMPlexTransformCreateDiscLabels(tr, rdm[r]));
       PetscCall(DMSetCoarseDM(rdm[r], cdm));
       PetscCall(DMPlexSetRegularRefinement(rdm[r], PETSC_TRUE));
-      if (rdm[r]) {
+      if (rdm[r] != NULL) {
         ((DM_Plex *)rdm[r]->data)->printFEM = ((DM_Plex *)dm->data)->printFEM;
         ((DM_Plex *)rdm[r]->data)->printL2  = ((DM_Plex *)dm->data)->printL2;
       }
@@ -525,9 +522,9 @@ PetscErrorCode DMRefineHierarchy_Plex(DM dm, PetscInt nlevels, DM rdm[])
       PetscCall(DMPlexGetUseCeed(dm, &useCeed));
       PetscCall(DMPlexSetUseCeed(rdm[r], useCeed));
       PetscCall(DMCopyDisc(cdm, rdm[r]));
-      if (localized) PetscCall(DMLocalizeCoordinates(rdm[r]));
+      if (localized == PETSC_TRUE) PetscCall(DMLocalizeCoordinates(rdm[r]));
       PetscCall(DMSetCoarseDM(rdm[r], cdm));
-      if (rdm[r]) {
+      if (rdm[r] != NULL) {
         ((DM_Plex *)rdm[r]->data)->printFEM = ((DM_Plex *)dm->data)->printFEM;
         ((DM_Plex *)rdm[r]->data)->printL2  = ((DM_Plex *)dm->data)->printL2;
       }

@@ -23,8 +23,7 @@ const char help[] = "A test of H-div conforming discretizations on different cel
 */
 static PetscErrorCode zero_func(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt c;
-  for (c = 0; c < Nc; ++c) u[c] = 0;
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = 0;
   return PETSC_SUCCESS;
 }
 /* Linear Exact Functions
@@ -33,8 +32,7 @@ static PetscErrorCode zero_func(PetscInt dim, PetscReal time, const PetscReal x[
    */
 static PetscErrorCode linear_u(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt c;
-  for (c = 0; c < Nc; ++c) u[c] = x[c];
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = x[c];
   return PETSC_SUCCESS;
 }
 static PetscErrorCode linear_p(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
@@ -50,60 +48,54 @@ static PetscErrorCode linear_p(PetscInt dim, PetscReal time, const PetscReal x[]
 
 static PetscErrorCode sinusoid_u(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt c;
-  for (c = 0; c < Nc; ++c) u[c] = PetscSinReal(2 * PETSC_PI * x[c]);
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = PetscSinReal(2 * PETSC_PI * x[c]);
   return PETSC_SUCCESS;
 }
 static PetscErrorCode sinusoid_p(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
   u[0] = 0;
-  for (d = 0; d < dim; ++d) u[0] += 2 * PETSC_PI * PetscCosReal(2 * PETSC_PI * x[d]);
+  for (PetscInt d = 0; d < dim; ++d) u[0] += 2 * PETSC_PI * PetscCosReal(2 * PETSC_PI * x[d]);
   return PETSC_SUCCESS;
 }
 
 /* Pointwise residual for u = u*. Need one of these for each possible u* */
 static void f0_v_linear(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt     i;
   PetscScalar *u_rhs;
 
   PetscCallAbort(PETSC_COMM_SELF, PetscCalloc1(dim, &u_rhs));
   PetscCallAbort(PETSC_COMM_SELF, linear_u(dim, t, x, dim, u_rhs, NULL));
-  for (i = 0; i < dim; ++i) f0[i] = u[uOff[0] + i] - u_rhs[i];
+  for (PetscInt i = 0; i < dim; ++i) f0[i] = u[uOff[0] + i] - u_rhs[i];
   PetscCallAbort(PETSC_COMM_SELF, PetscFree(u_rhs));
 }
 
 static void f0_v_sinusoid(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt     i;
   PetscScalar *u_rhs;
 
   PetscCallAbort(PETSC_COMM_SELF, PetscCalloc1(dim, &u_rhs));
   PetscCallAbort(PETSC_COMM_SELF, sinusoid_u(dim, t, x, dim, u_rhs, NULL));
-  for (i = 0; i < dim; ++i) f0[i] = u[uOff[0] + i] - u_rhs[i];
+  for (PetscInt i = 0; i < dim; ++i) f0[i] = u[uOff[0] + i] - u_rhs[i];
   PetscCallAbort(PETSC_COMM_SELF, PetscFree(u_rhs));
 }
 
 /* Residual function for enforcing p = \div{u}. */
 static void f0_q(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt    i;
   PetscScalar divu;
 
   divu = 0.;
-  for (i = 0; i < dim; ++i) divu += u_x[uOff_x[0] + i * dim + i];
+  for (PetscInt i = 0; i < dim; ++i) divu += u_x[uOff_x[0] + i * dim + i];
   f0[0] = u[uOff[1]] - divu;
 }
 
 /* Residual function for p_err = \div{u} - p. */
 static void f0_w(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt    i;
   PetscScalar divu;
 
   divu = 0.;
-  for (i = 0; i < dim; ++i) divu += u_x[uOff_x[0] + i * dim + i];
+  for (PetscInt i = 0; i < dim; ++i) divu += u_x[uOff_x[0] + i * dim + i];
   f0[0] = u[uOff[2]] - u[uOff[1]] + divu;
 }
 
@@ -111,23 +103,21 @@ static void f0_w(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
  * solution. These enforce u = \hat{u} at the boundary. */
 static void f0_bd_u_sinusoid(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt     d;
   PetscScalar *u_rhs;
 
   PetscCallAbort(PETSC_COMM_SELF, PetscCalloc1(dim, &u_rhs));
   PetscCallAbort(PETSC_COMM_SELF, sinusoid_u(dim, t, x, dim, u_rhs, NULL));
-  for (d = 0; d < dim; ++d) f0[d] = u_rhs[d];
+  for (PetscInt d = 0; d < dim; ++d) f0[d] = u_rhs[d];
   PetscCallAbort(PETSC_COMM_SELF, PetscFree(u_rhs));
 }
 
 static void f0_bd_u_linear(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt     d;
   PetscScalar *u_rhs;
 
   PetscCallAbort(PETSC_COMM_SELF, PetscCalloc1(dim, &u_rhs));
   PetscCallAbort(PETSC_COMM_SELF, linear_u(dim, t, x, dim, u_rhs, NULL));
-  for (d = 0; d < dim; ++d) f0[d] = u_rhs[d];
+  for (PetscInt d = 0; d < dim; ++d) f0[d] = u_rhs[d];
   PetscCallAbort(PETSC_COMM_SELF, PetscFree(u_rhs));
 }
 /* Jacobian functions. For the following, v is the test function associated with
@@ -142,8 +132,7 @@ static void g0_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff
 /* <q, p> */
 static void g0_qp(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g0[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g0[d * dim + d] = 1.0;
+  for (PetscInt d = 0; d < dim; ++d) g0[d * dim + d] = 1.0;
 }
 
 /* -<q, \div{u}> For the embedded system. This is different from the method of
@@ -212,7 +201,6 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, UserCtx *user)
 /* Perturb the position of each mesh vertex by a small amount.*/
 static PetscErrorCode PerturbMesh(DM *mesh, PetscScalar *coordVals, PetscInt npoints, PetscInt dim)
 {
-  PetscInt    i, j, k;
   PetscReal   minCoords[3], maxCoords[3], maxPert[3], randVal, amp;
   PetscRandom ran;
 
@@ -224,11 +212,11 @@ static PetscErrorCode PerturbMesh(DM *mesh, PetscScalar *coordVals, PetscInt npo
   /* Compute something approximately equal to half an edge length. This is the
    * most we can perturb points and guarantee that there won't be any topology
    * issues. */
-  for (k = 0; k < dim; ++k) maxPert[k] = 0.025 * (maxCoords[k] - minCoords[k]) / (PetscPowReal(npoints, 1. / dim) - 1);
+  for (PetscInt k = 0; k < dim; ++k) maxPert[k] = 0.025 * (maxCoords[k] - minCoords[k]) / (PetscPowReal(npoints, 1. / dim) - 1);
   /* For each mesh vertex */
-  for (i = 0; i < npoints; ++i) {
+  for (PetscInt i = 0; i < npoints; ++i) {
     /* For each coordinate of the vertex */
-    for (j = 0; j < dim; ++j) {
+    for (PetscInt j = 0; j < dim; ++j) {
       /* Generate a random amplitude in [-0.5*maxPert, 0.5*maxPert] */
       PetscCall(PetscRandomGetValueReal(ran, &randVal));
       amp = maxPert[j] * (randVal - 0.5);
@@ -244,7 +232,6 @@ static PetscErrorCode PerturbMesh(DM *mesh, PetscScalar *coordVals, PetscInt npo
 /* Apply a global skew transformation to the mesh. */
 static PetscErrorCode SkewMesh(DM *mesh, PetscScalar *coordVals, PetscInt npoints, PetscInt dim)
 {
-  PetscInt     i, j, k, l;
   PetscScalar *transMat;
   PetscScalar  tmpcoord[3];
   PetscRandom  ran;
@@ -255,8 +242,8 @@ static PetscErrorCode SkewMesh(DM *mesh, PetscScalar *coordVals, PetscInt npoint
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &ran));
 
   /* Make a matrix representing a skew transformation */
-  for (i = 0; i < dim; ++i) {
-    for (j = 0; j < dim; ++j) {
+  for (PetscInt i = 0; i < dim; ++i) {
+    for (PetscInt j = 0; j < dim; ++j) {
       PetscCall(PetscRandomGetValueReal(ran, &randVal));
       if (i == j) transMat[i * dim + j] = 1.;
       else if (j < i) transMat[i * dim + j] = 2 * (j + i) * randVal;
@@ -265,12 +252,12 @@ static PetscErrorCode SkewMesh(DM *mesh, PetscScalar *coordVals, PetscInt npoint
   }
 
   /* Multiply each coordinate vector by our transformation.*/
-  for (i = 0; i < npoints; ++i) {
-    for (j = 0; j < dim; ++j) {
+  for (PetscInt i = 0; i < npoints; ++i) {
+    for (PetscInt j = 0; j < dim; ++j) {
       tmpcoord[j] = 0;
-      for (k = 0; k < dim; ++k) tmpcoord[j] += coordVals[dim * i + k] * transMat[dim * k + j];
+      for (PetscInt k = 0; k < dim; ++k) tmpcoord[j] += coordVals[dim * i + k] * transMat[dim * k + j];
     }
-    for (l = 0; l < dim; ++l) coordVals[dim * i + l] = tmpcoord[l];
+    for (PetscInt l = 0; l < dim; ++l) coordVals[dim * i + l] = tmpcoord[l];
   }
   PetscCall(PetscFree(transMat));
   PetscCall(PetscRandomDestroy(&ran));
@@ -404,7 +391,7 @@ static PetscErrorCode SetupDiscretization(DM mesh, PetscErrorCode (*setup)(DM, U
   PetscCall(DMCreateDS(mesh));
   PetscCall((*setup)(mesh, user));
 
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(mesh, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
@@ -466,7 +453,7 @@ int main(int argc, char **argv)
   PetscCall(VecRestoreSubVector(computed, fieldIS[2], &divErr));
   exampleSuccess = (PetscBool)(divErrNorm <= errTol);
 
-  PetscCall(PetscPrintf(PETSC_COMM_WORLD, stdFormat, divErrNorm, exampleSuccess ? "true" : "false"));
+  PetscCall(PetscPrintf(PETSC_COMM_WORLD, stdFormat, divErrNorm, exampleSuccess == PETSC_TRUE ? "true" : "false"));
 
   /* Tear down */
   PetscCall(VecDestroy(&divErr));

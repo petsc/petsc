@@ -10,10 +10,9 @@ extern PetscErrorCode ComputeInitialSolution(DM, Vec);
 
 int main(int argc, char **argv)
 {
-  PetscInt i;
-  KSP      ksp;
-  DM       da;
-  Vec      x;
+  KSP ksp;
+  DM  da;
+  Vec x;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -31,7 +30,7 @@ int main(int argc, char **argv)
   PetscCall(DMSetApplicationContext(da, x));
   PetscCall(KSPSetUp(ksp));
   PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
-  for (i = 0; i < 10; i++) {
+  for (PetscInt i = 0; i < 10; i++) {
     PetscCall(KSPSolve(ksp, NULL, x));
     PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
   }
@@ -44,7 +43,7 @@ int main(int argc, char **argv)
 
 PetscErrorCode ComputeInitialSolution(DM da, Vec x)
 {
-  PetscInt    mx, col[2], xs, xm, i;
+  PetscInt    mx, col[2], xs, xm;
   PetscScalar Hx, val[2];
 
   PetscFunctionBeginUser;
@@ -52,7 +51,7 @@ PetscErrorCode ComputeInitialSolution(DM da, Vec x)
   Hx = 2.0 * PETSC_PI / (PetscReal)mx;
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     col[0] = 2 * i;
     col[1] = 2 * i + 1;
     val[0] = val[1] = PetscSinScalar((PetscScalar)i * Hx);
@@ -82,7 +81,7 @@ PetscErrorCode ComputeRHS(KSP ksp, Vec b, PetscCtx ctx)
 
 PetscErrorCode ComputeMatrix(KSP ksp, Mat J, Mat jac, PetscCtx ctx)
 {
-  PetscInt    i, mx, xm, xs;
+  PetscInt    mx, xm, xs;
   PetscScalar v[7], Hx;
   MatStencil  row, col[7];
   PetscScalar lambda;
@@ -95,7 +94,7 @@ PetscErrorCode ComputeMatrix(KSP ksp, Mat J, Mat jac, PetscCtx ctx)
   Hx = 2.0 * PETSC_PI / (PetscReal)mx;
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
   lambda = 2.0 * Hx;
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     row.i    = i;
     row.j    = 0;
     row.k    = 0;

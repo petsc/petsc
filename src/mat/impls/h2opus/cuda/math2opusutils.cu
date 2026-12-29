@@ -16,7 +16,7 @@ PETSC_INTERN PetscErrorCode MatDenseGetH2OpusStridedSF(Mat A, PetscSF h2sf, Pets
   PetscValidHeaderSpecific(h2sf, PETSCSF_CLASSID, 2);
   PetscAssertPointer(osf, 3);
   PetscCall(PetscObjectQuery((PetscObject)A, "_math2opus_stridedsf", (PetscObject *)&asf));
-  if (!asf) {
+  if (asf == nullptr) {
     PetscInt lda;
 
     PetscCall(MatDenseGetLDA(A, &lda));

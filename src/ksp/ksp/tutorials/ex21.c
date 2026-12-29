@@ -11,8 +11,7 @@ typedef struct {
 static PetscScalar RBF(PetscInt sdim, PetscReal x[], PetscReal y[], PetscCtx ctx)
 {
   RBFCtx    *rbfctx = (RBFCtx *)ctx;
-  PetscReal  diff   = 0.0;
-  PetscReal  s      = rbfctx->sigma;
+  PetscReal  diff = 0.0, s = rbfctx->sigma;
   PetscReal *l      = rbfctx->l;
   PetscReal  lambda = rbfctx->lambda;
 

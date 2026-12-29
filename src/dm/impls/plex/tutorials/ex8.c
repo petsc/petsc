@@ -14,14 +14,13 @@ static PetscErrorCode ViewOffsets(DM dm, Vec X)
   PetscCall(PetscObjectGetName((PetscObject)dm, &name));
   PetscCall(DMPlexGetLocalOffsets(dm, NULL, 0, 0, 0, &num_elem, &elem_size, &num_comp, &num_dof, &elem_restr_offsets));
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "DM %s offsets: num_elem %" PetscInt_FMT ", size %" PetscInt_FMT ", comp %" PetscInt_FMT ", dof %" PetscInt_FMT "\n", name, num_elem, elem_size, num_comp, num_dof));
-  if (X) PetscCall(VecGetArrayRead(X, &x));
+  if (X != NULL) PetscCall(VecGetArrayRead(X, &x));
   for (PetscInt c = 0; c < num_elem; c++) {
     PetscCall(PetscIntView(elem_size, &elem_restr_offsets[c * elem_size], PETSC_VIEWER_STDOUT_SELF));
-    if (x) {
+    if (x != NULL)
       for (PetscInt i = 0; i < elem_size; i++) PetscCall(PetscScalarView(num_comp, &x[elem_restr_offsets[c * elem_size + i]], PETSC_VIEWER_STDERR_SELF));
-    }
   }
-  if (X) PetscCall(VecRestoreArrayRead(X, &x));
+  if (X != NULL) PetscCall(VecRestoreArrayRead(X, &x));
   PetscCall(PetscFree(elem_restr_offsets));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -31,7 +30,7 @@ int main(int argc, char **argv)
   DM           dm;
   PetscSection section;
   PetscFE      fe;
-  PetscInt     dim, Nf = 1, c, cStart, cEnd;
+  PetscInt     dim, Nf = 1, cStart, cEnd;
   PetscBool    view_coord = PETSC_FALSE, tensor = PETSC_TRUE, project = PETSC_FALSE;
 
   PetscFunctionBeginUser;
@@ -46,7 +45,7 @@ int main(int argc, char **argv)
   PetscCall(DMCreate(PETSC_COMM_WORLD, &dm));
   PetscCall(DMSetType(dm, DMPLEX));
   PetscCall(DMSetFromOptions(dm));
-  if (project) {
+  if (project == PETSC_TRUE) {
     PetscFE  fe_coords;
     PetscInt cdim;
     PetscCall(DMGetCoordinateDim(dm, &cdim));
@@ -71,10 +70,10 @@ int main(int argc, char **argv)
     }
   }
   PetscCall(DMCreateDS(dm));
-  if (tensor) PetscCall(DMPlexSetClosurePermutationTensor(dm, PETSC_DETERMINE, NULL));
+  if (tensor == PETSC_TRUE) PetscCall(DMPlexSetClosurePermutationTensor(dm, PETSC_DETERMINE, NULL));
   PetscCall(DMGetLocalSection(dm, &section));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-  for (c = cStart; c < cEnd; c++) {
+  for (PetscInt c = cStart; c < cEnd; c++) {
     PetscInt numindices, *indices;
     PetscCall(DMPlexGetClosureIndices(dm, section, section, c, PETSC_TRUE, &numindices, &indices, NULL, NULL));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Element #%" PetscInt_FMT "\n", c - cStart));
@@ -110,7 +109,7 @@ int main(int argc, char **argv)
       PetscCall(ISRestoreIndices(fieldIS, &fields));
       PetscCall(PetscDSGetDiscretization(ds, dsf, (PetscObject *)&fe));
       PetscCall(PetscFEGetHeightSubspace(fe, 1, &fe));
-      if (!fe) Nv = 0;
+      if (fe == NULL) Nv = 0;
     }
     PetscCall(DMLabelGetValueIS(domain_label, &valueIS));
     PetscCall(ISGetIndices(valueIS, &values));
@@ -127,7 +126,7 @@ int main(int argc, char **argv)
     PetscCall(ISRestoreIndices(valueIS, &values));
     PetscCall(ISDestroy(&valueIS));
   }
-  if (view_coord) {
+  if (view_coord == PETSC_TRUE) {
     DM        cdm, cell_dm;
     Vec       X;
     PetscInt  cdim;
@@ -137,10 +136,10 @@ int main(int argc, char **argv)
     PetscCall(DMGetCoordinateDim(dm, &cdim));
     PetscCall(DMGetCoordinateDM(dm, &cdm));
     PetscCall(PetscObjectSetName((PetscObject)cdm, "coords"));
-    if (tensor) PetscCall(DMPlexSetClosurePermutationTensor(cdm, PETSC_DETERMINE, NULL));
+    if (tensor == PETSC_TRUE) PetscCall(DMPlexSetClosurePermutationTensor(cdm, PETSC_DETERMINE, NULL));
     PetscCall(DMLocalizeCoordinates(dm));
     PetscCall(DMGetSparseLocalize(dm, &sparseLocalize));
-    for (c = cStart; c < cEnd; ++c) {
+    for (PetscInt c = cStart; c < cEnd; ++c) {
       const PetscScalar *array;
       PetscScalar       *x = NULL;
       PetscInt           ndof;
@@ -157,7 +156,7 @@ int main(int argc, char **argv)
     PetscCall(ViewOffsets(cdm, X));
     PetscCall(DMGetCellCoordinateDM(dm, &cell_dm));
     PetscCall(PetscObjectSetName((PetscObject)cell_dm, "cell coords"));
-    if (cell_dm && !sparseLocalize) {
+    if (cell_dm != NULL && sparseLocalize == PETSC_FALSE) {
       PetscCall(DMGetCellCoordinatesLocal(dm, &X));
       PetscCall(ViewOffsets(cell_dm, X));
     }

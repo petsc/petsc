@@ -29,7 +29,7 @@ static PetscErrorCode PetscPartitionerView_Shell_ASCII(PetscPartitioner part, Pe
   PetscPartitioner_Shell *p = (PetscPartitioner_Shell *)part->data;
 
   PetscFunctionBegin;
-  if (p->random) {
+  if (p->random == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "using random partition\n"));
     PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -45,7 +45,7 @@ static PetscErrorCode PetscPartitionerView_Shell(PetscPartitioner part, PetscVie
   PetscValidHeaderSpecific(part, PETSCPARTITIONER_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscPartitionerView_Shell_ASCII(part, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscPartitionerView_Shell_ASCII(part, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -61,11 +61,11 @@ static PetscErrorCode PetscPartitionerSetFromOptions_Shell(PetscPartitioner part
   PetscOptionsHeadBegin(PetscOptionsObject, "PetscPartitioner Shell Options");
   PetscCall(PetscPartitionerShellGetRandom(part, &random));
   PetscCall(PetscOptionsBool("-petscpartitioner_shell_random", "Use a random partition", "PetscPartitionerView", PETSC_FALSE, &random, &set));
-  if (set) PetscCall(PetscPartitionerShellSetRandom(part, random));
+  if (set == PETSC_TRUE) PetscCall(PetscPartitionerShellSetRandom(part, random));
   PetscCall(PetscOptionsIntArray("-petscpartitioner_shell_sizes", "The size of each partition on rank 0", "PetscPartitionerShellSetPartition", sizes, &Npart, &flgSizes));
   PetscCall(PetscOptionsIntArray("-petscpartitioner_shell_points", "The points in each partition on rank 0", "PetscPartitionerShellSetPartition", points, &Npoints, &flgPoints));
   PetscCheck(!(flgSizes ^ flgPoints), PetscObjectComm((PetscObject)part), PETSC_ERR_ARG_WRONG, "Must specify both the partition sizes and points");
-  if (flgSizes) {
+  if (flgSizes == PETSC_TRUE) {
     PetscInt Np = 0;
 
     for (PetscInt i = 0; i < Npart; ++i) Np += sizes[i];
@@ -86,9 +86,9 @@ static PetscErrorCode PetscPartitionerPartition_Shell(PetscPartitioner part, Pet
   PetscInt                np;
 
   PetscFunctionBegin;
-  if (p->random) {
+  if (p->random == PETSC_TRUE) {
     PetscRandom r;
-    PetscInt   *sizes, *points, v, p;
+    PetscInt   *sizes, *points;
     PetscMPIInt rank;
 
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)part), &rank));
@@ -96,9 +96,9 @@ static PetscErrorCode PetscPartitionerPartition_Shell(PetscPartitioner part, Pet
     PetscCall(PetscRandomSetInterval(r, 0.0, (PetscScalar)nparts));
     PetscCall(PetscRandomSetFromOptions(r));
     PetscCall(PetscCalloc2(nparts, &sizes, numVertices, &points));
-    for (v = 0; v < numVertices; ++v) points[v] = v;
-    for (p = 0; p < nparts; ++p) sizes[p] = numVertices / nparts + (PetscInt)(p < numVertices % nparts);
-    for (v = numVertices - 1; v > 0; --v) {
+    for (PetscInt v = 0; v < numVertices; ++v) points[v] = v;
+    for (PetscInt p = 0; p < nparts; ++p) sizes[p] = numVertices / nparts + (PetscInt)(p < numVertices % nparts);
+    for (PetscInt v = numVertices - 1; v > 0; --v) {
       PetscReal val;
       PetscInt  w, tmp;
 
@@ -113,7 +113,7 @@ static PetscErrorCode PetscPartitionerPartition_Shell(PetscPartitioner part, Pet
     PetscCall(PetscPartitionerShellSetPartition(part, nparts, sizes, points));
     PetscCall(PetscFree2(sizes, points));
   }
-  PetscCheck(p->section, PetscObjectComm((PetscObject)part), PETSC_ERR_ARG_WRONG, "Shell partitioner information not provided. Please call PetscPartitionerShellSetPartition()");
+  PetscCheck(p->section != NULL, PetscObjectComm((PetscObject)part), PETSC_ERR_ARG_WRONG, "Shell partitioner information not provided. Please call PetscPartitionerShellSetPartition()");
   PetscCall(PetscSectionGetChart(p->section, NULL, &np));
   PetscCheck(nparts == np, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of requested partitions %" PetscInt_FMT " != configured partitions %" PetscInt_FMT, nparts, np);
   PetscCall(ISGetLocalSize(p->partition, &np));
@@ -186,15 +186,14 @@ PetscErrorCode PetscPartitionerShellSetPartition(PetscPartitioner part, PetscInt
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(part, PETSCPARTITIONER_CLASSID, 1, PETSCPARTITIONERSHELL);
-  if (sizes) PetscAssertPointer(sizes, 3);
-  if (points) PetscAssertPointer(points, 4);
+  if (sizes != NULL) PetscAssertPointer(sizes, 3);
+  if (points != NULL) PetscAssertPointer(points, 4);
   PetscCall(PetscSectionDestroy(&p->section));
   PetscCall(ISDestroy(&p->partition));
   PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)part), &p->section));
   PetscCall(PetscSectionSetChart(p->section, 0, size));
-  if (sizes) {
+  if (sizes != NULL)
     for (PetscInt proc = 0; proc < size; ++proc) PetscCall(PetscSectionSetDof(p->section, proc, sizes[proc]));
-  }
   PetscCall(PetscSectionSetUp(p->section));
   PetscCall(PetscSectionGetStorageSize(p->section, &numPoints));
   PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)part), numPoints, points, PETSC_COPY_VALUES, &p->partition));

@@ -27,17 +27,15 @@ static PetscErrorCode zero(PetscInt dim, PetscReal time, const PetscReal x[], Pe
 
 static PetscErrorCode trig_inhomogeneous_u(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
   *u = 0.0;
-  for (d = 0; d < dim; ++d) *u += PetscSinReal(2.0 * PETSC_PI * x[d]);
+  for (PetscInt d = 0; d < dim; ++d) *u += PetscSinReal(2.0 * PETSC_PI * x[d]);
   return PETSC_SUCCESS;
 }
 
 static PetscErrorCode trig_homogeneous_u(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
   *u = 1.0;
-  for (d = 0; d < dim; ++d) *u *= PetscSinReal(2.0 * PETSC_PI * x[d]);
+  for (PetscInt d = 0; d < dim; ++d) *u *= PetscSinReal(2.0 * PETSC_PI * x[d]);
   return PETSC_SUCCESS;
 }
 
@@ -49,8 +47,7 @@ static void obj_error_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscIn
 
 static void f0_trig_inhomogeneous_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) f0[0] += -4.0 * PetscSqr(PETSC_PI) * PetscSinReal(2.0 * PETSC_PI * x[d]);
+  for (PetscInt d = 0; d < dim; ++d) f0[0] += -4.0 * PetscSqr(PETSC_PI) * PetscSinReal(2.0 * PETSC_PI * x[d]);
 }
 
 static void f0_trig_homogeneous_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
@@ -58,11 +55,8 @@ static void f0_trig_homogeneous_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, con
   for (PetscInt d = 0; d < dim; ++d) {
     PetscScalar v = 1.;
     for (PetscInt e = 0; e < dim; e++) {
-      if (e == d) {
-        v *= -4.0 * PetscSqr(PETSC_PI) * PetscSinReal(2.0 * PETSC_PI * x[d]);
-      } else {
-        v *= PetscSinReal(2.0 * PETSC_PI * x[d]);
-      }
+      if (e == d) v *= -4.0 * PetscSqr(PETSC_PI) * PetscSinReal(2.0 * PETSC_PI * x[d]);
+      else v *= PetscSinReal(2.0 * PETSC_PI * x[d]);
     }
     f0[0] += v;
   }
@@ -114,7 +108,7 @@ static PetscErrorCode CreateSpectralPlanes(DM dm, PetscInt numPlanes, const Pets
   PetscSection       coordSection;
   Vec                coordinates;
   const PetscScalar *coords;
-  PetscInt           dim, p, vStart, vEnd, v;
+  PetscInt           dim, vStart, vEnd;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetCoordinateDim(dm, &dim));
@@ -122,7 +116,7 @@ static PetscErrorCode CreateSpectralPlanes(DM dm, PetscInt numPlanes, const Pets
   PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
   PetscCall(DMGetCoordinateSection(dm, &coordSection));
   PetscCall(VecGetArrayRead(coordinates, &coords));
-  for (p = 0; p < numPlanes; ++p) {
+  for (PetscInt p = 0; p < numPlanes; ++p) {
     DMLabel label;
     char    name[PETSC_MAX_PATH_LEN];
 
@@ -130,7 +124,7 @@ static PetscErrorCode CreateSpectralPlanes(DM dm, PetscInt numPlanes, const Pets
     PetscCall(DMCreateLabel(dm, name));
     PetscCall(DMGetLabel(dm, name, &label));
     PetscCall(DMLabelAddStratum(label, 1));
-    for (v = vStart; v < vEnd; ++v) {
+    for (PetscInt v = vStart; v < vEnd; ++v) {
       PetscInt off;
 
       PetscCall(PetscSectionGetOffset(coordSection, v, &off));
@@ -147,10 +141,10 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
   PetscCall(DMSetFromOptions(*dm));
-  if (user->shear) PetscCall(DMPlexShearGeometry(*dm, DM_X, NULL));
+  if (user->shear == PETSC_TRUE) PetscCall(DMPlexShearGeometry(*dm, DM_X, NULL));
   PetscCall(DMSetApplicationContext(*dm, user));
   PetscCall(DMViewFromOptions(*dm, NULL, "-dm_view"));
-  if (user->spectral) {
+  if (user->spectral == PETSC_TRUE) {
     PetscInt  planeDir[2]   = {0, 1};
     PetscReal planeCoord[2] = {0., 1.};
 
@@ -164,8 +158,8 @@ static PetscErrorCode SetupPrimalProblem(DM dm, AppCtx *user)
   PetscDS        ds;
   DMLabel        label;
   const PetscInt id                                                                             = 1;
-  PetscPointFn  *f0                                                                             = user->homogeneous ? f0_trig_homogeneous_u : f0_trig_inhomogeneous_u;
-  PetscErrorCode (*ex)(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *) = user->homogeneous ? trig_homogeneous_u : trig_inhomogeneous_u;
+  PetscPointFn  *f0                                                                             = user->homogeneous == PETSC_TRUE ? f0_trig_homogeneous_u : f0_trig_inhomogeneous_u;
+  PetscErrorCode (*ex)(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *) = user->homogeneous == PETSC_TRUE ? trig_homogeneous_u : trig_inhomogeneous_u;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetDS(dm, &ds));
@@ -173,7 +167,7 @@ static PetscErrorCode SetupPrimalProblem(DM dm, AppCtx *user)
   PetscCall(PetscDSSetJacobian(ds, 0, 0, NULL, NULL, NULL, g3_uu));
   PetscCall(PetscDSSetExactSolution(ds, 0, ex, user));
   PetscCall(DMGetLabel(dm, "marker", &label));
-  if (label) PetscCall(DMAddBoundary(dm, DM_BC_ESSENTIAL, "wall", label, 1, &id, 0, 0, NULL, (PetscVoidFn *)ex, NULL, user, NULL));
+  if (label != NULL) PetscCall(DMAddBoundary(dm, DM_BC_ESSENTIAL, "wall", label, 1, &id, 0, 0, NULL, (PetscVoidFn *)ex, NULL, user, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -218,13 +212,13 @@ static PetscErrorCode SetupDiscretization(DM dm, const char name[], PetscErrorCo
   simplex = DMPolytopeTypeGetNumVertices(ct) == DMPolytopeTypeGetDim(ct) + 1 ? PETSC_TRUE : PETSC_FALSE;
   /* Create finite element */
   PetscCall(PetscSNPrintf(prefix, PETSC_MAX_PATH_LEN, "%s_", name));
-  PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, 1, simplex, name ? prefix : NULL, -1, &fe));
+  PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, 1, simplex, name != NULL ? prefix : NULL, -1, &fe));
   PetscCall(PetscObjectSetName((PetscObject)fe, name));
   /* Set discretization and boundary conditions for each mesh */
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe));
   PetscCall(DMCreateDS(dm));
   PetscCall((*setup)(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     /* TODO: Check whether the boundary of coarse meshes is marked */
     PetscCall(DMGetCoarseDM(cdm, &cdm));
@@ -233,7 +227,7 @@ static PetscErrorCode SetupDiscretization(DM dm, const char name[], PetscErrorCo
 #if PetscDefined(HAVE_LIBCEED)
   PetscBool useCeed;
   PetscCall(DMPlexGetUseCeed(dm, &useCeed));
-  if (useCeed) PetscCall(DMCeedCreate(dm, PETSC_TRUE, PlexQFunctionLaplace, PlexQFunctionLaplace_loc));
+  if (useCeed == PETSC_TRUE) PetscCall(DMCeedCreate(dm, PETSC_TRUE, PlexQFunctionLaplace, PlexQFunctionLaplace_loc));
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -248,7 +242,7 @@ static PetscErrorCode ComputeSpectral(Vec u, PetscInt numPlanes, const PetscInt 
   PetscMPIInt        size, rank;
 
   PetscFunctionBeginUser;
-  if (!user->spectral) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->spectral == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(VecGetDM(u, &dm));
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -352,7 +346,7 @@ static PetscErrorCode ComputeSpectral(Vec u, PetscInt numPlanes, const PetscInt 
 static PetscErrorCode ComputeAdjoint(Vec u, AppCtx *user)
 {
   PetscFunctionBegin;
-  if (!user->adjoint) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->adjoint == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   DM   dm, dmAdj;
   SNES snesAdj;
   Vec  uAdj;
@@ -377,7 +371,7 @@ static PetscErrorCode ComputeAdjoint(Vec u, AppCtx *user)
     IS       *subis;
     PetscReal errorEstTot, errorL2Norm, errorL2Tot;
     PetscInt  N;
-    PetscErrorCode (*funcs[1])(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *) = {user->homogeneous ? trig_homogeneous_u : trig_inhomogeneous_u};
+    PetscErrorCode (*funcs[1])(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *) = {user->homogeneous == PETSC_TRUE ? trig_homogeneous_u : trig_inhomogeneous_u};
     void (*identity[1])(PetscInt, PetscInt, PetscInt, const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], PetscReal, const PetscReal[], PetscInt, const PetscScalar[], PetscScalar[]) = {f0_identityaux_u};
     PetscCtx ctxs[1] = {NULL};
 
@@ -465,7 +459,7 @@ static PetscErrorCode ErrorView(Vec u, AppCtx *user)
   PetscInt  N;
 
   PetscFunctionBegin;
-  if (!user->viewError) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->viewError == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(VecGetDM(u, &dm));
   PetscCall(DMGetDS(dm, &ds));
   PetscCall(PetscDSGetExactSolution(ds, 0, &sol, &ctx));

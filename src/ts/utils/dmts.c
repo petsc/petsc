@@ -60,7 +60,7 @@ static PetscErrorCode DMTSUnsetI2JacobianContext_DMTS(DMTS tsdm)
 static PetscErrorCode DMTSDestroy(DMTS *kdm)
 {
   PetscFunctionBegin;
-  if (!*kdm) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*kdm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*kdm, DMTS_CLASSID, 1);
   if (--((PetscObject)*kdm)->refct > 0) {
     *kdm = NULL;
@@ -84,7 +84,7 @@ PetscErrorCode DMTSLoad(DMTS kdm, PetscViewer viewer)
   PetscCall(PetscViewerBinaryRead(viewer, &kdm->ops->ifunction, 1, NULL, PETSC_FUNCTION));
   PetscCall(PetscViewerBinaryRead(viewer, &kdm->ops->ifunctionview, 1, NULL, PETSC_FUNCTION));
   PetscCall(PetscViewerBinaryRead(viewer, &kdm->ops->ifunctionload, 1, NULL, PETSC_FUNCTION));
-  if (kdm->ops->ifunctionload) {
+  if (kdm->ops->ifunctionload != NULL) {
     PetscCtx ctx;
 
     PetscCall(PetscContainerGetPointer(kdm->ifunctionctxcontainer, &ctx));
@@ -93,7 +93,7 @@ PetscErrorCode DMTSLoad(DMTS kdm, PetscViewer viewer)
   PetscCall(PetscViewerBinaryRead(viewer, &kdm->ops->ijacobian, 1, NULL, PETSC_FUNCTION));
   PetscCall(PetscViewerBinaryRead(viewer, &kdm->ops->ijacobianview, 1, NULL, PETSC_FUNCTION));
   PetscCall(PetscViewerBinaryRead(viewer, &kdm->ops->ijacobianload, 1, NULL, PETSC_FUNCTION));
-  if (kdm->ops->ijacobianload) {
+  if (kdm->ops->ijacobianload != NULL) {
     PetscCtx ctx;
 
     PetscCall(PetscContainerGetPointer(kdm->ijacobianctxcontainer, &ctx));
@@ -108,7 +108,7 @@ PetscErrorCode DMTSView(DMTS kdm, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-  if (isbinary) {
+  if (isbinary == PETSC_TRUE) {
     struct {
       TSIFunctionFn *ifunction;
     } funcstruct;
@@ -134,7 +134,7 @@ PetscErrorCode DMTSView(DMTS kdm, PetscViewer viewer)
     PetscCall(PetscViewerBinaryWrite(viewer, &funcstruct, 1, PETSC_FUNCTION));
     PetscCall(PetscViewerBinaryWrite(viewer, &funcviewstruct, 1, PETSC_FUNCTION));
     PetscCall(PetscViewerBinaryWrite(viewer, &funcloadstruct, 1, PETSC_FUNCTION));
-    if (kdm->ops->ifunctionview) {
+    if (kdm->ops->ifunctionview != NULL) {
       PetscCtx ctx;
 
       PetscCall(PetscContainerGetPointer(kdm->ifunctionctxcontainer, &ctx));
@@ -146,7 +146,7 @@ PetscErrorCode DMTSView(DMTS kdm, PetscViewer viewer)
     PetscCall(PetscViewerBinaryWrite(viewer, &jacstruct, 1, PETSC_FUNCTION));
     PetscCall(PetscViewerBinaryWrite(viewer, &jacviewstruct, 1, PETSC_FUNCTION));
     PetscCall(PetscViewerBinaryWrite(viewer, &jacloadstruct, 1, PETSC_FUNCTION));
-    if (kdm->ops->ijacobianview) {
+    if (kdm->ops->ijacobianview != NULL) {
       PetscCtx ctx;
 
       PetscCall(PetscContainerGetPointer(kdm->ijacobianctxcontainer, &ctx));
@@ -234,13 +234,13 @@ PetscErrorCode DMTSCopy(DMTS kdm, DMTS nkdm)
   nkdm->massmatrixctxcontainer  = kdm->massmatrixctxcontainer;
   nkdm->i2functionctxcontainer  = kdm->i2functionctxcontainer;
   nkdm->i2jacobianctxcontainer  = kdm->i2jacobianctxcontainer;
-  if (nkdm->rhsfunctionctxcontainer) PetscCall(PetscObjectCompose((PetscObject)nkdm, "rhs function ctx", (PetscObject)nkdm->rhsfunctionctxcontainer));
-  if (nkdm->rhsjacobianctxcontainer) PetscCall(PetscObjectCompose((PetscObject)nkdm, "rhs jacobian ctx", (PetscObject)nkdm->rhsjacobianctxcontainer));
-  if (nkdm->ifunctionctxcontainer) PetscCall(PetscObjectCompose((PetscObject)nkdm, "ifunction ctx", (PetscObject)nkdm->ifunctionctxcontainer));
-  if (nkdm->ijacobianctxcontainer) PetscCall(PetscObjectCompose((PetscObject)nkdm, "ijacobian ctx", (PetscObject)nkdm->ijacobianctxcontainer));
-  if (nkdm->massmatrixctxcontainer) PetscCall(PetscObjectCompose((PetscObject)nkdm, "massmatrix ctx", (PetscObject)nkdm->massmatrixctxcontainer));
-  if (nkdm->i2functionctxcontainer) PetscCall(PetscObjectCompose((PetscObject)nkdm, "i2function ctx", (PetscObject)nkdm->i2functionctxcontainer));
-  if (nkdm->i2jacobianctxcontainer) PetscCall(PetscObjectCompose((PetscObject)nkdm, "i2jacobian ctx", (PetscObject)nkdm->i2jacobianctxcontainer));
+  if (nkdm->rhsfunctionctxcontainer != NULL) PetscCall(PetscObjectCompose((PetscObject)nkdm, "rhs function ctx", (PetscObject)nkdm->rhsfunctionctxcontainer));
+  if (nkdm->rhsjacobianctxcontainer != NULL) PetscCall(PetscObjectCompose((PetscObject)nkdm, "rhs jacobian ctx", (PetscObject)nkdm->rhsjacobianctxcontainer));
+  if (nkdm->ifunctionctxcontainer != NULL) PetscCall(PetscObjectCompose((PetscObject)nkdm, "ifunction ctx", (PetscObject)nkdm->ifunctionctxcontainer));
+  if (nkdm->ijacobianctxcontainer != NULL) PetscCall(PetscObjectCompose((PetscObject)nkdm, "ijacobian ctx", (PetscObject)nkdm->ijacobianctxcontainer));
+  if (nkdm->massmatrixctxcontainer != NULL) PetscCall(PetscObjectCompose((PetscObject)nkdm, "massmatrix ctx", (PetscObject)nkdm->massmatrixctxcontainer));
+  if (nkdm->i2functionctxcontainer != NULL) PetscCall(PetscObjectCompose((PetscObject)nkdm, "i2function ctx", (PetscObject)nkdm->i2functionctxcontainer));
+  if (nkdm->i2jacobianctxcontainer != NULL) PetscCall(PetscObjectCompose((PetscObject)nkdm, "i2jacobian ctx", (PetscObject)nkdm->i2jacobianctxcontainer));
 
   nkdm->data = kdm->data;
 
@@ -278,7 +278,7 @@ PetscErrorCode DMGetDMTS(DM dm, DMTS *tsdm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   *tsdm = (DMTS)dm->dmts;
-  if (!*tsdm) {
+  if (*tsdm == NULL) {
     PetscCall(PetscInfo(dm, "Creating new DMTS\n"));
     PetscCall(DMTSCreate(PetscObjectComm((PetscObject)dm), tsdm));
     dm->dmts            = (PetscObject)*tsdm;
@@ -311,7 +311,7 @@ PetscErrorCode DMGetDMTSWrite(DM dm, DMTS *tsdm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTS(dm, &sdm));
-  PetscCheck(sdm->originaldm, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "DMTS has a NULL originaldm");
+  PetscCheck(sdm->originaldm != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "DMTS has a NULL originaldm");
   if (sdm->originaldm != dm) { /* Copy on write */
     DMTS oldsdm = sdm;
     PetscCall(PetscInfo(dm, "Copying DMTS due to write\n"));
@@ -380,8 +380,8 @@ PetscErrorCode DMTSSetIFunction(DM dm, TSIFunctionFn *func, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (func) tsdm->ops->ifunction = func;
-  if (ctx) {
+  if (func != NULL) tsdm->ops->ifunction = func;
+  if (ctx != NULL) {
     PetscContainer ctxcontainer;
     PetscCall(PetscContainerCreate(PetscObjectComm((PetscObject)tsdm), &ctxcontainer));
     PetscCall(PetscContainerSetPointer(ctxcontainer, ctx));
@@ -412,7 +412,7 @@ PetscErrorCode DMTSSetIFunctionContextDestroy(DM dm, PetscCtxDestroyFn *f)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (tsdm->ifunctionctxcontainer) PetscCall(PetscContainerSetCtxDestroy(tsdm->ifunctionctxcontainer, f));
+  if (tsdm->ifunctionctxcontainer != NULL) PetscCall(PetscContainerSetCtxDestroy(tsdm->ifunctionctxcontainer, f));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -454,9 +454,9 @@ PetscErrorCode DMTSGetIFunction(DM dm, TSIFunctionFn **func, PetscCtxRt ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTS(dm, &tsdm));
-  if (func) *func = tsdm->ops->ifunction;
-  if (ctx) {
-    if (tsdm->ifunctionctxcontainer) PetscCall(PetscContainerGetPointer(tsdm->ifunctionctxcontainer, ctx));
+  if (func != NULL) *func = tsdm->ops->ifunction;
+  if (ctx != NULL) {
+    if (tsdm->ifunctionctxcontainer != NULL) PetscCall(PetscContainerGetPointer(tsdm->ifunctionctxcontainer, ctx));
     else *(void **)ctx = NULL;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -487,8 +487,8 @@ PetscErrorCode DMTSSetI2Function(DM dm, TSI2FunctionFn *fun, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (fun) tsdm->ops->i2function = fun;
-  if (ctx) {
+  if (fun != NULL) tsdm->ops->i2function = fun;
+  if (ctx != NULL) {
     PetscContainer ctxcontainer;
     PetscCall(PetscContainerCreate(PetscObjectComm((PetscObject)tsdm), &ctxcontainer));
     PetscCall(PetscContainerSetPointer(ctxcontainer, ctx));
@@ -523,7 +523,7 @@ PetscErrorCode DMTSSetI2FunctionContextDestroy(DM dm, PetscCtxDestroyFn *f)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (tsdm->i2functionctxcontainer) PetscCall(PetscContainerSetCtxDestroy(tsdm->i2functionctxcontainer, f));
+  if (tsdm->i2functionctxcontainer != NULL) PetscCall(PetscContainerSetCtxDestroy(tsdm->i2functionctxcontainer, f));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -565,9 +565,9 @@ PetscErrorCode DMTSGetI2Function(DM dm, TSI2FunctionFn **fun, PetscCtxRt ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTS(dm, &tsdm));
-  if (fun) *fun = tsdm->ops->i2function;
-  if (ctx) {
-    if (tsdm->i2functionctxcontainer) PetscCall(PetscContainerGetPointer(tsdm->i2functionctxcontainer, ctx));
+  if (fun != NULL) *fun = tsdm->ops->i2function;
+  if (ctx != NULL) {
+    if (tsdm->i2functionctxcontainer != NULL) PetscCall(PetscContainerGetPointer(tsdm->i2functionctxcontainer, ctx));
     else *(void **)ctx = NULL;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -598,8 +598,8 @@ PetscErrorCode DMTSSetI2Jacobian(DM dm, TSI2JacobianFn *jac, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (jac) tsdm->ops->i2jacobian = jac;
-  if (ctx) {
+  if (jac != NULL) tsdm->ops->i2jacobian = jac;
+  if (ctx != NULL) {
     PetscContainer ctxcontainer;
     PetscCall(PetscContainerCreate(PetscObjectComm((PetscObject)tsdm), &ctxcontainer));
     PetscCall(PetscContainerSetPointer(ctxcontainer, ctx));
@@ -633,7 +633,7 @@ PetscErrorCode DMTSSetI2JacobianContextDestroy(DM dm, PetscCtxDestroyFn *f)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (tsdm->i2jacobianctxcontainer) PetscCall(PetscContainerSetCtxDestroy(tsdm->i2jacobianctxcontainer, f));
+  if (tsdm->i2jacobianctxcontainer != NULL) PetscCall(PetscContainerSetCtxDestroy(tsdm->i2jacobianctxcontainer, f));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -675,9 +675,9 @@ PetscErrorCode DMTSGetI2Jacobian(DM dm, TSI2JacobianFn **jac, PetscCtxRt ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTS(dm, &tsdm));
-  if (jac) *jac = tsdm->ops->i2jacobian;
-  if (ctx) {
-    if (tsdm->i2jacobianctxcontainer) PetscCall(PetscContainerGetPointer(tsdm->i2jacobianctxcontainer, ctx));
+  if (jac != NULL) *jac = tsdm->ops->i2jacobian;
+  if (ctx != NULL) {
+    if (tsdm->i2jacobianctxcontainer != NULL) PetscCall(PetscContainerGetPointer(tsdm->i2jacobianctxcontainer, ctx));
     else *(void **)ctx = NULL;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -709,8 +709,8 @@ PetscErrorCode DMTSSetRHSFunction(DM dm, TSRHSFunctionFn *func, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (func) tsdm->ops->rhsfunction = func;
-  if (ctx) {
+  if (func != NULL) tsdm->ops->rhsfunction = func;
+  if (ctx != NULL) {
     PetscContainer ctxcontainer;
     PetscCall(PetscContainerCreate(PetscObjectComm((PetscObject)tsdm), &ctxcontainer));
     PetscCall(PetscContainerSetPointer(ctxcontainer, ctx));
@@ -749,7 +749,7 @@ PetscErrorCode DMTSSetRHSFunctionContextDestroy(DM dm, PetscCtxDestroyFn *f)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (tsdm->rhsfunctionctxcontainer) PetscCall(PetscContainerSetCtxDestroy(tsdm->rhsfunctionctxcontainer, f));
+  if (tsdm->rhsfunctionctxcontainer != NULL) PetscCall(PetscContainerSetCtxDestroy(tsdm->rhsfunctionctxcontainer, f));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -830,8 +830,8 @@ PetscErrorCode DMTSGetTransientVariable(DM dm, TSTransientVariableFn **tvar, Pet
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTS(dm, &dmts));
-  if (tvar) *tvar = dmts->ops->transientvar;
-  if (ctx) *(void **)ctx = dmts->transientvarctx;
+  if (tvar != NULL) *tvar = dmts->ops->transientvar;
+  if (ctx != NULL) *(void **)ctx = dmts->transientvarctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -858,8 +858,8 @@ PetscErrorCode DMTSGetSolutionFunction(DM dm, TSSolutionFn **func, PetscCtxRt ct
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTS(dm, &tsdm));
-  if (func) *func = tsdm->ops->solution;
-  if (ctx) *(void **)ctx = tsdm->solutionctx;
+  if (func != NULL) *func = tsdm->ops->solution;
+  if (ctx != NULL) *(void **)ctx = tsdm->solutionctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -889,8 +889,8 @@ PetscErrorCode DMTSSetSolutionFunction(DM dm, TSSolutionFn *func, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (func) tsdm->ops->solution = func;
-  if (ctx) tsdm->solutionctx = ctx;
+  if (func != NULL) tsdm->ops->solution = func;
+  if (ctx != NULL) tsdm->solutionctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -920,8 +920,8 @@ PetscErrorCode DMTSSetForcingFunction(DM dm, TSForcingFn *func, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (func) tsdm->ops->forcing = func;
-  if (ctx) tsdm->forcingctx = ctx;
+  if (func != NULL) tsdm->ops->forcing = func;
+  if (ctx != NULL) tsdm->forcingctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -953,8 +953,8 @@ PetscErrorCode DMTSGetForcingFunction(DM dm, TSForcingFn **f, PetscCtxRt ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (f) *f = tsdm->ops->forcing;
-  if (ctx) *(void **)ctx = tsdm->forcingctx;
+  if (f != NULL) *f = tsdm->ops->forcing;
+  if (ctx != NULL) *(void **)ctx = tsdm->forcingctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -985,9 +985,9 @@ PetscErrorCode DMTSGetRHSFunction(DM dm, TSRHSFunctionFn **func, PetscCtxRt ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTS(dm, &tsdm));
-  if (func) *func = tsdm->ops->rhsfunction;
-  if (ctx) {
-    if (tsdm->rhsfunctionctxcontainer) PetscCall(PetscContainerGetPointer(tsdm->rhsfunctionctxcontainer, ctx));
+  if (func != NULL) *func = tsdm->ops->rhsfunction;
+  if (ctx != NULL) {
+    if (tsdm->rhsfunctionctxcontainer != NULL) PetscCall(PetscContainerGetPointer(tsdm->rhsfunctionctxcontainer, ctx));
     else *(void **)ctx = NULL;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1019,8 +1019,8 @@ PetscErrorCode DMTSSetIJacobian(DM dm, TSIJacobianFn *func, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (func) tsdm->ops->ijacobian = func;
-  if (ctx) {
+  if (func != NULL) tsdm->ops->ijacobian = func;
+  if (ctx != NULL) {
     PetscContainer ctxcontainer;
     PetscCall(PetscContainerCreate(PetscObjectComm((PetscObject)tsdm), &ctxcontainer));
     PetscCall(PetscContainerSetPointer(ctxcontainer, ctx));
@@ -1059,7 +1059,7 @@ PetscErrorCode DMTSSetIJacobianContextDestroy(DM dm, PetscCtxDestroyFn *f)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (tsdm->ijacobianctxcontainer) PetscCall(PetscContainerSetCtxDestroy(tsdm->ijacobianctxcontainer, f));
+  if (tsdm->ijacobianctxcontainer != NULL) PetscCall(PetscContainerSetCtxDestroy(tsdm->ijacobianctxcontainer, f));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1102,9 +1102,9 @@ PetscErrorCode DMTSGetIJacobian(DM dm, TSIJacobianFn **func, PetscCtxRt ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTS(dm, &tsdm));
-  if (func) *func = tsdm->ops->ijacobian;
-  if (ctx) {
-    if (tsdm->ijacobianctxcontainer) PetscCall(PetscContainerGetPointer(tsdm->ijacobianctxcontainer, ctx));
+  if (func != NULL) *func = tsdm->ops->ijacobian;
+  if (ctx != NULL) {
+    if (tsdm->ijacobianctxcontainer != NULL) PetscCall(PetscContainerGetPointer(tsdm->ijacobianctxcontainer, ctx));
     else *(void **)ctx = NULL;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1136,8 +1136,8 @@ PetscErrorCode DMTSSetMassMatrix(DM dm, TSMassMatrixFn *func, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (func) tsdm->ops->massmatrix = func;
-  if (ctx) {
+  if (func != NULL) tsdm->ops->massmatrix = func;
+  if (ctx != NULL) {
     PetscContainer ctxcontainer;
 
     PetscCall(PetscContainerCreate(PetscObjectComm((PetscObject)tsdm), &ctxcontainer));
@@ -1169,7 +1169,7 @@ PetscErrorCode DMTSSetMassMatrixContextDestroy(DM dm, PetscCtxDestroyFn *f)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (tsdm->massmatrixctxcontainer) PetscCall(PetscContainerSetCtxDestroy(tsdm->massmatrixctxcontainer, f));
+  if (tsdm->massmatrixctxcontainer != NULL) PetscCall(PetscContainerSetCtxDestroy(tsdm->massmatrixctxcontainer, f));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1196,9 +1196,9 @@ PetscErrorCode DMTSGetMassMatrix(DM dm, TSMassMatrixFn **func, PetscCtxRt ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTS(dm, &tsdm));
-  if (func) *func = tsdm->ops->massmatrix;
-  if (ctx) {
-    if (tsdm->massmatrixctxcontainer) PetscCall(PetscContainerGetPointer(tsdm->massmatrixctxcontainer, ctx));
+  if (func != NULL) *func = tsdm->ops->massmatrix;
+  if (ctx != NULL) {
+    if (tsdm->massmatrixctxcontainer != NULL) PetscCall(PetscContainerGetPointer(tsdm->massmatrixctxcontainer, ctx));
     else *(void **)ctx = NULL;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1233,8 +1233,8 @@ PetscErrorCode DMTSSetRHSJacobian(DM dm, TSRHSJacobianFn *func, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (func) tsdm->ops->rhsjacobian = func;
-  if (ctx) {
+  if (func != NULL) tsdm->ops->rhsjacobian = func;
+  if (ctx != NULL) {
     PetscContainer ctxcontainer;
     PetscCall(PetscContainerCreate(PetscObjectComm((PetscObject)tsdm), &ctxcontainer));
     PetscCall(PetscContainerSetPointer(ctxcontainer, ctx));
@@ -1268,7 +1268,7 @@ PetscErrorCode DMTSSetRHSJacobianContextDestroy(DM dm, PetscCtxDestroyFn *f)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTSWrite(dm, &tsdm));
-  if (tsdm->rhsjacobianctxcontainer) PetscCall(PetscContainerSetCtxDestroy(tsdm->rhsjacobianctxcontainer, f));
+  if (tsdm->rhsjacobianctxcontainer != NULL) PetscCall(PetscContainerSetCtxDestroy(tsdm->rhsjacobianctxcontainer, f));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1311,9 +1311,9 @@ PetscErrorCode DMTSGetRHSJacobian(DM dm, TSRHSJacobianFn **func, PetscCtxRt ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTS(dm, &tsdm));
-  if (func) *func = tsdm->ops->rhsjacobian;
-  if (ctx) {
-    if (tsdm->rhsjacobianctxcontainer) PetscCall(PetscContainerGetPointer(tsdm->rhsjacobianctxcontainer, ctx));
+  if (func != NULL) *func = tsdm->ops->rhsjacobian;
+  if (ctx != NULL) {
+    if (tsdm->rhsjacobianctxcontainer != NULL) PetscCall(PetscContainerGetPointer(tsdm->rhsjacobianctxcontainer, ctx));
     else *(void **)ctx = NULL;
   }
   PetscFunctionReturn(PETSC_SUCCESS);

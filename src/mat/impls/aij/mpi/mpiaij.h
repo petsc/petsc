@@ -216,7 +216,7 @@ PETSC_INTERN PetscErrorCode MatMPIXAIJ_MPIDenseProductNumeric_Private(Mat, Mat, 
 /* compute apa = A[i,:]*P = Ad[i,:]*P_loc + Ao*[i,:]*P_oth using sparse axpy */
 #define AProw_scalable(i, ad, ao, p_loc, p_oth, api, apj, apa) \
   do { \
-    PetscInt     _anz, _pnz, _j, _k, *_ai, *_aj, _row, *_pi, *_pj, _nextp, *_apJ; \
+    PetscInt     _anz, _pnz, *_ai, *_aj, _row, *_pi, *_pj, _nextp, *_apJ; \
     PetscScalar *_aa, _valtmp, *_pa; \
     _apJ = (apj) + (api)[i]; \
     /* diagonal portion of A */ \
@@ -224,7 +224,7 @@ PETSC_INTERN PetscErrorCode MatMPIXAIJ_MPIDenseProductNumeric_Private(Mat, Mat, 
     _anz = _ai[(i) + 1] - _ai[i]; \
     _aj  = PetscSafePointerPlusOffset((ad)->j, _ai[i]); \
     _aa  = PetscSafePointerPlusOffset((ad)->a, _ai[i]); \
-    for (_j = 0; _j < _anz; _j++) { \
+    for (PetscInt _j = 0; _j < _anz; _j++) { \
       _row = _aj[_j]; \
       _pi  = (p_loc)->i; \
       _pnz = _pi[_row + 1] - _pi[_row]; \
@@ -233,7 +233,7 @@ PETSC_INTERN PetscErrorCode MatMPIXAIJ_MPIDenseProductNumeric_Private(Mat, Mat, 
       /* perform sparse axpy */ \
       _valtmp = _aa[_j]; \
       _nextp  = 0; \
-      for (_k = 0; _nextp < _pnz; _k++) { \
+      for (PetscInt _k = 0; _nextp < _pnz; _k++) { \
         if (_apJ[_k] == _pj[_nextp]) { /* column of AP == column of P */ \
           (apa)[_k] += _valtmp * _pa[_nextp++]; \
         } \
@@ -241,12 +241,12 @@ PETSC_INTERN PetscErrorCode MatMPIXAIJ_MPIDenseProductNumeric_Private(Mat, Mat, 
       (void)PetscLogFlops(2.0 * _pnz); \
     } \
     /* off-diagonal portion of A */ \
-    if (p_oth) { \
+    if (p_oth != NULL) { \
       _ai  = (ao)->i; \
       _anz = _ai[(i) + 1] - _ai[i]; \
       _aj  = PetscSafePointerPlusOffset((ao)->j, _ai[i]); \
       _aa  = PetscSafePointerPlusOffset((ao)->a, _ai[i]); \
-      for (_j = 0; _j < _anz; _j++) { \
+      for (PetscInt _j = 0; _j < _anz; _j++) { \
         _row = _aj[_j]; \
         _pi  = (p_oth)->i; \
         _pnz = _pi[_row + 1] - _pi[_row]; \
@@ -255,7 +255,7 @@ PETSC_INTERN PetscErrorCode MatMPIXAIJ_MPIDenseProductNumeric_Private(Mat, Mat, 
         /* perform sparse axpy */ \
         _valtmp = _aa[_j]; \
         _nextp  = 0; \
-        for (_k = 0; _nextp < _pnz; _k++) { \
+        for (PetscInt _k = 0; _nextp < _pnz; _k++) { \
           if (_apJ[_k] == _pj[_nextp]) { /* column of AP == column of P */ \
             (apa)[_k] += _valtmp * _pa[_nextp++]; \
           } \
@@ -267,14 +267,14 @@ PETSC_INTERN PetscErrorCode MatMPIXAIJ_MPIDenseProductNumeric_Private(Mat, Mat, 
 
 #define AProw_nonscalable(i, ad, ao, p_loc, p_oth, apa) \
   do { \
-    PetscInt     _anz, _pnz, _j, _k, *_ai, *_aj, _row, *_pi, *_pj; \
+    PetscInt     _anz, _pnz, *_ai, *_aj, _row, *_pi, *_pj; \
     PetscScalar *_aa, _valtmp, *_pa; \
     /* diagonal portion of A */ \
     _ai  = (ad)->i; \
     _anz = _ai[(i) + 1] - _ai[i]; \
     _aj  = PetscSafePointerPlusOffset((ad)->j, _ai[i]); \
     _aa  = PetscSafePointerPlusOffset((ad)->a, _ai[i]); \
-    for (_j = 0; _j < _anz; _j++) { \
+    for (PetscInt _j = 0; _j < _anz; _j++) { \
       _row = _aj[_j]; \
       _pi  = (p_loc)->i; \
       _pnz = _pi[_row + 1] - _pi[_row]; \
@@ -282,16 +282,16 @@ PETSC_INTERN PetscErrorCode MatMPIXAIJ_MPIDenseProductNumeric_Private(Mat, Mat, 
       _pa  = PetscSafePointerPlusOffset((p_loc)->a, _pi[_row]); \
       /* perform dense axpy */ \
       _valtmp = _aa[_j]; \
-      for (_k = 0; _k < _pnz; _k++) (apa)[_pj[_k]] += _valtmp * _pa[_k]; \
+      for (PetscInt _k = 0; _k < _pnz; _k++) (apa)[_pj[_k]] += _valtmp * _pa[_k]; \
       (void)PetscLogFlops(2.0 * _pnz); \
     } \
     /* off-diagonal portion of A */ \
-    if (p_oth) { \
+    if (p_oth != NULL) { \
       _ai  = (ao)->i; \
       _anz = _ai[(i) + 1] - _ai[i]; \
       _aj  = PetscSafePointerPlusOffset((ao)->j, _ai[i]); \
       _aa  = PetscSafePointerPlusOffset((ao)->a, _ai[i]); \
-      for (_j = 0; _j < _anz; _j++) { \
+      for (PetscInt _j = 0; _j < _anz; _j++) { \
         _row = _aj[_j]; \
         _pi  = (p_oth)->i; \
         _pnz = _pi[_row + 1] - _pi[_row]; \
@@ -299,7 +299,7 @@ PETSC_INTERN PetscErrorCode MatMPIXAIJ_MPIDenseProductNumeric_Private(Mat, Mat, 
         _pa  = PetscSafePointerPlusOffset((p_oth)->a, _pi[_row]); \
         /* perform dense axpy */ \
         _valtmp = _aa[_j]; \
-        for (_k = 0; _k < _pnz; _k++) (apa)[_pj[_k]] += _valtmp * _pa[_k]; \
+        for (PetscInt _k = 0; _k < _pnz; _k++) (apa)[_pj[_k]] += _valtmp * _pa[_k]; \
         (void)PetscLogFlops(2.0 * _pnz); \
       } \
     } \

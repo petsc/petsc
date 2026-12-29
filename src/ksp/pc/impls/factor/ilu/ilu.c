@@ -19,8 +19,8 @@ static PetscErrorCode PCReset_ILU(PC pc)
   PC_ILU *ilu = (PC_ILU *)pc->data;
 
   PetscFunctionBegin;
-  if (!ilu->hdr.inplace) PetscCall(MatDestroy(&((PC_Factor *)ilu)->fact));
-  if (ilu->row && ilu->col && ilu->row != ilu->col) PetscCall(ISDestroy(&ilu->row));
+  if (ilu->hdr.inplace == PETSC_FALSE) PetscCall(MatDestroy(&((PC_Factor *)ilu)->fact));
+  if (ilu->row != NULL && ilu->col != NULL && ilu->row != ilu->col) PetscCall(ISDestroy(&ilu->row));
   PetscCall(ISDestroy(&ilu->col));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -30,7 +30,7 @@ static PetscErrorCode PCFactorSetDropTolerance_ILU(PC pc, PetscReal dt, PetscRea
   PC_ILU *ilu = (PC_ILU *)pc->data;
 
   PetscFunctionBegin;
-  PetscCheck(!pc->setupcalled || !(((PC_Factor *)ilu)->info.dt != dt || ((PC_Factor *)ilu)->info.dtcol != dtcol || ((PC_Factor *)ilu)->info.dtcount != dtcount), PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Cannot change drop tolerance after using PC");
+  PetscCheck(pc->setupcalled == PETSC_FALSE || !(((PC_Factor *)ilu)->info.dt != dt || ((PC_Factor *)ilu)->info.dtcol != dtcol || ((PC_Factor *)ilu)->info.dtcount != dtcount), PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Cannot change drop tolerance after using PC");
   ((PC_Factor *)ilu)->info.dt      = dt;
   ((PC_Factor *)ilu)->info.dtcol   = dtcol;
   ((PC_Factor *)ilu)->info.dtcount = dtcount;
@@ -50,12 +50,12 @@ static PetscErrorCode PCSetFromOptions_ILU(PC pc, PetscOptionItems PetscOptionsO
   PetscCall(PCSetFromOptions_Factor(pc, PetscOptionsObject));
 
   PetscCall(PetscOptionsInt("-pc_factor_levels", "levels of fill", "PCFactorSetLevels", (PetscInt)((PC_Factor *)ilu)->info.levels, &itmp, &flg));
-  if (flg) ((PC_Factor *)ilu)->info.levels = itmp;
+  if (flg == PETSC_TRUE) ((PC_Factor *)ilu)->info.levels = itmp;
 
   PetscCall(PetscOptionsBool("-pc_factor_diagonal_fill", "Allow fill into empty diagonal entry", "PCFactorSetAllowDiagonalFill", ((PC_Factor *)ilu)->info.diagonal_fill ? PETSC_TRUE : PETSC_FALSE, &flg, &set));
-  if (set) ((PC_Factor *)ilu)->info.diagonal_fill = (PetscReal)flg;
+  if (set == PETSC_TRUE) ((PC_Factor *)ilu)->info.diagonal_fill = (PetscReal)flg;
   PetscCall(PetscOptionsName("-pc_factor_nonzeros_along_diagonal", "Reorder to remove zeros from diagonal", "PCFactorReorderForNonzeroDiagonal", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     tol = PETSC_DECIDE;
     PetscCall(PetscOptionsReal("-pc_factor_nonzeros_along_diagonal", "Reorder to remove zeros from diagonal", "PCFactorReorderForNonzeroDiagonal", ilu->nonzerosalongdiagonaltol, &tol, NULL));
     PetscCall(PCFactorReorderForNonzeroDiagonal(pc, tol));
@@ -79,9 +79,9 @@ static PetscErrorCode PCSetUp_ILU(PC pc)
   /* ugly hack to change default, since it is not support by some matrix types */
   if (((PC_Factor *)ilu)->info.shifttype == (PetscReal)MAT_SHIFT_NONZERO) {
     PetscCall(PetscObjectTypeCompare((PetscObject)pc->pmat, MATSEQAIJ, &flg));
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       PetscCall(PetscObjectTypeCompare((PetscObject)pc->pmat, MATMPIAIJ, &flg));
-      if (!flg) {
+      if (flg == PETSC_FALSE) {
         ((PC_Factor *)ilu)->info.shifttype = (PetscReal)MAT_SHIFT_INBLOCKS;
         PetscCall(PetscInfo(pc, "Changing shift type from NONZERO to INBLOCKS because block matrices do not support NONZERO\n"));
       }
@@ -92,8 +92,8 @@ static PetscErrorCode PCSetUp_ILU(PC pc)
   PetscCall(MatSetOptionsPrefixFactor(pc->pmat, prefix));
 
   PetscCall(MatSetErrorIfFailure(pc->pmat, pc->erroriffailure));
-  if (ilu->hdr.inplace) {
-    if (!pc->setupcalled) {
+  if (ilu->hdr.inplace == PETSC_TRUE) {
+    if (pc->setupcalled == PETSC_FALSE) {
       /* In-place factorization only makes sense with the natural ordering,
          so we only need to get the ordering once, even if nonzero structure changes */
       /* Should not get the ordering if the factorization routine does not use it, but do not yet have access to the factor matrix */
@@ -118,17 +118,17 @@ static PetscErrorCode PCSetUp_ILU(PC pc)
     /* must update the pc record of the matrix state or the PC will attempt to run PCSetUp() yet again */
     PetscCall(MatGetState(pc->pmat, &pc->matstate));
   } else {
-    if (!pc->setupcalled) {
+    if (pc->setupcalled == PETSC_FALSE) {
       /* first time in so compute reordering and symbolic factorization */
       PetscBool canuseordering;
 
       PetscCall(PCFactorSetUpMatSolverType(pc));
       PetscCall(MatFactorGetCanUseOrdering(((PC_Factor *)ilu)->fact, &canuseordering));
-      if (canuseordering) {
+      if (canuseordering == PETSC_TRUE) {
         PetscCall(PCFactorSetDefaultOrdering_Factor(pc));
         PetscCall(MatGetOrdering(pc->pmat, ((PC_Factor *)ilu)->ordering, &ilu->row, &ilu->col));
         /*  Remove zeros along diagonal?     */
-        if (ilu->nonzerosalongdiagonal) PetscCall(MatReorderForNonzeroDiagonal(pc->pmat, ilu->nonzerosalongdiagonaltol, ilu->row, ilu->col));
+        if (ilu->nonzerosalongdiagonal == PETSC_TRUE) PetscCall(MatReorderForNonzeroDiagonal(pc->pmat, ilu->nonzerosalongdiagonaltol, ilu->row, ilu->col));
       }
       PetscCall(MatILUFactorSymbolic(((PC_Factor *)ilu)->fact, pc->pmat, ilu->row, ilu->col, &((PC_Factor *)ilu)->info));
       PetscCall(MatGetInfo(((PC_Factor *)ilu)->fact, MAT_LOCAL, &info));
@@ -136,18 +136,18 @@ static PetscErrorCode PCSetUp_ILU(PC pc)
     } else if (pc->flag != SAME_NONZERO_PATTERN) {
       PetscCall(MatDestroy(&((PC_Factor *)ilu)->fact));
       PetscCall(PCFactorSetUpMatSolverType(pc));
-      if (!ilu->hdr.reuseordering) {
+      if (ilu->hdr.reuseordering == PETSC_FALSE) {
         PetscBool canuseordering;
 
         PetscCall(MatFactorGetCanUseOrdering(((PC_Factor *)ilu)->fact, &canuseordering));
-        if (canuseordering) {
+        if (canuseordering == PETSC_TRUE) {
           /* compute a new ordering for the ILU */
           PetscCall(ISDestroy(&ilu->row));
           PetscCall(ISDestroy(&ilu->col));
           PetscCall(PCFactorSetDefaultOrdering_Factor(pc));
           PetscCall(MatGetOrdering(pc->pmat, ((PC_Factor *)ilu)->ordering, &ilu->row, &ilu->col));
           /*  Remove zeros along diagonal?     */
-          if (ilu->nonzerosalongdiagonal) PetscCall(MatReorderForNonzeroDiagonal(pc->pmat, ilu->nonzerosalongdiagonaltol, ilu->row, ilu->col));
+          if (ilu->nonzerosalongdiagonal == PETSC_TRUE) PetscCall(MatReorderForNonzeroDiagonal(pc->pmat, ilu->nonzerosalongdiagonaltol, ilu->row, ilu->col));
         }
       }
       PetscCall(MatILUFactorSymbolic(((PC_Factor *)ilu)->fact, pc->pmat, ilu->row, ilu->col, &((PC_Factor *)ilu)->info));
@@ -168,7 +168,7 @@ static PetscErrorCode PCSetUp_ILU(PC pc)
   }
 
   PetscCall(PCFactorGetMatSolverType(pc, &stype));
-  if (!stype) {
+  if (stype == NULL) {
     MatSolverType solverpackage;
     PetscCall(MatFactorGetSolverType(((PC_Factor *)ilu)->fact, &solverpackage));
     PetscCall(PCFactorSetMatSolverType(pc, solverpackage));

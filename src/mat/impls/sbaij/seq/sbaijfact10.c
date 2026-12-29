@@ -7,18 +7,12 @@
 PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_6_NaturalOrdering(Mat C, Mat A, const MatFactorInfo *info)
 {
   Mat_SeqSBAIJ *a = (Mat_SeqSBAIJ *)A->data, *b = (Mat_SeqSBAIJ *)C->data;
-  PetscInt      i, j, mbs = a->mbs, *bi = b->i, *bj = b->j;
-  PetscInt     *ai, *aj, k, k1, jmin, jmax, *jl, *il, vj, nexti, ili;
-  MatScalar    *ba = b->a, *aa, *ap, *dk, *uik;
-  MatScalar    *u, *d, *w, *wp, u0, u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12;
-  MatScalar     u13, u14, u15, u16, u17, u18, u19, u20, u21, u22, u23, u24, u25, u26, u27;
-  MatScalar     u28, u29, u30, u31, u32, u33, u34, u35;
-  MatScalar     d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12;
-  MatScalar     d13, d14, d15, d16, d17, d18, d19, d20, d21, d22, d23, d24, d25, d26, d27;
-  MatScalar     d28, d29, d30, d31, d32, d33, d34, d35;
-  MatScalar     m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12;
-  MatScalar     m13, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24, m25, m26, m27;
-  MatScalar     m28, m29, m30, m31, m32, m33, m34, m35;
+  PetscInt      i, j, mbs = a->mbs, jmin, jmax, vj, nexti, ili;
+  PetscInt     *bi = b->i, *bj = b->j, *ai, *aj, *jl, *il;
+  MatScalar    *ba = b->a, *aa, *ap, *dk, *uik, *u, *d, *w, *wp;
+  MatScalar     u0, u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12, u13, u14, u15, u16, u17, u18, u19, u20, u21, u22, u23, u24, u25, u26, u27, u28, u29, u30, u31, u32, u33, u34, u35, d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12;
+  MatScalar     d13, d14, d15, d16, d17, d18, d19, d20, d21, d22, d23, d24, d25, d26, d27, d28, d29, d30, d31, d32, d33, d34, d35, m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12;
+  MatScalar     m13, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24, m25, m26, m27, m28, m29, m30, m31, m32, m33, m34, m35;
   PetscReal     shift = info->shiftamount;
   PetscBool     allowzeropivot, zeropivotdetected;
 
@@ -36,7 +30,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_6_NaturalOrdering(Mat C, Mat A,
   aa = a->a;
 
   /* for each row k */
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     /*initialize k-th row with elements nonzero in row k of A */
     jmin = ai[k];
     jmax = ai[k + 1];
@@ -332,7 +326,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_6_NaturalOrdering(Mat C, Mat A,
     d = ba + k * 36;
     PetscCall(PetscArraycpy(d, dk, 36));
     PetscCall(PetscKernel_A_gets_inverse_A_6(d, shift, allowzeropivot, &zeropivotdetected));
-    if (zeropivotdetected) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+    if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
 
     jmin = bi[k];
     jmax = bi[k + 1];
@@ -341,7 +335,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_6_NaturalOrdering(Mat C, Mat A,
         vj = bj[j]; /* block col. index of U */
         u  = ba + j * 36;
         wp = w + vj * 36;
-        for (k1 = 0; k1 < 36; k1++) {
+        for (PetscInt k1 = 0; k1 < 36; k1++) {
           *u++  = *wp;
           *wp++ = 0.0;
         }

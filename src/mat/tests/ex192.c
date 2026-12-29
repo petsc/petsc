@@ -6,15 +6,13 @@ Example: mpiexec -n 1 ./ex192 -f <matrix binary file> -nrhs 4 -symmetric_solve -
 int main(int argc, char **args)
 {
   Mat         A, RHS, C, F, X, S;
-  Vec         u, x, b;
-  Vec         xschur, bschur, uschur;
+  Vec         u, x, b, xschur, bschur, uschur;
   IS          is_schur;
   PetscMPIInt size;
-  PetscInt    isolver = 0, size_schur, m, n, nfact, nsolve, nrhs;
+  PetscInt    isolver = 0, size_schur, m, n, nrhs;
   PetscReal   norm, tol = PETSC_SQRT_MACHINE_EPSILON;
   PetscRandom rand;
-  PetscBool   data_provided, herm, symm, use_lu, cuda = PETSC_FALSE;
-  PetscBool   isdata_provided;
+  PetscBool   data_provided, herm, symm, use_lu, cuda = PETSC_FALSE, isdata_provided;
   PetscReal   sratio = 5.1 / 12.;
   PetscViewer fd; /* viewer */
   char        solver[256];
@@ -30,15 +28,15 @@ int main(int argc, char **args)
   symm = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-symmetric_solve", &symm, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-hermitian_solve", &herm, NULL));
-  if (herm) symm = PETSC_TRUE;
+  if (herm == PETSC_TRUE) symm = PETSC_TRUE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-cuda_solve", &cuda, NULL));
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-tol", &tol, NULL));
 
   /* Determine file from which we read the matrix A */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &data_provided));
-  if (!data_provided) { /* get matrices from PETSc distribution */
+  if (data_provided == PETSC_FALSE) { /* get matrices from PETSc distribution */
     PetscCall(PetscStrncpy(file, "${PETSC_DIR}/share/petsc/datafiles/matrices/", sizeof(file)));
-    if (symm) {
+    if (symm == PETSC_TRUE) {
       if (PetscDefined(USE_COMPLEX)) PetscCall(PetscStrlcat(file, "hpd-complex-", sizeof(file)));
       else PetscCall(PetscStrlcat(file, "spd-real-", sizeof(file)));
     } else {
@@ -59,11 +57,11 @@ int main(int argc, char **args)
   PetscCheck(m == n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "This example is not intended for rectangular matrices (%" PetscInt_FMT ", %" PetscInt_FMT ")", m, n);
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-fis", isfile, sizeof(isfile), &isdata_provided));
-  if (isdata_provided) {
+  if (isdata_provided == PETSC_TRUE) {
     PetscBool samefile;
 
     PetscCall(PetscStrcmp(isfile, file, &samefile));
-    if (!samefile) {
+    if (samefile == PETSC_FALSE) {
       PetscCall(PetscViewerDestroy(&fd));
       PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, isfile, FILE_MODE_READ, &fd));
     }
@@ -116,10 +114,9 @@ int main(int argc, char **args)
     break;
   }
 
-  if (PetscDefined(USE_COMPLEX) && isolver == 0 && symm && !data_provided) { /* MUMPS (5.0.0) does not have support for Hermitian matrices, so make them symmetric */
-    PetscScalar im  = PetscSqrtScalar((PetscScalar)-1.);
-    PetscScalar val = -1.0;
-    val             = val + im;
+  if (PetscDefined(USE_COMPLEX) && isolver == 0 && symm == PETSC_TRUE && data_provided == PETSC_FALSE) { /* MUMPS (5.0.0) does not have support for Hermitian matrices, so make them symmetric */
+    PetscScalar im = PetscSqrtScalar((PetscScalar)-1.), val = -1.0;
+    val = val + im;
     PetscCall(MatSetValue(A, 1, 0, val, INSERT_VALUES));
     PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
@@ -129,21 +126,19 @@ int main(int argc, char **args)
 
   /* Test LU/Cholesky Factorization */
   use_lu = PETSC_FALSE;
-  if (!symm) use_lu = PETSC_TRUE;
+  if (symm == PETSC_FALSE) use_lu = PETSC_TRUE;
   if (PetscDefined(USE_COMPLEX) && isolver == 1) use_lu = PETSC_TRUE;
-  if (cuda && symm && !herm) use_lu = PETSC_TRUE;
+  if (cuda == PETSC_TRUE && symm == PETSC_TRUE && herm == PETSC_FALSE) use_lu = PETSC_TRUE;
 
-  if (herm && !use_lu) { /* test also conversion routines inside the solver packages */
+  if (herm == PETSC_TRUE && use_lu == PETSC_FALSE) { /* test also conversion routines inside the solver packages */
     PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_TRUE));
     PetscCall(MatConvert(A, MATSEQSBAIJ, MAT_INPLACE_MATRIX, &A));
   }
 
-  if (use_lu) {
-    PetscCall(MatGetFactor(A, solver, MAT_FACTOR_LU, &F));
-  } else {
-    if (herm) {
-      PetscCall(MatSetOption(A, MAT_SPD, PETSC_TRUE));
-    } else {
+  if (use_lu == PETSC_TRUE) PetscCall(MatGetFactor(A, solver, MAT_FACTOR_LU, &F));
+  else {
+    if (herm == PETSC_TRUE) PetscCall(MatSetOption(A, MAT_SPD, PETSC_TRUE));
+    else {
       PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_TRUE));
       PetscCall(MatSetOption(A, MAT_SPD, PETSC_FALSE));
     }
@@ -154,37 +149,31 @@ int main(int argc, char **args)
   PetscCall(MatFactorSetSchurIS(F, is_schur));
   PetscCall(ISDestroy(&is_schur));
 
-  if (use_lu) {
-    PetscCall(MatLUFactorSymbolic(F, A, NULL, NULL, NULL));
-  } else {
-    PetscCall(MatCholeskyFactorSymbolic(F, A, NULL, NULL));
-  }
+  if (use_lu == PETSC_TRUE) PetscCall(MatLUFactorSymbolic(F, A, NULL, NULL, NULL));
+  else PetscCall(MatCholeskyFactorSymbolic(F, A, NULL, NULL));
 
-  for (nfact = 0; nfact < 3; nfact++) {
+  for (PetscInt nfact = 0; nfact < 3; nfact++) {
     Mat AD;
 
     if (nfact == 1) {
       PetscCall(VecSetRandom(x, rand));
-      if (symm && herm) PetscCall(VecAbs(x));
+      if (symm == PETSC_TRUE && herm == PETSC_TRUE) PetscCall(VecAbs(x));
       PetscCall(MatDiagonalSet(A, x, ADD_VALUES));
     }
-    if (use_lu) {
-      PetscCall(MatLUFactorNumeric(F, A, NULL));
-    } else {
-      PetscCall(MatCholeskyFactorNumeric(F, A, NULL));
-    }
+    if (use_lu == PETSC_TRUE) PetscCall(MatLUFactorNumeric(F, A, NULL));
+    else PetscCall(MatCholeskyFactorNumeric(F, A, NULL));
 
-    if (cuda) {
+    if (cuda == PETSC_TRUE) {
       PetscCall(MatFactorGetSchurComplement(F, &S, NULL));
       PetscCall(MatSetType(S, MATSEQDENSECUDA));
       PetscCall(MatCreateVecs(S, &xschur, &bschur));
       PetscCall(MatFactorRestoreSchurComplement(F, &S, MAT_FACTOR_SCHUR_UNFACTORED));
     }
     PetscCall(MatFactorCreateSchurComplement(F, &S, NULL));
-    if (!cuda) PetscCall(MatCreateVecs(S, &xschur, &bschur));
+    if (cuda == PETSC_FALSE) PetscCall(MatCreateVecs(S, &xschur, &bschur));
     PetscCall(VecDuplicate(xschur, &uschur));
-    if (nfact == 1 && (!cuda || (herm && symm))) PetscCall(MatFactorInvertSchurComplement(F));
-    for (nsolve = 0; nsolve < 2; nsolve++) {
+    if (nfact == 1 && (cuda == PETSC_FALSE || (herm == PETSC_TRUE && symm == PETSC_TRUE))) PetscCall(MatFactorInvertSchurComplement(F));
+    for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
       PetscCall(VecSetRandom(x, rand));
       PetscCall(VecCopy(x, u));
 
@@ -200,18 +189,12 @@ int main(int argc, char **args)
       PetscCall(VecNorm(u, NORM_2, &norm));
       if (norm > tol) {
         PetscReal resi;
-        if (nsolve) {
-          PetscCall(MatMult(A, x, u)); /* u = A*x */
-        } else {
-          PetscCall(MatMultTranspose(A, x, u)); /* u = A*x */
-        }
-        PetscCall(VecAXPY(u, -1.0, b)); /* u <- (-1.0)b + u */
+        if (nsolve) PetscCall(MatMult(A, x, u));   /* u = A*x */
+        else PetscCall(MatMultTranspose(A, x, u)); /* u = A*x */
+        PetscCall(VecAXPY(u, -1.0, b));            /* u <- (-1.0)b + u */
         PetscCall(VecNorm(u, NORM_2, &resi));
-        if (nsolve) {
-          PetscCall(PetscPrintf(PETSC_COMM_SELF, "(f %" PetscInt_FMT ", s %" PetscInt_FMT ") MatSolve error: Norm of error %g, residual %g\n", nfact, nsolve, (double)norm, (double)resi));
-        } else {
-          PetscCall(PetscPrintf(PETSC_COMM_SELF, "(f %" PetscInt_FMT ", s %" PetscInt_FMT ") MatSolveTranspose error: Norm of error %g, residual %f\n", nfact, nsolve, (double)norm, (double)resi));
-        }
+        if (nsolve) PetscCall(PetscPrintf(PETSC_COMM_SELF, "(f %" PetscInt_FMT ", s %" PetscInt_FMT ") MatSolve error: Norm of error %g, residual %g\n", nfact, nsolve, (double)norm, (double)resi));
+        else PetscCall(PetscPrintf(PETSC_COMM_SELF, "(f %" PetscInt_FMT ", s %" PetscInt_FMT ") MatSolveTranspose error: Norm of error %g, residual %f\n", nfact, nsolve, (double)norm, (double)resi));
       }
       PetscCall(VecSetRandom(xschur, rand));
       PetscCall(VecCopy(xschur, uschur));
@@ -227,25 +210,19 @@ int main(int argc, char **args)
       PetscCall(VecNorm(uschur, NORM_2, &norm));
       if (norm > tol) {
         PetscReal resi;
-        if (nsolve) {
-          PetscCall(MatMult(S, xschur, uschur)); /* u = A*x */
-        } else {
-          PetscCall(MatMultTranspose(S, xschur, uschur)); /* u = A*x */
-        }
-        PetscCall(VecAXPY(uschur, -1.0, bschur)); /* u <- (-1.0)b + u */
+        if (nsolve) PetscCall(MatMult(S, xschur, uschur));   /* u = A*x */
+        else PetscCall(MatMultTranspose(S, xschur, uschur)); /* u = A*x */
+        PetscCall(VecAXPY(uschur, -1.0, bschur));            /* u <- (-1.0)b + u */
         PetscCall(VecNorm(uschur, NORM_2, &resi));
-        if (nsolve) {
-          PetscCall(PetscPrintf(PETSC_COMM_SELF, "(f %" PetscInt_FMT ", s %" PetscInt_FMT ") MatFactorSolveSchurComplement error: Norm of error %g, residual %g\n", nfact, nsolve, (double)norm, (double)resi));
-        } else {
-          PetscCall(PetscPrintf(PETSC_COMM_SELF, "(f %" PetscInt_FMT ", s %" PetscInt_FMT ") MatFactorSolveSchurComplementTranspose error: Norm of error %g, residual %f\n", nfact, nsolve, (double)norm, (double)resi));
-        }
+        if (nsolve) PetscCall(PetscPrintf(PETSC_COMM_SELF, "(f %" PetscInt_FMT ", s %" PetscInt_FMT ") MatFactorSolveSchurComplement error: Norm of error %g, residual %g\n", nfact, nsolve, (double)norm, (double)resi));
+        else PetscCall(PetscPrintf(PETSC_COMM_SELF, "(f %" PetscInt_FMT ", s %" PetscInt_FMT ") MatFactorSolveSchurComplementTranspose error: Norm of error %g, residual %f\n", nfact, nsolve, (double)norm, (double)resi));
       }
     }
     PetscCall(MatConvert(A, MATSEQAIJ, MAT_INITIAL_MATRIX, &AD));
     if (!nfact) PetscCall(MatMatMult(AD, C, MAT_INITIAL_MATRIX, 2.0, &RHS));
     else PetscCall(MatMatMult(AD, C, MAT_REUSE_MATRIX, 2.0, &RHS));
     PetscCall(MatDestroy(&AD));
-    for (nsolve = 0; nsolve < 2; nsolve++) {
+    for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
       PetscCall(MatMatSolve(F, RHS, X));
 
       /* Check the error */
@@ -271,7 +248,7 @@ int main(int argc, char **args)
       PetscCall(MatTranspose(RHS, MAT_INITIAL_MATRIX, &RHST));
       PetscCall(MatConvert(RHST, MATSEQAIJ, MAT_INITIAL_MATRIX, &spRHST));
       PetscCall(MatCreateTranspose(spRHST, &spRHS));
-      for (nsolve = 0; nsolve < 2; nsolve++) {
+      for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
         PetscCall(MatMatSolve(F, spRHS, X));
 
         /* Check the error */

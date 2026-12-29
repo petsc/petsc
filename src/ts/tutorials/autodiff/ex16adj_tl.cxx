@@ -8,9 +8,7 @@ Input parameters include:\n\
    For documentation on ADOL-C, see
      $PETSC_ARCH/externalpackages/ADOL-C-2.6.0/ADOL-C/doc/adolc-manual.pdf
 */
-/* ------------------------------------------------------------------------
-   See ex16adj for a description of the problem being solved.
-  ------------------------------------------------------------------------- */
+// See ex16adj for a description of the problem being solved.
 
 #include <petscts.h>
 #include <petscmat.h>
@@ -73,7 +71,6 @@ static PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec X, Mat A, Mat B, Petsc
   const PetscScalar *x;
   adouble            f_a[2];       /* 'active' double for dependent variables */
   adouble            x_a[2], mu_a; /* 'active' doubles for independent variables */
-  PetscInt           i, j;
 
   PetscFunctionBeginUser;
   /* Set values for independent variables and parameters */
@@ -103,8 +100,8 @@ static PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec X, Mat A, Mat B, Petsc
   J[1] = (PetscScalar *)f_a[1].getADValue();
 
   /* Set matrix values */
-  for (i = 0; i < user->adctx->m; i++) {
-    for (j = 0; j < user->adctx->n; j++) PetscCall(MatSetValues(A, 1, &i, 1, &j, &J[i][j], INSERT_VALUES));
+  for (PetscInt i = 0; i < user->adctx->m; i++) {
+    for (PetscInt j = 0; j < user->adctx->n; j++) PetscCall(MatSetValues(A, 1, &i, 1, &j, &J[i][j], INSERT_VALUES));
   }
   PetscCall(PetscFree(J));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
@@ -126,7 +123,7 @@ static PetscErrorCode RHSJacobianP(TS ts, PetscReal t, Vec X, Mat A, PetscCtx ct
   PetscScalar  *x;
   adouble       f_a[2];       /* 'active' double for dependent variables */
   adouble       x_a[2], mu_a; /* 'active' doubles for independent variables */
-  PetscInt      i, j = 0;
+  PetscInt      j = 0;
 
   PetscFunctionBeginUser;
   /* Set values for independent variables and parameters */
@@ -156,7 +153,7 @@ static PetscErrorCode RHSJacobianP(TS ts, PetscReal t, Vec X, Mat A, PetscCtx ct
   J[1] = (PetscScalar *)f_a[1].getADValue();
 
   /* Set matrix values */
-  for (i = 0; i < user->adctx->m; i++) PetscCall(MatSetValues(A, 1, &i, 1, &j, &J[i][user->adctx->n], INSERT_VALUES));
+  for (PetscInt i = 0; i < user->adctx->m; i++) PetscCall(MatSetValues(A, 1, &i, 1, &j, &J[i][user->adctx->n], INSERT_VALUES));
   PetscCall(PetscFree(J));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
@@ -198,17 +195,13 @@ int main(int argc, char **argv)
   AdolcCtx      *adctx;
   Vec            lambda[2], mu[2];
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This is a uniprocessor example only!");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Set runtime options and create AdolcCtx
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options and create AdolcCtx
   PetscCall(PetscNew(&adctx));
   user.mu          = 1;
   user.next_output = 0.0;
@@ -221,9 +214,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-mu", &user.mu, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-monitor", &monitor, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors, solve same ODE on every process
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors, solve same ODE on every process
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, 2, 2));
   PetscCall(MatSetFromOptions(A));
@@ -235,28 +226,22 @@ int main(int argc, char **argv)
   PetscCall(MatSetFromOptions(Jacp));
   PetscCall(MatSetUp(Jacp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetType(ts, TSRK));
   PetscCall(TSSetRHSFunction(ts, NULL, RHSFunctionPassive, &user));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(VecGetArray(x, &x_ptr));
   x_ptr[0] = 2;
   x_ptr[1] = 0.66666654321;
   PetscCall(VecRestoreArray(x, &x_ptr));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set RHS Jacobian for the adjoint integration
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set RHS Jacobian for the adjoint integration
   PetscCall(TSSetRHSJacobian(ts, A, A, RHSJacobian, &user));
   PetscCall(TSSetMaxTime(ts, ftime));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
-  if (monitor) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
+  if (monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
   PetscCall(TSSetTimeStep(ts, .001));
 
   /*
@@ -264,23 +249,17 @@ int main(int argc, char **argv)
   */
   PetscCall(TSSetSaveTrajectory(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, x));
   PetscCall(TSGetSolveTime(ts, &ftime));
   PetscCall(TSGetStepNumber(ts, &steps));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "mu %g, steps %" PetscInt_FMT ", ftime %g\n", (double)user.mu, steps, (double)ftime));
   PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Start the Adjoint model
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Start the Adjoint model
   PetscCall(MatCreateVecs(A, &lambda[0], NULL));
   PetscCall(MatCreateVecs(A, &lambda[1], NULL));
   /*   Reset initial conditions for the adjoint integration */
@@ -313,10 +292,10 @@ int main(int argc, char **argv)
   PetscCall(VecView(mu[0], PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(VecView(mu[1], PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&Jacp));
   PetscCall(VecDestroy(&x));

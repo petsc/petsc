@@ -18,8 +18,7 @@ int main(int argc, char **argv)
 {
   TS              ts;
   const PetscReal t_end = 2.0;
-  Vec             x;
-  Vec             f;
+  Vec             x, f;
   Mat             A;
 
   PetscFunctionBeginUser;

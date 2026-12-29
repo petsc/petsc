@@ -33,7 +33,7 @@ PetscErrorCode PetscGetFullPath(const char path[], char fullpath[], size_t flen)
   PetscFunctionBegin;
   if (path[0] == '/') {
     PetscCall(PetscStrncmp("/tmp_mnt/", path, 9, &flg));
-    if (flg) PetscCall(PetscStrncpy(fullpath, path + 8, flen));
+    if (flg == PETSC_TRUE) PetscCall(PetscStrncpy(fullpath, path + 8, flen));
     else PetscCall(PetscStrncpy(fullpath, path, flen));
     fullpath[flen - 1] = 0;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -70,7 +70,7 @@ PetscErrorCode PetscGetFullPath(const char path[], char fullpath[], size_t flen)
       *p   = 0;
       rest = p + 1;
       pwde = getpwnam(name);
-      if (!pwde) PetscFunctionReturn(PETSC_SUCCESS);
+      if (pwde == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
       PetscCall(PetscStrncpy(tmppath, pwde->pw_dir, sizeof(tmppath)));
 #else
@@ -88,17 +88,14 @@ PetscErrorCode PetscGetFullPath(const char path[], char fullpath[], size_t flen)
     PetscCall(PetscStrncpy(fullpath + ln, "/", flen - ln));
     fullpath[flen - 1] = 0;
     PetscCall(PetscStrlen(fullpath, &ln));
-    if (path[0] == '.' && path[1] == '/') {
-      PetscCall(PetscStrlcat(fullpath, path + 2, flen));
-    } else {
-      PetscCall(PetscStrlcat(fullpath, path, flen));
-    }
+    if (path[0] == '.' && path[1] == '/') PetscCall(PetscStrlcat(fullpath, path + 2, flen));
+    else PetscCall(PetscStrlcat(fullpath, path, flen));
     fullpath[flen - 1] = 0;
   }
 
   /* Remove the automounter part of the path */
   PetscCall(PetscStrncmp(fullpath, "/tmp_mnt/", 9, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     char tmppath[PETSC_MAX_PATH_LEN];
     PetscCall(PetscStrncpy(tmppath, fullpath + 8, sizeof(tmppath)));
     PetscCall(PetscStrncpy(fullpath, tmppath, flen));

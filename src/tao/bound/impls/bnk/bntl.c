@@ -122,15 +122,15 @@ PetscErrorCode TaoSolve_BNTL(Tao tao)
   /* Have not converged; continue with Newton method */
   while (tao->reason == TAO_CONTINUE_ITERATING) {
     /* Call general purpose update function */
-    if (tao->ops->update) {
+    if (tao->ops->update != NULL) {
       PetscUseTypeMethod(tao, update, tao->niter, tao->user_update);
       PetscCall(TaoComputeObjective(tao, tao->solution, &bnk->f));
     }
 
-    if (needH && bnk->inactive_idx) {
+    if (needH == PETSC_TRUE && bnk->inactive_idx != NULL) {
       /* Take BNCG steps (if enabled) to trade-off Hessian evaluations for more gradient evaluations */
       PetscCall(TaoBNKTakeCGSteps(tao, &cgTerminate));
-      if (cgTerminate) {
+      if (cgTerminate == PETSC_TRUE) {
         tao->reason = bnk->bncg->reason;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
@@ -168,11 +168,11 @@ PetscErrorCode TaoSolve_BNTL(Tao tao)
 
     /* Compute the actual reduction and update the trust radius */
     PetscCall(TaoComputeObjective(tao, tao->solution, &bnk->f));
-    PetscCheck(!PetscIsInfOrNanReal(bnk->f), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+    PetscCheck(PetscIsInfOrNanReal(bnk->f) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
     actred = bnk->fold - bnk->f;
     PetscCall(TaoBNKUpdateTrustRadius(tao, prered, actred, bnk->update_type, stepType, &stepAccepted));
 
-    if (stepAccepted) {
+    if (stepAccepted == PETSC_TRUE) {
       /* Step is good, evaluate the gradient and the hessian */
       steplen = 1.0;
       needH   = PETSC_TRUE;
@@ -180,7 +180,7 @@ PetscErrorCode TaoSolve_BNTL(Tao tao)
       PetscCall(TaoComputeGradient(tao, tao->solution, bnk->unprojected_gradient));
       PetscCall(TaoBNKEstimateActiveSet(tao, bnk->as_type));
       PetscCall(VecCopy(bnk->unprojected_gradient, tao->gradient));
-      if (bnk->active_idx) PetscCall(VecISSet(tao->gradient, bnk->active_idx, 0.0));
+      if (bnk->active_idx != NULL) PetscCall(VecISSet(tao->gradient, bnk->active_idx, 0.0));
       PetscCall(TaoGradientNorm(tao, tao->gradient, NORM_2, &bnk->gnorm));
     } else {
       /* Trust-region rejected the step. Revert the solution. */
@@ -205,7 +205,7 @@ PetscErrorCode TaoSolve_BNTL(Tao tao)
         /* compute the projected gradient */
         PetscCall(TaoBNKEstimateActiveSet(tao, bnk->as_type));
         PetscCall(VecCopy(bnk->unprojected_gradient, tao->gradient));
-        if (bnk->active_idx) PetscCall(VecISSet(tao->gradient, bnk->active_idx, 0.0));
+        if (bnk->active_idx != NULL) PetscCall(VecISSet(tao->gradient, bnk->active_idx, 0.0));
         PetscCall(TaoGradientNorm(tao, tao->gradient, NORM_2, &bnk->gnorm));
         /* Line search succeeded so we should update the trust radius based on the LS step length */
         tao->trust = oldTrust;
@@ -218,7 +218,7 @@ PetscErrorCode TaoSolve_BNTL(Tao tao)
     /*  Check for termination */
     PetscCall(VecFischer(tao->solution, bnk->unprojected_gradient, tao->XL, tao->XU, bnk->W));
     PetscCall(VecNorm(bnk->W, NORM_2, &resnorm));
-    PetscCheck(!PetscIsInfOrNanReal(resnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+    PetscCheck(PetscIsInfOrNanReal(resnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
     ++tao->niter;
     PetscCall(TaoLogConvergenceHistory(tao, bnk->f, resnorm, 0.0, tao->ksp_its));
     PetscCall(TaoMonitor(tao, tao->niter, bnk->f, resnorm, 0.0, steplen));
@@ -236,7 +236,7 @@ static PetscErrorCode TaoSetUp_BNTL(Tao tao)
   PetscCall(TaoSetUp_BNK(tao));
   PetscCall(TaoGetKSP(tao, &ksp));
   PetscCall(PetscObjectHasFunction((PetscObject)ksp, "KSPCGSetRadius_C", &valid));
-  PetscCheck(valid, PetscObjectComm((PetscObject)tao), PETSC_ERR_SUP, "Not for KSP type %s. Must use a trust-region CG method for KSP (e.g. KSPNASH, KSPSTCG, KSPGLTR)", ((PetscObject)ksp)->type_name);
+  PetscCheck(valid == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_SUP, "Not for KSP type %s. Must use a trust-region CG method for KSP (e.g. KSPNASH, KSPSTCG, KSPGLTR)", ((PetscObject)ksp)->type_name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

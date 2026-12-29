@@ -5,12 +5,12 @@ static char help[] = "Parallel HDF5 Vec Viewing.\n\n";
 
 int main(int argc, char **argv)
 {
-  Vec         x1, x2, *x3ts, *x4ts;
-  Vec         x1r, x2r, x3r, x4r;
+  Vec         x1, x2, x1r, x2r, x3r, x4r;
+  Vec        *x3ts, *x4ts;
   PetscViewer viewer;
   PetscRandom rand;
   PetscMPIInt rank;
-  PetscInt    i, n = 6, n_timesteps = 5;
+  PetscInt    n = 6, n_timesteps = 5;
   PetscBool   equal;
   MPI_Comm    comm;
 
@@ -49,7 +49,7 @@ int main(int argc, char **argv)
   PetscCall(PetscViewerHDF5PushTimestepping(viewer));
 
   PetscCall(VecDuplicateVecs(x1, n_timesteps, &x3ts));
-  for (i = 0; i < n_timesteps; i++) {
+  for (PetscInt i = 0; i < n_timesteps; i++) {
     PetscCall(PetscObjectSetName((PetscObject)x3ts[i], "x3"));
     PetscCall(VecSetRandom(x3ts[i], rand));
     PetscCall(VecView(x3ts[i], viewer));
@@ -58,7 +58,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscViewerHDF5PushGroup(viewer, "testBlockSize"));
   PetscCall(VecDuplicateVecs(x2, n_timesteps, &x4ts));
-  for (i = 0; i < n_timesteps; i++) {
+  for (PetscInt i = 0; i < n_timesteps; i++) {
     PetscCall(PetscObjectSetName((PetscObject)x4ts[i], "x4"));
     PetscCall(VecSetRandom(x4ts[i], rand));
     PetscCall(PetscViewerHDF5SetTimestep(viewer, i));
@@ -79,7 +79,7 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectSetName((PetscObject)x1r, "x1"));
   PetscCall(VecLoad(x1r, viewer));
   PetscCall(VecEqual(x1, x1r, &equal));
-  if (!equal) {
+  if (equal == PETSC_FALSE) {
     PetscCall(VecView(x1, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecView(x1r, PETSC_VIEWER_STDOUT_WORLD));
     SETERRQ(comm, PETSC_ERR_PLIB, "Error in HDF5 viewer: x1 != x1r");
@@ -90,7 +90,7 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectSetName((PetscObject)x2r, "x2"));
   PetscCall(VecLoad(x2r, viewer));
   PetscCall(VecEqual(x2, x2r, &equal));
-  if (!equal) {
+  if (equal == PETSC_FALSE) {
     PetscCall(VecView(x2, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecView(x2r, PETSC_VIEWER_STDOUT_WORLD));
     SETERRQ(comm, PETSC_ERR_PLIB, "Error in HDF5 viewer: x2 != x2r");
@@ -102,11 +102,11 @@ int main(int argc, char **argv)
 
   PetscCall(VecDuplicate(x1, &x3r));
   PetscCall(PetscObjectSetName((PetscObject)x3r, "x3"));
-  for (i = 0; i < n_timesteps; i++) {
+  for (PetscInt i = 0; i < n_timesteps; i++) {
     PetscCall(PetscViewerHDF5SetTimestep(viewer, i));
     PetscCall(VecLoad(x3r, viewer));
     PetscCall(VecEqual(x3r, x3ts[i], &equal));
-    if (!equal) {
+    if (equal == PETSC_FALSE) {
       PetscCall(VecView(x3r, PETSC_VIEWER_STDOUT_WORLD));
       PetscCall(VecView(x3ts[i], PETSC_VIEWER_STDOUT_WORLD));
       SETERRQ(comm, PETSC_ERR_PLIB, "Error in HDF5 viewer: x3ts[%" PetscInt_FMT "] != x3r", i);
@@ -117,10 +117,10 @@ int main(int argc, char **argv)
   PetscCall(VecDuplicate(x2, &x4r));
   PetscCall(PetscObjectSetName((PetscObject)x4r, "x4"));
   PetscCall(PetscViewerHDF5SetTimestep(viewer, 0));
-  for (i = 0; i < n_timesteps; i++) {
+  for (PetscInt i = 0; i < n_timesteps; i++) {
     PetscCall(VecLoad(x4r, viewer));
     PetscCall(VecEqual(x4r, x4ts[i], &equal));
-    if (!equal) {
+    if (equal == PETSC_FALSE) {
       PetscCall(VecView(x4r, PETSC_VIEWER_STDOUT_WORLD));
       PetscCall(VecView(x4ts[i], PETSC_VIEWER_STDOUT_WORLD));
       SETERRQ(comm, PETSC_ERR_PLIB, "Error in HDF5 viewer: x4ts[%" PetscInt_FMT "] != x4r", i);

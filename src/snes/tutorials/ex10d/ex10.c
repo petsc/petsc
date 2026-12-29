@@ -30,15 +30,13 @@ The command line options include:\n\
   -lin_par <alpha>, where alpha is the multiplier for the linear term (u)\n\
   -fd_jacobian_coloring -mat_coloring_type lf\n";
 
-/* ------------------------------------------------------------------------
-
+/*
    PDE Solved : L(u) + lambda*u*u + alpha*u = 0 where L(u) is the Laplacian.
 
    The Laplacian is approximated in the following way: each edge is given a weight
    of one meaning that the diagonal term will have the weight equal to the degree
    of a node. The off-diagonal terms will get a weight of -1.
-
-   -----------------------------------------------------------------------*/
+*/
 
 #define MAX_ELEM      500 /* Maximum number of elements */
 #define MAX_VERT      100 /* Maximum number of vertices */
@@ -85,10 +83,8 @@ int main(int argc, char **argv)
   PetscInt               nvertices;           /* number of local plus ghost nodes of a processor */
   PetscInt              *pordering;           /* PETSc ordering */
   PetscInt              *vertices;            /* list of all vertices (incl. ghost ones) on a processor */
-  PetscInt              *verticesmask;
-  PetscInt              *tmp;
-  PetscInt               i, j, jstart, inode, nb, nbrs, Nvneighborstotal = 0;
-  PetscInt               its, N;
+  PetscInt              *verticesmask, *tmp;
+  PetscInt               jstart, nb, nbrs, Nvneighborstotal = 0, its, N;
   PetscScalar           *xx;
   char                   str[256], form[256], part_name[256];
   FILE                  *fptr, *fptr1;
@@ -103,9 +99,7 @@ int main(int argc, char **argv)
   MatFDColoring matfdcoloring        = NULL;
   PetscBool     fd_jacobian_coloring = PETSC_FALSE;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, "options.inf", help));
@@ -135,9 +129,7 @@ int main(int argc, char **argv)
   user.Nvlocal = 0;
   user.Nelocal = 0;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-      Read the mesh and partitioning information
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Read the mesh and partitioning information
 
   /*
      Read the mesh and partitioning information from 'adj.in'.
@@ -155,7 +147,7 @@ int main(int argc, char **argv)
      a  ready interface to ParMETIS).
    */
   fptr = fopen("adj.in", "r");
-  PetscCheck(fptr, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Could not open adj.in");
+  PetscCheck(fptr != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Could not open adj.in");
 
   /*
      Each processor writes to the file output.<rank> where rank is the
@@ -163,11 +155,11 @@ int main(int argc, char **argv)
   */
   snprintf(part_name, PETSC_STATIC_ARRAY_LENGTH(part_name), "output.%d", rank);
   fptr1 = fopen(part_name, "w");
-  PetscCheck(fptr1, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Could no open output file");
+  PetscCheck(fptr1 != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Could no open output file");
   PetscCall(PetscMalloc1(user.Nvglobal, &user.gloInd));
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Rank is %d\n", rank));
-  for (inode = 0; inode < user.Nvglobal; inode++) {
-    PetscCheck(fgets(str, 256, fptr), PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "fgets read failed");
+  for (PetscInt inode = 0; inode < user.Nvglobal; inode++) {
+    PetscCheck(fgets(str, 256, fptr) != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "fgets read failed");
     sscanf(str, "%d", &dtmp);
     user.v2p[inode] = dtmp;
     if (user.v2p[inode] == rank) {
@@ -180,9 +172,9 @@ int main(int argc, char **argv)
 
       user.itot[user.Nvlocal] = nbrs;
       Nvneighborstotal += nbrs;
-      for (i = 0; i < user.itot[user.Nvlocal]; i++) {
+      for (PetscInt i = 0; i < user.itot[user.Nvlocal]; i++) {
         form[0] = '\0';
-        for (j = 0; j < i + 2; j++) PetscCall(PetscStrlcat(form, "%*d ", sizeof(form)));
+        for (PetscInt j = 0; j < i + 2; j++) PetscCall(PetscStrlcat(form, "%*d ", sizeof(form)));
         PetscCall(PetscStrlcat(form, "%d", sizeof(form)));
 
         sscanf(str, form, &dtmp);
@@ -196,9 +188,7 @@ int main(int argc, char **argv)
   }
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Total # of Local Vertices is %" PetscInt_FMT " \n", user.Nvlocal));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create different orderings
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create different orderings
 
   /*
     Create the local ordering list for vertices. First a list using the PETSc global
@@ -210,7 +200,7 @@ int main(int argc, char **argv)
   rstart -= user.Nvlocal;
   PetscCall(PetscMalloc1(user.Nvlocal, &pordering));
 
-  for (i = 0; i < user.Nvlocal; i++) pordering[i] = rstart + i;
+  for (PetscInt i = 0; i < user.Nvlocal; i++) pordering[i] = rstart + i;
 
   /*
     Create the AO object
@@ -224,21 +214,19 @@ int main(int argc, char **argv)
   PetscCall(PetscMalloc1(user.Nvlocal, &user.locInd));
   PetscCall(PetscMalloc1(Nvneighborstotal, &tmp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Demonstrate the use of AO functionality
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Demonstrate the use of AO functionality
 
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Before AOApplicationToPetsc, local indices are : \n"));
-  for (i = 0; i < user.Nvlocal; i++) {
+  for (PetscInt i = 0; i < user.Nvlocal; i++) {
     PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, " %" PetscInt_FMT " ", user.gloInd[i]));
 
     user.locInd[i] = user.gloInd[i];
   }
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "\n"));
   jstart = 0;
-  for (i = 0; i < user.Nvlocal; i++) {
+  for (PetscInt i = 0; i < user.Nvlocal; i++) {
     PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Neghbors of local vertex %" PetscInt_FMT " are : ", user.gloInd[i]));
-    for (j = 0; j < user.itot[i]; j++) {
+    for (PetscInt j = 0; j < user.itot[i]; j++) {
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "%" PetscInt_FMT " ", user.AdjM[i][j]));
 
       tmp[j + jstart] = user.AdjM[i][j];
@@ -255,13 +243,13 @@ int main(int argc, char **argv)
   PetscCall(AODestroy(&ao));
 
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "After AOApplicationToPetsc, local indices are : \n"));
-  for (i = 0; i < user.Nvlocal; i++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, " %" PetscInt_FMT " ", user.locInd[i]));
+  for (PetscInt i = 0; i < user.Nvlocal; i++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, " %" PetscInt_FMT " ", user.locInd[i]));
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "\n"));
 
   jstart = 0;
-  for (i = 0; i < user.Nvlocal; i++) {
+  for (PetscInt i = 0; i < user.Nvlocal; i++) {
     PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Neghbors of local vertex %" PetscInt_FMT " are : ", user.locInd[i]));
-    for (j = 0; j < user.itot[i]; j++) {
+    for (PetscInt j = 0; j < user.itot[i]; j++) {
       user.AdjM[i][j] = tmp[j + jstart];
 
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "%" PetscInt_FMT " ", user.AdjM[i][j]));
@@ -270,9 +258,7 @@ int main(int argc, char **argv)
     PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "\n"));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Extract the ghost vertex information for each processor
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Extract the ghost vertex information for each processor
   /*
    Next, we need to generate a list of vertices required for this processor
    and a local numbering scheme for all vertices required on this processor.
@@ -296,7 +282,7 @@ int main(int argc, char **argv)
   /*
     First load "owned vertices" into list
   */
-  for (i = 0; i < user.Nvlocal; i++) {
+  for (PetscInt i = 0; i < user.Nvlocal; i++) {
     vertices[nvertices++]        = user.locInd[i];
     verticesmask[user.locInd[i]] = nvertices;
   }
@@ -304,8 +290,8 @@ int main(int argc, char **argv)
   /*
     Now load ghost vertices into list
   */
-  for (i = 0; i < user.Nvlocal; i++) {
-    for (j = 0; j < user.itot[i]; j++) {
+  for (PetscInt i = 0; i < user.Nvlocal; i++) {
+    for (PetscInt j = 0; j < user.itot[i]; j++) {
       nb = user.AdjM[i][j];
       if (!verticesmask[nb]) {
         vertices[nvertices++] = nb;
@@ -316,7 +302,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "\n"));
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "The array vertices is :\n"));
-  for (i = 0; i < nvertices; i++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "%" PetscInt_FMT " ", vertices[i]));
+  for (PetscInt i = 0; i < nvertices; i++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "%" PetscInt_FMT " ", vertices[i]));
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "\n"));
 
   /*
@@ -325,9 +311,9 @@ int main(int argc, char **argv)
   */
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "\n"));
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "After mapping neighbors in the local contiguous ordering\n"));
-  for (i = 0; i < user.Nvlocal; i++) {
+  for (PetscInt i = 0; i < user.Nvlocal; i++) {
     PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Neghbors of local vertex %" PetscInt_FMT " are :\n", i));
-    for (j = 0; j < user.itot[i]; j++) {
+    for (PetscInt j = 0; j < user.itot[i]; j++) {
       nb              = user.AdjM[i][j];
       user.AdjM[i][j] = verticesmask[nb] - 1;
 
@@ -338,9 +324,7 @@ int main(int argc, char **argv)
 
   N = user.Nvglobal;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create vector and matrix data structures
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create vector and matrix data structures
 
   /*
     Create vector data structures
@@ -378,22 +362,18 @@ int main(int argc, char **argv)
   PetscCall(ISLocalToGlobalMappingCreate(MPI_COMM_SELF, bs, nvertices, vertices, PETSC_COPY_VALUES, &isl2g));
   PetscCall(MatSetLocalToGlobalMapping(Jac, isl2g, isl2g));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
 
   PetscCall(SNESCreate(MPI_COMM_WORLD, &snes));
   PetscCall(SNESSetType(snes, type));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Set routines for function and Jacobian evaluation
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set routines for function and Jacobian evaluation
   PetscCall(SNESSetFunction(snes, r, FormFunction, (void *)&user));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-fd_jacobian_coloring", &fd_jacobian_coloring, NULL));
-  if (!fd_jacobian_coloring) {
-    PetscCall(SNESSetJacobian(snes, Jac, Jac, FormJacobian, (void *)&user));
-  } else { /* Use matfdcoloring */
+  if (fd_jacobian_coloring == PETSC_FALSE) PetscCall(SNESSetJacobian(snes, Jac, Jac, FormJacobian, (void *)&user));
+  else {
+    // Use matfdcoloring
     ISColoring  iscoloring;
     MatColoring mc;
 
@@ -414,15 +394,11 @@ int main(int argc, char **argv)
     PetscCall(ISColoringDestroy(&iscoloring));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize nonlinear solver; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver; set runtime options
 
   PetscCall(SNESSetFromOptions(snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Evaluate initial guess; then solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Evaluate initial guess; then solve nonlinear system
 
   /*
      Note: The user should initialize the vector, x, with the initial guess
@@ -436,34 +412,32 @@ int main(int argc, char **argv)
     Print the initial guess
   */
   PetscCall(VecGetArray(x, &xx));
-  for (inode = 0; inode < user.Nvlocal; inode++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Initial Solution at node %" PetscInt_FMT " is %f \n", inode, (double)PetscRealPart(xx[inode])));
+  for (PetscInt inode = 0; inode < user.Nvlocal; inode++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Initial Solution at node %" PetscInt_FMT " is %f \n", inode, (double)PetscRealPart(xx[inode])));
   PetscCall(VecRestoreArray(x, &xx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Now solve the nonlinear system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Now solve the nonlinear system
 
   PetscCall(SNESSolve(snes, NULL, x));
   PetscCall(SNESGetIterationNumber(snes, &its));
   PetscCall(SNESGetNonlinearStepFailures(snes, &nfails));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Print the output : solution vector and other information
-     Each processor writes to the file output.<rank> where rank is the
-     processor's rank.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Print the output : solution vector and other information
+      Each processor writes to the file output.<rank> where rank is the
+      processor's rank.
+  */
 
   PetscCall(VecGetArray(x, &xx));
-  for (inode = 0; inode < user.Nvlocal; inode++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Solution at node %" PetscInt_FMT " is %f \n", inode, (double)PetscRealPart(xx[inode])));
+  for (PetscInt inode = 0; inode < user.Nvlocal; inode++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Solution at node %" PetscInt_FMT " is %f \n", inode, (double)PetscRealPart(xx[inode])));
   PetscCall(VecRestoreArray(x, &xx));
   fclose(fptr1);
   PetscCall(PetscPrintf(MPI_COMM_WORLD, "number of SNES iterations = %" PetscInt_FMT ", ", its));
   PetscCall(PetscPrintf(MPI_COMM_WORLD, "number of unsuccessful steps = %" PetscInt_FMT "\n", nfails));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(PetscFree(user.gloInd));
   PetscCall(PetscFree(user.locInd));
   PetscCall(PetscFree(vertices));
@@ -478,11 +452,11 @@ int main(int argc, char **argv)
   PetscCall(SNESDestroy(&snes));
   PetscCall(MatDestroy(&Jac));
   /* PetscCall(PetscDrawDestroy(draw));*/
-  if (fd_jacobian_coloring) PetscCall(MatFDColoringDestroy(&matfdcoloring));
+  if (fd_jacobian_coloring == PETSC_TRUE) PetscCall(MatFDColoringDestroy(&matfdcoloring));
   PetscCall(PetscFinalize());
   return 0;
 }
-/* --------------------  Form initial approximation ----------------- */
+// Form initial approximation
 
 /*
    FormInitialGuess - Forms initial approximation.
@@ -500,9 +474,8 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
   PetscInt    *gloInd;
   PetscScalar *x;
 #if defined(UNUSED_VARIABLES)
-  PetscReal temp1, temp, hx, hy, hxdhy, hydhx, sc;
+  PetscReal temp1, temp, hx, hy, hxdhy, hydhx, sc, alpha, lambda;
   PetscInt  Neglobal, Nvglobal, j, row;
-  PetscReal alpha, lambda;
 
   Nvglobal = user->Nvglobal;
   Neglobal = user->Neglobal;
@@ -534,7 +507,7 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
   PetscCall(VecRestoreArray(X, &x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------  Evaluate Function F(x) --------------------- */
+// Evaluate Function F(x)
 /*
    FormFunction - Evaluates nonlinear function, F(x).
 
@@ -556,8 +529,7 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
   Vec          localX = user->localX;
 #if defined(UNUSED_VARIABLES)
   PetscScalar ut, ub, ul, ur, u, *g, sc, uyy, uxx;
-  PetscReal   hx, hy, hxdhy, hydhx;
-  PetscReal   two = 2.0, one = 1.0;
+  PetscReal   hx, hy, hxdhy, hydhx, two = 2.0, one = 1.0;
   PetscInt    Nvglobal, Neglobal, row;
   PetscInt   *gloInd;
 
@@ -610,7 +582,7 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------  Evaluate Jacobian F'(x) -------------------- */
+// Evaluate Jacobian F'(x)
 /*
    FormJacobian - Evaluates Jacobian matrix.
 

@@ -28,7 +28,7 @@ PetscErrorCode VecView_Binary(Vec vec, PetscViewer viewer)
 
   tr[0] = VEC_FILE_CLASSID;
   tr[1] = N;
-  if (!skipHeader) PetscCall(PetscViewerBinaryWrite(viewer, tr, 2, PETSC_INT));
+  if (skipHeader == PETSC_FALSE) PetscCall(PetscViewerBinaryWrite(viewer, tr, 2, PETSC_INT));
 
   PetscCall(VecGetArrayRead(vec, &xarray));
   PetscCall(PetscViewerBinaryWriteAll(viewer, xarray, n, s, N, PETSC_SCALAR));
@@ -46,7 +46,7 @@ PetscErrorCode VecView_Binary(Vec vec, PetscViewer viewer)
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_BINARY_MATLAB) {
       PetscCall(PetscObjectGetName((PetscObject)vec, &name));
-      if (rank == 0 && info) {
+      if (rank == 0 && info != NULL) {
         PetscCall(PetscFPrintf(PETSC_COMM_SELF, info, "#--- begin code written by PetscViewerBinary for MATLAB format ---#\n"));
         PetscCall(PetscFPrintf(PETSC_COMM_SELF, info, "#$$ Set.%s = PetscBinaryRead(fd);\n", name));
         PetscCall(PetscFPrintf(PETSC_COMM_SELF, info, "#--- end code written by PetscViewerBinary for MATLAB format ---#\n\n"));
@@ -54,7 +54,7 @@ PetscErrorCode VecView_Binary(Vec vec, PetscViewer viewer)
     }
 
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)vec, &pre));
-    if (rank == 0 && info) PetscCall(PetscFPrintf(PETSC_COMM_SELF, info, "-%svecload_block_size %" PetscInt_FMT "\n", pre ? pre : "", vec->map->bs));
+    if (rank == 0 && info != NULL) PetscCall(PetscFPrintf(PETSC_COMM_SELF, info, "-%svecload_block_size %" PetscInt_FMT "\n", pre != NULL ? pre : "", vec->map->bs));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -75,7 +75,7 @@ static PetscErrorCode VecLoad_Binary(Vec vec, PetscViewer viewer)
   PetscCall(PetscLayoutGetSize(map, &N));
 
   /* read vector header */
-  if (!skipHeader) {
+  if (skipHeader == PETSC_FALSE) {
     PetscCall(PetscViewerBinaryRead(viewer, tr, 2, NULL, PETSC_INT32));
     if (tr[0] == VEC_FILE_CLASSID) { // File was written with 32-bit ints
       rows = tr[1];
@@ -96,7 +96,7 @@ static PetscErrorCode VecLoad_Binary(Vec vec, PetscViewer viewer)
   /* set vector size, blocksize, and type if not already set; block size first so that local sizes will be compatible. */
   PetscCall(PetscLayoutGetBlockSize(map, &bs));
   PetscCall(PetscOptionsGetInt(((PetscObject)viewer)->options, ((PetscObject)vec)->prefix, "-vecload_block_size", &bs, &flg));
-  if (flg) PetscCall(VecSetBlockSize(vec, bs));
+  if (flg == PETSC_TRUE) PetscCall(VecSetBlockSize(vec, bs));
   PetscCall(PetscLayoutGetLocalSize(map, &n));
   if (N < 0) PetscCall(VecSetSizes(vec, n, rows));
   PetscCall(VecSetUp(vec));
@@ -122,7 +122,7 @@ static PetscErrorCode VecLoad_HDF5(Vec xin, PetscViewer viewer)
   const char  *vecname;
 
   PetscFunctionBegin;
-  PetscCheck(((PetscObject)xin)->name, PetscObjectComm((PetscObject)xin), PETSC_ERR_SUP, "Vec name must be set with PetscObjectSetName() before VecLoad()");
+  PetscCheck(((PetscObject)xin)->name != NULL, PetscObjectComm((PetscObject)xin), PETSC_ERR_SUP, "Vec name must be set with PetscObjectSetName() before VecLoad()");
   #if PetscDefined(USE_REAL_SINGLE)
   scalartype = H5T_NATIVE_FLOAT;
   #elif PetscDefined(USE_REAL___FLOAT128)
@@ -135,14 +135,12 @@ static PetscErrorCode VecLoad_HDF5(Vec xin, PetscViewer viewer)
   PetscCall(PetscObjectGetName((PetscObject)xin, &vecname));
   PetscCall(PetscViewerHDF5Load(viewer, vecname, xin->map, scalartype, (void **)&x));
   PetscCall(VecSetUp(xin)); /* VecSetSizes might have not been called so ensure ops->create has been called */
-  if (!xin->ops->replacearray) {
+  if (xin->ops->replacearray == NULL) {
     PetscCall(VecGetArray(xin, &arr));
     PetscCall(PetscArraycpy(arr, x, xin->map->n));
     PetscCall(PetscFree(x));
     PetscCall(VecRestoreArray(xin, &arr));
-  } else {
-    PetscCall(VecReplaceArray(xin, x));
-  }
+  } else PetscCall(VecReplaceArray(xin, x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 #endif
@@ -192,12 +190,9 @@ static PetscErrorCode VecLoad_ADIOS(Vec xin, PetscViewer viewer)
 
 PetscErrorCode VecLoad_Default(Vec newvec, PetscViewer viewer)
 {
-  PetscBool isbinary;
+  PetscBool isbinary, isadios = PETSC_FALSE;
 #if PetscDefined(HAVE_HDF5)
   PetscBool ishdf5;
-#endif
-#if PetscDefined(HAVE_ADIOS)
-  PetscBool isadios;
 #endif
 
   PetscFunctionBegin;
@@ -209,25 +204,26 @@ PetscErrorCode VecLoad_Default(Vec newvec, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERADIOS, &isadios));
 #endif
 
-  if (isbinary) {
+  if (isbinary == PETSC_TRUE) {
     PetscCall(VecLoad_Binary(newvec, viewer));
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5) {
-    if (!((PetscObject)newvec)->name) {
+  } else if (ishdf5 == PETSC_TRUE) {
+    if (((PetscObject)newvec)->name == NULL) {
       PetscCall(PetscLogEventEnd(VEC_Load, viewer, 0, 0, 0));
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Since HDF5 format gives ASCII name for each object in file; must use VecLoad() after setting name of Vec with PetscObjectSetName()");
     }
     PetscCall(VecLoad_HDF5(newvec, viewer));
 #endif
+  } else {
+    PetscCheck(isadios == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Viewer type %s not supported for vector loading", ((PetscObject)viewer)->type_name);
 #if PetscDefined(HAVE_ADIOS)
-  } else if (isadios) {
-    if (!((PetscObject)newvec)->name) {
+    if (((PetscObject)newvec)->name == NULL) {
       PetscCall(PetscLogEventEnd(VEC_Load, viewer, 0, 0, 0));
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Since ADIOS format gives ASCII name for each object in file; must use VecLoad() after setting name of Vec with PetscObjectSetName()");
     }
     PetscCall(VecLoad_ADIOS(newvec, viewer));
 #endif
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Viewer type %s not supported for vector loading", ((PetscObject)viewer)->type_name);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

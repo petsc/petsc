@@ -20,14 +20,14 @@
 #include <viennacl/vector_proxy.hpp>
 #include <viennacl/vector.hpp>
 
-PETSC_EXTERN PetscErrorCode VecViennaCLGetArray(Vec v, viennacl::vector<PetscScalar> **a);
-PETSC_EXTERN PetscErrorCode VecViennaCLRestoreArray(Vec v, viennacl::vector<PetscScalar> **a);
+PETSC_EXTERN PetscErrorCode VecViennaCLGetArray(Vec, viennacl::vector<PetscScalar> **);
+PETSC_EXTERN PetscErrorCode VecViennaCLRestoreArray(Vec, viennacl::vector<PetscScalar> **);
 
-PETSC_EXTERN PetscErrorCode VecViennaCLGetArrayRead(Vec v, const viennacl::vector<PetscScalar> **a);
-PETSC_EXTERN PetscErrorCode VecViennaCLRestoreArrayRead(Vec v, const viennacl::vector<PetscScalar> **a);
+PETSC_EXTERN PetscErrorCode VecViennaCLGetArrayRead(Vec, const viennacl::vector<PetscScalar> **);
+PETSC_EXTERN PetscErrorCode VecViennaCLRestoreArrayRead(Vec, const viennacl::vector<PetscScalar> **);
 
-PETSC_EXTERN PetscErrorCode VecViennaCLGetArrayWrite(Vec v, viennacl::vector<PetscScalar> **a);
-PETSC_EXTERN PetscErrorCode VecViennaCLRestoreArrayWrite(Vec v, viennacl::vector<PetscScalar> **a);
+PETSC_EXTERN PetscErrorCode VecViennaCLGetArrayWrite(Vec, viennacl::vector<PetscScalar> **);
+PETSC_EXTERN PetscErrorCode VecViennaCLRestoreArrayWrite(Vec, viennacl::vector<PetscScalar> **);
 
 PETSC_EXTERN PetscErrorCode VecCreateSeqViennaCLWithArray(MPI_Comm, PetscInt, PetscInt, const viennacl::vector<PetscScalar> *, Vec *);
 PETSC_EXTERN PetscErrorCode VecCreateSeqViennaCLWithArrays(MPI_Comm, PetscInt, PetscInt, const PetscScalar *, const viennacl::vector<PetscScalar> *, Vec *);

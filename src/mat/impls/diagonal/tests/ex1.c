@@ -9,6 +9,7 @@ int main(int argc, char **argv)
   Mat      A, B;
   PetscInt n = 10;
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, n, &a));

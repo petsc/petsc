@@ -22,7 +22,7 @@ int main(int argc, char **args)
   KSP         ksp;     /* linear solver context */
   PetscRandom rctx;    /* random number generator context */
   PetscReal   norm;    /* norm of solution error */
-  PetscInt    i, j, Ii, J, m = 8, n = 7, its;
+  PetscInt    i, j, J, m = 8, n = 7, its;
   PetscBool   flg = PETSC_FALSE;
   PetscScalar v;
   PetscMPIInt rank;
@@ -32,10 +32,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
   /*
      Create parallel matrix, specifying only its global dimensions.
      When using MatCreate(), the matrix format can be specified at
@@ -54,7 +54,7 @@ int main(int argc, char **args)
   if (rank == 0) {
     PetscInt M, N;
     PetscCall(MatGetSize(A, &M, &N));
-    for (Ii = 0; Ii < M; Ii++) {
+    for (PetscInt Ii = 0; Ii < M; Ii++) {
       v = -1.0;
       i = Ii / n;
       j = Ii - i * n;
@@ -112,14 +112,12 @@ int main(int argc, char **args)
      -random_sol forms a solution vector with random components.
   */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-random_exact_sol", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rctx));
     PetscCall(PetscRandomSetFromOptions(rctx));
     PetscCall(VecSetRandom(u, rctx));
     PetscCall(PetscRandomDestroy(&rctx));
-  } else {
-    PetscCall(VecSet(u, 1.0));
-  }
+  } else PetscCall(VecSet(u, 1.0));
   PetscCall(MatMult(A, u, b));
 
   /*
@@ -127,11 +125,9 @@ int main(int argc, char **args)
   */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_exact_sol", &flg, NULL));
-  if (flg) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
+  if (flg == PETSC_TRUE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
 
   /*
      Create linear solver context
@@ -165,15 +161,11 @@ int main(int argc, char **args)
   */
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
 
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Check solution and clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
 
   /*
      Check the error

@@ -9,16 +9,11 @@ int main(int argc, char **argv)
   PetscLogEvent   runtime_event, unrelated_event[4];
   PetscLogHandler default_handler;
   PetscClassId    runtime_classid, unrelated_classid[4];
-  PetscBool       main_visible      = PETSC_FALSE;
-  PetscBool       unrelated_visible = PETSC_FALSE;
-  PetscBool       get_main_visible;
-  PetscBool       get_unrelated_1_visible;
-  PetscBool       get_unrelated_2_visible;
-  PetscBool       is_active;
+  PetscBool       main_visible = PETSC_FALSE, unrelated_visible = PETSC_FALSE, get_main_visible, get_unrelated_1_visible, get_unrelated_2_visible, is_active;
 
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscLogIsActive(&is_active));
-  PetscCheck(is_active, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Logging must be active for this test");
+  PetscCheck(is_active == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Logging must be active for this test");
   PetscCall(PetscLogActions(PETSC_FALSE));
   PetscCall(PetscLogObjects(PETSC_FALSE));
 
@@ -54,7 +49,7 @@ int main(int argc, char **argv)
   PetscCall(PetscLogStageSetVisible(unrelated_stage_1, unrelated_visible));
   PetscCall(PetscLogStageSetVisible(unrelated_stage_2, unrelated_visible));
   PetscCall(PetscLogGetDefaultHandler(&default_handler));
-  if (default_handler) {
+  if (default_handler != NULL) {
     PetscCall(PetscLogStageGetVisible(main_stage, &get_main_visible));
     PetscCall(PetscLogStageGetVisible(unrelated_stage_1, &get_unrelated_1_visible));
     PetscCall(PetscLogStageGetVisible(unrelated_stage_2, &get_unrelated_2_visible));
@@ -92,7 +87,7 @@ int main(int argc, char **argv)
     PetscLogHandler handler;
 
     PetscCall(PetscLogGetDefaultHandler(&handler));
-    if (handler) {
+    if (handler != NULL) {
       PetscEventPerfInfo stage_info;
 
       PetscCall(PetscLogStageGetPerfInfo(unrelated_stage_1, &stage_info));

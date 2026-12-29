@@ -14,7 +14,6 @@ PetscErrorCode ex1_1(void)
   DM          dms;
   Vec         x;
   PetscMPIInt rank, size;
-  PetscInt    p;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -35,14 +34,14 @@ PetscErrorCode ex1_1(void)
   {
     PetscReal *array;
     PetscCall(DMSwarmGetField(dms, "viscosity", NULL, NULL, (void **)&array));
-    for (p = 0; p < 5 + rank; p++) array[p] = 11.1 + p * 0.1 + rank * 100.0;
+    for (PetscInt p = 0; p < 5 + rank; p++) array[p] = 11.1 + p * 0.1 + rank * 100.0;
     PetscCall(DMSwarmRestoreField(dms, "viscosity", NULL, NULL, (void **)&array));
   }
 
   {
     PetscReal *array;
     PetscCall(DMSwarmGetField(dms, "strain", NULL, NULL, (void **)&array));
-    for (p = 0; p < 5 + rank; p++) array[p] = 2.0e-2 + p * 0.001 + rank * 1.0;
+    for (PetscInt p = 0; p < 5 + rank; p++) array[p] = 2.0e-2 + p * 0.001 + rank * 1.0;
     PetscCall(DMSwarmRestoreField(dms, "strain", NULL, NULL, (void **)&array));
   }
 
@@ -94,7 +93,6 @@ PetscErrorCode ex1_2(void)
   DM          dms;
   Vec         x;
   PetscMPIInt rank, size;
-  PetscInt    p;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -112,13 +110,13 @@ PetscErrorCode ex1_2(void)
   {
     PetscReal *array;
     PetscCall(DMSwarmGetField(dms, "viscosity", NULL, NULL, (void **)&array));
-    for (p = 0; p < 5 + rank; p++) array[p] = 11.1 + p * 0.1 + rank * 100.0;
+    for (PetscInt p = 0; p < 5 + rank; p++) array[p] = 11.1 + p * 0.1 + rank * 100.0;
     PetscCall(DMSwarmRestoreField(dms, "viscosity", NULL, NULL, (void **)&array));
   }
   {
     PetscReal *array;
     PetscCall(DMSwarmGetField(dms, "strain", NULL, NULL, (void **)&array));
-    for (p = 0; p < 5 + rank; p++) array[p] = 2.0e-2 + p * 0.001 + rank * 1.0;
+    for (PetscInt p = 0; p < 5 + rank; p++) array[p] = 2.0e-2 + p * 0.001 + rank * 1.0;
     PetscCall(DMSwarmRestoreField(dms, "strain", NULL, NULL, (void **)&array));
   }
   {
@@ -174,10 +172,9 @@ PetscErrorCode ex1_2(void)
 */
 PetscErrorCode ex1_3(void)
 {
-  DM          dms;
+  DM          dms, dmcell;
   PetscMPIInt rank, size;
   PetscInt    is, js, ni, nj, overlap;
-  DM          dmcell;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -205,7 +202,7 @@ PetscErrorCode ex1_3(void)
   /* set values within the swarm */
   {
     PetscReal   *array_x, *array_y;
-    PetscInt     npoints, i, j, cnt;
+    PetscInt     npoints, cnt;
     DMDACoor2d **LA_coor;
     Vec          coor;
     DM           dmcellcdm;
@@ -217,8 +214,8 @@ PetscErrorCode ex1_3(void)
     PetscCall(DMSwarmGetField(dms, "coorx", NULL, NULL, (void **)&array_x));
     PetscCall(DMSwarmGetField(dms, "coory", NULL, NULL, (void **)&array_y));
     cnt = 0;
-    for (j = js; j < js + nj; j++) {
-      for (i = is; i < is + ni; i++) {
+    for (PetscInt j = js; j < js + nj; j++) {
+      for (PetscInt i = is; i < is + ni; i++) {
         PetscReal xp, yp;
         xp                   = PetscRealPart(LA_coor[j][i].x);
         yp                   = PetscRealPart(LA_coor[j][i].y);
@@ -272,7 +269,7 @@ PetscErrorCode ex1_3(void)
 
     PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN - 1, "c-rank%d.gp", rank));
     fp = fopen(name, "w");
-    PetscCheck(fp, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file %s", name);
+    PetscCheck(fp != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file %s", name);
     PetscCall(DMSwarmGetLocalSize(dms, &npoints));
     PetscCall(DMSwarmGetField(dms, "coorx", NULL, NULL, (void **)&array_x));
     PetscCall(DMSwarmGetField(dms, "coory", NULL, NULL, (void **)&array_y));
@@ -337,10 +334,9 @@ PetscErrorCode collect_zone(DM dm, PetscCtx ctx, PetscInt *nfound, PetscInt **fo
 
 PetscErrorCode ex1_4(void)
 {
-  DM              dms;
+  DM              dms, dmcell;
   PetscMPIInt     rank, size;
   PetscInt        is, js, ni, nj, overlap, nn;
-  DM              dmcell;
   CollectZoneCtx *zone;
   PetscReal       dx;
 
@@ -371,7 +367,7 @@ PetscErrorCode ex1_4(void)
   /* set values within the swarm */
   {
     PetscReal   *array_x, *array_y;
-    PetscInt     npoints, i, j, cnt;
+    PetscInt     npoints, cnt;
     DMDACoor2d **LA_coor;
     Vec          coor;
     DM           dmcellcdm;
@@ -383,8 +379,8 @@ PetscErrorCode ex1_4(void)
     PetscCall(DMSwarmGetField(dms, "coorx", NULL, NULL, (void **)&array_x));
     PetscCall(DMSwarmGetField(dms, "coory", NULL, NULL, (void **)&array_y));
     cnt = 0;
-    for (j = js; j < js + nj; j++) {
-      for (i = is; i < is + ni; i++) {
+    for (PetscInt j = js; j < js + nj; j++) {
+      for (PetscInt i = is; i < is + ni; i++) {
         PetscReal xp, yp;
 
         xp                   = PetscRealPart(LA_coor[j][i].x);
@@ -462,7 +458,7 @@ PetscErrorCode ex1_4(void)
 
     PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN - 1, "c-rank%d.gp", rank));
     fp = fopen(name, "w");
-    PetscCheck(fp, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file %s", name);
+    PetscCheck(fp != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file %s", name);
     PetscCall(DMSwarmGetLocalSize(dms, &npoints));
     PetscCall(DMSwarmGetField(dms, "coorx", NULL, NULL, (void **)&array_x));
     PetscCall(DMSwarmGetField(dms, "coory", NULL, NULL, (void **)&array_y));

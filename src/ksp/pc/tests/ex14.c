@@ -159,7 +159,7 @@ static PetscErrorCode BuildHierarchy(PC pc, PetscInt levels, PetscInt n, PetscBo
     PetscCall(BuildInterpolation(level_size[l], level_size[l - 1], &P));
     PetscCall(PCMGSetInterpolation(pc, l, P));
     /* With no restriction set PCMG uses P^T */
-    if (distinct_restriction) {
+    if (distinct_restriction == PETSC_TRUE) {
       Mat R;
 
       PetscCall(BuildRestriction(P, &R));
@@ -237,7 +237,7 @@ static PetscErrorCode BuildExplicit(PC pc, Mat A, PetscInt n, PetscBool transpos
     PetscCall(VecAssemblyEnd(e));
 
     PetscCall(MatDenseGetColumnVecWrite(dense, j, &col));
-    if (transpose) PetscCall(PCApplyTranspose(pc, e, col));
+    if (transpose == PETSC_TRUE) PetscCall(PCApplyTranspose(pc, e, col));
     else PetscCall(PCApply(pc, e, col));
     PetscCall(MatDenseRestoreColumnVecWrite(dense, j, &col));
   }

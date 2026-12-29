@@ -58,7 +58,7 @@ static PetscErrorCode PetscPartitionerView_MatPartitioning_ASCII(PetscPartitione
   PetscCall(PetscViewerGetFormat(viewer, &format));
   PetscCall(PetscViewerASCIIPrintf(viewer, "MatPartitioning Graph Partitioner:\n"));
   PetscCall(PetscViewerASCIIPushTab(viewer));
-  if (p->mp) PetscCall(MatPartitioningView(p->mp, viewer));
+  if (p->mp != NULL) PetscCall(MatPartitioningView(p->mp, viewer));
   PetscCall(PetscViewerASCIIPopTab(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -71,7 +71,7 @@ static PetscErrorCode PetscPartitionerView_MatPartitioning(PetscPartitioner part
   PetscValidHeaderSpecific(part, PETSCPARTITIONER_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscPartitionerView_MatPartitioning_ASCII(part, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscPartitionerView_MatPartitioning_ASCII(part, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -116,7 +116,7 @@ static PetscErrorCode PetscPartitionerPartition_MatPartitioning(PetscPartitioner
   PetscCall(MatPartitioningSetNParts(p->mp, nparts));
 
   /* calculate partition weights */
-  if (targetSection) {
+  if (targetSection != NULL) {
     PetscReal sumt;
     PetscInt  p;
 
@@ -137,14 +137,12 @@ static PetscErrorCode PetscPartitionerPartition_MatPartitioning(PetscPartitioner
       for (p = 0; p < nparts; ++p) tpwgts[p] /= sumt;
       for (p = 0, sumt = 0.0; p < nparts - 1; ++p) sumt += tpwgts[p];
       tpwgts[nparts - 1] = 1. - sumt;
-    } else {
-      PetscCall(PetscFree(tpwgts));
-    }
+    } else PetscCall(PetscFree(tpwgts));
   }
   PetscCall(MatPartitioningSetPartitionWeights(p->mp, tpwgts));
 
   /* calculate vertex weights */
-  if (vertSection) {
+  if (vertSection != NULL) {
     PetscCall(PetscMalloc1(numVertices, &vwgt));
     for (PetscInt v = 0; v < numVertices; ++v) PetscCall(PetscSectionGetDof(vertSection, v, &vwgt[v]));
   }

@@ -9,7 +9,7 @@ inline PetscErrorCode PetscStrFreeAllocpy(const char target[], char **dest) noex
 {
   PetscFunctionBegin;
   PetscAssertPointer(dest, 2);
-  if (*dest) {
+  if (*dest != nullptr) {
     PetscAssertPointer(*dest, 2);
     PetscCall(PetscFree(*dest));
   }
@@ -32,12 +32,10 @@ namespace impl
 namespace
 {
 
-// ==========================================================================================
 // UseCUPMHostAllocGuard
 //
 // A simple RAII helper for PetscMallocSet[CUDA|HIP]Host(). it exists because integrating the
 // regular versions would be an enormous pain to square with the templated types...
-// ==========================================================================================
 template <DeviceType T>
 class PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL UseCUPMHostAllocGuard : Interface<T> {
 public:
@@ -65,9 +63,7 @@ private:
   bool v_;
 };
 
-// ==========================================================================================
 // UseCUPMHostAllocGuard -- Public API
-// ==========================================================================================
 
 template <DeviceType T>
 inline UseCUPMHostAllocGuard<T>::UseCUPMHostAllocGuard(bool useit) noexcept : v_(useit)
@@ -78,7 +74,7 @@ inline UseCUPMHostAllocGuard<T>::UseCUPMHostAllocGuard(bool useit) noexcept : v_
     PetscTrMalloc = [](std::size_t sz, PetscBool clear, int, const char *, const char *, void **ptr) {
       PetscFunctionBegin;
       PetscCallCUPM(cupmMallocHost(ptr, sz));
-      if (clear) std::memset(*ptr, 0, sz);
+      if (clear == PETSC_TRUE) std::memset(*ptr, 0, sz);
       PetscFunctionReturn(PETSC_SUCCESS);
     };
     PetscTrFree = [](void *ptr, int, const char *, const char *) {
@@ -142,9 +138,7 @@ protected:
   PetscDeviceContext dctx_ = nullptr;
 };
 
-// ==========================================================================================
 // RestoreableArray - Static Variables
-// ==========================================================================================
 
 template <DeviceType T, PetscMemType MT, PetscMemoryAccessMode MA>
 const PetscMemType RestoreableArray<T, MT, MA>::memory_type;
@@ -152,9 +146,7 @@ const PetscMemType RestoreableArray<T, MT, MA>::memory_type;
 template <DeviceType T, PetscMemType MT, PetscMemoryAccessMode MA>
 const PetscMemoryAccessMode RestoreableArray<T, MT, MA>::access_type;
 
-// ==========================================================================================
 // RestoreableArray - Public API
-// ==========================================================================================
 
 template <DeviceType T, PetscMemType MT, PetscMemoryAccessMode MA>
 constexpr inline RestoreableArray<T, MT, MA>::RestoreableArray(PetscDeviceContext dctx) noexcept : dctx_{dctx}
@@ -254,19 +246,19 @@ inline PetscErrorCode CUPMObject<T>::GetFromHandleDispatch_(PetscDeviceContext d
 {
   PetscFunctionBegin;
   PetscValidDeviceContext(dctx, 1);
-  if (blas_handle) {
+  if (blas_handle != nullptr) {
     PetscAssertPointer(blas_handle, 2);
     *blas_handle = nullptr;
   }
-  if (sparse_handle) {
+  if (sparse_handle != nullptr) {
     PetscAssertPointer(sparse_handle, 3);
     *sparse_handle = nullptr;
   }
-  if (solver_handle) {
+  if (solver_handle != nullptr) {
     PetscAssertPointer(solver_handle, 4);
     *solver_handle = nullptr;
   }
-  if (stream_handle) {
+  if (stream_handle != nullptr) {
     PetscAssertPointer(stream_handle, 5);
     *stream_handle = nullptr;
   }
@@ -276,10 +268,10 @@ inline PetscErrorCode CUPMObject<T>::GetFromHandleDispatch_(PetscDeviceContext d
     PetscCall(PetscDeviceContextGetDeviceType(dctx, &dtype));
     PetscCheckCompatibleDeviceTypes(PETSC_DEVICE_CUPM(), -1, dtype, 1);
   }
-  if (blas_handle) PetscCall(PetscDeviceContextGetBLASHandle_Internal(dctx, blas_handle));
-  if (sparse_handle) PetscCall(PetscDeviceContextGetSPARSEHandle_Internal(dctx, sparse_handle));
-  if (solver_handle) PetscCall(PetscDeviceContextGetSOLVERHandle_Internal(dctx, solver_handle));
-  if (stream_handle) {
+  if (blas_handle != nullptr) PetscCall(PetscDeviceContextGetBLASHandle_Internal(dctx, blas_handle));
+  if (sparse_handle != nullptr) PetscCall(PetscDeviceContextGetSPARSEHandle_Internal(dctx, sparse_handle));
+  if (solver_handle != nullptr) PetscCall(PetscDeviceContextGetSOLVERHandle_Internal(dctx, solver_handle));
+  if (stream_handle != nullptr) {
     cupmStream_t *stream = nullptr;
 
     PetscCall(PetscDeviceContextGetStreamHandle_Internal(dctx, (void **)&stream));
@@ -295,10 +287,10 @@ inline PetscErrorCode CUPMObject<T>::GetHandleDispatch_(PetscDeviceContext *dctx
 
   PetscFunctionBegin;
   // silence uninitialized variable warnings
-  if (dctx) *dctx = nullptr;
+  if (dctx != nullptr) *dctx = nullptr;
   PetscCall(PetscDeviceContextGetCurrentContext(&dctx_loc));
   PetscCall(GetFromHandleDispatch_(dctx_loc, blas_handle, sparse_handle, solver_handle, stream));
-  if (dctx) *dctx = dctx_loc;
+  if (dctx != nullptr) *dctx = dctx_loc;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -396,20 +388,18 @@ template <DeviceType T>
 inline PetscErrorCode CUPMObject<T>::CheckPointerMatchesMemType_(const void *ptr, PetscMemType mtype) noexcept
 {
   PetscFunctionBegin;
-  if (PetscDefined(USE_DEBUG) && ptr) {
+  if (PetscDefined(USE_DEBUG) && ptr != nullptr) {
     PetscMemType ptr_mtype;
     PetscBool    managed;
 
     PetscCall(PetscCUPMGetMemType(ptr, &ptr_mtype, nullptr, &managed));
     if (mtype == PETSC_MEMTYPE_HOST) {
-      PetscCheck(managed || PetscMemTypeHost(ptr_mtype), PETSC_COMM_SELF, PETSC_ERR_POINTER, "Pointer %p declared as %s does not match actual memtype %s", ptr, PetscMemTypeToString(mtype), PetscMemTypeToString(ptr_mtype));
+      PetscCheck(managed == PETSC_TRUE || PetscMemTypeHost(ptr_mtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Pointer %p declared as %s does not match actual memtype %s", ptr, PetscMemTypeToString(mtype), PetscMemTypeToString(ptr_mtype));
     } else if (mtype == PETSC_MEMTYPE_DEVICE) {
       // generic "device" memory should only care if the actual memtype is also generically
       // "device"
-      PetscCheck(managed || PetscMemTypeDevice(ptr_mtype), PETSC_COMM_SELF, PETSC_ERR_POINTER, "Pointer %p declared as %s does not match actual memtype %s", ptr, PetscMemTypeToString(mtype), PetscMemTypeToString(ptr_mtype));
-    } else {
-      PetscCheck(mtype == ptr_mtype, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Pointer %p declared as %s does not match actual memtype %s", ptr, PetscMemTypeToString(mtype), PetscMemTypeToString(ptr_mtype));
-    }
+      PetscCheck(managed == PETSC_TRUE || PetscMemTypeDevice(ptr_mtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Pointer %p declared as %s does not match actual memtype %s", ptr, PetscMemTypeToString(mtype), PetscMemTypeToString(ptr_mtype));
+    } else PetscCheck(mtype == ptr_mtype, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Pointer %p declared as %s does not match actual memtype %s", ptr, PetscMemTypeToString(mtype), PetscMemTypeToString(ptr_mtype));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

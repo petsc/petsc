@@ -41,14 +41,13 @@ int main(int argc, char **argv)
       const PetscInt *cone;
       PetscInt        point, nSub, nFull;
       PetscReal       xi0[3] = {-1., -1., -1.};
-      PetscScalar    *outSub, *outFull;
+      PetscScalar    *outSub, *outFull, *arrayFull, *arraySub;
       PetscReal      *testSub, *testFull;
       PetscTabulation Tsub, Tfull;
-      PetscReal       J[9], detJ;
+      PetscReal       J[9];
+      PetscReal       detJ, err;
       PetscSection    sectionFull;
       Vec             vecFull;
-      PetscScalar    *arrayFull, *arraySub;
-      PetscReal       err;
       PetscRandom     rand;
 
       PetscCall(DMPlexGetCone(dm, cStart, &cone));

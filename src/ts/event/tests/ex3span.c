@@ -181,7 +181,7 @@ int main(int argc, char **argv)
     const PetscReal *sol_times;
     PetscCall(TSGetEvaluationSolutions(ts, &num_sols, &sol_times, &sols));
     for (PetscInt i = 0; i < num_sols; i++) {
-      PetscCheck(PetscIsCloseAtTol(tspan[i], sol_times[i], 1e-6, 1e2 * PETSC_MACHINE_EPSILON), PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Requested solution at time %g, but received time at %g", (double)tspan[i], (double)sol_times[i]);
+      PetscCheck(PetscIsCloseAtTol(tspan[i], sol_times[i], 1e-6, 1e2 * PETSC_MACHINE_EPSILON) == PETSC_TRUE, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Requested solution at time %g, but received time at %g", (double)tspan[i], (double)sol_times[i]);
     }
   }
 
@@ -192,10 +192,10 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectTypeCompare((PetscObject)adapt, TSADAPTNONE, &match));
 
   PetscCall(TSGetMaxTime(ts, &maxtime));
-  tlast_expected = ((dir0 == 1 || !ctx.term) ? maxtime : PetscMin(maxtime, 9.05));
+  tlast_expected = ((dir0 == 1 || ctx.term == PETSC_FALSE) ? maxtime : PetscMin(maxtime, 9.05));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Final time = %g, max time = %g, %s\n", (double)tlast, (double)maxtime, PetscAbsReal(tlast - tlast_expected) < ctx.errtol ? "pass" : "fail"));
 
-  if (match) {
+  if (match == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Adapt = none\n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Last dt = %g\n", (double)dtlast));
   }
@@ -244,7 +244,7 @@ PetscErrorCode Postevent(TS ts, PetscInt nev_zero, PetscInt evs_zero[], PetscRea
   PetscBool mat_changed = PETSC_FALSE;
 
   PetscFunctionBeginUser;
-  if (Ctx->flg) {
+  if (Ctx->flg == PETSC_TRUE) {
     PetscCallBack("EventFunction", EventFunction(ts, t, U, Ctx->fvals, ctx));
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d] At t = %20.16g : %" PetscInt_FMT " events triggered, fvalues =", Ctx->rank, (double)t, nev_zero));
     for (PetscInt j = 0; j < nev_zero; j++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "\t%g", (double)Ctx->fvals[evs_zero[j]]));
@@ -273,7 +273,7 @@ PetscErrorCode Postevent(TS ts, PetscInt nev_zero, PetscInt evs_zero[], PetscRea
     mat_changed = PETSC_TRUE;
   }
 
-  if (Ctx->restart || mat_changed) PetscCall(TSRestartStep(ts));
+  if (Ctx->restart == PETSC_TRUE || mat_changed == PETSC_TRUE) PetscCall(TSRestartStep(ts));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -298,7 +298,7 @@ PetscErrorCode Fill_mat(PetscReal coeff, PetscInt m, Mat A)
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_LOCATION_ERR, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/*---------------------------------------------------------------------------------------------*/
+
 /*
   Note, in the tests below, -ts_event_post_event_step is occasionally set to -1,
   which corresponds to PETSC_DECIDE in the API. It is not a very good practice to

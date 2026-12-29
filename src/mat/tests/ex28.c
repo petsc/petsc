@@ -4,7 +4,7 @@ static char help[] = "Illustrate how to do one symbolic factorization and multip
 
 int main(int argc, char **args)
 {
-  PetscInt       i, rstart, rend, N = 10, num_numfac = 5, col[3], k, relaxation = 0;
+  PetscInt       rstart, rend, N = 10, num_numfac = 5, col[3], relaxation = 0;
   Mat            A[5], F;
   Vec            u, x, b;
   PetscMPIInt    rank;
@@ -15,8 +15,7 @@ int main(int argc, char **args)
   MatFactorError error;
   MatFactorType  facttype = MAT_FACTOR_LU;
   PetscBool      recovery = PETSC_FALSE, workspace = PETSC_FALSE, canuseordering;
-  char           solvertype[64];
-  char           factortype[64];
+  char           solvertype[64], factortype[64];
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -28,7 +27,7 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-tol", &tol, NULL));
 
   /* Create and assemble matrices, all have same data structure */
-  for (k = 0; k < num_numfac; k++) {
+  for (PetscInt k = 0; k < num_numfac; k++) {
     PetscCall(MatCreate(PETSC_COMM_WORLD, &A[k]));
     PetscCall(MatSetSizes(A[k], PETSC_DECIDE, PETSC_DECIDE, N, N));
     PetscCall(MatSetFromOptions(A[k]));
@@ -38,7 +37,7 @@ int main(int argc, char **args)
     value[0] = -1.0 * (k + 1);
     value[1] = 2.0 * (k + 1);
     value[2] = -1.0 * (k + 1);
-    for (i = rstart; i < rend; i++) {
+    for (PetscInt i = rstart; i < rend; i++) {
       if (recovery == PETSC_TRUE)
         for (PetscInt j = 0; j < N; ++j) PetscCall(MatSetValue(A[k], i, j, 1.0, INSERT_VALUES));
       else {
@@ -79,7 +78,7 @@ int main(int argc, char **args)
 
   PetscCall(MatFactorInfoInitialize(&info));
   info.fill = 5.0;
-  if (canuseordering) PetscCall(MatGetOrdering(A[0], MATORDERINGNATURAL, &perm, &iperm));
+  if (canuseordering == PETSC_TRUE) PetscCall(MatGetOrdering(A[0], MATORDERINGNATURAL, &perm, &iperm));
   switch (facttype) {
   case MAT_FACTOR_LU:
     PetscCall(MatLUFactorSymbolic(F, A[0], perm, iperm, &info));
@@ -106,7 +105,7 @@ int main(int argc, char **args)
   }
 
   /* Compute numeric factors using same F, then solve */
-  for (k = 0; k < num_numfac; k++) {
+  for (PetscInt k = 0; k < num_numfac; k++) {
     switch (facttype) {
     case MAT_FACTOR_LU:
     case MAT_FACTOR_ILU:
@@ -136,7 +135,7 @@ int main(int argc, char **args)
   }
 
   /* Free data structures */
-  for (k = 0; k < num_numfac; k++) PetscCall(MatDestroy(&A[k]));
+  for (PetscInt k = 0; k < num_numfac; k++) PetscCall(MatDestroy(&A[k]));
   PetscCall(MatDestroy(&F));
   PetscCall(ISDestroy(&perm));
   PetscCall(ISDestroy(&iperm));

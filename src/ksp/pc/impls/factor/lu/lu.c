@@ -28,7 +28,7 @@ static PetscErrorCode PCSetFromOptions_LU(PC pc, PetscOptionItems PetscOptionsOb
   PetscCall(PCSetFromOptions_Factor(pc, PetscOptionsObject));
 
   PetscCall(PetscOptionsName("-pc_factor_nonzeros_along_diagonal", "Reorder to remove zeros from diagonal", "PCFactorReorderForNonzeroDiagonal", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     tol = PETSC_DECIDE;
     PetscCall(PetscOptionsReal("-pc_factor_nonzeros_along_diagonal", "Reorder to remove zeros from diagonal", "PCFactorReorderForNonzeroDiagonal", lu->nonzerosalongdiagonaltol, &tol, NULL));
     PetscCall(PCFactorReorderForNonzeroDiagonal(pc, tol));
@@ -46,18 +46,18 @@ static PetscErrorCode PCSetUp_LU(PC pc)
 
   PetscFunctionBegin;
   pc->failedreason = PC_NOERROR;
-  if (dir->hdr.reusefill && pc->setupcalled) ((PC_Factor *)dir)->info.fill = dir->hdr.actualfill;
+  if (dir->hdr.reusefill == PETSC_TRUE && pc->setupcalled == PETSC_TRUE) ((PC_Factor *)dir)->info.fill = dir->hdr.actualfill;
 
   PetscCall(PCGetOptionsPrefix(pc, &prefix));
   PetscCall(MatSetOptionsPrefixFactor(pc->pmat, prefix));
 
   PetscCall(MatSetErrorIfFailure(pc->pmat, pc->erroriffailure));
-  if (dir->hdr.inplace) {
+  if (dir->hdr.inplace == PETSC_TRUE) {
     MatFactorType ftype;
 
     PetscCall(MatGetFactorType(pc->pmat, &ftype));
     if (ftype == MAT_FACTOR_NONE) {
-      if (dir->row && dir->col && dir->row != dir->col) PetscCall(ISDestroy(&dir->row));
+      if (dir->row != NULL && dir->col != NULL && dir->row != dir->col) PetscCall(ISDestroy(&dir->row));
       PetscCall(ISDestroy(&dir->col));
       /* This should only get the ordering if needed, but since MatGetFactor() is not called we can't know if it is needed */
       PetscCall(PCFactorSetDefaultOrdering_Factor(pc));
@@ -75,19 +75,19 @@ static PetscErrorCode PCSetUp_LU(PC pc)
     PetscBool reuse;
 
     PetscCall(PCFactorSetUpReuse_Private(pc, &reuse));
-    if (!pc->setupcalled) {
+    if (pc->setupcalled == PETSC_FALSE) {
       PetscBool canuseordering;
 
       PetscCall(PCFactorSetUpMatSolverType(pc));
       PetscCall(MatFactorGetCanUseOrdering(((PC_Factor *)dir)->fact, &canuseordering));
-      if (canuseordering) {
+      if (canuseordering == PETSC_TRUE) {
         PetscBool external;
 
         PetscCall(PCFactorSetDefaultOrdering_Factor(pc));
         PetscCall(PetscStrcmp(((PC_Factor *)dir)->ordering, MATORDERINGEXTERNAL, &external));
-        if (!external) {
+        if (external == PETSC_FALSE) {
           PetscCall(MatGetOrdering(pc->pmat, ((PC_Factor *)dir)->ordering, &dir->row, &dir->col));
-          if (dir->nonzerosalongdiagonal) PetscCall(MatReorderForNonzeroDiagonal(pc->pmat, dir->nonzerosalongdiagonaltol, dir->row, dir->col));
+          if (dir->nonzerosalongdiagonal == PETSC_TRUE) PetscCall(MatReorderForNonzeroDiagonal(pc->pmat, dir->nonzerosalongdiagonaltol, dir->row, dir->col));
         }
       }
       PetscCall(MatLUFactorSymbolic(((PC_Factor *)dir)->fact, pc->pmat, dir->row, dir->col, &((PC_Factor *)dir)->info));
@@ -98,18 +98,18 @@ static PetscErrorCode PCSetUp_LU(PC pc)
 
       PetscCall(MatDestroy(&((PC_Factor *)dir)->fact));
       PetscCall(PCFactorSetUpMatSolverType(pc));
-      if (!dir->hdr.reuseordering) {
+      if (dir->hdr.reuseordering == PETSC_FALSE) {
         PetscCall(MatFactorGetCanUseOrdering(((PC_Factor *)dir)->fact, &canuseordering));
-        if (canuseordering) {
+        if (canuseordering == PETSC_TRUE) {
           PetscBool external;
 
-          if (dir->row && dir->col && dir->row != dir->col) PetscCall(ISDestroy(&dir->row));
+          if (dir->row != NULL && dir->col != NULL && dir->row != dir->col) PetscCall(ISDestroy(&dir->row));
           PetscCall(ISDestroy(&dir->col));
           PetscCall(PCFactorSetDefaultOrdering_Factor(pc));
           PetscCall(PetscStrcmp(((PC_Factor *)dir)->ordering, MATORDERINGEXTERNAL, &external));
-          if (!external) {
+          if (external == PETSC_FALSE) {
             PetscCall(MatGetOrdering(pc->pmat, ((PC_Factor *)dir)->ordering, &dir->row, &dir->col));
-            if (dir->nonzerosalongdiagonal) PetscCall(MatReorderForNonzeroDiagonal(pc->pmat, dir->nonzerosalongdiagonaltol, dir->row, dir->col));
+            if (dir->nonzerosalongdiagonal == PETSC_TRUE) PetscCall(MatReorderForNonzeroDiagonal(pc->pmat, dir->nonzerosalongdiagonaltol, dir->row, dir->col));
           }
         }
       }
@@ -132,7 +132,7 @@ static PetscErrorCode PCSetUp_LU(PC pc)
   }
 
   PetscCall(PCFactorGetMatSolverType(pc, &stype));
-  if (!stype) {
+  if (stype == NULL) {
     MatSolverType solverpackage;
     PetscCall(MatFactorGetSolverType(((PC_Factor *)dir)->fact, &solverpackage));
     PetscCall(PCFactorSetMatSolverType(pc, solverpackage));
@@ -146,8 +146,8 @@ static PetscErrorCode PCReset_LU(PC pc)
 
   PetscFunctionBegin;
   dir->hdr.symbolicvalid = PETSC_FALSE;
-  if (!dir->hdr.inplace && ((PC_Factor *)dir)->fact) PetscCall(MatDestroy(&((PC_Factor *)dir)->fact));
-  if (dir->row && dir->col && dir->row != dir->col) PetscCall(ISDestroy(&dir->row));
+  if (dir->hdr.inplace == PETSC_FALSE && ((PC_Factor *)dir)->fact != NULL) PetscCall(MatDestroy(&((PC_Factor *)dir)->fact));
+  if (dir->row != NULL && dir->col != NULL && dir->row != dir->col) PetscCall(ISDestroy(&dir->row));
   PetscCall(ISDestroy(&dir->col));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -170,11 +170,8 @@ static PetscErrorCode PCApply_LU(PC pc, Vec x, Vec y)
   PC_LU *dir = (PC_LU *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace) {
-    PetscCall(MatSolve(pc->pmat, x, y));
-  } else {
-    PetscCall(MatSolve(((PC_Factor *)dir)->fact, x, y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatSolve(pc->pmat, x, y));
+  else PetscCall(MatSolve(((PC_Factor *)dir)->fact, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -183,11 +180,8 @@ static PetscErrorCode PCMatApply_LU(PC pc, Mat X, Mat Y)
   PC_LU *dir = (PC_LU *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace) {
-    PetscCall(MatMatSolve(pc->pmat, X, Y));
-  } else {
-    PetscCall(MatMatSolve(((PC_Factor *)dir)->fact, X, Y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatMatSolve(pc->pmat, X, Y));
+  else PetscCall(MatMatSolve(((PC_Factor *)dir)->fact, X, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -196,11 +190,8 @@ static PetscErrorCode PCApplyTranspose_LU(PC pc, Vec x, Vec y)
   PC_LU *dir = (PC_LU *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace) {
-    PetscCall(MatSolveTranspose(pc->pmat, x, y));
-  } else {
-    PetscCall(MatSolveTranspose(((PC_Factor *)dir)->fact, x, y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatSolveTranspose(pc->pmat, x, y));
+  else PetscCall(MatSolveTranspose(((PC_Factor *)dir)->fact, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -209,11 +200,8 @@ static PetscErrorCode PCMatApplyTranspose_LU(PC pc, Mat X, Mat Y)
   PC_LU *dir = (PC_LU *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace) {
-    PetscCall(MatMatSolveTranspose(pc->pmat, X, Y));
-  } else {
-    PetscCall(MatMatSolveTranspose(((PC_Factor *)dir)->fact, X, Y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatMatSolveTranspose(pc->pmat, X, Y));
+  else PetscCall(MatMatSolveTranspose(((PC_Factor *)dir)->fact, X, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -27,7 +27,7 @@ static PetscErrorCode MatMult_GlobalToLocalNormal(Mat CtC, Vec x, Vec y)
   PetscCall(DMGetLocalVector(dm, &local));
   PetscCall(DMGlobalToLocalBegin(dm, x, INSERT_VALUES, local));
   PetscCall(DMGlobalToLocalEnd(dm, x, INSERT_VALUES, local));
-  if (mask) PetscCall(VecPointwiseMult(local, mask, local));
+  if (mask != NULL) PetscCall(VecPointwiseMult(local, mask, local));
   PetscCall(VecSet(y, 0.));
   PetscCall(DMLocalToGlobalBegin(dm, local, ADD_VALUES, y));
   PetscCall(DMLocalToGlobalEnd(dm, local, ADD_VALUES, y));
@@ -76,7 +76,7 @@ static PetscErrorCode DMGlobalToLocalSolve_project1(PetscInt dim, PetscReal time
 PetscErrorCode DMGlobalToLocalSolve(DM dm, Vec x, Vec y)
 {
   Mat                   CtC;
-  PetscInt              n, N, cStart, cEnd, c;
+  PetscInt              n, N, cStart, cEnd;
   PetscBool             isPlex;
   KSP                   ksp;
   PC                    pc;
@@ -85,7 +85,7 @@ PetscErrorCode DMGlobalToLocalSolve(DM dm, Vec x, Vec y)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMPLEX, &isPlex));
-  if (isPlex) {
+  if (isPlex == PETSC_TRUE) {
     /* mark points in the closure */
     PetscCall(DMCreateLocalVector(dm, &mask));
     PetscCall(DMPlexGetSimplexOrBoxCells(dm, 0, &cStart, &cEnd));
@@ -96,14 +96,14 @@ PetscErrorCode DMGlobalToLocalSolve(DM dm, Vec x, Vec y)
       PetscCall(DMPlexVecGetClosure(dm, NULL, mask, cStart, &numValues, NULL));
       PetscCall(PetscMalloc1(numValues, &ones));
       for (PetscInt i = 0; i < numValues; i++) ones[i] = 1.;
-      for (c = cStart; c < cEnd; c++) PetscCall(DMPlexVecSetClosure(dm, NULL, mask, c, ones, INSERT_VALUES));
+      for (PetscInt c = cStart; c < cEnd; c++) PetscCall(DMPlexVecSetClosure(dm, NULL, mask, c, ones, INSERT_VALUES));
       PetscCall(PetscFree(ones));
     }
   } else {
     PetscBool hasMask;
 
     PetscCall(DMHasNamedLocalVector(dm, "_DMGlobalToLocalSolve_mask", &hasMask));
-    if (!hasMask) {
+    if (hasMask == PETSC_FALSE) {
       PetscErrorCode (**func)(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nf, PetscScalar *u, PetscCtx ctx);
       void   **ctx;
       PetscInt Nf;
@@ -140,7 +140,7 @@ PetscErrorCode DMGlobalToLocalSolve(DM dm, Vec x, Vec y)
   PetscCall(KSPSetUp(ksp));
   PetscCall(DMGetGlobalVector(dm, &global));
   PetscCall(VecSet(global, 0.));
-  if (mask) PetscCall(VecPointwiseMult(x, mask, x));
+  if (mask != NULL) PetscCall(VecPointwiseMult(x, mask, x));
   PetscCall(DMLocalToGlobalBegin(dm, x, ADD_VALUES, global));
   PetscCall(DMLocalToGlobalEnd(dm, x, ADD_VALUES, global));
   PetscCall(KSPSolve(ksp, global, y));
@@ -148,11 +148,8 @@ PetscErrorCode DMGlobalToLocalSolve(DM dm, Vec x, Vec y)
   /* clean up */
   PetscCall(KSPDestroy(&ksp));
   PetscCall(MatDestroy(&CtC));
-  if (isPlex) {
-    PetscCall(VecDestroy(&mask));
-  } else {
-    PetscCall(DMRestoreNamedLocalVector(dm, "_DMGlobalToLocalSolve_mask", &mask));
-  }
+  if (isPlex == PETSC_TRUE) PetscCall(VecDestroy(&mask));
+  else PetscCall(DMRestoreNamedLocalVector(dm, "_DMGlobalToLocalSolve_mask", &mask));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -206,14 +203,14 @@ PetscErrorCode DMProjectField(DM dm, PetscReal time, Vec U, PetscPointFn **funcs
     Mat cMat;
 
     PetscCall(DMGetDefaultConstraints(dm, NULL, &cMat, NULL));
-    if (cMat) PetscCall(DMGlobalToLocalSolve(dm, localX, X));
+    if (cMat != NULL) PetscCall(DMGlobalToLocalSolve(dm, localX, X));
   }
   PetscCall(DMRestoreLocalVector(dm, &localX));
   if (U != X) PetscCall(DMRestoreLocalVector(dmIn, &localU));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/********************* Adaptive Interpolation **************************/
+// Adaptive Interpolation
 
 /* See the discussion of Adaptive Interpolation in manual/high_level_mg.rst */
 /*@
@@ -253,7 +250,7 @@ PetscErrorCode DMAdaptInterpolator(DM dmc, DM dmf, Mat In, KSP smoother, Mat MF,
   PetscScalar       *A, *b, *x, *workscalar;
   PetscReal         *w, *sing, *workreal, rcond = PETSC_SMALL;
   PetscBLASInt       M, N, one = 1, irank, lwrk;
-  PetscInt           debug = 0, rStart, rEnd, r, maxcols = 0, k, Nc, ldac, ldaf;
+  PetscInt           debug = 0, rStart, rEnd, maxcols = 0, Nc, ldac, ldaf;
   PetscBool          allocVc = PETSC_FALSE;
 
   PetscFunctionBegin;
@@ -265,7 +262,7 @@ PetscErrorCode DMAdaptInterpolator(DM dmc, DM dmf, Mat In, KSP smoother, Mat MF,
 #if 0
   PetscCall(MatGetMaxRowLen(In, &maxcols));
 #else
-  for (r = rStart; r < rEnd; ++r) {
+  for (PetscInt r = rStart; r < rEnd; ++r) {
     PetscInt ncols;
 
     PetscCall(MatGetRow(In, r, &ncols, NULL, NULL));
@@ -274,21 +271,21 @@ PetscErrorCode DMAdaptInterpolator(DM dmc, DM dmf, Mat In, KSP smoother, Mat MF,
   }
 #endif
   if (Nc < maxcols) PetscCall(PetscPrintf(PETSC_COMM_SELF, "The number of input vectors %" PetscInt_FMT " < %" PetscInt_FMT " the maximum number of column entries\n", Nc, maxcols));
-  for (k = 0; k < Nc && debug; ++k) {
+  for (PetscInt k = 0; k < Nc && debug; ++k) {
     char        name[PETSC_MAX_PATH_LEN];
     const char *prefix;
     Vec         vc, vf;
 
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)smoother, &prefix));
 
-    if (MC) {
-      PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN, "%sCoarse Vector %" PetscInt_FMT, prefix ? prefix : NULL, k));
+    if (MC != NULL) {
+      PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN, "%sCoarse Vector %" PetscInt_FMT, prefix != NULL ? prefix : NULL, k));
       PetscCall(MatDenseGetColumnVecRead(MC, k, &vc));
       PetscCall(PetscObjectSetName((PetscObject)vc, name));
       PetscCall(VecViewFromOptions(vc, NULL, "-dm_adapt_interp_view_coarse"));
       PetscCall(MatDenseRestoreColumnVecRead(MC, k, &vc));
     }
-    PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN, "%sFine Vector %" PetscInt_FMT, prefix ? prefix : NULL, k));
+    PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN, "%sFine Vector %" PetscInt_FMT, prefix != NULL ? prefix : NULL, k));
     PetscCall(MatDenseGetColumnVecRead(MF, k, &vf));
     PetscCall(PetscObjectSetName((PetscObject)vf, name));
     PetscCall(VecViewFromOptions(vf, NULL, "-dm_adapt_interp_view_fine"));
@@ -300,7 +297,7 @@ PetscErrorCode DMAdaptInterpolator(DM dmc, DM dmf, Mat In, KSP smoother, Mat MF,
   PetscCall(KSPGetOperators(smoother, &globalA, NULL));
 
   PetscCall(MatMatMult(globalA, MF, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &AF));
-  for (k = 0; k < Nc; ++k) {
+  for (PetscInt k = 0; k < Nc; ++k) {
     PetscScalar vnorm, vAnorm;
     Vec         vf;
 
@@ -321,7 +318,7 @@ PetscErrorCode DMAdaptInterpolator(DM dmc, DM dmf, Mat In, KSP smoother, Mat MF,
     PetscCall(MatDenseRestoreColumnVecRead(AF, k, &tmp));
   }
   PetscCall(MatDestroy(&AF));
-  if (!MC) {
+  if (MC == NULL) {
     allocVc = PETSC_TRUE;
     PetscCall(MatTransposeMatMult(In, MF, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &MC));
   }
@@ -332,13 +329,13 @@ PetscErrorCode DMAdaptInterpolator(DM dmc, DM dmf, Mat In, KSP smoother, Mat MF,
   PetscCall(MatDenseGetLDA(MF, &ldaf));
   PetscCall(MatDenseGetArrayRead(MC, &ac));
   PetscCall(MatDenseGetLDA(MC, &ldac));
-  for (r = rStart; r < rEnd; ++r) {
+  for (PetscInt r = rStart; r < rEnd; ++r) {
     PetscInt           ncols;
     const PetscInt    *cols;
     const PetscScalar *vals;
 
     PetscCall(MatGetRow(In, r, &ncols, &cols, &vals));
-    for (k = 0; k < Nc; ++k) {
+    for (PetscInt k = 0; k < Nc; ++k) {
       /* Need to fit lowest mode exactly */
       const PetscReal wk = ((ncols == 1) && (k > 0)) ? 0.0 : PetscSqrtReal(w[k]);
 
@@ -398,7 +395,7 @@ PetscErrorCode DMAdaptInterpolator(DM dmc, DM dmf, Mat In, KSP smoother, Mat MF,
   PetscCall(MatDenseRestoreArrayRead(MF, &af));
   PetscCall(MatDenseRestoreArrayRead(MC, &ac));
   PetscCall(PetscFree7(A, b, w, x, sing, workscalar, workreal));
-  if (allocVc) PetscCall(MatDestroy(&MC));
+  if (allocVc == PETSC_TRUE) PetscCall(MatDestroy(&MC));
   PetscCall(MatAssemblyBegin(*InAdapt, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(*InAdapt, MAT_FINAL_ASSEMBLY));
   PetscCall(PetscLogEventEnd(DM_AdaptInterpolator, dmc, dmf, 0, 0));
@@ -432,13 +429,13 @@ PetscErrorCode DMCheckInterpolator(DM dmf, Mat In, Mat MC, Mat MF, PetscReal tol
 {
   Vec       tmp;
   PetscReal norminf, norm2, maxnorminf = 0.0, maxnorm2 = 0.0;
-  PetscInt  k, Nc;
+  PetscInt  Nc;
 
   PetscFunctionBegin;
   PetscCall(DMGetGlobalVector(dmf, &tmp));
   PetscCall(MatViewFromOptions(In, NULL, "-dm_interpolator_adapt_error"));
   PetscCall(MatGetSize(MF, NULL, &Nc));
-  for (k = 0; k < Nc; ++k) {
+  for (PetscInt k = 0; k < Nc; ++k) {
     Vec vc, vf;
 
     PetscCall(MatDenseGetColumnVecRead(MC, k, &vc));
@@ -519,9 +516,8 @@ static PetscErrorCode DMSwarmProjectParticles_Conservative_PLEX(DM sw, DM dm, Ve
 
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBJACOBI, &isBjacobi));
-  if (isBjacobi) {
-    PetscCall(DMSwarmCreateMassMatrixSquare(sw, dm, &PM_p));
-  } else {
+  if (isBjacobi == PETSC_TRUE) PetscCall(DMSwarmCreateMassMatrixSquare(sw, dm, &PM_p));
+  else {
     PM_p = M_p;
     PetscCall(PetscObjectReference((PetscObject)PM_p));
   }
@@ -551,11 +547,8 @@ static PetscErrorCode DMSwarmProjectFields_Plex_Internal(DM sw, DM dm, PetscInt 
   PetscCall(DMSwarmCreateGlobalVectorFromFields(sw, Nf, fieldnames, &u));
   PetscCall(VecGetBlockSize(u, &bs));
   PetscCheck(Nc[f] == bs, PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Field %" PetscInt_FMT " components %" PetscInt_FMT " != %" PetscInt_FMT " blocksize for swarm field %s", f, Nc[f], bs, fieldnames[f]);
-  if (mode == SCATTER_FORWARD) {
-    PetscCall(DMSwarmProjectField_Conservative_PLEX(sw, dm, u, vec));
-  } else {
-    PetscCall(DMSwarmProjectParticles_Conservative_PLEX(sw, dm, u, vec));
-  }
+  if (mode == SCATTER_FORWARD) PetscCall(DMSwarmProjectField_Conservative_PLEX(sw, dm, u, vec));
+  else PetscCall(DMSwarmProjectParticles_Conservative_PLEX(sw, dm, u, vec));
   PetscCall(DMSwarmDestroyGlobalVectorFromFields(sw, Nf, fieldnames, &u));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -565,11 +558,10 @@ static PetscErrorCode DMSwarmProjectField_ApproxQ1_DA_2D(DM swarm, PetscReal *sw
   DMSwarmCellDM      celldm;
   Vec                v_field_l, denom_l, coor_l, denom;
   PetscScalar       *_field_l, *_denom_l;
-  PetscInt           k, p, e, npoints, nel, npe, Nfc;
+  PetscInt           e, npoints, nel, npe, Nfc;
   PetscInt          *mpfield_cell;
   PetscReal         *mpfield_coor;
-  const PetscInt    *element_list;
-  const PetscInt    *element;
+  const PetscInt    *element_list, *element;
   PetscScalar        xi_p[2], Ni[4];
   const PetscScalar *_coor;
   const char       **coordFields, *cellid;
@@ -600,10 +592,9 @@ static PetscErrorCode DMSwarmProjectField_ApproxQ1_DA_2D(DM swarm, PetscReal *sw
   PetscCall(DMSwarmGetField(swarm, coordFields[0], NULL, NULL, (void **)&mpfield_coor));
   PetscCall(DMSwarmGetField(swarm, cellid, NULL, NULL, (void **)&mpfield_cell));
 
-  for (p = 0; p < npoints; p++) {
+  for (PetscInt p = 0; p < npoints; p++) {
     PetscReal         *coor_p;
-    const PetscScalar *x0;
-    const PetscScalar *x2;
+    const PetscScalar *x0, *x2;
     PetscScalar        dx[2];
 
     e       = mpfield_cell[p];
@@ -626,7 +617,7 @@ static PetscErrorCode DMSwarmProjectField_ApproxQ1_DA_2D(DM swarm, PetscReal *sw
     Ni[2] = 0.25 * (1.0 + xi_p[0]) * (1.0 + xi_p[1]);
     Ni[3] = 0.25 * (1.0 - xi_p[0]) * (1.0 + xi_p[1]);
 
-    for (k = 0; k < npe; k++) {
+    for (PetscInt k = 0; k < npe; k++) {
       _field_l[element[k]] += Ni[k] * swarm_field[p];
       _denom_l[element[k]] += Ni[k];
     }
@@ -724,25 +715,26 @@ PetscErrorCode DMSwarmProjectFields(DM sw, DM dm, PetscInt nfields, const char *
   PetscFunctionBegin;
   DMSWARMPICVALID(sw);
   PetscCall(PetscObjectGetComm((PetscObject)sw, &comm));
-  if (!dm) PetscCall(DMSwarmGetCellDM(sw, &dm));
+  if (dm == NULL) PetscCall(DMSwarmGetCellDM(sw, &dm));
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMDA, &isDA));
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMPLEX, &isPlex));
   PetscCall(PetscMalloc1(nfields, &gfield));
   for (PetscInt f = 0; f < nfields; ++f) PetscCall(DMSwarmDataBucketGetDMSwarmDataFieldByName(swarm->db, fieldnames[f], &gfield[f]));
 
-  if (isDA) {
+  if (isDA == PETSC_TRUE) {
     for (PetscInt f = 0; f < nfields; f++) {
       PetscCheck(gfield[f]->petsc_type == PETSC_REAL, comm, PETSC_ERR_SUP, "Projection only valid for fields using a data type = PETSC_REAL");
       PetscCheck(gfield[f]->bs == 1, comm, PETSC_ERR_SUP, "Projection only valid for fields with block size = 1");
     }
     PetscCall(DMSwarmProjectFields_DA_Internal(sw, dm, nfields, gfield, fields, mode));
-  } else if (isPlex) {
+  } else {
     PetscInt Nf;
 
+    PetscCheck(isPlex == PETSC_TRUE, PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Only supported for cell DMs of type DMDA and DMPLEX");
     PetscCall(DMGetNumFields(dm, &Nf));
     PetscCheck(Nf == nfields, comm, PETSC_ERR_ARG_WRONG, "Number of DM fields %" PetscInt_FMT " != %" PetscInt_FMT " number of requested Swarm fields", Nf, nfields);
     PetscCall(DMSwarmProjectFields_Plex_Internal(sw, dm, nfields, fieldnames, fields[0], mode));
-  } else SETERRQ(PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Only supported for cell DMs of type DMDA and DMPLEX");
+  }
 
   PetscCall(PetscFree(gfield));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -815,9 +807,8 @@ static PetscErrorCode DMSwarmProjectGradientParticles_Conservative_PLEX(DM sw, D
 
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBJACOBI, &isBjacobi));
-  if (isBjacobi) {
-    PetscCall(DMSwarmCreateMassMatrixSquare(sw, dm, &PD_p));
-  } else {
+  if (isBjacobi == PETSC_TRUE) PetscCall(DMSwarmCreateMassMatrixSquare(sw, dm, &PD_p));
+  else {
     PD_p = D_p;
     PetscCall(PetscObjectReference((PetscObject)PD_p));
   }
@@ -848,11 +839,8 @@ static PetscErrorCode DMSwarmProjectGradientFields_Plex_Internal(DM sw, DM dm, P
   PetscCall(DMSwarmCreateGlobalVectorFromFields(sw, Nf, fieldnames, &u));
   PetscCall(VecGetBlockSize(u, &bs));
   PetscCheck(Nc[f] * cdim == bs, PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Field %" PetscInt_FMT " components %" PetscInt_FMT " * %" PetscInt_FMT " coordinate dim != %" PetscInt_FMT " blocksize for swarm field %s", f, Nc[f], cdim, bs, fieldnames[f]);
-  if (mode == SCATTER_FORWARD) {
-    PetscCall(DMSwarmProjectGradientField_Conservative_PLEX(sw, dm, u, vec));
-  } else {
-    PetscCall(DMSwarmProjectGradientParticles_Conservative_PLEX(sw, dm, u, vec));
-  }
+  if (mode == SCATTER_FORWARD) PetscCall(DMSwarmProjectGradientField_Conservative_PLEX(sw, dm, u, vec));
+  else PetscCall(DMSwarmProjectGradientParticles_Conservative_PLEX(sw, dm, u, vec));
   PetscCall(DMSwarmDestroyGlobalVectorFromFields(sw, Nf, fieldnames, &u));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -882,19 +870,17 @@ PetscErrorCode DMSwarmProjectGradientFields(DM sw, DM dm, PetscInt nfields, cons
 {
   PetscBool isPlex;
   MPI_Comm  comm;
+  PetscInt  Nf;
 
   PetscFunctionBegin;
   DMSWARMPICVALID(sw);
   PetscCall(PetscObjectGetComm((PetscObject)sw, &comm));
-  if (!dm) PetscCall(DMSwarmGetCellDM(sw, &dm));
+  if (dm == NULL) PetscCall(DMSwarmGetCellDM(sw, &dm));
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMPLEX, &isPlex));
-  if (isPlex) {
-    PetscInt Nf;
-
-    PetscCall(DMGetNumFields(dm, &Nf));
-    PetscCheck(Nf == nfields, comm, PETSC_ERR_ARG_WRONG, "Number of DM fields %" PetscInt_FMT " != %" PetscInt_FMT " number of requested Swarm fields", Nf, nfields);
-    PetscCall(DMSwarmProjectGradientFields_Plex_Internal(sw, dm, nfields, fieldnames, fields[0], mode));
-  } else SETERRQ(PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Only supported for cell DMs of type DMPLEX");
+  PetscCheck(isPlex == PETSC_TRUE, PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Only supported for cell DMs of type DMPLEX");
+  PetscCall(DMGetNumFields(dm, &Nf));
+  PetscCheck(Nf == nfields, comm, PETSC_ERR_ARG_WRONG, "Number of DM fields %" PetscInt_FMT " != %" PetscInt_FMT " number of requested Swarm fields", Nf, nfields);
+  PetscCall(DMSwarmProjectGradientFields_Plex_Internal(sw, dm, nfields, fieldnames, fields[0], mode));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -925,7 +911,7 @@ static PetscErrorCode InitializeParticles_Regular(DM sw, PetscInt n)
   PetscOptionsBegin(comm, "", "DMSwarm Options", "DMSWARM");
   PetscCall(DMSwarmGetNumSpecies(sw, &Ns));
   PetscCall(PetscOptionsInt("-dm_swarm_num_species", "The number of species", "DMSwarmSetNumSpecies", Ns, &Ns, &flg));
-  if (flg) PetscCall(DMSwarmSetNumSpecies(sw, Ns));
+  if (flg == PETSC_TRUE) PetscCall(DMSwarmSetNumSpecies(sw, Ns));
   PetscCall(PetscOptionsBoundedInt("-dm_swarm_print_coords", "Debug output level for particle coordinate computations", "InitializeParticles", 0, &swarm->printCoords, NULL, 0));
   PetscCall(PetscOptionsBoundedInt("-dm_swarm_print_weights", "Debug output level for particle weight computations", "InitializeWeights", 0, &swarm->printWeights, NULL, 0));
   PetscOptionsEnd();
@@ -1076,8 +1062,7 @@ static PetscErrorCode DMSwarmRemap_Colella_Internal(DM sw, DM *rsw)
   PetscInt      xend[3], vend[3];
   PetscReal    *x, *v, *w, *rw;
   PetscReal     hx[3], hv[3];
-  PetscInt      dim, xcdim, vcdim, xcStart, xcEnd, vcStart, vcEnd, Np, Nfc;
-  PetscInt      debug = ((DM_Swarm *)sw->data)->printWeights;
+  PetscInt      dim, xcdim, vcdim, xcStart, xcEnd, vcStart, vcEnd, Np, Nfc, debug = ((DM_Swarm *)sw->data)->printWeights;
   const char  **coordFields;
 
   PetscFunctionBegin;
@@ -1135,8 +1120,8 @@ static PetscErrorCode DMSwarmRemap_Colella_Internal(DM sw, DM *rsw)
   PetscCall(DMGetCoordinatesLocalSetUp(xdm));
   for (PetscInt i = 0; i < Np; ++i) rw[i] = 0.;
   for (PetscInt c = 0; c < xcEnd - xcStart; ++c) {
-    PetscInt *pidx, Npc;
-    PetscInt *rpidx, rNpc;
+    PetscInt *pidx, *rpidx;
+    PetscInt  Npc, rNpc;
 
     PetscCall(DMSwarmSortGetPointsPerCell(sw, c, &Npc, &pidx));
     for (PetscInt q = 0; q < Npc; ++q) {
@@ -1147,8 +1132,7 @@ static PetscErrorCode DMSwarmRemap_Colella_Internal(DM sw, DM *rsw)
 
       // Determine the containing cell
       for (PetscInt d = 0; d < dim; ++d) {
-        const PetscReal xp = x[p * dim + d];
-        const PetscReal vp = v[p * dim + d];
+        const PetscReal xp = x[p * dim + d], vp = v[p * dim + d];
 
         xs[d] = PetscFloorReal((xp - xmin[d]) / hx[d]);
         vs[d] = PetscFloorReal((vp - vmin[d]) / hv[d]);
@@ -1167,8 +1151,7 @@ static PetscErrorCode DMSwarmRemap_Colella_Internal(DM sw, DM *rsw)
           for (PetscInt vi = PetscMax(vs[0] - 1, 0); vi < PetscMin(vs[0] + 3, vend[0]); ++vi) {
             PetscCall(W_3_Interpolation_Private((vmin[0] + (vi + 0.5) * hv[0] - v[p * dim + 0]) / hv[0], &Wv[0]));
             for (PetscInt vj = PetscMax(vs[1] - 1, 0); vj < PetscMin(vs[1] + 3, vend[1]); ++vj) {
-              const PetscInt rc = xip * xend[1] + xj;
-              const PetscInt rv = vi * vend[1] + vj;
+              const PetscInt rc = xip * xend[1] + xj, rv = vi * vend[1] + vj;
 
               PetscCall(DMSwarmSortGetPointsPerCell(*rsw, rc, &rNpc, &rpidx));
               if (vcdim > 1) PetscCall(W_3_Interpolation_Private((vmin[1] + (vj + 0.5) * hv[1] - v[p * dim + 1]) / hv[1], &Wv[1]));
@@ -1254,7 +1237,7 @@ static PetscErrorCode DMSwarmRemap_PFAK_Internal(DM sw, DM *rsw)
   PetscCall(DMSwarmMigrate(sw, PETSC_FALSE)); // Bin particles in remap mesh
   // Compute rhs = M_p w_p
   PetscCall(DMCreateMassMatrix(sw, rdm, &M_p));
-  if (debug) {
+  if (debug == PETSC_TRUE) {
     Vec       col;
     PetscInt  m, n;
     PetscBool rankDeficient = PETSC_FALSE;
@@ -1276,7 +1259,7 @@ static PetscErrorCode DMSwarmRemap_PFAK_Internal(DM sw, DM *rsw)
       }
     }
     PetscCall(VecDestroy(&col));
-    if (rankDeficient) PetscCall(DMViewFromOptions(sw, NULL, "-rank_def_view"));
+    if (rankDeficient == PETSC_TRUE) PetscCall(DMViewFromOptions(sw, NULL, "-rank_def_view"));
   }
   PetscCall(DMSwarmCreateGlobalVectorFromField(sw, fields[0], &w));
   PetscCall(VecViewFromOptions(w, NULL, "-remap_w_view"));
@@ -1354,9 +1337,8 @@ static PetscErrorCode DMSwarmRemap_PFAK_Internal(DM sw, DM *rsw)
 
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBJACOBI, &isBjacobi));
-    if (isBjacobi) {
-      PetscCall(DMSwarmCreateMassMatrixSquare(sw, rdm, &rPM_p));
-    } else {
+    if (isBjacobi == PETSC_TRUE) PetscCall(DMSwarmCreateMassMatrixSquare(sw, rdm, &rPM_p));
+    else {
       rPM_p = rM_p;
       PetscCall(PetscObjectReference((PetscObject)rPM_p));
     }

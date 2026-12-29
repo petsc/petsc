@@ -19,7 +19,7 @@ static PetscErrorCode MatDestroy_MPIAIJCRL(Mat A)
   Mat_AIJCRL *aijcrl = (Mat_AIJCRL *)A->spptr;
 
   PetscFunctionBegin;
-  if (aijcrl) {
+  if (aijcrl != NULL) {
     PetscCall(PetscFree2(aijcrl->acols, aijcrl->icols));
     PetscCall(VecDestroy(&aijcrl->fwork));
     PetscCall(VecDestroy(&aijcrl->xwork));
@@ -40,12 +40,12 @@ static PetscErrorCode MatMPIAIJCRL_create_aijcrl(Mat A)
   PetscInt     m      = A->rmap->n;       /* Number of rows in the matrix. */
   PetscInt     nd     = a->A->cmap->n;    /* number of columns in diagonal portion */
   PetscInt    *aj = Aij->j, *bj = Bij->j; /* From the CSR representation; points to the beginning  of each row. */
-  PetscInt     i, j, rmax = 0, *icols, *ailen = Aij->ilen, *bilen = Bij->ilen;
+  PetscInt     j, rmax = 0, *icols, *ailen = Aij->ilen, *bilen = Bij->ilen;
   PetscScalar *aa = Aij->a, *ba = Bij->a, *acols, *array;
 
   PetscFunctionBegin;
   /* determine the row with the most columns */
-  for (i = 0; i < m; i++) rmax = PetscMax(rmax, ailen[i] + bilen[i]);
+  for (PetscInt i = 0; i < m; i++) rmax = PetscMax(rmax, ailen[i] + bilen[i]);
   aijcrl->nz   = Aij->nz + Bij->nz;
   aijcrl->m    = A->rmap->n;
   aijcrl->rmax = rmax;
@@ -54,7 +54,7 @@ static PetscErrorCode MatMPIAIJCRL_create_aijcrl(Mat A)
   PetscCall(PetscMalloc2(rmax * m, &aijcrl->acols, rmax * m, &aijcrl->icols));
   acols = aijcrl->acols;
   icols = aijcrl->icols;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     for (j = 0; j < ailen[i]; j++) {
       acols[j * m + i] = *aa++;
       icols[j * m + i] = *aj++;
@@ -126,7 +126,7 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIAIJ_MPIAIJCRL(Mat A, MatType type, Mat
   B->ops->mult        = MatMult_AIJCRL;
 
   /* If A has already been assembled, compute the permutation. */
-  if (A->assembled) PetscCall(MatMPIAIJCRL_create_aijcrl(B));
+  if (A->assembled == PETSC_TRUE) PetscCall(MatMPIAIJCRL_create_aijcrl(B));
   PetscCall(PetscObjectChangeTypeName((PetscObject)B, MATMPIAIJCRL));
   *newmat = B;
   PetscFunctionReturn(PETSC_SUCCESS);

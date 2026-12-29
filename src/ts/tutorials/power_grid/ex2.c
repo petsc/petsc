@@ -123,17 +123,13 @@ int main(int argc, char **argv)
   PetscReal    du[2]    = {0.0, 0.0};
   PetscBool    ensemble = PETSC_FALSE, flg1, flg2;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "Only for sequential runs");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, n, n, PETSC_DETERMINE, PETSC_DETERMINE));
   PetscCall(MatSetType(A, MATDENSE));
@@ -142,9 +138,7 @@ int main(int argc, char **argv)
 
   PetscCall(MatCreateVecs(A, &U, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Set runtime options
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "Swing equation options", "");
   {
     ctx.omega_s = 2.0 * PETSC_PI * 60.0;
@@ -164,7 +158,7 @@ int main(int argc, char **argv)
     PetscCall(PetscOptionsReal("-tf", "Time to start fault", "", ctx.tf, &ctx.tf, NULL));
     PetscCall(PetscOptionsReal("-tcl", "Time to end fault", "", ctx.tcl, &ctx.tcl, NULL));
     PetscCall(PetscOptionsBool("-ensemble", "Run ensemble of different initial conditions", "", ensemble, &ensemble, NULL));
-    if (ensemble) {
+    if (ensemble == PETSC_TRUE) {
       ctx.tf  = -1;
       ctx.tcl = -1;
     }
@@ -178,40 +172,32 @@ int main(int argc, char **argv)
     u[0] += du[0];
     u[1] += du[1];
     PetscCall(VecRestoreArray(U, &u));
-    if (flg1 || flg2) {
+    if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) {
       ctx.tf  = -1;
       ctx.tcl = -1;
     }
   }
   PetscOptionsEnd();
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetType(ts, TSROSW));
   PetscCall(TSSetIFunction(ts, NULL, (TSIFunctionFn *)IFunction, &ctx));
   PetscCall(TSSetIJacobian(ts, A, A, (TSIJacobianFn *)IJacobian, &ctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(TSSetSolution(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetMaxTime(ts, 35.0));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
   PetscCall(TSSetTimeStep(ts, .01));
   PetscCall(TSSetFromOptions(ts));
   /* PetscCall(TSSetPostStep(ts,PostStep));  */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (ensemble) {
+  // Solve nonlinear system
+  if (ensemble == PETSC_TRUE) {
     for (du[1] = -2.5; du[1] <= .01; du[1] += .1) {
       PetscCall(VecGetArray(U, &u));
       u[0] = PetscAsinScalar(ctx.Pm / ctx.Pmax);
@@ -222,12 +208,8 @@ int main(int argc, char **argv)
       PetscCall(TSSetTimeStep(ts, .01));
       PetscCall(TSSolve(ts, U));
     }
-  } else {
-    PetscCall(TSSolve(ts, U));
-  }
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.  All PETSc objects should be destroyed when they are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  } else PetscCall(TSSolve(ts, U));
+  // Free work space.  All PETSc objects should be destroyed when they are no longer needed.
   PetscCall(MatDestroy(&A));
   PetscCall(VecDestroy(&U));
   PetscCall(TSDestroy(&ts));

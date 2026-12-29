@@ -9,7 +9,7 @@ static char help[] = "Benchmarking cudaPointerGetAttributes() time\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt                     i, n = 4000;
+  PetscInt                     n = 4000;
   cudaError_t                  cerr;
   PetscScalar                **ptrs;
   PetscLogDouble               tstart, tend, time;
@@ -21,13 +21,13 @@ int main(int argc, char **argv)
   PetscCallCUDA(cudaStreamSynchronize(NULL)); /* Initialize CUDA runtime to get more accurate timing below */
 
   PetscCall(PetscMalloc1(n, &ptrs));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if (i % 2) PetscCall(PetscMalloc1(i + 16, &ptrs[i]));
     else PetscCallCUDA(cudaMalloc((void **)&ptrs[i], (i + 16) * sizeof(PetscScalar)));
   }
 
   PetscCall(PetscTime(&tstart));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     cerr = cudaPointerGetAttributes(&attr, ptrs[i]);
     if (cerr) cerr = cudaGetLastError();
   }
@@ -36,7 +36,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Average cudaPointerGetAttributes() time = %.2f microseconds\n", time));
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if (i % 2) PetscCall(PetscFree(ptrs[i]));
     else PetscCallCUDA(cudaFree(ptrs[i]));
   }

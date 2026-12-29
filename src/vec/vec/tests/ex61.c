@@ -6,12 +6,10 @@ int main(int argc, char **args)
   Vec            x, y;
   const PetscInt M = 18;
   PetscMPIInt    rank, size;
-  PetscBool      equal;
+  PetscBool      equal, ignoreRemote = PETSC_FALSE;
   PetscScalar   *vals;
-  PetscBool      ignoreRemote = PETSC_FALSE;
 
-  PetscInt i0[] = {3, 4, 1, 10, 0, 1, 1, 2, 1, 1, 2, 2, 3, 3, 4, 4, 1, 2, 5, 5, 6, 4, 17, 0, 1, 1, 8, 5, 5, 6, 4, 7, 8, 5};
-  PetscInt i1[] = {8, 5, 15, 16, 6, 13, 4, 17, 8, 9, 9, 10, 6, 12, 7, 3, 4, 1, 1, 2, 5, 5, 6, 14, 17, 8, 9, 9, 10, 4, 5, 10, 11, 1, 2};
+  PetscInt i0[] = {3, 4, 1, 10, 0, 1, 1, 2, 1, 1, 2, 2, 3, 3, 4, 4, 1, 2, 5, 5, 6, 4, 17, 0, 1, 1, 8, 5, 5, 6, 4, 7, 8, 5}, i1[] = {8, 5, 15, 16, 6, 13, 4, 17, 8, 9, 9, 10, 6, 12, 7, 3, 4, 1, 1, 2, 5, 5, 6, 14, 17, 8, 9, 9, 10, 4, 5, 10, 11, 1, 2};
   PetscInt i2[] = {7, 7, 8, 8, 9, 16, 17, 9, 10, 1, 1, -2, 2, 3, 3, 14, 4, 5, 10, 13, 9, 9, 10, 1, 0, 0, 5, 5, 6, 6, 13, 13, 14, -14, 4, 4, 5, 11, 11, 12, 15, 15, 16};
 
   struct {
@@ -57,7 +55,7 @@ int main(int argc, char **args)
 
   PetscCall(VecEqual(x, y, &equal));
 
-  if (!equal) {
+  if (equal == PETSC_FALSE) {
     PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecView(y, PETSC_VIEWER_STDOUT_WORLD));
     SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_PLIB, "VecSetValuesCOO() failed");

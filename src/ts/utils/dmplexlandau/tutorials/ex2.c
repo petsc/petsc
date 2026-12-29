@@ -47,27 +47,22 @@ static void f0_j_re(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uO
   if (dim == 2) {
     if (x[1] > RE_CUT || x[1] < -RE_CUT) {                    /* simply a cutoff for REs. v_|| > 3 v(T_e) */
       *f0 = n_e * 2. * PETSC_PI * x[0] * x[1] * constants[0]; /* n * r * v_|| * q */
-    } else {
-      *f0 = 0;
-    }
+    } else *f0 = 0;
   } else {
     if (x[2] > RE_CUT || x[2] < -RE_CUT) { /* simply a cutoff for REs. v_|| > 3 v(T_e) */
       *f0 = n_e * x[2] * constants[0];
-    } else {
-      *f0 = 0;
-    }
+    } else *f0 = 0;
   }
 }
 
 /* sum < v, u*v*q > */
 static void f0_jz_sum(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar q[], PetscScalar *f0)
 {
-  PetscInt ii;
   f0[0] = 0;
   if (dim == 2) {
-    for (ii = 0; ii < Nf; ii++) f0[0] += u[ii] * 2. * PETSC_PI * x[0] * x[1] * q[ii]; /* n * r * v_|| * q * v_0 */
+    for (PetscInt ii = 0; ii < Nf; ii++) f0[0] += u[ii] * 2. * PETSC_PI * x[0] * x[1] * q[ii]; /* n * r * v_|| * q * v_0 */
   } else {
-    for (ii = 0; ii < Nf; ii++) f0[0] += u[ii] * x[2] * q[ii]; /* n * v_|| * q  * v_0 */
+    for (PetscInt ii = 0; ii < Nf; ii++) f0[0] += u[ii] * x[2] * q[ii]; /* n * v_|| * q  * v_0 */
   }
 }
 
@@ -151,7 +146,7 @@ static PetscErrorCode testSpitzer(TS ts, Vec X, PetscInt stepi, PetscReal time, 
   PetscFunctionBeginUser;
   PetscCheck(ctx->num_species == 2, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ctx->num_species %" PetscInt_FMT " != 2", ctx->num_species);
   PetscCall(VecGetDM(X, &pack));
-  PetscCheck(pack, PETSC_COMM_SELF, PETSC_ERR_PLIB, "no DM");
+  PetscCheck(pack != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "no DM");
   PetscCall(DMCompositeGetNumberDM(pack, &nDMs));
   PetscCheck(nDMs == ctx->num_grids * ctx->batch_sz, PETSC_COMM_SELF, PETSC_ERR_PLIB, "nDMs != ctx->num_grids*ctx->batch_sz %" PetscInt_FMT " != %" PetscInt_FMT, nDMs, ctx->num_grids * ctx->batch_sz);
   PetscCall(PetscMalloc(sizeof(*XsubArray) * nDMs, &XsubArray));
@@ -164,7 +159,7 @@ static PetscErrorCode testSpitzer(TS ts, Vec X, PetscInt stepi, PetscReal time, 
   PetscCall(PetscDSSetObjective(prob, 0, &f0_jz_sum));
   PetscCall(DMPlexComputeIntegralFEM(plexe, XsubArray[LAND_PACK_IDX(ctx->batch_view_idx, 0)], tt, NULL));
   J = -ctx->n_0 * ctx->v_0 * PetscRealPart(tt[0]);
-  if (plexi) { // add first (only) ion
+  if (plexi != NULL) { // add first (only) ion
     PetscCall(DMGetDS(plexi, &prob));
     PetscCall(PetscDSSetConstants(prob, 1, &q[1]));
     PetscCall(PetscDSSetObjective(prob, 0, &f0_jz_sum));
@@ -207,23 +202,22 @@ static PetscErrorCode testSpitzer(TS ts, Vec X, PetscInt stepi, PetscReal time, 
   PetscCall(DMCompositeRestoreAccessArray(pack, X, nDMs, NULL, XsubArray)); // read only
   PetscCall(PetscFree(XsubArray));
 
-  if (rectx->use_spitzer_eta) {
-    E = ctx->Ez = spit_eta * (rectx->j - J_re);
-  } else {
+  if (rectx->use_spitzer_eta == PETSC_TRUE) E = ctx->Ez = spit_eta * (rectx->j - J_re);
+  else {
     E        = ctx->Ez; /* keep real E */
     rectx->j = J;       /* cache */
   }
 
   ratio = E / J / spit_eta;
-  if (stepi > 10 && !rectx->use_spitzer_eta && (old_ratio - ratio < 1.e-6)) {
+  if (stepi > 10 && rectx->use_spitzer_eta == PETSC_FALSE && (old_ratio - ratio < 1.e-6)) {
     rectx->pulse_start     = time + 0.98 * dt;
     rectx->use_spitzer_eta = PETSC_TRUE;
   }
   PetscCall(TSGetConvergedReason(ts, &reason));
   PetscCall(TSGetConvergedReason(ts, &reason));
-  if (rectx->plotting || stepi == 0 || reason || rectx->pulse_start == time + 0.98 * dt) {
+  if (rectx->plotting == PETSC_TRUE || stepi == 0 || reason || rectx->pulse_start == time + 0.98 * dt) {
     PetscCall(PetscPrintf(ctx->comm, "testSpitzer: %4" PetscInt_FMT ") time=%11.4e n_e= %10.3e E= %10.3e J= %10.3e J_re= %10.3e %.3g%% Te_kev= %10.3e Z_eff=%g E/J to eta ratio= %g (diff=%g) %s %s spit_eta=%g\n", stepi, (double)time,
-                          (double)(n_e / ctx->n_0), (double)ctx->Ez, (double)J, (double)J_re, (double)(100 * J_re / J), (double)Te_kev, (double)Z, (double)ratio, (double)(old_ratio - ratio), rectx->use_spitzer_eta ? "using Spitzer eta*J E" : "constant E", rectx->pulse_start != time + 0.98 * dt ? "normal" : "transition", (double)spit_eta));
+                          (double)(n_e / ctx->n_0), (double)ctx->Ez, (double)J, (double)J_re, (double)(100 * J_re / J), (double)Te_kev, (double)Z, (double)ratio, (double)(old_ratio - ratio), rectx->use_spitzer_eta == PETSC_TRUE ? "using Spitzer eta*J E" : "constant E", rectx->pulse_start != time + 0.98 * dt ? "normal" : "transition", (double)spit_eta));
     PetscCheck(rectx->pulse_start != (time + 0.98 * dt), PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Spitzer complete ratio=%g", (double)ratio);
   }
   old_ratio = ratio;
@@ -235,11 +229,11 @@ static void f0_0_diff_lp(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscI
 {
   LandauCtx      *ctx   = (LandauCtx *)constants;
   REctx          *rectx = (REctx *)ctx->data;
-  PetscInt        ii    = rectx->idx, i;
+  PetscInt        ii    = rectx->idx;
   const PetscReal kT_m  = ctx->k * ctx->thermal_temps[ii] / ctx->masses[ii]; /* kT/m */
   const PetscReal n     = ctx->n[ii];
   PetscReal       diff, f_maxwell, v2 = 0, theta = 2 * kT_m / (ctx->v_0 * ctx->v_0); /* theta = 2kT/mc^2 */
-  for (i = 0; i < dim; ++i) v2 += x[i] * x[i];
+  for (PetscInt i = 0; i < dim; ++i) v2 += x[i] * x[i];
   f_maxwell = n * PetscPowReal(PETSC_PI * theta, -1.5) * (PetscExpReal(-v2 / theta));
   diff      = 2. * PETSC_PI * x[0] * (PetscRealPart(u[ii]) - f_maxwell);
   f0[0]     = PetscPowReal(diff, ppp);
@@ -249,11 +243,11 @@ static void f0_0_maxwellian_lp(PetscInt dim, PetscInt Nf, PetscInt NfAux, const 
 {
   LandauCtx      *ctx   = (LandauCtx *)constants;
   REctx          *rectx = (REctx *)ctx->data;
-  PetscInt        ii    = rectx->idx, i;
+  PetscInt        ii    = rectx->idx;
   const PetscReal kT_m  = ctx->k * ctx->thermal_temps[ii] / ctx->masses[ii]; /* kT/m */
   const PetscReal n     = ctx->n[ii];
   PetscReal       f_maxwell, v2 = 0, theta = 2 * kT_m / (ctx->v_0 * ctx->v_0); /* theta = 2kT/mc^2 */
-  for (i = 0; i < dim; ++i) v2 += x[i] * x[i];
+  for (PetscInt i = 0; i < dim; ++i) v2 += x[i] * x[i];
   f_maxwell = 2. * PETSC_PI * x[0] * n * PetscPowReal(PETSC_PI * theta, -1.5) * (PetscExpReal(-v2 / theta));
   f0[0]     = PetscPowReal(f_maxwell, ppp);
 }
@@ -271,7 +265,7 @@ static PetscErrorCode testStable(TS ts, Vec X, PetscInt stepi, PetscReal time, P
   PetscCall(DMGetDS(plex, &prob));
   PetscCall(VecDuplicate(X, &X2));
   PetscCall(VecCopy(X, X2));
-  if (!rectx->X_0) {
+  if (rectx->X_0 == NULL) {
     PetscCall(VecDuplicate(X, &rectx->X_0));
     PetscCall(VecCopy(X, rectx->X_0));
   }
@@ -297,7 +291,7 @@ static PetscErrorCode testStable(TS ts, Vec X, PetscInt stepi, PetscReal time, P
   /* view */
   PetscCall(VecCopy(X2, X));
   PetscCall(VecDestroy(&X2));
-  if (islast) PetscCall(VecDestroy(&rectx->X_0));
+  if (islast == PETSC_TRUE) PetscCall(VecDestroy(&rectx->X_0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -317,7 +311,7 @@ static PetscErrorCode EInduction(Vec X, Vec X_t, PetscInt step, PetscReal time, 
   /* get d current / dt */
   PetscCall(PetscDSSetConstants(prob, ctx->num_species, qv0));
   PetscCall(PetscDSSetObjective(prob, 0, &f0_jz_sum));
-  PetscCheck(X_t, PETSC_COMM_SELF, PETSC_ERR_PLIB, "X_t");
+  PetscCheck(X_t != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "X_t");
   PetscCall(DMPlexComputeIntegralFEM(plex, X_t, tt, NULL));
   dJ_dt = -ctx->n_0 * PetscRealPart(tt[0]) / ctx->t_0;
   /* E induction */
@@ -340,7 +334,6 @@ static PetscErrorCode ENone(Vec X, Vec X_t, PetscInt step, PetscReal time, Landa
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormSource - Evaluates source terms F(t).
 
@@ -409,7 +402,7 @@ static PetscErrorCode Monitor(TS ts, PetscInt stepi, PetscReal time, Vec X, void
     PetscCall(VecGetDM(X, &pack));
     PetscCall(DMCompositeGetAccessArray(pack, X, ctx->num_grids * ctx->batch_sz, NULL, globXArray));
   }
-  if (stepi > rectx->plotStep && rectx->plotting) {
+  if (stepi > rectx->plotStep && rectx->plotting == PETSC_TRUE) {
     rectx->plotting = PETSC_FALSE; /* was doing diagnostics, now done */
     rectx->plotIdx++;
   }
@@ -419,7 +412,7 @@ static PetscErrorCode Monitor(TS ts, PetscInt stepi, PetscReal time, Vec X, void
       /* print norms */
       PetscCall(DMPlexLandauPrintNorms(X, stepi));
     }
-    if (!rectx->plotting) { /* first step of possible backtracks */
+    if (rectx->plotting == PETSC_FALSE) { /* first step of possible backtracks */
       rectx->plotting = PETSC_TRUE;
       /* diagnostics + change E field with Sptizer (not just a monitor) */
       PetscCall(rectx->test(ts, X, stepi, time, reason ? PETSC_TRUE : PETSC_FALSE, ctx, rectx));
@@ -435,7 +428,7 @@ static PetscErrorCode Monitor(TS ts, PetscInt stepi, PetscReal time, Vec X, void
     }
     rectx->plotStep = stepi;
   } else {
-    if (rectx->plotting) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " ERROR rectx->plotting=%s step %" PetscInt_FMT "\n", PetscBools[rectx->plotting], stepi));
+    if (rectx->plotting == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " ERROR rectx->plotting=%s step %" PetscInt_FMT "\n", PetscBools[rectx->plotting], stepi));
     /* diagnostics + change E field with Sptizer (not just a monitor) - can we lag this? */
     PetscCall(rectx->test(ts, X, stepi, time, reason ? PETSC_TRUE : PETSC_FALSE, ctx, rectx));
   }
@@ -454,11 +447,8 @@ static PetscErrorCode Monitor(TS ts, PetscInt stepi, PetscReal time, Vec X, void
           nerrors++;
         }
       }
-      if (nerrors) {
-        PetscCall(PetscPrintf(PETSC_COMM_SELF, " ***** [%d] ERROR max %" PetscInt_FMT " errors\n", rank, nerrors));
-      } else {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "[%d] %" PetscInt_FMT ") batch consistency check OK\n", rank, grid));
-      }
+      if (nerrors) PetscCall(PetscPrintf(PETSC_COMM_SELF, " ***** [%d] ERROR max %" PetscInt_FMT " errors\n", rank, nerrors));
+      else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "[%d] %" PetscInt_FMT ") batch consistency check OK\n", rank, grid));
     }
   }
   rectx->idx = 0;
@@ -515,7 +505,7 @@ static PetscErrorCode pulseSrc(PetscReal time, PetscReal *rho, LandauCtx *ctx)
   else {
     double x = PetscSinReal((time - rectx->pulse_start) / (3 * rectx->pulse_width) * 2 * PETSC_PI - PETSC_PI / 2) + 1; /* 0:2, integrates to 1.0 */
     *rho     = rectx->pulse_rate * x / (3 * rectx->pulse_width);
-    if (!rectx->use_spitzer_eta) rectx->use_spitzer_eta = PETSC_TRUE; /* use it next time */
+    if (rectx->use_spitzer_eta == PETSC_FALSE) rectx->use_spitzer_eta = PETSC_TRUE; /* use it next time */
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -587,17 +577,17 @@ static PetscErrorCode ProcessREOptions(REctx *rectx, const LandauCtx *ctx, DM dm
   PetscOptionsEnd();
   /* get impurity source rate function */
   PetscCall(PetscFunctionListFind(plist, pname, &rectx->impuritySrcRate));
-  PetscCheck(rectx->impuritySrcRate, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No impurity source function found '%s'", pname);
+  PetscCheck(rectx->impuritySrcRate != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No impurity source function found '%s'", pname);
   PetscCall(PetscFunctionListFind(testlist, testname, &rectx->test));
-  PetscCheck(rectx->test, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No test found '%s'", testname);
+  PetscCheck(rectx->test != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No test found '%s'", testname);
   PetscCall(PetscFunctionListFind(elist, ename, &rectx->E));
-  PetscCheck(rectx->E, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No E field function found '%s'", ename);
+  PetscCheck(rectx->E != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No E field function found '%s'", ename);
   PetscCall(PetscFunctionListDestroy(&plist));
   PetscCall(PetscFunctionListDestroy(&testlist));
   PetscCall(PetscFunctionListDestroy(&elist));
 
   /* convert E from Connor-Hastie E_c units to real if doing Spitzer E */
-  if (Connor_E) {
+  if (Connor_E == PETSC_TRUE) {
     PetscReal E = ctx->Ez, Tev = ctx->thermal_temps[0] * 8.621738e-5, n = ctx->n_0 * ctx->n[0];
     CalculateE(Tev, n, ctx->lambdas[0][1], ctx->epsilon0, &E);
     ((LandauCtx *)ctx)->Ez *= E;

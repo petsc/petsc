@@ -53,11 +53,8 @@ typedef struct {
 
 static PetscErrorCode obstacle_ball(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  Parameter      *par    = (Parameter *)ctx;
-  const PetscReal r_0    = par->r_0;
-  const PetscReal r      = PetscSqrtReal(PetscSqr(x[0]) + PetscSqr(x[1]));
-  const PetscReal psi_0  = PetscSqrtReal(1. - PetscSqr(r_0));
-  const PetscReal dpsi_0 = -r_0 / psi_0;
+  Parameter      *par = (Parameter *)ctx;
+  const PetscReal r_0 = par->r_0, r = PetscSqrtReal(PetscSqr(x[0]) + PetscSqr(x[1])), psi_0 = PetscSqrtReal(1. - PetscSqr(r_0)), dpsi_0 = -r_0 / psi_0;
 
   PetscFunctionBegin;
   PetscCheck(dim == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Ball obstacle is only defined in 2D");
@@ -69,10 +66,7 @@ static PetscErrorCode obstacle_ball(PetscInt dim, PetscReal time, const PetscRea
 static PetscErrorCode exactSol_ball(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
   Parameter      *par    = (Parameter *)ctx;
-  const PetscReal r_free = par->r_free;
-  const PetscReal A      = par->A;
-  const PetscReal B      = par->B;
-  const PetscReal r      = PetscSqrtReal(PetscSqr(x[0]) + PetscSqr(x[1]));
+  const PetscReal r_free = par->r_free, A = par->A, B = par->B, r = PetscSqrtReal(PetscSqr(x[0]) + PetscSqr(x[1]));
 
   PetscFunctionBegin;
   PetscCheck(dim == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Ball obstacle is only defined in 2D");
@@ -126,7 +120,7 @@ static PetscErrorCode SetupParameters(MPI_Comm comm, AppCtx *ctx)
     PetscBool         flg;
 
     PetscCall(PetscOptionsCreateViewer(comm, NULL, NULL, "-param_view", &viewer, &format, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscViewerPushFormat(viewer, format));
       PetscCall(PetscBagView(bag, viewer));
       PetscCall(PetscViewerFlush(viewer));
@@ -177,7 +171,7 @@ static PetscErrorCode SetupPrimalProblem(DM dm, AppCtx *user)
   PetscCall(PetscBagGetData(user->bag, &ctx));
   PetscCall(PetscDSSetExactSolution(ds, 0, exact, ctx));
   PetscCall(DMGetLabel(dm, "marker", &label));
-  if (label) PetscCall(DMAddBoundary(dm, DM_BC_ESSENTIAL, "wall", label, 1, &id, 0, 0, NULL, (PetscVoidFn *)exact, NULL, ctx, NULL));
+  if (label != NULL) PetscCall(DMAddBoundary(dm, DM_BC_ESSENTIAL, "wall", label, 1, &id, 0, 0, NULL, (PetscVoidFn *)exact, NULL, ctx, NULL));
   /* Setup constants */
   {
     PetscScalar constants[4];
@@ -206,13 +200,13 @@ PetscErrorCode SetupFE(DM dm, const char name[], PetscErrorCode (*setup)(DM, App
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, NULL));
   PetscCall(DMPlexGetCellType(dm, cStart, &ct));
   PetscCall(PetscSNPrintf(prefix, PETSC_MAX_PATH_LEN, "%s_", name));
-  PetscCall(PetscFECreateByCell(PETSC_COMM_SELF, dim, 1, ct, name ? prefix : NULL, -1, &fe));
+  PetscCall(PetscFECreateByCell(PETSC_COMM_SELF, dim, 1, ct, name != NULL ? prefix : NULL, -1, &fe));
   PetscCall(PetscObjectSetName((PetscObject)fe, name));
   // Set discretization and boundary conditions for each mesh
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe));
   PetscCall(DMCreateDS(dm));
   PetscCall((*setup)(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }

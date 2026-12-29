@@ -20,7 +20,7 @@ PETSC_EXTERN void snesgetconvergencehistory_(SNES *snes, F90Array1d *a, F90Array
   *ierr = F90Array1dCreate(hist, MPIU_REAL, 1, N, a PETSC_F90_2PTR_PARAM(ptrd1));
   if (*ierr) return;
   *ierr = F90Array1dCreate(itsv, MPIU_INT, 1, N, its PETSC_F90_2PTR_PARAM(ptrd2));
-  if (na) *na = N;
+  if (na != NULL) *na = N;
 }
 
 PETSC_EXTERN void snesrestoreconvergencehistory_(SNES *snes, F90Array1d *a, F90Array1d *its, PetscInt *na, int *ierr PETSC_F90_2PTR_PROTO(ptrd1) PETSC_F90_2PTR_PROTO(ptrd2))

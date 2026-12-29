@@ -16,14 +16,14 @@ static PetscErrorCode MatShellPreZeroRight(Mat A, Vec x, Vec *xx)
 
   PetscFunctionBegin;
   *xx = x;
-  if (shell->zrows) {
+  if (shell->zrows != NULL) {
     PetscCall(VecSet(shell->zvals_w, 0.0));
     PetscCall(VecScatterBegin(shell->zvals_sct_c, x, shell->zvals_w, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(shell->zvals_sct_c, x, shell->zvals_w, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecPointwiseMult(shell->zvals_w, shell->zvals_w, shell->zvals));
   }
-  if (shell->zcols) {
-    if (!shell->right_work) PetscCall(MatCreateVecs(A, &shell->right_work, NULL));
+  if (shell->zcols != NULL) {
+    if (shell->right_work == NULL) PetscCall(MatCreateVecs(A, &shell->right_work, NULL));
     PetscCall(VecCopy(x, shell->right_work));
     PetscCall(VecISSet(shell->right_work, shell->zcols, 0.0));
     *xx = shell->right_work;
@@ -37,7 +37,7 @@ static PetscErrorCode MatShellPostZeroLeft(Mat A, Vec x)
   Mat_Shell *shell = (Mat_Shell *)A->data;
 
   PetscFunctionBegin;
-  if (shell->zrows) {
+  if (shell->zrows != NULL) {
     PetscCall(VecScatterBegin(shell->zvals_sct_r, shell->zvals_w, x, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(shell->zvals_sct_r, shell->zvals_w, x, INSERT_VALUES, SCATTER_REVERSE));
   }
@@ -54,10 +54,9 @@ static PetscErrorCode MatShellPreZeroLeft(Mat A, Vec x, Vec *xx)
 
   PetscFunctionBegin;
   *xx = NULL;
-  if (!shell->zrows) {
-    *xx = x;
-  } else {
-    if (!shell->left_work) PetscCall(MatCreateVecs(A, NULL, &shell->left_work));
+  if (shell->zrows == NULL) *xx = x;
+  else {
+    if (shell->left_work == NULL) PetscCall(MatCreateVecs(A, NULL, &shell->left_work));
     PetscCall(VecCopy(x, shell->left_work));
     PetscCall(VecSet(shell->zvals_w, 0.0));
     PetscCall(VecScatterBegin(shell->zvals_sct_r, shell->zvals_w, shell->left_work, INSERT_VALUES, SCATTER_REVERSE));
@@ -76,8 +75,8 @@ static PetscErrorCode MatShellPostZeroRight(Mat A, Vec x)
   Mat_Shell *shell = (Mat_Shell *)A->data;
 
   PetscFunctionBegin;
-  if (shell->zcols) PetscCall(VecISSet(x, shell->zcols, 0.0));
-  if (shell->zrows) {
+  if (shell->zcols != NULL) PetscCall(VecISSet(x, shell->zcols, 0.0));
+  if (shell->zrows != NULL) {
     PetscCall(VecScatterBegin(shell->zvals_sct_c, shell->zvals_w, x, ADD_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(shell->zvals_sct_c, shell->zvals_w, x, ADD_VALUES, SCATTER_REVERSE));
   }
@@ -93,19 +92,18 @@ static PetscErrorCode MatShellPreScaleLeft(Mat A, Vec x, Vec *xx, PetscBool conj
 
   PetscFunctionBegin;
   *xx = NULL;
-  if (!shell->left) {
-    *xx = x;
-  } else {
-    if (!shell->left_work) PetscCall(VecDuplicate(shell->left, &shell->left_work));
-    if (conjugate) { /* get arrays because there is no VecPointwiseMultConj() */
-      PetscInt           i, m;
+  if (shell->left == NULL) *xx = x;
+  else {
+    if (shell->left_work == NULL) PetscCall(VecDuplicate(shell->left, &shell->left_work));
+    if (conjugate == PETSC_TRUE) { /* get arrays because there is no VecPointwiseMultConj() */
+      PetscInt           m;
       const PetscScalar *d, *xarray;
       PetscScalar       *w;
       PetscCall(VecGetLocalSize(x, &m));
       PetscCall(VecGetArrayRead(shell->left, &d));
       PetscCall(VecGetArrayRead(x, &xarray));
       PetscCall(VecGetArrayWrite(shell->left_work, &w));
-      for (i = 0; i < m; i++) w[i] = PetscConj(d[i]) * xarray[i];
+      for (PetscInt i = 0; i < m; i++) w[i] = PetscConj(d[i]) * xarray[i];
       PetscCall(VecRestoreArrayRead(shell->dshift, &d));
       PetscCall(VecRestoreArrayRead(x, &xarray));
       PetscCall(VecRestoreArrayWrite(shell->left_work, &w));
@@ -124,10 +122,9 @@ static PetscErrorCode MatShellPreScaleRight(Mat A, Vec x, Vec *xx)
 
   PetscFunctionBegin;
   *xx = NULL;
-  if (!shell->right) {
-    *xx = x;
-  } else {
-    if (!shell->right_work) PetscCall(VecDuplicate(shell->right, &shell->right_work));
+  if (shell->right == NULL) *xx = x;
+  else {
+    if (shell->right_work == NULL) PetscCall(VecDuplicate(shell->right, &shell->right_work));
     PetscCall(VecPointwiseMult(shell->right_work, x, shell->right));
     *xx = shell->right_work;
   }
@@ -142,7 +139,7 @@ static PetscErrorCode MatShellPostScaleLeft(Mat A, Vec x)
   Mat_Shell *shell = (Mat_Shell *)A->data;
 
   PetscFunctionBegin;
-  if (shell->left) PetscCall(VecPointwiseMult(x, x, shell->left));
+  if (shell->left != NULL) PetscCall(VecPointwiseMult(x, x, shell->left));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -154,15 +151,15 @@ static PetscErrorCode MatShellPostScaleRight(Mat A, Vec x, PetscBool conjugate)
   Mat_Shell *shell = (Mat_Shell *)A->data;
 
   PetscFunctionBegin;
-  if (shell->right) {
-    if (conjugate) { /* get arrays because there is no VecPointwiseMultConj() */
-      PetscInt           i, m;
+  if (shell->right != NULL) {
+    if (conjugate == PETSC_TRUE) { /* get arrays because there is no VecPointwiseMultConj() */
+      PetscInt           m;
       const PetscScalar *d;
       PetscScalar       *xarray;
       PetscCall(VecGetLocalSize(x, &m));
       PetscCall(VecGetArrayRead(shell->right, &d));
       PetscCall(VecGetArray(x, &xarray));
-      for (i = 0; i < m; i++) xarray[i] = PetscConj(d[i]) * xarray[i];
+      for (PetscInt i = 0; i < m; i++) xarray[i] = PetscConj(d[i]) * xarray[i];
       PetscCall(VecRestoreArrayRead(shell->dshift, &d));
       PetscCall(VecRestoreArray(x, &xarray));
     } else PetscCall(VecPointwiseMult(x, x, shell->right));
@@ -180,28 +177,25 @@ static PetscErrorCode MatShellPostScaleRight(Mat A, Vec x, PetscBool conjugate)
 static PetscErrorCode MatShellShiftAndScale(Mat A, Vec X, Vec Y, PetscBool conjugate)
 {
   Mat_Shell  *shell  = (Mat_Shell *)A->data;
-  PetscScalar vscale = conjugate ? PetscConj(shell->vscale) : shell->vscale;
-  PetscScalar vshift = conjugate ? PetscConj(shell->vshift) : shell->vshift;
+  PetscScalar vscale = conjugate == PETSC_TRUE ? PetscConj(shell->vscale) : shell->vscale, vshift = conjugate == PETSC_TRUE ? PetscConj(shell->vshift) : shell->vshift;
 
   PetscFunctionBegin;
-  if (shell->dshift) { /* get arrays because there is no VecPointwiseMultAdd() */
-    PetscInt           i, m;
+  if (shell->dshift != NULL) { /* get arrays because there is no VecPointwiseMultAdd() */
+    PetscInt           m;
     const PetscScalar *x, *d;
     PetscScalar       *y;
     PetscCall(VecGetLocalSize(X, &m));
     PetscCall(VecGetArrayRead(shell->dshift, &d));
     PetscCall(VecGetArrayRead(X, &x));
     PetscCall(VecGetArray(Y, &y));
-    if (conjugate)
-      for (i = 0; i < m; i++) y[i] = vscale * y[i] + PetscConj(d[i]) * x[i];
+    if (conjugate == PETSC_TRUE)
+      for (PetscInt i = 0; i < m; i++) y[i] = vscale * y[i] + PetscConj(d[i]) * x[i];
     else
-      for (i = 0; i < m; i++) y[i] = vscale * y[i] + d[i] * x[i];
+      for (PetscInt i = 0; i < m; i++) y[i] = vscale * y[i] + d[i] * x[i];
     PetscCall(VecRestoreArrayRead(shell->dshift, &d));
     PetscCall(VecRestoreArrayRead(X, &x));
     PetscCall(VecRestoreArray(Y, &y));
-  } else {
-    PetscCall(VecScale(Y, vscale));
-  }
+  } else PetscCall(VecScale(Y, vscale));
   if (vshift != 0.0) PetscCall(VecAXPY(Y, vshift, X)); /* if test is for non-square matrices */
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -211,7 +205,7 @@ static PetscErrorCode MatShellGetContext_Shell(Mat mat, PetscCtxRt ctx)
   Mat_Shell *shell = (Mat_Shell *)mat->data;
 
   PetscFunctionBegin;
-  if (shell->ctxcontainer) PetscCall(PetscContainerGetPointer(shell->ctxcontainer, ctx));
+  if (shell->ctxcontainer != NULL) PetscCall(PetscContainerGetPointer(shell->ctxcontainer, ctx));
   else *(void **)ctx = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -256,8 +250,8 @@ static PetscErrorCode MatZeroRowsColumns_Local_Shell(Mat mat, PetscInt nr, Petsc
   PetscInt        cum, rst, cst, i;
 
   PetscFunctionBegin;
-  if (!shell->zvals) PetscCall(MatCreateVecs(mat, NULL, &shell->zvals));
-  if (!shell->zvals_w) PetscCall(VecDuplicate(shell->zvals, &shell->zvals_w));
+  if (shell->zvals == NULL) PetscCall(MatCreateVecs(mat, NULL, &shell->zvals));
+  if (shell->zvals_w == NULL) PetscCall(VecDuplicate(shell->zvals, &shell->zvals_w));
   PetscCall(MatGetOwnershipRange(mat, &rst, NULL));
   PetscCall(MatGetOwnershipRangeColumn(mat, &cst, NULL));
 
@@ -267,7 +261,7 @@ static PetscErrorCode MatZeroRowsColumns_Local_Shell(Mat mat, PetscInt nr, Petsc
   PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)mat), nr, idxs, PETSC_OWN_POINTER, &is1));
   PetscCall(ISSort(is1));
   PetscCall(VecISSet(shell->zvals, is1, diag));
-  if (shell->zrows) {
+  if (shell->zrows != NULL) {
     PetscCall(ISSum(shell->zrows, is1, &is2));
     PetscCall(ISDestroy(&shell->zrows));
     PetscCall(ISDestroy(&is1));
@@ -298,12 +292,12 @@ static PetscErrorCode MatZeroRowsColumns_Local_Shell(Mat mat, PetscInt nr, Petsc
   PetscCall(VecDestroy(&b));
 
   /* Expand/create index set of zeroed columns */
-  if (rc) {
+  if (rc == PETSC_TRUE) {
     PetscCall(PetscMalloc1(nc, &idxs));
     for (i = 0; i < nc; i++) idxs[i] = cols[i] + cst;
     PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)mat), nc, idxs, PETSC_OWN_POINTER, &is1));
     PetscCall(ISSort(is1));
-    if (shell->zcols) {
+    if (shell->zcols != NULL) {
       PetscCall(ISSum(shell->zcols, is1, &is2));
       PetscCall(ISDestroy(&shell->zcols));
       PetscCall(ISDestroy(&is1));
@@ -319,7 +313,7 @@ static PetscErrorCode MatZeroRows_Shell(Mat mat, PetscInt n, const PetscInt rows
   PetscInt   nr, *lrows;
 
   PetscFunctionBegin;
-  if (x && b) {
+  if (x != NULL && b != NULL) {
     Vec          xt;
     PetscScalar *vals;
     PetscInt    *gcols, i, st, nl, nc;
@@ -354,7 +348,7 @@ static PetscErrorCode MatZeroRows_Shell(Mat mat, PetscInt n, const PetscInt rows
   }
   PetscCall(PetscLayoutMapLocal(mat->rmap, n, rows, &nr, &lrows, NULL));
   PetscCall(MatZeroRowsColumns_Local_Shell(mat, nr, lrows, 0, NULL, diag, PETSC_FALSE));
-  if (shell->axpy) PetscCall(MatZeroRows(shell->axpy, n, rows, 0.0, NULL, NULL));
+  if (shell->axpy != NULL) PetscCall(MatZeroRows(shell->axpy, n, rows, 0.0, NULL, NULL));
   PetscCall(PetscFree(lrows));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -367,7 +361,7 @@ static PetscErrorCode MatZeroRowsColumns_Shell(Mat mat, PetscInt n, const PetscI
   PetscBool  congruent;
 
   PetscFunctionBegin;
-  if (x && b) {
+  if (x != NULL && b != NULL) {
     Vec          xt, bt;
     PetscScalar *vals;
     PetscInt    *grows, *gcols, i, st, nl;
@@ -413,7 +407,7 @@ static PetscErrorCode MatZeroRowsColumns_Shell(Mat mat, PetscInt n, const PetscI
   }
   PetscCall(PetscLayoutMapLocal(mat->rmap, n, rowscols, &nr, &lrows, NULL));
   PetscCall(MatHasCongruentLayouts(mat, &congruent));
-  if (congruent) {
+  if (congruent == PETSC_TRUE) {
     nc    = nr;
     lcols = lrows;
   } else { /* MatZeroRowsColumns implicitly assumes the rowscols indices are for a square matrix, here we handle a more general case */
@@ -426,9 +420,9 @@ static PetscErrorCode MatZeroRowsColumns_Shell(Mat mat, PetscInt n, const PetscI
     PetscCall(PetscFree(t));
   }
   PetscCall(MatZeroRowsColumns_Local_Shell(mat, nr, lrows, nc, lcols, diag, PETSC_TRUE));
-  if (!congruent) PetscCall(PetscFree(lcols));
+  if (congruent == PETSC_FALSE) PetscCall(PetscFree(lcols));
   PetscCall(PetscFree(lrows));
-  if (shell->axpy) PetscCall(MatZeroRowsColumns(shell->axpy, n, rowscols, 0.0, NULL, NULL));
+  if (shell->axpy != NULL) PetscCall(MatZeroRowsColumns(shell->axpy, n, rowscols, 0.0, NULL, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -438,7 +432,7 @@ static PetscErrorCode MatDestroy_Shell(Mat mat)
   MatShellMatFunctionList matmat;
 
   PetscFunctionBegin;
-  if (shell->ops->destroy) PetscCall((*shell->ops->destroy)(mat));
+  if (shell->ops->destroy != NULL) PetscCall((*shell->ops->destroy)(mat));
   PetscCall(PetscMemzero(shell->ops, sizeof(struct _MatShellOps)));
   PetscCall(VecDestroy(&shell->left));
   PetscCall(VecDestroy(&shell->right));
@@ -458,7 +452,7 @@ static PetscErrorCode MatDestroy_Shell(Mat mat)
   PetscCall(ISDestroy(&shell->zcols));
 
   matmat = shell->matmat;
-  while (matmat) {
+  while (matmat != NULL) {
     MatShellMatFunctionList next = matmat->next;
 
     PetscCall(PetscObjectComposeFunction((PetscObject)mat, matmat->composedname, NULL));
@@ -495,7 +489,7 @@ static PetscErrorCode MatProductCtxDestroy_MatMatShell(PetscCtxRt data)
   MatProductCtx_MatMatShell *mmdata = *(MatProductCtx_MatMatShell **)data;
 
   PetscFunctionBegin;
-  if (mmdata->destroy) PetscCall((*mmdata->destroy)(&mmdata->ctx));
+  if (mmdata->destroy != NULL) PetscCall((*mmdata->destroy)(&mmdata->ctx));
   PetscCall(MatDestroy(&mmdata->B));
   PetscCall(MatDestroy(&mmdata->Bt));
   PetscCall(MatDestroy(&mmdata->axpy));
@@ -515,51 +509,51 @@ static PetscErrorCode MatProductNumeric_Shell_X(Mat D)
   PetscFunctionBegin;
   MatCheckProduct(D, 1);
   product = D->product;
-  PetscCheck(product->data, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data empty");
+  PetscCheck(product->data != NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data empty");
   A     = product->A;
   B     = product->B;
   mdata = (MatProductCtx_MatMatShell *)product->data;
-  PetscCheck(mdata->numeric, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Missing numeric operation");
+  PetscCheck(mdata->numeric != NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Missing numeric operation");
   shell    = (Mat_Shell *)A->data;
   stashsym = D->ops->productsymbolic;
   stashnum = D->ops->productnumeric;
-  if (shell->managescalingshifts) {
-    PetscCheck(!shell->zcols && !shell->zrows, PetscObjectComm((PetscObject)D), PETSC_ERR_SUP, "MatProduct not supported with zeroed rows/columns");
-    if (shell->right || shell->left) {
+  if (shell->managescalingshifts == PETSC_TRUE) {
+    PetscCheck(shell->zcols == NULL && shell->zrows == NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_SUP, "MatProduct not supported with zeroed rows/columns");
+    if (shell->right != NULL || shell->left != NULL) {
       useBmdata = PETSC_TRUE;
-      if (!mdata->B) PetscCall(MatDuplicate(B, MAT_SHARE_NONZERO_PATTERN, &mdata->B));
+      if (mdata->B == NULL) PetscCall(MatDuplicate(B, MAT_SHARE_NONZERO_PATTERN, &mdata->B));
       else newB = PETSC_FALSE;
       PetscCall(MatCopy(B, mdata->B, SAME_NONZERO_PATTERN));
     }
     switch (product->type) {
     case MATPRODUCT_AB: /* s L A R B + v L R B + L D R B */
-      if (shell->right) PetscCall(MatDiagonalScale(mdata->B, shell->right, NULL));
+      if (shell->right != NULL) PetscCall(MatDiagonalScale(mdata->B, shell->right, NULL));
       break;
     case MATPRODUCT_AtB: /* s R A^t L B + v R L B + R D L B */
-      if (shell->left) PetscCall(MatDiagonalScale(mdata->B, shell->left, NULL));
+      if (shell->left != NULL) PetscCall(MatDiagonalScale(mdata->B, shell->left, NULL));
       break;
     case MATPRODUCT_ABt: /* s L A R B^t + v L R B^t + L D R B^t */
-      if (shell->right) PetscCall(MatDiagonalScale(mdata->B, NULL, shell->right));
+      if (shell->right != NULL) PetscCall(MatDiagonalScale(mdata->B, NULL, shell->right));
       break;
     case MATPRODUCT_RARt: /* s B L A R B^t + v B L R B^t + B L D R B^t */
-      if (shell->right && shell->left) {
+      if (shell->right != NULL && shell->left != NULL) {
         PetscBool flg;
 
         PetscCall(VecEqual(shell->right, shell->left, &flg));
-        PetscCheck(flg, PetscObjectComm((PetscObject)D), PETSC_ERR_SUP, "MatProductSymbolic type %s not supported for %s and %s matrices because left scaling != from right scaling", MatProductTypes[product->type], ((PetscObject)A)->type_name,
+        PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)D), PETSC_ERR_SUP, "MatProductSymbolic type %s not supported for %s and %s matrices because left scaling != from right scaling", MatProductTypes[product->type], ((PetscObject)A)->type_name,
                    ((PetscObject)B)->type_name);
       }
-      if (shell->right) PetscCall(MatDiagonalScale(mdata->B, NULL, shell->right));
+      if (shell->right != NULL) PetscCall(MatDiagonalScale(mdata->B, NULL, shell->right));
       break;
     case MATPRODUCT_PtAP: /* s B^t L A R B + v B^t L R B + B^t L D R B */
-      if (shell->right && shell->left) {
+      if (shell->right != NULL && shell->left != NULL) {
         PetscBool flg;
 
         PetscCall(VecEqual(shell->right, shell->left, &flg));
-        PetscCheck(flg, PetscObjectComm((PetscObject)D), PETSC_ERR_SUP, "MatProductSymbolic type %s not supported for %s and %s matrices because left scaling != from right scaling", MatProductTypes[product->type], ((PetscObject)A)->type_name,
+        PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)D), PETSC_ERR_SUP, "MatProductSymbolic type %s not supported for %s and %s matrices because left scaling != from right scaling", MatProductTypes[product->type], ((PetscObject)A)->type_name,
                    ((PetscObject)B)->type_name);
       }
-      if (shell->right) PetscCall(MatDiagonalScale(mdata->B, shell->right, NULL));
+      if (shell->right != NULL) PetscCall(MatDiagonalScale(mdata->B, shell->right, NULL));
       break;
     default:
       SETERRQ(PetscObjectComm((PetscObject)D), PETSC_ERR_SUP, "MatProductSymbolic type %s not supported for %s and %s matrices", MatProductTypes[product->type], ((PetscObject)A)->type_name, ((PetscObject)B)->type_name);
@@ -570,7 +564,7 @@ static PetscErrorCode MatProductNumeric_Shell_X(Mat D)
   D->ops->productsymbolic = NULL;
   D->ops->productnumeric  = NULL;
 
-  PetscCall((*mdata->numeric)(A, useBmdata ? mdata->B : B, D, mdata->ctx));
+  PetscCall((*mdata->numeric)(A, useBmdata == PETSC_TRUE ? mdata->B : B, D, mdata->ctx));
 
   /* clear any leftover user data and restore D pointers */
   PetscCall(MatProductClear(D));
@@ -578,31 +572,29 @@ static PetscErrorCode MatProductNumeric_Shell_X(Mat D)
   D->ops->productnumeric  = stashnum;
   D->product              = product;
 
-  if (shell->managescalingshifts) {
+  if (shell->managescalingshifts == PETSC_TRUE) {
     PetscCall(MatScale(D, shell->vscale));
     switch (product->type) {
     case MATPRODUCT_AB:  /* s L A R B + v L R B + L D R B */
     case MATPRODUCT_ABt: /* s L A R B^t + v L R B^t + L D R B^t */
-      if (shell->left) {
+      if (shell->left != NULL) {
         PetscCall(MatDiagonalScale(D, shell->left, NULL));
-        if (shell->dshift || shell->vshift != 0.0) {
-          if (!shell->left_work) PetscCall(MatCreateVecs(A, NULL, &shell->left_work));
-          if (shell->dshift) {
+        if (shell->dshift != NULL || shell->vshift != 0.0) {
+          if (shell->left_work == NULL) PetscCall(MatCreateVecs(A, NULL, &shell->left_work));
+          if (shell->dshift != NULL) {
             PetscCall(VecCopy(shell->dshift, shell->left_work));
             PetscCall(VecShift(shell->left_work, shell->vshift));
             PetscCall(VecPointwiseMult(shell->left_work, shell->left_work, shell->left));
-          } else {
-            PetscCall(VecSet(shell->left_work, shell->vshift));
-          }
+          } else PetscCall(VecSet(shell->left_work, shell->vshift));
           if (product->type == MATPRODUCT_ABt) {
-            MatReuse     reuse = mdata->Bt ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX;
-            MatStructure str   = mdata->Bt ? SUBSET_NONZERO_PATTERN : DIFFERENT_NONZERO_PATTERN;
+            MatReuse     reuse = mdata->Bt != NULL ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX;
+            MatStructure str   = mdata->Bt != NULL ? SUBSET_NONZERO_PATTERN : DIFFERENT_NONZERO_PATTERN;
 
             PetscCall(MatTranspose(mdata->B, reuse, &mdata->Bt));
             PetscCall(MatDiagonalScale(mdata->Bt, shell->left_work, NULL));
             PetscCall(MatAXPY(D, 1.0, mdata->Bt, str));
           } else {
-            MatStructure str = newB ? DIFFERENT_NONZERO_PATTERN : SUBSET_NONZERO_PATTERN;
+            MatStructure str = newB == PETSC_TRUE ? DIFFERENT_NONZERO_PATTERN : SUBSET_NONZERO_PATTERN;
 
             PetscCall(MatDiagonalScale(mdata->B, shell->left_work, NULL));
             PetscCall(MatAXPY(D, 1.0, mdata->B, str));
@@ -611,19 +603,17 @@ static PetscErrorCode MatProductNumeric_Shell_X(Mat D)
       }
       break;
     case MATPRODUCT_AtB: /* s R A^t L B + v R L B + R D L B */
-      if (shell->right) {
+      if (shell->right != NULL) {
         PetscCall(MatDiagonalScale(D, shell->right, NULL));
-        if (shell->dshift || shell->vshift != 0.0) {
-          MatStructure str = newB ? DIFFERENT_NONZERO_PATTERN : SUBSET_NONZERO_PATTERN;
+        if (shell->dshift != NULL || shell->vshift != 0.0) {
+          MatStructure str = newB == PETSC_TRUE ? DIFFERENT_NONZERO_PATTERN : SUBSET_NONZERO_PATTERN;
 
-          if (!shell->right_work) PetscCall(MatCreateVecs(A, &shell->right_work, NULL));
-          if (shell->dshift) {
+          if (shell->right_work == NULL) PetscCall(MatCreateVecs(A, &shell->right_work, NULL));
+          if (shell->dshift != NULL) {
             PetscCall(VecCopy(shell->dshift, shell->right_work));
             PetscCall(VecShift(shell->right_work, shell->vshift));
             PetscCall(VecPointwiseMult(shell->right_work, shell->right_work, shell->right));
-          } else {
-            PetscCall(VecSet(shell->right_work, shell->vshift));
-          }
+          } else PetscCall(VecSet(shell->right_work, shell->vshift));
           PetscCall(MatDiagonalScale(mdata->B, shell->right_work, NULL));
           PetscCall(MatAXPY(D, 1.0, mdata->B, str));
         }
@@ -631,13 +621,13 @@ static PetscErrorCode MatProductNumeric_Shell_X(Mat D)
       break;
     case MATPRODUCT_PtAP: /* s B^t L A R B + v B^t L R B + B^t L D R B */
     case MATPRODUCT_RARt: /* s B L A R B^t + v B L R B^t + B L D R B^t */
-      PetscCheck(!shell->dshift && shell->vshift == 0.0, PetscObjectComm((PetscObject)D), PETSC_ERR_SUP, "MatProductSymbolic type %s not supported for %s and %s matrices with diagonal shift", MatProductTypes[product->type], ((PetscObject)A)->type_name,
+      PetscCheck(shell->dshift == NULL && shell->vshift == 0.0, PetscObjectComm((PetscObject)D), PETSC_ERR_SUP, "MatProductSymbolic type %s not supported for %s and %s matrices with diagonal shift", MatProductTypes[product->type], ((PetscObject)A)->type_name,
                  ((PetscObject)B)->type_name);
       break;
     default:
       SETERRQ(PetscObjectComm((PetscObject)D), PETSC_ERR_SUP, "MatProductSymbolic type %s not supported for %s and %s matrices", MatProductTypes[product->type], ((PetscObject)A)->type_name, ((PetscObject)B)->type_name);
     }
-    if (shell->axpy && shell->axpy_vscale != 0.0) {
+    if (shell->axpy != NULL && shell->axpy_vscale != 0.0) {
       Mat              X;
       PetscObjectState axpy_state;
       MatStructure     str = DIFFERENT_NONZERO_PATTERN; /* not sure it is safe to ever use SUBSET_NONZERO_PATTERN */
@@ -645,7 +635,7 @@ static PetscErrorCode MatProductNumeric_Shell_X(Mat D)
       PetscCall(MatShellGetContext(shell->axpy, &X));
       PetscCall(PetscObjectStateGet((PetscObject)X, &axpy_state));
       PetscCheck(shell->axpy_state == axpy_state, PetscObjectComm((PetscObject)A), PETSC_ERR_ORDER, "Invalid AXPY state: cannot modify the X matrix passed to MatAXPY(Y,a,X,...)");
-      if (!mdata->axpy) {
+      if (mdata->axpy == NULL) {
         str = DIFFERENT_NONZERO_PATTERN;
         PetscCall(MatProductCreate(shell->axpy, B, NULL, &mdata->axpy));
         PetscCall(MatProductSetType(mdata->axpy, product->type));
@@ -656,7 +646,7 @@ static PetscErrorCode MatProductNumeric_Shell_X(Mat D)
 
         PetscCall(MatProductReplaceMats(shell->axpy, B, NULL, mdata->axpy));
         PetscCall(MatHasOperation(mdata->axpy, MATOP_PRODUCTSYMBOLIC, &flg));
-        if (!flg) {
+        if (flg == PETSC_FALSE) {
           str = DIFFERENT_NONZERO_PATTERN;
           PetscCall(MatProductSetFromOptions(mdata->axpy));
           PetscCall(MatProductSymbolic(mdata->axpy));
@@ -682,19 +672,19 @@ static PetscErrorCode MatProductSymbolic_Shell_X(Mat D)
   PetscFunctionBegin;
   MatCheckProduct(D, 1);
   product = D->product;
-  PetscCheck(!product->data, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(product->data == NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data not empty");
   A      = product->A;
   B      = product->B;
   shell  = (Mat_Shell *)A->data;
   matmat = shell->matmat;
   PetscCall(PetscSNPrintf(composedname, sizeof(composedname), "MatProductSetFromOptions_%s_%s_C", ((PetscObject)A)->type_name, ((PetscObject)B)->type_name));
-  while (matmat) {
+  while (matmat != NULL) {
     PetscCall(PetscStrcmp(composedname, matmat->composedname, &flg));
-    flg = (PetscBool)(flg && (matmat->ptype == product->type));
-    if (flg) break;
+    flg = (PetscBool)(flg == PETSC_TRUE && (matmat->ptype == product->type));
+    if (flg == PETSC_TRUE) break;
     matmat = matmat->next;
   }
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Composedname \"%s\" for product type %s not found", composedname, MatProductTypes[product->type]);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Composedname \"%s\" for product type %s not found", composedname, MatProductTypes[product->type]);
   switch (product->type) {
   case MATPRODUCT_AB:
     PetscCall(MatSetSizes(D, A->rmap->n, B->cmap->n, A->rmap->N, B->cmap->N));
@@ -715,9 +705,9 @@ static PetscErrorCode MatProductSymbolic_Shell_X(Mat D)
     SETERRQ(PetscObjectComm((PetscObject)D), PETSC_ERR_SUP, "MatProductSymbolic type %s not supported for %s and %s matrices", MatProductTypes[product->type], ((PetscObject)A)->type_name, ((PetscObject)B)->type_name);
   }
   /* respect users who passed in a matrix for which resultname is the base type */
-  if (matmat->resultname) {
+  if (matmat->resultname != NULL) {
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)D, matmat->resultname, &flg));
-    if (!flg) PetscCall(MatSetType(D, matmat->resultname));
+    if (flg == PETSC_FALSE) PetscCall(MatSetType(D, matmat->resultname));
   }
   /* If matrix type was not set or different, we need to reset this pointers */
   D->ops->productsymbolic = MatProductSymbolic_Shell_X;
@@ -726,10 +716,10 @@ static PetscErrorCode MatProductSymbolic_Shell_X(Mat D)
   PetscCall(PetscNew(&mdata));
   mdata->numeric = matmat->numeric;
   mdata->destroy = matmat->destroy;
-  if (matmat->symbolic) PetscCall((*matmat->symbolic)(A, B, D, &mdata->ctx));
+  if (matmat->symbolic != NULL) PetscCall((*matmat->symbolic)(A, B, D, &mdata->ctx));
   else PetscCall(MatSetUp(D)); /* call general setup if symbolic operation not provided */
-  PetscCheck(D->product, PetscObjectComm((PetscObject)D), PETSC_ERR_COR, "Product disappeared after user symbolic phase");
-  PetscCheck(!D->product->data, PetscObjectComm((PetscObject)D), PETSC_ERR_COR, "Product data not empty after user symbolic phase");
+  PetscCheck(D->product != NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_COR, "Product disappeared after user symbolic phase");
+  PetscCheck(D->product->data == NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_COR, "Product data not empty after user symbolic phase");
   D->product->data    = mdata;
   D->product->destroy = MatProductCtxDestroy_MatMatShell;
   /* Be sure to reset these pointers if the user did something unexpected */
@@ -753,19 +743,18 @@ static PetscErrorCode MatProductSetFromOptions_Shell_X(Mat D)
   A       = product->A;
   B       = product->B;
   PetscCall(MatIsShell(A, &flg));
-  if (!flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   shell  = (Mat_Shell *)A->data;
   matmat = shell->matmat;
   PetscCall(PetscSNPrintf(composedname, sizeof(composedname), "MatProductSetFromOptions_%s_%s_C", ((PetscObject)A)->type_name, ((PetscObject)B)->type_name));
-  while (matmat) {
+  while (matmat != NULL) {
     PetscCall(PetscStrcmp(composedname, matmat->composedname, &flg));
-    flg = (PetscBool)(flg && (matmat->ptype == product->type));
-    if (flg) break;
+    flg = (PetscBool)(flg == PETSC_TRUE && (matmat->ptype == product->type));
+    if (flg == PETSC_TRUE) break;
     matmat = matmat->next;
   }
-  if (flg) {
-    D->ops->productsymbolic = MatProductSymbolic_Shell_X;
-  } else PetscCall(PetscInfo(D, "  symbolic product %s not registered for product type %s\n", composedname, MatProductTypes[product->type]));
+  if (flg == PETSC_TRUE) D->ops->productsymbolic = MatProductSymbolic_Shell_X;
+  else PetscCall(PetscInfo(D, "  symbolic product %s not registered for product type %s\n", composedname, MatProductTypes[product->type]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -776,22 +765,22 @@ static PetscErrorCode MatShellSetMatProductOperation_Private(Mat A, MatProductTy
   MatShellMatFunctionList matmat;
 
   PetscFunctionBegin;
-  PetscCheck(numeric, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing numeric routine");
-  PetscCheck(composedname, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing composed name");
+  PetscCheck(numeric != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing numeric routine");
+  PetscCheck(composedname != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing composed name");
 
   /* add product callback */
   shell  = (Mat_Shell *)A->data;
   matmat = shell->matmat;
-  if (!matmat) {
+  if (matmat == NULL) {
     PetscCall(PetscNew(&shell->matmat));
     matmat = shell->matmat;
   } else {
     MatShellMatFunctionList entry = matmat;
-    while (entry) {
+    while (entry != NULL) {
       PetscCall(PetscStrcmp(composedname, entry->composedname, &flg));
-      flg    = (PetscBool)(flg && (entry->ptype == ptype));
+      flg    = (PetscBool)(flg == PETSC_TRUE && (entry->ptype == ptype));
       matmat = entry;
-      if (flg) goto set;
+      if (flg == PETSC_TRUE) goto set;
       entry = entry->next;
     }
     PetscCall(PetscNew(&matmat->next));
@@ -807,7 +796,7 @@ set:
   PetscCall(PetscFree(matmat->resultname));
   PetscCall(PetscStrallocpy(composedname, &matmat->composedname));
   PetscCall(PetscStrallocpy(resultname, &matmat->resultname));
-  PetscCall(PetscInfo(A, "Composing %s for product type %s with result %s\n", matmat->composedname, MatProductTypes[matmat->ptype], matmat->resultname ? matmat->resultname : "not specified"));
+  PetscCall(PetscInfo(A, "Composing %s for product type %s with result %s\n", matmat->composedname, MatProductTypes[matmat->ptype], matmat->resultname != NULL ? matmat->resultname : "not specified"));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, matmat->composedname, MatProductSetFromOptions_Shell_X));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -865,9 +854,9 @@ PetscErrorCode MatShellSetMatProductOperation(Mat A, MatProductType ptype, Petsc
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscValidLogicalCollectiveEnum(A, ptype, 2);
   PetscCheck(ptype != MATPRODUCT_ABC, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not for product type %s", MatProductTypes[ptype]);
-  PetscCheck(numeric, PetscObjectComm((PetscObject)A), PETSC_ERR_USER, "Missing numeric routine, argument 4");
+  PetscCheck(numeric != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_USER, "Missing numeric routine, argument 4");
   PetscAssertPointer(Btype, 6);
-  if (Ctype) PetscAssertPointer(Ctype, 7);
+  if (Ctype != NULL) PetscAssertPointer(Ctype, 7);
   PetscTryMethod(A, "MatShellSetMatProductOperation_C", (Mat, MatProductType, PetscErrorCode (*)(Mat, Mat, Mat, void **), PetscErrorCode (*)(Mat, Mat, Mat, void *), PetscCtxDestroyFn *, MatType, MatType), (A, ptype, symbolic, numeric, destroy, Btype, Ctype));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -881,19 +870,19 @@ static PetscErrorCode MatShellSetMatProductOperation_Shell(Mat A, MatProductType
 
   PetscFunctionBegin;
   PetscValidType(A, 1);
-  while (Bnames) { /* user passed in the root name */
+  while (Bnames != NULL) { /* user passed in the root name */
     PetscCall(PetscStrcmp(Btype, Bnames->rname, &flg));
-    if (flg) break;
+    if (flg == PETSC_TRUE) break;
     Bnames = Bnames->next;
   }
-  while (Cnames) { /* user passed in the root name */
+  while (Cnames != NULL) { /* user passed in the root name */
     PetscCall(PetscStrcmp(Ctype, Cnames->rname, &flg));
-    if (flg) break;
+    if (flg == PETSC_TRUE) break;
     Cnames = Cnames->next;
   }
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
-  Btype = Bnames ? (size > 1 ? Bnames->mname : Bnames->sname) : Btype;
-  Ctype = Cnames ? (size > 1 ? Cnames->mname : Cnames->sname) : Ctype;
+  Btype = Bnames != NULL ? (size > 1 ? Bnames->mname : Bnames->sname) : Btype;
+  Ctype = Cnames != NULL ? (size > 1 ? Cnames->mname : Cnames->sname) : Ctype;
   PetscCall(PetscSNPrintf(composedname, sizeof(composedname), "MatProductSetFromOptions_%s_%s_C", ((PetscObject)A)->type_name, Btype));
   PetscCall(MatShellSetMatProductOperation_Private(A, ptype, symbolic, numeric, destroy, composedname, Ctype));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -907,44 +896,38 @@ static PetscErrorCode MatCopy_Shell(Mat A, Mat B, MatStructure str)
 
   PetscFunctionBegin;
   PetscCall(MatIsShell(B, &matflg));
-  PetscCheck(matflg, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix %s not derived from MATSHELL", ((PetscObject)B)->type_name);
+  PetscCheck(matflg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix %s not derived from MATSHELL", ((PetscObject)B)->type_name);
 
   B->ops[0]      = A->ops[0];
   shellB->ops[0] = shellA->ops[0];
 
-  if (shellA->ops->copy) PetscCall((*shellA->ops->copy)(A, B, str));
+  if (shellA->ops->copy != NULL) PetscCall((*shellA->ops->copy)(A, B, str));
   shellB->vscale = shellA->vscale;
   shellB->vshift = shellA->vshift;
-  if (shellA->dshift) {
-    if (!shellB->dshift) PetscCall(VecDuplicate(shellA->dshift, &shellB->dshift));
+  if (shellA->dshift != NULL) {
+    if (shellB->dshift == NULL) PetscCall(VecDuplicate(shellA->dshift, &shellB->dshift));
     PetscCall(VecCopy(shellA->dshift, shellB->dshift));
-  } else {
-    PetscCall(VecDestroy(&shellB->dshift));
-  }
-  if (shellA->left) {
-    if (!shellB->left) PetscCall(VecDuplicate(shellA->left, &shellB->left));
+  } else PetscCall(VecDestroy(&shellB->dshift));
+  if (shellA->left != NULL) {
+    if (shellB->left == NULL) PetscCall(VecDuplicate(shellA->left, &shellB->left));
     PetscCall(VecCopy(shellA->left, shellB->left));
-  } else {
-    PetscCall(VecDestroy(&shellB->left));
-  }
-  if (shellA->right) {
-    if (!shellB->right) PetscCall(VecDuplicate(shellA->right, &shellB->right));
+  } else PetscCall(VecDestroy(&shellB->left));
+  if (shellA->right != NULL) {
+    if (shellB->right == NULL) PetscCall(VecDuplicate(shellA->right, &shellB->right));
     PetscCall(VecCopy(shellA->right, shellB->right));
-  } else {
-    PetscCall(VecDestroy(&shellB->right));
-  }
+  } else PetscCall(VecDestroy(&shellB->right));
   PetscCall(MatDestroy(&shellB->axpy));
   shellB->axpy_vscale = 0.0;
   shellB->axpy_state  = 0;
-  if (shellA->axpy) {
+  if (shellA->axpy != NULL) {
     PetscCall(PetscObjectReference((PetscObject)shellA->axpy));
     shellB->axpy        = shellA->axpy;
     shellB->axpy_vscale = shellA->axpy_vscale;
     shellB->axpy_state  = shellA->axpy_state;
   }
-  if (shellA->zrows) {
+  if (shellA->zrows != NULL) {
     PetscCall(ISDuplicate(shellA->zrows, &shellB->zrows));
-    if (shellA->zcols) PetscCall(ISDuplicate(shellA->zcols, &shellB->zcols));
+    if (shellA->zcols != NULL) PetscCall(ISDuplicate(shellA->zcols, &shellB->zcols));
     PetscCall(VecDuplicate(shellA->zvals, &shellB->zvals));
     PetscCall(VecCopy(shellA->zvals, shellB->zvals));
     PetscCall(VecDuplicate(shellA->zvals_w, &shellB->zvals_w));
@@ -955,8 +938,8 @@ static PetscErrorCode MatCopy_Shell(Mat A, Mat B, MatStructure str)
   }
 
   matmatA = shellA->matmat;
-  if (matmatA) {
-    while (matmatA->next) {
+  if (matmatA != NULL) {
+    while (matmatA->next != NULL) {
       PetscCall(MatShellSetMatProductOperation_Private(B, matmatA->ptype, matmatA->symbolic, matmatA->numeric, matmatA->destroy, matmatA->composedname, matmatA->resultname));
       matmatA = matmatA->next;
     }
@@ -996,7 +979,7 @@ static PetscErrorCode MatMult_Shell(Mat A, Vec x, Vec y)
   PetscCall(MatShellPostScaleLeft(A, y));
   PetscCall(MatShellPostZeroLeft(A, y));
 
-  if (shell->axpy) {
+  if (shell->axpy != NULL) {
     Mat              X;
     PetscObjectState axpy_state;
 
@@ -1004,7 +987,7 @@ static PetscErrorCode MatMult_Shell(Mat A, Vec x, Vec y)
     PetscCall(PetscObjectStateGet((PetscObject)X, &axpy_state));
     PetscCheck(shell->axpy_state == axpy_state, PetscObjectComm((PetscObject)A), PETSC_ERR_ORDER, "Invalid AXPY state: cannot modify the X matrix passed to MatAXPY(Y,a,X,...)");
 
-    PetscCall(MatCreateVecs(shell->axpy, shell->axpy_right ? NULL : &shell->axpy_right, shell->axpy_left ? NULL : &shell->axpy_left));
+    PetscCall(MatCreateVecs(shell->axpy, shell->axpy_right != NULL ? NULL : &shell->axpy_right, shell->axpy_left != NULL ? NULL : &shell->axpy_left));
     PetscCall(VecCopy(x, shell->axpy_right));
     PetscCall(MatMult(shell->axpy, shell->axpy_right, shell->axpy_left));
     PetscCall(VecAXPY(y, shell->axpy_vscale, shell->axpy_left));
@@ -1018,7 +1001,7 @@ static PetscErrorCode MatMultAdd_Shell(Mat A, Vec x, Vec y, Vec z)
 
   PetscFunctionBegin;
   if (y == z) {
-    if (!shell->right_add_work) PetscCall(VecDuplicate(z, &shell->right_add_work));
+    if (shell->right_add_work == NULL) PetscCall(VecDuplicate(z, &shell->right_add_work));
     PetscCall(MatMult(A, x, shell->right_add_work));
     PetscCall(VecAXPY(z, 1.0, shell->right_add_work));
   } else {
@@ -1048,14 +1031,14 @@ static PetscErrorCode MatMultTranspose_Shell(Mat A, Vec x, Vec y)
   PetscCall(MatShellPostScaleRight(A, y, PETSC_FALSE));
   PetscCall(MatShellPostZeroRight(A, y));
 
-  if (shell->axpy) {
+  if (shell->axpy != NULL) {
     Mat              X;
     PetscObjectState axpy_state;
 
     PetscCall(MatShellGetContext(shell->axpy, &X));
     PetscCall(PetscObjectStateGet((PetscObject)X, &axpy_state));
     PetscCheck(shell->axpy_state == axpy_state, PetscObjectComm((PetscObject)A), PETSC_ERR_ORDER, "Invalid AXPY state: cannot modify the X matrix passed to MatAXPY(Y,a,X,...)");
-    PetscCall(MatCreateVecs(shell->axpy, shell->axpy_right ? NULL : &shell->axpy_right, shell->axpy_left ? NULL : &shell->axpy_left));
+    PetscCall(MatCreateVecs(shell->axpy, shell->axpy_right != NULL ? NULL : &shell->axpy_right, shell->axpy_left != NULL ? NULL : &shell->axpy_left));
     PetscCall(VecCopy(x, shell->axpy_left));
     PetscCall(MatMultTranspose(shell->axpy, shell->axpy_left, shell->axpy_right));
     PetscCall(VecAXPY(y, shell->axpy_vscale, shell->axpy_right));
@@ -1083,14 +1066,14 @@ static PetscErrorCode MatMultHermitianTranspose_Shell(Mat A, Vec x, Vec y)
   PetscCall(MatShellPostScaleRight(A, y, PETSC_TRUE));
   PetscCall(MatShellPostZeroRight(A, y));
 
-  if (shell->axpy) {
+  if (shell->axpy != NULL) {
     Mat              X;
     PetscObjectState axpy_state;
 
     PetscCall(MatShellGetContext(shell->axpy, &X));
     PetscCall(PetscObjectStateGet((PetscObject)X, &axpy_state));
     PetscCheck(shell->axpy_state == axpy_state, PetscObjectComm((PetscObject)A), PETSC_ERR_ORDER, "Invalid AXPY state: cannot modify the X matrix passed to MatAXPY(Y,a,X,...)");
-    PetscCall(MatCreateVecs(shell->axpy, shell->axpy_right ? NULL : &shell->axpy_right, shell->axpy_left ? NULL : &shell->axpy_left));
+    PetscCall(MatCreateVecs(shell->axpy, shell->axpy_right != NULL ? NULL : &shell->axpy_right, shell->axpy_left != NULL ? NULL : &shell->axpy_left));
     PetscCall(VecCopy(x, shell->axpy_left));
     PetscCall(MatMultHermitianTranspose(shell->axpy, shell->axpy_left, shell->axpy_right));
     PetscCall(VecAXPY(y, PetscConj(shell->axpy_vscale), shell->axpy_right));
@@ -1104,7 +1087,7 @@ static PetscErrorCode MatMultTransposeAdd_Shell(Mat A, Vec x, Vec y, Vec z)
 
   PetscFunctionBegin;
   if (y == z) {
-    if (!shell->left_add_work) PetscCall(VecDuplicate(z, &shell->left_add_work));
+    if (shell->left_add_work == NULL) PetscCall(VecDuplicate(z, &shell->left_add_work));
     PetscCall(MatMultTranspose(A, x, shell->left_add_work));
     PetscCall(VecAXPY(z, 1.0, shell->left_add_work));
   } else {
@@ -1120,7 +1103,7 @@ static PetscErrorCode MatMultHermitianTransposeAdd_Shell(Mat A, Vec x, Vec y, Ve
 
   PetscFunctionBegin;
   if (y == z) {
-    if (!shell->left_add_work) PetscCall(VecDuplicate(z, &shell->left_add_work));
+    if (shell->left_add_work == NULL) PetscCall(VecDuplicate(z, &shell->left_add_work));
     PetscCall(MatMultHermitianTranspose(A, x, shell->left_add_work));
     PetscCall(VecAXPY(z, 1.0, shell->left_add_work));
   } else {
@@ -1138,25 +1121,25 @@ static PetscErrorCode MatGetDiagonal_Shell(Mat A, Vec v)
   Mat_Shell *shell = (Mat_Shell *)A->data;
 
   PetscFunctionBegin;
-  PetscCheck(shell->ops->getdiagonal, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Must provide shell matrix with routine to return diagonal using MatShellSetOperation(S, MATOP_GET_DIAGONAL...)");
+  PetscCheck(shell->ops->getdiagonal != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Must provide shell matrix with routine to return diagonal using MatShellSetOperation(S, MATOP_GET_DIAGONAL...)");
   PetscCall((*shell->ops->getdiagonal)(A, v));
   PetscCall(VecScale(v, shell->vscale));
-  if (shell->dshift) PetscCall(VecAXPY(v, 1.0, shell->dshift));
+  if (shell->dshift != NULL) PetscCall(VecAXPY(v, 1.0, shell->dshift));
   PetscCall(VecShift(v, shell->vshift));
-  if (shell->left) PetscCall(VecPointwiseMult(v, v, shell->left));
-  if (shell->right) PetscCall(VecPointwiseMult(v, v, shell->right));
-  if (shell->zrows) {
+  if (shell->left != NULL) PetscCall(VecPointwiseMult(v, v, shell->left));
+  if (shell->right != NULL) PetscCall(VecPointwiseMult(v, v, shell->right));
+  if (shell->zrows != NULL) {
     PetscCall(VecScatterBegin(shell->zvals_sct_r, shell->zvals, v, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(shell->zvals_sct_r, shell->zvals, v, INSERT_VALUES, SCATTER_REVERSE));
   }
-  if (shell->axpy) {
+  if (shell->axpy != NULL) {
     Mat              X;
     PetscObjectState axpy_state;
 
     PetscCall(MatShellGetContext(shell->axpy, &X));
     PetscCall(PetscObjectStateGet((PetscObject)X, &axpy_state));
     PetscCheck(shell->axpy_state == axpy_state, PetscObjectComm((PetscObject)A), PETSC_ERR_ORDER, "Invalid AXPY state: cannot modify the X matrix passed to MatAXPY(Y,a,X,...)");
-    PetscCall(MatCreateVecs(shell->axpy, NULL, shell->axpy_left ? NULL : &shell->axpy_left));
+    PetscCall(MatCreateVecs(shell->axpy, NULL, shell->axpy_left != NULL ? NULL : &shell->axpy_left));
     PetscCall(MatGetDiagonal(shell->axpy, shell->axpy_left));
     PetscCall(VecAXPY(v, shell->axpy_vscale, shell->axpy_left));
   }
@@ -1169,27 +1152,27 @@ static PetscErrorCode MatGetDiagonalBlock_Shell(Mat A, Mat *b)
   Vec        left = NULL, right = NULL;
 
   PetscFunctionBegin;
-  PetscCheck(!shell->zrows && !shell->zcols, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot call MatGetDiagonalBlock() if MatZeroRows() or MatZeroRowsColumns() has been called on the input Mat"); // TODO FIXME
-  PetscCheck(!shell->axpy, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot call MatGetDiagonalBlock() if MatAXPY() has been called on the input Mat");                                               // TODO FIXME
-  PetscCheck(!shell->dshift, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot call MatGetDiagonalBlock() if MatDiagonalSet() has been called on the input Mat");                                      // TODO FIXME
-  PetscCheck(shell->ops->getdiagonalblock, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Must provide shell matrix with routine to return diagonal block using MatShellSetOperation(S, MATOP_GET_DIAGONAL_BLOCK...)");
+  PetscCheck(shell->zrows == NULL && shell->zcols == NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot call MatGetDiagonalBlock() if MatZeroRows() or MatZeroRowsColumns() has been called on the input Mat"); // TODO FIXME
+  PetscCheck(shell->axpy == NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot call MatGetDiagonalBlock() if MatAXPY() has been called on the input Mat");                                                      // TODO FIXME
+  PetscCheck(shell->dshift == NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot call MatGetDiagonalBlock() if MatDiagonalSet() has been called on the input Mat");                                             // TODO FIXME
+  PetscCheck(shell->ops->getdiagonalblock != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Must provide shell matrix with routine to return diagonal block using MatShellSetOperation(S, MATOP_GET_DIAGONAL_BLOCK...)");
   PetscCall((*shell->ops->getdiagonalblock)(A, b));
   PetscCall(MatScale(*b, shell->vscale));
   PetscCall(MatShift(*b, shell->vshift));
-  if (shell->left) {
+  if (shell->left != NULL) {
     PetscCall(VecCreateLocalVector(shell->left, &left));
     PetscCall(VecGetLocalVectorRead(shell->left, left));
   }
-  if (shell->right) {
+  if (shell->right != NULL) {
     PetscCall(VecCreateLocalVector(shell->right, &right));
     PetscCall(VecGetLocalVectorRead(shell->right, right));
   }
   PetscCall(MatDiagonalScale(*b, left, right));
-  if (shell->left) {
+  if (shell->left != NULL) {
     PetscCall(VecRestoreLocalVectorRead(shell->left, left));
     PetscCall(VecDestroy(&left));
   }
-  if (shell->right) {
+  if (shell->right != NULL) {
     PetscCall(VecRestoreLocalVectorRead(shell->right, right));
     PetscCall(VecDestroy(&right));
   }
@@ -1203,20 +1186,20 @@ static PetscErrorCode MatShift_Shell(Mat Y, PetscScalar a)
 
   PetscFunctionBegin;
   PetscCall(MatHasCongruentLayouts(Y, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)Y), PETSC_ERR_SUP, "Cannot shift shell matrix if it is not congruent");
-  if (shell->left || shell->right) {
-    if (!shell->dshift) {
-      PetscCall(VecDuplicate(shell->left ? shell->left : shell->right, &shell->dshift));
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)Y), PETSC_ERR_SUP, "Cannot shift shell matrix if it is not congruent");
+  if (shell->left != NULL || shell->right != NULL) {
+    if (shell->dshift == NULL) {
+      PetscCall(VecDuplicate(shell->left != NULL ? shell->left : shell->right, &shell->dshift));
       PetscCall(VecSet(shell->dshift, a));
     } else {
-      if (shell->left) PetscCall(VecPointwiseMult(shell->dshift, shell->dshift, shell->left));
-      if (shell->right) PetscCall(VecPointwiseMult(shell->dshift, shell->dshift, shell->right));
+      if (shell->left != NULL) PetscCall(VecPointwiseMult(shell->dshift, shell->dshift, shell->left));
+      if (shell->right != NULL) PetscCall(VecPointwiseMult(shell->dshift, shell->dshift, shell->right));
       PetscCall(VecShift(shell->dshift, a));
     }
-    if (shell->left) PetscCall(VecPointwiseDivide(shell->dshift, shell->dshift, shell->left));
-    if (shell->right) PetscCall(VecPointwiseDivide(shell->dshift, shell->dshift, shell->right));
+    if (shell->left != NULL) PetscCall(VecPointwiseDivide(shell->dshift, shell->dshift, shell->left));
+    if (shell->right != NULL) PetscCall(VecPointwiseDivide(shell->dshift, shell->dshift, shell->right));
   } else shell->vshift += a;
-  if (shell->zrows) PetscCall(VecShift(shell->zvals, a));
+  if (shell->zrows != NULL) PetscCall(VecShift(shell->zvals, a));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1225,21 +1208,16 @@ static PetscErrorCode MatDiagonalSet_Shell_Private(Mat A, Vec D, PetscScalar s)
   Mat_Shell *shell = (Mat_Shell *)A->data;
 
   PetscFunctionBegin;
-  if (!shell->dshift) PetscCall(VecDuplicate(D, &shell->dshift));
-  if (shell->left || shell->right) {
-    if (!shell->right_work) PetscCall(VecDuplicate(shell->left ? shell->left : shell->right, &shell->right_work));
-    if (shell->left && shell->right) {
+  if (shell->dshift == NULL) PetscCall(VecDuplicate(D, &shell->dshift));
+  if (shell->left != NULL || shell->right != NULL) {
+    if (shell->right_work == NULL) PetscCall(VecDuplicate(shell->left != NULL ? shell->left : shell->right, &shell->right_work));
+    if (shell->left != NULL && shell->right != NULL) {
       PetscCall(VecPointwiseDivide(shell->right_work, D, shell->left));
       PetscCall(VecPointwiseDivide(shell->right_work, shell->right_work, shell->right));
-    } else if (shell->left) {
-      PetscCall(VecPointwiseDivide(shell->right_work, D, shell->left));
-    } else {
-      PetscCall(VecPointwiseDivide(shell->right_work, D, shell->right));
-    }
+    } else if (shell->left != NULL) PetscCall(VecPointwiseDivide(shell->right_work, D, shell->left));
+    else PetscCall(VecPointwiseDivide(shell->right_work, D, shell->right));
     PetscCall(VecAXPY(shell->dshift, s, shell->right_work));
-  } else {
-    PetscCall(VecAXPY(shell->dshift, s, D));
-  }
+  } else PetscCall(VecAXPY(shell->dshift, s, D));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1251,17 +1229,17 @@ static PetscErrorCode MatDiagonalSet_Shell(Mat A, Vec D, InsertMode ins)
 
   PetscFunctionBegin;
   PetscCall(MatHasCongruentLayouts(A, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot diagonal set or shift shell matrix if it is not congruent");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot diagonal set or shift shell matrix if it is not congruent");
   if (ins == INSERT_VALUES) {
     PetscCall(VecDuplicate(D, &d));
     PetscCall(MatGetDiagonal(A, d));
     PetscCall(MatDiagonalSet_Shell_Private(A, d, -1.));
     PetscCall(MatDiagonalSet_Shell_Private(A, D, 1.));
     PetscCall(VecDestroy(&d));
-    if (shell->zrows) PetscCall(VecCopy(D, shell->zvals));
+    if (shell->zrows != NULL) PetscCall(VecCopy(D, shell->zvals));
   } else {
     PetscCall(MatDiagonalSet_Shell_Private(A, D, 1.));
-    if (shell->zrows) PetscCall(VecAXPY(shell->zvals, 1.0, D));
+    if (shell->zrows != NULL) PetscCall(VecAXPY(shell->zvals, 1.0, D));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1273,9 +1251,9 @@ static PetscErrorCode MatScale_Shell(Mat Y, PetscScalar a)
   PetscFunctionBegin;
   shell->vscale *= a;
   shell->vshift *= a;
-  if (shell->dshift) PetscCall(VecScale(shell->dshift, a));
+  if (shell->dshift != NULL) PetscCall(VecScale(shell->dshift, a));
   shell->axpy_vscale *= a;
-  if (shell->zrows) PetscCall(VecScale(shell->zvals, a));
+  if (shell->zrows != NULL) PetscCall(VecScale(shell->zvals, a));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1284,31 +1262,27 @@ static PetscErrorCode MatDiagonalScale_Shell(Mat Y, Vec left, Vec right)
   Mat_Shell *shell = (Mat_Shell *)Y->data;
 
   PetscFunctionBegin;
-  if (left) {
-    if (!shell->left) {
+  if (left != NULL) {
+    if (shell->left == NULL) {
       PetscCall(VecDuplicate(left, &shell->left));
       PetscCall(VecCopy(left, shell->left));
-    } else {
-      PetscCall(VecPointwiseMult(shell->left, shell->left, left));
-    }
-    if (shell->zrows) PetscCall(VecPointwiseMult(shell->zvals, shell->zvals, left));
+    } else PetscCall(VecPointwiseMult(shell->left, shell->left, left));
+    if (shell->zrows != NULL) PetscCall(VecPointwiseMult(shell->zvals, shell->zvals, left));
   }
-  if (right) {
-    if (!shell->right) {
+  if (right != NULL) {
+    if (shell->right == NULL) {
       PetscCall(VecDuplicate(right, &shell->right));
       PetscCall(VecCopy(right, shell->right));
-    } else {
-      PetscCall(VecPointwiseMult(shell->right, shell->right, right));
-    }
-    if (shell->zrows) {
-      if (!shell->left_work) PetscCall(MatCreateVecs(Y, NULL, &shell->left_work));
+    } else PetscCall(VecPointwiseMult(shell->right, shell->right, right));
+    if (shell->zrows != NULL) {
+      if (shell->left_work == NULL) PetscCall(MatCreateVecs(Y, NULL, &shell->left_work));
       PetscCall(VecSet(shell->zvals_w, 1.0));
       PetscCall(VecScatterBegin(shell->zvals_sct_c, right, shell->zvals_w, INSERT_VALUES, SCATTER_FORWARD));
       PetscCall(VecScatterEnd(shell->zvals_sct_c, right, shell->zvals_w, INSERT_VALUES, SCATTER_FORWARD));
       PetscCall(VecPointwiseMult(shell->zvals, shell->zvals, shell->zvals_w));
     }
   }
-  if (shell->axpy) PetscCall(MatDiagonalScale(shell->axpy, left, right));
+  if (shell->axpy != NULL) PetscCall(MatDiagonalScale(shell->axpy, left, right));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1345,13 +1319,11 @@ static PetscErrorCode MatAXPY_Shell(Mat Y, PetscScalar a, Mat X, MatStructure st
     PetscCall(MatScale(Y, 1.0 + a));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!shell->axpy) {
+  if (shell->axpy == NULL) {
     PetscCall(MatConvertFrom_Shell(X, MATSHELL, MAT_INITIAL_MATRIX, &shell->axpy));
     shell->axpy_vscale = a;
     PetscCall(PetscObjectStateGet((PetscObject)X, &shell->axpy_state));
-  } else {
-    PetscCall(MatAXPY(shell->axpy, a / shell->axpy_vscale, X, str));
-  }
+  } else PetscCall(MatAXPY(shell->axpy, a / shell->axpy_vscale, X, str));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1509,7 +1481,7 @@ static PetscErrorCode MatShellSetContext_Shell(Mat mat, PetscCtx ctx)
   Mat_Shell *shell = (Mat_Shell *)mat->data;
 
   PetscFunctionBegin;
-  if (ctx) {
+  if (ctx != NULL) {
     PetscContainer ctxcontainer;
     PetscCall(PetscContainerCreate(PetscObjectComm((PetscObject)mat), &ctxcontainer));
     PetscCall(PetscContainerSetPointer(ctxcontainer, ctx));
@@ -1528,7 +1500,7 @@ static PetscErrorCode MatShellSetContextDestroy_Shell(Mat mat, PetscCtxDestroyFn
   Mat_Shell *shell = (Mat_Shell *)mat->data;
 
   PetscFunctionBegin;
-  if (shell->ctxcontainer) PetscCall(PetscContainerSetCtxDestroy(shell->ctxcontainer, f));
+  if (shell->ctxcontainer != NULL) PetscCall(PetscContainerSetCtxDestroy(shell->ctxcontainer, f));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1580,23 +1552,23 @@ static PetscErrorCode MatShellGetScalingShifts_Shell(Mat A, PetscScalar *vshift,
   Mat_Shell *shell = (Mat_Shell *)A->data;
 
   PetscFunctionBegin;
-  PetscCheck(shell->managescalingshifts, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot get scaling and shifts if MatShellSetManageScalingShifts() has been called");
+  PetscCheck(shell->managescalingshifts == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot get scaling and shifts if MatShellSetManageScalingShifts() has been called");
   if (vshift == MAT_SHELL_NOT_ALLOWED) PetscCheck(shell->vshift == 0.0, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Non-trivial member in parent MatShell: vshift != 0.0, set via MatShift()");
-  else if (vshift) *vshift = shell->vshift;
+  else if (vshift != NULL) *vshift = shell->vshift;
   if (vscale == MAT_SHELL_NOT_ALLOWED) PetscCheck(shell->vscale == 1.0, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Non-trivial member in parent MatShell: vscale != 1.0, set via MatScale()");
-  else if (vscale) *vscale = shell->vscale;
-  if (dshift == MAT_SHELL_NOT_ALLOWED) PetscCheck(!shell->dshift, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Non-trivial member in parent MatShell: dshift, set via MatDiagonalSet()");
-  else if (dshift) *dshift = shell->dshift;
-  if (left == MAT_SHELL_NOT_ALLOWED) PetscCheck(!shell->left, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Non-trivial member in parent MatShell: left, set via MatDiagonalScale()");
-  else if (left) *left = shell->left;
-  if (right == MAT_SHELL_NOT_ALLOWED) PetscCheck(!shell->right, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Non-trivial member in parent MatShell: right, set via MatDiagonalScale()");
-  else if (right) *right = shell->right;
-  if (axpy == MAT_SHELL_NOT_ALLOWED) PetscCheck(!shell->axpy, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Non-trivial member in parent MatShell: axpy, set via MatAXPY()");
-  else if (axpy) *axpy = shell->axpy;
-  if (zrows == MAT_SHELL_NOT_ALLOWED) PetscCheck(!shell->zrows, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Non-trivial member in parent MatShell: zrows, set via MatZeroRows()");
-  else if (zrows) *zrows = shell->zrows;
-  if (zcols == MAT_SHELL_NOT_ALLOWED) PetscCheck(!shell->zcols, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Non-trivial member in parent MatShell: zcols, set via MatZeroRowsColumns()");
-  else if (zcols) *zcols = shell->zcols;
+  else if (vscale != NULL) *vscale = shell->vscale;
+  if (dshift == MAT_SHELL_NOT_ALLOWED) PetscCheck(shell->dshift == NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Non-trivial member in parent MatShell: dshift, set via MatDiagonalSet()");
+  else if (dshift != NULL) *dshift = shell->dshift;
+  if (left == MAT_SHELL_NOT_ALLOWED) PetscCheck(shell->left == NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Non-trivial member in parent MatShell: left, set via MatDiagonalScale()");
+  else if (left != NULL) *left = shell->left;
+  if (right == MAT_SHELL_NOT_ALLOWED) PetscCheck(shell->right == NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Non-trivial member in parent MatShell: right, set via MatDiagonalScale()");
+  else if (right != NULL) *right = shell->right;
+  if (axpy == MAT_SHELL_NOT_ALLOWED) PetscCheck(shell->axpy == NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Non-trivial member in parent MatShell: axpy, set via MatAXPY()");
+  else if (axpy != NULL) *axpy = shell->axpy;
+  if (zrows == MAT_SHELL_NOT_ALLOWED) PetscCheck(shell->zrows == NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Non-trivial member in parent MatShell: zrows, set via MatZeroRows()");
+  else if (zrows != NULL) *zrows = shell->zrows;
+  if (zcols == MAT_SHELL_NOT_ALLOWED) PetscCheck(shell->zcols == NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Non-trivial member in parent MatShell: zcols, set via MatZeroRowsColumns()");
+  else if (zcols != NULL) *zcols = shell->zcols;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1611,7 +1583,7 @@ static PetscErrorCode MatShellSetOperation_Shell(Mat mat, MatOperation op, Petsc
     shell->ops->destroy = (PetscErrorCode (*)(Mat))f;
     break;
   case MATOP_VIEW:
-    if (!mat->ops->viewnative) mat->ops->viewnative = mat->ops->view;
+    if (mat->ops->viewnative == NULL) mat->ops->viewnative = mat->ops->view;
     mat->ops->view = (PetscErrorCode (*)(Mat, PetscViewer))f;
     break;
   case MATOP_COPY:
@@ -1626,7 +1598,7 @@ static PetscErrorCode MatShellSetOperation_Shell(Mat mat, MatOperation op, Petsc
   case MATOP_ZERO_ROWS_COLUMNS:
   case MATOP_ZERO_ROWS_LOCAL:
   case MATOP_ZERO_ROWS_COLUMNS_LOCAL:
-    PetscCheck(!shell->managescalingshifts, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "MATSHELL is managing scalings and shifts, see MatShellSetManageScalingShifts()");
+    PetscCheck(shell->managescalingshifts == PETSC_FALSE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "MATSHELL is managing scalings and shifts, see MatShellSetManageScalingShifts()");
     ((PetscErrorCodeFn **)mat->ops)[op] = f;
     break;
   case MATOP_GET_DIAGONAL:
@@ -1706,23 +1678,23 @@ static PetscErrorCode MatShellGetOperation_Shell(Mat mat, MatOperation op, Petsc
     *f = ((PetscErrorCodeFn **)mat->ops)[op];
     break;
   case MATOP_GET_DIAGONAL:
-    if (shell->ops->getdiagonal) *f = (PetscErrorCodeFn *)shell->ops->getdiagonal;
+    if (shell->ops->getdiagonal != NULL) *f = (PetscErrorCodeFn *)shell->ops->getdiagonal;
     else *f = ((PetscErrorCodeFn **)mat->ops)[op];
     break;
   case MATOP_GET_DIAGONAL_BLOCK:
-    if (shell->ops->getdiagonalblock) *f = (PetscErrorCodeFn *)shell->ops->getdiagonalblock;
+    if (shell->ops->getdiagonalblock != NULL) *f = (PetscErrorCodeFn *)shell->ops->getdiagonalblock;
     else *f = ((PetscErrorCodeFn **)mat->ops)[op];
     break;
   case MATOP_MULT:
-    if (shell->ops->mult) *f = (PetscErrorCodeFn *)shell->ops->mult;
+    if (shell->ops->mult != NULL) *f = (PetscErrorCodeFn *)shell->ops->mult;
     else *f = ((PetscErrorCodeFn **)mat->ops)[op];
     break;
   case MATOP_MULT_TRANSPOSE:
-    if (shell->ops->multtranspose) *f = (PetscErrorCodeFn *)shell->ops->multtranspose;
+    if (shell->ops->multtranspose != NULL) *f = (PetscErrorCodeFn *)shell->ops->multtranspose;
     else *f = ((PetscErrorCodeFn **)mat->ops)[op];
     break;
   case MATOP_MULT_HERMITIAN_TRANSPOSE:
-    if (shell->ops->multhermitiantranspose) *f = (PetscErrorCodeFn *)shell->ops->multhermitiantranspose;
+    if (shell->ops->multhermitiantranspose != NULL) *f = (PetscErrorCodeFn *)shell->ops->multhermitiantranspose;
     else *f = ((PetscErrorCodeFn **)mat->ops)[op];
     break;
   default:
@@ -2060,16 +2032,14 @@ PetscErrorCode MatShellTestMult(Mat mat, PetscErrorCode (*f)(void *, Vec, Vec), 
   PetscCall(MatNorm(Dmf, NORM_FROBENIUS, &Dmfnorm));
   if (Diffnorm / Dmfnorm > 10 * PETSC_SQRT_MACHINE_EPSILON) {
     flag = PETSC_FALSE;
-    if (v) {
+    if (v == PETSC_TRUE) {
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)mat), "MATSHELL and matrix-free multiple appear to produce different results.\n Norm Ratio %g Difference results followed by finite difference one\n", (double)(Diffnorm / Dmfnorm)));
       PetscCall(MatViewFromOptions(Ddiff, (PetscObject)mat, "-mat_shell_test_mult_view"));
       PetscCall(MatViewFromOptions(Dmf, (PetscObject)mat, "-mat_shell_test_mult_view"));
       PetscCall(MatViewFromOptions(Dmat, (PetscObject)mat, "-mat_shell_test_mult_view"));
     }
-  } else if (v) {
-    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)mat), "MATSHELL and matrix-free multiple appear to produce the same results\n"));
-  }
-  if (flg) *flg = flag;
+  } else if (v == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)mat), "MATSHELL and matrix-free multiple appear to produce the same results\n"));
+  if (flg != NULL) *flg = flag;
   PetscCall(MatDestroy(&Ddiff));
   PetscCall(MatDestroy(&mf));
   PetscCall(MatDestroy(&Dmf));
@@ -2126,16 +2096,14 @@ PetscErrorCode MatShellTestMultTranspose(Mat mat, PetscErrorCode (*f)(void *, Ve
   PetscCall(MatNorm(Dmf, NORM_FROBENIUS, &Dmfnorm));
   if (Diffnorm / Dmfnorm > 10 * PETSC_SQRT_MACHINE_EPSILON) {
     flag = PETSC_FALSE;
-    if (v) {
+    if (v == PETSC_TRUE) {
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)mat), "MATSHELL and matrix-free multiple appear to produce different results.\n Norm Ratio %g Difference results followed by finite difference one\n", (double)(Diffnorm / Dmfnorm)));
       PetscCall(MatViewFromOptions(Ddiff, (PetscObject)mat, "-mat_shell_test_mult_transpose_view"));
       PetscCall(MatViewFromOptions(Dmf, (PetscObject)mat, "-mat_shell_test_mult_transpose_view"));
       PetscCall(MatViewFromOptions(Dmat, (PetscObject)mat, "-mat_shell_test_mult_transpose_view"));
     }
-  } else if (v) {
-    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)mat), "MATSHELL transpose and matrix-free multiple appear to produce the same results\n"));
-  }
-  if (flg) *flg = flag;
+  } else if (v == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)mat), "MATSHELL transpose and matrix-free multiple appear to produce the same results\n"));
+  if (flg != NULL) *flg = flag;
   PetscCall(MatDestroy(&mf));
   PetscCall(MatDestroy(&Dmat));
   PetscCall(MatDestroy(&Ddiff));

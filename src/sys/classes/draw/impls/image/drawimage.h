@@ -20,10 +20,9 @@ static inline void PetscImageSetClip(PetscImage img, int x, int y, int w, int h)
 
 static inline void PetscImageClear(PetscImage img)
 {
-  int x, xs = img->clip[0], xe = img->clip[2];
-  int y, ys = img->clip[1], ye = img->clip[3];
-  for (y = ys; y < ye; y++)
-    for (x = xs; x < xe; x++) img->buffer[y * img->w + x] = 0;
+  int xs = img->clip[0], xe = img->clip[2], ys = img->clip[1], ye = img->clip[3];
+  for (int y = ys; y < ye; y++)
+    for (int x = xs; x < xe; x++) img->buffer[y * img->w + x] = 0;
 }
 
 static inline void PetscImageDrawPixel(PetscImage img, int x, int y, int c)
@@ -53,9 +52,7 @@ static inline void PetscImageDrawLine(PetscImage img, int x_1, int y_1, int x_2,
     while (y_1 <= y_2) PetscImageDrawPixel(img, x_1, y_1++, c);
   } else {
     /* Bresenham's line drawing algorithm */
-    int dx = PetscAbs(x_2 - x_1), sx = (x_2 - x_1) >= 0 ? +1 : -1;
-    int dy = PetscAbs(y_2 - y_1), sy = (y_2 - y_1) >= 0 ? +1 : -1;
-    int error = (dx > dy ? dx : -dy) / 2, err;
+    int dx = PetscAbs(x_2 - x_1), sx = (x_2 - x_1) >= 0 ? +1 : -1, dy = PetscAbs(y_2 - y_1), sy = (y_2 - y_1) >= 0 ? +1 : -1, error = (dx > dy ? dx : -dy) / 2, err;
     while (1) {
       PetscImageDrawPixel(img, x_1, y_1, c);
       if (x_1 == x_2 && y_1 == y_2) break;
@@ -74,8 +71,7 @@ static inline void PetscImageDrawLine(PetscImage img, int x_1, int y_1, int x_2,
 
 static inline void PetscImageDrawRectangle(PetscImage img, int x, int y, int w, int h, int c)
 {
-  int xs = PetscMax(x, img->clip[0]), xe = PetscMin(x + w, img->clip[2]);
-  int ys = PetscMax(y, img->clip[1]), ye = PetscMin(y + h, img->clip[3]);
+  int xs = PetscMax(x, img->clip[0]), xe = PetscMin(x + w, img->clip[2]), ys = PetscMax(y, img->clip[1]), ye = PetscMin(y + h, img->clip[3]);
   if (xs >= xe || ys >= ye) return;
   for (y = ys; y < ye; y++)
     for (x = xs; x < xe; x++) img->buffer[y * img->w + x] = (unsigned char)c;
@@ -84,8 +80,8 @@ static inline void PetscImageDrawRectangle(PetscImage img, int x, int y, int w, 
 static inline void PetscImageDrawEllipse(PetscImage img, int xc, int yc, int w, int h, int c)
 {
   /* Bresenham's circle/ellipse drawing algorithm */
-  int x, y, s, a2 = w * w, b2 = h * h;
-  for (x = 0, y = h, s = 2 * b2 + a2 * (1 - 2 * h); b2 * x <= a2 * y; x++) {
+  int a2 = w * w, b2 = h * h;
+  for (int x = 0, y = h, s = 2 * b2 + a2 * (1 - 2 * h); b2 * x <= a2 * y; x++) {
     PetscImageDrawLine(img, xc + x, yc + y, xc - x, yc + y, c);
     PetscImageDrawLine(img, xc + x, yc - y, xc - x, yc - y, c);
     if (s >= 0) {
@@ -94,7 +90,7 @@ static inline void PetscImageDrawEllipse(PetscImage img, int xc, int yc, int w, 
     }
     s += b2 * ((4 * x) + 6);
   }
-  for (x = w, y = 0, s = 2 * a2 + b2 * (1 - 2 * w); a2 * y <= b2 * x; y++) {
+  for (int x = w, y = 0, s = 2 * a2 + b2 * (1 - 2 * w); a2 * y <= b2 * x; y++) {
     PetscImageDrawLine(img, xc + x, yc + y, xc - x, yc + y, c);
     PetscImageDrawLine(img, xc + x, yc - y, xc - x, yc - y, c);
     if (s >= 0) {
@@ -107,13 +103,9 @@ static inline void PetscImageDrawEllipse(PetscImage img, int xc, int yc, int w, 
 
 static inline void PetscImageDrawTriangle(PetscImage img, int x_1, int y_1, int t_1, int x_2, int y_2, int t_2, int x_3, int y_3, int t_3)
 {
-  const int SHIFT_VAL = 6;
-  const int xmin = img->clip[0], xmax = img->clip[2] - 1;
-  const int ymin = img->clip[1], ymax = img->clip[3] - 1;
-  float     rfrac, lfrac, one = 1;
-  float     R_y2_y1, R_y3_y1, R_y3_y2;
-  int       lc, rc = 0, lx, rx = 0, xx, y, c;
-  int       rc_lc, rx_lx, t2_t1, x2_x1, t3_t1, x3_x1, t3_t2, x3_x2;
+  const int SHIFT_VAL = 6, xmin = img->clip[0], xmax = img->clip[2] - 1, ymin = img->clip[1], ymax = img->clip[3] - 1;
+  float     rfrac, lfrac, one = 1, R_y2_y1, R_y3_y1, R_y3_y2;
+  int       lc, rc = 0, lx, rx = 0, c, rc_lc, rx_lx, t2_t1, x2_x1, t3_t1, x3_x1, t3_t2, x3_x2;
 
   /* Is triangle ever visible in image? */
   if (x_1 < xmin && x_2 < xmin && x_3 < xmin) return;
@@ -160,7 +152,7 @@ static inline void PetscImageDrawTriangle(PetscImage img, int x_1, int y_1, int 
   x3_x1   = x_3 - x_1;
   t3_t1   = t_3 - t_1;
 
-  for (y = y_1; y <= y_2; y++) {
+  for (int y = y_1; y <= y_2; y++) {
     /* Draw a line with the correct color from t1-t2 to t1-t3 */
     /* Left color is (y-y1)/(y2-y1) * (t2-t1) + t1 */
     lfrac = ((float)(y - y_1)) * R_y2_y1;
@@ -174,12 +166,12 @@ static inline void PetscImageDrawTriangle(PetscImage img, int x_1, int y_1, int 
     rc_lc = rc - lc;
     rx_lx = rx - lx;
     if (rx > lx) {
-      for (xx = lx; xx <= rx; xx++) {
+      for (int xx = lx; xx <= rx; xx++) {
         c = (((xx - lx) * rc_lc) / rx_lx + lc) >> SHIFT_VAL;
         PetscImageDrawPixel(img, xx, y, c);
       }
     } else if (rx < lx) {
-      for (xx = lx; xx >= rx; xx--) {
+      for (int xx = lx; xx >= rx; xx--) {
         c = (((xx - lx) * rc_lc) / rx_lx + lc) >> SHIFT_VAL;
         PetscImageDrawPixel(img, xx, y, c);
       }
@@ -204,7 +196,7 @@ static inline void PetscImageDrawTriangle(PetscImage img, int x_1, int y_1, int 
   x3_x2   = x_3 - x_2;
   t3_t2   = t_3 - t_2;
 
-  for (y = y_2; y <= y_3; y++) {
+  for (int y = y_2; y <= y_3; y++) {
     /* Draw a line with the correct color from t2-t3 to t1-t3 */
     /* Left color is (y-y1)/(y2-y1) * (t2-t1) + t1 */
     lfrac = ((float)(y - y_2)) * R_y3_y2;
@@ -218,12 +210,12 @@ static inline void PetscImageDrawTriangle(PetscImage img, int x_1, int y_1, int 
     rc_lc = rc - lc;
     rx_lx = rx - lx;
     if (rx > lx) {
-      for (xx = lx; xx <= rx; xx++) {
+      for (int xx = lx; xx <= rx; xx++) {
         c = (((xx - lx) * rc_lc) / rx_lx + lc) >> SHIFT_VAL;
         PetscImageDrawPixel(img, xx, y, c);
       }
     } else if (rx < lx) {
-      for (xx = lx; xx >= rx; xx--) {
+      for (int xx = lx; xx >= rx; xx--) {
         c = (((xx - lx) * rc_lc) / rx_lx + lc) >> SHIFT_VAL;
         PetscImageDrawPixel(img, xx, y, c);
       }
@@ -337,11 +329,11 @@ static const unsigned char PetscImageFontBitmap[128 - 32][10] = {
 
 static inline void PetscImageDrawText(PetscImage img, int x, int y, int c, const char text[])
 {
-  int i, j, k, tw = PetscImageFontWidth, th = PetscImageFontHeight;
-  for (i = 0; i < th; i++) {
-    for (k = 0; text[k]; k++) {
+  int tw = PetscImageFontWidth, th = PetscImageFontHeight;
+  for (int i = 0; i < th; i++) {
+    for (int k = 0; text[k]; k++) {
       int chr = PetscClipInterval(text[k], 32, 127);
-      for (j = 0; j < tw; j++) {
+      for (int j = 0; j < tw; j++) {
         if (PetscImageFontBitmap[chr - 32][i] & (1 << (tw - 1 - j))) PetscImageDrawPixel(img, x + j + k * tw, y + i - th, c);
       }
     }

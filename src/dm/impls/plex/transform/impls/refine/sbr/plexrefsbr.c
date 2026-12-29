@@ -189,11 +189,9 @@ static PetscErrorCode SBRGetTetEdges_Private(DM dm, PetscInt tet, PetscInt edges
   PetscCall(DMPlexGetCone(dm, tet, &fcone));
   PetscCall(DMPlexGetConeOrientation(dm, tet, &forient));
   for (PetscInt k = 0; k < 6; ++k) {
-    const PetscInt  floc = tetEdgeFaceLoc[k][0];
-    const PetscInt  face = fcone[floc];
-    const PetscInt *arr  = DMPolytopeTypeGetArrangement(DM_POLYTOPE_TRIANGLE, forient[floc]);
-    const PetscInt  li   = arr[tetEdgeFaceLoc[k][1] * 2];
-    const PetscInt *econe;
+    const PetscInt  floc = tetEdgeFaceLoc[k][0], face = fcone[floc];
+    const PetscInt *arr = DMPolytopeTypeGetArrangement(DM_POLYTOPE_TRIANGLE, forient[floc]), *econe;
+    const PetscInt  li  = arr[tetEdgeFaceLoc[k][1] * 2];
 
     PetscCall(DMPlexGetCone(dm, face, &econe));
     edges[k] = econe[li];
@@ -214,7 +212,7 @@ static PetscErrorCode SBRGetTetMaxEdge_Private(DMPlexTransform tr, PetscInt tet,
   *maxedge = edges[0];
   for (PetscInt k = 1; k < 6; ++k) {
     PetscCall(SBREdgePrecedes_Private(tr, edges[k], *maxedge, &prec));
-    if (prec) *maxedge = edges[k];
+    if (prec == PETSC_TRUE) *maxedge = edges[k];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -229,7 +227,7 @@ static PetscErrorCode SBRSplitFace_Private(DMPlexTransform tr, DMPlexPointQueue 
   DMPlexRefine_SBR *sbr = (DMPlexRefine_SBR *)tr->data;
   DM                dm;
   const PetscInt   *cone, *tsupport;
-  PetscInt          coneSize, tsupportSize, c, eval, maxedge;
+  PetscInt          coneSize, tsupportSize, eval, maxedge;
   PetscBool         prec;
 
   PetscFunctionBegin;
@@ -237,9 +235,9 @@ static PetscErrorCode SBRSplitFace_Private(DMPlexTransform tr, DMPlexPointQueue 
   PetscCall(DMPlexGetCone(dm, cell, &cone));
   PetscCall(DMPlexGetConeSize(dm, cell, &coneSize));
   maxedge = cone[0];
-  for (c = 1; c < coneSize; ++c) {
+  for (PetscInt c = 1; c < coneSize; ++c) {
     PetscCall(SBREdgePrecedes_Private(tr, cone[c], maxedge, &prec));
-    if (prec) maxedge = cone[c];
+    if (prec == PETSC_TRUE) maxedge = cone[c];
   }
   PetscCall(DMLabelGetValue(sbr->splitPoints, maxedge, &eval));
   if (eval != 1) {
@@ -293,7 +291,7 @@ static PetscErrorCode SBRSplitLocalEdges_Private(DMPlexTransform tr, DMPlexPoint
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(DMPlexGetDepthStratum(dm, 1, &eStart, &eEnd));
   PetscCall(DMPlexGetDepthStratum(dm, 2, &fStart, &fEnd));
-  while (!DMPlexPointQueueEmpty(queue)) {
+  while (DMPlexPointQueueEmpty(queue) == PETSC_FALSE) {
     PetscInt p = -1;
 
     PetscCall(DMPlexPointQueueDequeue(queue, &p));
@@ -386,7 +384,7 @@ static PetscErrorCode DMPlexTransformSetUp_SBR(DMPlexTransform tr)
   DMPlexPointQueue  queue = NULL;
   IS                refineIS;
   const PetscInt   *refineCells;
-  PetscInt          pStart, pEnd, p, eStart, eEnd, e, edgeLenSize, Nc, c;
+  PetscInt          pStart, pEnd, eStart, eEnd, edgeLenSize, Nc;
   PetscBool         empty;
 
   PetscFunctionBegin;
@@ -397,18 +395,18 @@ static PetscErrorCode DMPlexTransformSetUp_SBR(DMPlexTransform tr)
   PetscCall(DMPlexGetDepthStratum(dm, 1, &eStart, &eEnd));
   PetscCall(PetscSectionCreate(PETSC_COMM_SELF, &sbr->secEdgeLen));
   PetscCall(PetscSectionSetChart(sbr->secEdgeLen, eStart, eEnd));
-  for (e = eStart; e < eEnd; ++e) PetscCall(PetscSectionSetDof(sbr->secEdgeLen, e, 1));
+  for (PetscInt e = eStart; e < eEnd; ++e) PetscCall(PetscSectionSetDof(sbr->secEdgeLen, e, 1));
   PetscCall(PetscSectionSetUp(sbr->secEdgeLen));
   PetscCall(PetscSectionGetStorageSize(sbr->secEdgeLen, &edgeLenSize));
   PetscCall(PetscCalloc1(edgeLenSize, &sbr->edgeLen));
   /* Add edges of cells that are marked for refinement to edge queue */
   PetscCall(DMPlexTransformGetActive(tr, &active));
-  PetscCheck(active, PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_WRONGSTATE, "DMPlexTransform must have an adaptation label in order to use SBR algorithm");
+  PetscCheck(active != NULL, PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_WRONGSTATE, "DMPlexTransform must have an adaptation label in order to use SBR algorithm");
   PetscCall(DMPlexPointQueueCreate(1024, &queue));
   PetscCall(DMLabelGetStratumIS(active, DM_ADAPT_REFINE, &refineIS));
   PetscCall(DMLabelGetStratumSize(active, DM_ADAPT_REFINE, &Nc));
-  if (refineIS) PetscCall(ISGetIndices(refineIS, &refineCells));
-  for (c = 0; c < Nc; ++c) {
+  if (refineIS != NULL) PetscCall(ISGetIndices(refineIS, &refineCells));
+  for (PetscInt c = 0; c < Nc; ++c) {
     const PetscInt cell = refineCells[c];
     PetscInt       depth;
 
@@ -433,14 +431,14 @@ static PetscErrorCode DMPlexTransformSetUp_SBR(DMPlexTransform tr)
       PetscCall(DMPlexRestoreTransitiveClosure(dm, cell, PETSC_TRUE, &Ncl, &closure));
     }
   }
-  if (refineIS) PetscCall(ISRestoreIndices(refineIS, &refineCells));
+  if (refineIS != NULL) PetscCall(ISRestoreIndices(refineIS, &refineCells));
   PetscCall(ISDestroy(&refineIS));
   /* Setup communication */
   PetscCall(DMGetPointSF(dm, &pointSF));
   PetscCall(DMLabelPropagateBegin(sbr->splitPoints, pointSF));
   /* While edge queue is not empty: */
   PetscCall(DMPlexPointQueueEmptyCollective((PetscObject)dm, queue, &empty));
-  while (!empty) {
+  while (empty == PETSC_FALSE) {
     PetscCall(SBRSplitLocalEdges_Private(tr, queue));
     /* Communicate marked edges
          An easy implementation is to allocate an array the size of the number of points. We put the splitPoints marks into the
@@ -461,7 +459,7 @@ static PetscErrorCode DMPlexTransformSetUp_SBR(DMPlexTransform tr)
   /* Calculate refineType for each cell */
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Refine Type", &tr->trType));
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     DMLabel        trType = tr->trType;
     DMPolytopeType ct;
     PetscInt       val;
@@ -480,11 +478,11 @@ static PetscErrorCode DMPlexTransformSetUp_SBR(DMPlexTransform tr)
       PetscCall(DMLabelGetValue(sbr->splitPoints, p, &val));
       if (val == 2) {
         const PetscInt *cone;
-        PetscInt        vals[3], i;
+        PetscInt        vals[3];
         PetscBool       prec;
 
         PetscCall(DMPlexGetCone(dm, p, &cone));
-        for (i = 0; i < 3; ++i) {
+        for (PetscInt i = 0; i < 3; ++i) {
           PetscCall(DMLabelGetValue(sbr->splitPoints, cone[i], &vals[i]));
           vals[i] = vals[i] < 0 ? 0 : vals[i];
         }
@@ -496,25 +494,27 @@ static PetscErrorCode DMPlexTransformSetUp_SBR(DMPlexTransform tr)
              (2D) triangle keeps the regular subdivision used since the original 2D implementation */
           PetscCall(DMPlexGetSupportSize(dm, p, &suppSize));
           if (suppSize) {
-            for (i = 1; i < 3; ++i) {
+            for (PetscInt i = 1; i < 3; ++i) {
               PetscCall(SBREdgePrecedes_Private(tr, cone[i], cone[k], &prec));
-              if (prec) k = i;
+              if (prec == PETSC_TRUE) k = i;
             }
             PetscCall(DMLabelSetValue(trType, p, RT_TRIANGLE_SPLIT_FAN_0 + k));
           } else PetscCall(DMLabelSetValue(trType, p, RT_TRIANGLE_SPLIT));
         } else if (vals[0] && vals[1]) {
           PetscCall(SBREdgePrecedes_Private(tr, cone[0], cone[1], &prec));
-          PetscCall(DMLabelSetValue(trType, p, prec ? RT_TRIANGLE_SPLIT_01 : RT_TRIANGLE_SPLIT_10));
+          PetscCall(DMLabelSetValue(trType, p, prec == PETSC_TRUE ? RT_TRIANGLE_SPLIT_01 : RT_TRIANGLE_SPLIT_10));
         } else if (vals[1] && vals[2]) {
           PetscCall(SBREdgePrecedes_Private(tr, cone[1], cone[2], &prec));
-          PetscCall(DMLabelSetValue(trType, p, prec ? RT_TRIANGLE_SPLIT_12 : RT_TRIANGLE_SPLIT_21));
+          PetscCall(DMLabelSetValue(trType, p, prec == PETSC_TRUE ? RT_TRIANGLE_SPLIT_12 : RT_TRIANGLE_SPLIT_21));
         } else if (vals[2] && vals[0]) {
           PetscCall(SBREdgePrecedes_Private(tr, cone[2], cone[0], &prec));
-          PetscCall(DMLabelSetValue(trType, p, prec ? RT_TRIANGLE_SPLIT_20 : RT_TRIANGLE_SPLIT_02));
+          PetscCall(DMLabelSetValue(trType, p, prec == PETSC_TRUE ? RT_TRIANGLE_SPLIT_20 : RT_TRIANGLE_SPLIT_02));
         } else if (vals[0]) PetscCall(DMLabelSetValue(trType, p, RT_TRIANGLE_SPLIT_0));
         else if (vals[1]) PetscCall(DMLabelSetValue(trType, p, RT_TRIANGLE_SPLIT_1));
-        else if (vals[2]) PetscCall(DMLabelSetValue(trType, p, RT_TRIANGLE_SPLIT_2));
-        else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cell %" PetscInt_FMT " does not fit any refinement type (%" PetscInt_FMT ", %" PetscInt_FMT ", %" PetscInt_FMT ")", p, vals[0], vals[1], vals[2]);
+        else {
+          PetscCheck(vals[2], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cell %" PetscInt_FMT " does not fit any refinement type (%" PetscInt_FMT ", %" PetscInt_FMT ", %" PetscInt_FMT ")", p, vals[0], vals[1], vals[2]);
+          PetscCall(DMLabelSetValue(trType, p, RT_TRIANGLE_SPLIT_2));
+        }
       } else PetscCall(DMLabelSetValue(trType, p, RT_TRIANGLE));
       break;
     case DM_POLYTOPE_TETRAHEDRON:
@@ -539,7 +539,7 @@ static PetscErrorCode DMPlexTransformSetUp_SBR(DMPlexTransform tr)
             PetscBool prec;
 
             PetscCall(SBREdgePrecedes_Private(tr, edges[ei], edges[ord[j]], &prec));
-            if (!prec) break;
+            if (prec == PETSC_FALSE) break;
             ord[j + 1] = ord[j];
           }
           ord[j + 1] = ei;
@@ -561,7 +561,7 @@ static PetscErrorCode DMPlexTransformSetUp_SBR(DMPlexTransform tr)
 
     PetscCall(PetscMalloc1(pEnd - pStart, &sbr->rt));
     PetscCall(DMLabelGetDefaultValue(tr->trType, &defVal));
-    for (p = pStart; p < pEnd; ++p) sbr->rt[p - pStart] = defVal;
+    for (PetscInt p = pStart; p < pEnd; ++p) sbr->rt[p - pStart] = defVal;
     PetscCall(DMLabelGetNumValues(tr->trType, &Nv));
     PetscCall(DMLabelGetValueIS(tr->trType, &valueIS));
     PetscCall(ISGetIndices(valueIS, &values));
@@ -571,7 +571,7 @@ static PetscErrorCode DMPlexTransformSetUp_SBR(DMPlexTransform tr)
       PetscInt        Np;
 
       PetscCall(DMLabelGetStratumIS(tr->trType, values[v], &pointIS));
-      if (!pointIS) continue;
+      if (pointIS == NULL) continue;
       PetscCall(ISGetLocalSize(pointIS, &Np));
       PetscCall(ISGetIndices(pointIS, &points));
       for (PetscInt i = 0; i < Np; ++i) sbr->rt[points[i] - pStart] = values[v];
@@ -897,7 +897,7 @@ static PetscErrorCode SBRTetEmitTriRef_Private(const SBRTetSubdiv *sub, const SB
 
     while (!(mask & (1 << f))) ++f;
     for (PetscInt r = 0; r < fsub[f].ntri; ++r) {
-      if (SBRTupleMatch_Private(3, fsub[f].tri[r], C)) {
+      if (SBRTupleMatch_Private(3, fsub[f].tri[r], C) == PETSC_TRUE) {
         const PetscInt acp[1] = {f};
 
         PetscCall(DMPolytopeGetVertexOrientation(DM_POLYTOPE_TRIANGLE, PETSC_DECIDE, fsub[f].tri[r], C, &o));
@@ -908,7 +908,7 @@ static PetscErrorCode SBRTetEmitTriRef_Private(const SBRTetSubdiv *sub, const SB
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Triangle (%" PetscInt_FMT ", %" PetscInt_FMT ", %" PetscInt_FMT ") not found in the subdivision of face %" PetscInt_FMT, C[0], C[1], C[2], f);
   }
   for (PetscInt r = 0; r < sub->ntri; ++r) {
-    if (SBRTupleMatch_Private(3, sub->tri[r], C)) {
+    if (SBRTupleMatch_Private(3, sub->tri[r], C) == PETSC_TRUE) {
       PetscCall(DMPolytopeGetVertexOrientation(DM_POLYTOPE_TRIANGLE, PETSC_DECIDE, sub->tri[r], C, &o));
       PetscCall(SBRAppendCone_Private(cone, coff, SBR_TET_MAX_CONE, ornt, ooff, SBR_TET_MAX_ORNT, DM_POLYTOPE_TRIANGLE, 0, NULL, r, o));
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -1029,9 +1029,8 @@ static PetscErrorCode SBRGetTetSplit_Private(DMPlexTransform tr, PetscInt code, 
 */
 static PetscErrorCode SBRTriangleOrient_Private(PetscInt rt, PetscInt so, DMPolytopeType tct, PetscInt r, PetscInt o, PetscInt *rnew, PetscInt *onew)
 {
-  const PetscInt *arr = DMPolytopeTypeGetArrangement(DM_POLYTOPE_TRIANGLE, so);
+  const PetscInt *arr = DMPolytopeTypeGetArrangement(DM_POLYTOPE_TRIANGLE, so), *tupleV, *canonT;
   SBRTriSubdiv    subT, subV;
-  const PetscInt *tupleV, *canonT;
   PetscInt        inv[3], tuple[3], n, nlist, nsplit, first, second = -1, r2, dO;
 
   PetscFunctionBeginHot;
@@ -1085,7 +1084,7 @@ static PetscErrorCode SBRTriangleOrient_Private(PetscInt rt, PetscInt so, DMPoly
   for (PetscInt i = 0; i < n; ++i) tuple[i] = SBRTriRelabel_Private(so, tupleV[i]);
   for (r2 = 0; r2 < nlist; ++r2) {
     canonT = tct == DM_POLYTOPE_SEGMENT ? subT.seg[r2] : subT.tri[r2];
-    if (SBRTupleMatch_Private(n, canonT, tuple)) break;
+    if (SBRTupleMatch_Private(n, canonT, tuple) == PETSC_TRUE) break;
   }
   PetscCheck(r2 < nlist, PETSC_COMM_SELF, PETSC_ERR_PLIB, "No matching %s subcell for replica %" PetscInt_FMT " at orientation %" PetscInt_FMT, DMPolytopeTypes[tct], r, so);
   PetscCall(DMPolytopeGetVertexOrientation(tct, PETSC_DECIDE, canonT, tuple, &dO));
@@ -1137,7 +1136,7 @@ static PetscErrorCode SBRTetOrient_Private(PetscInt code, PetscInt so, DMPolytop
   for (PetscInt i = 0; i < n; ++i) tuple[i] = tupleV[i] < 4 ? varr[tupleV[i]] : 4 + medge[tupleV[i] - 4];
   for (r2 = 0; r2 < nlist; ++r2) {
     canonT = tct == DM_POLYTOPE_SEGMENT ? subT.seg[r2] : (tct == DM_POLYTOPE_TRIANGLE ? subT.tri[r2] : subT.leaf[r2]);
-    if (SBRTupleMatch_Private(n, canonT, tuple)) break;
+    if (SBRTupleMatch_Private(n, canonT, tuple) == PETSC_TRUE) break;
   }
   PetscCheck(r2 < nlist, PETSC_COMM_SELF, PETSC_ERR_PLIB, "No matching %s subcell for replica %" PetscInt_FMT " at orientation %" PetscInt_FMT, DMPolytopeTypes[tct], r, so);
   PetscCall(DMPolytopeGetVertexOrientation(tct, PETSC_DECIDE, canonT, tuple, &dO));
@@ -1155,9 +1154,8 @@ static PetscErrorCode SBRTetOrient_Private(PetscInt code, PetscInt so, DMPolytop
 */
 static PetscErrorCode DMPlexTransformSBRValidate_Private(DMPlexTransform tr)
 {
-  const PetscInt expected[6] = {1, 3, 9, 17, 15, 6};
-  const PetscInt fact[6]     = {120, 24, 6, 2, 1, 1};
-  const PetscInt keyLen      = 2 + 4 * SBR_TET_MAX_LEAVES;
+  const PetscInt expected[6] = {1, 3, 9, 17, 15, 6}, fact[6] = {120, 24, 6, 2, 1, 1};
+  const PetscInt keyLen = 2 + 4 * SBR_TET_MAX_LEAVES;
   PetscBT        btCode;
   PetscInt      *codes, *keys, *nas, counts[6] = {0, 0, 0, 0, 0, 0};
   PetscInt       Ncodes = 0, maxCodes = 4096;
@@ -1181,7 +1179,7 @@ static PetscErrorCode DMPlexTransformSBRValidate_Private(DMPlexTransform tr)
       PetscBool stable = (mask & (1 << perm[0])) ? PETSC_TRUE : PETSC_FALSE;
 
       /* The set is conforming when the longest edge overall and of each affected face is marked */
-      for (PetscInt f = 0; f < 4 && stable; ++f) {
+      for (PetscInt f = 0; f < 4 && stable == PETSC_TRUE; ++f) {
         PetscInt fmax = tetFaceEdge[f][0], nm = 0;
 
         for (PetscInt l = 0; l < 3; ++l) {
@@ -1190,7 +1188,7 @@ static PetscErrorCode DMPlexTransformSBRValidate_Private(DMPlexTransform tr)
         }
         if (nm && !(mask & (1 << fmax))) stable = PETSC_FALSE;
       }
-      if (!stable) continue;
+      if (stable == PETSC_FALSE) continue;
       for (PetscInt i = 0; i < 6; ++i)
         if (mask & (1 << perm[i])) ord[na++] = perm[i];
       for (PetscInt i = na - 1; i >= 0; --i) code = code * 7 + (ord[i] + 1);
@@ -1248,7 +1246,7 @@ static PetscErrorCode DMPlexTransformSBRValidate_Private(DMPlexTransform tr)
 
       if (nas[d] != nas[c]) continue;
       PetscCall(PetscMemcmp(&keys[d * keyLen], &keys[c * keyLen], keyLen * sizeof(PetscInt), &same));
-      if (same) break;
+      if (same == PETSC_TRUE) break;
     }
     if (d == c) ++counts[nas[c] - 1];
   }
@@ -1524,8 +1522,7 @@ static PetscErrorCode SBRGetTriangleSplitFan_Private(PetscInt first, PetscInt *N
   }
   for (PetscInt t = 0; t < sub.ntri; ++t) {
     for (PetscInt i = 0; i < 3; ++i) {
-      const PetscInt P = sub.tri[t][i], Q = sub.tri[t][(i + 1) % 3];
-      const PetscInt v = P < 3 ? P : Q, e = (P < 3 ? Q : P) - 3;
+      const PetscInt P = sub.tri[t][i], Q = sub.tri[t][(i + 1) % 3], v = P < 3 ? P : Q, e = (P < 3 ? Q : P) - 3;
       PetscInt       r;
 
       if ((P < 3 || Q < 3) && (triEdgeVert[e][0] == v || triEdgeVert[e][1] == v)) {
@@ -1557,7 +1554,7 @@ static PetscErrorCode DMPlexTransformCellTransform_SBR(DMPlexTransform tr, DMPol
   PetscFunctionBeginHot;
   PetscCheck(p >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Point argument is invalid");
   PetscCall(SBRGetRefineType_Private(tr, p, &val));
-  if (rt) *rt = val;
+  if (rt != NULL) *rt = val;
   switch (source) {
   case DM_POLYTOPE_POINT:
   case DM_POLYTOPE_POINT_PRISM_TENSOR:
@@ -1630,45 +1627,41 @@ static PetscErrorCode DMPlexTransformCellTransform_SBR(DMPlexTransform tr, DMPol
 
 static PetscErrorCode DMPlexTransformSetFromOptions_SBR(DMPlexTransform tr, PetscOptionItems PetscOptionsObject)
 {
-  PetscInt  cells[256], n = 256, i;
+  PetscInt  cells[256], n = 256;
   PetscBool flg, validate = PETSC_FALSE;
 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "DMPlex Options");
   PetscCall(PetscOptionsIntArray("-dm_plex_transform_sbr_ref_cell", "Mark cells for refinement", "", cells, &n, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     DMLabel active;
 
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Adaptation Label", &active));
-    for (i = 0; i < n; ++i) PetscCall(DMLabelSetValue(active, cells[i], DM_ADAPT_REFINE));
+    for (PetscInt i = 0; i < n; ++i) PetscCall(DMLabelSetValue(active, cells[i], DM_ADAPT_REFINE));
     PetscCall(DMPlexTransformSetActive(tr, active));
     PetscCall(DMLabelDestroy(&active));
   }
   PetscCall(PetscOptionsBool("-dm_plex_transform_sbr_validate", "Validate the tetrahedron subdivision generator against Plaza & Carey (2000), Table 4", "", validate, &validate, NULL));
   PetscOptionsHeadEnd();
-  if (validate) PetscCall(DMPlexTransformSBRValidate_Private(tr));
+  if (validate == PETSC_TRUE) PetscCall(DMPlexTransformSBRValidate_Private(tr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode DMPlexTransformView_SBR(DMPlexTransform tr, PetscViewer viewer)
 {
-  PetscBool isascii;
+  PetscBool         isascii;
+  PetscViewerFormat format;
+  const char       *name;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    PetscViewerFormat format;
-    const char       *name;
-
-    PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "SBR refinement %s\n", name ? name : ""));
-    PetscCall(PetscViewerGetFormat(viewer, &format));
-    if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) PetscCall(DMLabelView(tr->trType, viewer));
-  } else {
-    SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
-  }
+  PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
+  PetscCall(PetscObjectGetName((PetscObject)tr, &name));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "SBR refinement %s\n", name != NULL ? name : ""));
+  PetscCall(PetscViewerGetFormat(viewer, &format));
+  if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) PetscCall(DMLabelView(tr->trType, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

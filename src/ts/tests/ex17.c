@@ -88,7 +88,7 @@ PetscErrorCode TransferSetUp(TS ts, PetscInt step, PetscReal time, Vec sol, Pets
   PetscBool *alreadydone = (PetscBool *)ctx;
 
   PetscFunctionBeginUser;
-  *alreadydone = (PetscBool)!*alreadydone;
+  *alreadydone = (PetscBool)(*alreadydone == PETSC_FALSE);
   *resize      = *alreadydone;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -166,7 +166,7 @@ int main(int argc, char **argv)
       flg = PETSC_TRUE;
     }
   }
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscScalarView(10, results[0], PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscScalarView(10, results[1], PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscScalarView(10, results[2], PETSC_VIEWER_STDOUT_WORLD));

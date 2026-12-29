@@ -34,12 +34,12 @@ int main(int argc, char **argv)
 
   PetscCall(CreateAdaptLabel(dm, &adaptLabel));
   PetscCall(DMAdaptLabel(dm, adaptLabel, &rdm));
-  PetscCheck(rdm, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Adaptation did not produce a mesh");
+  PetscCheck(rdm != NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Adaptation did not produce a mesh");
   PetscCall(DMPlexGetHeightStratum(rdm, 0, &rcStart, &rcEnd));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Coarse cells: %" PetscInt_FMT " Refined cells: %" PetscInt_FMT "\n", cEnd - cStart, rcEnd - rcStart));
 
   PetscCall(DMPlexGetTransform(rdm, &tr));
-  PetscCheck(tr, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Refined mesh did not keep its transform");
+  PetscCheck(tr != NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Refined mesh did not keep its transform");
   PetscCall(DMPlexTransformCreateSplitCellLabel(tr, rdm, &splitLabel));
   PetscCall(DMLabelGetStratumSize(splitLabel, 1, &numSplit));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Cells from a split parent: %" PetscInt_FMT "\n", numSplit));

@@ -4,14 +4,13 @@ static char help[] = "Tests MATHTOOL\n\n";
 
 static PetscErrorCode GenEntries(PetscInt sdim, PetscInt M, PetscInt N, const PetscInt *J, const PetscInt *K, PetscScalar *ptr, PetscCtx ctx)
 {
-  PetscInt  d, j, k;
   PetscReal diff = 0.0, *coords = (PetscReal *)(ctx);
 
   PetscFunctionBeginUser;
-  for (j = 0; j < M; j++) {
-    for (k = 0; k < N; k++) {
+  for (PetscInt j = 0; j < M; j++) {
+    for (PetscInt k = 0; k < N; k++) {
       diff = 0.0;
-      for (d = 0; d < sdim; d++) diff += (coords[J[j] * sdim + d] - coords[K[k] * sdim + d]) * (coords[J[j] * sdim + d] - coords[K[k] * sdim + d]);
+      for (PetscInt d = 0; d < sdim; d++) diff += (coords[J[j] * sdim + d] - coords[K[k] * sdim + d]) * (coords[J[j] * sdim + d] - coords[K[k] * sdim + d]);
       ptr[j + M * k] = 1.0 / (1.0e-2 + PetscSqrtReal(diff));
     }
   }
@@ -20,14 +19,13 @@ static PetscErrorCode GenEntries(PetscInt sdim, PetscInt M, PetscInt N, const Pe
 
 static PetscErrorCode GenEntriesRectangular(PetscInt sdim, PetscInt M, PetscInt N, const PetscInt *J, const PetscInt *K, PetscScalar *ptr, PetscCtx ctx)
 {
-  PetscInt  d, j, k;
   PetscReal diff = 0.0, **coords = (PetscReal **)(ctx);
 
   PetscFunctionBeginUser;
-  for (j = 0; j < M; j++) {
-    for (k = 0; k < N; k++) {
+  for (PetscInt j = 0; j < M; j++) {
+    for (PetscInt k = 0; k < N; k++) {
       diff = 0.0;
-      for (d = 0; d < sdim; d++) diff += (coords[0][J[j] * sdim + d] - coords[1][K[k] * sdim + d]) * (coords[0][J[j] * sdim + d] - coords[1][K[k] * sdim + d]);
+      for (PetscInt d = 0; d < sdim; d++) diff += (coords[0][J[j] * sdim + d] - coords[1][K[k] * sdim + d]) * (coords[0][J[j] * sdim + d] - coords[1][K[k] * sdim + d]);
       ptr[j + M * k] = 1.0 / (1.0e-2 + PetscSqrtReal(diff));
     }
   }
@@ -86,7 +84,7 @@ int main(int argc, char **argv)
   PetscCheck(bs == 2, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect block size %" PetscInt_FMT " != 2", bs);
   PetscCall(MatSetBlockSize(A, 1));
   PetscCall(ISEqual(is[0], is[1], &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unequal index sets");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unequal index sets");
   PetscCall(ISDestroy(is));
   PetscCall(ISDestroy(is + 1));
   PetscCall(MatCreateVecs(A, &right, &left));
@@ -113,7 +111,7 @@ int main(int argc, char **argv)
     PetscReal relative;
     PetscCall(MatDestroy(&B));
     PetscCall(MatCreateHtoolFromKernel(PETSC_COMM_WORLD, m, m, M, M, dim, coords, coords, kernel, gcoords, &B));
-    PetscCall(MatSetOption(B, MAT_SYMMETRIC, (PetscBool)!sym));
+    PetscCall(MatSetOption(B, MAT_SYMMETRIC, (PetscBool)(sym == PETSC_FALSE)));
     PetscCall(MatHtoolUseRecompression(B, recompression));
     PetscCall(MatSetFromOptions(B));
     PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
@@ -132,25 +130,25 @@ int main(int argc, char **argv)
     PetscCall(MatConvert(A, MATDENSE, MAT_INITIAL_MATRIX, &D));
     PetscCall(MatViewFromOptions(D, NULL, "-D_view"));
     PetscCall(MatMultEqual(A, D, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Ax != Dx");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Ax != Dx");
     PetscCall(MatMultTransposeEqual(A, D, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A^Tx != D^Tx");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A^Tx != D^Tx");
     PetscCall(MatMultAddEqual(A, D, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "y+Ax != y+Dx");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "y+Ax != y+Dx");
     PetscCall(MatGetOwnershipRange(B, &begin, NULL));
     PetscCall(MatDenseGetArrayWrite(D, &ptr));
     for (PetscInt i = begin; i < m + begin; ++i)
       for (PetscInt j = 0; j < M; ++j) PetscCall(GenEntries(dim, 1, 1, &i, &j, ptr + i - begin + j * m, gcoords));
     PetscCall(MatDenseRestoreArrayWrite(D, &ptr));
     PetscCall(MatMultEqual(A, D, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Ax != Dx");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Ax != Dx");
     PetscCall(MatTranspose(D, MAT_INPLACE_MATRIX, &D));
     PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &AT));
     PetscCall(MatMultEqual(AT, D, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A^Tx != D^Tx");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A^Tx != D^Tx");
     PetscCall(MatTranspose(A, MAT_REUSE_MATRIX, &AT));
     PetscCall(MatMultEqual(AT, D, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A^Tx != D^Tx");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A^Tx != D^Tx");
     PetscCall(MatAXPY(D, -1.0, AT, SAME_NONZERO_PATTERN));
     PetscCall(MatNorm(D, NORM_INFINITY, &norm));
     PetscCheck(PetscAbsReal(norm) <= PETSC_SMALL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "||A-D|| = %g (> %g)", (double)norm, (double)PETSC_SMALL);
@@ -160,9 +158,9 @@ int main(int argc, char **argv)
     PetscCall(MatAssemblyBegin(P, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(P, MAT_FINAL_ASSEMBLY));
     PetscCall(MatMatMultEqual(A, B, P, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "ABx != Px");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "ABx != Px");
     PetscCall(MatTransposeMatMultEqual(A, B, P, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A^TBx != P^Tx");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A^TBx != P^Tx");
     PetscCall(MatDestroy(&B));
     PetscCall(MatDestroy(&P));
     if (n) {
@@ -186,14 +184,14 @@ int main(int argc, char **argv)
       PetscCall(MatConvert(R, MATDENSE, MAT_INITIAL_MATRIX, &D));
       PetscCall(MatViewFromOptions(D, NULL, "-D_view"));
       PetscCall(MatMultEqual(R, D, 10, &flg));
-      PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Rx != Dx");
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Rx != Dx");
       PetscCall(MatTranspose(D, MAT_INPLACE_MATRIX, &D));
       PetscCall(MatTranspose(R, MAT_INITIAL_MATRIX, &RT));
       PetscCall(MatMultEqual(RT, D, 10, &flg));
-      PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "R^Tx != D^Tx");
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "R^Tx != D^Tx");
       PetscCall(MatTranspose(R, MAT_REUSE_MATRIX, &RT));
       PetscCall(MatMultEqual(RT, D, 10, &flg));
-      PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "R^Tx != D^Tx");
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "R^Tx != D^Tx");
       PetscCall(MatDestroy(&RT));
       PetscCall(MatDestroy(&D));
       PetscCall(MatCreateDense(PETSC_COMM_WORLD, n, PETSC_DECIDE, PETSC_DETERMINE, K, NULL, &B));
@@ -204,7 +202,7 @@ int main(int argc, char **argv)
       PetscCall(MatAssemblyBegin(P, MAT_FINAL_ASSEMBLY));
       PetscCall(MatAssemblyEnd(P, MAT_FINAL_ASSEMBLY));
       PetscCall(MatMatMultEqual(R, B, P, 10, &flg));
-      PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "RBx != Px");
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "RBx != Px");
       PetscCall(MatDestroy(&B));
       PetscCall(MatDestroy(&P));
       PetscCall(MatCreateVecs(R, &right, &left));
@@ -233,7 +231,7 @@ int main(int argc, char **argv)
     }
   }
   /* verify that MatGetDiagonalBlock() returns the proper matrix */
-  if (consistent) {
+  if (consistent == PETSC_TRUE) {
     Mat D, B, C;
 
     PetscCall(MatCreateDense(PETSC_COMM_WORLD, m, PETSC_DECIDE, M, size, NULL, &B));
@@ -252,7 +250,7 @@ int main(int argc, char **argv)
     PetscCall(MatMatMult(A, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
     PetscCall(MatGetDiagonalBlock(A, &D));
     PetscCall(PetscObjectTypeCompare((PetscObject)D, MATHTOOL, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatGetDiagonalBlock() did not return a MATHTOOL");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatGetDiagonalBlock() did not return a MATHTOOL");
     for (PetscMPIInt i = 0; i < size; ++i) {
       Vec col[2], local[2];
 

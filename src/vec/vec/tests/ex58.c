@@ -7,8 +7,7 @@ int main(int argc, char **argv)
   Vec         x, y, z;
   PetscMPIInt size;
   PetscInt    n        = 5;
-  PetscScalar xHost[5] = {0., 1., 2., 3., 4.};
-  PetscScalar zHost[5];
+  PetscScalar xHost[5] = {0., 1., 2., 3., 4.}, zHost[5];
   PetscBool   equal;
 
   PetscFunctionBeginUser;
@@ -22,17 +21,17 @@ int main(int argc, char **argv)
   else PetscCall(VecCreateMPICUDAWithArrays(PETSC_COMM_WORLD, 1, n, PETSC_DECIDE, xHost, NULL, &x));
 
   PetscCall(VecEqual(z, x, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "x, z are different");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "x, z are different");
 
   PetscCall(VecSet(x, 42.0));
   PetscCall(VecSet(z, 42.0));
   PetscCall(VecEqual(z, x, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "x, z are different");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "x, z are different");
 
   PetscCall(VecCreateMPIWithArray(PETSC_COMM_WORLD, 1, n, PETSC_DECIDE, xHost, &y));
   PetscCall(VecSetFromOptions(y)); /* changing y's type should not lose its value */
   PetscCall(VecEqual(z, y, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "y, z are different");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "y, z are different");
 
   PetscCall(VecDestroy(&y));
   PetscCall(VecDestroy(&x));

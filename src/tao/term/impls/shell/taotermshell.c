@@ -33,7 +33,7 @@ static PetscErrorCode TaoTermShellSetContextDestroy_Shell(TaoTerm term, PetscCtx
   TaoTerm_Shell *shell = (TaoTerm_Shell *)term->data;
 
   PetscFunctionBegin;
-  if (shell->ctxcontainer) PetscCall(PetscContainerSetCtxDestroy(shell->ctxcontainer, f));
+  if (shell->ctxcontainer != NULL) PetscCall(PetscContainerSetCtxDestroy(shell->ctxcontainer, f));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -66,7 +66,7 @@ static PetscErrorCode TaoTermShellGetContext_Shell(TaoTerm term, PetscCtxRt ctx)
   TaoTerm_Shell *shell = (TaoTerm_Shell *)term->data;
 
   PetscFunctionBegin;
-  if (shell->ctxcontainer) PetscCall(PetscContainerGetPointer(shell->ctxcontainer, (void **)ctx));
+  if (shell->ctxcontainer != NULL) PetscCall(PetscContainerGetPointer(shell->ctxcontainer, (void **)ctx));
   else *(void **)ctx = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -100,7 +100,7 @@ static PetscErrorCode TaoTermShellSetContext_Shell(TaoTerm term, PetscCtx ctx)
   TaoTerm_Shell *shell = (TaoTerm_Shell *)term->data;
 
   PetscFunctionBegin;
-  if (ctx) {
+  if (ctx != NULL) {
     PetscContainer ctxcontainer;
 
     PetscCall(PetscContainerCreate(PetscObjectComm((PetscObject)term), &ctxcontainer));
@@ -122,27 +122,27 @@ static PetscErrorCode TaoTermView_Shell(TaoTerm term, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &iascii));
-  if (iascii) {
+  if (iascii == PETSC_TRUE) {
     PetscBool any;
-    if (shell->ctxcontainer) PetscCall(PetscViewerASCIIPrintf(viewer, "Context has been set\n"));
+    if (shell->ctxcontainer != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Context has been set\n"));
     else PetscCall(PetscViewerASCIIPrintf(viewer, "No context has been set\n"));
 
     PetscCall(PetscViewerASCIIPrintf(viewer, "The following methods have been set:"));
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
     any = PETSC_FALSE;
-    if (term->ops->objective) {
+    if (term->ops->objective != NULL) {
       any = PETSC_TRUE;
       PetscCall(PetscViewerASCIIPrintf(viewer, " objective,"));
     }
-    if (term->ops->gradient) {
+    if (term->ops->gradient != NULL) {
       any = PETSC_TRUE;
       PetscCall(PetscViewerASCIIPrintf(viewer, " gradient,"));
     }
-    if (term->ops->objectiveandgradient) {
+    if (term->ops->objectiveandgradient != NULL) {
       any = PETSC_TRUE;
       PetscCall(PetscViewerASCIIPrintf(viewer, " objectiveandgradient,"));
     }
-    if (term->ops->hessian) {
+    if (term->ops->hessian != NULL) {
       any = PETSC_TRUE;
       PetscCall(PetscViewerASCIIPrintf(viewer, " hessian,"));
     }
@@ -556,7 +556,7 @@ PetscErrorCode TaoTermCreateShell(MPI_Comm comm, PetscCtx ctx, PetscCtxDestroyFn
   PetscAssertPointer(term, 4);
   PetscCall(TaoTermCreate(comm, term));
   PetscCall(TaoTermSetType(*term, TAOTERMSHELL));
-  if (ctx) PetscCall(TaoTermShellSetContext(*term, ctx));
-  if (destroy) PetscCall(TaoTermShellSetContextDestroy(*term, destroy));
+  if (ctx != NULL) PetscCall(TaoTermShellSetContext(*term, ctx));
+  if (destroy != NULL) PetscCall(TaoTermShellSetContextDestroy(*term, destroy));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

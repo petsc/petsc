@@ -6,16 +6,12 @@ const char help[] = "Test PetscDTSimplexQuadrature()";
 // the mass matrix, which should be the identity
 static PetscErrorCode testQuadrature(PetscInt dim, PetscInt degree, PetscDTSimplexQuadratureType type)
 {
-  PetscInt         num_points;
-  const PetscReal *points;
-  const PetscReal *weights;
-  PetscInt         p_degree     = (degree + 1) / 2;
-  PetscInt         p_degree_min = degree - p_degree;
-  PetscInt         Nb, Nb_min;
+  PetscInt         num_points, p_degree = (degree + 1) / 2, p_degree_min = degree - p_degree, Nb, Nb_min;
+  const PetscReal *points, *weights;
   PetscReal       *eval;
   PetscQuadrature  quad;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscDTSimplexQuadrature(dim, degree, type, &quad));
   PetscCall(PetscQuadratureGetData(quad, NULL, NULL, &num_points, &points, &weights));
   PetscCall(PetscDTBinomialInt(dim + p_degree, dim, &Nb));
@@ -24,9 +20,7 @@ static PetscErrorCode testQuadrature(PetscInt dim, PetscInt degree, PetscDTSimpl
   PetscCall(PetscDTPKDEvalJet(dim, num_points, points, p_degree, 0, eval));
   for (PetscInt i = 0; i < Nb_min; i++) {
     for (PetscInt j = i; j < Nb; j++) {
-      PetscReal I_exact = (i == j) ? 1.0 : 0.0;
-      PetscReal I_quad  = 0.0;
-      PetscReal err;
+      PetscReal I_exact = (i == j) ? 1.0 : 0.0, I_quad = 0.0, err;
 
       for (PetscInt q = 0; q < num_points; q++) I_quad += weights[q] * eval[i * num_points + q] * eval[j * num_points + q];
       err = PetscAbsReal(I_exact - I_quad);

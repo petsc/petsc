@@ -35,8 +35,7 @@ static PetscErrorCode TaoDestroy_SSILS(Tao tao)
 static PetscErrorCode TaoSolve_SSILS(Tao tao)
 {
   TAO_SSLS                    *ssls = (TAO_SSLS *)tao->data;
-  PetscReal                    psi, ndpsi, normd, innerd, t = 0;
-  PetscReal                    delta, rho;
+  PetscReal                    psi, ndpsi, normd, innerd, t = 0, delta, rho;
   TaoLineSearchConvergedReason ls_reason;
 
   PetscFunctionBegin;

@@ -6,8 +6,7 @@ static char help[] = "Solves a simple data assimilation problem with one dimensi
 
 */
 
-/* ------------------------------------------------------------------------
-
+/*
    This program uses the one-dimensional Burger's equation
        u_t = mu*u_xx - u u_x,
    on the domain 0 <= x <= 1, with periodic boundary conditions
@@ -20,8 +19,7 @@ static char help[] = "Solves a simple data assimilation problem with one dimensi
    See the paper PDE-CONSTRAINED OPTIMIZATION WITH SPECTRAL ELEMENTS USING PETSC AND TAO
    by OANA MARIN, EMIL CONSTANTINESCU, AND BARRY SMITH for details on the exact solution
    used
-
-  ------------------------------------------------------------------------- */
+*/
 
 #include <petsctao.h>
 #include <petscts.h>
@@ -96,14 +94,13 @@ int main(int argc, char **argv)
   AppCtx       appctx; /* user-defined application context */
   Tao          tao;
   Vec          u; /* approximate solution vector */
-  PetscInt     i, xs, xm, ind, j, lenglob;
-  PetscReal    x, *wrk_ptr1, *wrk_ptr2;
+  PetscInt     xs, xm, ind, lenglob;
+  PetscReal    x;
+  PetscReal   *wrk_ptr1, *wrk_ptr2;
   MatNullSpace nsp;
   PetscMPIInt  size;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program and set problem parameters
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program and set problem parameters
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
@@ -125,9 +122,7 @@ int main(int argc, char **argv)
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck((appctx.param.E % size) == 0, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Number of elements must be divisible by number of processes");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create GLL data structures
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create GLL data structures
   PetscCall(PetscMalloc2(appctx.param.N, &appctx.SEMop.gll.nodes, appctx.param.N, &appctx.SEMop.gll.weights));
   PetscCall(PetscDTGaussLobattoLegendreQuadrature(appctx.param.N, PETSCGAUSSLOBATTOLEGENDRE_VIA_LINEAR_ALGEBRA, appctx.SEMop.gll.nodes, appctx.SEMop.gll.weights));
   appctx.SEMop.gll.n = appctx.param.N;
@@ -170,8 +165,8 @@ int main(int argc, char **argv)
      Build total grid and mass over entire mesh (multi-elemental)
   */
 
-  for (i = xs; i < xs + xm; i++) {
-    for (j = 0; j < appctx.param.N - 1; j++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    for (PetscInt j = 0; j < appctx.param.N - 1; j++) {
       x             = (appctx.param.Le / 2.0) * (appctx.SEMop.gll.nodes[j] + 1.0) + appctx.param.Le * i;
       ind           = i * (appctx.param.N - 1) + j;
       wrk_ptr1[ind] = x;
@@ -182,9 +177,7 @@ int main(int argc, char **argv)
   PetscCall(DMDAVecRestoreArray(appctx.da, appctx.SEMop.grid, &wrk_ptr1));
   PetscCall(DMDAVecRestoreArray(appctx.da, appctx.SEMop.mass, &wrk_ptr2));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Create matrix data structure; set matrix evaluation routine.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix data structure; set matrix evaluation routine.
   PetscCall(DMSetMatrixPreallocateOnly(appctx.da, PETSC_TRUE));
   PetscCall(DMCreateMatrix(appctx.da, &appctx.SEMop.stiff));
   PetscCall(DMCreateMatrix(appctx.da, &appctx.SEMop.grad));
@@ -277,7 +270,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* --------------------------------------------------------------------- */
 /*
    InitialConditions - Computes the initial conditions for the Tao optimization solve (these are also initial conditions for the first TSSolve()
 
@@ -294,13 +286,13 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
 {
   PetscScalar       *s;
   const PetscScalar *xg;
-  PetscInt           i, xs, xn;
+  PetscInt           xs, xn;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMDAVecGetArray(appctx->da, u, &s));
   PetscCall(DMDAVecGetArrayRead(appctx->da, appctx->SEMop.grid, (void *)&xg));
   PetscCall(DMDAGetCorners(appctx->da, &xs, NULL, NULL, &xn, NULL, NULL));
-  for (i = xs; i < xs + xn; i++) s[i] = 2.0 * appctx->param.mu * PETSC_PI * PetscSinScalar(PETSC_PI * xg[i]) / (2.0 + PetscCosScalar(PETSC_PI * xg[i])) + 0.25 * PetscExpReal(-4.0 * PetscPowReal(xg[i] - 2.0, 2.0));
+  for (PetscInt i = xs; i < xs + xn; i++) s[i] = 2.0 * appctx->param.mu * PETSC_PI * PetscSinScalar(PETSC_PI * xg[i]) / (2.0 + PetscCosScalar(PETSC_PI * xg[i])) + 0.25 * PetscExpReal(-4.0 * PetscPowReal(xg[i] - 2.0, 2.0));
   PetscCall(DMDAVecRestoreArray(appctx->da, u, &s));
   PetscCall(DMDAVecRestoreArrayRead(appctx->da, appctx->SEMop.grid, (void *)&xg));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -322,18 +314,18 @@ PetscErrorCode TrueSolution(Vec u, AppCtx *appctx)
 {
   PetscScalar       *s;
   const PetscScalar *xg;
-  PetscInt           i, xs, xn;
+  PetscInt           xs, xn;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMDAVecGetArray(appctx->da, u, &s));
   PetscCall(DMDAVecGetArrayRead(appctx->da, appctx->SEMop.grid, (void *)&xg));
   PetscCall(DMDAGetCorners(appctx->da, &xs, NULL, NULL, &xn, NULL, NULL));
-  for (i = xs; i < xs + xn; i++) s[i] = 2.0 * appctx->param.mu * PETSC_PI * PetscSinScalar(PETSC_PI * xg[i]) / (2.0 + PetscCosScalar(PETSC_PI * xg[i]));
+  for (PetscInt i = xs; i < xs + xn; i++) s[i] = 2.0 * appctx->param.mu * PETSC_PI * PetscSinScalar(PETSC_PI * xg[i]) / (2.0 + PetscCosScalar(PETSC_PI * xg[i]));
   PetscCall(DMDAVecRestoreArray(appctx->da, u, &s));
   PetscCall(DMDAVecRestoreArrayRead(appctx->da, appctx->SEMop.grid, (void *)&xg));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    Sets the desired profile for the final end time
 
@@ -347,13 +339,13 @@ PetscErrorCode ComputeObjective(PetscReal t, Vec obj, AppCtx *appctx)
 {
   PetscScalar       *s;
   const PetscScalar *xg;
-  PetscInt           i, xs, xn;
+  PetscInt           xs, xn;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMDAVecGetArray(appctx->da, obj, &s));
   PetscCall(DMDAVecGetArrayRead(appctx->da, appctx->SEMop.grid, (void *)&xg));
   PetscCall(DMDAGetCorners(appctx->da, &xs, NULL, NULL, &xn, NULL, NULL));
-  for (i = xs; i < xs + xn; i++) {
+  for (PetscInt i = xs; i < xs + xn; i++) {
     s[i] = 2.0 * appctx->param.mu * PETSC_PI * PetscSinScalar(PETSC_PI * xg[i]) * PetscExpScalar(-PETSC_PI * PETSC_PI * t * appctx->param.mu) / (2.0 + PetscExpScalar(-PETSC_PI * PETSC_PI * t * appctx->param.mu) * PetscCosScalar(PETSC_PI * xg[i]));
   }
   PetscCall(DMDAVecRestoreArray(appctx->da, obj, &s));
@@ -365,7 +357,7 @@ PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec globalin, Vec globalout, Pets
 {
   AppCtx *appctx = (AppCtx *)ctx;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(MatMult(appctx->SEMop.grad, globalin, globalout)); /* grad u */
   PetscCall(VecPointwiseMult(globalout, globalin, globalout)); /* u grad u */
   PetscCall(VecScale(globalout, -1.0));
@@ -386,7 +378,7 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec globalin, Mat A, Mat B, Petsc
   AppCtx *appctx = (AppCtx *)ctx;
   Vec     Gglobalin;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   /*    A = diag(u) G */
 
   PetscCall(MatCopy(appctx->SEMop.grad, A, SAME_NONZERO_PATTERN));
@@ -403,8 +395,6 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec globalin, Mat A, Mat B, Petsc
   PetscCall(MatAXPY(A, 1.0, appctx->SEMop.keptstiff, SAME_NONZERO_PATTERN));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/* --------------------------------------------------------------------- */
 
 /*
    RHSMatrixLaplacian - User-provided routine to compute the right-hand-side
@@ -426,10 +416,10 @@ PetscErrorCode RHSMatrixLaplaciangllDM(TS ts, PetscReal t, Vec X, Mat A, Mat BB,
   PetscReal **temp;
   PetscReal   vv;
   AppCtx     *appctx = (AppCtx *)ctx; /* user-defined application context */
-  PetscInt    i, xs, xn, l, j;
+  PetscInt    xs, xn;
   PetscInt   *rowsDM;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   /*
    Creates the element stiffness matrix for the given gll
    */
@@ -438,9 +428,9 @@ PetscErrorCode RHSMatrixLaplaciangllDM(TS ts, PetscReal t, Vec X, Mat A, Mat BB,
   PetscCheck(appctx->param.N > 1, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Spectral element order should be > 1");
 
   /* scale by the size of the element */
-  for (i = 0; i < appctx->param.N; i++) {
+  for (PetscInt i = 0; i < appctx->param.N; i++) {
     vv = -appctx->param.mu * 2.0 / appctx->param.Le;
-    for (j = 0; j < appctx->param.N; j++) temp[i][j] = temp[i][j] * vv;
+    for (PetscInt j = 0; j < appctx->param.N; j++) temp[i][j] = temp[i][j] * vv;
   }
 
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
@@ -453,8 +443,8 @@ PetscErrorCode RHSMatrixLaplaciangllDM(TS ts, PetscReal t, Vec X, Mat A, Mat BB,
   /*
    loop over local elements
    */
-  for (j = xs; j < xs + xn; j++) {
-    for (l = 0; l < appctx->param.N; l++) rowsDM[l] = 1 + (j - xs) * (appctx->param.N - 1) + l;
+  for (PetscInt j = xs; j < xs + xn; j++) {
+    for (PetscInt l = 0; l < appctx->param.N; l++) rowsDM[l] = 1 + (j - xs) * (appctx->param.N - 1) + l;
     PetscCall(MatSetValuesLocal(A, appctx->param.N, rowsDM, appctx->param.N, rowsDM, &temp[0][0], ADD_VALUES));
   }
   PetscCall(PetscFree(rowsDM));
@@ -487,10 +477,10 @@ PetscErrorCode RHSMatrixAdvectiongllDM(TS ts, PetscReal t, Vec X, Mat A, Mat BB,
 {
   PetscReal **temp;
   AppCtx     *appctx = (AppCtx *)ctx; /* user-defined application context */
-  PetscInt    xs, xn, l, j;
+  PetscInt    xs, xn;
   PetscInt   *rowsDM;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   /*
    Creates the advection matrix for the given gll
    */
@@ -503,8 +493,8 @@ PetscErrorCode RHSMatrixAdvectiongllDM(TS ts, PetscReal t, Vec X, Mat A, Mat BB,
   xn = xn / (appctx->param.N - 1);
 
   PetscCall(PetscMalloc1(appctx->param.N, &rowsDM));
-  for (j = xs; j < xs + xn; j++) {
-    for (l = 0; l < appctx->param.N; l++) rowsDM[l] = 1 + (j - xs) * (appctx->param.N - 1) + l;
+  for (PetscInt j = xs; j < xs + xn; j++) {
+    for (PetscInt l = 0; l < appctx->param.N; l++) rowsDM[l] = 1 + (j - xs) * (appctx->param.N - 1) + l;
     PetscCall(MatSetValuesLocal(A, appctx->param.N, rowsDM, appctx->param.N, rowsDM, &temp[0][0], ADD_VALUES));
   }
   PetscCall(PetscFree(rowsDM));
@@ -517,7 +507,7 @@ PetscErrorCode RHSMatrixAdvectiongllDM(TS ts, PetscReal t, Vec X, Mat A, Mat BB,
   PetscCall(PetscGaussLobattoLegendreElementAdvectionDestroy(appctx->SEMop.gll.n, appctx->SEMop.gll.nodes, appctx->SEMop.gll.weights, &temp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------ */
+
 /*
    FormFunctionGradient - Evaluates the function and corresponding gradient.
 
@@ -560,7 +550,7 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec IC, PetscReal *f, Vec G, PetscC
   PetscReal          ff, gnorm, cnorm, xdiff, errex;
   TaoConvergedReason reason;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(TSSetTime(appctx->ts, 0.0));
   PetscCall(TSSetStepNumber(appctx->ts, 0));
   PetscCall(TSSetTimeStep(appctx->ts, appctx->initial_dt));
@@ -605,7 +595,7 @@ PetscErrorCode MonitorError(Tao tao, PetscCtx ctx)
   Vec       temp;
   PetscReal nrm;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecDuplicate(appctx->dat.ic, &temp));
   PetscCall(VecWAXPY(temp, -1.0, appctx->dat.ic, appctx->dat.true_solution));
   PetscCall(VecPointwiseMult(temp, temp, temp));

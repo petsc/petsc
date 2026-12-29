@@ -9,7 +9,7 @@ static PetscErrorCode TestPetscDeviceContextDuplicate(PetscDeviceContext dctx)
   PetscStreamType    origStype;
   PetscDeviceContext ddup;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   /* get everything we want first before any duplication */
   PetscCall(PetscDeviceContextGetStreamType(dctx, &origStype));
   PetscCall(PetscDeviceContextGetDevice(dctx, &origDevice));

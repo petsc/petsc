@@ -4,14 +4,13 @@ static char help[] = "Tests MATFACTORHTOOL\n\n";
 
 static PetscErrorCode GenEntries(PetscInt sdim, PetscInt M, PetscInt N, const PetscInt *J, const PetscInt *K, PetscScalar *ptr, PetscCtx ctx)
 {
-  PetscInt  d, j, k;
   PetscReal diff = 0.0, *coords = (PetscReal *)(ctx);
 
   PetscFunctionBeginUser;
-  for (j = 0; j < M; j++) {
-    for (k = 0; k < N; k++) {
+  for (PetscInt j = 0; j < M; j++) {
+    for (PetscInt k = 0; k < N; k++) {
       diff = 0.0;
-      for (d = 0; d < sdim; d++) diff += (coords[J[j] * sdim + d] - coords[K[k] * sdim + d]) * (coords[J[j] * sdim + d] - coords[K[k] * sdim + d]);
+      for (PetscInt d = 0; d < sdim; d++) diff += (coords[J[j] * sdim + d] - coords[K[k] * sdim + d]) * (coords[J[j] * sdim + d] - coords[K[k] * sdim + d]);
       ptr[j + M * k] = 1.0 / (1.0e-1 + PetscSqrtReal(diff));
     }
   }
@@ -55,7 +54,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-hermitian", &herm, &set_herm));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-spd", &spd, &set_spd));
 #if PetscDefined(USE_COMPLEX)
-  if (herm) kernel = GenEntriesHermitian;
+  if (herm == PETSC_TRUE) kernel = GenEntriesHermitian;
 #endif
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-mat_htool_epsilon", &epsilon, NULL));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -71,27 +70,27 @@ int main(int argc, char **argv)
   PetscCall(PetscArraycpy(gcoords + begin * dim, coords, m * dim));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, gcoords, M * dim, MPIU_REAL, MPI_SUM, PETSC_COMM_WORLD));
   PetscCall(MatCreateHtoolFromKernel(PETSC_COMM_WORLD, m, m, M, M, dim, coords, coords, kernel, gcoords, &A));
-  if (set_sym) PetscCall(MatSetOption(A, MAT_SYMMETRIC, sym));
-  if (set_herm) PetscCall(MatSetOption(A, MAT_HERMITIAN, herm));
-  if (set_spd) PetscCall(MatSetOption(A, MAT_SPD, spd));
+  if (set_sym == PETSC_TRUE) PetscCall(MatSetOption(A, MAT_SYMMETRIC, sym));
+  if (set_herm == PETSC_TRUE) PetscCall(MatSetOption(A, MAT_HERMITIAN, herm));
+  if (set_spd == PETSC_TRUE) PetscCall(MatSetOption(A, MAT_SPD, spd));
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatConvert(A, MATDENSE, MAT_INITIAL_MATRIX, &Ad));
   PetscCall(MatPropagateSymmetryOptions(A, Ad));
   PetscCall(MatMultEqual(A, Ad, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Ax != Adx");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Ax != Adx");
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, m, PETSC_DECIDE, M, K, NULL, &X));
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, m, PETSC_DECIDE, M, K, NULL, &Xd));
   PetscCall(MatViewFromOptions(A, NULL, "-A"));
   PetscCall(MatViewFromOptions(Ad, NULL, "-Ad"));
   PetscCall(MatViewFromOptions(B, NULL, "-B"));
-  for (PetscInt i = sym || herm || spd ? 1 : 0; i < 2; ++i) { // LU requires full storage, i.e., a MATHTOOL not flagged symmetric
+  for (PetscInt i = sym == PETSC_TRUE || herm == PETSC_TRUE || spd == PETSC_TRUE ? 1 : 0; i < 2; ++i) { // LU requires full storage, i.e., a MATHTOOL not flagged symmetric
     PetscCall(MatGetFactor(A, MATSOLVERHTOOL, i == 0 ? MAT_FACTOR_LU : MAT_FACTOR_CHOLESKY, &F));
     PetscCall(MatGetFactor(Ad, MATSOLVERPETSC, i == 0 ? MAT_FACTOR_LU : MAT_FACTOR_CHOLESKY, &Fd));
     PetscCall(MatFactorGetSolverType(F, &type));
     PetscCall(PetscStrncmp(type, MATSOLVERHTOOL, 5, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MATSOLVERHTOOL != htool");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MATSOLVERHTOOL != htool");
     if (i == 0) {
       PetscCall(MatLUFactorSymbolic(F, A, NULL, NULL, NULL));
       PetscCall(MatLUFactorNumeric(F, A, NULL));

@@ -42,10 +42,9 @@ int main(int argc, char **args)
   PetscInt    Nsub;           /* number of subdomains */
   PetscInt    m = 15, n = 17; /* mesh dimensions in x- and y- directions */
   PetscInt    M = 2, N = 1;   /* number of subdomains in x- and y- directions */
-  PetscInt    i, j, Ii, J, Istart, Iend;
+  PetscInt    i, j, J, Istart, Iend;
   PetscMPIInt size;
-  PetscBool   flg;
-  PetscBool   user_subdomains = PETSC_FALSE;
+  PetscBool   flg, user_subdomains = PETSC_FALSE;
   PCASMType   asmtype;
   PetscScalar v, one = 1.0;
   PetscReal   e;
@@ -60,10 +59,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-overlap", &overlap, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-user_set_subdomains", &user_subdomains, NULL));
 
-  /* -------------------------------------------------------------------
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     ------------------------------------------------------------------- */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
 
   /*
      Assemble the matrix for the five point stencil, YET AGAIN
@@ -73,7 +72,7 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatSetUp(A));
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -124,13 +123,10 @@ int main(int argc, char **args)
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCSetType(pc, PCASM));
 
-  /* -------------------------------------------------------------------
-                  Define the problem decomposition
-     ------------------------------------------------------------------- */
+  // Define the problem decomposition
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       Basic method, should be sufficient for the needs of many users.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
+     Basic method, should be sufficient for the needs of many users.
 
      Set the overlap, using the default PETSc decomposition via
          PCASMSetOverlap(pc,overlap);
@@ -142,9 +138,8 @@ int main(int argc, char **args)
      must specify use of multiple blocks!
   */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       More advanced method, setting user-defined subdomains
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
+     More advanced method, setting user-defined subdomains
 
      Firstly, create index sets that define the subdomains.  The utility
      routine PCASMCreateSubdomains2D() is a simple example (that currently
@@ -155,7 +150,7 @@ int main(int argc, char **args)
      to set the subdomains for the ASM preconditioner.
   */
 
-  if (!user_subdomains) { /* basic version */
+  if (user_subdomains == PETSC_FALSE) { /* basic version */
     PetscCall(PCASMSetOverlap(pc, overlap));
   } else { /* advanced version */
     PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_SUP, "PCASMCreateSubdomains2D() is currently a uniprocessor routine only!");
@@ -163,7 +158,7 @@ int main(int argc, char **args)
     PetscCall(PCASMSetLocalSubdomains(pc, Nsub, is, is_local));
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-subdomain_view", &flg, NULL));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "Nmesh points: %" PetscInt_FMT " x %" PetscInt_FMT "; subdomain partition: %" PetscInt_FMT " x %" PetscInt_FMT "; overlap: %" PetscInt_FMT "; Nsub: %" PetscInt_FMT "\n", m, n, M, N, overlap, Nsub));
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "IS:\n"));
       for (i = 0; i < Nsub; i++) {
@@ -178,22 +173,17 @@ int main(int argc, char **args)
     }
   }
 
-  /* -------------------------------------------------------------------
-                Set the linear solvers for the subblocks
-     ------------------------------------------------------------------- */
+  // Set the linear solvers for the subblocks
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       Basic method, should be sufficient for the needs of most users.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
+     Basic method, should be sufficient for the needs of most users.
 
      By default, the ASM preconditioner uses the same solver on each
      block of the problem.  To set the same solver options on all blocks,
      use the prefix -sub before the usual PC and KSP options, e.g.,
           -sub_pc_type <pc> -sub_ksp_type <ksp> -sub_ksp_rtol 1.e-4
 
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
         Advanced method, setting different solvers for various blocks.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
      Note that each block's KSP context is completely independent of
      the others, and the full range of uniprocessor KSP options is
@@ -208,7 +198,7 @@ int main(int argc, char **args)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-user_set_subdomain_solvers", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     KSP      *subksp;        /* array of KSP contexts for local subblocks */
     PetscInt  nlocal, first; /* number of local subblocks, first local subblock */
     PC        subpc;         /* PC context for subblock */
@@ -225,7 +215,7 @@ int main(int argc, char **args)
        Flag an error if PCTYPE is changed from the runtime options
      */
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCASM, &isasm));
-    PetscCheck(isasm, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Cannot Change the PCTYPE when manually changing the subdomain solver settings");
+    PetscCheck(isasm == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Cannot Change the PCTYPE when manually changing the subdomain solver settings");
 
     /*
        Call KSPSetUp() to set the block Jacobi data structures (including
@@ -264,8 +254,8 @@ int main(int argc, char **args)
      hence the KSPSetUp() below. Unit weights reproduce PC_ASM_BASIC exactly.
   */
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCASM, &flg));
-  if (flg) PetscCall(PCASMGetType(pc, &asmtype));
-  if (flg && asmtype == PC_ASM_WEIGHTED) {
+  if (flg == PETSC_TRUE) PetscCall(PCASMGetType(pc, &asmtype));
+  if (flg == PETSC_TRUE && asmtype == PC_ASM_WEIGHTED) {
     Mat     *submat;
     Vec     *scaling, *stored;
     PetscInt nsub, nstored;
@@ -274,7 +264,7 @@ int main(int argc, char **args)
 
     /* the PC is set up but no weights have been supplied, so the getter must report an empty array */
     PetscCall(PCASMWeightedGetScaling(pc, &nstored, &stored));
-    PetscCheck(!nstored && !stored, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCASMWeightedGetScaling() reported weights before any were supplied");
+    PetscCheck(!nstored && stored == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCASMWeightedGetScaling() reported weights before any were supplied");
 
     PetscCall(PCASMGetLocalSubmatrices(pc, &nsub, &submat));
     PetscCall(PetscMalloc1(nsub, &scaling));
@@ -286,7 +276,7 @@ int main(int argc, char **args)
     */
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_zero_weights", &flg, NULL));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       for (i = 0; i < nsub; i++) PetscCall(VecSet(scaling[i], 0.0));
       PetscCall(PCASMWeightedSetScaling(pc, nsub, scaling));
       PetscCall(PCApply(pc, b, x));
@@ -298,33 +288,29 @@ int main(int argc, char **args)
     for (i = 0; i < nsub; i++) PetscCall(VecSet(scaling[i], 1.0));
     PetscCall(PCASMWeightedSetScaling(pc, nsub, scaling));
     PetscCall(PCASMWeightedGetScaling(pc, &nstored, &stored));
-    PetscCheck(nstored == nsub && stored, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCASMWeightedGetScaling() did not return the supplied weights");
+    PetscCheck(nstored == nsub && stored != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCASMWeightedGetScaling() did not return the supplied weights");
     for (i = 0; i < nsub; i++) PetscCall(VecDestroy(&scaling[i]));
     PetscCall(PetscFree(scaling));
   }
 
-  /* -------------------------------------------------------------------
-                      Solve the linear system
-     ------------------------------------------------------------------- */
+  // Solve the linear system
 
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* -------------------------------------------------------------------
-                      Compare result to the exact solution
-     ------------------------------------------------------------------- */
+  // Compare result to the exact solution
   PetscCall(VecAXPY(x, -1.0, u));
   PetscCall(VecNorm(x, NORM_INFINITY, &e));
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-print_error", &flg, NULL));
-  if (flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Infinity norm of the error: %g\n", (double)e));
+  if (flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Infinity norm of the error: %g\n", (double)e));
 
   /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
   */
 
-  if (user_subdomains) {
+  if (user_subdomains == PETSC_TRUE) {
     PetscScalar lhs, rhs;
 
     PetscCall(PCApply(pc, b, x));

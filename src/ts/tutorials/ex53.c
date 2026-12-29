@@ -111,9 +111,7 @@ static PetscErrorCode zero(PetscInt dim, PetscReal time, const PetscReal x[], Pe
 */
 static PetscErrorCode quadratic_u(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-
-  for (d = 0; d < dim; ++d) u[d] = PetscSqr(x[d]) - (d > 0 ? 2.0 * x[d - 1] * x[d] : 0.0);
+  for (PetscInt d = 0; d < dim; ++d) u[d] = PetscSqr(x[d]) - (d > 0 ? 2.0 * x[d - 1] * x[d] : 0.0);
   return PETSC_SUCCESS;
 }
 
@@ -126,9 +124,8 @@ static PetscErrorCode linear_eps(PetscInt dim, PetscReal time, const PetscReal x
 static PetscErrorCode linear_linear_p(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
   PetscReal sum = 0.0;
-  PetscInt  d;
 
-  for (d = 0; d < dim; ++d) sum += x[d];
+  for (PetscInt d = 0; d < dim; ++d) sum += x[d];
   u[0] = sum * time;
   return PETSC_SUCCESS;
 }
@@ -136,37 +133,28 @@ static PetscErrorCode linear_linear_p(PetscInt dim, PetscReal time, const PetscR
 static PetscErrorCode linear_linear_p_t(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
   PetscReal sum = 0.0;
-  PetscInt  d;
 
-  for (d = 0; d < dim; ++d) sum += x[d];
+  for (PetscInt d = 0; d < dim; ++d) sum += x[d];
   u[0] = sum;
   return PETSC_SUCCESS;
 }
 
 static void f0_quadratic_linear_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal G      = PetscRealPart(constants[0]);
-  const PetscReal K_u    = PetscRealPart(constants[1]);
-  const PetscReal alpha  = PetscRealPart(constants[2]);
-  const PetscReal M      = PetscRealPart(constants[3]);
-  const PetscReal K_d    = K_u - alpha * alpha * M;
-  const PetscReal lambda = K_d - (2.0 * G) / 3.0;
-  PetscInt        d;
+  const PetscReal G = PetscRealPart(constants[0]), K_u = PetscRealPart(constants[1]), alpha = PetscRealPart(constants[2]), M = PetscRealPart(constants[3]), K_d = K_u - alpha * alpha * M, lambda = K_d - (2.0 * G) / 3.0;
 
-  for (d = 0; d < dim - 1; ++d) f0[d] -= 2.0 * G - alpha * t;
+  for (PetscInt d = 0; d < dim - 1; ++d) f0[d] -= 2.0 * G - alpha * t;
   f0[dim - 1] -= 2.0 * lambda + 4.0 * G - alpha * t;
 }
 
 static void f0_quadratic_linear_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal alpha = PetscRealPart(constants[2]);
-  const PetscReal M     = PetscRealPart(constants[3]);
-  PetscReal       sum   = 0.0;
-  PetscInt        d;
+  const PetscReal alpha = PetscRealPart(constants[2]), M = PetscRealPart(constants[3]);
+  PetscReal       sum = 0.0;
 
-  for (d = 0; d < dim; ++d) sum += x[d];
-  f0[0] += u_t ? alpha * u_t[uOff[1]] : 0.0;
-  f0[0] += u_t ? u_t[uOff[2]] / M : 0.0;
+  for (PetscInt d = 0; d < dim; ++d) sum += x[d];
+  f0[0] += u_t != NULL ? alpha * u_t[uOff[1]] : 0.0;
+  f0[0] += u_t != NULL ? u_t[uOff[2]] / M : 0.0;
   f0[0] -= sum / M;
 }
 
@@ -208,9 +196,8 @@ static void f0_quadratic_linear_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, con
 static PetscErrorCode linear_trig_p(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
   PetscReal sum = 0.0;
-  PetscInt  d;
 
-  for (d = 0; d < dim; ++d) sum += x[d];
+  for (PetscInt d = 0; d < dim; ++d) sum += x[d];
   u[0] = sum * PetscCosReal(time);
   return PETSC_SUCCESS;
 }
@@ -218,38 +205,29 @@ static PetscErrorCode linear_trig_p(PetscInt dim, PetscReal time, const PetscRea
 static PetscErrorCode linear_trig_p_t(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
   PetscReal sum = 0.0;
-  PetscInt  d;
 
-  for (d = 0; d < dim; ++d) sum += x[d];
+  for (PetscInt d = 0; d < dim; ++d) sum += x[d];
   u[0] = -sum * PetscSinReal(time);
   return PETSC_SUCCESS;
 }
 
 static void f0_quadratic_trig_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal G      = PetscRealPart(constants[0]);
-  const PetscReal K_u    = PetscRealPart(constants[1]);
-  const PetscReal alpha  = PetscRealPart(constants[2]);
-  const PetscReal M      = PetscRealPart(constants[3]);
-  const PetscReal K_d    = K_u - alpha * alpha * M;
-  const PetscReal lambda = K_d - (2.0 * G) / 3.0;
-  PetscInt        d;
+  const PetscReal G = PetscRealPart(constants[0]), K_u = PetscRealPart(constants[1]), alpha = PetscRealPart(constants[2]), M = PetscRealPart(constants[3]), K_d = K_u - alpha * alpha * M, lambda = K_d - (2.0 * G) / 3.0;
 
-  for (d = 0; d < dim - 1; ++d) f0[d] -= 2.0 * G - alpha * PetscCosReal(t);
+  for (PetscInt d = 0; d < dim - 1; ++d) f0[d] -= 2.0 * G - alpha * PetscCosReal(t);
   f0[dim - 1] -= 2.0 * lambda + 4.0 * G - alpha * PetscCosReal(t);
 }
 
 static void f0_quadratic_trig_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal alpha = PetscRealPart(constants[2]);
-  const PetscReal M     = PetscRealPart(constants[3]);
-  PetscReal       sum   = 0.0;
-  PetscInt        d;
+  const PetscReal alpha = PetscRealPart(constants[2]), M = PetscRealPart(constants[3]);
+  PetscReal       sum = 0.0;
 
-  for (d = 0; d < dim; ++d) sum += x[d];
+  for (PetscInt d = 0; d < dim; ++d) sum += x[d];
 
-  f0[0] += u_t ? alpha * u_t[uOff[1]] : 0.0;
-  f0[0] += u_t ? u_t[uOff[2]] / M : 0.0;
+  f0[0] += u_t != NULL ? alpha * u_t[uOff[1]] : 0.0;
+  f0[0] += u_t != NULL ? u_t[uOff[2]] / M : 0.0;
   f0[0] += PetscSinReal(t) * sum / M;
 }
 
@@ -335,12 +313,7 @@ static PetscErrorCode trig_linear_p_t(PetscInt dim, PetscReal time, const PetscR
 
 static void f0_trig_linear_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal G      = PetscRealPart(constants[0]);
-  const PetscReal K_u    = PetscRealPart(constants[1]);
-  const PetscReal alpha  = PetscRealPart(constants[2]);
-  const PetscReal M      = PetscRealPart(constants[3]);
-  const PetscReal K_d    = K_u - alpha * alpha * M;
-  const PetscReal lambda = K_d - (2.0 * G) / 3.0;
+  const PetscReal G = PetscRealPart(constants[0]), K_u = PetscRealPart(constants[1]), alpha = PetscRealPart(constants[2]), M = PetscRealPart(constants[3]), K_d = K_u - alpha * alpha * M, lambda = K_d - (2.0 * G) / 3.0;
 
   for (PetscInt d = 0; d < dim - 1; ++d) f0[d] += PetscSqr(2. * PETSC_PI) * PetscSinReal(2. * PETSC_PI * x[d]) * (2. * G + lambda) + 2.0 * (G + lambda) - 2. * PETSC_PI * alpha * PetscSinReal(2. * PETSC_PI * x[d]) * t;
   f0[dim - 1] += PetscSqr(2. * PETSC_PI) * PetscSinReal(2. * PETSC_PI * x[dim - 1]) * (2. * G + lambda) - 2. * PETSC_PI * alpha * PetscSinReal(2. * PETSC_PI * x[dim - 1]) * t;
@@ -348,14 +321,12 @@ static void f0_trig_linear_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Pe
 
 static void f0_trig_linear_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal alpha = PetscRealPart(constants[2]);
-  const PetscReal M     = PetscRealPart(constants[3]);
-  const PetscReal kappa = PetscRealPart(constants[4]);
-  PetscReal       sum   = 0.0;
+  const PetscReal alpha = PetscRealPart(constants[2]), M = PetscRealPart(constants[3]), kappa = PetscRealPart(constants[4]);
+  PetscReal       sum = 0.0;
 
   for (PetscInt d = 0; d < dim; ++d) sum += PetscCosReal(2. * PETSC_PI * x[d]);
-  f0[0] += u_t ? alpha * u_t[uOff[1]] : 0.0;
-  f0[0] += u_t ? u_t[uOff[2]] / M : 0.0;
+  f0[0] += u_t != NULL ? alpha * u_t[uOff[1]] : 0.0;
+  f0[0] += u_t != NULL ? u_t[uOff[2]] / M : 0.0;
   f0[0] -= sum / M - 4 * PetscSqr(PETSC_PI) * kappa * sum * t;
 }
 
@@ -379,9 +350,7 @@ static PetscErrorCode terzaghi_drainage_pressure(PetscInt dim, PetscReal time, c
     PetscScalar S     = (3.0 * K_u + 4.0 * G) / (M * (3.0 * K_d + 4.0 * G)); /* Pa^{-1}, Cheng (B.14) */
 
     u[0] = ((P_0 * eta) / (G * S));
-  } else {
-    u[0] = 0.0;
-  }
+  } else u[0] = 0.0;
   return PETSC_SUCCESS;
 }
 
@@ -428,9 +397,8 @@ static PetscErrorCode terzaghi_2d_u(PetscInt dim, PetscReal time, const PetscRea
   Parameter *param;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time < 0.0) {
-    PetscCall(terzaghi_initial_u(dim, time, x, Nc, u, ctx));
-  } else {
+  if (time < 0.0) PetscCall(terzaghi_initial_u(dim, time, x, Nc, u, ctx));
+  else {
     PetscScalar alpha = param->alpha;                  /* -  */
     PetscScalar K_u   = param->K_u;                    /* Pa */
     PetscScalar M     = param->M;                      /* Pa */
@@ -438,7 +406,7 @@ static PetscErrorCode terzaghi_2d_u(PetscInt dim, PetscReal time, const PetscRea
     PetscScalar P_0   = param->P_0;                    /* Pa */
     PetscScalar kappa = param->k / param->mu_f;        /* m^2 / (Pa s) */
     PetscReal   L     = user->xmax[1] - user->xmin[1]; /* m */
-    PetscInt    N     = user->niter, m;
+    PetscInt    N     = user->niter;
 
     PetscScalar K_d  = K_u - alpha * alpha * M;                             /* Pa,      Cheng (B.5)  */
     PetscScalar nu   = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G));     /* -,       Cheng (B.8)  */
@@ -450,7 +418,7 @@ static PetscErrorCode terzaghi_2d_u(PetscInt dim, PetscReal time, const PetscRea
     PetscReal   tstar = PetscRealPart(c * time) / PetscSqr(2.0 * L); /* - */
     PetscScalar F2    = 0.0;
 
-    for (m = 1; m < 2 * N + 1; ++m) {
+    for (PetscInt m = 1; m < 2 * N + 1; ++m) {
       if (m % 2 == 1) F2 += (8.0 / PetscSqr(m * PETSC_PI)) * PetscCosReal(0.5 * m * PETSC_PI * zstar) * (1.0 - PetscExpReal(-PetscSqr(m * PETSC_PI) * tstar));
     }
     u[0] = 0.0;
@@ -465,9 +433,8 @@ static PetscErrorCode terzaghi_2d_eps(PetscInt dim, PetscReal time, const PetscR
   Parameter *param;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time < 0.0) {
-    PetscCall(terzaghi_initial_eps(dim, time, x, Nc, u, ctx));
-  } else {
+  if (time < 0.0) PetscCall(terzaghi_initial_eps(dim, time, x, Nc, u, ctx));
+  else {
     PetscScalar alpha = param->alpha;                  /* -  */
     PetscScalar K_u   = param->K_u;                    /* Pa */
     PetscScalar M     = param->M;                      /* Pa */
@@ -475,7 +442,7 @@ static PetscErrorCode terzaghi_2d_eps(PetscInt dim, PetscReal time, const PetscR
     PetscScalar P_0   = param->P_0;                    /* Pa */
     PetscScalar kappa = param->k / param->mu_f;        /* m^2 / (Pa s) */
     PetscReal   L     = user->xmax[1] - user->xmin[1]; /* m */
-    PetscInt    N     = user->niter, m;
+    PetscInt    N     = user->niter;
 
     PetscScalar K_d  = K_u - alpha * alpha * M;                             /* Pa,      Cheng (B.5)  */
     PetscScalar nu   = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G));     /* -,       Cheng (B.8)  */
@@ -487,7 +454,7 @@ static PetscErrorCode terzaghi_2d_eps(PetscInt dim, PetscReal time, const PetscR
     PetscReal   tstar = PetscRealPart(c * time) / PetscSqr(2.0 * L); /* - */
     PetscScalar F2_z  = 0.0;
 
-    for (m = 1; m < 2 * N + 1; ++m) {
+    for (PetscInt m = 1; m < 2 * N + 1; ++m) {
       if (m % 2 == 1) F2_z += (-4.0 / (m * PETSC_PI * L)) * PetscSinReal(0.5 * m * PETSC_PI * zstar) * (1.0 - PetscExpReal(-PetscSqr(m * PETSC_PI) * tstar));
     }
     u[0] = -((P_0 * L * (1.0 - 2.0 * nu_u)) / (2.0 * G * (1.0 - nu_u) * L)) + ((P_0 * L * (nu_u - nu)) / (2.0 * G * (1.0 - nu_u) * (1.0 - nu))) * F2_z; /* - */
@@ -502,9 +469,8 @@ static PetscErrorCode terzaghi_2d_p(PetscInt dim, PetscReal time, const PetscRea
   Parameter *param;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time <= 0.0) {
-    PetscCall(terzaghi_drainage_pressure(dim, time, x, Nc, u, ctx));
-  } else {
+  if (time <= 0.0) PetscCall(terzaghi_drainage_pressure(dim, time, x, Nc, u, ctx));
+  else {
     PetscScalar alpha = param->alpha;                  /* -  */
     PetscScalar K_u   = param->K_u;                    /* Pa */
     PetscScalar M     = param->M;                      /* Pa */
@@ -512,7 +478,7 @@ static PetscErrorCode terzaghi_2d_p(PetscInt dim, PetscReal time, const PetscRea
     PetscScalar P_0   = param->P_0;                    /* Pa */
     PetscScalar kappa = param->k / param->mu_f;        /* m^2 / (Pa s) */
     PetscReal   L     = user->xmax[1] - user->xmin[1]; /* m */
-    PetscInt    N     = user->niter, m;
+    PetscInt    N     = user->niter;
 
     PetscScalar K_d = K_u - alpha * alpha * M;                             /* Pa,      Cheng (B.5)  */
     PetscScalar eta = (3.0 * alpha * G) / (3.0 * K_d + 4.0 * G);           /* -,       Cheng (B.11) */
@@ -525,7 +491,7 @@ static PetscErrorCode terzaghi_2d_p(PetscInt dim, PetscReal time, const PetscRea
 
     PetscCheck(PetscAbsScalar((1 / M + (alpha * eta) / G) - S) <= 1.0e-10, PETSC_COMM_SELF, PETSC_ERR_PLIB, "S %g != check %g", (double)PetscAbsScalar(S), (double)PetscAbsScalar(1 / M + (alpha * eta) / G));
 
-    for (m = 1; m < 2 * N + 1; ++m) {
+    for (PetscInt m = 1; m < 2 * N + 1; ++m) {
       if (m % 2 == 1) F1 += (4.0 / (m * PETSC_PI)) * PetscSinReal(0.5 * m * PETSC_PI * zstar) * PetscExpReal(-PetscSqr(m * PETSC_PI) * tstar);
     }
     u[0] = ((P_0 * eta) / (G * S)) * F1; /* Pa */
@@ -550,7 +516,7 @@ static PetscErrorCode terzaghi_2d_u_t(PetscInt dim, PetscReal time, const PetscR
     PetscScalar P_0   = param->P_0;                    /* Pa */
     PetscScalar kappa = param->k / param->mu_f;        /* m^2 / (Pa s) */
     PetscReal   L     = user->xmax[1] - user->xmin[1]; /* m */
-    PetscInt    N     = user->niter, m;
+    PetscInt    N     = user->niter;
 
     PetscScalar K_d  = K_u - alpha * alpha * M;                             /* Pa,      Cheng (B.5)  */
     PetscScalar nu   = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G));     /* -,       Cheng (B.8)  */
@@ -562,7 +528,7 @@ static PetscErrorCode terzaghi_2d_u_t(PetscInt dim, PetscReal time, const PetscR
     PetscReal   tstar = PetscRealPart(c * time) / PetscSqr(2.0 * L); /* - */
     PetscScalar F2_t  = 0.0;
 
-    for (m = 1; m < 2 * N + 1; ++m) {
+    for (PetscInt m = 1; m < 2 * N + 1; ++m) {
       if (m % 2 == 1) F2_t += (2.0 * c / PetscSqr(L)) * PetscCosReal(0.5 * m * PETSC_PI * zstar) * PetscExpReal(-PetscSqr(m * PETSC_PI) * tstar);
     }
     u[0] = 0.0;
@@ -577,9 +543,8 @@ static PetscErrorCode terzaghi_2d_eps_t(PetscInt dim, PetscReal time, const Pets
   Parameter *param;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time <= 0.0) {
-    u[0] = 0.0;
-  } else {
+  if (time <= 0.0) u[0] = 0.0;
+  else {
     PetscScalar alpha = param->alpha;                  /* -  */
     PetscScalar K_u   = param->K_u;                    /* Pa */
     PetscScalar M     = param->M;                      /* Pa */
@@ -587,7 +552,7 @@ static PetscErrorCode terzaghi_2d_eps_t(PetscInt dim, PetscReal time, const Pets
     PetscScalar P_0   = param->P_0;                    /* Pa */
     PetscScalar kappa = param->k / param->mu_f;        /* m^2 / (Pa s) */
     PetscReal   L     = user->xmax[1] - user->xmin[1]; /* m */
-    PetscInt    N     = user->niter, m;
+    PetscInt    N     = user->niter;
 
     PetscScalar K_d  = K_u - alpha * alpha * M;                             /* Pa,      Cheng (B.5)  */
     PetscScalar nu   = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G));     /* -,       Cheng (B.8)  */
@@ -599,7 +564,7 @@ static PetscErrorCode terzaghi_2d_eps_t(PetscInt dim, PetscReal time, const Pets
     PetscReal   tstar = PetscRealPart(c * time) / PetscSqr(2.0 * L); /* - */
     PetscScalar F2_zt = 0.0;
 
-    for (m = 1; m < 2 * N + 1; ++m) {
+    for (PetscInt m = 1; m < 2 * N + 1; ++m) {
       if (m % 2 == 1) F2_zt += ((-m * PETSC_PI * c) / (L * L * L)) * PetscSinReal(0.5 * m * PETSC_PI * zstar) * PetscExpReal(-PetscSqr(m * PETSC_PI) * tstar);
     }
     u[0] = ((P_0 * L * (nu_u - nu)) / (2.0 * G * (1.0 - nu_u) * (1.0 - nu))) * F2_zt; /* 1 / s */
@@ -636,7 +601,7 @@ static PetscErrorCode terzaghi_2d_p_t(PetscInt dim, PetscReal time, const PetscR
     PetscScalar P_0   = param->P_0;                    /* Pa */
     PetscScalar kappa = param->k / param->mu_f;        /* m^2 / (Pa s) */
     PetscReal   L     = user->xmax[1] - user->xmin[1]; /* m */
-    PetscInt    N     = user->niter, m;
+    PetscInt    N     = user->niter;
 
     PetscScalar K_d = K_u - alpha * alpha * M;                             /* Pa,      Cheng (B.5)  */
     PetscScalar eta = (3.0 * alpha * G) / (3.0 * K_d + 4.0 * G);           /* -,       Cheng (B.11) */
@@ -649,7 +614,7 @@ static PetscErrorCode terzaghi_2d_p_t(PetscInt dim, PetscReal time, const PetscR
 
     PetscCheck(PetscAbsScalar((1 / M + (alpha * eta) / G) - S) <= 1.0e-10, PETSC_COMM_SELF, PETSC_ERR_PLIB, "S %g != check %g", (double)PetscAbsScalar(S), (double)PetscAbsScalar(1 / M + (alpha * eta) / G));
 
-    for (m = 1; m < 2 * N + 1; ++m) {
+    for (PetscInt m = 1; m < 2 * N + 1; ++m) {
       if (m % 2 == 1) F1_t += ((-m * PETSC_PI * c) / PetscSqr(L)) * PetscSinReal(0.5 * m * PETSC_PI * zstar) * PetscExpReal(-PetscSqr(m * PETSC_PI) * tstar);
     }
     u[0] = ((P_0 * eta) / (G * S)) * F1_t; /* Pa / s */
@@ -672,7 +637,7 @@ static PetscErrorCode mandel_drainage_pressure(PetscInt dim, PetscReal time, con
     PetscScalar P_0   = param->P_0;                            /* Pa */
     PetscScalar kappa = param->k / param->mu_f;                /* m^2 / (Pa s) */
     PetscReal   a     = 0.5 * (user->xmax[0] - user->xmin[0]); /* m */
-    PetscInt    N     = user->niter, n;
+    PetscInt    N     = user->niter;
 
     PetscScalar K_d  = K_u - alpha * alpha * M;                             /* Pa,      Cheng (B.5)  */
     PetscScalar nu_u = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G));     /* -,       Cheng (B.9)  */
@@ -680,19 +645,15 @@ static PetscErrorCode mandel_drainage_pressure(PetscInt dim, PetscReal time, con
     PetscScalar S    = (3.0 * K_u + 4.0 * G) / (M * (3.0 * K_d + 4.0 * G)); /* Pa^{-1}, Cheng (B.14) */
     PetscScalar c    = kappa / S;                                           /* m^2 / s, Cheng (B.16) */
 
-    PetscScalar A1   = 3.0 / (B * (1.0 + nu_u));
-    PetscReal   aa   = 0.0;
-    PetscReal   p    = 0.0;
-    PetscReal   time = 0.0;
+    PetscScalar A1 = 3.0 / (B * (1.0 + nu_u));
+    PetscReal   aa = 0.0, p = 0.0, time = 0.0;
 
-    for (n = 1; n < N + 1; ++n) {
+    for (PetscInt n = 1; n < N + 1; ++n) {
       aa = user->zeroArray[n - 1];
       p += (PetscSinReal(aa) / (aa - PetscSinReal(aa) * PetscCosReal(aa))) * (PetscCosReal((aa * x[0]) / a) - PetscCosReal(aa)) * PetscExpReal(-1.0 * (aa * aa * PetscRealPart(c) * time) / (a * a));
     }
     u[0] = ((2.0 * P_0) / (a * A1)) * p;
-  } else {
-    u[0] = 0.0;
-  }
+  } else u[0] = 0.0;
   return PETSC_SUCCESS;
 }
 
@@ -710,7 +671,7 @@ static PetscErrorCode mandel_initial_u(PetscInt dim, PetscReal time, const Petsc
     PetscScalar P_0   = param->P_0;                            /* Pa */
     PetscScalar kappa = param->k / param->mu_f;                /* m^2 / (Pa s) */
     PetscReal   a     = 0.5 * (user->xmax[0] - user->xmin[0]); /* m */
-    PetscInt    N     = user->niter, n;
+    PetscInt    N     = user->niter;
 
     PetscScalar K_d  = K_u - alpha * alpha * M;                             /* Pa,      Cheng (B.5)  */
     PetscScalar nu   = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G));     /* -,       Cheng (B.8)  */
@@ -718,9 +679,8 @@ static PetscErrorCode mandel_initial_u(PetscInt dim, PetscReal time, const Petsc
     PetscScalar S    = (3.0 * K_u + 4.0 * G) / (M * (3.0 * K_d + 4.0 * G)); /* Pa^{-1}, Cheng (B.14) */
     PetscReal   c    = PetscRealPart(kappa / S);                            /* m^2 / s, Cheng (B.16) */
 
-    PetscReal A_s = 0.0;
-    PetscReal B_s = 0.0;
-    for (n = 1; n < N + 1; ++n) {
+    PetscReal A_s = 0.0, B_s = 0.0;
+    for (PetscInt n = 1; n < N + 1; ++n) {
       PetscReal alpha_n = user->zeroArray[n - 1];
       A_s += ((PetscSinReal(alpha_n) * PetscCosReal(alpha_n)) / (alpha_n - PetscSinReal(alpha_n) * PetscCosReal(alpha_n))) * PetscExpReal(-1 * (alpha_n * alpha_n * c * time) / (a * a));
       B_s += (PetscCosReal(alpha_n) / (alpha_n - PetscSinReal(alpha_n) * PetscCosReal(alpha_n))) * PetscSinReal((alpha_n * x[0]) / a) * PetscExpReal(-1 * (alpha_n * alpha_n * c * time) / (a * a));
@@ -745,20 +705,16 @@ static PetscErrorCode mandel_initial_eps(PetscInt dim, PetscReal time, const Pet
     PetscScalar P_0   = param->P_0;                            /* Pa */
     PetscScalar kappa = param->k / param->mu_f;                /* m^2 / (Pa s) */
     PetscReal   a     = 0.5 * (user->xmax[0] - user->xmin[0]); /* m */
-    PetscInt    N     = user->niter, n;
+    PetscInt    N     = user->niter;
 
     PetscScalar K_d = K_u - alpha * alpha * M;                             /* Pa,      Cheng (B.5)  */
     PetscScalar nu  = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G));     /* -,       Cheng (B.8)  */
     PetscScalar S   = (3.0 * K_u + 4.0 * G) / (M * (3.0 * K_d + 4.0 * G)); /* Pa^{-1}, Cheng (B.14) */
     PetscReal   c   = PetscRealPart(kappa / S);                            /* m^2 / s, Cheng (B.16) */
 
-    PetscReal aa    = 0.0;
-    PetscReal eps_A = 0.0;
-    PetscReal eps_B = 0.0;
-    PetscReal eps_C = 0.0;
-    PetscReal time  = 0.0;
+    PetscReal aa = 0.0, eps_A = 0.0, eps_B = 0.0, eps_C = 0.0, time = 0.0;
 
-    for (n = 1; n < N + 1; ++n) {
+    for (PetscInt n = 1; n < N + 1; ++n) {
       aa = user->zeroArray[n - 1];
       eps_A += (aa * PetscExpReal((-1.0 * aa * aa * c * time) / (a * a)) * PetscCosReal(aa) * PetscCosReal((aa * x[0]) / a)) / (a * (aa - PetscSinReal(aa) * PetscCosReal(aa)));
       eps_B += (PetscExpReal((-1.0 * aa * aa * c * time) / (a * a)) * PetscSinReal(aa) * PetscCosReal(aa)) / (aa - PetscSinReal(aa) * PetscCosReal(aa));
@@ -780,24 +736,13 @@ static PetscErrorCode mandel_2d_u(PetscInt dim, PetscReal time, const PetscReal 
   if (time <= 0.0) PetscCall(mandel_initial_u(dim, time, x, Nc, u, ctx));
   else {
     PetscInt    NITER = user->niter;
-    PetscScalar alpha = param->alpha;
-    PetscScalar K_u   = param->K_u;
-    PetscScalar M     = param->M;
-    PetscScalar G     = param->mu;
-    PetscScalar k     = param->k;
-    PetscScalar mu_f  = param->mu_f;
-    PetscScalar F     = param->P_0;
+    PetscScalar alpha = param->alpha, K_u = param->K_u, M = param->M, G = param->mu, k = param->k, mu_f = param->mu_f, F = param->P_0;
 
-    PetscScalar K_d   = K_u - alpha * alpha * M;
-    PetscScalar nu    = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G));
-    PetscScalar nu_u  = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G));
-    PetscScalar kappa = k / mu_f;
-    PetscReal   a     = (user->xmax[0] - user->xmin[0]) / 2.0;
-    PetscReal   c     = PetscRealPart(((2.0 * kappa * G) * (1.0 - nu) * (nu_u - nu)) / (alpha * alpha * (1.0 - 2.0 * nu) * (1.0 - nu_u)));
+    PetscScalar K_d = K_u - alpha * alpha * M, nu = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G)), nu_u = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G)), kappa = k / mu_f;
+    PetscReal   a = (user->xmax[0] - user->xmin[0]) / 2.0, c = PetscRealPart(((2.0 * kappa * G) * (1.0 - nu) * (nu_u - nu)) / (alpha * alpha * (1.0 - 2.0 * nu) * (1.0 - nu_u)));
 
     // Series term
-    PetscScalar A_x = 0.0;
-    PetscScalar B_x = 0.0;
+    PetscScalar A_x = 0.0, B_x = 0.0;
 
     for (PetscInt n = 1; n < NITER + 1; n++) {
       PetscReal alpha_n = user->zeroArray[n - 1];
@@ -822,28 +767,16 @@ static PetscErrorCode mandel_2d_eps(PetscInt dim, PetscReal time, const PetscRea
   if (time <= 0.0) PetscCall(mandel_initial_eps(dim, time, x, Nc, u, ctx));
   else {
     PetscInt    NITER = user->niter;
-    PetscScalar alpha = param->alpha;
-    PetscScalar K_u   = param->K_u;
-    PetscScalar M     = param->M;
-    PetscScalar G     = param->mu;
-    PetscScalar k     = param->k;
-    PetscScalar mu_f  = param->mu_f;
-    PetscScalar F     = param->P_0;
+    PetscScalar alpha = param->alpha, K_u = param->K_u, M = param->M, G = param->mu, k = param->k, mu_f = param->mu_f, F = param->P_0;
 
-    PetscScalar K_d   = K_u - alpha * alpha * M;
-    PetscScalar nu    = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G));
-    PetscScalar nu_u  = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G));
-    PetscScalar kappa = k / mu_f;
+    PetscScalar K_d = K_u - alpha * alpha * M, nu = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G)), nu_u = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G)), kappa = k / mu_f;
     //const PetscScalar B = (alpha*M)/(K_d + alpha*alpha * M);
 
     //const PetscScalar b = (YMAX - YMIN) / 2.0;
-    PetscReal a = (user->xmax[0] - user->xmin[0]) / 2.0;
-    PetscReal c = PetscRealPart(((2.0 * kappa * G) * (1.0 - nu) * (nu_u - nu)) / (alpha * alpha * (1.0 - 2.0 * nu) * (1.0 - nu_u)));
+    PetscReal a = (user->xmax[0] - user->xmin[0]) / 2.0, c = PetscRealPart(((2.0 * kappa * G) * (1.0 - nu) * (nu_u - nu)) / (alpha * alpha * (1.0 - 2.0 * nu) * (1.0 - nu_u)));
 
     // Series term
-    PetscReal eps_A = 0.0;
-    PetscReal eps_B = 0.0;
-    PetscReal eps_C = 0.0;
+    PetscReal eps_A = 0.0, eps_B = 0.0, eps_C = 0.0;
 
     for (PetscInt n = 1; n < NITER + 1; n++) {
       PetscReal aa = user->zeroArray[n - 1];
@@ -868,27 +801,15 @@ static PetscErrorCode mandel_2d_p(PetscInt dim, PetscReal time, const PetscReal 
   AppCtx *user = (AppCtx *)ctx;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time <= 0.0) {
-    PetscCall(mandel_drainage_pressure(dim, time, x, Nc, u, ctx));
-  } else {
+  if (time <= 0.0) PetscCall(mandel_drainage_pressure(dim, time, x, Nc, u, ctx));
+  else {
     PetscInt NITER = user->niter;
 
-    PetscScalar alpha = param->alpha;
-    PetscScalar K_u   = param->K_u;
-    PetscScalar M     = param->M;
-    PetscScalar G     = param->mu;
-    PetscScalar k     = param->k;
-    PetscScalar mu_f  = param->mu_f;
-    PetscScalar F     = param->P_0;
+    PetscScalar alpha = param->alpha, K_u = param->K_u, M = param->M, G = param->mu, k = param->k, mu_f = param->mu_f, F = param->P_0;
 
-    PetscScalar K_d   = K_u - alpha * alpha * M;
-    PetscScalar nu    = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G));
-    PetscScalar nu_u  = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G));
-    PetscScalar kappa = k / mu_f;
-    PetscScalar B     = (alpha * M) / (K_d + alpha * alpha * M);
+    PetscScalar K_d = K_u - alpha * alpha * M, nu = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G)), nu_u = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G)), kappa = k / mu_f, B = (alpha * M) / (K_d + alpha * alpha * M);
 
-    PetscReal   a  = (user->xmax[0] - user->xmin[0]) / 2.0;
-    PetscReal   c  = PetscRealPart(((2.0 * kappa * G) * (1.0 - nu) * (nu_u - nu)) / (alpha * alpha * (1.0 - 2.0 * nu) * (1.0 - nu_u)));
+    PetscReal   a = (user->xmax[0] - user->xmin[0]) / 2.0, c = PetscRealPart(((2.0 * kappa * G) * (1.0 - nu) * (nu_u - nu)) / (alpha * alpha * (1.0 - 2.0 * nu) * (1.0 - nu_u)));
     PetscScalar A1 = 3.0 / (B * (1.0 + nu_u));
     //PetscScalar A2 = (alpha * (1.0 - 2.0*nu)) / (1.0 - nu);
 
@@ -914,22 +835,13 @@ static PetscErrorCode mandel_2d_u_t(PetscInt dim, PetscReal time, const PetscRea
   PetscCall(PetscBagGetData(user->bag, &param));
 
   PetscInt    NITER = user->niter;
-  PetscScalar alpha = param->alpha;
-  PetscScalar K_u   = param->K_u;
-  PetscScalar M     = param->M;
-  PetscScalar G     = param->mu;
-  PetscScalar F     = param->P_0;
+  PetscScalar alpha = param->alpha, K_u = param->K_u, M = param->M, G = param->mu, F = param->P_0;
 
-  PetscScalar K_d   = K_u - alpha * alpha * M;
-  PetscScalar nu    = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G));
-  PetscScalar nu_u  = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G));
-  PetscScalar kappa = param->k / param->mu_f;
-  PetscReal   a     = (user->xmax[0] - user->xmin[0]) / 2.0;
-  PetscReal   c     = PetscRealPart(((2.0 * kappa * G) * (1.0 - nu) * (nu_u - nu)) / (alpha * alpha * (1.0 - 2.0 * nu) * (1.0 - nu_u)));
+  PetscScalar K_d = K_u - alpha * alpha * M, nu = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G)), nu_u = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G)), kappa = param->k / param->mu_f;
+  PetscReal   a = (user->xmax[0] - user->xmin[0]) / 2.0, c = PetscRealPart(((2.0 * kappa * G) * (1.0 - nu) * (nu_u - nu)) / (alpha * alpha * (1.0 - 2.0 * nu) * (1.0 - nu_u)));
 
   // Series term
-  PetscScalar A_s_t = 0.0;
-  PetscScalar B_s_t = 0.0;
+  PetscScalar A_s_t = 0.0, B_s_t = 0.0;
 
   for (PetscInt n = 1; n < NITER + 1; n++) {
     PetscReal alpha_n = user->zeroArray[n - 1];
@@ -954,28 +866,16 @@ static PetscErrorCode mandel_2d_eps_t(PetscInt dim, PetscReal time, const PetscR
   PetscCall(PetscBagGetData(user->bag, &param));
 
   PetscInt    NITER = user->niter;
-  PetscScalar alpha = param->alpha;
-  PetscScalar K_u   = param->K_u;
-  PetscScalar M     = param->M;
-  PetscScalar G     = param->mu;
-  PetscScalar k     = param->k;
-  PetscScalar mu_f  = param->mu_f;
-  PetscScalar F     = param->P_0;
+  PetscScalar alpha = param->alpha, K_u = param->K_u, M = param->M, G = param->mu, k = param->k, mu_f = param->mu_f, F = param->P_0;
 
-  PetscScalar K_d   = K_u - alpha * alpha * M;
-  PetscScalar nu    = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G));
-  PetscScalar nu_u  = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G));
-  PetscScalar kappa = k / mu_f;
+  PetscScalar K_d = K_u - alpha * alpha * M, nu = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G)), nu_u = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G)), kappa = k / mu_f;
   //const PetscScalar B = (alpha*M)/(K_d + alpha*alpha * M);
 
   //const PetscScalar b = (YMAX - YMIN) / 2.0;
-  PetscReal a = (user->xmax[0] - user->xmin[0]) / 2.0;
-  PetscReal c = PetscRealPart(((2.0 * kappa * G) * (1.0 - nu) * (nu_u - nu)) / (alpha * alpha * (1.0 - 2.0 * nu) * (1.0 - nu_u)));
+  PetscReal a = (user->xmax[0] - user->xmin[0]) / 2.0, c = PetscRealPart(((2.0 * kappa * G) * (1.0 - nu) * (nu_u - nu)) / (alpha * alpha * (1.0 - 2.0 * nu) * (1.0 - nu_u)));
 
   // Series term
-  PetscScalar eps_As = 0.0;
-  PetscScalar eps_Bs = 0.0;
-  PetscScalar eps_Cs = 0.0;
+  PetscScalar eps_As = 0.0, eps_Bs = 0.0, eps_Cs = 0.0;
 
   for (PetscInt n = 1; n < NITER + 1; n++) {
     PetscReal alpha_n = user->zeroArray[n - 1];
@@ -998,15 +898,9 @@ static PetscErrorCode mandel_2d_p_t(PetscInt dim, PetscReal time, const PetscRea
 
   PetscCall(PetscBagGetData(user->bag, &param));
 
-  PetscScalar alpha = param->alpha;
-  PetscScalar K_u   = param->K_u;
-  PetscScalar M     = param->M;
-  PetscScalar G     = param->mu;
-  PetscScalar F     = param->P_0;
+  PetscScalar alpha = param->alpha, K_u = param->K_u, M = param->M, G = param->mu, F = param->P_0;
 
-  PetscScalar K_d  = K_u - alpha * alpha * M;
-  PetscScalar nu   = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G));
-  PetscScalar nu_u = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G));
+  PetscScalar K_d = K_u - alpha * alpha * M, nu = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G)), nu_u = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G));
 
   PetscReal a = (user->xmax[0] - user->xmin[0]) / 2.0;
   //PetscScalar A1 = 3.0 / (B * (1.0 + nu_u));
@@ -1032,9 +926,7 @@ static PetscErrorCode cryer_drainage_pressure(PetscInt dim, PetscReal time, cons
     PetscScalar B     = alpha * M / K_u; /* -, Cheng (B.12) */
 
     u[0] = P_0 * B;
-  } else {
-    u[0] = 0.0;
-  }
+  } else u[0] = 0.0;
   return PETSC_SUCCESS;
 }
 
@@ -1092,9 +984,8 @@ static PetscErrorCode cryer_3d_u(PetscInt dim, PetscReal time, const PetscReal x
   Parameter *param;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time <= 0.0) {
-    PetscCall(cryer_initial_u(dim, time, x, Nc, u, ctx));
-  } else {
+  if (time <= 0.0) PetscCall(cryer_initial_u(dim, time, x, Nc, u, ctx));
+  else {
     PetscScalar alpha = param->alpha;           /* -  */
     PetscScalar K_u   = param->K_u;             /* Pa */
     PetscScalar M     = param->M;               /* Pa */
@@ -1102,7 +993,7 @@ static PetscErrorCode cryer_3d_u(PetscInt dim, PetscReal time, const PetscReal x
     PetscScalar P_0   = param->P_0;             /* Pa */
     PetscScalar kappa = param->k / param->mu_f; /* m^2 / (Pa s) */
     PetscReal   R_0   = user->xmax[1];          /* m */
-    PetscInt    N     = user->niter, n;
+    PetscInt    N     = user->niter;
 
     PetscScalar K_d   = K_u - alpha * alpha * M;                             /* Pa,      Cheng (B.5)  */
     PetscScalar nu    = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G));     /* -,       Cheng (B.8)  */
@@ -1111,15 +1002,13 @@ static PetscErrorCode cryer_3d_u(PetscInt dim, PetscReal time, const PetscReal x
     PetscScalar c     = kappa / S;                                           /* m^2 / s, Cheng (B.16) */
     PetscScalar u_inf = -P_0 * R_0 * (1. - 2. * nu) / (2. * G * (1. + nu));  /* m,       Cheng (7.388) */
 
-    PetscReal   R      = PetscSqrtReal(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]);
-    PetscReal   R_star = R / R_0;
-    PetscReal   tstar  = PetscRealPart(c * time) / PetscSqr(R_0); /* - */
-    PetscReal   A_n    = 0.0;
+    PetscReal   R = PetscSqrtReal(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]), R_star = R / R_0;
+    PetscReal   tstar = PetscRealPart(c * time) / PetscSqr(R_0); /* - */
+    PetscReal   A_n   = 0.0;
     PetscScalar u_sc;
 
-    for (n = 1; n < N + 1; ++n) {
-      const PetscReal x_n = user->zeroArray[n - 1];
-      const PetscReal E_n = PetscRealPart(PetscSqr(1 - nu) * PetscSqr(1 + nu_u) * x_n - 18.0 * (1 + nu) * (nu_u - nu) * (1 - nu_u));
+    for (PetscInt n = 1; n < N + 1; ++n) {
+      const PetscReal x_n = user->zeroArray[n - 1], E_n = PetscRealPart(PetscSqr(1 - nu) * PetscSqr(1 + nu_u) * x_n - 18.0 * (1 + nu) * (nu_u - nu) * (1 - nu_u));
 
       /* m , Cheng (7.404) */
       if (R_star != 0) {
@@ -1142,9 +1031,8 @@ static PetscErrorCode cryer_3d_eps(PetscInt dim, PetscReal time, const PetscReal
   Parameter *param;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time <= 0.0) {
-    PetscCall(cryer_initial_eps(dim, time, x, Nc, u, ctx));
-  } else {
+  if (time <= 0.0) PetscCall(cryer_initial_eps(dim, time, x, Nc, u, ctx));
+  else {
     PetscScalar alpha = param->alpha;           /* -  */
     PetscScalar K_u   = param->K_u;             /* Pa */
     PetscScalar M     = param->M;               /* Pa */
@@ -1152,7 +1040,7 @@ static PetscErrorCode cryer_3d_eps(PetscInt dim, PetscReal time, const PetscReal
     PetscScalar P_0   = param->P_0;             /* Pa */
     PetscScalar kappa = param->k / param->mu_f; /* m^2 / (Pa s) */
     PetscReal   R_0   = user->xmax[1];          /* m */
-    PetscInt    N     = user->niter, n;
+    PetscInt    N     = user->niter;
 
     PetscScalar K_d   = K_u - alpha * alpha * M;                             /* Pa,      Cheng (B.5)  */
     PetscScalar nu    = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G));     /* -,       Cheng (B.8)  */
@@ -1161,22 +1049,19 @@ static PetscErrorCode cryer_3d_eps(PetscInt dim, PetscReal time, const PetscReal
     PetscScalar c     = kappa / S;                                           /* m^2 / s, Cheng (B.16) */
     PetscScalar u_inf = -P_0 * R_0 * (1. - 2. * nu) / (2. * G * (1. + nu));  /* m,       Cheng (7.388) */
 
-    PetscReal R      = PetscSqrtReal(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]);
-    PetscReal R_star = R / R_0;
+    PetscReal R = PetscSqrtReal(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]), R_star = R / R_0;
     PetscReal tstar  = PetscRealPart(c * time) / PetscSqr(R_0); /* - */
     PetscReal divA_n = 0.0;
 
     if (R_star < PETSC_SMALL) {
-      for (n = 1; n < N + 1; ++n) {
-        const PetscReal x_n = user->zeroArray[n - 1];
-        const PetscReal E_n = PetscRealPart(PetscSqr(1 - nu) * PetscSqr(1 + nu_u) * x_n - 18.0 * (1 + nu) * (nu_u - nu) * (1 - nu_u));
+      for (PetscInt n = 1; n < N + 1; ++n) {
+        const PetscReal x_n = user->zeroArray[n - 1], E_n = PetscRealPart(PetscSqr(1 - nu) * PetscSqr(1 + nu_u) * x_n - 18.0 * (1 + nu) * (nu_u - nu) * (1 - nu_u));
 
         divA_n += PetscRealPart((12.0 * (1.0 + nu) * (nu_u - nu)) / ((1.0 - 2.0 * nu) * E_n * PetscSqr(R_star) * x_n * PetscSinReal(PetscSqrtReal(x_n))) * (3.0 * (nu_u - nu) * PetscSqrtReal(x_n) * ((2.0 + PetscSqr(R_star * PetscSqrtReal(x_n))) - 2.0 * PetscCosReal(R_star * PetscSqrtReal(x_n))) + 5.0 * (1.0 - nu) * (1.0 - 2.0 * nu) * PetscPowRealInt(R_star, 2) * x_n * PetscSinReal(PetscSqrtReal(x_n))) * PetscExpReal(-x_n * tstar));
       }
     } else {
-      for (n = 1; n < N + 1; ++n) {
-        const PetscReal x_n = user->zeroArray[n - 1];
-        const PetscReal E_n = PetscRealPart(PetscSqr(1 - nu) * PetscSqr(1 + nu_u) * x_n - 18.0 * (1 + nu) * (nu_u - nu) * (1 - nu_u));
+      for (PetscInt n = 1; n < N + 1; ++n) {
+        const PetscReal x_n = user->zeroArray[n - 1], E_n = PetscRealPart(PetscSqr(1 - nu) * PetscSqr(1 + nu_u) * x_n - 18.0 * (1 + nu) * (nu_u - nu) * (1 - nu_u));
 
         divA_n += PetscRealPart((12.0 * (1.0 + nu) * (nu_u - nu)) / ((1.0 - 2.0 * nu) * E_n * PetscSqr(R_star) * x_n * PetscSinReal(PetscSqrtReal(x_n))) * (3.0 * (nu_u - nu) * PetscSqrtReal(x_n) * ((2.0 / (R_star * PetscSqrtReal(x_n)) + R_star * PetscSqrtReal(x_n)) * PetscSinReal(R_star * PetscSqrtReal(x_n)) - 2.0 * PetscCosReal(R_star * PetscSqrtReal(x_n))) + 5.0 * (1.0 - nu) * (1.0 - 2.0 * nu) * PetscPowRealInt(R_star, 2) * x_n * PetscSinReal(PetscSqrtReal(x_n))) * PetscExpReal(-x_n * tstar));
       }
@@ -1194,9 +1079,8 @@ static PetscErrorCode cryer_3d_p(PetscInt dim, PetscReal time, const PetscReal x
   Parameter *param;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time <= 0.0) {
-    PetscCall(cryer_drainage_pressure(dim, time, x, Nc, u, ctx));
-  } else {
+  if (time <= 0.0) PetscCall(cryer_drainage_pressure(dim, time, x, Nc, u, ctx));
+  else {
     PetscScalar alpha = param->alpha;           /* -  */
     PetscScalar K_u   = param->K_u;             /* Pa */
     PetscScalar M     = param->M;               /* Pa */
@@ -1204,7 +1088,7 @@ static PetscErrorCode cryer_3d_p(PetscInt dim, PetscReal time, const PetscReal x
     PetscScalar P_0   = param->P_0;             /* Pa */
     PetscReal   R_0   = user->xmax[1];          /* m */
     PetscScalar kappa = param->k / param->mu_f; /* m^2 / (Pa s) */
-    PetscInt    N     = user->niter, n;
+    PetscInt    N     = user->niter;
 
     PetscScalar K_d  = K_u - alpha * alpha * M;                             /* Pa,      Cheng (B.5)  */
     PetscScalar eta  = (3.0 * alpha * G) / (3.0 * K_d + 4.0 * G);           /* -,       Cheng (B.11) */
@@ -1214,13 +1098,10 @@ static PetscErrorCode cryer_3d_p(PetscInt dim, PetscReal time, const PetscReal x
     PetscScalar c    = kappa / S;                                           /* m^2 / s, Cheng (B.16) */
     PetscReal   R    = PetscSqrtReal(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]);
 
-    PetscReal R_star = R / R_0;
-    PetscReal t_star = PetscRealPart(c * time) / PetscSqr(R_0);
-    PetscReal A_x    = 0.0;
+    PetscReal R_star = R / R_0, t_star = PetscRealPart(c * time) / PetscSqr(R_0), A_x = 0.0;
 
-    for (n = 1; n < N + 1; ++n) {
-      const PetscReal x_n = user->zeroArray[n - 1];
-      const PetscReal E_n = PetscRealPart(PetscSqr(1 - nu) * PetscSqr(1 + nu_u) * x_n - 18.0 * (1 + nu) * (nu_u - nu) * (1 - nu_u));
+    for (PetscInt n = 1; n < N + 1; ++n) {
+      const PetscReal x_n = user->zeroArray[n - 1], E_n = PetscRealPart(PetscSqr(1 - nu) * PetscSqr(1 + nu_u) * x_n - 18.0 * (1 + nu) * (nu_u - nu) * (1 - nu_u));
 
       A_x += PetscRealPart(((18.0 * PetscSqr(nu_u - nu)) / (eta * E_n)) * (PetscSinReal(R_star * PetscSqrtReal(x_n)) / (R_star * PetscSinReal(PetscSqrtReal(x_n))) - 1.0) * PetscExpReal(-x_n * t_star)); /* Cheng (7.395) */
     }
@@ -1254,16 +1135,12 @@ static void f0_mandel_bd_u(PetscInt dim, PetscInt Nf, PetscInt NfAux,
   PetscScalar sigma_zz = -1.0*P / aL; */
 
   // Analytical (parabolic) stress distribution
-  PetscReal a1, a2, am;
-  PetscReal y1, y2, ym;
+  PetscReal a1, a2, am, y1, y2, ym;
 
   PetscInt NITER = 500;
   PetscReal EPS = 0.000001;
   PetscReal zeroArray[500]; /* NITER */
-  PetscReal xmax =  1.0;
-  PetscReal xmin =  0.0;
-  PetscReal ymax =  0.1;
-  PetscReal ymin =  0.0;
+  PetscReal xmax = 1.0, xmin = 0.0, ymax = 0.1, ymin = 0.0;
   PetscReal lower[2], upper[2];
 
   lower[0] = xmin - (xmax - xmin) / 2.0;
@@ -1276,21 +1153,11 @@ static void f0_mandel_bd_u(PetscInt dim, PetscInt Nf, PetscInt NfAux,
   xmax = upper[0];
   ymax = upper[1];
 
-  PetscScalar G     = constants[0];
-  PetscScalar K_u   = constants[1];
-  PetscScalar alpha = constants[2];
-  PetscScalar M     = constants[3];
-  PetscScalar kappa = constants[4];
-  PetscScalar F     = constants[5];
+  PetscScalar G = constants[0], K_u = constants[1], alpha = constants[2], M = constants[3], kappa = constants[4], F = constants[5];
 
-  PetscScalar K_d = K_u - alpha*alpha*M;
-  PetscScalar nu = (3.0*K_d - 2.0*G) / (2.0*(3.0*K_d + G));
-  PetscScalar nu_u = (3.0*K_u - 2.0*G) / (2.0*(3.0*K_u + G));
-  PetscReal   aL = (xmax - xmin) / 2.0;
-  PetscReal   c = PetscRealPart(((2.0*kappa*G) * (1.0 - nu) * (nu_u - nu)) / (alpha*alpha * (1.0 - 2.0*nu) * (1.0 - nu_u)));
-  PetscScalar B = (3.0 * (nu_u - nu)) / ( alpha * (1.0 - 2.0*nu) * (1.0 + nu_u));
-  PetscScalar A1 = 3.0 / (B * (1.0 + nu_u));
-  PetscScalar A2 = (alpha * (1.0 - 2.0*nu)) / (1.0 - nu);
+  PetscScalar K_d = K_u - alpha*alpha*M, nu = (3.0*K_d - 2.0*G) / (2.0*(3.0*K_d + G)), nu_u = (3.0*K_u - 2.0*G) / (2.0*(3.0*K_u + G));
+  PetscReal aL = (xmax - xmin) / 2.0, c = PetscRealPart(((2.0*kappa*G) * (1.0 - nu) * (nu_u - nu)) / (alpha*alpha * (1.0 - 2.0*nu) * (1.0 - nu_u)));
+  PetscScalar B = (3.0 * (nu_u - nu)) / ( alpha * (1.0 - 2.0*nu) * (1.0 + nu_u)), A1 = 3.0 / (B * (1.0 + nu_u)), A2 = (alpha * (1.0 - 2.0*nu)) / (1.0 - nu);
 
   // Generate zero values
   for (PetscInt i=1; i < NITER+1; i++)
@@ -1303,23 +1170,15 @@ static void f0_mandel_bd_u(PetscInt dim, PetscInt Nf, PetscInt NfAux,
       y2 = PetscTanReal(a2) - PetscRealPart(A1/A2)*a2;
       am = (a1 + a2)/2.0;
       ym = PetscTanReal(am) - PetscRealPart(A1/A2)*am;
-      if ((ym*y1) > 0)
-      {
-        a1 = am;
-      } else {
-        a2 = am;
-      }
-      if (PetscAbsReal(y2) < EPS)
-      {
-        am = a2;
-      }
+      if ((ym*y1) > 0) a1 = am;
+      else a2 = am;
+      if (PetscAbsReal(y2) < EPS) am = a2;
     }
     zeroArray[i-1] = am;
   }
 
   // Solution for sigma_zz
-  PetscScalar A_x = 0.0;
-  PetscScalar B_x = 0.0;
+  PetscScalar A_x = 0.0, B_x = 0.0;
 
   for (PetscInt n=1; n < NITER+1; n++)
   {
@@ -1331,37 +1190,30 @@ static void f0_mandel_bd_u(PetscInt dim, PetscInt Nf, PetscInt NfAux,
 
   PetscScalar sigma_zz = -1.0*(F/aL) - ((2.0*F)/aL) * (A2/A1) * A_x + ((2.0*F)/aL) * B_x;
 
-  if (x[1] == ymax) {
-    f0[1] += sigma_zz;
-  } else if (x[1] == ymin) {
-    f0[1] -= sigma_zz;
-  }
+  if (x[1] == ymax) f0[1] += sigma_zz;
+  else if (x[1] == ymin) f0[1] -= sigma_zz;
 }
 #endif
 
 static void f0_cryer_bd_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
   const PetscReal P_0 = PetscRealPart(constants[5]);
-  PetscInt        d;
 
-  for (d = 0; d < dim; ++d) f0[d] = -P_0 * n[d];
+  for (PetscInt d = 0; d < dim; ++d) f0[d] = -P_0 * n[d];
 }
 
 /* Standard Kernels - Residual */
 /* f0_e */
 static void f0_epsilon(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt d;
-
-  for (d = 0; d < dim; ++d) f0[0] += u_x[d * dim + d];
+  for (PetscInt d = 0; d < dim; ++d) f0[0] += u_x[d * dim + d];
   f0[0] -= u[uOff[1]];
 }
 
 /* f0_p */
 static void f0_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal alpha = PetscRealPart(constants[2]);
-  const PetscReal M     = PetscRealPart(constants[3]);
+  const PetscReal alpha = PetscRealPart(constants[2]), M = PetscRealPart(constants[3]);
 
   f0[0] += alpha * u_t[uOff[1]];
   f0[0] += u_t[uOff[2]] / M;
@@ -1371,17 +1223,11 @@ static void f0_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
 /* f1_u */
 static void f1_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  const PetscInt  Nc     = dim;
-  const PetscReal G      = PetscRealPart(constants[0]);
-  const PetscReal K_u    = PetscRealPart(constants[1]);
-  const PetscReal alpha  = PetscRealPart(constants[2]);
-  const PetscReal M      = PetscRealPart(constants[3]);
-  const PetscReal K_d    = K_u - alpha * alpha * M;
-  const PetscReal lambda = K_d - (2.0 * G) / 3.0;
-  PetscInt        d;
+  const PetscInt  Nc = dim;
+  const PetscReal G = PetscRealPart(constants[0]), K_u = PetscRealPart(constants[1]), alpha = PetscRealPart(constants[2]), M = PetscRealPart(constants[3]), K_d = K_u - alpha * alpha * M, lambda = K_d - (2.0 * G) / 3.0;
 
   for (PetscInt c = 0; c < Nc; ++c) {
-    for (d = 0; d < dim; ++d) f1[c * dim + d] -= G * (u_x[c * dim + d] + u_x[d * dim + c]);
+    for (PetscInt d = 0; d < dim; ++d) f1[c * dim + d] -= G * (u_x[c * dim + d] + u_x[d * dim + c]);
     f1[c * dim + c] -= lambda * u[uOff[1]];
     f1[c * dim + c] += alpha * u[uOff[2]];
   }
@@ -1391,9 +1237,8 @@ static void f1_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
 static void f1_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
   const PetscReal kappa = PetscRealPart(constants[4]);
-  PetscInt        d;
 
-  for (d = 0; d < dim; ++d) f1[d] += kappa * u_x[uOff_x[2] + d];
+  for (PetscInt d = 0; d < dim; ++d) f1[d] += kappa * u_x[uOff_x[2] + d];
 }
 
 /*
@@ -1429,30 +1274,22 @@ static void g0_pp(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff
 /* g1_eu */
 static void g1_eu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g1[d * dim + d] = 1.0; /* \frac{\partial\phi^{u_d}}{\partial x_d} */
+  for (PetscInt d = 0; d < dim; ++d) g1[d * dim + d] = 1.0; /* \frac{\partial\phi^{u_d}}{\partial x_d} */
 }
 
 /* g2_ue */
 static void g2_ue(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g2[])
 {
-  const PetscReal G      = PetscRealPart(constants[0]);
-  const PetscReal K_u    = PetscRealPart(constants[1]);
-  const PetscReal alpha  = PetscRealPart(constants[2]);
-  const PetscReal M      = PetscRealPart(constants[3]);
-  const PetscReal K_d    = K_u - alpha * alpha * M;
-  const PetscReal lambda = K_d - (2.0 * G) / 3.0;
-  PetscInt        d;
+  const PetscReal G = PetscRealPart(constants[0]), K_u = PetscRealPart(constants[1]), alpha = PetscRealPart(constants[2]), M = PetscRealPart(constants[3]), K_d = K_u - alpha * alpha * M, lambda = K_d - (2.0 * G) / 3.0;
 
-  for (d = 0; d < dim; ++d) g2[d * dim + d] -= lambda;
+  for (PetscInt d = 0; d < dim; ++d) g2[d * dim + d] -= lambda;
 }
 /* g2_up */
 static void g2_up(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g2[])
 {
   const PetscReal alpha = PetscRealPart(constants[2]);
-  PetscInt        d;
 
-  for (d = 0; d < dim; ++d) g2[d * dim + d] += alpha;
+  for (PetscInt d = 0; d < dim; ++d) g2[d * dim + d] += alpha;
 }
 
 /* g3_uu */
@@ -1499,8 +1336,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 static PetscErrorCode mandelZeros(MPI_Comm comm, AppCtx *ctx, Parameter *param)
 {
   //PetscBag       bag;
-  PetscReal a1, a2, am;
-  PetscReal y1, y2, ym;
+  PetscReal a1, a2, am, y1, y2, ym;
 
   PetscFunctionBeginUser;
   //PetscCall(PetscBagGetData(ctx->bag,  &param));
@@ -1508,17 +1344,12 @@ static PetscErrorCode mandelZeros(MPI_Comm comm, AppCtx *ctx, Parameter *param)
   PetscReal EPS   = ctx->eps;
   //const PetscScalar YMAX = param->ymax;
   //const PetscScalar YMIN = param->ymin;
-  PetscScalar alpha = param->alpha;
-  PetscScalar K_u   = param->K_u;
-  PetscScalar M     = param->M;
-  PetscScalar G     = param->mu;
+  PetscScalar alpha = param->alpha, K_u = param->K_u, M = param->M, G = param->mu;
   //const PetscScalar k = param->k;
   //const PetscScalar mu_f = param->mu_f;
   //const PetscScalar P_0 = param->P_0;
 
-  PetscScalar K_d  = K_u - alpha * alpha * M;
-  PetscScalar nu   = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G));
-  PetscScalar nu_u = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G));
+  PetscScalar K_d = K_u - alpha * alpha * M, nu = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G)), nu_u = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G));
   //const PetscScalar kappa = k / mu_f;
 
   // Generate zero values
@@ -1531,11 +1362,8 @@ static PetscErrorCode mandelZeros(MPI_Comm comm, AppCtx *ctx, Parameter *param)
       y2 = PetscTanReal(a2) - PetscRealPart((1.0 - nu) / (nu_u - nu)) * a2;
       am = (a1 + a2) / 2.0;
       ym = PetscTanReal(am) - PetscRealPart((1.0 - nu) / (nu_u - nu)) * am;
-      if ((ym * y1) > 0) {
-        a1 = am;
-      } else {
-        a2 = am;
-      }
+      if ((ym * y1) > 0) a1 = am;
+      else a2 = am;
       if (PetscAbsReal(y2) < EPS) am = a2;
     }
     ctx->zeroArray[i - 1] = am;
@@ -1554,18 +1382,16 @@ static PetscErrorCode cryerZeros(MPI_Comm comm, AppCtx *ctx, Parameter *param)
   PetscReal K_u   = PetscRealPart(param->K_u);   /* Pa */
   PetscReal M     = PetscRealPart(param->M);     /* Pa */
   PetscReal G     = PetscRealPart(param->mu);    /* Pa */
-  PetscInt  N     = ctx->niter, n;
+  PetscInt  N     = ctx->niter;
 
   PetscReal K_d  = K_u - alpha * alpha * M;                         /* Pa,      Cheng (B.5)  */
   PetscReal nu   = (3.0 * K_d - 2.0 * G) / (2.0 * (3.0 * K_d + G)); /* -,       Cheng (B.8)  */
   PetscReal nu_u = (3.0 * K_u - 2.0 * G) / (2.0 * (3.0 * K_u + G)); /* -,       Cheng (B.9)  */
 
   PetscFunctionBeginUser;
-  for (n = 1; n < N + 1; ++n) {
-    PetscReal tol = PetscPowReal(n, 1.5) * ctx->eps;
-    PetscReal a1 = 0., a2 = 0., am = 0.;
-    PetscReal y1, y2, ym;
-    PetscInt  j, k = n - 1;
+  for (PetscInt n = 1; n < N + 1; ++n) {
+    PetscReal tol = PetscPowReal(n, 1.5) * ctx->eps, a1 = 0., a2 = 0., am = 0., y1, y2, ym;
+    PetscInt  k = n - 1;
 
     y1 = y2 = 1.;
     while (y1 * y2 > 0) {
@@ -1575,7 +1401,7 @@ static PetscErrorCode cryerZeros(MPI_Comm comm, AppCtx *ctx, Parameter *param)
       y1 = CryerFunction(nu_u, nu, a1);
       y2 = CryerFunction(nu_u, nu, a2);
     }
-    for (j = 0; j < 50000; ++j) {
+    for (PetscInt j = 0; j < 50000; ++j) {
       y1 = CryerFunction(nu_u, nu, a1);
       y2 = CryerFunction(nu_u, nu, a2);
       PetscCheck(y1 * y2 <= 0, comm, PETSC_ERR_PLIB, "Invalid root finding initialization for root %" PetscInt_FMT ", (%g, %g)--(%g, %g)", n, (double)a1, (double)y1, (double)a2, (double)y2);
@@ -1640,11 +1466,9 @@ static PetscErrorCode SetupParameters(MPI_Comm comm, AppCtx *ctx)
   }
   PetscCall(PetscBagSetFromOptions(bag));
   {
-    PetscScalar K_d  = p->K_u - p->alpha * p->alpha * p->M;
-    PetscScalar nu_u = (3.0 * p->K_u - 2.0 * p->mu) / (2.0 * (3.0 * p->K_u + p->mu));
-    PetscScalar nu   = (3.0 * K_d - 2.0 * p->mu) / (2.0 * (3.0 * K_d + p->mu));
-    PetscScalar S    = (3.0 * p->K_u + 4.0 * p->mu) / (p->M * (3.0 * K_d + 4.0 * p->mu));
-    PetscReal   c    = PetscRealPart((p->k / p->mu_f) / S);
+    PetscScalar K_d = p->K_u - p->alpha * p->alpha * p->M, nu_u = (3.0 * p->K_u - 2.0 * p->mu) / (2.0 * (3.0 * p->K_u + p->mu)), nu = (3.0 * K_d - 2.0 * p->mu) / (2.0 * (3.0 * K_d + p->mu));
+    PetscScalar S = (3.0 * p->K_u + 4.0 * p->mu) / (p->M * (3.0 * K_d + 4.0 * p->mu));
+    PetscReal   c = PetscRealPart((p->k / p->mu_f) / S);
 
     PetscViewer       viewer;
     PetscViewerFormat format;
@@ -1669,7 +1493,7 @@ static PetscErrorCode SetupParameters(MPI_Comm comm, AppCtx *ctx)
       SETERRQ(comm, PETSC_ERR_ARG_WRONG, "Invalid solution type: %s (%d)", solutionTypes[PetscMin(ctx->solType, NUM_SOLUTION_TYPES)], ctx->solType);
     }
     PetscCall(PetscOptionsCreateViewer(comm, NULL, NULL, "-param_view", &viewer, &format, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscViewerPushFormat(viewer, format));
       PetscCall(PetscBagView(bag, viewer));
       PetscCall(PetscViewerFlush(viewer));
@@ -1705,7 +1529,7 @@ static PetscErrorCode SetupPrimalProblem(DM dm, AppCtx *user)
   PetscInt      id_mandel[2];
   PetscInt      comp[1];
   PetscInt      comp_mandel[2];
-  PetscInt      dim, id, bd, f;
+  PetscInt      dim, id, bd;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetLabel(dm, "marker", &label));
@@ -1875,7 +1699,7 @@ static PetscErrorCode SetupPrimalProblem(DM dm, AppCtx *user)
   default:
     SETERRQ(PetscObjectComm((PetscObject)ds), PETSC_ERR_ARG_WRONG, "Invalid solution type: %s (%d)", solutionTypes[PetscMin(user->solType, NUM_SOLUTION_TYPES)], user->solType);
   }
-  for (f = 0; f < 3; ++f) {
+  for (PetscInt f = 0; f < 3; ++f) {
     PetscCall(PetscDSSetExactSolution(ds, f, exact[f], user));
     PetscCall(PetscDSSetExactSolutionTimeDerivative(ds, f, exact_t[f], user));
   }
@@ -1917,10 +1741,10 @@ static PetscErrorCode SetupFE(DM dm, PetscInt Nf, PetscInt Nc[], const char *nam
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   for (PetscInt f = 0; f < Nf; ++f) {
     PetscCall(PetscSNPrintf(prefix, PETSC_MAX_PATH_LEN, "%s_", name[f]));
-    PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, Nc[f], simplex, name[f] ? prefix : NULL, -1, &fe));
+    PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, Nc[f], simplex, name[f] != NULL ? prefix : NULL, -1, &fe));
     PetscCall(PetscObjectSetName((PetscObject)fe, name[f]));
-    if (!q) PetscCall(PetscFEGetQuadrature(fe, &q));
-    if (!fq) PetscCall(PetscFEGetFaceQuadrature(fe, &fq));
+    if (q == NULL) PetscCall(PetscFEGetQuadrature(fe, &q));
+    if (fq == NULL) PetscCall(PetscFEGetFaceQuadrature(fe, &fq));
     PetscCall(PetscFESetQuadrature(fe, q));
     PetscCall(PetscFESetFaceQuadrature(fe, fq));
     PetscCall(DMSetField(dm, f, NULL, (PetscObject)fe));
@@ -1928,7 +1752,7 @@ static PetscErrorCode SetupFE(DM dm, PetscInt Nf, PetscInt Nc[], const char *nam
   }
   PetscCall(DMCreateDS(dm));
   PetscCall((*setup)(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     if (0) PetscCall(DMSetNearNullSpaceConstructor(cdm, 0, CreateElasticityNullSpace));
     /* TODO: Check whether the boundary of coarse meshes is marked */
@@ -1983,9 +1807,7 @@ static PetscErrorCode SetInitialConditions(TS ts, Vec u)
     default:
       PetscCall(DMComputeExactSolution(dm, t, u, NULL));
     }
-  } else {
-    PetscCall(DMComputeExactSolution(dm, t, u, NULL));
-  }
+  } else PetscCall(DMComputeExactSolution(dm, t, u, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2064,7 +1886,7 @@ static PetscErrorCode SetupMonitor(TS ts, AppCtx *ctx)
   PetscCall(PetscObjectGetOptions((PetscObject)ts, &options));
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)ts, &prefix));
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)ts), options, prefix, "-monitor_solution", &viewer, &format, &flg));
-  if (flg) PetscCall(TSMonitorSet(ts, SolutionMonitor, ctx, NULL));
+  if (flg == PETSC_TRUE) PetscCall(TSMonitorSet(ts, SolutionMonitor, ctx, NULL));
   PetscCall(PetscViewerDestroy(&viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -6,7 +6,7 @@ static PetscErrorCode TestView(PetscDeviceContext dctx)
 {
   PetscViewer viewer;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   /* test stdout world */
   PetscCall(PetscDeviceContextView(dctx, NULL));
 

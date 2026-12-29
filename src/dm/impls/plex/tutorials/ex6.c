@@ -24,11 +24,11 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
     len = options->Nf;
     PetscCall(PetscMalloc1(len, &options->Nc));
     PetscCall(PetscOptionsIntArray("-num_components", "The number of components per field", "ex6.c", options->Nc, &len, &flg));
-    PetscCheck(!flg || !(len != options->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Length of components array is %" PetscInt_FMT " should be %" PetscInt_FMT, len, options->Nf);
+    PetscCheck(flg == PETSC_FALSE || !(len != options->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Length of components array is %" PetscInt_FMT " should be %" PetscInt_FMT, len, options->Nf);
     len = options->Nf;
     PetscCall(PetscMalloc1(len, &options->k));
     PetscCall(PetscOptionsIntArray("-order", "The spectral order per field", "ex6.c", options->k, &len, &flg));
-    PetscCheck(!flg || !(len != options->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Length of order array is %" PetscInt_FMT " should be %" PetscInt_FMT, len, options->Nf);
+    PetscCheck(flg == PETSC_FALSE || !(len != options->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Length of order array is %" PetscInt_FMT " should be %" PetscInt_FMT, len, options->Nf);
   }
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -36,22 +36,21 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 
 static PetscErrorCode LoadData2D(DM dm, PetscInt Ni, PetscInt Nj, PetscInt clSize, Vec u, AppCtx *user)
 {
-  PetscInt     i, j, f, c;
   PetscScalar *closure;
 
   PetscFunctionBeginUser;
   PetscCall(PetscMalloc1(clSize, &closure));
-  for (j = 0; j < Nj; ++j) {
-    for (i = 0; i < Ni; ++i) {
-      PetscInt ki, kj, o = 0;
+  for (PetscInt j = 0; j < Nj; ++j) {
+    for (PetscInt i = 0; i < Ni; ++i) {
+      PetscInt o = 0;
       PetscCall(PetscArrayzero(closure, clSize));
 
-      for (f = 0; f < user->Nf; ++f) {
+      for (PetscInt f = 0; f < user->Nf; ++f) {
         PetscInt ioff = i * user->k[f], joff = j * user->k[f];
 
-        for (kj = 0; kj <= user->k[f]; ++kj) {
-          for (ki = 0; ki <= user->k[f]; ++ki) {
-            for (c = 0; c < user->Nc[f]; ++c) closure[o++] = ((kj + joff) * (Ni * user->k[f] + 1) + ki + ioff) * user->Nc[f] + c;
+        for (PetscInt kj = 0; kj <= user->k[f]; ++kj) {
+          for (PetscInt ki = 0; ki <= user->k[f]; ++ki) {
+            for (PetscInt c = 0; c < user->Nc[f]; ++c) closure[o++] = ((kj + joff) * (Ni * user->k[f] + 1) + ki + ioff) * user->Nc[f] + c;
           }
         }
       }
@@ -64,24 +63,23 @@ static PetscErrorCode LoadData2D(DM dm, PetscInt Ni, PetscInt Nj, PetscInt clSiz
 
 static PetscErrorCode LoadData3D(DM dm, PetscInt Ni, PetscInt Nj, PetscInt Nk, PetscInt clSize, Vec u, AppCtx *user)
 {
-  PetscInt     i, j, k, f, c;
   PetscScalar *closure;
 
   PetscFunctionBeginUser;
   PetscCall(PetscMalloc1(clSize, &closure));
-  for (k = 0; k < Nk; ++k) {
-    for (j = 0; j < Nj; ++j) {
-      for (i = 0; i < Ni; ++i) {
-        PetscInt ki, kj, kk, o = 0;
+  for (PetscInt k = 0; k < Nk; ++k) {
+    for (PetscInt j = 0; j < Nj; ++j) {
+      for (PetscInt i = 0; i < Ni; ++i) {
+        PetscInt o = 0;
         PetscCall(PetscArrayzero(closure, clSize));
 
-        for (f = 0; f < user->Nf; ++f) {
+        for (PetscInt f = 0; f < user->Nf; ++f) {
           PetscInt ioff = i * user->k[f], joff = j * user->k[f], koff = k * user->k[f];
 
-          for (kk = 0; kk <= user->k[f]; ++kk) {
-            for (kj = 0; kj <= user->k[f]; ++kj) {
-              for (ki = 0; ki <= user->k[f]; ++ki) {
-                for (c = 0; c < user->Nc[f]; ++c) closure[o++] = (((kk + koff) * (Nj * user->k[f] + 1) + kj + joff) * (Ni * user->k[f] + 1) + ki + ioff) * user->Nc[f] + c;
+          for (PetscInt kk = 0; kk <= user->k[f]; ++kk) {
+            for (PetscInt kj = 0; kj <= user->k[f]; ++kj) {
+              for (PetscInt ki = 0; ki <= user->k[f]; ++ki) {
+                for (PetscInt c = 0; c < user->Nc[f]; ++c) closure[o++] = (((kk + koff) * (Nj * user->k[f] + 1) + kj + joff) * (Ni * user->k[f] + 1) + ki + ioff) * user->Nc[f] + c;
               }
             }
           }
@@ -99,7 +97,7 @@ static PetscErrorCode CheckPoint(DM dm, Vec u, PetscInt point, AppCtx *user)
   PetscSection       s;
   PetscScalar       *a;
   const PetscScalar *array;
-  PetscInt           dof, d;
+  PetscInt           dof;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetLocalSection(dm, &s));
@@ -107,7 +105,7 @@ static PetscErrorCode CheckPoint(DM dm, Vec u, PetscInt point, AppCtx *user)
   PetscCall(DMPlexPointLocalRead(dm, point, array, &a));
   PetscCall(PetscSectionGetDof(s, point, &dof));
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "Point %" PetscInt_FMT ": ", point));
-  for (d = 0; d < dof; ++d) {
+  for (PetscInt d = 0; d < dof; ++d) {
     if (d > 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, ", "));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "%2.0f", (double)PetscRealPart(a[d])));
   }
@@ -118,22 +116,22 @@ static PetscErrorCode CheckPoint(DM dm, Vec u, PetscInt point, AppCtx *user)
 
 static PetscErrorCode ReadData2D(DM dm, Vec u, AppCtx *user)
 {
-  PetscInt cStart, cEnd, cell;
+  PetscInt cStart, cEnd;
 
   PetscFunctionBeginUser;
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-  for (cell = cStart; cell < cEnd; ++cell) {
+  for (PetscInt cell = cStart; cell < cEnd; ++cell) {
     PetscScalar *closure = NULL;
-    PetscInt     closureSize, ki, kj, f, c, foff = 0;
+    PetscInt     closureSize, foff = 0;
 
     PetscCall(DMPlexVecGetClosure(dm, NULL, u, cell, &closureSize, &closure));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Cell %" PetscInt_FMT "\n", cell));
-    for (f = 0; f < user->Nf; ++f) {
+    for (PetscInt f = 0; f < user->Nf; ++f) {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Field %" PetscInt_FMT "\n", f));
-      for (kj = user->k[f]; kj >= 0; --kj) {
-        for (ki = 0; ki <= user->k[f]; ++ki) {
+      for (PetscInt kj = user->k[f]; kj >= 0; --kj) {
+        for (PetscInt ki = 0; ki <= user->k[f]; ++ki) {
           if (ki > 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  "));
-          for (c = 0; c < user->Nc[f]; ++c) {
+          for (PetscInt c = 0; c < user->Nc[f]; ++c) {
             if (c > 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, ","));
             PetscCall(PetscPrintf(PETSC_COMM_SELF, "%2.0f", (double)PetscRealPart(closure[(kj * (user->k[f] + 1) + ki) * user->Nc[f] + c + foff])));
           }
@@ -151,23 +149,23 @@ static PetscErrorCode ReadData2D(DM dm, Vec u, AppCtx *user)
 
 static PetscErrorCode ReadData3D(DM dm, Vec u, AppCtx *user)
 {
-  PetscInt cStart, cEnd, cell;
+  PetscInt cStart, cEnd;
 
   PetscFunctionBeginUser;
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-  for (cell = cStart; cell < cEnd; ++cell) {
+  for (PetscInt cell = cStart; cell < cEnd; ++cell) {
     PetscScalar *closure = NULL;
-    PetscInt     closureSize, ki, kj, kk, f, c, foff = 0;
+    PetscInt     closureSize, foff = 0;
 
     PetscCall(DMPlexVecGetClosure(dm, NULL, u, cell, &closureSize, &closure));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Cell %" PetscInt_FMT "\n", cell));
-    for (f = 0; f < user->Nf; ++f) {
+    for (PetscInt f = 0; f < user->Nf; ++f) {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Field %" PetscInt_FMT "\n", f));
-      for (kk = user->k[f]; kk >= 0; --kk) {
-        for (kj = user->k[f]; kj >= 0; --kj) {
-          for (ki = 0; ki <= user->k[f]; ++ki) {
+      for (PetscInt kk = user->k[f]; kk >= 0; --kk) {
+        for (PetscInt kj = user->k[f]; kj >= 0; --kj) {
+          for (PetscInt ki = 0; ki <= user->k[f]; ++ki) {
             if (ki > 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  "));
-            for (c = 0; c < user->Nc[f]; ++c) {
+            for (PetscInt c = 0; c < user->Nc[f]; ++c) {
               if (c > 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, ","));
               PetscCall(PetscPrintf(PETSC_COMM_SELF, "%2.0f", (double)PetscRealPart(closure[((kk * (user->k[f] + 1) + kj) * (user->k[f] + 1) + ki) * user->Nc[f] + c + foff])));
             }
@@ -187,51 +185,44 @@ static PetscErrorCode ReadData3D(DM dm, Vec u, AppCtx *user)
 
 static PetscErrorCode SetSymmetries(DM dm, PetscSection s, AppCtx *user)
 {
-  PetscInt dim, f, o, i, j, k, c, d;
+  PetscInt dim;
   DMLabel  depthLabel;
 
   PetscFunctionBegin;
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMGetLabel(dm, "depth", &depthLabel));
-  for (f = 0; f < user->Nf; f++) {
+  for (PetscInt f = 0; f < user->Nf; f++) {
     PetscSectionSym sym;
 
     if (user->k[f] < 3) continue; /* No symmetries needed for order < 3, because no cell, facet, edge or vertex has more than one node */
     PetscCall(PetscSectionSymCreateLabel(PetscObjectComm((PetscObject)s), depthLabel, &sym));
 
-    for (d = 0; d <= dim; d++) {
+    for (PetscInt d = 0; d <= dim; d++) {
       if (d == 1) {
-        PetscInt   numDof  = user->k[f] - 1;
-        PetscInt   numComp = user->Nc[f];
-        PetscInt   minOrnt = -1;
-        PetscInt   maxOrnt = 1;
+        PetscInt   numDof = user->k[f] - 1, numComp = user->Nc[f], minOrnt = -1, maxOrnt = 1;
         PetscInt **perms;
 
         PetscCall(PetscCalloc1(maxOrnt - minOrnt, &perms));
-        for (o = minOrnt; o < maxOrnt; o++) {
+        for (PetscInt o = minOrnt; o < maxOrnt; o++) {
           PetscInt *perm;
 
           if (!o) { /* identity */
             perms[o - minOrnt] = NULL;
           } else {
             PetscCall(PetscMalloc1(numDof * numComp, &perm));
-            for (i = numDof - 1, k = 0; i >= 0; i--) {
-              for (j = 0; j < numComp; j++, k++) perm[k] = i * numComp + j;
+            for (PetscInt i = numDof - 1, k = 0; i >= 0; i--) {
+              for (PetscInt j = 0; j < numComp; j++, k++) perm[k] = i * numComp + j;
             }
             perms[o - minOrnt] = perm;
           }
         }
         PetscCall(PetscSectionSymLabelSetStratum(sym, d, numDof * numComp, minOrnt, maxOrnt, PETSC_OWN_POINTER, (const PetscInt **)perms, NULL));
       } else if (d == 2) {
-        PetscInt   perEdge = user->k[f] - 1;
-        PetscInt   numDof  = perEdge * perEdge;
-        PetscInt   numComp = user->Nc[f];
-        PetscInt   minOrnt = -4;
-        PetscInt   maxOrnt = 4;
+        PetscInt   perEdge = user->k[f] - 1, numDof = perEdge * perEdge, numComp = user->Nc[f], minOrnt = -4, maxOrnt = 4;
         PetscInt **perms;
 
         PetscCall(PetscCalloc1(maxOrnt - minOrnt, &perms));
-        for (o = minOrnt; o < maxOrnt; o++) {
+        for (PetscInt o = minOrnt; o < maxOrnt; o++) {
           PetscInt *perm;
 
           if (!o) continue; /* identity */
@@ -241,51 +232,51 @@ static PetscErrorCode SetSymmetries(DM dm, PetscSection s, AppCtx *user)
           case 0:
             break; /* identity */
           case -2: /* flip along (-1,-1)--( 1, 1), which swaps edges 0 and 3 and edges 1 and 2.  This swaps the i and j variables */
-            for (i = 0, k = 0; i < perEdge; i++) {
-              for (j = 0; j < perEdge; j++, k++) {
-                for (c = 0; c < numComp; c++) perm[k * numComp + c] = (perEdge * j + i) * numComp + c;
+            for (PetscInt i = 0, k = 0; i < perEdge; i++) {
+              for (PetscInt j = 0; j < perEdge; j++, k++) {
+                for (PetscInt c = 0; c < numComp; c++) perm[k * numComp + c] = (perEdge * j + i) * numComp + c;
               }
             }
             break;
           case -1: /* flip along (-1, 0)--( 1, 0), which swaps edges 0 and 2.  This reverses the i variable */
-            for (i = 0, k = 0; i < perEdge; i++) {
-              for (j = 0; j < perEdge; j++, k++) {
-                for (c = 0; c < numComp; c++) perm[k * numComp + c] = (perEdge * (perEdge - 1 - i) + j) * numComp + c;
+            for (PetscInt i = 0, k = 0; i < perEdge; i++) {
+              for (PetscInt j = 0; j < perEdge; j++, k++) {
+                for (PetscInt c = 0; c < numComp; c++) perm[k * numComp + c] = (perEdge * (perEdge - 1 - i) + j) * numComp + c;
               }
             }
             break;
           case -4: /* flip along ( 1,-1)--(-1, 1), which swaps edges 0 and 1 and edges 2 and 3.  This swaps the i and j variables and reverse both */
-            for (i = 0, k = 0; i < perEdge; i++) {
-              for (j = 0; j < perEdge; j++, k++) {
-                for (c = 0; c < numComp; c++) perm[k * numComp + c] = (perEdge * (perEdge - 1 - j) + (perEdge - 1 - i)) * numComp + c;
+            for (PetscInt i = 0, k = 0; i < perEdge; i++) {
+              for (PetscInt j = 0; j < perEdge; j++, k++) {
+                for (PetscInt c = 0; c < numComp; c++) perm[k * numComp + c] = (perEdge * (perEdge - 1 - j) + (perEdge - 1 - i)) * numComp + c;
               }
             }
             break;
           case -3: /* flip along ( 0,-1)--( 0, 1), which swaps edges 3 and 1.  This reverses the j variable */
-            for (i = 0, k = 0; i < perEdge; i++) {
-              for (j = 0; j < perEdge; j++, k++) {
-                for (c = 0; c < numComp; c++) perm[k * numComp + c] = (perEdge * i + (perEdge - 1 - j)) * numComp + c;
+            for (PetscInt i = 0, k = 0; i < perEdge; i++) {
+              for (PetscInt j = 0; j < perEdge; j++, k++) {
+                for (PetscInt c = 0; c < numComp; c++) perm[k * numComp + c] = (perEdge * i + (perEdge - 1 - j)) * numComp + c;
               }
             }
             break;
           case 1: /* rotate section edge 1 to local edge 0.  This swaps the i and j variables and then reverses the j variable */
-            for (i = 0, k = 0; i < perEdge; i++) {
-              for (j = 0; j < perEdge; j++, k++) {
-                for (c = 0; c < numComp; c++) perm[k * numComp + c] = (perEdge * (perEdge - 1 - j) + i) * numComp + c;
+            for (PetscInt i = 0, k = 0; i < perEdge; i++) {
+              for (PetscInt j = 0; j < perEdge; j++, k++) {
+                for (PetscInt c = 0; c < numComp; c++) perm[k * numComp + c] = (perEdge * (perEdge - 1 - j) + i) * numComp + c;
               }
             }
             break;
           case 2: /* rotate section edge 2 to local edge 0.  This reverse both i and j variables */
-            for (i = 0, k = 0; i < perEdge; i++) {
-              for (j = 0; j < perEdge; j++, k++) {
-                for (c = 0; c < numComp; c++) perm[k * numComp + c] = (perEdge * (perEdge - 1 - i) + (perEdge - 1 - j)) * numComp + c;
+            for (PetscInt i = 0, k = 0; i < perEdge; i++) {
+              for (PetscInt j = 0; j < perEdge; j++, k++) {
+                for (PetscInt c = 0; c < numComp; c++) perm[k * numComp + c] = (perEdge * (perEdge - 1 - i) + (perEdge - 1 - j)) * numComp + c;
               }
             }
             break;
           case 3: /* rotate section edge 3 to local edge 0.  This swaps the i and j variables and then reverses the i variable */
-            for (i = 0, k = 0; i < perEdge; i++) {
-              for (j = 0; j < perEdge; j++, k++) {
-                for (c = 0; c < numComp; c++) perm[k * numComp + c] = (perEdge * j + (perEdge - 1 - i)) * numComp + c;
+            for (PetscInt i = 0, k = 0; i < perEdge; i++) {
+              for (PetscInt j = 0; j < perEdge; j++, k++) {
+                for (PetscInt c = 0; c < numComp; c++) perm[k * numComp + c] = (perEdge * j + (perEdge - 1 - i)) * numComp + c;
               }
             }
             break;
@@ -310,7 +301,7 @@ int main(int argc, char **argv)
   PetscSection s;
   Vec          u;
   AppCtx       user;
-  PetscInt     dim, size = 0, f;
+  PetscInt     dim, size = 0;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -325,7 +316,7 @@ int main(int argc, char **argv)
     PetscInt *numDof, d;
 
     PetscCall(PetscMalloc1(user.Nf * (dim + 1), &numDof));
-    for (f = 0; f < user.Nf; ++f) {
+    for (PetscInt f = 0; f < user.Nf; ++f) {
       for (d = 0; d <= dim; ++d) numDof[f * (dim + 1) + d] = PetscPowInt(user.k[f] - 1, d) * user.Nc[f];
       size += PetscPowInt(user.k[f] + 1, d) * user.Nc[f];
     }

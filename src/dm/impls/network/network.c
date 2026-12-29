@@ -32,12 +32,12 @@ static PetscErrorCode SetUpNetworkHeaderComponentValue(DM dm, DMNetworkComponent
 PetscErrorCode DMNetworkInitializeHeaderComponentData(DM dm)
 {
   DM_Network *network = (DM_Network *)dm->data;
-  PetscInt    np, p, defaultnumcomp = DMNETWORK_MAX_COMP_AT_POINT_DEFAULT;
+  PetscInt    np, defaultnumcomp = DMNETWORK_MAX_COMP_AT_POINT_DEFAULT;
 
   PetscFunctionBegin;
   np = network->cloneshared->pEnd - network->cloneshared->pStart;
-  if (network->header)
-    for (p = 0; p < np; p++) {
+  if (network->header != NULL)
+    for (PetscInt p = 0; p < np; p++) {
       network->header[p].maxcomps = defaultnumcomp;
       PetscCall(SetUpNetworkHeaderComponentValue(dm, &network->header[p], &network->cvalue[p]));
     }
@@ -89,8 +89,8 @@ PetscErrorCode DMNetworkGetNumSubNetworks(DM dm, PeOp PetscInt *nsubnet, PeOp Pe
   DM_Network *network = (DM_Network *)dm->data;
 
   PetscFunctionBegin;
-  if (nsubnet) *nsubnet = network->cloneshared->nsubnet;
-  if (Nsubnet) *Nsubnet = network->cloneshared->Nsubnet;
+  if (nsubnet != NULL) *nsubnet = network->cloneshared->nsubnet;
+  if (Nsubnet != NULL) *Nsubnet = network->cloneshared->Nsubnet;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -216,7 +216,7 @@ PetscErrorCode DMNetworkSetNumSubNetworks(DM dm, PetscInt nsubnet, PetscInt Nsub
 PetscErrorCode DMNetworkAddSubnetwork(DM dm, const char *name, PetscInt ne, PetscInt edgelist[], PetscInt *netnum)
 {
   DM_Network *network = (DM_Network *)dm->data;
-  PetscInt    i, Nedge, j, Nvtx, nvtx, nvtx_min = -1, nvtx_max = 0;
+  PetscInt    i, Nedge, Nvtx, nvtx, nvtx_min = -1, nvtx_max = 0;
   PetscBT     table;
 
   PetscFunctionBegin;
@@ -224,7 +224,7 @@ PetscErrorCode DMNetworkAddSubnetwork(DM dm, const char *name, PetscInt ne, Pets
 
   i = 0;
   if (ne) nvtx_min = nvtx_max = edgelist[0];
-  for (j = 0; j < ne; j++) {
+  for (PetscInt j = 0; j < ne; j++) {
     nvtx_min = PetscMin(nvtx_min, edgelist[i]);
     nvtx_max = PetscMax(nvtx_max, edgelist[i]);
     i++;
@@ -238,12 +238,12 @@ PetscErrorCode DMNetworkAddSubnetwork(DM dm, const char *name, PetscInt ne, Pets
   PetscCall(PetscBTCreate(Nvtx, &table));
   PetscCall(PetscBTMemzero(Nvtx, table));
   i = 0;
-  for (j = 0; j < ne; j++) {
+  for (PetscInt j = 0; j < ne; j++) {
     PetscCall(PetscBTSet(table, edgelist[i++] - nvtx_min));
     PetscCall(PetscBTSet(table, edgelist[i++] - nvtx_min));
   }
   nvtx = 0;
-  for (j = 0; j < Nvtx; j++) {
+  for (PetscInt j = 0; j < Nvtx; j++) {
     if (PetscBTLookup(table, j)) nvtx++;
   }
 
@@ -256,18 +256,18 @@ PetscErrorCode DMNetworkAddSubnetwork(DM dm, const char *name, PetscInt ne, Pets
   PetscCallMPI(MPIU_Allreduce(&ne, &Nedge, 1, MPIU_INT, MPI_SUM, PetscObjectComm((PetscObject)dm)));
 
   i = network->cloneshared->nsubnet;
-  if (name) PetscCall(PetscStrncpy(network->cloneshared->subnet[i].name, name, sizeof(network->cloneshared->subnet[i].name)));
+  if (name != NULL) PetscCall(PetscStrncpy(network->cloneshared->subnet[i].name, name, sizeof(network->cloneshared->subnet[i].name)));
   network->cloneshared->subnet[i].nvtx     = nvtx; /* include ghost vertices */
   network->cloneshared->subnet[i].nedge    = ne;
   network->cloneshared->subnet[i].edgelist = edgelist;
   network->cloneshared->subnet[i].Nvtx     = Nvtx;
   network->cloneshared->subnet[i].Nedge    = Nedge;
 
-  /* ----------------------------------------------------------
-   p=v or e;
-   subnet[0].pStart   = 0
-   subnet[i+1].pStart = subnet[i].pEnd = subnet[i].pStart + (nE[i] or NV[i])
-   ----------------------------------------------------------------------- */
+  /*
+     p=v or e;
+     subnet[0].pStart   = 0
+     subnet[i+1].pStart = subnet[i].pEnd = subnet[i].pStart + (nE[i] or NV[i])
+  */
   /* GLOBAL subnet[].vStart and vEnd, used by DMNetworkLayoutSetUp() */
   network->cloneshared->subnet[i].vStart = network->cloneshared->NVertices;
   network->cloneshared->subnet[i].vEnd   = network->cloneshared->subnet[i].vStart + network->cloneshared->subnet[i].Nvtx; /* global vEnd of subnet[i] */
@@ -282,7 +282,7 @@ PetscErrorCode DMNetworkAddSubnetwork(DM dm, const char *name, PetscInt ne, Pets
   network->cloneshared->NEdges += network->cloneshared->subnet[i].Nedge;
 
   PetscCall(PetscStrncpy(network->cloneshared->subnet[i].name, name, sizeof(network->cloneshared->subnet[i].name)));
-  if (netnum) *netnum = network->cloneshared->nsubnet;
+  if (netnum != NULL) *netnum = network->cloneshared->nsubnet;
   network->cloneshared->nsubnet++;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -317,9 +317,9 @@ PetscErrorCode DMNetworkSharedVertexGetInfo(DM dm, PetscInt v, PeOp PetscInt *gi
   PetscCheck(i > 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "input vertex is not a shared vertex");
 
   i--;
-  if (gidx) *gidx = gidx_tmp;
-  if (n) *n = svtx[i].n;
-  if (sv) *sv = svtx[i].sv;
+  if (gidx != NULL) *gidx = gidx_tmp;
+  if (n != NULL) *n = svtx[i].n;
+  if (sv != NULL) *sv = svtx[i].sv;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -338,7 +338,7 @@ PetscErrorCode DMNetworkSharedVertexGetInfo(DM dm, PetscInt v, PeOp PetscInt *gi
 */
 static inline PetscErrorCode VtxGetInfo(PetscInt Nsvtx, SVtx *svtx, PetscInt net, PetscInt idx, PetscInt *gidx, SVtxType *svtype, PetscInt *svtx_idx)
 {
-  PetscInt i, j, *svto, g_idx;
+  PetscInt i, *svto, g_idx;
   SVtxType vtype;
 
   PetscFunctionBegin;
@@ -352,7 +352,7 @@ static inline PetscErrorCode VtxGetInfo(PetscInt Nsvtx, SVtx *svtx, PetscInt net
       g_idx = svtx[i].gidx;
       vtype = SVFROM;
     } else { /* loop over svtx[i].n */
-      for (j = 1; j < svtx[i].n; j++) {
+      for (PetscInt j = 1; j < svtx[i].n; j++) {
         svto = svtx[i].sv + 2 * j;
         if (net == svto[0] && idx == svto[1]) {
           /* input vertex net.idx is a shared to_vertex, output its global index and its svtype */
@@ -363,9 +363,9 @@ static inline PetscErrorCode VtxGetInfo(PetscInt Nsvtx, SVtx *svtx, PetscInt net
     }
     if (vtype != SVNONE) break;
   }
-  if (gidx) *gidx = g_idx;
-  if (svtype) *svtype = vtype;
-  if (svtx_idx) *svtx_idx = i;
+  if (gidx != NULL) *gidx = g_idx;
+  if (svtype != NULL) *svtype = vtype;
+  if (svtx_idx != NULL) *svtx_idx = i;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -406,9 +406,10 @@ static inline PetscErrorCode TableAddSVtx(DM_Network *network, PetscInt *sedgeli
 static PetscErrorCode SharedVtxCreate(DM dm, PetscInt Nsedgelist, PetscInt *sedgelist)
 {
   SVtx         *svtx = NULL;
-  PetscInt     *sv, k, j, nsv, *tdata, **ta2sv;
+  PetscInt     *sv, *tdata, *net_tmp, *idx_tmp, *gidx_tmp;
+  PetscInt      k, j, gidx, net, idx, i, nta, ita, idx_from, idx_to, n;
+  PetscInt    **ta2sv;
   PetscHMapI   *svtas;
-  PetscInt      gidx, net, idx, i, nta, ita, idx_from, idx_to, n, *net_tmp, *idx_tmp, *gidx_tmp;
   DM_Network   *network = (DM_Network *)dm->data;
   PetscHashIter ppos;
 
@@ -472,7 +473,7 @@ static PetscErrorCode SharedVtxCreate(DM dm, PetscInt Nsedgelist, PetscInt *sedg
   /* (3) Construct svtx from svtas
    svtx: array of SVtx: sv[0]=(net[0],idx[0]) to vertices sv[k], k=1,...,n-1. */
   PetscCall(PetscMalloc1(nta, &svtx));
-  for (nsv = 0; nsv < nta; nsv++) {
+  for (PetscInt nsv = 0; nsv < nta; nsv++) {
     /* for a single svtx, put shared vertices in ascending order of gidx */
     PetscCall(PetscHMapIGetSize(svtas[nsv], &n));
     PetscCall(PetscCalloc1(2 * n, &sv));
@@ -533,10 +534,8 @@ static PetscErrorCode GetEdgelist_Coupling(DM dm, PetscInt *edges, PetscInt *nme
   MPI_Comm    comm;
   PetscMPIInt size, rank;
   DM_Network *network = (DM_Network *)dm->data;
-  PetscInt    i, j, ctr, np;
-  PetscInt   *vidxlTog, Nsv, Nsubnet = network->cloneshared->Nsubnet;
-  PetscInt   *sedgelist = network->cloneshared->sedgelist, vrange;
-  PetscInt    net, idx, gidx, nmerged, gidx_from, net_from, sv_idx;
+  PetscInt    i, ctr, np, Nsv, Nsubnet = network->cloneshared->Nsubnet, vrange, gidx, nmerged, gidx_from, net_from, sv_idx;
+  PetscInt   *vidxlTog, *sedgelist = network->cloneshared->sedgelist;
   SVtxType    svtype = SVNONE;
   SVtx       *svtx;
 
@@ -562,8 +561,8 @@ static PetscErrorCode GetEdgelist_Coupling(DM dm, PetscInt *edges, PetscInt *nme
   gidx                        = 0;
   nmerged                     = 0; /* local num of merged vertices */
   network->cloneshared->nsvtx = 0; /* local num of SVtx structs, including ghosts */
-  for (net = 0; net < Nsubnet; net++) {
-    for (idx = 0; idx < network->cloneshared->subnet[net].Nvtx; idx++) { /* Note: global subnet[net].Nvtx */
+  for (PetscInt net = 0; net < Nsubnet; net++) {
+    for (PetscInt idx = 0; idx < network->cloneshared->subnet[net].Nvtx; idx++) { /* Note: global subnet[net].Nvtx */
       PetscCall(VtxGetInfo(Nsv, svtx, net, idx, &gidx_from, &svtype, &sv_idx));
       if (svtype == SVTO) {
         if (network->cloneshared->subnet[net].nvtx) { /* this proc owns sv_to */
@@ -592,8 +591,8 @@ static PetscErrorCode GetEdgelist_Coupling(DM dm, PetscInt *edges, PetscInt *nme
   network->cloneshared->NVertices -= np;
 
   ctr = 0;
-  for (net = 0; net < Nsubnet; net++) {
-    for (j = 0; j < network->cloneshared->subnet[net].nedge; j++) {
+  for (PetscInt net = 0; net < Nsubnet; net++) {
+    for (PetscInt j = 0; j < network->cloneshared->subnet[net].nedge; j++) {
       /* vfrom: */
       i              = network->cloneshared->subnet[net].edgelist[2 * j] + (network->cloneshared->subnet[net].vStart - vrange);
       edges[2 * ctr] = vidxlTog[i];
@@ -614,7 +613,7 @@ static PetscErrorCode GetEdgelist_Coupling(DM dm, PetscInt *edges, PetscInt *nme
 PetscErrorCode DMNetworkInitializeNonTopological(DM dm)
 {
   DM_Network *network = (DM_Network *)dm->data;
-  PetscInt    p, pStart = network->cloneshared->pStart, pEnd = network->cloneshared->pEnd;
+  PetscInt    pStart = network->cloneshared->pStart, pEnd = network->cloneshared->pEnd;
   MPI_Comm    comm;
 
   PetscFunctionBegin;
@@ -627,7 +626,7 @@ PetscErrorCode DMNetworkInitializeNonTopological(DM dm)
 
   PetscCall(DMNetworkInitializeHeaderComponentData(dm));
 
-  for (p = 0; p < pEnd - pStart; p++) {
+  for (PetscInt p = 0; p < pEnd - pStart; p++) {
     network->header[p].ndata           = 0;
     network->header[p].offset[0]       = 0;
     network->header[p].offsetvarrel[0] = 0;
@@ -657,19 +656,19 @@ PetscErrorCode DMNetworkInitializeNonTopological(DM dm)
 PetscErrorCode DMNetworkLayoutSetUp(DM dm)
 {
   DM_Network     *network = (DM_Network *)dm->data;
-  PetscInt        i, j, ctr, Nsubnet = network->cloneshared->Nsubnet, np, *edges, *subnetvtx, *subnetedge, e, v, vfrom, vto, net, globaledgeoff;
+  PetscInt        i, j, ctr, Nsubnet = network->cloneshared->Nsubnet, np, e, v, vfrom, vto, globaledgeoff, nmerged = 0;
+  PetscInt       *edges, *subnetvtx, *subnetedge;
   const PetscInt *cone;
   MPI_Comm        comm;
   PetscMPIInt     size;
   PetscSection    sectiong;
-  PetscInt        nmerged = 0;
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(DMNetwork_LayoutSetUp, dm, 0, 0, 0));
   PetscCheck(network->cloneshared->nsubnet == Nsubnet, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Must call DMNetworkAddSubnetwork() %" PetscInt_FMT " times", Nsubnet);
 
   /* This implementation requires user input each subnet by a single processor when Nsubnet>1, thus subnet[net].nvtx=subnet[net].Nvtx when net>0 */
-  for (net = 1; net < Nsubnet; net++) {
+  for (PetscInt net = 1; net < Nsubnet; net++) {
     if (network->cloneshared->subnet[net].nvtx)
       PetscCheck(network->cloneshared->subnet[net].nvtx == network->cloneshared->subnet[net].Nvtx, PETSC_COMM_SELF, PETSC_ERR_SUP, "subnetwork %" PetscInt_FMT " local num of vertices %" PetscInt_FMT " != %" PetscInt_FMT " global num", net,
                  network->cloneshared->subnet[net].nvtx, network->cloneshared->subnet[net].Nvtx);
@@ -747,22 +746,20 @@ PetscErrorCode DMNetworkLayoutSetUp(DM dm)
 
       /* vertex cone[0] */
       v                           = cone[0];
-      network->header[v].index    = edges[2 * e]; /* Global vertex index */
-      network->header[v].subnetid = i;            /* Subnetwork id */
-      if (Nsubnet == 1) {
-        network->cloneshared->subnet[i].vertices[v - network->cloneshared->vStart] = v; /* user's subnet[].idx = petsc's v */
-      } else {
+      network->header[v].index    = edges[2 * e];                                                       /* Global vertex index */
+      network->header[v].subnetid = i;                                                                  /* Subnetwork id */
+      if (Nsubnet == 1) network->cloneshared->subnet[i].vertices[v - network->cloneshared->vStart] = v; /* user's subnet[].idx = petsc's v */
+      else {
         vfrom                                           = network->cloneshared->subnet[i].edgelist[2 * ctr]; /* =subnet[i].idx, Global index! */
         network->cloneshared->subnet[i].vertices[vfrom] = v;                                                 /* user's subnet[].dix = petsc's v */
       }
 
       /* vertex cone[1] */
       v                           = cone[1];
-      network->header[v].index    = edges[2 * e + 1]; /* Global vertex index */
-      network->header[v].subnetid = i;                /* Subnetwork id */
-      if (Nsubnet == 1) {
-        network->cloneshared->subnet[i].vertices[v - network->cloneshared->vStart] = v; /* user's subnet[].idx = petsc's v */
-      } else {
+      network->header[v].index    = edges[2 * e + 1];                                                   /* Global vertex index */
+      network->header[v].subnetid = i;                                                                  /* Subnetwork id */
+      if (Nsubnet == 1) network->cloneshared->subnet[i].vertices[v - network->cloneshared->vStart] = v; /* user's subnet[].idx = petsc's v */
+      else {
         vto                                           = network->cloneshared->subnet[i].edgelist[2 * ctr + 1]; /* =subnet[i].idx, Global index! */
         network->cloneshared->subnet[i].vertices[vto] = v;                                                     /* user's subnet[].dix = petsc's v */
       }
@@ -822,10 +819,10 @@ PetscErrorCode DMNetworkGetSubnetwork(DM dm, PetscInt netnum, PeOp PetscInt *nv,
 
   PetscFunctionBegin;
   PetscCheck(netnum < network->cloneshared->Nsubnet, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Subnet index %" PetscInt_FMT " exceeds the num of subnets %" PetscInt_FMT, netnum, network->cloneshared->Nsubnet);
-  if (nv) *nv = network->cloneshared->subnet[netnum].nvtx;
-  if (ne) *ne = network->cloneshared->subnet[netnum].nedge;
-  if (vtx) *vtx = network->cloneshared->subnet[netnum].vertices;
-  if (edge) *edge = network->cloneshared->subnet[netnum].edges;
+  if (nv != NULL) *nv = network->cloneshared->subnet[netnum].nvtx;
+  if (ne != NULL) *ne = network->cloneshared->subnet[netnum].nedge;
+  if (vtx != NULL) *vtx = network->cloneshared->subnet[netnum].vertices;
+  if (edge != NULL) *edge = network->cloneshared->subnet[netnum].edges;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -849,7 +846,7 @@ PetscErrorCode DMNetworkGetSubnetwork(DM dm, PetscInt netnum, PeOp PetscInt *nv,
 PetscErrorCode DMNetworkAddSharedVertices(DM dm, PetscInt anetnum, PetscInt bnetnum, PetscInt nsvtx, PetscInt asvtx[], PetscInt bsvtx[])
 {
   DM_Network *network = (DM_Network *)dm->data;
-  PetscInt    i, nsubnet = network->cloneshared->Nsubnet, *sedgelist, Nsvtx = network->cloneshared->Nsvtx;
+  PetscInt    nsubnet = network->cloneshared->Nsubnet, *sedgelist, Nsvtx = network->cloneshared->Nsvtx;
 
   PetscFunctionBegin;
   PetscCheck(anetnum != bnetnum, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Subnetworks must have different netnum");
@@ -860,7 +857,7 @@ PetscErrorCode DMNetworkAddSharedVertices(DM dm, PetscInt anetnum, PetscInt bnet
   }
 
   sedgelist = network->cloneshared->sedgelist;
-  for (i = 0; i < nsvtx; i++) {
+  for (PetscInt i = 0; i < nsvtx; i++) {
     sedgelist[4 * Nsvtx]     = anetnum;
     sedgelist[4 * Nsvtx + 1] = asvtx[i];
     sedgelist[4 * Nsvtx + 2] = bnetnum;
@@ -897,8 +894,8 @@ PetscErrorCode DMNetworkGetSharedVertices(DM dm, PeOp PetscInt *nsv, PeOp const 
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (nsv) *nsv = net->cloneshared->nsvtx;
-  if (svtx) *svtx = net->cloneshared->svertices;
+  if (nsv != NULL) *nsv = net->cloneshared->nsvtx;
+  if (svtx != NULL) *svtx = net->cloneshared->svertices;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -929,11 +926,11 @@ PetscErrorCode DMNetworkRegisterComponent(DM dm, const char *name, size_t size, 
   PetscBool           flg = PETSC_FALSE;
 
   PetscFunctionBegin;
-  if (!network->component) PetscCall(PetscCalloc1(network->max_comps_registered, &network->component));
+  if (network->component == NULL) PetscCall(PetscCalloc1(network->max_comps_registered, &network->component));
 
   for (PetscInt i = 0; i < network->ncomponent; i++) {
     PetscCall(PetscStrcmp(network->component[i].name, name, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       *key = i;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -986,11 +983,11 @@ PetscErrorCode DMNetworkGetNumVertices(DM dm, PeOp PetscInt *nVertices, PeOp Pet
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMNETWORK);
-  if (nVertices) {
+  if (nVertices != NULL) {
     PetscAssertPointer(nVertices, 2);
     *nVertices = network->cloneshared->nVertices;
   }
-  if (NVertices) {
+  if (NVertices != NULL) {
     PetscAssertPointer(NVertices, 3);
     *NVertices = network->cloneshared->NVertices;
   }
@@ -1019,11 +1016,11 @@ PetscErrorCode DMNetworkGetNumEdges(DM dm, PeOp PetscInt *nEdges, PeOp PetscInt 
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMNETWORK);
-  if (nEdges) {
+  if (nEdges != NULL) {
     PetscAssertPointer(nEdges, 2);
     *nEdges = network->cloneshared->nEdges;
   }
-  if (NEdges) {
+  if (NEdges != NULL) {
     PetscAssertPointer(NEdges, 3);
     *NEdges = network->cloneshared->NEdges;
   }
@@ -1051,8 +1048,8 @@ PetscErrorCode DMNetworkGetVertexRange(DM dm, PeOp PetscInt *vStart, PeOp PetscI
   DM_Network *network = (DM_Network *)dm->data;
 
   PetscFunctionBegin;
-  if (vStart) *vStart = network->cloneshared->vStart;
-  if (vEnd) *vEnd = network->cloneshared->vEnd;
+  if (vStart != NULL) *vStart = network->cloneshared->vStart;
+  if (vEnd != NULL) *vEnd = network->cloneshared->vEnd;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1078,8 +1075,8 @@ PetscErrorCode DMNetworkGetEdgeRange(DM dm, PeOp PetscInt *eStart, PeOp PetscInt
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (eStart) *eStart = network->cloneshared->eStart;
-  if (eEnd) *eEnd = network->cloneshared->eEnd;
+  if (eStart != NULL) *eStart = network->cloneshared->eStart;
+  if (eEnd != NULL) *eEnd = network->cloneshared->eEnd;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1088,9 +1085,8 @@ PetscErrorCode DMNetworkGetIndex(DM dm, PetscInt p, PetscInt *index)
   DM_Network *network = (DM_Network *)dm->data;
 
   PetscFunctionBegin;
-  if (network->header) {
-    *index = network->header[p].index;
-  } else {
+  if (network->header != NULL) *index = network->header[p].index;
+  else {
     PetscInt                 offsetp;
     DMNetworkComponentHeader header;
 
@@ -1106,9 +1102,8 @@ PetscErrorCode DMNetworkGetSubnetID(DM dm, PetscInt p, PetscInt *subnetid)
   DM_Network *network = (DM_Network *)dm->data;
 
   PetscFunctionBegin;
-  if (network->header) {
-    *subnetid = network->header[p].subnetid;
-  } else {
+  if (network->header != NULL) *subnetid = network->header[p].subnetid;
+  else {
     PetscInt                 offsetp;
     DMNetworkComponentHeader header;
 
@@ -1474,14 +1469,14 @@ PetscErrorCode DMNetworkGetComponent(DM dm, PetscInt p, PetscInt compnum, PeOp P
   header = (DMNetworkComponentHeader)(network->componentdataarray + offset);
 
   if (compnum >= 0) {
-    if (compkey) *compkey = header->key[compnum];
-    if (component) {
+    if (compkey != NULL) *compkey = header->key[compnum];
+    if (component != NULL) {
       offset += header->hsize + header->offset[compnum];
       *(void **)component = network->componentdataarray + offset;
     }
   }
 
-  if (nvar) *nvar = header->nvar[compnum];
+  if (nvar != NULL) *nvar = header->nvar[compnum];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1492,7 +1487,7 @@ PetscErrorCode DMNetworkGetComponent(DM dm, PetscInt p, PetscInt compnum, PeOp P
 static PetscErrorCode DMNetworkComponentSetUp(DM dm)
 {
   DM_Network                        *network = (DM_Network *)dm->data;
-  PetscInt                           arr_size, p, offset, offsetp, ncomp, i, *headerarr;
+  PetscInt                           arr_size, offset, offsetp, ncomp, *headerarr;
   DMNetworkComponentHeader           header;
   DMNetworkComponentValue            cvalue;
   DMNetworkComponentHeader           headerinfo;
@@ -1504,7 +1499,7 @@ static PetscErrorCode DMNetworkComponentSetUp(DM dm)
   /* arr_size+1 fixes pipeline test of opensolaris-misc for src/dm/tests/ex10.c -- Do not know why */
   PetscCall(PetscCalloc1(arr_size + 1, &network->componentdataarray));
   componentdataarray = network->componentdataarray;
-  for (p = network->cloneshared->pStart; p < network->cloneshared->pEnd; p++) {
+  for (PetscInt p = network->cloneshared->pStart; p < network->cloneshared->pEnd; p++) {
     PetscCall(PetscSectionGetOffset(network->DataSection, p, &offsetp));
     /* Copy header */
     header     = &network->header[p];
@@ -1530,13 +1525,13 @@ static PetscErrorCode DMNetworkComponentSetUp(DM dm)
     cvalue = &network->cvalue[p];
     ncomp  = header->ndata;
 
-    for (i = 0; i < ncomp; i++) {
+    for (PetscInt i = 0; i < ncomp; i++) {
       offset = offsetp + header->hsize + header->offset[i];
       PetscCall(PetscMemcpy(componentdataarray + offset, cvalue->data[i], header->size[i] * sizeof(DMNetworkComponentGenericDataType)));
     }
   }
 
-  for (i = network->cloneshared->pStart; i < network->cloneshared->pEnd; i++) {
+  for (PetscInt i = network->cloneshared->pStart; i < network->cloneshared->pEnd; i++) {
     PetscCall(PetscFree5(network->header[i].size, network->header[i].key, network->header[i].offset, network->header[i].nvar, network->header[i].offsetvarrel));
     PetscCall(PetscFree(network->cvalue[i].data));
   }
@@ -1557,12 +1552,12 @@ static PetscErrorCode DMNetworkVariablesSetUp(DM dm)
 /* Get a subsection from a range of points */
 static PetscErrorCode DMNetworkGetSubSection_private(PetscSection main, PetscInt pstart, PetscInt pend, PetscSection *subsection)
 {
-  PetscInt i, nvar;
+  PetscInt nvar;
 
   PetscFunctionBegin;
   PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)main), subsection));
   PetscCall(PetscSectionSetChart(*subsection, 0, pend - pstart));
-  for (i = pstart; i < pend; i++) {
+  for (PetscInt i = pstart; i < pend; i++) {
     PetscCall(PetscSectionGetDof(main, i, &nvar));
     PetscCall(PetscSectionSetDof(*subsection, i - pstart, nvar));
   }
@@ -1574,12 +1569,12 @@ static PetscErrorCode DMNetworkGetSubSection_private(PetscSection main, PetscInt
 /* Create a submap of points with a GlobalToLocal structure */
 static PetscErrorCode DMNetworkSetSubMap_private(DM dm, PetscInt pstart, PetscInt pend, ISLocalToGlobalMapping *map)
 {
-  PetscInt i, *subpoints;
+  PetscInt *subpoints;
 
   PetscFunctionBegin;
   /* Create index sets to map from "points" to "subpoints" */
   PetscCall(PetscMalloc1(pend - pstart, &subpoints));
-  for (i = pstart; i < pend; i++) subpoints[i - pstart] = i;
+  for (PetscInt i = pstart; i < pend; i++) subpoints[i - pstart] = i;
   PetscCall(ISLocalToGlobalMappingCreate(PetscObjectComm((PetscObject)dm), 1, pend - pstart, subpoints, PETSC_COPY_VALUES, map));
   PetscCall(PetscFree(subpoints));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1653,7 +1648,7 @@ PetscErrorCode DMNetworkAssembleGraphStructures(DM dm)
 */
 static inline PetscErrorCode SetSubnetIdLookupBT(DM dm, PetscInt v, PetscInt Nsubnet, PetscBT btable)
 {
-  PetscInt                 e, nedges, offset;
+  PetscInt                 nedges, offset;
   const PetscInt          *edges;
   DM_Network              *newDMnetwork = (DM_Network *)dm->data;
   DMNetworkComponentHeader header;
@@ -1661,7 +1656,7 @@ static inline PetscErrorCode SetSubnetIdLookupBT(DM dm, PetscInt v, PetscInt Nsu
   PetscFunctionBegin;
   PetscCall(PetscBTMemzero(Nsubnet, btable));
   PetscCall(DMNetworkGetSupportingEdges(dm, v, &nedges, &edges));
-  for (e = 0; e < nedges; e++) {
+  for (PetscInt e = 0; e < nedges; e++) {
     PetscCall(PetscSectionGetOffset(newDMnetwork->DataSection, edges[e], &offset));
     header = (DMNetworkComponentHeader)(newDMnetwork->componentdataarray + offset);
     PetscCall(PetscBTSet(btable, header->subnetid));
@@ -1684,7 +1679,7 @@ static PetscErrorCode DMNetworkDistributeCoordinates(DM dm, PetscSF migrationSF,
 {
   DM_Network              *newDMnetwork = (DM_Network *)newDM->data, *newCoordnetwork, *oldCoordnetwork;
   DM                       cdm, newcdm;
-  PetscInt                 cdim, bs, p, pStart, pEnd, offset;
+  PetscInt                 cdim, bs, pStart, pEnd, offset;
   Vec                      oldCoord, newCoord;
   DMNetworkComponentHeader header;
   const char              *name;
@@ -1696,7 +1691,7 @@ static PetscErrorCode DMNetworkDistributeCoordinates(DM dm, PetscSF migrationSF,
 
   /* Migrate only if original network had coordinates */
   PetscCall(DMGetCoordinatesLocal(dm, &oldCoord));
-  if (oldCoord) {
+  if (oldCoord != NULL) {
     PetscCall(DMGetCoordinateDM(dm, &cdm));
     PetscCall(DMGetCoordinateDM(newDM, &newcdm));
     newCoordnetwork = (DM_Network *)newcdm->data;
@@ -1716,7 +1711,7 @@ static PetscErrorCode DMNetworkDistributeCoordinates(DM dm, PetscSF migrationSF,
     PetscCall(DMPlexDistributeData(newDMnetwork->plex, migrationSF, oldCoordnetwork->DataSection, MPIU_INT, (void *)oldCoordnetwork->componentdataarray, newCoordnetwork->DataSection, (void **)&newCoordnetwork->componentdataarray));
     /* update the header pointers in the new coordinate network components */
     PetscCall(PetscSectionGetChart(newCoordnetwork->DataSection, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; p++) {
+    for (PetscInt p = pStart; p < pEnd; p++) {
       PetscCall(PetscSectionGetOffset(newCoordnetwork->DataSection, p, &offset));
       header = (DMNetworkComponentHeader)(newCoordnetwork->componentdataarray + offset);
       /* Update pointers */
@@ -1768,8 +1763,8 @@ PetscErrorCode DMNetworkDistribute(DM *dm, PetscInt overlap)
   DM_Network              *oldDMnetwork = (DM_Network *)(*dm)->data, *newDMnetwork;
   PetscSF                  pointsf      = NULL;
   DM                       newDM;
-  PetscInt                 j, e, v, offset, *subnetvtx, *subnetedge, Nsubnet, gidx, svtx_idx, nv, net;
-  PetscInt                *sv;
+  PetscInt                 offset, Nsubnet, gidx, svtx_idx, nv, net;
+  PetscInt                *subnetvtx, *subnetedge, *sv;
   PetscBT                  btable;
   PetscPartitioner         part;
   DMNetworkComponentHeader header;
@@ -1834,13 +1829,13 @@ PetscErrorCode DMNetworkDistribute(DM *dm, PetscInt overlap)
      Note: these are calculated in DMNetworkLayoutSetUp()
   */
   Nsubnet = newDMnetwork->cloneshared->Nsubnet;
-  for (j = 0; j < Nsubnet; j++) {
+  for (PetscInt j = 0; j < Nsubnet; j++) {
     newDMnetwork->cloneshared->subnet[j].Nvtx  = oldDMnetwork->cloneshared->subnet[j].Nvtx;
     newDMnetwork->cloneshared->subnet[j].Nedge = oldDMnetwork->cloneshared->subnet[j].Nedge;
   }
 
   /* Count local nedges for subnetworks */
-  for (e = newDMnetwork->cloneshared->eStart; e < newDMnetwork->cloneshared->eEnd; e++) {
+  for (PetscInt e = newDMnetwork->cloneshared->eStart; e < newDMnetwork->cloneshared->eEnd; e++) {
     PetscCall(PetscSectionGetOffset(newDMnetwork->DataSection, e, &offset));
     header = (DMNetworkComponentHeader)(newDMnetwork->componentdataarray + offset);
 
@@ -1858,7 +1853,7 @@ PetscErrorCode DMNetworkDistribute(DM *dm, PetscInt overlap)
   if (newDMnetwork->cloneshared->Nsvtx) PetscCall(PetscBTCreate(Nsubnet, &btable));
 
   /* Count local nvtx for subnetworks */
-  for (v = newDMnetwork->cloneshared->vStart; v < newDMnetwork->cloneshared->vEnd; v++) {
+  for (PetscInt v = newDMnetwork->cloneshared->vStart; v < newDMnetwork->cloneshared->vEnd; v++) {
     PetscCall(PetscSectionGetOffset(newDMnetwork->DataSection, v, &offset));
     header = (DMNetworkComponentHeader)(newDMnetwork->componentdataarray + offset);
 
@@ -1880,7 +1875,7 @@ PetscErrorCode DMNetworkDistribute(DM *dm, PetscInt overlap)
       /* Setup a lookup btable for this v's owning subnetworks */
       PetscCall(SetSubnetIdLookupBT(newDM, v, Nsubnet, btable));
 
-      for (j = 0; j < newDMnetwork->cloneshared->svtx[svtx_idx].n; j++) {
+      for (PetscInt j = 0; j < newDMnetwork->cloneshared->svtx[svtx_idx].n; j++) {
         sv  = newDMnetwork->cloneshared->svtx[svtx_idx].sv + 2 * j;
         net = sv[0];
         if (PetscBTLookup(btable, net)) newDMnetwork->cloneshared->subnet[net].nvtx++; /* sv is on net owned by this process */
@@ -1890,14 +1885,14 @@ PetscErrorCode DMNetworkDistribute(DM *dm, PetscInt overlap)
 
   /* Get total local nvtx for subnetworks */
   nv = 0;
-  for (j = 0; j < Nsubnet; j++) nv += newDMnetwork->cloneshared->subnet[j].nvtx;
+  for (PetscInt j = 0; j < Nsubnet; j++) nv += newDMnetwork->cloneshared->subnet[j].nvtx;
   nv += newDMnetwork->cloneshared->Nsvtx;
 
   /* Now create the vertices and edge arrays for the subnetworks */
   PetscCall(PetscCalloc2(newDMnetwork->cloneshared->nEdges, &subnetedge, nv, &subnetvtx)); /* Maps local vertex to local subnetwork's vertex */
   newDMnetwork->cloneshared->subnetedge = subnetedge;
   newDMnetwork->cloneshared->subnetvtx  = subnetvtx;
-  for (j = 0; j < newDMnetwork->cloneshared->Nsubnet; j++) {
+  for (PetscInt j = 0; j < newDMnetwork->cloneshared->Nsubnet; j++) {
     newDMnetwork->cloneshared->subnet[j].edges = subnetedge;
     subnetedge += newDMnetwork->cloneshared->subnet[j].nedge;
 
@@ -1910,14 +1905,14 @@ PetscErrorCode DMNetworkDistribute(DM *dm, PetscInt overlap)
   newDMnetwork->cloneshared->svertices = subnetvtx;
 
   /* Set the edges and vertices in each subnetwork */
-  for (e = newDMnetwork->cloneshared->eStart; e < newDMnetwork->cloneshared->eEnd; e++) {
+  for (PetscInt e = newDMnetwork->cloneshared->eStart; e < newDMnetwork->cloneshared->eEnd; e++) {
     PetscCall(PetscSectionGetOffset(newDMnetwork->DataSection, e, &offset));
     header                                                                                                                 = (DMNetworkComponentHeader)(newDMnetwork->componentdataarray + offset);
     newDMnetwork->cloneshared->subnet[header->subnetid].edges[newDMnetwork->cloneshared->subnet[header->subnetid].nedge++] = e;
   }
 
   nv = 0;
-  for (v = newDMnetwork->cloneshared->vStart; v < newDMnetwork->cloneshared->vEnd; v++) {
+  for (PetscInt v = newDMnetwork->cloneshared->vStart; v < newDMnetwork->cloneshared->vEnd; v++) {
     PetscCall(PetscSectionGetOffset(newDMnetwork->DataSection, v, &offset));
     header = (DMNetworkComponentHeader)(newDMnetwork->componentdataarray + offset);
 
@@ -1932,7 +1927,7 @@ PetscErrorCode DMNetworkDistribute(DM *dm, PetscInt overlap)
       /* Setup a lookup btable for this v's owning subnetworks */
       PetscCall(SetSubnetIdLookupBT(newDM, v, Nsubnet, btable));
 
-      for (j = 0; j < newDMnetwork->cloneshared->svtx[svtx_idx].n; j++) {
+      for (PetscInt j = 0; j < newDMnetwork->cloneshared->svtx[svtx_idx].n; j++) {
         sv  = newDMnetwork->cloneshared->svtx[svtx_idx].sv + 2 * j;
         net = sv[0];
         if (PetscBTLookup(btable, net)) newDMnetwork->cloneshared->subnet[net].vertices[newDMnetwork->cloneshared->subnet[net].nvtx++] = v;
@@ -1976,9 +1971,8 @@ PetscErrorCode DMNetworkDistribute(DM *dm, PetscInt overlap)
 @*/
 PetscErrorCode PetscSFGetSubSF(PetscSF mainsf, ISLocalToGlobalMapping map, PetscSF *subSF)
 {
-  PetscInt           nroots, nleaves, *ilocal_sub;
-  PetscInt           i, *ilocal_map, nroots_sub, nleaves_sub = 0;
-  PetscInt          *local_points, *remote_points;
+  PetscInt           nroots, nleaves, nroots_sub, nleaves_sub = 0;
+  PetscInt          *ilocal_sub, *ilocal_map, *local_points, *remote_points;
   PetscSFNode       *iremote_sub;
   const PetscInt    *ilocal;
   const PetscSFNode *iremote;
@@ -1989,12 +1983,12 @@ PetscErrorCode PetscSFGetSubSF(PetscSF mainsf, ISLocalToGlobalMapping map, Petsc
   /* Look for leaves that pertain to the subset of points. Get the local ordering */
   PetscCall(PetscMalloc1(nleaves, &ilocal_map));
   PetscCall(ISGlobalToLocalMappingApply(map, IS_GTOLM_MASK, nleaves, ilocal, NULL, ilocal_map));
-  for (i = 0; i < nleaves; i++) {
+  for (PetscInt i = 0; i < nleaves; i++) {
     if (ilocal_map[i] != -1) nleaves_sub += 1;
   }
   /* Re-number ilocal with subset numbering. Need information from roots */
   PetscCall(PetscMalloc2(nroots, &local_points, nroots, &remote_points));
-  for (i = 0; i < nroots; i++) local_points[i] = i;
+  for (PetscInt i = 0; i < nroots; i++) local_points[i] = i;
   PetscCall(ISGlobalToLocalMappingApply(map, IS_GTOLM_MASK, nroots, local_points, NULL, local_points));
   PetscCall(PetscSFBcastBegin(mainsf, MPIU_INT, local_points, remote_points, MPI_REPLACE));
   PetscCall(PetscSFBcastEnd(mainsf, MPIU_INT, local_points, remote_points, MPI_REPLACE));
@@ -2002,7 +1996,7 @@ PetscErrorCode PetscSFGetSubSF(PetscSF mainsf, ISLocalToGlobalMapping map, Petsc
   PetscCall(PetscMalloc1(nleaves_sub, &ilocal_sub));
   PetscCall(PetscMalloc1(nleaves_sub, &iremote_sub));
   nleaves_sub = 0;
-  for (i = 0; i < nleaves; i++) {
+  for (PetscInt i = 0; i < nleaves; i++) {
     if (ilocal_map[i] != -1) {
       ilocal_sub[nleaves_sub]        = ilocal_map[i];
       iremote_sub[nleaves_sub].rank  = iremote[i].rank;
@@ -2045,7 +2039,7 @@ PetscErrorCode DMNetworkGetSupportingEdges(DM dm, PetscInt vertex, PetscInt *ned
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetSupportSize(network->plex, vertex, nedges));
-  if (edges) PetscCall(DMPlexGetSupport(network->plex, vertex, edges));
+  if (edges != NULL) PetscCall(DMPlexGetSupport(network->plex, vertex, edges));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2095,7 +2089,7 @@ PetscErrorCode DMNetworkIsSharedVertex(DM dm, PetscInt p, PetscBool *flag)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(flag, 3);
-  if (dm->setupcalled) { /* DMNetworkGetGlobalVertexIndex() requires DMSetUp() be called */
+  if (dm->setupcalled == PETSC_TRUE) { /* DMNetworkGetGlobalVertexIndex() requires DMSetUp() be called */
     DM_Network *network = (DM_Network *)dm->data;
     PetscInt    gidx;
 
@@ -2182,11 +2176,11 @@ PetscErrorCode DMNetworkHasJacobian(DM dm, PetscBool eflg, PetscBool vflg)
   network->userEdgeJacobian   = eflg;
   network->userVertexJacobian = vflg;
 
-  if (eflg && !network->Je) PetscCall(PetscCalloc1(3 * network->cloneshared->nEdges, &network->Je));
+  if (eflg == PETSC_TRUE && network->Je == NULL) PetscCall(PetscCalloc1(3 * network->cloneshared->nEdges, &network->Je));
 
-  if (vflg && !network->Jv && nVertices) {
-    PetscInt        i, *vptr, nedges, vStart = network->cloneshared->vStart;
-    PetscInt        nedges_total;
+  if (vflg == PETSC_TRUE && network->Jv == NULL && nVertices) {
+    PetscInt       *vptr;
+    PetscInt        nedges, vStart = network->cloneshared->vStart, nedges_total;
     const PetscInt *edges;
 
     /* count nvertex_total */
@@ -2194,7 +2188,7 @@ PetscErrorCode DMNetworkHasJacobian(DM dm, PetscBool eflg, PetscBool vflg)
     PetscCall(PetscMalloc1(nVertices + 1, &vptr));
 
     vptr[0] = 0;
-    for (i = 0; i < nVertices; i++) {
+    for (PetscInt i = 0; i < nVertices; i++) {
       PetscCall(DMNetworkGetSupportingEdges(dm, i + vStart, &nedges, &edges));
       nedges_total += nedges;
       vptr[i + 1] = vptr[i] + 2 * nedges + 1;
@@ -2227,9 +2221,9 @@ PetscErrorCode DMNetworkEdgeSetMatrix(DM dm, PetscInt p, Mat J[])
   DM_Network *network = (DM_Network *)dm->data;
 
   PetscFunctionBegin;
-  PetscCheck(network->Je, PetscObjectComm((PetscObject)dm), PETSC_ERR_ORDER, "Must call DMNetworkHasJacobian() collectively before calling DMNetworkEdgeSetMatrix");
+  PetscCheck(network->Je != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ORDER, "Must call DMNetworkHasJacobian() collectively before calling DMNetworkEdgeSetMatrix");
 
-  if (J) {
+  if (J != NULL) {
     network->Je[3 * p]     = J[0];
     network->Je[3 * p + 1] = J[1];
     network->Je[3 * p + 2] = J[2];
@@ -2257,52 +2251,50 @@ PetscErrorCode DMNetworkEdgeSetMatrix(DM dm, PetscInt p, Mat J[])
 PetscErrorCode DMNetworkVertexSetMatrix(DM dm, PetscInt p, Mat J[])
 {
   DM_Network     *network = (DM_Network *)dm->data;
-  PetscInt        i, *vptr, nedges, vStart = network->cloneshared->vStart;
+  PetscInt       *vptr, nedges, vStart = network->cloneshared->vStart;
   const PetscInt *edges;
 
   PetscFunctionBegin;
-  PetscCheck(network->Jv, PetscObjectComm((PetscObject)dm), PETSC_ERR_ORDER, "Must call DMNetworkHasJacobian() collectively before calling DMNetworkVertexSetMatrix");
+  PetscCheck(network->Jv != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ORDER, "Must call DMNetworkHasJacobian() collectively before calling DMNetworkVertexSetMatrix");
 
-  if (J) {
+  if (J != NULL) {
     vptr                          = network->Jvptr;
     network->Jv[vptr[p - vStart]] = J[0]; /* Set Jacobian for this vertex */
 
     /* Set Jacobian for each supporting edge and connected vertex */
     PetscCall(DMNetworkGetSupportingEdges(dm, p, &nedges, &edges));
-    for (i = 1; i <= 2 * nedges; i++) network->Jv[vptr[p - vStart] + i] = J[i];
+    for (PetscInt i = 1; i <= 2 * nedges; i++) network->Jv[vptr[p - vStart] + i] = J[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static inline PetscErrorCode MatSetPreallocationDenseblock_private(PetscInt nrows, PetscInt *rows, PetscInt ncols, PetscBool ghost, Vec vdnz, Vec vonz)
 {
-  PetscInt    j;
   PetscScalar val = (PetscScalar)ncols;
 
   PetscFunctionBegin;
-  if (!ghost) {
-    for (j = 0; j < nrows; j++) PetscCall(VecSetValues(vdnz, 1, &rows[j], &val, ADD_VALUES));
-  } else {
-    for (j = 0; j < nrows; j++) PetscCall(VecSetValues(vonz, 1, &rows[j], &val, ADD_VALUES));
-  }
+  if (ghost == PETSC_FALSE)
+    for (PetscInt j = 0; j < nrows; j++) PetscCall(VecSetValues(vdnz, 1, &rows[j], &val, ADD_VALUES));
+  else
+    for (PetscInt j = 0; j < nrows; j++) PetscCall(VecSetValues(vonz, 1, &rows[j], &val, ADD_VALUES));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static inline PetscErrorCode MatSetPreallocationUserblock_private(Mat Ju, PetscInt nrows, PetscInt *rows, PetscInt ncols, PetscBool ghost, Vec vdnz, Vec vonz)
 {
-  PetscInt    j, ncols_u;
+  PetscInt    ncols_u;
   PetscScalar val;
 
   PetscFunctionBegin;
-  if (!ghost) {
-    for (j = 0; j < nrows; j++) {
+  if (ghost == PETSC_FALSE) {
+    for (PetscInt j = 0; j < nrows; j++) {
       PetscCall(MatGetRow(Ju, j, &ncols_u, NULL, NULL));
       val = (PetscScalar)ncols_u;
       PetscCall(VecSetValues(vdnz, 1, &rows[j], &val, ADD_VALUES));
       PetscCall(MatRestoreRow(Ju, j, &ncols_u, NULL, NULL));
     }
   } else {
-    for (j = 0; j < nrows; j++) {
+    for (PetscInt j = 0; j < nrows; j++) {
       PetscCall(MatGetRow(Ju, j, &ncols_u, NULL, NULL));
       val = (PetscScalar)ncols_u;
       PetscCall(VecSetValues(vonz, 1, &rows[j], &val, ADD_VALUES));
@@ -2315,19 +2307,19 @@ static inline PetscErrorCode MatSetPreallocationUserblock_private(Mat Ju, PetscI
 static inline PetscErrorCode MatSetPreallocationblock_private(Mat Ju, PetscInt nrows, PetscInt *rows, PetscInt ncols, PetscBool ghost, Vec vdnz, Vec vonz)
 {
   PetscFunctionBegin;
-  if (Ju) PetscCall(MatSetPreallocationUserblock_private(Ju, nrows, rows, ncols, ghost, vdnz, vonz));
+  if (Ju != NULL) PetscCall(MatSetPreallocationUserblock_private(Ju, nrows, rows, ncols, ghost, vdnz, vonz));
   else PetscCall(MatSetPreallocationDenseblock_private(nrows, rows, ncols, ghost, vdnz, vonz));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static inline PetscErrorCode MatSetDenseblock_private(PetscInt nrows, PetscInt *rows, PetscInt ncols, PetscInt cstart, Mat *J)
 {
-  PetscInt     j, *cols;
+  PetscInt    *cols;
   PetscScalar *zeros;
 
   PetscFunctionBegin;
   PetscCall(PetscCalloc2(ncols, &cols, nrows * ncols, &zeros));
-  for (j = 0; j < ncols; j++) cols[j] = j + cstart;
+  for (PetscInt j = 0; j < ncols; j++) cols[j] = j + cstart;
   PetscCall(MatSetValues(*J, nrows, rows, ncols, cols, zeros, INSERT_VALUES));
   PetscCall(PetscFree2(cols, zeros));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2335,7 +2327,7 @@ static inline PetscErrorCode MatSetDenseblock_private(PetscInt nrows, PetscInt *
 
 static inline PetscErrorCode MatSetUserblock_private(Mat Ju, PetscInt nrows, PetscInt *rows, PetscInt ncols, PetscInt cstart, Mat *J)
 {
-  PetscInt        j, M, N, row, col, ncols_u;
+  PetscInt        M, N, col, ncols_u;
   const PetscInt *cols;
   PetscScalar     zero = 0.0;
 
@@ -2343,9 +2335,9 @@ static inline PetscErrorCode MatSetUserblock_private(Mat Ju, PetscInt nrows, Pet
   PetscCall(MatGetSize(Ju, &M, &N));
   PetscCheck(nrows == M && ncols == N, PetscObjectComm((PetscObject)Ju), PETSC_ERR_USER, "%" PetscInt_FMT " by %" PetscInt_FMT " must equal %" PetscInt_FMT " by %" PetscInt_FMT, nrows, ncols, M, N);
 
-  for (row = 0; row < nrows; row++) {
+  for (PetscInt row = 0; row < nrows; row++) {
     PetscCall(MatGetRow(Ju, row, &ncols_u, &cols, NULL));
-    for (j = 0; j < ncols_u; j++) {
+    for (PetscInt j = 0; j < ncols_u; j++) {
       col = cols[j] + cstart;
       PetscCall(MatSetValues(*J, 1, &rows[row], 1, &col, &zero, INSERT_VALUES));
     }
@@ -2357,7 +2349,7 @@ static inline PetscErrorCode MatSetUserblock_private(Mat Ju, PetscInt nrows, Pet
 static inline PetscErrorCode MatSetblock_private(Mat Ju, PetscInt nrows, PetscInt *rows, PetscInt ncols, PetscInt cstart, Mat *J)
 {
   PetscFunctionBegin;
-  if (Ju) PetscCall(MatSetUserblock_private(Ju, nrows, rows, ncols, cstart, J));
+  if (Ju != NULL) PetscCall(MatSetUserblock_private(Ju, nrows, rows, ncols, cstart, J));
   else PetscCall(MatSetDenseblock_private(nrows, rows, ncols, cstart, J));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2366,14 +2358,14 @@ static inline PetscErrorCode MatSetblock_private(Mat Ju, PetscInt nrows, PetscIn
 */
 static PetscErrorCode CreateSubGlobalToLocalMapping_private(PetscSection globalsec, PetscSection localsec, ISLocalToGlobalMapping *ltog)
 {
-  PetscInt  i, size, dof;
+  PetscInt  size, dof;
   PetscInt *glob2loc;
 
   PetscFunctionBegin;
   PetscCall(PetscSectionGetStorageSize(localsec, &size));
   PetscCall(PetscMalloc1(size, &glob2loc));
 
-  for (i = 0; i < size; i++) {
+  for (PetscInt i = 0; i < size; i++) {
     PetscCall(PetscSectionGetOffset(globalsec, i, &dof));
     dof         = (dof >= 0) ? dof : -(dof + 1);
     glob2loc[i] = dof;
@@ -2457,8 +2449,8 @@ static PetscErrorCode DMCreateMatrix_Network_Nest(DM dm, Mat *J)
 PetscErrorCode DMCreateMatrix_Network(DM dm, Mat *J)
 {
   DM_Network     *network = (DM_Network *)dm->data;
-  PetscInt        eStart, eEnd, vStart, vEnd, rstart, nrows, *rows, localSize;
-  PetscInt        cstart, ncols, j, e, v;
+  PetscInt        eStart, eEnd, vStart, vEnd, rstart, nrows, localSize, cstart, ncols;
+  PetscInt       *rows;
   PetscBool       ghost, ghost_vc, ghost2, isNest;
   Mat             Juser;
   PetscSection    sectionGlobal;
@@ -2473,13 +2465,13 @@ PetscErrorCode DMCreateMatrix_Network(DM dm, Mat *J)
   PetscFunctionBegin;
   mtype = dm->mattype;
   PetscCall(PetscStrcmp(mtype, MATNEST, &isNest));
-  if (isNest) {
+  if (isNest == PETSC_TRUE) {
     PetscCall(DMCreateMatrix_Network_Nest(dm, J));
     PetscCall(MatSetDM(*J, dm));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  if (!network->userEdgeJacobian && !network->userVertexJacobian) {
+  if (network->userEdgeJacobian == PETSC_FALSE && network->userVertexJacobian == PETSC_FALSE) {
     /* user does not provide Jacobian blocks */
     PetscCall(DMCreateMatrix_Plex(network->plex, J));
     PetscCall(MatSetDM(*J, dm));
@@ -2505,19 +2497,19 @@ PetscErrorCode DMCreateMatrix_Network(DM dm, Mat *J)
   PetscCall(DMNetworkGetEdgeRange(dm, &eStart, &eEnd));
 
   PetscCall(PetscMalloc1(localSize, &rows));
-  for (e = eStart; e < eEnd; e++) {
+  for (PetscInt e = eStart; e < eEnd; e++) {
     /* Get row indices */
     PetscCall(DMNetworkGetGlobalVecOffset(dm, e, ALL_COMPONENTS, &rstart));
     PetscCall(PetscSectionGetDof(network->DofSection, e, &nrows));
     if (nrows) {
-      for (j = 0; j < nrows; j++) rows[j] = j + rstart;
+      for (PetscInt j = 0; j < nrows; j++) rows[j] = j + rstart;
 
       /* Set preallocation for connected vertices */
       PetscCall(DMNetworkGetConnectedVertices(dm, e, &cone));
-      for (v = 0; v < 2; v++) {
+      for (PetscInt v = 0; v < 2; v++) {
         PetscCall(PetscSectionGetDof(network->DofSection, cone[v], &ncols));
 
-        if (network->Je) Juser = network->Je[3 * e + 1 + v]; /* Jacobian(e,v) */
+        if (network->Je != NULL) Juser = network->Je[3 * e + 1 + v]; /* Jacobian(e,v) */
         else Juser = NULL;
         PetscCall(DMNetworkIsGhostVertex(dm, cone[v], &ghost));
         PetscCall(MatSetPreallocationblock_private(Juser, nrows, rows, ncols, ghost, vd_nz, vo_nz));
@@ -2525,7 +2517,7 @@ PetscErrorCode DMCreateMatrix_Network(DM dm, Mat *J)
 
       /* Set preallocation for edge self */
       cstart = rstart;
-      if (network->Je) Juser = network->Je[3 * e]; /* Jacobian(e,e) */
+      if (network->Je != NULL) Juser = network->Je[3 * e]; /* Jacobian(e,e) */
       else Juser = NULL;
       PetscCall(MatSetPreallocationblock_private(Juser, nrows, rows, nrows, PETSC_FALSE, vd_nz, vo_nz));
     }
@@ -2535,27 +2527,27 @@ PetscErrorCode DMCreateMatrix_Network(DM dm, Mat *J)
   PetscCall(DMNetworkGetVertexRange(dm, &vStart, &vEnd));
   if (vEnd - vStart) vptr = network->Jvptr;
 
-  for (v = vStart; v < vEnd; v++) {
+  for (PetscInt v = vStart; v < vEnd; v++) {
     /* Get row indices */
     PetscCall(DMNetworkGetGlobalVecOffset(dm, v, ALL_COMPONENTS, &rstart));
     PetscCall(PetscSectionGetDof(network->DofSection, v, &nrows));
     if (!nrows) continue;
 
     PetscCall(DMNetworkIsGhostVertex(dm, v, &ghost));
-    if (ghost) PetscCall(PetscMalloc1(nrows, &rows_v));
+    if (ghost == PETSC_TRUE) PetscCall(PetscMalloc1(nrows, &rows_v));
     else rows_v = rows;
 
-    for (j = 0; j < nrows; j++) rows_v[j] = j + rstart;
+    for (PetscInt j = 0; j < nrows; j++) rows_v[j] = j + rstart;
 
     /* Get supporting edges and connected vertices */
     PetscCall(DMNetworkGetSupportingEdges(dm, v, &nedges, &edges));
 
-    for (e = 0; e < nedges; e++) {
+    for (PetscInt e = 0; e < nedges; e++) {
       /* Supporting edges */
       PetscCall(DMNetworkGetGlobalVecOffset(dm, edges[e], ALL_COMPONENTS, &cstart));
       PetscCall(PetscSectionGetDof(network->DofSection, edges[e], &ncols));
 
-      if (network->Jv) Juser = network->Jv[vptr[v - vStart] + 2 * e + 1]; /* Jacobian(v,e) */
+      if (network->Jv != NULL) Juser = network->Jv[vptr[v - vStart] + 2 * e + 1]; /* Jacobian(v,e) */
       else Juser = NULL;
       PetscCall(MatSetPreallocationblock_private(Juser, nrows, rows_v, ncols, ghost, vd_nz, vo_nz));
 
@@ -2566,22 +2558,22 @@ PetscErrorCode DMCreateMatrix_Network(DM dm, Mat *J)
 
       PetscCall(PetscSectionGetDof(network->DofSection, vc, &ncols));
 
-      if (network->Jv) Juser = network->Jv[vptr[v - vStart] + 2 * e + 2]; /* Jacobian(v,vc) */
+      if (network->Jv != NULL) Juser = network->Jv[vptr[v - vStart] + 2 * e + 2]; /* Jacobian(v,vc) */
       else Juser = NULL;
-      if (ghost_vc || ghost) ghost2 = PETSC_TRUE;
+      if (ghost_vc == PETSC_TRUE || ghost == PETSC_TRUE) ghost2 = PETSC_TRUE;
       else ghost2 = PETSC_FALSE;
       PetscCall(MatSetPreallocationblock_private(Juser, nrows, rows_v, ncols, ghost2, vd_nz, vo_nz));
     }
 
     /* Set preallocation for vertex self */
     PetscCall(DMNetworkIsGhostVertex(dm, v, &ghost));
-    if (!ghost) {
+    if (ghost == PETSC_FALSE) {
       PetscCall(DMNetworkGetGlobalVecOffset(dm, v, ALL_COMPONENTS, &cstart));
-      if (network->Jv) Juser = network->Jv[vptr[v - vStart]]; /* Jacobian(v,v) */
+      if (network->Jv != NULL) Juser = network->Jv[vptr[v - vStart]]; /* Jacobian(v,v) */
       else Juser = NULL;
       PetscCall(MatSetPreallocationblock_private(Juser, nrows, rows_v, nrows, PETSC_FALSE, vd_nz, vo_nz));
     }
-    if (ghost) PetscCall(PetscFree(rows_v));
+    if (ghost == PETSC_TRUE) PetscCall(PetscFree(rows_v));
   }
 
   PetscCall(VecAssemblyBegin(vd_nz));
@@ -2594,7 +2586,7 @@ PetscErrorCode DMCreateMatrix_Network(DM dm, Mat *J)
 
   PetscCall(VecGetArray(vd_nz, &vdnz));
   PetscCall(VecGetArray(vo_nz, &vonz));
-  for (j = 0; j < localSize; j++) {
+  for (PetscInt j = 0; j < localSize; j++) {
     dnnz[j] = (PetscInt)PetscRealPart(vdnz[j]);
     onnz[j] = (PetscInt)PetscRealPart(vonz[j]);
   }
@@ -2610,53 +2602,53 @@ PetscErrorCode DMCreateMatrix_Network(DM dm, Mat *J)
   PetscCall(PetscFree2(dnnz, onnz));
 
   /* (2) Set matrix entries for edges */
-  for (e = eStart; e < eEnd; e++) {
+  for (PetscInt e = eStart; e < eEnd; e++) {
     /* Get row indices */
     PetscCall(DMNetworkGetGlobalVecOffset(dm, e, ALL_COMPONENTS, &rstart));
     PetscCall(PetscSectionGetDof(network->DofSection, e, &nrows));
     if (nrows) {
-      for (j = 0; j < nrows; j++) rows[j] = j + rstart;
+      for (PetscInt j = 0; j < nrows; j++) rows[j] = j + rstart;
 
       /* Set matrix entries for connected vertices */
       PetscCall(DMNetworkGetConnectedVertices(dm, e, &cone));
-      for (v = 0; v < 2; v++) {
+      for (PetscInt v = 0; v < 2; v++) {
         PetscCall(DMNetworkGetGlobalVecOffset(dm, cone[v], ALL_COMPONENTS, &cstart));
         PetscCall(PetscSectionGetDof(network->DofSection, cone[v], &ncols));
 
-        if (network->Je) Juser = network->Je[3 * e + 1 + v]; /* Jacobian(e,v) */
+        if (network->Je != NULL) Juser = network->Je[3 * e + 1 + v]; /* Jacobian(e,v) */
         else Juser = NULL;
         PetscCall(MatSetblock_private(Juser, nrows, rows, ncols, cstart, J));
       }
 
       /* Set matrix entries for edge self */
       cstart = rstart;
-      if (network->Je) Juser = network->Je[3 * e]; /* Jacobian(e,e) */
+      if (network->Je != NULL) Juser = network->Je[3 * e]; /* Jacobian(e,e) */
       else Juser = NULL;
       PetscCall(MatSetblock_private(Juser, nrows, rows, nrows, cstart, J));
     }
   }
 
   /* Set matrix entries for vertices */
-  for (v = vStart; v < vEnd; v++) {
+  for (PetscInt v = vStart; v < vEnd; v++) {
     /* Get row indices */
     PetscCall(DMNetworkGetGlobalVecOffset(dm, v, ALL_COMPONENTS, &rstart));
     PetscCall(PetscSectionGetDof(network->DofSection, v, &nrows));
     if (!nrows) continue;
 
     PetscCall(DMNetworkIsGhostVertex(dm, v, &ghost));
-    if (ghost) PetscCall(PetscMalloc1(nrows, &rows_v));
+    if (ghost == PETSC_TRUE) PetscCall(PetscMalloc1(nrows, &rows_v));
     else rows_v = rows;
-    for (j = 0; j < nrows; j++) rows_v[j] = j + rstart;
+    for (PetscInt j = 0; j < nrows; j++) rows_v[j] = j + rstart;
 
     /* Get supporting edges and connected vertices */
     PetscCall(DMNetworkGetSupportingEdges(dm, v, &nedges, &edges));
 
-    for (e = 0; e < nedges; e++) {
+    for (PetscInt e = 0; e < nedges; e++) {
       /* Supporting edges */
       PetscCall(DMNetworkGetGlobalVecOffset(dm, edges[e], ALL_COMPONENTS, &cstart));
       PetscCall(PetscSectionGetDof(network->DofSection, edges[e], &ncols));
 
-      if (network->Jv) Juser = network->Jv[vptr[v - vStart] + 2 * e + 1]; /* Jacobian(v,e) */
+      if (network->Jv != NULL) Juser = network->Jv[vptr[v - vStart] + 2 * e + 1]; /* Jacobian(v,e) */
       else Juser = NULL;
       PetscCall(MatSetblock_private(Juser, nrows, rows_v, ncols, cstart, J));
 
@@ -2667,19 +2659,19 @@ PetscErrorCode DMCreateMatrix_Network(DM dm, Mat *J)
       PetscCall(DMNetworkGetGlobalVecOffset(dm, vc, ALL_COMPONENTS, &cstart));
       PetscCall(PetscSectionGetDof(network->DofSection, vc, &ncols));
 
-      if (network->Jv) Juser = network->Jv[vptr[v - vStart] + 2 * e + 2]; /* Jacobian(v,vc) */
+      if (network->Jv != NULL) Juser = network->Jv[vptr[v - vStart] + 2 * e + 2]; /* Jacobian(v,vc) */
       else Juser = NULL;
       PetscCall(MatSetblock_private(Juser, nrows, rows_v, ncols, cstart, J));
     }
 
     /* Set matrix entries for vertex self */
-    if (!ghost) {
+    if (ghost == PETSC_FALSE) {
       PetscCall(DMNetworkGetGlobalVecOffset(dm, v, ALL_COMPONENTS, &cstart));
-      if (network->Jv) Juser = network->Jv[vptr[v - vStart]]; /* Jacobian(v,v) */
+      if (network->Jv != NULL) Juser = network->Jv[vptr[v - vStart]]; /* Jacobian(v,v) */
       else Juser = NULL;
       PetscCall(MatSetblock_private(Juser, nrows, rows_v, nrows, cstart, J));
     }
-    if (ghost) PetscCall(PetscFree(rows_v));
+    if (ghost == PETSC_TRUE) PetscCall(PetscFree(rows_v));
   }
   PetscCall(PetscFree(rows));
 
@@ -2693,12 +2685,12 @@ PetscErrorCode DMCreateMatrix_Network(DM dm, Mat *J)
 static PetscErrorCode DMNetworkDestroyComponentData(DM dm)
 {
   DM_Network *network = (DM_Network *)dm->data;
-  PetscInt    j, np;
+  PetscInt    np;
 
   PetscFunctionBegin;
-  if (network->header) {
+  if (network->header != NULL) {
     np = network->cloneshared->pEnd - network->cloneshared->pStart;
-    for (j = 0; j < np; j++) {
+    for (PetscInt j = 0; j < np; j++) {
       PetscCall(PetscFree5(network->header[j].size, network->header[j].key, network->header[j].offset, network->header[j].nvar, network->header[j].offsetvarrel));
       PetscCall(PetscFree(network->cvalue[j].data));
     }
@@ -2722,7 +2714,7 @@ PetscErrorCode DMDestroy_Network(DM dm)
 
   /* Always destroy data ON the network */
   PetscCall(PetscFree(network->Je));
-  if (network->Jv) {
+  if (network->Jv != NULL) {
     PetscCall(PetscFree(network->Jvptr));
     PetscCall(PetscFree(network->Jv));
   }
@@ -2831,7 +2823,7 @@ PetscErrorCode DMNetworkGetVertexLocalToGlobalOrdering(DM dm, PetscInt vloc, Pet
   PetscInt   *vltog   = network->cloneshared->vltog;
 
   PetscFunctionBegin;
-  PetscCheck(vltog, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Must call DMNetworkSetVertexLocalToGlobalOrdering() first");
+  PetscCheck(vltog != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Must call DMNetworkSetVertexLocalToGlobalOrdering() first");
   *vg = vltog[vloc];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2870,7 +2862,7 @@ PetscErrorCode DMNetworkSetVertexLocalToGlobalOrdering(DM dm)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  PetscCheck(network->cloneshared->distributecalled, comm, PETSC_ERR_ARG_WRONGSTATE, "Must call DMNetworkDistribute() first");
+  PetscCheck(network->cloneshared->distributecalled == PETSC_TRUE, comm, PETSC_ERR_ARG_WRONGSTATE, "Must call DMNetworkDistribute() first");
   PetscCall(PetscFree(network->cloneshared->vltog));
 
   PetscCall(DMNetworkSetSubMap_private(dm, network->cloneshared->vStart, network->cloneshared->vEnd, &network->vertex.mapping));
@@ -2897,7 +2889,7 @@ PetscErrorCode DMNetworkSetVertexLocalToGlobalOrdering(DM dm)
   k = 0;
   for (PetscInt i = 0; i < nroots; i++) {
     PetscCall(DMNetworkIsGhostVertex(dm, i + network->cloneshared->vStart, &ghost));
-    if (ghost) continue;
+    if (ghost == PETSC_TRUE) continue;
     vltog[i] = vrange[rank] + k++;
   }
   PetscCall(PetscFree3(vrange, displs, recvcounts));
@@ -2910,7 +2902,7 @@ PetscErrorCode DMNetworkSetVertexLocalToGlobalOrdering(DM dm)
 
 static inline PetscErrorCode DMISAddSize_private(DM_Network *network, PetscInt p, PetscInt numkeys, PetscInt keys[], PetscInt blocksize[], PetscInt nselectedvar[], PetscInt *nidx)
 {
-  PetscInt                 i, j, ncomps, nvar, key, offset = 0;
+  PetscInt                 ncomps, nvar, key, offset = 0;
   DMNetworkComponentHeader header;
 
   PetscFunctionBegin;
@@ -2918,16 +2910,13 @@ static inline PetscErrorCode DMISAddSize_private(DM_Network *network, PetscInt p
   ncomps = ((DMNetworkComponentHeader)(network->componentdataarray + offset))->ndata;
   header = (DMNetworkComponentHeader)(network->componentdataarray + offset);
 
-  for (i = 0; i < ncomps; i++) {
+  for (PetscInt i = 0; i < ncomps; i++) {
     key  = header->key[i];
     nvar = header->nvar[i];
-    for (j = 0; j < numkeys; j++) {
+    for (PetscInt j = 0; j < numkeys; j++) {
       if (key == keys[j]) {
-        if (!blocksize || blocksize[j] == -1) {
-          *nidx += nvar;
-        } else {
-          *nidx += nselectedvar[j] * nvar / blocksize[j];
-        }
+        if (blocksize == NULL || blocksize[j] == -1) *nidx += nvar;
+        else *nidx += nselectedvar[j] * nvar / blocksize[j];
       }
     }
   }
@@ -2936,7 +2925,7 @@ static inline PetscErrorCode DMISAddSize_private(DM_Network *network, PetscInt p
 
 static inline PetscErrorCode DMISComputeIdx_private(DM dm, PetscInt p, PetscInt numkeys, PetscInt keys[], PetscInt blocksize[], PetscInt nselectedvar[], PetscInt *selectedvar[], PetscInt *ii, PetscInt *idx)
 {
-  PetscInt                 i, j, ncomps, nvar, key, offsetg, k, k1, offset = 0;
+  PetscInt                 ncomps, nvar, key, offsetg, offset = 0;
   DM_Network              *network = (DM_Network *)dm->data;
   DMNetworkComponentHeader header;
 
@@ -2945,18 +2934,18 @@ static inline PetscErrorCode DMISComputeIdx_private(DM dm, PetscInt p, PetscInt 
   ncomps = ((DMNetworkComponentHeader)(network->componentdataarray + offset))->ndata;
   header = (DMNetworkComponentHeader)(network->componentdataarray + offset);
 
-  for (i = 0; i < ncomps; i++) {
+  for (PetscInt i = 0; i < ncomps; i++) {
     key  = header->key[i];
     nvar = header->nvar[i];
-    for (j = 0; j < numkeys; j++) {
+    for (PetscInt j = 0; j < numkeys; j++) {
       if (key != keys[j]) continue;
 
       PetscCall(DMNetworkGetGlobalVecOffset(dm, p, i, &offsetg));
-      if (!blocksize || blocksize[j] == -1) {
-        for (k = 0; k < nvar; k++) idx[(*ii)++] = offsetg + k;
-      } else {
-        for (k = 0; k < nvar; k += blocksize[j]) {
-          for (k1 = 0; k1 < nselectedvar[j]; k1++) idx[(*ii)++] = offsetg + k + selectedvar[j][k1];
+      if (blocksize == NULL || blocksize[j] == -1)
+        for (PetscInt k = 0; k < nvar; k++) idx[(*ii)++] = offsetg + k;
+      else {
+        for (PetscInt k = 0; k < nvar; k += blocksize[j]) {
+          for (PetscInt k1 = 0; k1 < nselectedvar[j]; k1++) idx[(*ii)++] = offsetg + k + selectedvar[j][k1];
         }
       }
     }
@@ -2991,7 +2980,7 @@ PetscErrorCode DMNetworkCreateIS(DM dm, PetscInt numkeys, PetscInt keys[], Petsc
 {
   MPI_Comm    comm;
   DM_Network *network = (DM_Network *)dm->data;
-  PetscInt    i, p, estart, eend, vstart, vend, nidx, *idx;
+  PetscInt    i, estart, eend, vstart, vend, nidx, *idx;
   PetscBool   ghost;
 
   PetscFunctionBegin;
@@ -2999,7 +2988,7 @@ PetscErrorCode DMNetworkCreateIS(DM dm, PetscInt numkeys, PetscInt keys[], Petsc
 
   /* Check input parameters */
   for (i = 0; i < numkeys; i++) {
-    if (!blocksize || blocksize[i] == -1) continue;
+    if (blocksize == NULL || blocksize[i] == -1) continue;
     PetscCheck(nselectedvar[i] <= blocksize[i], PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "number of selectedvariables %" PetscInt_FMT " cannot be larger than blocksize %" PetscInt_FMT, nselectedvar[i], blocksize[i]);
   }
 
@@ -3008,20 +2997,20 @@ PetscErrorCode DMNetworkCreateIS(DM dm, PetscInt numkeys, PetscInt keys[], Petsc
 
   /* Get local number of idx */
   nidx = 0;
-  for (p = estart; p < eend; p++) PetscCall(DMISAddSize_private(network, p, numkeys, keys, blocksize, nselectedvar, &nidx));
-  for (p = vstart; p < vend; p++) {
+  for (PetscInt p = estart; p < eend; p++) PetscCall(DMISAddSize_private(network, p, numkeys, keys, blocksize, nselectedvar, &nidx));
+  for (PetscInt p = vstart; p < vend; p++) {
     PetscCall(DMNetworkIsGhostVertex(dm, p, &ghost));
-    if (ghost) continue;
+    if (ghost == PETSC_TRUE) continue;
     PetscCall(DMISAddSize_private(network, p, numkeys, keys, blocksize, nselectedvar, &nidx));
   }
 
   /* Compute idx */
   PetscCall(PetscMalloc1(nidx, &idx));
   i = 0;
-  for (p = estart; p < eend; p++) PetscCall(DMISComputeIdx_private(dm, p, numkeys, keys, blocksize, nselectedvar, selectedvar, &i, idx));
-  for (p = vstart; p < vend; p++) {
+  for (PetscInt p = estart; p < eend; p++) PetscCall(DMISComputeIdx_private(dm, p, numkeys, keys, blocksize, nselectedvar, selectedvar, &i, idx));
+  for (PetscInt p = vstart; p < vend; p++) {
     PetscCall(DMNetworkIsGhostVertex(dm, p, &ghost));
-    if (ghost) continue;
+    if (ghost == PETSC_TRUE) continue;
     PetscCall(DMISComputeIdx_private(dm, p, numkeys, keys, blocksize, nselectedvar, selectedvar, &i, idx));
   }
 
@@ -3033,7 +3022,7 @@ PetscErrorCode DMNetworkCreateIS(DM dm, PetscInt numkeys, PetscInt keys[], Petsc
 
 static inline PetscErrorCode DMISComputeLocalIdx_private(DM dm, PetscInt p, PetscInt numkeys, PetscInt keys[], PetscInt blocksize[], PetscInt nselectedvar[], PetscInt *selectedvar[], PetscInt *ii, PetscInt *idx)
 {
-  PetscInt                 i, j, ncomps, nvar, key, offsetl, k, k1, offset = 0;
+  PetscInt                 ncomps, nvar, key, offsetl, offset = 0;
   DM_Network              *network = (DM_Network *)dm->data;
   DMNetworkComponentHeader header;
 
@@ -3042,18 +3031,18 @@ static inline PetscErrorCode DMISComputeLocalIdx_private(DM dm, PetscInt p, Pets
   ncomps = ((DMNetworkComponentHeader)(network->componentdataarray + offset))->ndata;
   header = (DMNetworkComponentHeader)(network->componentdataarray + offset);
 
-  for (i = 0; i < ncomps; i++) {
+  for (PetscInt i = 0; i < ncomps; i++) {
     key  = header->key[i];
     nvar = header->nvar[i];
-    for (j = 0; j < numkeys; j++) {
+    for (PetscInt j = 0; j < numkeys; j++) {
       if (key != keys[j]) continue;
 
       PetscCall(DMNetworkGetLocalVecOffset(dm, p, i, &offsetl));
-      if (!blocksize || blocksize[j] == -1) {
-        for (k = 0; k < nvar; k++) idx[(*ii)++] = offsetl + k;
-      } else {
-        for (k = 0; k < nvar; k += blocksize[j]) {
-          for (k1 = 0; k1 < nselectedvar[j]; k1++) idx[(*ii)++] = offsetl + k + selectedvar[j][k1];
+      if (blocksize == NULL || blocksize[j] == -1)
+        for (PetscInt k = 0; k < nvar; k++) idx[(*ii)++] = offsetl + k;
+      else {
+        for (PetscInt k = 0; k < nvar; k += blocksize[j]) {
+          for (PetscInt k1 = 0; k1 < nselectedvar[j]; k1++) idx[(*ii)++] = offsetl + k + selectedvar[j][k1];
         }
       }
     }
@@ -3087,12 +3076,12 @@ static inline PetscErrorCode DMISComputeLocalIdx_private(DM dm, PetscInt p, Pets
 PetscErrorCode DMNetworkCreateLocalIS(DM dm, PetscInt numkeys, PetscInt keys[], PetscInt blocksize[], PetscInt nselectedvar[], PetscInt *selectedvar[], IS *is)
 {
   DM_Network *network = (DM_Network *)dm->data;
-  PetscInt    i, p, pstart, pend, nidx, *idx;
+  PetscInt    i, pstart, pend, nidx, *idx;
 
   PetscFunctionBegin;
   /* Check input parameters */
   for (i = 0; i < numkeys; i++) {
-    if (!blocksize || blocksize[i] == -1) continue;
+    if (blocksize == NULL || blocksize[i] == -1) continue;
     PetscCheck(nselectedvar[i] <= blocksize[i], PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "number of selectedvariables %" PetscInt_FMT " cannot be larger than blocksize %" PetscInt_FMT, nselectedvar[i], blocksize[i]);
   }
 
@@ -3101,12 +3090,12 @@ PetscErrorCode DMNetworkCreateLocalIS(DM dm, PetscInt numkeys, PetscInt keys[], 
 
   /* Get local number of idx */
   nidx = 0;
-  for (p = pstart; p < pend; p++) PetscCall(DMISAddSize_private(network, p, numkeys, keys, blocksize, nselectedvar, &nidx));
+  for (PetscInt p = pstart; p < pend; p++) PetscCall(DMISAddSize_private(network, p, numkeys, keys, blocksize, nselectedvar, &nidx));
 
   /* Compute local idx */
   PetscCall(PetscMalloc1(nidx, &idx));
   i = 0;
-  for (p = pstart; p < pend; p++) PetscCall(DMISComputeLocalIdx_private(dm, p, numkeys, keys, blocksize, nselectedvar, selectedvar, &i, idx));
+  for (PetscInt p = pstart; p < pend; p++) PetscCall(DMISComputeLocalIdx_private(dm, p, numkeys, keys, blocksize, nselectedvar, selectedvar, &i, idx));
 
   /* Create is */
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, nidx, idx, PETSC_COPY_VALUES, is));
@@ -3131,7 +3120,7 @@ PetscErrorCode DMNetworkFinalizeComponents(DM dm)
   DM_Network *network = (DM_Network *)dm->data;
 
   PetscFunctionBegin;
-  if (network->componentsetup) PetscFunctionReturn(PETSC_SUCCESS);
+  if (network->componentsetup == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMNetworkComponentSetUp(dm));
   PetscCall(DMNetworkVariablesSetUp(dm));
   PetscCall(DMSetLocalSection(network->plex, network->DofSection));

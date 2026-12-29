@@ -13,8 +13,7 @@ static PetscErrorCode surfArea(DM dm)
   DMLabel     bodyLabel, faceLabel;
   double      surfaceArea = 0., volume = 0.;
   PetscReal   vol, centroid[3], normal[3];
-  PetscInt    dim, cStart, cEnd, fStart, fEnd;
-  PetscInt    bodyID, faceID;
+  PetscInt    dim, cStart, cEnd, fStart, fEnd, bodyID, faceID;
   MPI_Comm    comm;
   const char *name;
 
@@ -57,9 +56,8 @@ static PetscErrorCode surfArea(DM dm)
     }
   }
 
-  if (dim == 2) {
-    PetscCall(PetscPrintf(comm, "%s Surface Area = %.6e \n\n", name, (double)surfaceArea));
-  } else if (dim == 3) {
+  if (dim == 2) PetscCall(PetscPrintf(comm, "%s Surface Area = %.6e \n\n", name, (double)surfaceArea));
+  else if (dim == 3) {
     PetscCall(PetscPrintf(comm, "%s Volume = %.6e \n", name, (double)volume));
     PetscCall(PetscPrintf(comm, "%s Surface Area = %.6e \n\n", name, (double)surfaceArea));
   }
@@ -111,7 +109,7 @@ int main(int argc, char *argv[])
   PetscViewerFormat viewFormat;
   PetscCall(PetscOptionsCreateViewer(PETSC_COMM_WORLD, NULL, NULL, "-dm_view_test", &viewer, &format, &flg));
   //PetscCall(PetscViewerPushFormat(viewer, format));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "  flg = TRUE \n"));
     PetscCall(PetscViewerGetType(viewer, &viewType));
     PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_HDF5_PETSC)); // PetscOptionsGetViewer returns &format as PETSC_VIEWER_DEFAULT need PETSC_VIEWER_HDF5_PETSC to save multiple DMPlexes in a single .h5 file.
@@ -136,8 +134,7 @@ int main(int argc, char *argv[])
     PetscInt     cpCoordDataLength, wDataLength, maxNumEquiv;
     PetscHMapI   cpHashTable, wHashTable;
     Mat          cpEquiv;
-    char         stpName[PETSC_MAX_PATH_LEN];
-    char         meshName[PETSC_MAX_PATH_LEN];
+    char         stpName[PETSC_MAX_PATH_LEN], meshName[PETSC_MAX_PATH_LEN];
 
     PetscCall(PetscSNPrintf(meshName, PETSC_MAX_PATH_LEN, "%s_Step_%" PetscInt_FMT, baseName, saloop));
     PetscCall(PetscObjectSetName((PetscObject)dmNozzle, meshName));
@@ -152,7 +149,7 @@ int main(int argc, char *argv[])
     PetscCall(DMPlexGeomDataAndGrads(dmNozzle, PETSC_FALSE));
 
     PetscCall(PetscObjectQuery((PetscObject)dmNozzle, "EGADS Model", (PetscObject *)&modelObj));
-    if (!modelObj) PetscCall(PetscObjectQuery((PetscObject)dmNozzle, "EGADSlite Model", (PetscObject *)&modelObj));
+    if (modelObj == NULL) PetscCall(PetscObjectQuery((PetscObject)dmNozzle, "EGADSlite Model", (PetscObject *)&modelObj));
 
     // Get attached EGADS model (pointer)
     PetscCall(PetscContainerGetPointer(modelObj, &model));
@@ -236,11 +233,11 @@ int main(int argc, char *argv[])
       PetscInt      faceCPStartRow, faceWStartRow;
 
       PetscCall(PetscHMapIFind(cpHashTable, id, &CPiter, &CPfound));
-      PetscCheck(CPfound, comm, PETSC_ERR_SUP, "FACE ID not found in Control Point Hash Table");
+      PetscCheck(CPfound == PETSC_TRUE, comm, PETSC_ERR_SUP, "FACE ID not found in Control Point Hash Table");
       PetscCall(PetscHMapIGet(cpHashTable, id, &faceCPStartRow));
 
       PetscCall(PetscHMapIFind(wHashTable, id, &Witer, &Wfound));
-      PetscCheck(Wfound, comm, PETSC_ERR_SUP, "FACE ID not found in Control Point Weights Hash Table");
+      PetscCheck(Wfound == PETSC_TRUE, comm, PETSC_ERR_SUP, "FACE ID not found in Control Point Weights Hash Table");
       PetscCall(PetscHMapIGet(wHashTable, id, &faceWStartRow));
 
       for (PetscInt ii = 0; ii < numCntrlPnts; ++ii) {
@@ -272,8 +269,7 @@ int main(int argc, char *argv[])
         }
 
         //Reduce to Constant R = 0.0254
-        PetscScalar deltaR;
-        PetscScalar localTargetR;
+        PetscScalar deltaR, localTargetR;
         localTargetR = equivR / maxWeight;
         deltaR       = rold - localTargetR;
 

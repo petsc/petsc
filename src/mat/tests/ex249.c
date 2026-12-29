@@ -62,7 +62,7 @@ int main(int argc, char **args)
   // merge each duplicate into its submatrix to test destruction after storage changes
   for (PetscInt i = 0; i < n; i++) {
     PetscCall(MatEqual(submats[i], submats2[i], &same));
-    PetscCheck(same, PETSC_COMM_SELF, PETSC_ERR_PLIB, "submatrix %" PetscInt_FMT " is not same", i);
+    PetscCheck(same == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "submatrix %" PetscInt_FMT " is not same", i);
     PetscCall(MatHeaderMerge(submats[i], &submats2[i]));
   }
 

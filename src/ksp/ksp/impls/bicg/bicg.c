@@ -27,20 +27,16 @@ static PetscErrorCode KSPSolve_BiCG(KSP ksp)
 
   PetscCall(PCGetOperators(ksp->pc, &Amat, &Pmat));
 
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, Rr)); /*   r <- b - Ax       */
     PetscCall(VecAYPX(Rr, -1.0, B));
-  } else {
-    PetscCall(VecCopy(B, Rr)); /*     r <- b (x is 0) */
-  }
+  } else PetscCall(VecCopy(B, Rr)); /*     r <- b (x is 0) */
   PetscCall(VecCopy(Rr, Rl));
   PetscCall(KSP_PCApply(ksp, Rr, Zr)); /*     z <- Br         */
   PetscCall(KSP_PCApplyHermitianTranspose(ksp, Rl, Zl));
-  if (ksp->normtype == KSP_NORM_PRECONDITIONED) {
-    PetscCall(VecNorm(Zr, NORM_2, &dp)); /*    dp <- z'*z       */
-  } else if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) {
-    PetscCall(VecNorm(Rr, NORM_2, &dp)); /*    dp <- r'*r       */
-  } else dp = 0.0;
+  if (ksp->normtype == KSP_NORM_PRECONDITIONED) PetscCall(VecNorm(Zr, NORM_2, &dp));        /*    dp <- z'*z       */
+  else if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) PetscCall(VecNorm(Rr, NORM_2, &dp)); /*    dp <- r'*r       */
+  else dp = 0.0;
 
   KSPCheckNorm(ksp, dp);
   PetscCall(KSPMonitor(ksp, 0, dp));
@@ -83,10 +79,9 @@ static PetscErrorCode KSPSolve_BiCG(KSP ksp)
     if (ksp->normtype == KSP_NORM_PRECONDITIONED) {
       PetscCall(KSP_PCApply(ksp, Rr, Zr)); /*     z <- Br         */
       PetscCall(KSP_PCApplyHermitianTranspose(ksp, Rl, Zl));
-      PetscCall(VecNorm(Zr, NORM_2, &dp)); /*    dp <- z'*z       */
-    } else if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) {
-      PetscCall(VecNorm(Rr, NORM_2, &dp)); /*    dp <- r'*r       */
-    } else dp = 0.0;
+      PetscCall(VecNorm(Zr, NORM_2, &dp));                                                      /*    dp <- z'*z       */
+    } else if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) PetscCall(VecNorm(Rr, NORM_2, &dp)); /*    dp <- r'*r       */
+    else dp = 0.0;
 
     KSPCheckNorm(ksp, dp);
     PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));

@@ -11,7 +11,7 @@ static PetscErrorCode DMCreateMatrix_Redundant(DM dm, Mat *J)
 {
   DM_Redundant          *red = (DM_Redundant *)dm->data;
   ISLocalToGlobalMapping ltog;
-  PetscInt               i, rstart, rend, *cols;
+  PetscInt               rstart, rend, *cols;
   PetscScalar           *vals;
 
   PetscFunctionBegin;
@@ -28,12 +28,12 @@ static PetscErrorCode DMCreateMatrix_Redundant(DM dm, Mat *J)
   PetscCall(MatSetDM(*J, dm));
 
   PetscCall(PetscMalloc2(red->N, &cols, red->N, &vals));
-  for (i = 0; i < red->N; i++) {
+  for (PetscInt i = 0; i < red->N; i++) {
     cols[i] = i;
     vals[i] = 0.0;
   }
   PetscCall(MatGetOwnershipRange(*J, &rstart, &rend));
-  for (i = rstart; i < rend; i++) PetscCall(MatSetValues(*J, 1, &i, red->N, cols, vals, INSERT_VALUES));
+  for (PetscInt i = rstart; i < rend; i++) PetscCall(MatSetValues(*J, 1, &i, red->N, cols, vals, INSERT_VALUES));
   PetscCall(PetscFree2(cols, vals));
   PetscCall(MatAssemblyBegin(*J, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(*J, MAT_FINAL_ASSEMBLY));
@@ -100,15 +100,14 @@ static PetscErrorCode DMLocalToGlobalBegin_Redundant(DM dm, Vec l, InsertMode im
   case MAX_VALUES: {
     void        *source;
     PetscScalar *buffer;
-    PetscInt     i;
     if (rank == red->rank) {
       buffer = gv;
       source = MPI_IN_PLACE;
       if (imode == ADD_VALUES)
-        for (i = 0; i < red->N; i++) buffer[i] = gv[i] + lv[i];
+        for (PetscInt i = 0; i < red->N; i++) buffer[i] = gv[i] + lv[i];
 #if !PetscDefined(USE_COMPLEX)
       if (imode == MAX_VALUES)
-        for (i = 0; i < red->N; i++) buffer[i] = PetscMax(gv[i], lv[i]);
+        for (PetscInt i = 0; i < red->N; i++) buffer[i] = PetscMax(gv[i], lv[i]);
 #endif
     } else source = (void *)lv;
     PetscCall(PetscMPIIntCast(red->N, &iN));
@@ -168,14 +167,14 @@ static PetscErrorCode DMView_Redundant(DM dm, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "redundant: rank=%d N=%" PetscInt_FMT "\n", red->rank, red->N));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "redundant: rank=%d N=%" PetscInt_FMT "\n", red->rank, red->N));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode DMCreateColoring_Redundant(DM dm, ISColoringType ctype, ISColoring *coloring)
 {
   DM_Redundant    *red = (DM_Redundant *)dm->data;
-  PetscInt         i, nloc;
+  PetscInt         nloc;
   ISColoringValue *colors;
 
   PetscFunctionBegin;
@@ -190,7 +189,7 @@ static PetscErrorCode DMCreateColoring_Redundant(DM dm, ISColoringType ctype, IS
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown ISColoringType %d", (int)ctype);
   }
   PetscCall(PetscMalloc1(nloc, &colors));
-  for (i = 0; i < nloc; i++) PetscCall(ISColoringValueCast(i, colors + i));
+  for (PetscInt i = 0; i < nloc; i++) PetscCall(ISColoringValueCast(i, colors + i));
   PetscCall(ISColoringCreate(PetscObjectComm((PetscObject)dm), red->N, nloc, colors, PETSC_OWN_POINTER, coloring));
   PetscCall(ISColoringSetType(*coloring, ctype));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -224,10 +223,9 @@ static PetscErrorCode DMCoarsen_Redundant(DM dmf, MPI_Comm comm, DM *dmc)
 
 static PetscErrorCode DMCreateInterpolation_Redundant(DM dmc, DM dmf, Mat *P, Vec *scale)
 {
-  DM_Redundant *redc = (DM_Redundant *)dmc->data;
-  DM_Redundant *redf = (DM_Redundant *)dmf->data;
+  DM_Redundant *redc = (DM_Redundant *)dmc->data, *redf = (DM_Redundant *)dmf->data;
   PetscMPIInt   flag;
-  PetscInt      i, rstart, rend;
+  PetscInt      rstart, rend;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_compare(PetscObjectComm((PetscObject)dmc), PetscObjectComm((PetscObject)dmf), &flag));
@@ -240,10 +238,10 @@ static PetscErrorCode DMCreateInterpolation_Redundant(DM dmc, DM dmf, Mat *P, Ve
   PetscCall(MatSeqAIJSetPreallocation(*P, 1, NULL));
   PetscCall(MatMPIAIJSetPreallocation(*P, 1, NULL, 0, NULL));
   PetscCall(MatGetOwnershipRange(*P, &rstart, &rend));
-  for (i = rstart; i < rend; i++) PetscCall(MatSetValue(*P, i, i, 1.0, INSERT_VALUES));
+  for (PetscInt i = rstart; i < rend; i++) PetscCall(MatSetValue(*P, i, i, 1.0, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(*P, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(*P, MAT_FINAL_ASSEMBLY));
-  if (scale) PetscCall(DMCreateInterpolationScale(dmc, dmf, *P, scale));
+  if (scale != NULL) PetscCall(DMCreateInterpolationScale(dmc, dmf, *P, scale));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -301,7 +299,7 @@ static PetscErrorCode DMRedundantSetSize_Redundant(DM dm, PetscMPIInt rank, Pets
 {
   DM_Redundant *red = (DM_Redundant *)dm->data;
   PetscMPIInt   myrank;
-  PetscInt      i, *globals;
+  PetscInt     *globals;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &myrank));
@@ -311,7 +309,7 @@ static PetscErrorCode DMRedundantSetSize_Redundant(DM dm, PetscMPIInt rank, Pets
 
   /* mapping is setup here */
   PetscCall(PetscMalloc1(red->N, &globals));
-  for (i = 0; i < red->N; i++) globals[i] = i;
+  for (PetscInt i = 0; i < red->N; i++) globals[i] = i;
   PetscCall(ISLocalToGlobalMappingDestroy(&dm->ltogmap));
   PetscCall(ISLocalToGlobalMappingCreate(PetscObjectComm((PetscObject)dm), 1, red->N, globals, PETSC_OWN_POINTER, &dm->ltogmap));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -322,8 +320,8 @@ static PetscErrorCode DMRedundantGetSize_Redundant(DM dm, PetscInt *rank, PetscI
   DM_Redundant *red = (DM_Redundant *)dm->data;
 
   PetscFunctionBegin;
-  if (rank) *rank = red->rank;
-  if (N) *N = red->N;
+  if (rank != NULL) *rank = red->rank;
+  if (N != NULL) *N = red->N;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -6,7 +6,7 @@ int main(int argc, char **args)
 {
   Mat         C;
   PetscScalar v, none = -1.0;
-  PetscInt    i, j, Ii, J, Istart, Iend, N, m = 4, n = 4, its, k;
+  PetscInt    i, j, J, Istart, Iend, N, m = 4, n = 4, its;
   PetscMPIInt size, rank;
   PetscReal   err_norm, res_norm;
   Vec         x, b, u, u_tmp;
@@ -27,7 +27,7 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(C));
   PetscCall(MatSetUp(C));
   PetscCall(MatGetOwnershipRange(C, &Istart, &Iend));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -69,7 +69,7 @@ int main(int argc, char **args)
   PetscCall(VecSet(u, 1.0));
   PetscCall(MatMult(C, u, b));
 
-  for (k = 0; k < 3; k++) {
+  for (PetscInt k = 0; k < 3; k++) {
     if (k == 0) { /* CG  */
       PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
       PetscCall(KSPSetOperators(ksp, C, C));

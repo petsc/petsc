@@ -20,7 +20,7 @@ static PetscErrorCode TaoLineSearchView_GPCG(TaoLineSearch ls, PetscViewer viewe
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, " GPCG Line search"));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, " GPCG Line search"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -44,7 +44,7 @@ static PetscErrorCode TaoLineSearchApply_GPCG(TaoLineSearch ls, Vec x, PetscReal
 
   ls->reason = TAOLINESEARCH_CONTINUE_ITERATING;
   ls->step   = ls->initstep;
-  if (!neP->W2) {
+  if (neP->W2 == NULL) {
     PetscCall(VecDuplicate(x, &neP->W2));
     PetscCall(VecDuplicate(x, &neP->W1));
     PetscCall(VecDuplicate(x, &neP->Gold));
@@ -71,7 +71,7 @@ static PetscErrorCode TaoLineSearchApply_GPCG(TaoLineSearch ls, Vec x, PetscReal
   }
   PetscCall(VecCopy(x, neP->W2));
   PetscCall(VecCopy(g, neP->Gold));
-  if (ls->bounded) {
+  if (ls->bounded == PETSC_TRUE) {
     /* Compute the smallest steplength that will make one nonbinding variable  equal the bound */
     PetscCall(VecStepBoundInfo(x, s, ls->lower, ls->upper, &rho, &actred, &d1));
     ls->step = PetscMin(ls->step, d1);
@@ -93,7 +93,7 @@ static PetscErrorCode TaoLineSearchApply_GPCG(TaoLineSearch ls, Vec x, PetscReal
     ls->step = PetscMin(ls->step, ls->stepmax);
 
     PetscCall(VecWAXPY(neP->W2, ls->step, s, x));
-    if (ls->bounded) {
+    if (ls->bounded == PETSC_TRUE) {
       /* Make sure new vector is numerically within bounds */
       PetscCall(VecMedian(neP->W2, ls->lower, ls->upper, neP->W2));
     }
@@ -102,10 +102,10 @@ static PetscErrorCode TaoLineSearchApply_GPCG(TaoLineSearch ls, Vec x, PetscReal
        gradient routine, compute it here anyway to prevent recomputing at
        the end of the line search */
     PetscCall(VecLockReadPush(x));
-    if (ls->hasobjective) {
+    if (ls->hasobjective == PETSC_TRUE) {
       PetscCall(TaoLineSearchComputeObjective(ls, neP->W2, f));
       g_computed = PETSC_FALSE;
-    } else if (ls->usegts) {
+    } else if (ls->usegts == PETSC_TRUE) {
       PetscCall(TaoLineSearchComputeObjectiveAndGTS(ls, neP->W2, f, &gdx));
       g_computed = PETSC_FALSE;
     } else {
@@ -133,11 +133,8 @@ static PetscErrorCode TaoLineSearchApply_GPCG(TaoLineSearch ls, Vec x, PetscReal
     if (actred > 0) {
       PetscCall(PetscInfo(ls, "Step resulted in ascent, rejecting.\n"));
       ls->step = ls->step / 2;
-    } else if (rho > ls->ftol) {
-      break;
-    } else {
-      ls->step = ls->step / 2;
-    }
+    } else if (rho > ls->ftol) break;
+    else ls->step = ls->step / 2;
 
     /* Convergence testing */
 
@@ -172,7 +169,7 @@ static PetscErrorCode TaoLineSearchApply_GPCG(TaoLineSearch ls, Vec x, PetscReal
   /* set new solution vector and compute gradient if necessary */
   PetscCall(VecCopy(neP->W2, x));
   if (ls->reason == TAOLINESEARCH_CONTINUE_ITERATING) ls->reason = TAOLINESEARCH_SUCCESS;
-  if (!g_computed) PetscCall(TaoLineSearchComputeGradient(ls, x, g));
+  if (g_computed == PETSC_FALSE) PetscCall(TaoLineSearchComputeGradient(ls, x, g));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

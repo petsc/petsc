@@ -15,8 +15,9 @@ int main(int argc, char **argv)
 {
   PetscMPIInt     size, rank;
   DM              dmnetwork;
-  PetscInt        i, j, net, Nsubnet, nsubnet, ne, nv, nvar, v, ncomp, compkey0, compkey1, compkey, goffset, row;
-  PetscInt        numEdges[10], *edgelist[10], asvtx, bsvtx;
+  PetscInt        net, Nsubnet, nsubnet, ne, nv, nvar, ncomp, compkey0, compkey1, compkey, goffset, row, asvtx, bsvtx;
+  PetscInt        numEdges[10];
+  PetscInt       *edgelist[10];
   const PetscInt *vtx, *edges;
   PetscBool       sharedv, ghost, distribute = PETSC_TRUE, test = PETSC_FALSE;
   Vec             X;
@@ -47,8 +48,8 @@ int main(int argc, char **argv)
   PetscCall(DMNetworkGetNumSubNetworks(dmnetwork, NULL, &Nsubnet));
 
   /* Input subnetworks; when size>1, process[i] creates subnetwork[i] */
-  for (i = 0; i < Nsubnet; i++) numEdges[i] = 0;
-  for (i = 0; i < Nsubnet; i++) {
+  for (PetscInt i = 0; i < Nsubnet; i++) numEdges[i] = 0;
+  for (PetscInt i = 0; i < Nsubnet; i++) {
     if (i == 0 && (size == 1 || (rank == i && size > 1))) {
       numEdges[i] = 3;
       PetscCall(PetscMalloc1(2 * numEdges[i], &edgelist[i]));
@@ -72,7 +73,7 @@ int main(int argc, char **argv)
     } else if (i > 1 && (size == 1 || (rank == i && size > 1))) {
       numEdges[i] = 3;
       PetscCall(PetscMalloc1(2 * numEdges[i], &edgelist[i]));
-      for (j = 0; j < numEdges[i]; j++) {
+      for (PetscInt j = 0; j < numEdges[i]; j++) {
         edgelist[i][2 * j]     = j;
         edgelist[i][2 * j + 1] = j + 1;
       }
@@ -80,14 +81,14 @@ int main(int argc, char **argv)
   }
 
   /* Add subnetworks */
-  for (i = 0; i < Nsubnet; i++) {
+  for (PetscInt i = 0; i < Nsubnet; i++) {
     PetscInt netNum = -1;
     PetscCall(DMNetworkAddSubnetwork(dmnetwork, NULL, numEdges[i], edgelist[i], &netNum));
   }
 
   /* Add shared vertices -- all processes hold this info at current implementation */
   asvtx = bsvtx = 0;
-  for (j = 1; j < Nsubnet; j++) {
+  for (PetscInt j = 1; j < Nsubnet; j++) {
     /* vertex subnet[0].0 shares with vertex subnet[j].0 */
     PetscCall(DMNetworkAddSharedVertices(dmnetwork, 0, j, 1, &asvtx, &bsvtx));
   }
@@ -98,21 +99,18 @@ int main(int argc, char **argv)
   /* Get Subnetwork(); Add nvar=1 to subnet[0] and nvar=2 to other subnets */
   for (net = 0; net < Nsubnet; net++) {
     PetscCall(DMNetworkGetSubnetwork(dmnetwork, net, &nv, &ne, &vtx, &edges));
-    for (v = 0; v < nv; v++) {
+    for (PetscInt v = 0; v < nv; v++) {
       PetscCall(DMNetworkIsSharedVertex(dmnetwork, vtx[v], &sharedv));
-      if (sharedv) continue;
+      if (sharedv == PETSC_TRUE) continue;
 
-      if (!net) {
-        PetscCall(DMNetworkAddComponent(dmnetwork, vtx[v], compkey0, &comp0, 1));
-      } else {
-        PetscCall(DMNetworkAddComponent(dmnetwork, vtx[v], compkey1, &comp1, 2));
-      }
+      if (!net) PetscCall(DMNetworkAddComponent(dmnetwork, vtx[v], compkey0, &comp0, 1));
+      else PetscCall(DMNetworkAddComponent(dmnetwork, vtx[v], compkey1, &comp1, 2));
     }
   }
 
   /* Add components and nvar to shared vertex -- owning and all ghost ranks must call DMNetworkAddComponent() */
   PetscCall(DMNetworkGetSharedVertices(dmnetwork, &nv, &vtx));
-  for (v = 0; v < nv; v++) {
+  for (PetscInt v = 0; v < nv; v++) {
     PetscCall(DMNetworkAddComponent(dmnetwork, vtx[v], compkey0, &comp0, 1));
     PetscCall(DMNetworkAddComponent(dmnetwork, vtx[v], compkey1, &comp1, 2));
   }
@@ -132,7 +130,7 @@ int main(int argc, char **argv)
 
   /* Redistribute the network layout; use '-distribute false' to skip */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-distribute", &distribute, NULL));
-  if (distribute) {
+  if (distribute == PETSC_TRUE) {
     PetscCall(DMNetworkDistribute(&dmnetwork, 0));
     PetscCall(DMView(dmnetwork, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -142,18 +140,18 @@ int main(int argc, char **argv)
 
   /* Set X values at shared vertex */
   PetscCall(DMNetworkGetSharedVertices(dmnetwork, &nv, &vtx));
-  for (v = 0; v < nv; v++) {
+  for (PetscInt v = 0; v < nv; v++) {
     PetscCall(DMNetworkIsGhostVertex(dmnetwork, vtx[v], &ghost));
-    if (ghost) continue;
+    if (ghost == PETSC_TRUE) continue;
 
     /* only one process holds a non-ghost vertex */
     PetscCall(DMNetworkGetComponent(dmnetwork, vtx[v], ALL_COMPONENTS, NULL, NULL, &nvar));
     PetscCall(DMNetworkGetNumComponents(dmnetwork, vtx[v], &ncomp));
     /* PetscCall(PetscPrintf(PETSC_COMM_SELF,"[%d] shared v %" PetscInt_FMT ": nvar %" PetscInt_FMT ", ncomp %" PetscInt_FMT "\n",rank,vtx[v],nvar,ncomp)); */
-    for (j = 0; j < ncomp; j++) {
+    for (PetscInt j = 0; j < ncomp; j++) {
       PetscCall(DMNetworkGetComponent(dmnetwork, vtx[v], j, &compkey, NULL, &nvar));
       PetscCall(DMNetworkGetGlobalVecOffset(dmnetwork, vtx[v], j, &goffset));
-      for (i = 0; i < nvar; i++) {
+      for (PetscInt i = 0; i < nvar; i++) {
         row = goffset + i;
         val = compkey + 1.0;
         PetscCall(VecSetValues(X, 1, &row, &val, INSERT_VALUES));
@@ -166,7 +164,7 @@ int main(int argc, char **argv)
 
   /* Test DMNetworkGetSubnetwork() */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_getsubnet", &test, NULL));
-  if (test) {
+  if (test == PETSC_TRUE) {
     net = 0;
     PetscCall(PetscOptionsGetInt(NULL, NULL, "-subnet", &net, NULL));
     PetscCall(DMNetworkGetSubnetwork(dmnetwork, net, &nv, &ne, &vtx, &edges));
@@ -174,28 +172,25 @@ int main(int argc, char **argv)
     PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));
     PetscCallMPI(MPI_Barrier(PETSC_COMM_WORLD));
 
-    for (i = 0; i < nv; i++) {
+    for (PetscInt i = 0; i < nv; i++) {
       PetscCall(DMNetworkIsGhostVertex(dmnetwork, vtx[i], &ghost));
       PetscCall(DMNetworkIsSharedVertex(dmnetwork, vtx[i], &sharedv));
 
       PetscCall(DMNetworkGetNumComponents(dmnetwork, vtx[i], &ncomp));
-      if (sharedv || ghost) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  [%d] v %" PetscInt_FMT " is shared %d, is ghost %d, ncomp %" PetscInt_FMT "\n", rank, vtx[i], sharedv, ghost, ncomp));
+      if (sharedv == PETSC_TRUE || ghost == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  [%d] v %" PetscInt_FMT " is shared %d, is ghost %d, ncomp %" PetscInt_FMT "\n", rank, vtx[i], sharedv, ghost, ncomp));
 
-      for (j = 0; j < ncomp; j++) {
+      for (PetscInt j = 0; j < ncomp; j++) {
         void *component;
         PetscCall(DMNetworkGetComponent(dmnetwork, vtx[i], j, &compkey, (void **)&component, NULL));
-        if (compkey == 0) {
-          PetscCall(PetscPrintf(PETSC_COMM_SELF, "  [%d] v %" PetscInt_FMT " compkey %" PetscInt_FMT ", mycomp0->id %" PetscInt_FMT "\n", rank, vtx[i], compkey, ((Comp0 *)component)->id));
-        } else if (compkey == 1) {
-          PetscCall(PetscPrintf(PETSC_COMM_SELF, "  [%d] v %" PetscInt_FMT " compkey %" PetscInt_FMT ", mycomp1->val %g\n", rank, vtx[i], compkey, (double)PetscRealPart(((Comp1 *)component)->val)));
-        }
+        if (compkey == 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  [%d] v %" PetscInt_FMT " compkey %" PetscInt_FMT ", mycomp0->id %" PetscInt_FMT "\n", rank, vtx[i], compkey, ((Comp0 *)component)->id));
+        else if (compkey == 1) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  [%d] v %" PetscInt_FMT " compkey %" PetscInt_FMT ", mycomp1->val %g\n", rank, vtx[i], compkey, (double)PetscRealPart(((Comp1 *)component)->val)));
       }
     }
   }
 
   /* Free work space */
   PetscCall(VecDestroy(&X));
-  for (i = 0; i < Nsubnet; i++) {
+  for (PetscInt i = 0; i < Nsubnet; i++) {
     if (size == 1 || rank == i) PetscCall(PetscFree(edgelist[i]));
   }
 

@@ -62,7 +62,7 @@ int main(int argc, char **argv)
 PetscErrorCode ComputeRHS(KSP ksp, Vec b, PetscCtx ctx)
 {
   UserContext  *user = (UserContext *)ctx;
-  PetscInt      i, j, M, N, xm, ym, xs, ys;
+  PetscInt      M, N, xm, ym, xs, ys;
   PetscScalar   Hx, Hy, pi, uu, tt;
   PetscScalar **array;
   DM            da;
@@ -79,8 +79,8 @@ PetscErrorCode ComputeRHS(KSP ksp, Vec b, PetscCtx ctx)
 
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL)); /* Fine grid */
   PetscCall(DMDAVecGetArray(da, b, &array));
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) array[j][i] = -PetscCosScalar(uu * pi * ((PetscReal)i + 0.5) * Hx) * PetscCosScalar(tt * pi * ((PetscReal)j + 0.5) * Hy) * Hx * Hy;
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) array[j][i] = -PetscCosScalar(uu * pi * ((PetscReal)i + 0.5) * Hx) * PetscCosScalar(tt * pi * ((PetscReal)j + 0.5) * Hy) * Hx * Hy;
   }
   PetscCall(DMDAVecRestoreArray(da, b, &array));
   PetscCall(VecAssemblyBegin(b));
@@ -96,7 +96,7 @@ PetscErrorCode ComputeRHS(KSP ksp, Vec b, PetscCtx ctx)
 
 PetscErrorCode ComputeJacobian(KSP ksp, Mat J, Mat jac, PetscCtx ctx)
 {
-  PetscInt     i, j, M, N, xm, ym, xs, ys;
+  PetscInt     M, N, xm, ym, xs, ys;
   PetscScalar  v[5], Hx, Hy, HydHx, HxdHy;
   MatStencil   row, col[5];
   DM           da;
@@ -110,8 +110,8 @@ PetscErrorCode ComputeJacobian(KSP ksp, Mat J, Mat jac, PetscCtx ctx)
   HxdHy = Hx / Hy;
   HydHx = Hy / Hx;
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       row.i    = i;
       row.j    = j;
       v[0]     = -HxdHy;

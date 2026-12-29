@@ -5,7 +5,7 @@ static char help[] = "Tests VecSetValuesBlocked() on MPI vectors.\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt size, rank;
-  PetscInt    i, n = 8, bs = 2, indices[2];
+  PetscInt    n = 8, bs = 2, indices[2];
   PetscScalar values[4];
   Vec         x;
 
@@ -23,7 +23,7 @@ int main(int argc, char **argv)
   PetscCall(VecSetFromOptions(x));
 
   if (rank == 0) {
-    for (i = 0; i < 4; i++) values[i] = i + 1;
+    for (PetscInt i = 0; i < 4; i++) values[i] = i + 1;
     indices[0] = 0;
     indices[1] = 2;
     PetscCall(VecSetValuesBlocked(x, 2, indices, values, INSERT_VALUES));
@@ -39,7 +39,7 @@ int main(int argc, char **argv)
   /* test insertion with negative indices */
   PetscCall(VecSetOption(x, VEC_IGNORE_NEGATIVE_INDICES, PETSC_TRUE));
   if (rank == 0) {
-    for (i = 0; i < 4; i++) values[i] = -(i + 1);
+    for (PetscInt i = 0; i < 4; i++) values[i] = -(i + 1);
     indices[0] = -1;
     indices[1] = 3;
     PetscCall(VecSetValuesBlocked(x, 2, indices, values, INSERT_VALUES));

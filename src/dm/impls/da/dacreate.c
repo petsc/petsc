@@ -3,12 +3,12 @@
 static PetscErrorCode DMSetFromOptions_DA(DM da, PetscOptionItems PetscOptionsObject)
 {
   DM_DA         *dd     = (DM_DA *)da->data;
-  PetscInt       refine = 0, dim = da->dim, maxnlevels = 100, refx[100], refy[100], refz[100], n, i;
+  PetscInt       refine = 0, dim = da->dim, maxnlevels = 100, refx[100], refy[100], refz[100], n;
   DMBoundaryType bt = DM_BOUNDARY_NONE;
   PetscBool      flg;
 
   PetscFunctionBegin;
-  PetscCheck(!da->setupcalled, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Cannot call DMSetFromOptions() after DMSetUp() for DMDA");
+  PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Cannot call DMSetFromOptions() after DMSetUp() for DMDA");
   PetscCheck(dd->M >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_OUTOFRANGE, "Dimension must be non-negative, call DMSetFromOptions() if you want to change the value at runtime");
   PetscCheck(dd->N >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_OUTOFRANGE, "Dimension must be non-negative, call DMSetFromOptions() if you want to change the value at runtime");
   PetscCheck(dd->P >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_OUTOFRANGE, "Dimension must be non-negative, call DMSetFromOptions() if you want to change the value at runtime");
@@ -19,13 +19,13 @@ static PetscErrorCode DMSetFromOptions_DA(DM da, PetscOptionItems PetscOptionsOb
   if (dim > 2) PetscCall(PetscOptionsBoundedInt("-da_grid_z", "Number of grid points in z direction", "DMDASetSizes", dd->P, &dd->P, NULL, 1));
 
   PetscCall(PetscOptionsBoundedInt("-da_overlap", "Decomposition overlap in all directions", "DMDASetOverlap", dd->xol, &dd->xol, &flg, 0));
-  if (flg) PetscCall(DMDASetOverlap(da, dd->xol, dd->xol, dd->xol));
+  if (flg == PETSC_TRUE) PetscCall(DMDASetOverlap(da, dd->xol, dd->xol, dd->xol));
   PetscCall(PetscOptionsBoundedInt("-da_overlap_x", "Decomposition overlap in x direction", "DMDASetOverlap", dd->xol, &dd->xol, NULL, 0));
   if (dim > 1) PetscCall(PetscOptionsBoundedInt("-da_overlap_y", "Decomposition overlap in y direction", "DMDASetOverlap", dd->yol, &dd->yol, NULL, 0));
   if (dim > 2) PetscCall(PetscOptionsBoundedInt("-da_overlap_z", "Decomposition overlap in z direction", "DMDASetOverlap", dd->zol, &dd->zol, NULL, 0));
 
   PetscCall(PetscOptionsBoundedInt("-da_local_subdomains", "", "DMDASetNumLocalSubdomains", dd->Nsub, &dd->Nsub, &flg, PETSC_DECIDE));
-  if (flg) PetscCall(DMDASetNumLocalSubDomains(da, dd->Nsub));
+  if (flg == PETSC_TRUE) PetscCall(DMDASetNumLocalSubDomains(da, dd->Nsub));
 
   /* Handle DMDA parallel distribution */
   PetscCall(PetscOptionsBoundedInt("-da_processors_x", "Number of processors in x direction", "DMDASetNumProcs", dd->m, &dd->m, NULL, PETSC_DECIDE));
@@ -36,7 +36,7 @@ static PetscErrorCode DMSetFromOptions_DA(DM da, PetscOptionItems PetscOptionsOb
   if (dim > 1) PetscCall(PetscOptionsEnum("-da_bd_y", "Boundary type for y direction", "DMDASetBoundaryType", DMBoundaryTypes, (PetscEnum)dd->by, (PetscEnum *)&dd->by, NULL));
   if (dim > 2) PetscCall(PetscOptionsEnum("-da_bd_z", "Boundary type for z direction", "DMDASetBoundaryType", DMBoundaryTypes, (PetscEnum)dd->bz, (PetscEnum *)&dd->bz, NULL));
   PetscCall(PetscOptionsEnum("-da_bd_all", "Boundary type for every direction", "DMDASetBoundaryType", DMBoundaryTypes, (PetscEnum)bt, (PetscEnum *)&bt, &flg));
-  if (flg) PetscCall(DMDASetBoundaryType(da, bt, bt, bt));
+  if (flg == PETSC_TRUE) PetscCall(DMDASetBoundaryType(da, bt, bt, bt));
   /* Handle DMDA refinement */
   PetscCall(PetscOptionsBoundedInt("-da_refine_x", "Refinement ratio in x direction", "DMDASetRefinementFactor", dd->refine_x, &dd->refine_x, NULL, 1));
   if (dim > 1) PetscCall(PetscOptionsBoundedInt("-da_refine_y", "Refinement ratio in y direction", "DMDASetRefinementFactor", dd->refine_y, &dd->refine_y, NULL, 1));
@@ -47,14 +47,14 @@ static PetscErrorCode DMSetFromOptions_DA(DM da, PetscOptionItems PetscOptionsOb
 
   /* Get refinement factors, defaults taken from the coarse DMDA */
   PetscCall(DMDAGetRefinementFactor(da, &refx[0], &refy[0], &refz[0]));
-  for (i = 1; i < maxnlevels; i++) {
+  for (PetscInt i = 1; i < maxnlevels; i++) {
     refx[i] = refx[0];
     refy[i] = refy[0];
     refz[i] = refz[0];
   }
   n = maxnlevels;
   PetscCall(PetscOptionsIntArray("-da_refine_hierarchy_x", "Refinement factor for each level", "None", refx, &n, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     dd->refine_x        = refx[0];
     dd->refine_x_hier_n = n;
     PetscCall(PetscMalloc1(n, &dd->refine_x_hier));
@@ -63,7 +63,7 @@ static PetscErrorCode DMSetFromOptions_DA(DM da, PetscOptionItems PetscOptionsOb
   if (dim > 1) {
     n = maxnlevels;
     PetscCall(PetscOptionsIntArray("-da_refine_hierarchy_y", "Refinement factor for each level", "None", refy, &n, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       dd->refine_y        = refy[0];
       dd->refine_y_hier_n = n;
       PetscCall(PetscMalloc1(n, &dd->refine_y_hier));
@@ -73,7 +73,7 @@ static PetscErrorCode DMSetFromOptions_DA(DM da, PetscOptionItems PetscOptionsOb
   if (dim > 2) {
     n = maxnlevels;
     PetscCall(PetscOptionsIntArray("-da_refine_hierarchy_z", "Refinement factor for each level", "None", refz, &n, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       dd->refine_z        = refz[0];
       dd->refine_z_hier_n = n;
       PetscCall(PetscMalloc1(n, &dd->refine_z_hier));
@@ -85,21 +85,18 @@ static PetscErrorCode DMSetFromOptions_DA(DM da, PetscOptionItems PetscOptionsOb
   PetscOptionsHeadEnd();
 
   while (refine--) {
-    if (dd->bx == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) {
-      PetscCall(PetscIntMultError(dd->refine_x, dd->M, &dd->M));
-    } else {
+    if (dd->bx == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) PetscCall(PetscIntMultError(dd->refine_x, dd->M, &dd->M));
+    else {
       PetscCall(PetscIntMultError(dd->refine_x, dd->M - 1, &dd->M));
       dd->M += 1;
     }
-    if (dim > 1 && (dd->by == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0)) {
-      PetscCall(PetscIntMultError(dd->refine_y, dd->N, &dd->N));
-    } else if (dim > 1) {
+    if (dim > 1 && (dd->by == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0)) PetscCall(PetscIntMultError(dd->refine_y, dd->N, &dd->N));
+    else if (dim > 1) {
       PetscCall(PetscIntMultError(dd->refine_y, dd->N - 1, &dd->N));
       dd->N += 1;
     }
-    if (dim > 2 && (dd->bz == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0)) {
-      PetscCall(PetscIntMultError(dd->refine_z, dd->P, &dd->P));
-    } else if (dim > 2) {
+    if (dim > 2 && (dd->bz == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0)) PetscCall(PetscIntMultError(dd->refine_z, dd->P, &dd->P));
+    else if (dim > 2) {
       PetscCall(PetscIntMultError(dd->refine_z, dd->P - 1, &dd->P));
       dd->P += 1;
     }
@@ -147,7 +144,7 @@ static PetscErrorCode DMLoad_DA(DM da, PetscViewer viewer)
   PetscCall(DMDASetStencilWidth(da, swidth));
   PetscCall(DMSetUp(da));
   PetscCall(PetscViewerBinaryRead(viewer, &coors, 1, NULL, PETSC_BOOL));
-  if (coors) {
+  if (coors == PETSC_TRUE) {
     PetscCall(DMGetCoordinateDM(da, &dac));
     PetscCall(DMCreateGlobalVector(dac, &c));
     PetscCall(VecLoad(c, viewer));
@@ -162,7 +159,7 @@ static PetscErrorCode DMCreateSubDM_DA(DM dm, PetscInt numFields, const PetscInt
   DM_DA *da = (DM_DA *)dm->data;
 
   PetscFunctionBegin;
-  if (subdm) {
+  if (subdm != NULL) {
     PetscSF sf;
     Vec     coords;
     void   *ctx;
@@ -174,11 +171,10 @@ static PetscErrorCode DMCreateSubDM_DA(DM dm, PetscInt numFields, const PetscInt
     PetscCall(DMGetApplicationContext(dm, &ctx));
     PetscCall(DMSetApplicationContext(*subdm, ctx));
     PetscCall(DMGetCoordinatesLocal(dm, &coords));
-    if (coords) {
-      PetscCall(DMSetCoordinatesLocal(*subdm, coords));
-    } else {
+    if (coords != NULL) PetscCall(DMSetCoordinatesLocal(*subdm, coords));
+    else {
       PetscCall(DMGetCoordinates(dm, &coords));
-      if (coords) PetscCall(DMSetCoordinates(*subdm, coords));
+      if (coords != NULL) PetscCall(DMSetCoordinates(*subdm, coords));
     }
 
     PetscCall(DMSetType(*subdm, DMDA));
@@ -191,12 +187,12 @@ static PetscErrorCode DMCreateSubDM_DA(DM dm, PetscInt numFields, const PetscInt
     PetscCall(DMDASetStencilWidth(*subdm, da->s));
     PetscCall(DMDASetOwnershipRanges(*subdm, da->lx, da->ly, da->lz));
   }
-  if (is) {
-    PetscInt *indices, cnt = 0, dof = da->w, i, j;
+  if (is != NULL) {
+    PetscInt *indices, cnt = 0, dof = da->w;
 
     PetscCall(PetscMalloc1(da->Nlocal * numFields / dof, &indices));
-    for (i = da->base / dof; i < (da->base + da->Nlocal) / dof; ++i) {
-      for (j = 0; j < numFields; ++j) indices[cnt++] = dof * i + fields[j];
+    for (PetscInt i = da->base / dof; i < (da->base + da->Nlocal) / dof; ++i) {
+      for (PetscInt j = 0; j < numFields; ++j) indices[cnt++] = dof * i + fields[j];
     }
     PetscCheck(cnt == da->Nlocal * numFields / dof, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Count %" PetscInt_FMT " does not equal expected value %" PetscInt_FMT, cnt, da->Nlocal * numFields / dof);
     PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)dm), cnt, indices, PETSC_OWN_POINTER, is));
@@ -210,8 +206,8 @@ static PetscErrorCode DMCreateFieldDecomposition_DA(DM dm, PetscInt *len, char *
   PetscInt dof = dd->w;
 
   PetscFunctionBegin;
-  if (len) *len = dof;
-  if (islist) {
+  if (len != NULL) *len = dof;
+  if (islist != NULL) {
     Vec      v;
     PetscInt rstart, n;
 
@@ -222,12 +218,12 @@ static PetscErrorCode DMCreateFieldDecomposition_DA(DM dm, PetscInt *len, char *
     PetscCall(PetscMalloc1(dof, islist));
     for (PetscInt i = 0; i < dof; i++) PetscCall(ISCreateStride(PetscObjectComm((PetscObject)dm), n / dof, rstart + i, dof, &(*islist)[i]));
   }
-  if (namelist) {
+  if (namelist != NULL) {
     PetscCall(PetscMalloc1(dof, namelist));
-    PetscCheck(dd->fieldname, PETSC_COMM_SELF, PETSC_ERR_SUP, "Currently DMDA must have fieldnames");
+    PetscCheck(dd->fieldname != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Currently DMDA must have fieldnames");
     for (PetscInt i = 0; i < dof; i++) PetscCall(PetscStrallocpy(dd->fieldname[i], &(*namelist)[i]));
   }
-  if (dmlist) {
+  if (dmlist != NULL) {
     DM da;
 
     PetscCall(DMDACreate(PetscObjectComm((PetscObject)dm), &da));

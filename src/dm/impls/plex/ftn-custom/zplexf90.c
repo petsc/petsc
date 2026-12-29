@@ -108,7 +108,7 @@ PETSC_EXTERN void dmplexgettransitiveclosure_(DM *dm, PetscInt *p, PetscBool *us
   *ierr = DMPlexGetTransitiveClosure(*dm, *p, *useCone, &n, &v);
   if (*ierr) return;
   *ierr = F90Array1dCreate((void *)v, MPIU_INT, 1, n * 2, points PETSC_F90_2PTR_PARAM(ptrd));
-  if (numPoints) *numPoints = n;
+  if (numPoints != NULL) *numPoints = n;
 }
 
 PETSC_EXTERN void dmplexrestoretransitiveclosure_(DM *dm, PetscInt *p, PetscBool *useCone, PetscInt *numPoints, F90Array1d *points, int *ierr PETSC_F90_2PTR_PROTO(ptrd))
@@ -132,7 +132,7 @@ PETSC_EXTERN void dmplexvecgetclosure_(DM *dm, PetscSection *section, Vec *v, Pe
   *ierr = DMPlexVecGetClosure(*dm, *section, *v, *point, &n, &fa);
   if (*ierr) return;
   *ierr = F90Array1dCreate((void *)fa, MPIU_SCALAR, 1, n, values PETSC_F90_2PTR_PARAM(ptrd));
-  if (csize) *csize = n;
+  if (csize != NULL) *csize = n;
 }
 
 PETSC_EXTERN void dmplexvecrestoreclosure_(DM *dm, PetscSection *section, Vec *v, PetscInt *point, PetscInt *csize, F90Array1d *values, int *ierr PETSC_F90_2PTR_PROTO(ptrd))
@@ -189,7 +189,7 @@ PETSC_EXTERN void dmplexgetjoin_(DM *dm, PetscInt *numPoints, PetscInt *points, 
   *ierr = DMPlexGetJoin(*dm, *numPoints, points, &n, &fa);
   if (*ierr) return;
   *ierr = F90Array1dCreate((void *)fa, MPIU_INT, 1, n, coveredPoints PETSC_F90_2PTR_PARAM(cptrd));
-  if (numCoveredPoints) *numCoveredPoints = n;
+  if (numCoveredPoints != NULL) *numCoveredPoints = n;
 }
 
 PETSC_EXTERN void dmplexgetfulljoin_(DM *dm, PetscInt *numPoints, PetscInt *points, PetscInt *numCoveredPoints, F90Array1d *coveredPoints, int *ierr PETSC_F90_2PTR_PROTO(cptrd))
@@ -201,7 +201,7 @@ PETSC_EXTERN void dmplexgetfulljoin_(DM *dm, PetscInt *numPoints, PetscInt *poin
   *ierr = DMPlexGetFullJoin(*dm, *numPoints, points, &n, &fa);
   if (*ierr) return;
   *ierr = F90Array1dCreate((void *)fa, MPIU_INT, 1, n, coveredPoints PETSC_F90_2PTR_PARAM(cptrd));
-  if (numCoveredPoints) *numCoveredPoints = n;
+  if (numCoveredPoints != NULL) *numCoveredPoints = n;
 }
 
 PETSC_EXTERN void dmplexrestorejoin_(DM *dm, PetscInt *numPoints, PetscInt *points, PetscInt *numCoveredPoints, F90Array1d *coveredPoints, int *ierr PETSC_F90_2PTR_PROTO(cptrd))
@@ -225,7 +225,7 @@ PETSC_EXTERN void dmplexgetmeet_(DM *dm, PetscInt *numPoints, PetscInt *points, 
   *ierr = DMPlexGetMeet(*dm, *numPoints, points, &n, &coveredPoints);
   if (*ierr) return;
   *ierr = F90Array1dCreate((void *)coveredPoints, MPIU_INT, 1, n, coveringPoints PETSC_F90_2PTR_PARAM(cptrd));
-  if (numCoveringPoints) *numCoveringPoints = n;
+  if (numCoveringPoints != NULL) *numCoveringPoints = n;
 }
 
 PETSC_EXTERN void dmplexgetfullmeet_(DM *dm, PetscInt *numPoints, PetscInt *points, PetscInt *numCoveredPoints, F90Array1d *coveredPoints, int *ierr PETSC_F90_2PTR_PROTO(cptrd))
@@ -237,7 +237,7 @@ PETSC_EXTERN void dmplexgetfullmeet_(DM *dm, PetscInt *numPoints, PetscInt *poin
   *ierr = DMPlexGetFullMeet(*dm, *numPoints, points, &n, &fa);
   if (*ierr) return;
   *ierr = F90Array1dCreate((void *)fa, MPIU_INT, 1, n, coveredPoints PETSC_F90_2PTR_PARAM(cptrd));
-  if (numCoveredPoints) *numCoveredPoints = n;
+  if (numCoveredPoints != NULL) *numCoveredPoints = n;
 }
 
 PETSC_EXTERN void dmplexrestoremeet_(DM *dm, PetscInt *numPoints, PetscInt *points, PetscInt *numCoveredPoints, F90Array1d *coveredPoints, int *ierr PETSC_F90_2PTR_PROTO(cptrd))

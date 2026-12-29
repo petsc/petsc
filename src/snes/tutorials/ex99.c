@@ -54,14 +54,10 @@ int main(int argc, char **argv)
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "Example is only for sequential runs");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create matrix and vector data structures; set corresponding routines
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix and vector data structures; set corresponding routines
   /*
      Create vectors for solution and nonlinear function
   */
@@ -81,9 +77,7 @@ int main(int argc, char **argv)
   PetscCall(SNESSetFunction(snes, r, FormFunction, NULL));
   PetscCall(SNESSetJacobian(snes, J, J, FormJacobian, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize nonlinear solver; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver; set runtime options
   /*
      Set linear solver defaults for this problem. By extracting the
      KSP and PC contexts from the SNES context, we can then
@@ -103,23 +97,19 @@ int main(int argc, char **argv)
   */
   PetscCall(SNESSetFromOptions(snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Evaluate initial guess; then solve nonlinear system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Evaluate initial guess; then solve nonlinear system
   PetscCall(VecSet(x, 2.5));
 
   PetscCall(SNESSolve(snes, NULL, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Output x and f(x)
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Output x and f(x)
   PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(VecView(r, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&r));

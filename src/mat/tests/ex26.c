@@ -5,21 +5,21 @@ static char help[] = "Tests MatGetRowIJ for SeqAIJ, SeqBAIJ and SeqSBAIJ\n\n";
 PetscErrorCode DumpCSR(Mat A, PetscInt shift, PetscBool symmetric, PetscBool compressed)
 {
   MatType         type;
-  PetscInt        i, j, nr, bs = 1;
+  PetscInt        nr, bs = 1;
   const PetscInt *ia, *ja;
   PetscBool       done, isseqbaij, isseqsbaij;
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQBAIJ, &isseqbaij));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQSBAIJ, &isseqsbaij));
-  if (isseqbaij || isseqsbaij) PetscCall(MatGetBlockSize(A, &bs));
+  if (isseqbaij == PETSC_TRUE || isseqsbaij == PETSC_TRUE) PetscCall(MatGetBlockSize(A, &bs));
   PetscCall(MatGetType(A, &type));
   PetscCall(MatGetRowIJ(A, shift, symmetric, compressed, &nr, &ia, &ja, &done));
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "===========================================================\n"));
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "CSR for %s: shift %" PetscInt_FMT " symmetric %" PetscInt_FMT " compressed %" PetscInt_FMT "\n", type, shift, (PetscInt)symmetric, (PetscInt)compressed));
-  for (i = 0; i < nr; i++) {
+  for (PetscInt i = 0; i < nr; i++) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT ":", i + shift));
-    for (j = ia[i]; j < ia[i + 1]; j++) PetscCall(PetscPrintf(PETSC_COMM_SELF, " %" PetscInt_FMT, ja[j - shift]));
+    for (PetscInt j = ia[i]; j < ia[i + 1]; j++) PetscCall(PetscPrintf(PETSC_COMM_SELF, " %" PetscInt_FMT, ja[j - shift]));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n"));
   }
   PetscCall(MatRestoreRowIJ(A, shift, symmetric, compressed, &nr, &ia, &ja, &done));
@@ -29,7 +29,7 @@ PetscErrorCode DumpCSR(Mat A, PetscInt shift, PetscBool symmetric, PetscBool com
 int main(int argc, char **args)
 {
   Mat         A, B, C;
-  PetscInt    i, j, k, m = 3, n = 3, bs = 1;
+  PetscInt    m = 3, n = 3, bs = 1;
   PetscMPIInt size;
 
   PetscFunctionBeginUser;
@@ -60,8 +60,8 @@ int main(int argc, char **args)
   PetscCall(MatSetUp(C));
   PetscCall(MatSetOption(C, MAT_IGNORE_LOWER_TRIANGULAR, PETSC_TRUE));
 
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       PetscScalar v  = -1.0;
       PetscInt    Ii = j + n * i, J;
       J              = Ii - n;
@@ -105,11 +105,11 @@ int main(int argc, char **args)
   PetscCall(MatView(A, NULL));
   PetscCall(MatView(B, NULL));
   PetscCall(MatView(C, NULL));
-  for (i = 0; i < 2; i++) {
+  for (PetscInt i = 0; i < 2; i++) {
     PetscInt shift = i;
-    for (j = 0; j < 2; j++) {
+    for (PetscInt j = 0; j < 2; j++) {
       PetscBool symmetric = ((j > 0) ? PETSC_FALSE : PETSC_TRUE);
-      for (k = 0; k < 2; k++) {
+      for (PetscInt k = 0; k < 2; k++) {
         PetscBool compressed = ((k > 0) ? PETSC_FALSE : PETSC_TRUE);
         PetscCall(DumpCSR(A, shift, symmetric, compressed));
         PetscCall(DumpCSR(B, shift, symmetric, compressed));

@@ -30,19 +30,18 @@ static PetscErrorCode TSReset_RK_MultirateNonsplit(TS ts)
 static PetscErrorCode TSInterpolate_RK_MultirateNonsplit(TS ts, PetscReal itime, Vec X)
 {
   TS_RK           *rk = (TS_RK *)ts->data;
-  PetscInt         s = rk->tableau->s, p = rk->tableau->p, i, j;
-  PetscReal        h = ts->time_step;
-  PetscReal        tt, t;
+  PetscInt         s = rk->tableau->s, p = rk->tableau->p, j;
+  PetscReal        h = ts->time_step, tt, t;
   PetscScalar     *b;
   const PetscReal *B = rk->tableau->binterp;
 
   PetscFunctionBegin;
-  PetscCheck(B, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSRK %s does not have an interpolation formula", rk->tableau->name);
+  PetscCheck(B != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSRK %s does not have an interpolation formula", rk->tableau->name);
   t = (itime - rk->ptime) / h;
   PetscCall(PetscMalloc1(s, &b));
-  for (i = 0; i < s; i++) b[i] = 0;
+  for (PetscInt i = 0; i < s; i++) b[i] = 0;
   for (j = 0, tt = t; j < p; j++, tt *= t) {
-    for (i = 0; i < s; i++) b[i] += h * B[i * p + j] * tt;
+    for (PetscInt i = 0; i < s; i++) b[i] += h * B[i * p + j] * tt;
   }
   PetscCall(VecCopy(rk->X0, X));
   PetscCall(VecMAXPY(X, s, b, rk->YdotRHS_slow));
@@ -60,7 +59,6 @@ static PetscErrorCode TSStepRefine_RK_MultirateNonsplit(TS ts)
   const PetscInt   s = tab->s;
   const PetscReal *A = tab->A, *c = tab->c;
   PetscScalar     *w = rk->work;
-  PetscInt         i, j, k;
   PetscReal        t = ts->ptime, h = ts->time_step;
 
   PetscFunctionBegin;
@@ -68,10 +66,10 @@ static PetscErrorCode TSStepRefine_RK_MultirateNonsplit(TS ts)
   previousts = rk->subts_current;
   PetscCall(TSRHSSplitGetSubTS(rk->subts_current, "fast", &subts));
   PetscCall(TSRHSSplitGetSubTS(subts, "fast", &subts));
-  for (k = 0; k < rk->dtratio; k++) {
-    for (i = 0; i < s; i++) {
+  for (PetscInt k = 0; k < rk->dtratio; k++) {
+    for (PetscInt i = 0; i < s; i++) {
       PetscCall(TSInterpolate_RK_MultirateNonsplit(ts, t + k * h / rk->dtratio + h / rk->dtratio * c[i], Y[i]));
-      for (j = 0; j < i; j++) w[j] = h / rk->dtratio * A[i * s + j];
+      for (PetscInt j = 0; j < i; j++) w[j] = h / rk->dtratio * A[i * s + j];
       /* update the fast components in the stage value, the slow components will be ignored, so we do not care the slow part in vec_fast */
       PetscCall(VecCopy(ts->vec_sol, vec_fast));
       PetscCall(VecMAXPY(vec_fast, i, w, YdotRHS));
@@ -89,14 +87,14 @@ static PetscErrorCode TSStepRefine_RK_MultirateNonsplit(TS ts)
     PetscCall(VecISCopy(ts->vec_sol, rk->is_fast, SCATTER_FORWARD, subvec_fast));
     PetscCall(VecRestoreSubVector(vec_fast, rk->is_fast, &subvec_fast));
 
-    if (subts) {
+    if (subts != NULL) {
       Vec *YdotRHS_copy;
       PetscCall(VecDuplicateVecs(ts->vec_sol, s, &YdotRHS_copy));
       rk->subts_current = rk->subts_fast;
       ts->ptime         = t + k * h / rk->dtratio;
       ts->time_step     = h / rk->dtratio;
       PetscCall(TSRHSSplitGetIS(rk->subts_current, "fast", &rk->is_fast));
-      for (i = 0; i < s; i++) {
+      for (PetscInt i = 0; i < s; i++) {
         PetscCall(VecCopy(rk->YdotRHS_slow[i], YdotRHS_copy[i]));
         PetscCall(VecCopy(YdotRHS[i], rk->YdotRHS_slow[i]));
       }
@@ -107,7 +105,7 @@ static PetscErrorCode TSStepRefine_RK_MultirateNonsplit(TS ts)
       ts->ptime         = t;
       ts->time_step     = h;
       PetscCall(TSRHSSplitGetIS(previousts, "fast", &rk->is_fast));
-      for (i = 0; i < s; i++) PetscCall(VecCopy(YdotRHS_copy[i], rk->YdotRHS_slow[i]));
+      for (PetscInt i = 0; i < s; i++) PetscCall(VecCopy(YdotRHS_copy[i], rk->YdotRHS_slow[i]));
       PetscCall(VecDestroyVecs(s, &YdotRHS_copy));
     }
   }
@@ -125,8 +123,8 @@ static PetscErrorCode TSStep_RK_MultirateNonsplit(TS ts)
   IS               is_slow = rk->is_slow;
   const PetscInt   s       = tab->s;
   const PetscReal *A = tab->A, *c = tab->c;
-  PetscScalar     *w = rk->work;
-  PetscInt         i, j, dtratio = rk->dtratio;
+  PetscScalar     *w              = rk->work;
+  PetscInt         dtratio        = rk->dtratio;
   PetscReal        next_time_step = ts->time_step, t = ts->ptime, h = ts->time_step;
 
   PetscFunctionBegin;
@@ -134,11 +132,11 @@ static PetscErrorCode TSStep_RK_MultirateNonsplit(TS ts)
   PetscCall(VecDuplicate(ts->vec_sol, &stage_slow));
   PetscCall(VecDuplicate(ts->vec_sol, &sol_slow));
   PetscCall(VecCopy(ts->vec_sol, rk->X0));
-  for (i = 0; i < s; i++) {
+  for (PetscInt i = 0; i < s; i++) {
     rk->stage_time = t + h * c[i];
     PetscCall(TSPreStage(ts, rk->stage_time));
     PetscCall(VecCopy(ts->vec_sol, Y[i]));
-    for (j = 0; j < i; j++) w[j] = h * A[i * s + j];
+    for (PetscInt j = 0; j < i; j++) w[j] = h * A[i * s + j];
     PetscCall(VecMAXPY(Y[i], i, w, YdotRHS_slow));
     PetscCall(TSPostStage(ts, rk->stage_time, i, Y));
     /* compute the stage RHS */
@@ -178,10 +176,10 @@ static PetscErrorCode TSSetUp_RK_MultirateNonsplit(TS ts)
   PetscFunctionBegin;
   PetscCall(TSRHSSplitGetIS(ts, "slow", &rk->is_slow));
   PetscCall(TSRHSSplitGetIS(ts, "fast", &rk->is_fast));
-  PetscCheck(rk->is_slow && rk->is_fast, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set up RHSSplits with TSRHSSplitSetIS() using split names 'slow' and 'fast' respectively in order to use multirate RK");
+  PetscCheck(rk->is_slow != NULL && rk->is_fast != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set up RHSSplits with TSRHSSplitSetIS() using split names 'slow' and 'fast' respectively in order to use multirate RK");
   PetscCall(TSRHSSplitGetSubTS(ts, "slow", &rk->subts_slow));
   PetscCall(TSRHSSplitGetSubTS(ts, "fast", &rk->subts_fast));
-  PetscCheck(rk->subts_slow && rk->subts_fast, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set up the RHSFunctions for 'slow' and 'fast' components using TSRHSSplitSetRHSFunction() or calling TSSetRHSFunction() for each sub-TS");
+  PetscCheck(rk->subts_slow != NULL && rk->subts_fast != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set up the RHSFunctions for 'slow' and 'fast' components using TSRHSSplitSetRHSFunction() or calling TSSetRHSFunction() for each sub-TS");
   PetscCall(VecDuplicate(ts->vec_sol, &rk->X0));
   PetscCall(VecDuplicateVecs(ts->vec_sol, tab->s, &rk->YdotRHS_slow));
   rk->subts_current = rk->subts_fast;
@@ -214,11 +212,11 @@ static PetscErrorCode TSReset_RK_MultirateSplit(TS ts)
   TS_RK *rk = (TS_RK *)ts->data;
 
   PetscFunctionBegin;
-  if (rk->subts_slow) {
+  if (rk->subts_slow != NULL) {
     PetscCall(PetscFree(rk->subts_slow->data));
     rk->subts_slow = NULL;
   }
-  if (rk->subts_fast) {
+  if (rk->subts_fast != NULL) {
     PetscCall(PetscFree(rk->YdotRHS_fast));
     PetscCall(PetscFree(rk->YdotRHS_slow));
     PetscCall(VecDestroy(&rk->X0));
@@ -233,14 +231,13 @@ static PetscErrorCode TSInterpolate_RK_MultirateSplit(TS ts, PetscReal itime, Ve
 {
   TS_RK           *rk = (TS_RK *)ts->data;
   Vec              Xslow;
-  PetscInt         s = rk->tableau->s, p = rk->tableau->p, i, j;
-  PetscReal        h;
-  PetscReal        tt, t;
+  PetscInt         s = rk->tableau->s, p = rk->tableau->p, j;
+  PetscReal        h, tt, t;
   PetscScalar     *b;
   const PetscReal *B = rk->tableau->binterp;
 
   PetscFunctionBegin;
-  PetscCheck(B, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSRK %s does not have an interpolation formula", rk->tableau->name);
+  PetscCheck(B != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSRK %s does not have an interpolation formula", rk->tableau->name);
 
   switch (rk->status) {
   case TS_STEP_INCOMPLETE:
@@ -256,16 +253,16 @@ static PetscErrorCode TSInterpolate_RK_MultirateSplit(TS ts, PetscReal itime, Ve
     SETERRQ(PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Invalid TSStepStatus");
   }
   PetscCall(PetscMalloc1(s, &b));
-  for (i = 0; i < s; i++) b[i] = 0;
+  for (PetscInt i = 0; i < s; i++) b[i] = 0;
   for (j = 0, tt = t; j < p; j++, tt *= t) {
-    for (i = 0; i < s; i++) b[i] += h * B[i * p + j] * tt;
+    for (PetscInt i = 0; i < s; i++) b[i] += h * B[i * p + j] * tt;
   }
-  for (i = 0; i < s; i++) PetscCall(VecGetSubVector(rk->YdotRHS[i], rk->is_slow, &rk->YdotRHS_slow[i]));
+  for (PetscInt i = 0; i < s; i++) PetscCall(VecGetSubVector(rk->YdotRHS[i], rk->is_slow, &rk->YdotRHS_slow[i]));
   PetscCall(VecGetSubVector(X, rk->is_slow, &Xslow));
   PetscCall(VecISCopy(rk->X0, rk->is_slow, SCATTER_REVERSE, Xslow));
   PetscCall(VecMAXPY(Xslow, s, b, rk->YdotRHS_slow));
   PetscCall(VecRestoreSubVector(X, rk->is_slow, &Xslow));
-  for (i = 0; i < s; i++) PetscCall(VecRestoreSubVector(rk->YdotRHS[i], rk->is_slow, &rk->YdotRHS_slow[i]));
+  for (PetscInt i = 0; i < s; i++) PetscCall(VecRestoreSubVector(rk->YdotRHS[i], rk->is_slow, &rk->YdotRHS_slow[i]));
   PetscCall(PetscFree(b));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -284,17 +281,17 @@ static PetscErrorCode TSEvaluateStep_RK_MultirateSplit(TS ts, PetscInt order, Ve
   Vec          Xslow, Xfast; /* subvectors of X which store slow components and fast components respectively */
   PetscScalar *w = rk->work;
   PetscReal    h = ts->time_step;
-  PetscInt     s = tab->s, j;
+  PetscInt     s = tab->s;
 
   PetscFunctionBegin;
   PetscCall(VecCopy(ts->vec_sol, X));
   if (rk->slow) {
-    for (j = 0; j < s; j++) w[j] = h * tab->b[j];
+    for (PetscInt j = 0; j < s; j++) w[j] = h * tab->b[j];
     PetscCall(VecGetSubVector(ts->vec_sol, rk->is_slow, &Xslow));
     PetscCall(VecMAXPY(Xslow, s, w, rk->YdotRHS_slow));
     PetscCall(VecRestoreSubVector(ts->vec_sol, rk->is_slow, &Xslow));
   } else {
-    for (j = 0; j < s; j++) w[j] = h / rk->dtratio * tab->b[j];
+    for (PetscInt j = 0; j < s; j++) w[j] = h / rk->dtratio * tab->b[j];
     PetscCall(VecGetSubVector(X, rk->is_fast, &Xfast));
     PetscCall(VecMAXPY(Xfast, s, w, rk->YdotRHS_fast));
     PetscCall(VecRestoreSubVector(X, rk->is_fast, &Xfast));
@@ -308,21 +305,19 @@ static PetscErrorCode TSStepRefine_RK_MultirateSplit(TS ts)
   TS               subts_fast = rk->subts_fast, currentlevelts;
   TS_RK           *subrk_fast = (TS_RK *)subts_fast->data;
   RKTableau        tab        = rk->tableau;
-  Vec             *Y          = rk->Y;
-  Vec             *YdotRHS = rk->YdotRHS, *YdotRHS_fast = rk->YdotRHS_fast;
+  Vec             *Y = rk->Y, *YdotRHS = rk->YdotRHS, *YdotRHS_fast = rk->YdotRHS_fast;
   Vec              Yfast, Xfast;
   const PetscInt   s = tab->s;
   const PetscReal *A = tab->A, *c = tab->c;
   PetscScalar     *w = rk->work;
-  PetscInt         i, j, k;
   PetscReal        t = ts->ptime, h = ts->time_step;
 
   PetscFunctionBegin;
-  for (k = 0; k < rk->dtratio; k++) {
+  for (PetscInt k = 0; k < rk->dtratio; k++) {
     PetscCall(VecGetSubVector(ts->vec_sol, rk->is_fast, &Xfast));
-    for (i = 0; i < s; i++) PetscCall(VecGetSubVector(YdotRHS[i], rk->is_fast, &YdotRHS_fast[i]));
+    for (PetscInt i = 0; i < s; i++) PetscCall(VecGetSubVector(YdotRHS[i], rk->is_fast, &YdotRHS_fast[i]));
     /* propagate fast component using small time steps */
-    for (i = 0; i < s; i++) {
+    for (PetscInt i = 0; i < s; i++) {
       /* stage value for slow components */
       PetscCall(TSInterpolate_RK_MultirateSplit(rk->ts_root, t + k * h / rk->dtratio + h / rk->dtratio * c[i], Y[i]));
       currentlevelts = rk->ts_root;
@@ -330,7 +325,7 @@ static PetscErrorCode TSStepRefine_RK_MultirateSplit(TS ts)
         currentlevelts = ((TS_RK *)currentlevelts->data)->subts_fast;
         PetscCall(TSInterpolate_RK_MultirateSplit(currentlevelts, t + k * h / rk->dtratio + h / rk->dtratio * c[i], Y[i]));
       }
-      for (j = 0; j < i; j++) w[j] = h / rk->dtratio * A[i * s + j];
+      for (PetscInt j = 0; j < i; j++) w[j] = h / rk->dtratio * A[i * s + j];
       subrk_fast->stage_time = t + h / rk->dtratio * c[i];
       PetscCall(TSPreStage(subts_fast, subrk_fast->stage_time));
       /* stage value for fast components */
@@ -346,9 +341,9 @@ static PetscErrorCode TSStepRefine_RK_MultirateSplit(TS ts)
     /* update the value of fast components using fast time step */
     rk->slow = PETSC_FALSE;
     PetscCall(TSEvaluateStep_RK_MultirateSplit(ts, tab->order, ts->vec_sol, NULL));
-    for (i = 0; i < s; i++) PetscCall(VecRestoreSubVector(YdotRHS[i], rk->is_fast, &YdotRHS_fast[i]));
+    for (PetscInt i = 0; i < s; i++) PetscCall(VecRestoreSubVector(YdotRHS[i], rk->is_fast, &YdotRHS_fast[i]));
 
-    if (subrk_fast->subts_fast) {
+    if (subrk_fast->subts_fast != NULL) {
       subts_fast->ptime     = t + k * h / rk->dtratio;
       subts_fast->time_step = h / rk->dtratio;
       PetscCall(TSStepRefine_RK_MultirateSplit(subts_fast));
@@ -365,8 +360,7 @@ static PetscErrorCode TSStep_RK_MultirateSplit(TS ts)
 {
   TS_RK           *rk  = (TS_RK *)ts->data;
   RKTableau        tab = rk->tableau;
-  Vec             *Y = rk->Y, *YdotRHS = rk->YdotRHS;
-  Vec             *YdotRHS_fast = rk->YdotRHS_fast, *YdotRHS_slow = rk->YdotRHS_slow;
+  Vec             *Y = rk->Y, *YdotRHS = rk->YdotRHS, *YdotRHS_fast = rk->YdotRHS_fast, *YdotRHS_slow = rk->YdotRHS_slow;
   Vec              Yslow, Yfast; /* subvectors store the stges of slow components and fast components respectively                           */
   const PetscInt   s = tab->s;
   const PetscReal *A = tab->A, *c = tab->c;
@@ -422,15 +416,15 @@ static PetscErrorCode TSSetUp_RK_MultirateSplit(TS ts)
   PetscFunctionBegin;
   PetscCall(TSRHSSplitGetIS(ts, "slow", &rk->is_slow));
   PetscCall(TSRHSSplitGetIS(ts, "fast", &rk->is_fast));
-  PetscCheck(rk->is_slow && rk->is_fast, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set up RHSSplits with TSRHSSplitSetIS() using split names 'slow' and 'fast' respectively in order to use -ts_type bsi");
+  PetscCheck(rk->is_slow != NULL && rk->is_fast != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set up RHSSplits with TSRHSSplitSetIS() using split names 'slow' and 'fast' respectively in order to use -ts_type bsi");
   PetscCall(TSRHSSplitGetSubTS(ts, "slow", &rk->subts_slow));
   PetscCall(TSRHSSplitGetSubTS(ts, "fast", &rk->subts_fast));
-  PetscCheck(rk->subts_slow && rk->subts_fast, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set up the RHSFunctions for 'slow' and 'fast' components using TSRHSSplitSetRHSFunction() or calling TSSetRHSFunction() for each sub-TS");
+  PetscCheck(rk->subts_slow != NULL && rk->subts_fast != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set up the RHSFunctions for 'slow' and 'fast' components using TSRHSSplitSetRHSFunction() or calling TSSetRHSFunction() for each sub-TS");
 
   PetscCall(VecDuplicate(ts->vec_sol, &X0));
   /* The TS at each level share the same tableau, work array, solution vector, stage values and stage derivatives */
   currentlevelrk = rk;
-  while (currentlevelrk->subts_fast) {
+  while (currentlevelrk->subts_fast != NULL) {
     PetscCall(PetscMalloc1(rk->tableau->s, &currentlevelrk->YdotRHS_fast));
     PetscCall(PetscMalloc1(rk->tableau->s, &currentlevelrk->YdotRHS_slow));
     PetscCall(PetscObjectReference((PetscObject)X0));
@@ -481,7 +475,7 @@ PetscErrorCode TSRKSetMultirate_RK(TS ts, PetscBool use_multirate)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   rk->use_multirate = use_multirate;
-  if (use_multirate) {
+  if (use_multirate == PETSC_TRUE) {
     rk->dtratio = 2;
     PetscCall(PetscObjectComposeFunction((PetscObject)ts, "TSSetUp_RK_MultirateSplit_C", TSSetUp_RK_MultirateSplit));
     PetscCall(PetscObjectComposeFunction((PetscObject)ts, "TSReset_RK_MultirateSplit_C", TSReset_RK_MultirateSplit));

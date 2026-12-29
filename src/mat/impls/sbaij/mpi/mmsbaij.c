@@ -7,12 +7,13 @@ PetscErrorCode MatSetUpMultiply_MPISBAIJ(Mat mat)
 {
   Mat_MPISBAIJ   *sbaij = (Mat_MPISBAIJ *)mat->data;
   Mat_SeqBAIJ    *B     = (Mat_SeqBAIJ *)sbaij->B->data;
-  PetscInt        i, j, *aj = B->j, ec = 0, *garray, *sgarray;
-  PetscInt        bs = mat->rmap->bs, *stmp, mbs = sbaij->mbs, vec_size, nt;
+  PetscInt        i, j;
+  PetscInt       *aj = B->j, *garray, *sgarray, *stmp;
+  PetscInt        ec = 0, bs = mat->rmap->bs, mbs = sbaij->mbs, vec_size, nt, k;
   IS              from, to;
   Vec             gvec;
   PetscMPIInt     rank   = sbaij->rank;
-  PetscInt       *owners = sbaij->rangebs, *ec_owner, k;
+  PetscInt       *owners = sbaij->rangebs, *ec_owner;
   const PetscInt *sowners;
   PetscScalar    *ptr;
 #if PetscDefined(USE_CTABLE)
@@ -183,8 +184,9 @@ PetscErrorCode MatDisAssemble_MPISBAIJ(Mat A)
   Mat_MPISBAIJ *baij  = (Mat_MPISBAIJ *)A->data;
   Mat           B     = baij->B, Bnew;
   Mat_SeqBAIJ  *Bbaij = (Mat_SeqBAIJ *)B->data;
-  PetscInt      i, j, mbs = Bbaij->mbs, n = A->cmap->N, col, *garray = baij->garray;
-  PetscInt      k, bs = A->rmap->bs, bs2 = baij->bs2, *rvals, *nz, m = A->rmap->n;
+  PetscInt      mbs = Bbaij->mbs, n = A->cmap->N, col;
+  PetscInt     *garray = baij->garray, *rvals, *nz;
+  PetscInt      bs = A->rmap->bs, bs2 = baij->bs2, m = A->rmap->n;
   MatScalar    *a = Bbaij->a;
   PetscScalar  *atmp;
 
@@ -202,7 +204,7 @@ PetscErrorCode MatDisAssemble_MPISBAIJ(Mat A)
   PetscCall(VecDestroy(&baij->slvec1a));
   PetscCall(VecDestroy(&baij->slvec1b));
 
-  if (baij->colmap) {
+  if (baij->colmap != NULL) {
 #if PetscDefined(USE_CTABLE)
     PetscCall(PetscHMapIDestroy(&baij->colmap));
 #else
@@ -216,7 +218,7 @@ PetscErrorCode MatDisAssemble_MPISBAIJ(Mat A)
 
   /* invent new B and copy stuff over */
   PetscCall(PetscMalloc1(mbs, &nz));
-  for (i = 0; i < mbs; i++) nz[i] = Bbaij->i[i + 1] - Bbaij->i[i];
+  for (PetscInt i = 0; i < mbs; i++) nz[i] = Bbaij->i[i + 1] - Bbaij->i[i];
   PetscCall(MatCreate(PETSC_COMM_SELF, &Bnew));
   PetscCall(MatSetSizes(Bnew, m, n, m, n));
   PetscCall(MatSetType(Bnew, ((PetscObject)B)->type_name));
@@ -234,17 +236,17 @@ PetscErrorCode MatDisAssemble_MPISBAIJ(Mat A)
    */
   Bnew->nonzerostate = B->nonzerostate;
   PetscCall(PetscMalloc1(bs, &rvals));
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     rvals[0] = bs * i;
-    for (j = 1; j < bs; j++) rvals[j] = rvals[j - 1] + 1;
-    for (j = Bbaij->i[i]; j < Bbaij->i[i + 1]; j++) {
+    for (PetscInt j = 1; j < bs; j++) rvals[j] = rvals[j - 1] + 1;
+    for (PetscInt j = Bbaij->i[i]; j < Bbaij->i[i + 1]; j++) {
       col = garray[Bbaij->j[j]];
-      if (B->structure_only) {
+      if (B->structure_only == PETSC_TRUE) {
         PetscCall(MatSetValuesBlocked(Bnew, 1, &i, 1, &col, NULL, INSERT_VALUES));
         continue;
       }
       col *= bs;
-      for (k = 0; k < bs; k++) {
+      for (PetscInt k = 0; k < bs; k++) {
 #if PetscDefined(USE_REAL_MAT_SINGLE)
         for (PetscInt l = 0; l < bs; l++) atmp[l] = a[j * bs2 + l];
 #else

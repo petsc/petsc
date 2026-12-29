@@ -30,7 +30,7 @@ static PetscErrorCode TestRegressorViews(PetscRegressor regressor, AppCtx ctx)
   PetscBool          match;
 
   PetscFunctionBegin;
-  if (ctx->flg_view_sol) {
+  if (ctx->flg_view_sol == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Training target vector is\n"));
     PetscCall(VecView(ctx->y, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Predicted values are\n"));
@@ -39,7 +39,7 @@ static PetscErrorCode TestRegressorViews(PetscRegressor regressor, AppCtx ctx)
     PetscCall(VecView(ctx->coefficients, PETSC_VIEWER_STDOUT_WORLD));
   }
 
-  if (ctx->flg_string) {
+  if (ctx->flg_string == PETSC_TRUE) {
     PetscViewer stringviewer;
     char        string[512];
     const char *outstring;
@@ -50,18 +50,18 @@ static PetscErrorCode TestRegressorViews(PetscRegressor regressor, AppCtx ctx)
     PetscCheck((char *)outstring == (char *)string, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "String returned from viewer does not equal original string");
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Output from string viewer:%s\n", outstring));
     PetscCall(PetscViewerDestroy(&stringviewer));
-  } else if (ctx->flg_ascii) PetscCall(PetscRegressorView(regressor, PETSC_VIEWER_STDOUT_WORLD));
+  } else if (ctx->flg_ascii == PETSC_TRUE) PetscCall(PetscRegressorView(regressor, PETSC_VIEWER_STDOUT_WORLD));
 
   PetscCall(PetscRegressorGetType(regressor, &check_type));
   PetscCall(PetscStrcmp(check_type, PETSCREGRESSORLINEAR, &match));
-  PetscCheck(match, PETSC_COMM_WORLD, PETSC_ERR_ARG_NOTSAMETYPE, "Regressor type is not Linear");
+  PetscCheck(match == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_NOTSAMETYPE, "Regressor type is not Linear");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode TestPrefixRegressor(PetscRegressor regressor, AppCtx ctx)
 {
   PetscFunctionBegin;
-  if (ctx->test_prefix) {
+  if (ctx->test_prefix == PETSC_TRUE) {
     PetscCall(PetscRegressorSetOptionsPrefix(regressor, "sys1_"));
     PetscCall(PetscRegressorAppendOptionsPrefix(regressor, "sys2_"));
   }

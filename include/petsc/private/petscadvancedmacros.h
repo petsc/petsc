@@ -2,7 +2,7 @@
 
 #include <petscmacros.h>
 
-/* ------------------------------ Like petscmacros.h but advanced ------------------------------ */
+// Like petscmacros.h but advanced
 
 #define PETSC_IF_INTERNAL_0(result_if_true, ...) __VA_ARGS__
 #define PETSC_IF_INTERNAL_1(result_if_true, ...) result_if_true

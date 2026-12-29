@@ -31,11 +31,10 @@ static PetscErrorCode PCFieldSplitSetIS_Redistribute(PC pc, const char splitname
   PC_FieldSplitLink *next = &red->splitlinks;
 
   PetscFunctionBegin;
-  while (*next) next = &(*next)->next;
+  while (*next != NULL) next = &(*next)->next;
   PetscCall(PetscNew(next));
-  if (splitname) {
-    PetscCall(PetscStrallocpy(splitname, &(*next)->splitname));
-  } else {
+  if (splitname != NULL) PetscCall(PetscStrallocpy(splitname, &(*next)->splitname));
+  else {
     PetscCall(PetscMalloc1(8, &(*next)->splitname));
     PetscCall(PetscSNPrintf((*next)->splitname, 7, "%" PetscInt_FMT, red->nsplits++));
   }
@@ -54,13 +53,13 @@ static PetscErrorCode PCView_Redistribute(PC pc, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCallMPI(MPIU_Allreduce(&red->dcnt, &ncnt, 1, MPIU_INT, MPI_SUM, PetscObjectComm((PetscObject)pc)));
     PetscCall(MatGetSize(pc->pmat, &N, NULL));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    Number rows eliminated %" PetscInt_FMT " Percentage rows eliminated %g\n", ncnt, (double)(100 * ((PetscReal)ncnt) / ((PetscReal)N))));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Redistribute preconditioner: \n"));
     PetscCall(KSPView(red->ksp, viewer));
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     PetscCall(PetscViewerStringSPrintf(viewer, " Redistribute preconditioner"));
     PetscCall(KSPView(red->ksp, viewer));
   }
@@ -76,11 +75,10 @@ static PetscErrorCode PCSetUp_Redistribute(PC pc)
   PetscMPIInt              size, tag, n;
   PETSC_UNUSED PetscMPIInt imdex;
   PetscInt                *source = NULL;
-  PetscMPIInt             *sizes  = NULL, nrecvs, nsends;
-  PetscInt                 j;
-  PetscInt                *owner = NULL, *starts = NULL, count, slen;
-  PetscInt                *rvalues, *svalues, recvtotal;
-  PetscMPIInt             *onodes1, *olengths1;
+  PetscMPIInt             *sizes  = NULL, *onodes1, *olengths1;
+  PetscMPIInt              nrecvs, nsends;
+  PetscInt                 j, count, slen, recvtotal;
+  PetscInt                *owner = NULL, *starts = NULL, *rvalues, *svalues;
   MPI_Request             *send_waits = NULL, *recv_waits = NULL;
   MPI_Status               recv_status, *send_status;
   Vec                      tvec, diag;
@@ -90,7 +88,7 @@ static PetscErrorCode PCSetUp_Redistribute(PC pc)
   PC_FieldSplitLink       *next = &red->splitlinks;
 
   PetscFunctionBegin;
-  if (pc->setupcalled) {
+  if (pc->setupcalled == PETSC_TRUE) {
     PetscCheck(pc->flag == SAME_NONZERO_PATTERN, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "PC is not supported for a change in the nonzero structure of the matrix");
     PetscCall(KSPGetOperators(red->ksp, NULL, &tmat));
     PetscCall(MatCreateSubMatrix(pc->pmat, red->is, red->is, MAT_REUSE_MATRIX, &tmat));
@@ -132,7 +130,7 @@ static PetscErrorCode PCSetUp_Redistribute(PC pc)
           break;
         }
       }
-      if (!diagonly) rows[cnt++] = i;
+      if (diagonly == PETSC_FALSE) rows[cnt++] = i;
       else drows[dcnt++] = i - rstart;
       PetscCall(MatRestoreRow(pc->mat, i, &nz, &cols, &values));
     }
@@ -254,7 +252,7 @@ static PetscErrorCode PCSetUp_Redistribute(PC pc)
     /* Map the PCFIELDSPLIT fields to redistributed KSP */
     PetscCall(KSPGetPC(red->ksp, &ipc));
     PetscCall(PetscObjectHasFunction((PetscObject)ipc, "PCFieldSplitSetIS_C", &fptr));
-    if (fptr && *next) {
+    if (fptr == PETSC_TRUE && *next != NULL) {
       PetscScalar       *atvec;
       const PetscScalar *ab;
       PetscInt           primes[] = {2, 3, 5, 7, 11, 13, 17, 19};
@@ -264,7 +262,7 @@ static PetscErrorCode PCSetUp_Redistribute(PC pc)
       PetscCall(VecSet(tvec, 1.0));
       PetscCall(VecGetArray(tvec, &atvec));
 
-      while (*next) {
+      while (*next != NULL) {
         const PetscInt *indices;
         PetscInt        n;
 
@@ -281,7 +279,7 @@ static PetscErrorCode PCSetUp_Redistribute(PC pc)
       cnt = 0;
       PetscCall(VecGetArrayRead(red->b, &ab));
       next = &red->splitlinks;
-      while (*next) {
+      while (*next != NULL) {
         PetscInt  n = 0;
         PetscInt *indices;
         IS        ris;
@@ -332,16 +330,16 @@ static PetscErrorCode PCSetUp_Redistribute(PC pc)
 static PetscErrorCode PCApply_Redistribute(PC pc, Vec b, Vec x)
 {
   PC_Redistribute   *red   = (PC_Redistribute *)pc->data;
-  PetscInt           dcnt  = red->dcnt, i;
+  PetscInt           dcnt  = red->dcnt;
   const PetscInt    *drows = red->drows;
   PetscScalar       *xwork;
   const PetscScalar *bwork, *diag = red->diag;
   PetscBool          nonzero_guess;
 
   PetscFunctionBegin;
-  if (!red->work) PetscCall(VecDuplicate(b, &red->work));
+  if (red->work == NULL) PetscCall(VecDuplicate(b, &red->work));
   PetscCall(KSPGetInitialGuessNonzero(red->ksp, &nonzero_guess));
-  if (nonzero_guess) {
+  if (nonzero_guess == PETSC_TRUE) {
     PetscCall(VecScatterBegin(red->scatter, x, red->x, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(red->scatter, x, red->x, INSERT_VALUES, SCATTER_FORWARD));
   }
@@ -350,17 +348,17 @@ static PetscErrorCode PCApply_Redistribute(PC pc, Vec b, Vec x)
   PetscCall(VecSet(x, 0.0)); /* x = diag(A)^{-1} b */
   PetscCall(VecGetArray(x, &xwork));
   PetscCall(VecGetArrayRead(b, &bwork));
-  if (red->zerodiag) {
-    for (i = 0; i < dcnt; i++) {
+  if (red->zerodiag == PETSC_TRUE) {
+    for (PetscInt i = 0; i < dcnt; i++) {
       if (diag[i] == 0.0 && bwork[drows[i]] != 0.0) {
-        PetscCheck(!pc->erroriffailure, PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Linear system is inconsistent, zero matrix row but nonzero right-hand side");
+        PetscCheck(pc->erroriffailure == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Linear system is inconsistent, zero matrix row but nonzero right-hand side");
         PetscCall(PetscInfo(pc, "Linear system is inconsistent, zero matrix row but nonzero right-hand side\n"));
         pc->failedreasonrank = PC_INCONSISTENT_RHS;
       }
     }
     PetscCall(VecFlag(x, pc->failedreasonrank == PC_INCONSISTENT_RHS));
   }
-  for (i = 0; i < dcnt; i++) xwork[drows[i]] = diag[i] * bwork[drows[i]];
+  for (PetscInt i = 0; i < dcnt; i++) xwork[drows[i]] = diag[i] * bwork[drows[i]];
   PetscCall(PetscLogFlops(dcnt));
   PetscCall(VecRestoreArray(red->work, &xwork));
   PetscCall(VecRestoreArrayRead(b, &bwork));
@@ -380,7 +378,7 @@ static PetscErrorCode PCApply_Redistribute(PC pc, Vec b, Vec x)
 static PetscErrorCode PCApplyTranspose_Redistribute(PC pc, Vec b, Vec x)
 {
   PC_Redistribute   *red   = (PC_Redistribute *)pc->data;
-  PetscInt           dcnt  = red->dcnt, i;
+  PetscInt           dcnt  = red->dcnt;
   const PetscInt    *drows = red->drows;
   PetscScalar       *xwork;
   const PetscScalar *bwork, *diag = red->diag;
@@ -388,10 +386,10 @@ static PetscErrorCode PCApplyTranspose_Redistribute(PC pc, Vec b, Vec x)
 
   PetscFunctionBegin;
   PetscCall(MatIsStructurallySymmetricKnown(pc->pmat, &set, &flg));
-  PetscCheck(set || flg, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "PCApplyTranspose() not implemented for structurally unsymmetric Mat");
-  if (!red->work) PetscCall(VecDuplicate(b, &red->work));
+  PetscCheck(set == PETSC_TRUE || flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "PCApplyTranspose() not implemented for structurally unsymmetric Mat");
+  if (red->work == NULL) PetscCall(VecDuplicate(b, &red->work));
   PetscCall(KSPGetInitialGuessNonzero(red->ksp, &nonzero_guess));
-  if (nonzero_guess) {
+  if (nonzero_guess == PETSC_TRUE) {
     PetscCall(VecScatterBegin(red->scatter, x, red->x, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(red->scatter, x, red->x, INSERT_VALUES, SCATTER_FORWARD));
   }
@@ -400,17 +398,17 @@ static PetscErrorCode PCApplyTranspose_Redistribute(PC pc, Vec b, Vec x)
   PetscCall(VecSet(x, 0.0)); /* x = diag(A)^{-1} b */
   PetscCall(VecGetArray(x, &xwork));
   PetscCall(VecGetArrayRead(b, &bwork));
-  if (red->zerodiag) {
-    for (i = 0; i < dcnt; i++) {
+  if (red->zerodiag == PETSC_TRUE) {
+    for (PetscInt i = 0; i < dcnt; i++) {
       if (diag[i] == 0.0 && bwork[drows[i]] != 0.0) {
-        PetscCheck(!pc->erroriffailure, PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Linear system is inconsistent, zero matrix row but nonzero right-hand side");
+        PetscCheck(pc->erroriffailure == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Linear system is inconsistent, zero matrix row but nonzero right-hand side");
         PetscCall(PetscInfo(pc, "Linear system is inconsistent, zero matrix row but nonzero right-hand side\n"));
         pc->failedreasonrank = PC_INCONSISTENT_RHS;
       }
     }
     PetscCall(VecFlag(x, pc->failedreasonrank == PC_INCONSISTENT_RHS));
   }
-  for (i = 0; i < dcnt; i++) xwork[drows[i]] = diag[i] * bwork[drows[i]];
+  for (PetscInt i = 0; i < dcnt; i++) xwork[drows[i]] = diag[i] * bwork[drows[i]];
   PetscCall(PetscLogFlops(dcnt));
   PetscCall(VecRestoreArray(red->work, &xwork));
   PetscCall(VecRestoreArrayRead(b, &bwork));
@@ -435,7 +433,7 @@ static PetscErrorCode PCDestroy_Redistribute(PC pc)
   PetscFunctionBegin;
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCFieldSplitSetIS_C", NULL));
 
-  while (next) {
+  while (next != NULL) {
     PC_FieldSplitLink ilink;
     PetscCall(PetscFree(next->splitname));
     PetscCall(ISDestroy(&next->is));

@@ -10,8 +10,7 @@ int main(int argc, char **args)
 {
   Mat          A, A_dense, B;
   Vec         *evecs;
-  PetscBool    flg, TestZHEEV = PETSC_TRUE, TestZHEEVX = PETSC_FALSE, TestZHEGV = PETSC_FALSE, TestZHEGVX = PETSC_FALSE;
-  PetscBool    isSymmetric;
+  PetscBool    flg, TestZHEEV = PETSC_TRUE, TestZHEEVX = PETSC_FALSE, TestZHEGV = PETSC_FALSE, TestZHEGVX = PETSC_FALSE, isSymmetric;
   PetscScalar *arrayA, *arrayB, *evecs_array = NULL, *work;
   PetscReal   *evals, *rwork;
   PetscMPIInt  size;
@@ -30,17 +29,17 @@ int main(int argc, char **args)
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This is a uniprocessor example only!");
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_zheevx", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     TestZHEEV  = PETSC_FALSE;
     TestZHEEVX = PETSC_TRUE;
   }
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_zhegv", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     TestZHEEV = PETSC_FALSE;
     TestZHEGV = PETSC_TRUE;
   }
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_zhegvx", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     TestZHEEV  = PETSC_FALSE;
     TestZHEGVX = PETSC_TRUE;
   }
@@ -56,15 +55,13 @@ int main(int argc, char **args)
   PetscCall(MatSetUp(A));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-norandom", &flg));
-  if (flg) use_random = 0;
+  if (flg == PETSC_TRUE) use_random = 0;
   else use_random = 1;
   if (use_random) {
     PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &rctx));
     PetscCall(PetscRandomSetFromOptions(rctx));
     PetscCall(PetscRandomSetInterval(rctx, 0.0, PETSC_i));
-  } else {
-    sigma2 = 10.0 * PETSC_i;
-  }
+  } else sigma2 = 10.0 * PETSC_i;
   h2 = 1.0 / ((n + 1) * (n + 1));
   for (Ii = 0; Ii < dim; Ii++) {
     v = -1.0;
@@ -104,17 +101,17 @@ int main(int argc, char **args)
 
   /* Check whether A is symmetric */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-check_symmetry", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat Trans;
     PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &Trans));
     PetscCall(MatEqual(A, Trans, &isSymmetric));
-    PetscCheck(isSymmetric, PETSC_COMM_SELF, PETSC_ERR_USER, "A must be symmetric");
+    PetscCheck(isSymmetric == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "A must be symmetric");
     PetscCall(MatDestroy(&Trans));
   }
 
   /* Convert aij matrix to MatSeqDense for LAPACK */
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQDENSE, &flg));
-  if (flg) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &A_dense));
+  if (flg == PETSC_TRUE) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &A_dense));
   else PetscCall(MatConvert(A, MATSEQDENSE, MAT_INITIAL_MATRIX, &A_dense));
 
   PetscCall(MatCreate(PETSC_COMM_SELF, &B));
@@ -126,14 +123,13 @@ int main(int argc, char **args)
   for (Ii = 0; Ii < dim; Ii++) PetscCall(MatSetValues(B, 1, &Ii, 1, &Ii, &v, ADD_VALUES));
 
   /* Solve standard eigenvalue problem: A*x = lambda*x */
-  /*===================================================*/
   PetscCall(PetscBLASIntCast(2 * n, &lwork));
   PetscCall(PetscBLASIntCast(n, &bn));
   PetscCall(PetscMalloc1(n, &evals));
   PetscCall(PetscMalloc1(lwork, &work));
   PetscCall(MatDenseGetArray(A_dense, &arrayA));
 
-  if (TestZHEEV) { /* test zheev() */
+  if (TestZHEEV == PETSC_TRUE) { /* test zheev() */
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, " LAPACKsyev: compute all %" PetscInt_FMT " eigensolutions...\n", m));
     PetscCall(PetscMalloc1(3 * n - 2, &rwork));
     PetscCallLAPACKInfo("LAPACKsyev", LAPACKsyev_("V", "U", &bn, arrayA, &bn, evals, work, &lwork, rwork, &info));
@@ -144,7 +140,7 @@ int main(int argc, char **args)
     il = 1;
     PetscCall(PetscBLASIntCast(m, &iu));
   }
-  if (TestZHEEVX) {
+  if (TestZHEEVX == PETSC_TRUE) {
     il = 1;
     PetscCall(PetscBLASIntCast(0.2 * m, &iu));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, " LAPACKsyevx: compute %d to %d-th eigensolutions...\n", il, iu));
@@ -162,7 +158,7 @@ int main(int argc, char **args)
     PetscCall(PetscFree(ifail));
     PetscCall(PetscFree(rwork));
   }
-  if (TestZHEGV) {
+  if (TestZHEGV == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, " LAPACKsygv: compute all %" PetscInt_FMT " eigensolutions...\n", m));
     PetscCall(PetscMalloc1(3 * n + 1, &rwork));
     PetscCall(MatDenseGetArray(B, &arrayB));
@@ -174,7 +170,7 @@ int main(int argc, char **args)
     PetscCall(MatDenseRestoreArray(B, &arrayB));
     PetscCall(PetscFree(rwork));
   }
-  if (TestZHEGVX) {
+  if (TestZHEGVX == PETSC_TRUE) {
     il = 1;
     PetscCall(PetscBLASIntCast(0.2 * m, &iu));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, " LAPACKsygv: compute %d to %d-th eigensolutions...\n", il, iu));
@@ -196,7 +192,7 @@ int main(int argc, char **args)
 
   /* View evals */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-eig_view", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, " %d evals: \n", nevs));
     for (i = 0; i < nevs; i++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%" PetscInt_FMT "  %g\n", i + il, (double)evals[i]));
   }
@@ -217,7 +213,7 @@ int main(int argc, char **args)
   PetscCall(PetscFree(evecs));
 
   /* Free work space. */
-  if (TestZHEEVX || TestZHEGVX) PetscCall(PetscFree(evecs_array));
+  if (TestZHEEVX == PETSC_TRUE || TestZHEGVX == PETSC_TRUE) PetscCall(PetscFree(evecs_array));
   PetscCall(PetscFree(evals));
   PetscCall(PetscFree(work));
   PetscCall(MatDestroy(&A_dense));
@@ -226,9 +222,7 @@ int main(int argc, char **args)
   PetscCall(PetscFinalize());
   return 0;
 }
-/*------------------------------------------------
-  Check the accuracy of the eigen solution
-  ----------------------------------------------- */
+// Check the accuracy of the eigen solution
 /*
   input:
      cklvl      - check level:
@@ -242,7 +236,7 @@ int main(int argc, char **args)
 */
 PetscErrorCode CkEigenSolutions(PetscInt cklvl, Mat A, PetscInt il, PetscInt iu, PetscReal *eval, Vec *evec, PetscReal *tols)
 {
-  PetscInt    i, j, nev;
+  PetscInt    nev;
   Vec         vt1, vt2; /* tmp vectors */
   PetscReal   norm, tmp, norm_max, dot_max, rdot;
   PetscScalar dot;
@@ -257,15 +251,12 @@ PetscErrorCode CkEigenSolutions(PetscInt cklvl, Mat A, PetscInt il, PetscInt iu,
   switch (cklvl) {
   case 2:
     dot_max = 0.0;
-    for (i = il; i < iu; i++) {
+    for (PetscInt i = il; i < iu; i++) {
       PetscCall(VecCopy(evec[i], vt1));
-      for (j = il; j < iu; j++) {
+      for (PetscInt j = il; j < iu; j++) {
         PetscCall(VecDot(evec[j], vt1, &dot));
-        if (j == i) {
-          rdot = PetscAbsScalar(dot - (PetscScalar)1.0);
-        } else {
-          rdot = PetscAbsScalar(dot);
-        }
+        if (j == i) rdot = PetscAbsScalar(dot - (PetscScalar)1.0);
+        else rdot = PetscAbsScalar(dot);
         if (rdot > dot_max) dot_max = rdot;
         if (rdot > tols[1]) {
           PetscCall(VecNorm(evec[i], NORM_INFINITY, &norm));
@@ -276,7 +267,7 @@ PetscErrorCode CkEigenSolutions(PetscInt cklvl, Mat A, PetscInt il, PetscInt iu,
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "    max|(x_j^T*x_i) - delta_ji|: %g\n", (double)dot_max)); /* fall through */
   case 1:
     norm_max = 0.0;
-    for (i = il; i < iu; i++) {
+    for (PetscInt i = il; i < iu; i++) {
       PetscCall(MatMult(A, evec[i], vt1));
       PetscCall(VecCopy(evec[i], vt2));
       tmp = -eval[i];

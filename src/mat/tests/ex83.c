@@ -13,11 +13,11 @@ int main(int argc, char **args)
 {
   Mat             A, B;
   PetscMPIInt     rank, size, membershipKey;
-  PetscInt       *ia, *ja, *indices_sc, isrows_localsize;
+  PetscInt        isrows_localsize;
+  PetscInt       *ia, *ja, *indices_sc;
   const PetscInt *indices;
   MatPartitioning part;
-  IS              is, isrows, isrows_sc;
-  IS              coarseparts, fineparts;
+  IS              is, isrows, isrows_sc, coarseparts, fineparts;
   MPI_Comm        comm, scomm;
 
   PetscFunctionBeginUser;

@@ -16,15 +16,13 @@ static PetscErrorCode MatColoringDestroy_Greedy(MatColoring mc)
 
 static PetscErrorCode GreedyColoringLocalDistanceOne_Private(MatColoring mc, PetscReal *wts, PetscInt *lperm, ISColoringValue *colors)
 {
-  PetscInt        i, j, k, s, e, n, no, nd_global, n_global, idx, ncols, maxcolors, masksize, ccol, *mask;
+  PetscInt        j, s, e, n, no, nd_global, n_global, idx, ncols, maxcolors, masksize, ccol, pcol;
+  PetscInt       *mask, *lcolors, *ocolors;
   Mat             m   = mc->mat;
   Mat_MPIAIJ     *aij = (Mat_MPIAIJ *)m->data;
   Mat             md = NULL, mo = NULL;
-  const PetscInt *md_i, *mo_i, *md_j, *mo_j;
+  const PetscInt *md_i, *mo_i, *md_j, *mo_j, *cidx;
   PetscBool       isMPIAIJ, isSEQAIJ;
-  PetscInt        pcol;
-  const PetscInt *cidx;
-  PetscInt       *lcolors, *ocolors;
   PetscReal      *owts = NULL;
   PetscSF         sf;
 
@@ -37,11 +35,10 @@ static PetscErrorCode GreedyColoringLocalDistanceOne_Private(MatColoring mc, Pet
   /* get the matrix communication structures */
   PetscCall(PetscObjectTypeCompare((PetscObject)m, MATMPIAIJ, &isMPIAIJ));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)m, MATSEQAIJ, &isSEQAIJ));
-  PetscCheck(isMPIAIJ || isSEQAIJ, PetscObjectComm((PetscObject)mc), PETSC_ERR_ARG_WRONG, "Matrix must be AIJ for greedy coloring");
-  if (isMPIAIJ) {
+  PetscCheck(isMPIAIJ == PETSC_TRUE || isSEQAIJ == PETSC_TRUE, PetscObjectComm((PetscObject)mc), PETSC_ERR_ARG_WRONG, "Matrix must be AIJ for greedy coloring");
+  if (isMPIAIJ == PETSC_TRUE) {
     /* get the CSR data for on and off-diagonal portions of m */
-    Mat_SeqAIJ *dseq;
-    Mat_SeqAIJ *oseq;
+    Mat_SeqAIJ *dseq, *oseq;
     md   = aij->A;
     dseq = (Mat_SeqAIJ *)md->data;
     mo   = aij->B;
@@ -65,17 +62,17 @@ static PetscErrorCode GreedyColoringLocalDistanceOne_Private(MatColoring mc, Pet
   }
 
   PetscCall(MatColoringGetMaxColors(mc, &maxcolors));
-  if (mo) {
+  if (mo != NULL) {
     PetscCall(VecGetSize(aij->lvec, &no));
     PetscCall(PetscMalloc2(no, &ocolors, no, &owts));
-    for (i = 0; i < no; i++) ocolors[i] = maxcolors;
+    for (PetscInt i = 0; i < no; i++) ocolors[i] = maxcolors;
   }
 
   PetscCall(PetscMalloc1(masksize, &mask));
   PetscCall(PetscMalloc1(n, &lcolors));
-  for (i = 0; i < n; i++) lcolors[i] = maxcolors;
-  for (i = 0; i < masksize; i++) mask[i] = -1;
-  if (mo) {
+  for (PetscInt i = 0; i < n; i++) lcolors[i] = maxcolors;
+  for (PetscInt i = 0; i < masksize; i++) mask[i] = -1;
+  if (mo != NULL) {
     /* transfer neighbor weights */
     PetscCall(MatGetMultPetscSF(m, &sf));
     PetscCall(PetscSFBcastBegin(sf, MPIU_REAL, wts, owts, MPI_REPLACE));
@@ -85,7 +82,7 @@ static PetscErrorCode GreedyColoringLocalDistanceOne_Private(MatColoring mc, Pet
     nd_global = n;
     /* assign lowest possible color to each local vertex */
     PetscCall(PetscLogEventBegin(MATCOLORING_Local, mc, 0, 0, 0));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       idx = lperm[i];
       if (lcolors[idx] == maxcolors) {
         ncols = md_i[idx + 1] - md_i[idx];
@@ -96,8 +93,8 @@ static PetscErrorCode GreedyColoringLocalDistanceOne_Private(MatColoring mc, Pet
             if (ccol >= masksize) {
               PetscInt *newmask;
               PetscCall(PetscMalloc1(masksize * 2, &newmask));
-              for (k = 0; k < 2 * masksize; k++) newmask[k] = -1;
-              for (k = 0; k < masksize; k++) newmask[k] = mask[k];
+              for (PetscInt k = 0; k < 2 * masksize; k++) newmask[k] = -1;
+              for (PetscInt k = 0; k < masksize; k++) newmask[k] = mask[k];
               PetscCall(PetscFree(mask));
               mask = newmask;
               masksize *= 2;
@@ -105,7 +102,7 @@ static PetscErrorCode GreedyColoringLocalDistanceOne_Private(MatColoring mc, Pet
             mask[ccol] = idx;
           }
         }
-        if (mo) {
+        if (mo != NULL) {
           ncols = mo_i[idx + 1] - mo_i[idx];
           cidx  = PetscSafePointerPlusOffset(mo_j, mo_i[idx]);
           for (j = 0; j < ncols; j++) {
@@ -114,8 +111,8 @@ static PetscErrorCode GreedyColoringLocalDistanceOne_Private(MatColoring mc, Pet
               if (ccol >= masksize) {
                 PetscInt *newmask;
                 PetscCall(PetscMalloc1(masksize * 2, &newmask));
-                for (k = 0; k < 2 * masksize; k++) newmask[k] = -1;
-                for (k = 0; k < masksize; k++) newmask[k] = mask[k];
+                for (PetscInt k = 0; k < 2 * masksize; k++) newmask[k] = -1;
+                for (PetscInt k = 0; k < masksize; k++) newmask[k] = mask[k];
                 PetscCall(PetscFree(mask));
                 mask = newmask;
                 masksize *= 2;
@@ -133,13 +130,13 @@ static PetscErrorCode GreedyColoringLocalDistanceOne_Private(MatColoring mc, Pet
       }
     }
     PetscCall(PetscLogEventEnd(MATCOLORING_Local, mc, 0, 0, 0));
-    if (mo) {
+    if (mo != NULL) {
       /* transfer neighbor colors */
       PetscCall(PetscLogEventBegin(MATCOLORING_Comm, mc, 0, 0, 0));
       PetscCall(PetscSFBcastBegin(sf, MPIU_INT, lcolors, ocolors, MPI_REPLACE));
       PetscCall(PetscSFBcastEnd(sf, MPIU_INT, lcolors, ocolors, MPI_REPLACE));
       /* check for conflicts -- this is merely checking if any adjacent off-processor rows have the same color and marking the ones that are lower weight locally for changing */
-      for (i = 0; i < n; i++) {
+      for (PetscInt i = 0; i < n; i++) {
         ncols = mo_i[i + 1] - mo_i[i];
         cidx  = PetscSafePointerPlusOffset(mo_j, mo_i[i]);
         for (j = 0; j < ncols; j++) {
@@ -153,28 +150,25 @@ static PetscErrorCode GreedyColoringLocalDistanceOne_Private(MatColoring mc, Pet
     }
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &nd_global, 1, MPIU_INT, MPI_SUM, PetscObjectComm((PetscObject)mc)));
   }
-  for (i = 0; i < n; i++) colors[i] = (ISColoringValue)lcolors[i];
+  for (PetscInt i = 0; i < n; i++) colors[i] = (ISColoringValue)lcolors[i];
   PetscCall(PetscFree(mask));
   PetscCall(PetscFree(lcolors));
-  if (mo) PetscCall(PetscFree2(ocolors, owts));
+  if (mo != NULL) PetscCall(PetscFree2(ocolors, owts));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, PetscReal *wts, PetscInt *lperm, ISColoringValue *colors)
 {
   MC_Greedy       *gr = (MC_Greedy *)mc->data;
-  PetscInt         i, j, k, l, s, e, n, nd_global, n_global, idx, ncols, maxcolors, mcol, nd1cols, *mask, masksize, *d1cols, *bad, *badnext, nbad, badsize, ccol, no, cbad;
+  PetscInt         j, s, e, n, nd_global, n_global, idx, ncols, maxcolors, mcol, nd1cols, masksize, nbad, badsize, ccol, no, cbad, pcol;
+  PetscInt        *mask, *d1cols, *bad, *badnext, *dcolors, *ocolors, *oconf, *conf;
   Mat              m   = mc->mat, mt;
   Mat_MPIAIJ      *aij = (Mat_MPIAIJ *)m->data;
   Mat              md = NULL, mo = NULL;
-  const PetscInt  *md_i, *mo_i, *md_j, *mo_j;
-  const PetscInt  *rmd_i, *rmo_i, *rmd_j, *rmo_j;
+  const PetscInt  *md_i, *mo_i, *md_j, *mo_j, *rmd_i, *rmo_i, *rmd_j, *rmo_j, *cidx;
   PetscBool        isMPIAIJ, isSEQAIJ;
-  PetscInt         pcol, *dcolors, *ocolors;
   ISColoringValue *badidx;
-  const PetscInt  *cidx;
   PetscReal       *owts, *colorweights;
-  PetscInt        *oconf, *conf;
   PetscSF          sf;
 
   PetscFunctionBegin;
@@ -185,10 +179,9 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
   /* get the matrix communication structures */
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)m, MATMPIAIJ, &isMPIAIJ));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)m, MATSEQAIJ, &isSEQAIJ));
-  PetscCheck(isMPIAIJ || isSEQAIJ, PetscObjectComm((PetscObject)mc), PETSC_ERR_ARG_WRONG, "Matrix must be AIJ for greedy coloring");
-  if (isMPIAIJ) {
-    Mat_SeqAIJ *dseq;
-    Mat_SeqAIJ *oseq;
+  PetscCheck(isMPIAIJ == PETSC_TRUE || isSEQAIJ == PETSC_TRUE, PetscObjectComm((PetscObject)mc), PETSC_ERR_ARG_WRONG, "Matrix must be AIJ for greedy coloring");
+  if (isMPIAIJ == PETSC_TRUE) {
+    Mat_SeqAIJ *dseq, *oseq;
     md    = aij->A;
     dseq  = (Mat_SeqAIJ *)md->data;
     mo    = aij->B;
@@ -215,10 +208,10 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
     rmo_i = NULL;
     rmo_j = NULL;
   }
-  if (!gr->symmetric) {
+  if (gr->symmetric == PETSC_FALSE) {
     Mat_SeqAIJ *dseq = NULL;
 
-    PetscCheck(isSEQAIJ, PetscObjectComm((PetscObject)mc), PETSC_ERR_SUP, "Nonsymmetric greedy coloring only works in serial");
+    PetscCheck(isSEQAIJ == PETSC_TRUE, PetscObjectComm((PetscObject)mc), PETSC_ERR_SUP, "Nonsymmetric greedy coloring only works in serial");
     PetscCall(MatTranspose(m, MAT_INITIAL_MATRIX, &mt));
     dseq  = (Mat_SeqAIJ *)mt->data;
     rmd_i = dseq->i;
@@ -228,7 +221,7 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
   }
   /* create the vectors and communication structures if necessary */
   no = 0;
-  if (mo) {
+  if (mo != NULL) {
     PetscCall(VecGetLocalSize(aij->lvec, &no));
     PetscCall(MatGetMultPetscSF(m, &sf));
   }
@@ -239,17 +232,17 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
   PetscCall(PetscMalloc1(masksize, &mask));
   PetscCall(PetscMalloc4(n, &d1cols, n, &dcolors, n, &conf, n, &bad));
   PetscCall(PetscMalloc2(badsize, &badidx, badsize, &badnext));
-  for (i = 0; i < masksize; i++) mask[i] = -1;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < masksize; i++) mask[i] = -1;
+  for (PetscInt i = 0; i < n; i++) {
     dcolors[i] = maxcolors;
     bad[i]     = -1;
   }
-  for (i = 0; i < badsize; i++) badnext[i] = -1;
-  if (mo) {
+  for (PetscInt i = 0; i < badsize; i++) badnext[i] = -1;
+  if (mo != NULL) {
     PetscCall(PetscMalloc3(no, &owts, no, &oconf, no, &ocolors));
     PetscCall(PetscSFBcastBegin(sf, MPIU_REAL, wts, owts, MPI_REPLACE));
     PetscCall(PetscSFBcastEnd(sf, MPIU_REAL, wts, owts, MPI_REPLACE));
-    for (i = 0; i < no; i++) ocolors[i] = maxcolors;
+    for (PetscInt i = 0; i < no; i++) ocolors[i] = maxcolors;
   } else { /* Appease overzealous -Wmaybe-initialized */
     owts    = NULL;
     oconf   = NULL;
@@ -260,7 +253,7 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
     nd_global = n;
     /* assign lowest possible color to each local vertex */
     PetscCall(PetscLogEventBegin(MATCOLORING_Local, mc, 0, 0, 0));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       idx = lperm[i];
       if (dcolors[idx] == maxcolors) {
         /* entries in bad */
@@ -270,8 +263,8 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
           if (ccol >= masksize) {
             PetscInt *newmask;
             PetscCall(PetscMalloc1(masksize * 2, &newmask));
-            for (k = 0; k < 2 * masksize; k++) newmask[k] = -1;
-            for (k = 0; k < masksize; k++) newmask[k] = mask[k];
+            for (PetscInt k = 0; k < 2 * masksize; k++) newmask[k] = -1;
+            for (PetscInt k = 0; k < masksize; k++) newmask[k] = mask[k];
             PetscCall(PetscFree(mask));
             mask = newmask;
             masksize *= 2;
@@ -291,8 +284,8 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
             if (ccol >= masksize) {
               PetscInt *newmask;
               PetscCall(PetscMalloc1(masksize * 2, &newmask));
-              for (k = 0; k < 2 * masksize; k++) newmask[k] = -1;
-              for (k = 0; k < masksize; k++) newmask[k] = mask[k];
+              for (PetscInt k = 0; k < 2 * masksize; k++) newmask[k] = -1;
+              for (PetscInt k = 0; k < masksize; k++) newmask[k] = mask[k];
               PetscCall(PetscFree(mask));
               mask = newmask;
               masksize *= 2;
@@ -301,7 +294,7 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
           }
         }
         /* off-diagonal distance-one rows */
-        if (mo) {
+        if (mo != NULL) {
           ncols = rmo_i[idx + 1] - rmo_i[idx];
           cidx  = &rmo_j[rmo_i[idx]];
           for (j = 0; j < ncols; j++) {
@@ -310,8 +303,8 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
               if (ccol >= masksize) {
                 PetscInt *newmask;
                 PetscCall(PetscMalloc1(masksize * 2, &newmask));
-                for (k = 0; k < 2 * masksize; k++) newmask[k] = -1;
-                for (k = 0; k < masksize; k++) newmask[k] = mask[k];
+                for (PetscInt k = 0; k < 2 * masksize; k++) newmask[k] = -1;
+                for (PetscInt k = 0; k < masksize; k++) newmask[k] = mask[k];
                 PetscCall(PetscFree(mask));
                 mask = newmask;
                 masksize *= 2;
@@ -324,14 +317,14 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
         for (j = 0; j < nd1cols; j++) {
           ncols = md_i[d1cols[j] + 1] - md_i[d1cols[j]];
           cidx  = &md_j[md_i[d1cols[j]]];
-          for (l = 0; l < ncols; l++) {
+          for (PetscInt l = 0; l < ncols; l++) {
             ccol = dcolors[cidx[l]];
             if (ccol != maxcolors) {
               if (ccol >= masksize) {
                 PetscInt *newmask;
                 PetscCall(PetscMalloc1(masksize * 2, &newmask));
-                for (k = 0; k < 2 * masksize; k++) newmask[k] = -1;
-                for (k = 0; k < masksize; k++) newmask[k] = mask[k];
+                for (PetscInt k = 0; k < 2 * masksize; k++) newmask[k] = -1;
+                for (PetscInt k = 0; k < masksize; k++) newmask[k] = mask[k];
                 PetscCall(PetscFree(mask));
                 mask = newmask;
                 masksize *= 2;
@@ -341,18 +334,18 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
           }
         }
         /* off-diagonal distance-two rows */
-        if (mo) {
+        if (mo != NULL) {
           for (j = 0; j < nd1cols; j++) {
             ncols = mo_i[d1cols[j] + 1] - mo_i[d1cols[j]];
             cidx  = &mo_j[mo_i[d1cols[j]]];
-            for (l = 0; l < ncols; l++) {
+            for (PetscInt l = 0; l < ncols; l++) {
               ccol = ocolors[cidx[l]];
               if (ccol != maxcolors) {
                 if (ccol >= masksize) {
                   PetscInt *newmask;
                   PetscCall(PetscMalloc1(masksize * 2, &newmask));
-                  for (k = 0; k < 2 * masksize; k++) newmask[k] = -1;
-                  for (k = 0; k < masksize; k++) newmask[k] = mask[k];
+                  for (PetscInt k = 0; k < 2 * masksize; k++) newmask[k] = -1;
+                  for (PetscInt k = 0; k < masksize; k++) newmask[k] = mask[k];
                   PetscCall(PetscFree(mask));
                   mask = newmask;
                   masksize *= 2;
@@ -373,7 +366,7 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
       }
     }
     PetscCall(PetscLogEventEnd(MATCOLORING_Local, mc, 0, 0, 0));
-    if (mo) {
+    if (mo != NULL) {
       /* transfer neighbor colors */
       PetscCall(PetscSFBcastBegin(sf, MPIU_INT, dcolors, ocolors, MPI_REPLACE));
       PetscCall(PetscSFBcastEnd(sf, MPIU_INT, dcolors, ocolors, MPI_REPLACE));
@@ -381,9 +374,9 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &mcol, 1, MPIU_INT, MPI_MAX, PetscObjectComm((PetscObject)mc)));
       PetscCall(PetscMalloc1(mcol + 1, &colorweights));
       /* check for conflicts */
-      for (i = 0; i < n; i++) conf[i] = PETSC_FALSE;
-      for (i = 0; i < no; i++) oconf[i] = PETSC_FALSE;
-      for (i = 0; i < n; i++) {
+      for (PetscInt i = 0; i < n; i++) conf[i] = PETSC_FALSE;
+      for (PetscInt i = 0; i < no; i++) oconf[i] = PETSC_FALSE;
+      for (PetscInt i = 0; i < n; i++) {
         ncols = mo_i[i + 1] - mo_i[i];
         cidx  = &mo_j[mo_i[i]];
         if (ncols > 0) {
@@ -431,7 +424,7 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
       PetscCall(PetscSFReduceEnd(sf, MPIU_INT, oconf, conf, MPI_SUM));
       PetscCall(PetscLogEventEnd(MATCOLORING_Comm, mc, 0, 0, 0));
       /* go through and unset local colors that have conflicts */
-      for (i = 0; i < n; i++) {
+      for (PetscInt i = 0; i < n; i++) {
         if (conf[i] > 0) {
           /* push this color onto the bad stack */
           PetscCall(ISColoringValueCast(dcolors[i], &badidx[nbad]));
@@ -442,8 +435,8 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
             PetscInt        *newbadnext;
             ISColoringValue *newbadidx;
             PetscCall(PetscMalloc2(badsize * 2, &newbadidx, badsize * 2, &newbadnext));
-            for (k = 0; k < 2 * badsize; k++) newbadnext[k] = -1;
-            for (k = 0; k < badsize; k++) {
+            for (PetscInt k = 0; k < 2 * badsize; k++) newbadnext[k] = -1;
+            for (PetscInt k = 0; k < badsize; k++) {
               newbadidx[k]  = badidx[k];
               newbadnext[k] = badnext[k];
             }
@@ -459,48 +452,43 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
     }
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &nd_global, 1, MPIU_INT, MPI_SUM, PetscObjectComm((PetscObject)mc)));
   }
-  if (mo) PetscCall(PetscFree3(owts, oconf, ocolors));
-  for (i = 0; i < n; i++) PetscCall(ISColoringValueCast(dcolors[i], colors + i));
+  if (mo != NULL) PetscCall(PetscFree3(owts, oconf, ocolors));
+  for (PetscInt i = 0; i < n; i++) PetscCall(ISColoringValueCast(dcolors[i], colors + i));
   PetscCall(PetscFree(mask));
   PetscCall(PetscFree4(d1cols, dcolors, conf, bad));
   PetscCall(PetscFree2(badidx, badnext));
-  if (!gr->symmetric) PetscCall(MatDestroy(&mt));
+  if (gr->symmetric == PETSC_FALSE) PetscCall(MatDestroy(&mt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode MatColoringApply_Greedy(MatColoring mc, ISColoring *iscoloring)
 {
-  PetscInt         finalcolor_global;
+  PetscInt         finalcolor_global, ncolstotal, ncols;
   ISColoringValue *colors;
-  PetscInt         ncolstotal, ncols;
   PetscReal       *wts;
-  PetscInt         i, *lperm;
+  PetscInt        *lperm;
 
   PetscFunctionBegin;
   PetscCall(MatGetSize(mc->mat, NULL, &ncolstotal));
   PetscCall(MatGetLocalSize(mc->mat, NULL, &ncols));
-  if (!mc->user_weights) {
-    PetscCall(MatColoringCreateWeights(mc, &wts, &lperm));
-  } else {
+  if (mc->user_weights == NULL) PetscCall(MatColoringCreateWeights(mc, &wts, &lperm));
+  else {
     wts   = mc->user_weights;
     lperm = mc->user_lperm;
   }
   PetscCheck(mc->dist == 1 || mc->dist == 2, PetscObjectComm((PetscObject)mc), PETSC_ERR_ARG_OUTOFRANGE, "Only distance 1 and distance 2 supported by MatColoringGreedy");
   PetscCall(PetscMalloc1(ncols, &colors));
-  if (mc->dist == 1) {
-    PetscCall(GreedyColoringLocalDistanceOne_Private(mc, wts, lperm, colors));
-  } else {
-    PetscCall(GreedyColoringLocalDistanceTwo_Private(mc, wts, lperm, colors));
-  }
+  if (mc->dist == 1) PetscCall(GreedyColoringLocalDistanceOne_Private(mc, wts, lperm, colors));
+  else PetscCall(GreedyColoringLocalDistanceTwo_Private(mc, wts, lperm, colors));
   finalcolor_global = 0;
-  for (i = 0; i < ncols; i++) {
+  for (PetscInt i = 0; i < ncols; i++) {
     if (colors[i] > finalcolor_global) finalcolor_global = colors[i];
   }
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &finalcolor_global, 1, MPIU_INT, MPI_MAX, PetscObjectComm((PetscObject)mc)));
   PetscCall(PetscLogEventBegin(MATCOLORING_ISCreate, mc, 0, 0, 0));
   PetscCall(ISColoringCreate(PetscObjectComm((PetscObject)mc), finalcolor_global + 1, ncols, colors, PETSC_OWN_POINTER, iscoloring));
   PetscCall(PetscLogEventEnd(MATCOLORING_ISCreate, mc, 0, 0, 0));
-  if (!mc->user_weights) {
+  if (mc->user_weights == NULL) {
     PetscCall(PetscFree(wts));
     PetscCall(PetscFree(lperm));
   }

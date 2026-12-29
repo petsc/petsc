@@ -87,22 +87,21 @@ private:
 __global__ static void MatMultBatched(PetscInt n, const PetscInt *bs, const PetscInt *bs2, const PetscInt *matIdx, const MatScalar *A, const PetscScalar *x, PetscScalar *y, PetscBool transpose)
 {
   const PetscInt gridSize = gridDim.x * blockDim.x;
-  PetscInt       tid      = blockIdx.x * blockDim.x + threadIdx.x;
-  PetscInt       i, j, k, m;
+  PetscInt       tid      = blockIdx.x * blockDim.x + threadIdx.x, i, k, m;
 
   /* One row per thread. The blocks/matrices are stored in column-major order */
   for (; tid < n; tid += gridSize) {
-    k = matIdx[tid];                       /* k-th block */
-    m = bs[k + 1] - bs[k];                 /* block size of the k-th block */
-    i = tid - bs[k];                       /* i-th row of the block */
-    A += bs2[k] + i * (transpose ? m : 1); /* advance A to the first entry of i-th row */
+    k = matIdx[tid];                                     /* k-th block */
+    m = bs[k + 1] - bs[k];                               /* block size of the k-th block */
+    i = tid - bs[k];                                     /* i-th row of the block */
+    A += bs2[k] + i * (transpose == PETSC_TRUE ? m : 1); /* advance A to the first entry of i-th row */
     x += bs[k];
     y += bs[k];
 
     y[i] = 0.0;
-    for (j = 0; j < m; j++) {
+    for (PetscInt j = 0; j < m; j++) {
       y[i] += A[0] * x[j];
-      A += (transpose ? 1 : m);
+      A += (transpose == PETSC_TRUE ? 1 : m);
     }
   }
 }
@@ -124,8 +123,8 @@ static PetscErrorCode PCApplyOrTranspose_VPBJacobi_CUDA(PC pc, Vec x, Vec y, Pet
   if (PetscDefined(USE_DEBUG)) {
     PetscBool isCuda;
     PetscCall(PetscObjectTypeCompareAny((PetscObject)x, &isCuda, VECSEQCUDA, VECMPICUDA, ""));
-    if (isCuda) PetscCall(PetscObjectTypeCompareAny((PetscObject)y, &isCuda, VECSEQCUDA, VECMPICUDA, ""));
-    PetscCheck(isCuda, PETSC_COMM_SELF, PETSC_ERR_SUP, "PC: applying a CUDA pmat to non-cuda vectors");
+    if (isCuda == PETSC_TRUE) PetscCall(PetscObjectTypeCompareAny((PetscObject)y, &isCuda, VECSEQCUDA, VECMPICUDA, ""));
+    PetscCheck(isCuda == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "PC: applying a CUDA pmat to non-cuda vectors");
   }
 
   PetscCall(MatGetLocalSize(pc->pmat, &n, NULL));
@@ -172,7 +171,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_CUDA(PC pc, Mat diagVPB)
 {
   PC_VPBJacobi      *jac   = (PC_VPBJacobi *)pc->data;
   PC_VPBJacobi_CUDA *pcuda = static_cast<PC_VPBJacobi_CUDA *>(jac->spptr);
-  PetscInt           i, n, nblocks, nsize = 0;
+  PetscInt           n, nblocks, nsize = 0;
   const PetscInt    *bsizes;
   PetscDeviceContext dctx;
 
@@ -180,16 +179,16 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_CUDA(PC pc, Mat diagVPB)
   PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   PetscCall(PCSetUp_VPBJacobi_Host(pc, diagVPB)); /* Compute the inverse on host now. Might worth doing it on device directly */
   PetscCall(MatGetVariableBlockSizes(pc->pmat, &nblocks, &bsizes));
-  for (i = 0; i < nblocks; i++) nsize += bsizes[i] * bsizes[i];
+  for (PetscInt i = 0; i < nblocks; i++) nsize += bsizes[i] * bsizes[i];
   PetscCall(MatGetLocalSize(pc->pmat, &n, NULL));
 
   /* If one calls MatSetVariableBlockSizes() multiple times and sizes have been changed (is it allowed?), we delete the old and rebuild anyway */
-  if (pcuda && (pcuda->n != n || pcuda->nblocks != nblocks || pcuda->nsize != nsize)) {
+  if (pcuda != nullptr && (pcuda->n != n || pcuda->nblocks != nblocks || pcuda->nsize != nsize)) {
     PetscCallCXX(delete pcuda);
     pcuda = nullptr;
   }
 
-  if (!pcuda) { /* allocate the struct along with the helper arrays from the scratch */
+  if (pcuda == nullptr) { /* allocate the struct along with the helper arrays from the scratch */
     PetscCallCXX(jac->spptr = new PC_VPBJacobi_CUDA(dctx, n, nblocks, nsize, bsizes, jac->diag));
   } else { /* update the value only */
     PetscCall(pcuda->UpdateOffsetsOnDevice(dctx, bsizes, jac->diag));

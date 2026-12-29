@@ -40,7 +40,7 @@ PetscErrorCode PetscGetWorkingDirectory(char path[], size_t len)
 {
   PetscFunctionBegin;
 #if PetscDefined(HAVE_GETCWD)
-  PetscCheck(getcwd(path, len), PETSC_COMM_SELF, PETSC_ERR_LIB, "Error in getcwd() due to \"%s\"", strerror(errno));
+  PetscCheck(getcwd(path, len) != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Error in getcwd() due to \"%s\"", strerror(errno));
 #elif PetscDefined(HAVE__GETCWD)
   _getcwd(path, len);
 #else

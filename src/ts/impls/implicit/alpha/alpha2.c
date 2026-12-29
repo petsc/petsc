@@ -78,20 +78,15 @@ static PetscErrorCode TSAlpha_ApplyPredictor(TS ts, Vec X1)
   TS_Alpha *th = (TS_Alpha *)ts->data;
 
   PetscFunctionBegin;
-  if (th->predictor) PetscCall(th->predictor(ts, th->X0, th->V0, th->A0, X1, th->predictor_ctx));
+  if (th->predictor != NULL) PetscCall(th->predictor(ts, th->X0, th->V0, th->A0, X1, th->predictor_ctx));
   else PetscCall(VecCopy(th->X0, X1));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode TSAlpha_StageTime(TS ts)
 {
-  TS_Alpha *th      = (TS_Alpha *)ts->data;
-  PetscReal t       = ts->ptime;
-  PetscReal dt      = ts->time_step;
-  PetscReal Alpha_m = th->Alpha_m;
-  PetscReal Alpha_f = th->Alpha_f;
-  PetscReal Gamma   = th->Gamma;
-  PetscReal Beta    = th->Beta;
+  TS_Alpha *th = (TS_Alpha *)ts->data;
+  PetscReal t = ts->ptime, dt = ts->time_step, Alpha_m = th->Alpha_m, Alpha_f = th->Alpha_f, Gamma = th->Gamma, Beta = th->Beta;
 
   PetscFunctionBegin;
   th->stage_time = t + Alpha_f * dt;
@@ -104,14 +99,8 @@ static PetscErrorCode TSAlpha_StageTime(TS ts)
 static PetscErrorCode TSAlpha_StageVecs(TS ts, Vec X)
 {
   TS_Alpha *th = (TS_Alpha *)ts->data;
-  Vec       X1 = X, V1 = th->V1, A1 = th->A1;
-  Vec       Xa = th->Xa, Va = th->Va, Aa = th->Aa;
-  Vec       X0 = th->X0, V0 = th->V0, A0 = th->A0;
-  PetscReal dt      = ts->time_step;
-  PetscReal Alpha_m = th->Alpha_m;
-  PetscReal Alpha_f = th->Alpha_f;
-  PetscReal Gamma   = th->Gamma;
-  PetscReal Beta    = th->Beta;
+  Vec       X1 = X, V1 = th->V1, A1 = th->A1, Xa = th->Xa, Va = th->Va, Aa = th->Aa, X0 = th->X0, V0 = th->V0, A0 = th->A0;
+  PetscReal dt = ts->time_step, Alpha_m = th->Alpha_m, Alpha_f = th->Alpha_f, Gamma = th->Gamma, Beta = th->Beta;
 
   PetscFunctionBegin;
   /* A1 = ... */
@@ -155,10 +144,8 @@ static PetscErrorCode TSAlpha_SNESSolve(TS ts, Vec b, Vec x)
 static PetscErrorCode TSAlpha_Restart(TS ts, PetscBool *initok)
 {
   TS_Alpha *th = (TS_Alpha *)ts->data;
-  PetscReal time_step;
-  PetscReal alpha_m, alpha_f, gamma, beta;
-  Vec       X0 = ts->vec_sol, X1, X2 = th->X1;
-  Vec       V0 = ts->vec_dot, V1, V2 = th->V1;
+  PetscReal time_step, alpha_m, alpha_f, gamma, beta;
+  Vec       X0 = ts->vec_sol, X1, X2 = th->X1, V0 = ts->vec_dot, V1, V2 = th->V1;
   PetscBool stageok;
 
   PetscFunctionBegin;
@@ -184,7 +171,7 @@ static PetscErrorCode TSAlpha_Restart(TS ts, PetscBool *initok)
   PetscCall(VecCopy(th->V1, V1));
   PetscCall(TSPostStage(ts, th->stage_time, 0, &X1));
   PetscCall(TSAdaptCheckStage(ts->adapt, ts, th->stage_time, X1, &stageok));
-  if (!stageok) goto finally;
+  if (stageok == PETSC_FALSE) goto finally;
 
   /* Second half step, (t1,X1,V1) -> (t2,X2,V2) */
   th->stage_time += ts->time_step;
@@ -196,7 +183,7 @@ static PetscErrorCode TSAlpha_Restart(TS ts, PetscBool *initok)
   PetscCall(VecCopy(th->V1, V2));
   PetscCall(TSPostStage(ts, th->stage_time, 0, &X2));
   PetscCall(TSAdaptCheckStage(ts->adapt, ts, th->stage_time, X2, &stageok));
-  if (!stageok) goto finally;
+  if (stageok == PETSC_FALSE) goto finally;
 
   /* Compute A0 ~ dV/dt at t0 with backward differences */
   PetscCall(VecZeroEntries(th->A0));
@@ -205,13 +192,13 @@ static PetscErrorCode TSAlpha_Restart(TS ts, PetscBool *initok)
   PetscCall(VecAXPY(th->A0, -1 / time_step, V2));
 
   /* Rough, lower-order estimate LTE of the initial step */
-  if (th->vec_lte_work[0]) {
+  if (th->vec_lte_work[0] != NULL) {
     PetscCall(VecZeroEntries(th->vec_lte_work[0]));
     PetscCall(VecAXPY(th->vec_lte_work[0], +2, X2));
     PetscCall(VecAXPY(th->vec_lte_work[0], -4, X1));
     PetscCall(VecAXPY(th->vec_lte_work[0], +2, X0));
   }
-  if (th->vec_lte_work[1]) {
+  if (th->vec_lte_work[1] != NULL) {
     PetscCall(VecZeroEntries(th->vec_lte_work[1]));
     PetscCall(VecAXPY(th->vec_lte_work[1], +2, V2));
     PetscCall(VecAXPY(th->vec_lte_work[1], -4, V1));
@@ -221,7 +208,7 @@ static PetscErrorCode TSAlpha_Restart(TS ts, PetscBool *initok)
 finally:
   /* Revert TSAlpha to the initial state (t0,X0,V0), but retain
      potential time step reduction by factor after failed solve. */
-  if (initok) *initok = stageok;
+  if (initok != NULL) *initok = stageok;
   PetscCall(TSSetTimeStep(ts, 2 * ts->time_step));
   PetscCall(TSAlpha2SetParams(ts, alpha_m, alpha_f, gamma, beta));
   PetscCall(VecCopy(ts->vec_sol, th->X0));
@@ -242,9 +229,9 @@ static PetscErrorCode TSStep_Alpha(TS ts)
   PetscFunctionBegin;
   PetscCall(PetscCitationsRegister(citation, &cited));
 
-  if (!ts->steprollback) {
-    if (th->vec_sol_prev) PetscCall(VecCopy(th->X0, th->vec_sol_prev));
-    if (th->vec_dot_prev) PetscCall(VecCopy(th->V0, th->vec_dot_prev));
+  if (ts->steprollback == PETSC_FALSE) {
+    if (th->vec_sol_prev != NULL) PetscCall(VecCopy(th->X0, th->vec_sol_prev));
+    if (th->vec_dot_prev != NULL) PetscCall(VecCopy(th->V0, th->vec_dot_prev));
     PetscCall(VecCopy(ts->vec_sol, th->X0));
     PetscCall(VecCopy(ts->vec_dot, th->V0));
     PetscCall(VecCopy(th->A1, th->A0));
@@ -252,9 +239,9 @@ static PetscErrorCode TSStep_Alpha(TS ts)
 
   th->status = TS_STEP_INCOMPLETE;
   while (!ts->reason && th->status != TS_STEP_COMPLETE) {
-    if (ts->steprestart) {
+    if (ts->steprestart == PETSC_TRUE) {
       PetscCall(TSAlpha_Restart(ts, &stageok));
-      if (!stageok) goto reject_step;
+      if (stageok == PETSC_FALSE) goto reject_step;
     }
 
     PetscCall(TSAlpha_StageTime(ts));
@@ -263,14 +250,14 @@ static PetscErrorCode TSStep_Alpha(TS ts)
     PetscCall(TSAlpha_SNESSolve(ts, NULL, th->X1));
     PetscCall(TSPostStage(ts, th->stage_time, 0, &th->Xa));
     PetscCall(TSAdaptCheckStage(ts->adapt, ts, th->stage_time, th->Xa, &stageok));
-    if (!stageok) goto reject_step;
+    if (stageok == PETSC_FALSE) goto reject_step;
 
     th->status = TS_STEP_PENDING;
     PetscCall(VecCopy(th->X1, ts->vec_sol));
     PetscCall(VecCopy(th->V1, ts->vec_dot));
     PetscCall(TSAdaptChoose(ts->adapt, ts, ts->time_step, NULL, &next_time_step, &accept));
-    th->status = accept ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
-    if (!accept) {
+    th->status = accept == PETSC_TRUE ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
+    if (accept == PETSC_FALSE) {
       PetscCall(VecCopy(th->X0, ts->vec_sol));
       PetscCall(VecCopy(th->V0, ts->vec_dot));
       ts->time_step = next_time_step;
@@ -302,30 +289,29 @@ static PetscErrorCode TSEvaluateWLTE_Alpha(TS ts, NormType wnormtype, PetscInt *
   PetscReal enormX, enormV, enormXa, enormVa, enormXr, enormVr;
 
   PetscFunctionBegin;
-  if (!th->vec_sol_prev) {
+  if (th->vec_sol_prev == NULL) {
     *wlte = -1;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!th->vec_dot_prev) {
+  if (th->vec_dot_prev == NULL) {
     *wlte = -1;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!th->vec_lte_work[0]) {
+  if (th->vec_lte_work[0] == NULL) {
     *wlte = -1;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!th->vec_lte_work[1]) {
+  if (th->vec_lte_work[1] == NULL) {
     *wlte = -1;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (ts->steprestart) {
+  if (ts->steprestart == PETSC_TRUE) {
     /* th->vec_lte_prev is set to the LTE in TSAlpha_Restart() */
     PetscCall(VecAXPY(Y, 1, X));
     PetscCall(VecAXPY(Z, 1, V));
   } else {
     /* Compute LTE using backward differences with non-constant time step */
-    PetscReal   h = ts->time_step, h_prev = ts->ptime - ts->ptime_prev;
-    PetscReal   a = 1 + h_prev / h;
+    PetscReal   h = ts->time_step, h_prev = ts->ptime - ts->ptime_prev, a = 1 + h_prev / h;
     PetscScalar scal[3];
     Vec         vecX[3], vecV[3];
     scal[0] = +1 / a;
@@ -347,7 +333,7 @@ static PetscErrorCode TSEvaluateWLTE_Alpha(TS ts, NormType wnormtype, PetscInt *
   PetscCall(TSErrorWeightedNorm(ts, V, Z, wnormtype, &enormV, &enormVa, &enormVr));
   if (wnormtype == NORM_2) *wlte = PetscSqrtReal(PetscSqr(enormX) / 2 + PetscSqr(enormV) / 2);
   else *wlte = PetscMax(enormX, enormV);
-  if (order) *order = 2;
+  if (order != NULL) *order = 2;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -458,7 +444,7 @@ static PetscErrorCode TSSetUp_Alpha(TS ts)
   PetscCall(TSGetAdapt(ts, &ts->adapt));
   PetscCall(TSAdaptCandidatesClear(ts->adapt));
   PetscCall(PetscObjectTypeCompare((PetscObject)ts->adapt, TSADAPTNONE, &match));
-  if (!match) {
+  if (match == PETSC_FALSE) {
     PetscCall(VecDuplicate(ts->vec_sol, &th->vec_sol_prev));
     PetscCall(VecDuplicate(ts->vec_sol, &th->vec_dot_prev));
     PetscCall(VecDuplicate(ts->vec_sol, &th->vec_lte_work[0]));
@@ -479,7 +465,7 @@ static PetscErrorCode TSSetFromOptions_Alpha(TS ts, PetscOptionItems PetscOption
     PetscBool flg;
     PetscReal radius = 1;
     PetscCall(PetscOptionsReal("-ts_alpha_radius", "Spectral radius (high-frequency dissipation)", "TSAlpha2SetRadius", radius, &radius, &flg));
-    if (flg) PetscCall(TSAlpha2SetRadius(ts, radius));
+    if (flg == PETSC_TRUE) PetscCall(TSAlpha2SetRadius(ts, radius));
     PetscCall(PetscOptionsReal("-ts_alpha_alpha_m", "Algorithmic parameter alpha_m", "TSAlpha2SetParams", th->Alpha_m, &th->Alpha_m, NULL));
     PetscCall(PetscOptionsReal("-ts_alpha_alpha_f", "Algorithmic parameter alpha_f", "TSAlpha2SetParams", th->Alpha_f, &th->Alpha_f, NULL));
     PetscCall(PetscOptionsReal("-ts_alpha_gamma", "Algorithmic parameter gamma", "TSAlpha2SetParams", th->Gamma, &th->Gamma, NULL));
@@ -497,7 +483,7 @@ static PetscErrorCode TSView_Alpha(TS ts, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "  Alpha_m=%g, Alpha_f=%g, Gamma=%g, Beta=%g\n", (double)th->Alpha_m, (double)th->Alpha_f, (double)th->Gamma, (double)th->Beta));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Alpha_m=%g, Alpha_f=%g, Gamma=%g, Beta=%g\n", (double)th->Alpha_m, (double)th->Alpha_f, (double)th->Gamma, (double)th->Beta));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -519,8 +505,7 @@ static PetscErrorCode TSAlpha2SetRadius_Alpha(TS ts, PetscReal radius)
 static PetscErrorCode TSAlpha2SetParams_Alpha(TS ts, PetscReal alpha_m, PetscReal alpha_f, PetscReal gamma, PetscReal beta)
 {
   TS_Alpha *th  = (TS_Alpha *)ts->data;
-  PetscReal tol = 100 * PETSC_MACHINE_EPSILON;
-  PetscReal res = ((PetscReal)0.5 + alpha_m - alpha_f) - gamma;
+  PetscReal tol = 100 * PETSC_MACHINE_EPSILON, res = ((PetscReal)0.5 + alpha_m - alpha_f) - gamma;
 
   PetscFunctionBegin;
   th->Alpha_m = alpha_m;
@@ -536,10 +521,10 @@ static PetscErrorCode TSAlpha2GetParams_Alpha(TS ts, PetscReal *alpha_m, PetscRe
   TS_Alpha *th = (TS_Alpha *)ts->data;
 
   PetscFunctionBegin;
-  if (alpha_m) *alpha_m = th->Alpha_m;
-  if (alpha_f) *alpha_f = th->Alpha_f;
-  if (gamma) *gamma = th->Gamma;
-  if (beta) *beta = th->Beta;
+  if (alpha_m != NULL) *alpha_m = th->Alpha_m;
+  if (alpha_f != NULL) *alpha_f = th->Alpha_f;
+  if (gamma != NULL) *gamma = th->Gamma;
+  if (beta != NULL) *beta = th->Beta;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -709,10 +694,10 @@ PetscErrorCode TSAlpha2GetParams(TS ts, PetscReal *alpha_m, PetscReal *alpha_f, 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (alpha_m) PetscAssertPointer(alpha_m, 2);
-  if (alpha_f) PetscAssertPointer(alpha_f, 3);
-  if (gamma) PetscAssertPointer(gamma, 4);
-  if (beta) PetscAssertPointer(beta, 5);
+  if (alpha_m != NULL) PetscAssertPointer(alpha_m, 2);
+  if (alpha_f != NULL) PetscAssertPointer(alpha_f, 3);
+  if (gamma != NULL) PetscAssertPointer(gamma, 4);
+  if (beta != NULL) PetscAssertPointer(beta, 5);
   PetscUseMethod(ts, "TSAlpha2GetParams_C", (TS, PetscReal *, PetscReal *, PetscReal *, PetscReal *), (ts, alpha_m, alpha_f, gamma, beta));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

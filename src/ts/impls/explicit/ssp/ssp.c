@@ -20,7 +20,7 @@ static PetscErrorCode TSSSPGetWorkVectors(TS ts, PetscInt n, Vec **work)
   TS_SSP *ssp = (TS_SSP *)ts->data;
 
   PetscFunctionBegin;
-  PetscCheck(!ssp->workout, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Work vectors already gotten");
+  PetscCheck(ssp->workout == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Work vectors already gotten");
   if (ssp->nwork < n) {
     if (ssp->nwork > 0) PetscCall(VecDestroyVecs(ssp->nwork, &ssp->work));
     PetscCall(VecDuplicateVecs(ts->vec_sol, n, &ssp->work));
@@ -36,7 +36,7 @@ static PetscErrorCode TSSSPRestoreWorkVectors(TS ts, PetscInt n, Vec **work)
   TS_SSP *ssp = (TS_SSP *)ts->data;
 
   PetscFunctionBegin;
-  PetscCheck(ssp->workout, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Work vectors have not been gotten");
+  PetscCheck(ssp->workout == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Work vectors have not been gotten");
   PetscCheck(*work == ssp->work, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Wrong work vectors checked out");
   ssp->workout = PETSC_FALSE;
   *work        = NULL;
@@ -54,14 +54,14 @@ static PetscErrorCode TSSSPStep_RK_2(TS ts, PetscReal t0, PetscReal dt, Vec sol)
 {
   TS_SSP  *ssp = (TS_SSP *)ts->data;
   Vec     *work, F;
-  PetscInt i, s;
+  PetscInt s;
 
   PetscFunctionBegin;
   s = ssp->nstages;
   PetscCall(TSSSPGetWorkVectors(ts, 2, &work));
   F = work[1];
   PetscCall(VecCopy(sol, work[0]));
-  for (i = 0; i < s - 1; i++) {
+  for (PetscInt i = 0; i < s - 1; i++) {
     PetscReal stage_time = t0 + dt * (i / (s - 1.));
     PetscCall(TSPreStage(ts, stage_time));
     PetscCall(TSComputeRHSFunction(ts, stage_time, work[0], F));
@@ -195,13 +195,13 @@ static PetscErrorCode TSStep_SSP(TS ts)
   PetscCall((*ssp->onestep)(ts, ts->ptime, ts->time_step, sol));
   PetscCall(TSPostStage(ts, ts->ptime, 0, &sol));
   PetscCall(TSAdaptCheckStage(ts->adapt, ts, ts->ptime + ts->time_step, sol, &stageok));
-  if (!stageok) {
+  if (stageok == PETSC_FALSE) {
     ts->reason = TS_DIVERGED_STEP_REJECTED;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   PetscCall(TSAdaptChoose(ts->adapt, ts, ts->time_step, NULL, &next_time_step, &accept));
-  if (!accept) {
+  if (accept == PETSC_FALSE) {
     ts->reason = TS_DIVERGED_STEP_REJECTED;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -216,7 +216,7 @@ static PetscErrorCode TSReset_SSP(TS ts)
   TS_SSP *ssp = (TS_SSP *)ts->data;
 
   PetscFunctionBegin;
-  if (ssp->work) PetscCall(VecDestroyVecs(ssp->nwork, &ssp->work));
+  if (ssp->work != NULL) PetscCall(VecDestroyVecs(ssp->nwork, &ssp->work));
   ssp->nwork   = 0;
   ssp->workout = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -343,21 +343,17 @@ static PetscErrorCode TSSSPSetType_SSP(TS ts, TSSSPType type)
 
   PetscFunctionBegin;
   PetscCall(PetscFunctionListFind(TSSSPList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown TS_SSP type %s given", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown TS_SSP type %s given", type);
   ssp->onestep = r;
   PetscCall(PetscFree(ssp->type_name));
   PetscCall(PetscStrallocpy(type, &ssp->type_name));
   ts->default_adapt_type = TSADAPTNONE;
   PetscCall(PetscStrcmp(type, TSSSPRKS2, &flag));
-  if (flag) {
-    ssp->nstages = 5;
-  } else {
+  if (flag == PETSC_TRUE) ssp->nstages = 5;
+  else {
     PetscCall(PetscStrcmp(type, TSSSPRKS3, &flag));
-    if (flag) {
-      ssp->nstages = 9;
-    } else {
-      ssp->nstages = 5;
-    }
+    if (flag == PETSC_TRUE) ssp->nstages = 9;
+    else ssp->nstages = 5;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -396,7 +392,7 @@ static PetscErrorCode TSSetFromOptions_SSP(TS ts, PetscOptionItems PetscOptionsO
   PetscOptionsHeadBegin(PetscOptionsObject, "SSP ODE solver options");
   {
     PetscCall(PetscOptionsFList("-ts_ssp_type", "Type of SSP method", "TSSSPSetType", TSSSPList, tname, tname, sizeof(tname), &flg));
-    if (flg) PetscCall(TSSSPSetType(ts, tname));
+    if (flg == PETSC_TRUE) PetscCall(TSSSPSetType(ts, tname));
     PetscCall(PetscOptionsInt("-ts_ssp_num_stages", "Number of stages", "TSSSPSetNumStages", ssp->nstages, &ssp->nstages, NULL));
   }
   PetscOptionsHeadEnd();
@@ -410,7 +406,7 @@ static PetscErrorCode TSView_SSP(TS ts, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &ascii));
-  if (ascii) PetscCall(PetscViewerASCIIPrintf(viewer, "  Scheme: %s\n", ssp->type_name));
+  if (ascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Scheme: %s\n", ssp->type_name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -488,7 +484,7 @@ PETSC_EXTERN PetscErrorCode TSCreate_SSP(TS ts)
 PetscErrorCode TSSSPInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (TSSSPPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSSSPPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSSSPPackageInitialized = PETSC_TRUE;
   PetscCall(PetscFunctionListAdd(&TSSSPList, TSSSPRKS2, TSSSPStep_RK_2));
   PetscCall(PetscFunctionListAdd(&TSSSPList, TSSSPRKS3, TSSSPStep_RK_3));

@@ -47,8 +47,8 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectReference((PetscObject)x));
   PetscCall(DMAdaptorAdapt(adaptor, x, DM_ADAPTATION_INITIAL, &adm, &ax));
 
-  PetscCheck(adm, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "DMAdaptorAdapt() returned a NULL adapted DM");
-  PetscCheck(ax, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "DMAdaptorAdapt() returned a NULL adapted vector");
+  PetscCheck(adm != NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "DMAdaptorAdapt() returned a NULL adapted DM");
+  PetscCheck(ax != NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "DMAdaptorAdapt() returned a NULL adapted vector");
 
   PetscCall(DMAdaptorDestroy(&adaptor));
   PetscCall(SNESDestroy(&snes));

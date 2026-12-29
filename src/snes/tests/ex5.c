@@ -41,9 +41,7 @@ int main(int argc, char **argv)
   PetscCheck(n % 5 == 0, PETSC_COMM_SELF, PETSC_ERR_SUP, "n must be a multiple of 5");
   h = 1.0 / (n - 1);
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create vector data structures
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create vector data structures
   /*
      Note that we form 1 vector from scratch and then duplicate as needed.
   */
@@ -54,9 +52,7 @@ int main(int argc, char **argv)
   PetscCall(VecDuplicate(x, &F));
   PetscCall(VecDuplicate(x, &U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create matrix data structure
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix data structure
 
   PetscCall(MatCreate(PETSC_COMM_WORLD, &J));
   PetscCall(MatSetSizes(J, PETSC_DECIDE, PETSC_DECIDE, n, n));
@@ -74,9 +70,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetVariableBlockSizes(J, nb, lens));
   PetscCall(PetscFree(lens));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
 
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
   PetscCall(SNESGetKSP(snes, &ksp));
@@ -101,9 +95,7 @@ int main(int argc, char **argv)
 
   PetscCall(SNESSetJacobian(snes, J, J, FormJacobian, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize nonlinear solver; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver; set runtime options
 
   /*
      Set names for some vectors to facilitate monitoring (optional)
@@ -125,10 +117,10 @@ int main(int argc, char **argv)
   PetscCall(SNESGetTolerances(snes, &abstol, &rtol, &stol, &maxit, &maxf));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "atol=%g, rtol=%g, stol=%g, maxit=%" PetscInt_FMT ", maxf=%" PetscInt_FMT "\n", (double)abstol, (double)rtol, (double)stol, maxit, maxf));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Initialize application:
      Store right-hand side of PDE and exact solution
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   xp = 0.0;
   for (PetscInt i = 0; i < n; i++) {
@@ -139,9 +131,7 @@ int main(int argc, char **argv)
     xp += h;
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Evaluate initial guess; then solve nonlinear system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Evaluate initial guess; then solve nonlinear system
   /*
      Note: The user should initialize the vector, x, with the initial guess
      for the nonlinear solver prior to calling SNESSolve().  In particular,
@@ -153,9 +143,7 @@ int main(int argc, char **argv)
   PetscCall(SNESGetIterationNumber(snes, &its));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "number of SNES iterations = %" PetscInt_FMT "\n\n", its));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Check solution and clean up
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
 
   /*
      Check the error
@@ -215,8 +203,9 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
 {
   Vec                g = (Vec)ctx;
   const PetscScalar *xx, *gg;
-  PetscScalar       *ff, d;
-  PetscInt           i, n;
+  PetscScalar        d;
+  PetscScalar       *ff;
+  PetscInt           n;
 
   PetscFunctionBeginUser;
   /*
@@ -237,7 +226,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
   d     = (PetscReal)(n - 1);
   d     = d * d;
   ff[0] = xx[0];
-  for (i = 1; i < n - 1; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - gg[i];
+  for (PetscInt i = 1; i < n - 1; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - gg[i];
   ff[n - 1] = xx[n - 1] - 1.0;
 
   /*

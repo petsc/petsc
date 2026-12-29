@@ -15,8 +15,8 @@ static PetscErrorCode SNESReset_FAS(SNES snes)
   PetscCall(VecDestroy(&fas->rscale));
   PetscCall(VecDestroy(&fas->Xg));
   PetscCall(VecDestroy(&fas->Fg));
-  if (fas->coarseCorrectionLineSearch) PetscCall(SNESLineSearchReset(fas->coarseCorrectionLineSearch));
-  if (fas->next) PetscCall(SNESReset(fas->next));
+  if (fas->coarseCorrectionLineSearch != NULL) PetscCall(SNESLineSearchReset(fas->coarseCorrectionLineSearch));
+  if (fas->next != NULL) PetscCall(SNESReset(fas->next));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -37,14 +37,13 @@ static PetscErrorCode SNESDestroy_FAS(SNES snes)
 
 static PetscErrorCode SNESFASSetUpLineSearch_Private(SNES snes, SNES smooth)
 {
-  SNESLineSearch linesearch;
-  SNESLineSearch slinesearch;
+  SNESLineSearch linesearch, slinesearch;
   void          *lsprectx, *lspostctx;
   PetscErrorCode (*precheck)(SNESLineSearch, Vec, Vec, PetscBool *, void *);
   PetscErrorCode (*postcheck)(SNESLineSearch, Vec, Vec, Vec, PetscBool *, PetscBool *, void *);
 
   PetscFunctionBegin;
-  if (!snes->linesearch) PetscFunctionReturn(PETSC_SUCCESS);
+  if (snes->linesearch == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(SNESGetLineSearch(snes, &linesearch));
   PetscCall(SNESGetLineSearch(smooth, &slinesearch));
   PetscCall(SNESLineSearchGetPreCheck(linesearch, &precheck, &lsprectx));
@@ -86,7 +85,7 @@ static PetscErrorCode SNESSetUp_FAS(SNES snes)
 
   PetscFunctionBegin;
   PetscCall(SNESFASCycleIsFine(snes, &isFine));
-  if (fas->usedmfornumberoflevels && isFine) {
+  if (fas->usedmfornumberoflevels == PETSC_TRUE && isFine == PETSC_TRUE) {
     PetscCall(DMGetRefineLevel(snes->dm, &dm_levels));
     dm_levels++;
     if (dm_levels > fas->levels) {
@@ -96,84 +95,77 @@ static PetscErrorCode SNESSetUp_FAS(SNES snes)
     }
   }
   PetscCall(SNESFASCycleGetCorrection(snes, &next));
-  if (!isFine) snes->gridsequence = 0; /* no grid sequencing inside the multigrid hierarchy! */
+  if (isFine == PETSC_FALSE) snes->gridsequence = 0; /* no grid sequencing inside the multigrid hierarchy! */
 
   PetscCall(SNESSetWorkVecs(snes, 2)); /* work vectors used for intergrid transfers */
 
   /* set up the smoothers if they haven't already been set up */
-  if (!fas->smoothd) PetscCall(SNESFASCycleCreateSmoother_Private(snes, &fas->smoothd));
+  if (fas->smoothd == NULL) PetscCall(SNESFASCycleCreateSmoother_Private(snes, &fas->smoothd));
 
-  if (snes->dm) {
+  if (snes->dm != NULL) {
     /* set the smoother DMs properly */
-    if (fas->smoothu) PetscCall(SNESSetDM(fas->smoothu, snes->dm));
+    if (fas->smoothu != NULL) PetscCall(SNESSetDM(fas->smoothu, snes->dm));
     PetscCall(SNESSetDM(fas->smoothd, snes->dm));
     /* construct EVERYTHING from the DM -- including the progressive set of smoothers */
-    if (next) {
+    if (next != NULL) {
       /* for now -- assume the DM and the evaluation functions have been set externally */
-      if (!next->dm) {
+      if (next->dm == NULL) {
         PetscCall(DMCoarsen(snes->dm, PetscObjectComm((PetscObject)next), &next->dm));
         PetscCall(SNESSetDM(next, next->dm));
       }
       /* set the interpolation and restriction from the DM */
-      if (!fas->interpolate) {
+      if (fas->interpolate == NULL) {
         PetscCall(DMCreateInterpolation(next->dm, snes->dm, &fas->interpolate, &fas->rscale));
-        if (!fas->restrct) {
+        if (fas->restrct == NULL) {
           PetscCall(DMHasCreateRestriction(next->dm, &hasCreateRestriction));
           /* DM can create restrictions, use that */
-          if (hasCreateRestriction) {
-            PetscCall(DMCreateRestriction(next->dm, snes->dm, &fas->restrct));
-          } else {
+          if (hasCreateRestriction == PETSC_TRUE) PetscCall(DMCreateRestriction(next->dm, snes->dm, &fas->restrct));
+          else {
             PetscCall(PetscObjectReference((PetscObject)fas->interpolate));
             fas->restrct = fas->interpolate;
           }
         }
       }
       /* set the injection from the DM */
-      if (!fas->inject) {
+      if (fas->inject == NULL) {
         PetscCall(DMHasCreateInjection(next->dm, &hasCreateInjection));
-        if (hasCreateInjection) PetscCall(DMCreateInjection(next->dm, snes->dm, &fas->inject));
+        if (hasCreateInjection == PETSC_TRUE) PetscCall(DMCreateInjection(next->dm, snes->dm, &fas->inject));
       }
     }
   }
 
   /*pass the smoother, function, and jacobian up to the next level if it's not user set already */
-  if (fas->galerkin) {
-    if (next) PetscCall(SNESSetFunction(next, NULL, SNESFASGalerkinFunctionDefault, next));
-    if (fas->smoothd && fas->level != fas->levels - 1) PetscCall(SNESSetFunction(fas->smoothd, NULL, SNESFASGalerkinFunctionDefault, snes));
-    if (fas->smoothu && fas->level != fas->levels - 1) PetscCall(SNESSetFunction(fas->smoothu, NULL, SNESFASGalerkinFunctionDefault, snes));
+  if (fas->galerkin == PETSC_TRUE) {
+    if (next != NULL) PetscCall(SNESSetFunction(next, NULL, SNESFASGalerkinFunctionDefault, next));
+    if (fas->smoothd != NULL && fas->level != fas->levels - 1) PetscCall(SNESSetFunction(fas->smoothd, NULL, SNESFASGalerkinFunctionDefault, snes));
+    if (fas->smoothu != NULL && fas->level != fas->levels - 1) PetscCall(SNESSetFunction(fas->smoothu, NULL, SNESFASGalerkinFunctionDefault, snes));
   }
 
   /* sets the down (pre) smoother's default norm and sets it from options */
-  if (fas->smoothd) {
-    if (fas->level == 0) {
-      PetscCall(SNESSetNormSchedule(fas->smoothd, SNES_NORM_ALWAYS));
-    } else {
-      PetscCall(SNESSetNormSchedule(fas->smoothd, SNES_NORM_FINAL_ONLY));
-    }
+  if (fas->smoothd != NULL) {
+    if (fas->level == 0) PetscCall(SNESSetNormSchedule(fas->smoothd, SNES_NORM_ALWAYS));
+    else PetscCall(SNESSetNormSchedule(fas->smoothd, SNES_NORM_FINAL_ONLY));
     PetscCall(SNESFASCycleSetUpSmoother_Private(snes, fas->smoothd));
   }
 
   /* sets the up (post) smoother's default norm and sets it from options */
-  if (fas->smoothu) {
-    if (fas->level != fas->levels - 1) {
-      PetscCall(SNESSetNormSchedule(fas->smoothu, SNES_NORM_NONE));
-    } else {
-      PetscCall(SNESSetNormSchedule(fas->smoothu, SNES_NORM_FINAL_ONLY));
-    }
+  if (fas->smoothu != NULL) {
+    if (fas->level != fas->levels - 1) PetscCall(SNESSetNormSchedule(fas->smoothu, SNES_NORM_NONE));
+    else PetscCall(SNESSetNormSchedule(fas->smoothu, SNES_NORM_FINAL_ONLY));
     PetscCall(SNESFASCycleSetUpSmoother_Private(snes, fas->smoothu));
   }
 
-  if (next) {
+  if (next != NULL) {
     /* gotta set up the solution vector for this to work */
-    if (!next->vec_sol) PetscCall(SNESFASCreateCoarseVec(snes, &next->vec_sol));
-    if (!next->vec_rhs) PetscCall(SNESFASCreateCoarseVec(snes, &next->vec_rhs));
+    if (next->vec_sol == NULL) PetscCall(SNESFASCreateCoarseVec(snes, &next->vec_sol));
+    if (next->vec_rhs == NULL) PetscCall(SNESFASCreateCoarseVec(snes, &next->vec_rhs));
     PetscCall(PetscObjectCopyFortranFunctionPointers((PetscObject)snes, (PetscObject)next));
     PetscCall(SNESFASSetUpLineSearch_Private(snes, next));
     PetscCall(SNESSetUp(next));
   }
 
   /* setup FAS work vectors */
-  if (fas->galerkin) {
+  if (fas->galerkin == PETSC_TRUE) {
     PetscCall(VecDuplicate(snes->vec_sol, &fas->Xg));
     PetscCall(VecDuplicate(snes->vec_sol, &fas->Fg));
   }
@@ -195,7 +187,7 @@ static PetscErrorCode SNESFASSetUpCoarseCorrectionLineSearch_Private(SNES snes)
 
     PetscCall(SNESFASGetCycleSNES(snes, lvl, &levelsnes));
     lfas = (SNES_FAS *)levelsnes->data;
-    if (!lfas->coarseCorrectionLineSearch) {
+    if (lfas->coarseCorrectionLineSearch == NULL) {
       PetscCall(SNESLineSearchCreate(PetscObjectComm((PetscObject)levelsnes), &ls));
       PetscCall(SNESLineSearchAppendOptionsPrefix(ls, optionsprefix));
       PetscCall(PetscSNPrintf(lsprefix, sizeof(lsprefix), "fas_coarse_correction_%" PetscInt_FMT "_", lvl));
@@ -212,23 +204,21 @@ static PetscErrorCode SNESFASSetUpCoarseCorrectionLineSearch_Private(SNES snes)
 static PetscErrorCode SNESSetFromOptions_FAS(SNES snes, PetscOptionItems PetscOptionsObject)
 {
   SNES_FAS      *fas    = (SNES_FAS *)snes->data;
-  PetscInt       levels = 1;
-  PetscBool      flg = PETSC_FALSE, upflg = PETSC_FALSE, downflg = PETSC_FALSE, monflg = PETSC_FALSE, galerkinflg = PETSC_FALSE, continuationflg = PETSC_FALSE;
+  PetscInt       levels = 1, m, n_up, n_down;
+  PetscBool      flg = PETSC_FALSE, upflg = PETSC_FALSE, downflg = PETSC_FALSE, monflg = PETSC_FALSE, galerkinflg = PETSC_FALSE, continuationflg = PETSC_FALSE, isFine;
   SNESFASType    fastype;
   const char    *optionsprefix;
   SNESLineSearch linesearch = NULL;
-  PetscInt       m, n_up, n_down;
   SNES           next;
-  PetscBool      isFine;
 
   PetscFunctionBegin;
   PetscCall(SNESFASCycleIsFine(snes, &isFine));
   PetscOptionsHeadBegin(PetscOptionsObject, "SNESFAS Options-----------------------------------");
 
   /* number of levels -- only process most options on the finest level */
-  if (isFine) {
+  if (isFine == PETSC_TRUE) {
     PetscCall(PetscOptionsInt("-snes_fas_levels", "Number of Levels", "SNESFASSetLevels", levels, &levels, &flg));
-    if (!flg && snes->dm) {
+    if (flg == PETSC_FALSE && snes->dm != NULL) {
       PetscCall(DMGetRefineLevel(snes->dm, &levels));
       levels++;
       fas->usedmfornumberoflevels = PETSC_TRUE;
@@ -236,22 +226,22 @@ static PetscErrorCode SNESSetFromOptions_FAS(SNES snes, PetscOptionItems PetscOp
     PetscCall(SNESFASSetLevels(snes, levels, NULL));
     fastype = fas->fastype;
     PetscCall(PetscOptionsEnum("-snes_fas_type", "FAS correction type", "SNESFASSetType", SNESFASTypes, (PetscEnum)fastype, (PetscEnum *)&fastype, &flg));
-    if (flg) PetscCall(SNESFASSetType(snes, fastype));
+    if (flg == PETSC_TRUE) PetscCall(SNESFASSetType(snes, fastype));
 
     PetscCall(SNESGetOptionsPrefix(snes, &optionsprefix));
     PetscCall(PetscOptionsInt("-snes_fas_cycles", "Number of cycles", "SNESFASSetCycles", fas->n_cycles, &m, &flg));
-    if (flg) PetscCall(SNESFASSetCycles(snes, m));
+    if (flg == PETSC_TRUE) PetscCall(SNESFASSetCycles(snes, m));
     PetscCall(PetscOptionsBool("-snes_fas_continuation", "Corrected grid-sequence continuation", "SNESFASSetContinuation", fas->continuation, &continuationflg, &flg));
-    if (flg && continuationflg) PetscCall(SNESFASSetContinuation(snes, PETSC_TRUE));
+    if (flg == PETSC_TRUE && continuationflg == PETSC_TRUE) PetscCall(SNESFASSetContinuation(snes, PETSC_TRUE));
 
     PetscCall(PetscOptionsBool("-snes_fas_galerkin", "Form coarse problems with Galerkin", "SNESFASSetGalerkin", fas->galerkin, &galerkinflg, &flg));
-    if (flg) PetscCall(SNESFASSetGalerkin(snes, galerkinflg));
+    if (flg == PETSC_TRUE) PetscCall(SNESFASSetGalerkin(snes, galerkinflg));
 
     if (fas->fastype == SNES_FAS_FULL) {
       PetscCall(PetscOptionsBool("-snes_fas_full_downsweep", "Smooth on the initial down sweep for full FAS cycles", "SNESFASFullSetDownSweep", fas->full_downsweep, &fas->full_downsweep, &flg));
-      if (flg) PetscCall(SNESFASFullSetDownSweep(snes, fas->full_downsweep));
+      if (flg == PETSC_TRUE) PetscCall(SNESFASFullSetDownSweep(snes, fas->full_downsweep));
       PetscCall(PetscOptionsBool("-snes_fas_full_total", "Use total restriction and interpolaton on the indial down and up sweeps for the full FAS cycle", "SNESFASFullSetUseTotal", fas->full_total, &fas->full_total, &flg));
-      if (flg) PetscCall(SNESFASFullSetTotal(snes, fas->full_total));
+      if (flg == PETSC_TRUE) PetscCall(SNESFASFullSetTotal(snes, fas->full_total));
     }
 
     PetscCall(PetscOptionsInt("-snes_fas_smoothup", "Number of post-smoothing steps", "SNESFASSetNumberSmoothUp", fas->max_up_it, &n_up, &upflg));
@@ -262,7 +252,7 @@ static PetscErrorCode SNESSetFromOptions_FAS(SNES snes, PetscOptionItems PetscOp
       PetscViewer       viewer;
       PetscViewerFormat format;
       PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)snes), ((PetscObject)snes)->options, ((PetscObject)snes)->prefix, "-snes_fas_monitor", &viewer, &format, &monflg));
-      if (monflg) {
+      if (monflg == PETSC_TRUE) {
         PetscViewerAndFormat *vf;
         PetscCall(PetscViewerAndFormatCreate(viewer, format, &vf));
         PetscCall(PetscViewerDestroy(&viewer));
@@ -272,25 +262,25 @@ static PetscErrorCode SNESSetFromOptions_FAS(SNES snes, PetscOptionItems PetscOp
     flg    = PETSC_FALSE;
     monflg = PETSC_TRUE;
     PetscCall(PetscOptionsBool("-snes_fas_log", "Log times for each FAS level", "SNESFASSetLog", monflg, &monflg, &flg));
-    if (flg) PetscCall(SNESFASSetLog(snes, monflg));
+    if (flg == PETSC_TRUE) PetscCall(SNESFASSetLog(snes, monflg));
   }
   PetscCall(PetscOptionsBool("-snes_fas_monitor_correction", "View the tau correction at each iteration", "SNESFASCoarseCorrection", fas->monitorCorrection, &fas->monitorCorrection, &flg));
 
   /* setup from the determined types if there is no pointwise procedure or smoother defined */
-  if (upflg) PetscCall(SNESFASSetNumberSmoothUp(snes, n_up));
-  if (downflg) PetscCall(SNESFASSetNumberSmoothDown(snes, n_down));
+  if (upflg == PETSC_TRUE) PetscCall(SNESFASSetNumberSmoothUp(snes, n_up));
+  if (downflg == PETSC_TRUE) PetscCall(SNESFASSetNumberSmoothDown(snes, n_down));
 
   /* set up the default line search for coarse grid corrections */
   if (fas->fastype == SNES_FAS_ADDITIVE) {
     PetscCall(SNESGetLineSearch(snes, &linesearch));
-    if (!((PetscObject)linesearch)->type_name) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHSECANT));
+    if (((PetscObject)linesearch)->type_name == NULL) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHSECANT));
   }
 
-  if (isFine)
+  if (isFine == PETSC_TRUE)
     PetscCall(PetscOptionsBool("-snes_fas_use_coarse_correction_linesearch", "Use a line search for the multiplicative coarse correction", "SNESFASSetUseCoarseCorrectionLineSearch", fas->useCoarseCorrectionLineSearch, &fas->useCoarseCorrectionLineSearch, &flg));
   PetscOptionsHeadEnd();
 
-  if (isFine && fas->fastype == SNES_FAS_MULTIPLICATIVE && fas->useCoarseCorrectionLineSearch) {
+  if (isFine == PETSC_TRUE && fas->fastype == SNES_FAS_MULTIPLICATIVE && fas->useCoarseCorrectionLineSearch == PETSC_TRUE) {
     PetscCall(SNESFASSetUpCoarseCorrectionLineSearch_Private(snes));
 
     for (PetscInt lvl = 1; lvl < fas->levels; lvl++) {
@@ -305,67 +295,53 @@ static PetscErrorCode SNESSetFromOptions_FAS(SNES snes, PetscOptionItems PetscOp
 
   /* recursive option setting for the smoothers */
   PetscCall(SNESFASCycleGetCorrection(snes, &next));
-  if (next) PetscCall(SNESSetFromOptions(next));
+  if (next != NULL) PetscCall(SNESSetFromOptions(next));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 #include <petscdraw.h>
 static PetscErrorCode SNESView_FAS(SNES snes, PetscViewer viewer)
 {
-  SNES_FAS *fas = (SNES_FAS *)snes->data;
-  SNES_FAS *levelfas;
+  SNES_FAS *fas = (SNES_FAS *)snes->data, *levelfas;
   PetscBool isFine, isascii, isdraw;
   SNES      smoothu, smoothd, levelsnes;
 
   PetscFunctionBegin;
   PetscCall(SNESFASCycleIsFine(snes, &isFine));
-  if (isFine) {
+  if (isFine == PETSC_TRUE) {
     PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
     PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
-    if (isascii) {
+    if (isascii == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  type is %s, levels=%" PetscInt_FMT ", cycles=%" PetscInt_FMT "\n", SNESFASTypes[fas->fastype], fas->levels, fas->n_cycles));
-      if (fas->galerkin) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  Using Galerkin computed coarse grid function evaluation\n"));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  Not using Galerkin computed coarse grid function evaluation\n"));
-      }
+      if (fas->galerkin == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using Galerkin computed coarse grid function evaluation\n"));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "  Not using Galerkin computed coarse grid function evaluation\n"));
       for (PetscInt i = 0; i < fas->levels; i++) {
         PetscCall(SNESFASGetCycleSNES(snes, i, &levelsnes));
         levelfas = (SNES_FAS *)levelsnes->data;
         PetscCall(SNESFASCycleGetSmootherUp(levelsnes, &smoothu));
         PetscCall(SNESFASCycleGetSmootherDown(levelsnes, &smoothd));
-        if (!i) {
-          PetscCall(PetscViewerASCIIPrintf(viewer, "  Coarse grid solver -- level %" PetscInt_FMT " -------------------------------\n", i));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(viewer, "  Down solver (pre-smoother) on level %" PetscInt_FMT " -------------------------------\n", i));
-        }
+        if (!i) PetscCall(PetscViewerASCIIPrintf(viewer, "  Coarse grid solver -- level %" PetscInt_FMT " -------------------------------\n", i));
+        else PetscCall(PetscViewerASCIIPrintf(viewer, "  Down solver (pre-smoother) on level %" PetscInt_FMT " -------------------------------\n", i));
         PetscCall(PetscViewerASCIIPushTab(viewer));
-        if (smoothd) {
-          PetscCall(SNESView(smoothd, viewer));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(viewer, "Not yet available\n"));
-        }
+        if (smoothd != NULL) PetscCall(SNESView(smoothd, viewer));
+        else PetscCall(PetscViewerASCIIPrintf(viewer, "Not yet available\n"));
         PetscCall(PetscViewerASCIIPopTab(viewer));
-        if (i && (smoothd == smoothu)) {
-          PetscCall(PetscViewerASCIIPrintf(viewer, "  Up solver (post-smoother) same as down solver (pre-smoother)\n"));
-        } else if (i) {
+        if (i && (smoothd == smoothu)) PetscCall(PetscViewerASCIIPrintf(viewer, "  Up solver (post-smoother) same as down solver (pre-smoother)\n"));
+        else if (i) {
           PetscCall(PetscViewerASCIIPrintf(viewer, "  Up solver (post-smoother) on level %" PetscInt_FMT " -------------------------------\n", i));
           PetscCall(PetscViewerASCIIPushTab(viewer));
-          if (smoothu) {
-            PetscCall(SNESView(smoothu, viewer));
-          } else {
-            PetscCall(PetscViewerASCIIPrintf(viewer, "Not yet available\n"));
-          }
+          if (smoothu != NULL) PetscCall(SNESView(smoothu, viewer));
+          else PetscCall(PetscViewerASCIIPrintf(viewer, "Not yet available\n"));
           PetscCall(PetscViewerASCIIPopTab(viewer));
         }
-        if (i && levelfas->coarseCorrectionLineSearch) {
+        if (i && levelfas->coarseCorrectionLineSearch != NULL) {
           PetscCall(PetscViewerASCIIPrintf(viewer, "  Coarse correction line search on level %" PetscInt_FMT " -------------------------------\n", i));
           PetscCall(PetscViewerASCIIPushTab(viewer));
           PetscCall(SNESLineSearchView(levelfas->coarseCorrectionLineSearch, viewer));
           PetscCall(PetscViewerASCIIPopTab(viewer));
         }
       }
-    } else if (isdraw) {
+    } else if (isdraw == PETSC_TRUE) {
       PetscDraw draw;
       PetscReal x, w, y, bottom, th, wth;
       SNES_FAS *curfas = fas;
@@ -373,23 +349,23 @@ static PetscErrorCode SNESView_FAS(SNES snes, PetscViewer viewer)
       PetscCall(PetscDrawGetCurrentPoint(draw, &x, &y));
       PetscCall(PetscDrawStringGetSize(draw, &wth, &th));
       bottom = y - th;
-      while (curfas) {
-        if (!curfas->smoothu) {
+      while (curfas != NULL) {
+        if (curfas->smoothu == NULL) {
           PetscCall(PetscDrawPushCurrentPoint(draw, x, bottom));
-          if (curfas->smoothd) PetscCall(SNESView(curfas->smoothd, viewer));
+          if (curfas->smoothd != NULL) PetscCall(SNESView(curfas->smoothd, viewer));
           PetscCall(PetscDrawPopCurrentPoint(draw));
         } else {
           w = 0.5 * PetscMin(1.0 - x, x);
           PetscCall(PetscDrawPushCurrentPoint(draw, x - w, bottom));
-          if (curfas->smoothd) PetscCall(SNESView(curfas->smoothd, viewer));
+          if (curfas->smoothd != NULL) PetscCall(SNESView(curfas->smoothd, viewer));
           PetscCall(PetscDrawPopCurrentPoint(draw));
           PetscCall(PetscDrawPushCurrentPoint(draw, x + w, bottom));
-          if (curfas->smoothu) PetscCall(SNESView(curfas->smoothu, viewer));
+          if (curfas->smoothu != NULL) PetscCall(SNESView(curfas->smoothu, viewer));
           PetscCall(PetscDrawPopCurrentPoint(draw));
         }
         /* this is totally bogus but we have no way of knowing how low the previous one was draw to */
         bottom -= 5 * th;
-        if (curfas->next) curfas = (SNES_FAS *)curfas->next->data;
+        if (curfas->next != NULL) curfas = (SNES_FAS *)curfas->next->data;
         else curfas = NULL;
       }
     }
@@ -423,9 +399,9 @@ static PetscErrorCode SNESFASDownSmooth_Private(SNES snes, Vec B, Vec X, Vec F, 
 
   PetscCall(SNESGetFunction(smoothd, &FPC, NULL, NULL));
   PetscCall(SNESGetAlwaysComputesFinalResidual(smoothd, &flg));
-  if (!flg) PetscCall(SNESComputeFunction(smoothd, X, FPC));
+  if (flg == PETSC_FALSE) PetscCall(SNESComputeFunction(smoothd, X, FPC));
   PetscCall(VecCopy(FPC, F));
-  if (fnorm) {
+  if (fnorm != NULL) {
     PetscCall(VecNorm(F, NORM_2, fnorm));
     SNESCheckFunctionDomainError(snes, *fnorm);
   }
@@ -456,9 +432,9 @@ static PetscErrorCode SNESFASUpSmooth_Private(SNES snes, Vec B, Vec X, Vec F, Pe
   }
   PetscCall(SNESGetFunction(smoothu, &FPC, NULL, NULL));
   PetscCall(SNESGetAlwaysComputesFinalResidual(smoothu, &flg));
-  if (!flg) PetscCall(SNESComputeFunction(smoothu, X, FPC));
+  if (flg == PETSC_FALSE) PetscCall(SNESComputeFunction(smoothu, X, FPC));
   PetscCall(VecCopy(FPC, F));
-  if (fnorm) {
+  if (fnorm != NULL) {
     PetscCall(VecNorm(F, NORM_2, fnorm));
     SNESCheckFunctionDomainError(snes, *fnorm);
   }
@@ -488,11 +464,11 @@ PetscErrorCode SNESFASCreateCoarseVec(SNES snes, Vec *Xcoarse)
   PetscValidHeaderSpecificType(snes, SNES_CLASSID, 1, SNESFAS);
   PetscAssertPointer(Xcoarse, 2);
   fas = (SNES_FAS *)snes->data;
-  if (fas->rscale) {
-    PetscCall(VecDuplicate(fas->rscale, Xcoarse));
-  } else if (fas->interpolate) {
+  if (fas->rscale != NULL) PetscCall(VecDuplicate(fas->rscale, Xcoarse));
+  else {
+    PetscCheck(fas->interpolate != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must set rscale or interpolation");
     PetscCall(MatCreateVecs(fas->interpolate, Xcoarse, NULL));
-  } else SETERRQ(PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must set rscale or interpolation");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -521,9 +497,8 @@ PetscErrorCode SNESFASRestrict(SNES fine, Vec Xfine, Vec Xcoarse)
   PetscValidHeaderSpecific(Xfine, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(Xcoarse, VEC_CLASSID, 3);
   fas = (SNES_FAS *)fine->data;
-  if (fas->inject) {
-    PetscCall(MatRestrict(fas->inject, Xfine, Xcoarse));
-  } else {
+  if (fas->inject != NULL) PetscCall(MatRestrict(fas->inject, Xfine, Xcoarse));
+  else {
     PetscCall(MatRestrict(fas->restrct, Xfine, Xcoarse));
     PetscCall(VecPointwiseMult(Xcoarse, fas->rscale, Xcoarse));
   }
@@ -547,7 +522,7 @@ static PetscErrorCode SNESFASInterpolatedCoarseSolution(SNES snes, Vec X, Vec X_
 
   PetscFunctionBegin;
   PetscCall(SNESFASCycleGetCorrection(snes, &next));
-  if (next) {
+  if (next != NULL) {
     fasc = (SNES_FAS *)next->data;
 
     PetscCall(SNESFASCycleGetRestriction(snes, &restrct));
@@ -559,12 +534,10 @@ static PetscErrorCode SNESFASInterpolatedCoarseSolution(SNES snes, Vec X, Vec X_
     /* restrict the total solution: Rb */
     PetscCall(SNESFASRestrict(snes, X, X_c));
     B_c = next->vec_rhs;
-    if (snes->vec_rhs) {
+    if (snes->vec_rhs != NULL) {
       /* restrict the total rhs defect: Rb */
       PetscCall(MatRestrict(restrct, snes->vec_rhs, B_c));
-    } else {
-      PetscCall(VecSet(B_c, 0.));
-    }
+    } else PetscCall(VecSet(B_c, 0.));
     if (fasc->eventinterprestrict) PetscCall(PetscLogEventEnd(fasc->eventinterprestrict, snes, 0, 0, 0));
 
     PetscCall(SNESSolve(next, B_c, X_c));
@@ -600,11 +573,9 @@ b^c = F^c(Rx) - R(F(x) - b)
  */
 static PetscErrorCode SNESFASCoarseCorrection(SNES snes, Vec X, Vec F)
 {
-  SNES_FAS           *fas = (SNES_FAS *)snes->data;
-  SNES_FAS           *fasc;
-  PetscBool           monitorCorrection = fas->monitorCorrection;
-  PetscBool           uselinesearch;
-  PetscReal           xonorm = 0.0;
+  SNES_FAS           *fas               = (SNES_FAS *)snes->data, *fasc;
+  PetscBool           monitorCorrection = fas->monitorCorrection, uselinesearch;
+  PetscReal           xonorm            = 0.0;
   Vec                 X_c, Xo_c, F_c, B_c, Xhat;
   SNESConvergedReason reason;
   SNES                next;
@@ -612,7 +583,7 @@ static PetscErrorCode SNESFASCoarseCorrection(SNES snes, Vec X, Vec F)
 
   PetscFunctionBegin;
   PetscCall(SNESFASCycleGetCorrection(snes, &next));
-  if (next) {
+  if (next != NULL) {
     fasc = (SNES_FAS *)next->data;
 
     PetscCall(SNESFASCycleGetRestriction(snes, &restrct));
@@ -628,7 +599,7 @@ static PetscErrorCode SNESFASCoarseCorrection(SNES snes, Vec X, Vec F)
     PetscCall(SNESFASRestrict(snes, X, Xo_c));
     // restrict the defect: R(F(x) - b)
     PetscCall(MatRestrict(restrct, F, B_c));
-    if (monitorCorrection) {
+    if (monitorCorrection == PETSC_TRUE) {
       PetscReal fnorm, rnorm;
 
       PetscCall(VecNorm(F, NORM_2, &fnorm));
@@ -640,7 +611,7 @@ static PetscErrorCode SNESFASCoarseCorrection(SNES snes, Vec X, Vec F)
     if (fasc->eventresidual) PetscCall(PetscLogEventBegin(fasc->eventresidual, next, 0, 0, 0));
     // F_c = F^c(Rx) - R(F(x) - b) since the second term was sitting in next->vec_rhs
     PetscCall(SNESComputeFunction(next, Xo_c, F_c));
-    if (monitorCorrection) {
+    if (monitorCorrection == PETSC_TRUE) {
       PetscReal xnorm, fnorm;
 
       PetscCall(VecNorm(Xo_c, NORM_2, &xnorm));
@@ -671,9 +642,9 @@ static PetscErrorCode SNESFASCoarseCorrection(SNES snes, Vec X, Vec F)
     }
     // correct as x <- x + I(x^c - Rx), optionally via the coarse correction line search
     uselinesearch = (PetscBool)(fas->fastype == SNES_FAS_MULTIPLICATIVE && fas->coarseCorrectionLineSearch != NULL);
-    if (monitorCorrection) PetscCall(VecNorm(X, NORM_2, &xonorm));
+    if (monitorCorrection == PETSC_TRUE) PetscCall(VecNorm(X, NORM_2, &xonorm));
     PetscCall(VecAXPY(X_c, -1.0, Xo_c));
-    if (uselinesearch) {
+    if (uselinesearch == PETSC_TRUE) {
       if (fasc->eventinterprestrict) PetscCall(PetscLogEventBegin(fasc->eventinterprestrict, snes, 0, 0, 0));
       PetscCall(MatInterpolate(interpolate, X_c, Xhat));
       if (fasc->eventinterprestrict) PetscCall(PetscLogEventEnd(fasc->eventinterprestrict, snes, 0, 0, 0));
@@ -686,7 +657,7 @@ static PetscErrorCode SNESFASCoarseCorrection(SNES snes, Vec X, Vec F)
       PetscCall(MatInterpolateAdd(interpolate, X_c, X, X));
       if (fasc->eventinterprestrict) PetscCall(PetscLogEventEnd(fasc->eventinterprestrict, snes, 0, 0, 0));
     }
-    if (monitorCorrection) {
+    if (monitorCorrection == PETSC_TRUE) {
       PetscReal xnorm, inorm;
 
       PetscCall(VecNorm(X_c, NORM_2, &xnorm));
@@ -717,8 +688,7 @@ With the coarse RHS (defect correction) as below.
  */
 static PetscErrorCode SNESFASCycle_Additive(SNES snes, Vec X)
 {
-  Vec                 F, B, Xhat;
-  Vec                 X_c, Xo_c, F_c, B_c;
+  Vec                 F, B, Xhat, X_c, Xo_c, F_c, B_c;
   SNESConvergedReason reason;
   PetscReal           xnorm, fnorm, ynorm;
   SNES                next;
@@ -732,7 +702,7 @@ static PetscErrorCode SNESFASCycle_Additive(SNES snes, Vec X)
   Xhat = snes->work[1];
   PetscCall(VecCopy(X, Xhat));
   /* recurse first */
-  if (next) {
+  if (next != NULL) {
     fasc = (SNES_FAS *)next->data;
     PetscCall(SNESFASCycleGetRestriction(snes, &restrct));
     PetscCall(SNESFASCycleGetInterpolation(snes, &interpolate));
@@ -781,9 +751,7 @@ static PetscErrorCode SNESFASCycle_Additive(SNES snes, Vec X)
     PetscCall(SNESLineSearchApply(snes->linesearch, X, F, &fnorm, Xhat));
     PetscCall(SNESLineSearchGetNorms(snes->linesearch, &xnorm, &snes->norm, &ynorm));
     SNESCheckLineSearchFailure(snes, snes->linesearch);
-  } else {
-    PetscCall(SNESFASDownSmooth_Private(snes, B, X, F, &snes->norm));
-  }
+  } else PetscCall(SNESFASDownSmooth_Private(snes, B, X, F, &snes->norm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -812,7 +780,7 @@ static PetscErrorCode SNESFASCycle_Multiplicative(SNES snes, Vec X)
   /* pre-smooth -- just update using the pre-smoother */
   PetscCall(SNESFASCycleGetCorrection(snes, &next));
   PetscCall(SNESFASDownSmooth_Private(snes, B, X, F, &snes->norm));
-  if (next) {
+  if (next != NULL) {
     PetscCall(SNESFASCoarseCorrection(snes, X, F));
     PetscCall(SNESFASUpSmooth_Private(snes, B, X, F, &snes->norm));
   }
@@ -830,7 +798,7 @@ static PetscErrorCode SNESFASCycleSetupPhase_Full(SNES snes)
   PetscCall(SNESFASCycleIsFine(snes, &isFine));
   PetscCall(SNESFASCycleGetCorrection(snes, &next));
   fas->full_stage = 0;
-  if (next) PetscCall(SNESFASCycleSetupPhase_Full(next));
+  if (next != NULL) PetscCall(SNESFASCycleSetupPhase_Full(next));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -847,15 +815,15 @@ static PetscErrorCode SNESFASCycle_Full(SNES snes, Vec X)
   PetscCall(SNESFASCycleIsFine(snes, &isFine));
   PetscCall(SNESFASCycleGetCorrection(snes, &next));
 
-  if (isFine) PetscCall(SNESFASCycleSetupPhase_Full(snes));
+  if (isFine == PETSC_TRUE) PetscCall(SNESFASCycleSetupPhase_Full(snes));
 
   if (fas->full_stage == 0) {
     /* downsweep */
-    if (next) {
+    if (next != NULL) {
       if (fas->level != 1) next->max_its += 1;
-      if (fas->full_downsweep) PetscCall(SNESFASDownSmooth_Private(snes, B, X, F, &snes->norm));
+      if (fas->full_downsweep == PETSC_TRUE) PetscCall(SNESFASDownSmooth_Private(snes, B, X, F, &snes->norm));
       fas->full_downsweep = PETSC_TRUE;
-      if (fas->full_total) PetscCall(SNESFASInterpolatedCoarseSolution(snes, X, X));
+      if (fas->full_total == PETSC_TRUE) PetscCall(SNESFASInterpolatedCoarseSolution(snes, X, X));
       else PetscCall(SNESFASCoarseCorrection(snes, X, F));
       fas->full_total = PETSC_FALSE;
       PetscCall(SNESFASUpSmooth_Private(snes, B, X, F, &snes->norm));
@@ -867,14 +835,14 @@ static PetscErrorCode SNESFASCycle_Full(SNES snes, Vec X)
     fas->full_stage = 1;
   } else if (fas->full_stage == 1) {
     if (snes->iter == 0) PetscCall(SNESFASDownSmooth_Private(snes, B, X, F, &snes->norm));
-    if (next) {
+    if (next != NULL) {
       PetscCall(SNESFASCoarseCorrection(snes, X, F));
       PetscCall(SNESFASUpSmooth_Private(snes, B, X, F, &snes->norm));
     }
   }
   /* final v-cycle */
-  if (isFine) {
-    if (next) {
+  if (isFine == PETSC_TRUE) {
+    if (next != NULL) {
       PetscCall(SNESFASCoarseCorrection(snes, X, F));
       PetscCall(SNESFASUpSmooth_Private(snes, B, X, F, &snes->norm));
     }
@@ -891,12 +859,10 @@ static PetscErrorCode SNESFASCycle_Kaskade(SNES snes, Vec X)
   F = snes->vec_func;
   B = snes->vec_rhs;
   PetscCall(SNESFASCycleGetCorrection(snes, &next));
-  if (next) {
+  if (next != NULL) {
     PetscCall(SNESFASCoarseCorrection(snes, X, F));
     PetscCall(SNESFASUpSmooth_Private(snes, B, X, F, &snes->norm));
-  } else {
-    PetscCall(SNESFASDownSmooth_Private(snes, B, X, F, &snes->norm));
-  }
+  } else PetscCall(SNESFASDownSmooth_Private(snes, B, X, F, &snes->norm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -920,7 +886,7 @@ static PetscErrorCode SNESSolve_FAS(SNES snes)
   PetscBool isFine;
 
   PetscFunctionBegin;
-  PetscCheck(!snes->xl && !snes->xu && !snes->ops->computevariablebounds, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
 
   PetscCall(PetscCitationsRegister(SNESCitation, &SNEScite));
   snes->reason = SNES_CONVERGED_ITERATING;
@@ -933,7 +899,7 @@ static PetscErrorCode SNESSolve_FAS(SNES snes)
   snes->iter = 0;
   snes->norm = 0;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
-  if (!snes->vec_func_init_set) {
+  if (snes->vec_func_init_set == PETSC_FALSE) {
     if (fas->eventresidual) PetscCall(PetscLogEventBegin(fas->eventresidual, snes, 0, 0, 0));
     PetscCall(SNESComputeFunction(snes, X, F));
     if (fas->eventresidual) PetscCall(PetscLogEventEnd(fas->eventresidual, snes, 0, 0, 0));
@@ -951,10 +917,10 @@ static PetscErrorCode SNESSolve_FAS(SNES snes)
   PetscCall(SNESMonitor(snes, snes->iter, fnorm));
   if (snes->reason) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (isFine) {
+  if (isFine == PETSC_TRUE) {
     /* propagate scale-dependent data up the hierarchy */
     PetscCall(SNESGetDM(snes, &dm));
-    for (ffas = fas; ffas->next; ffas = (SNES_FAS *)ffas->next->data) {
+    for (ffas = fas; ffas->next != NULL; ffas = (SNES_FAS *)ffas->next->data) {
       DM dmcoarse;
       PetscCall(SNESGetDM(ffas->next, &dmcoarse));
       PetscCall(DMRestrict(dm, ffas->restrct, ffas->rscale, ffas->inject, dmcoarse));

@@ -5,7 +5,7 @@ static char help[] = "Test MatMatMult() for AIJ and Dense matrices.\n\n";
 int main(int argc, char **argv)
 {
   Mat         A, B, C, D, AT;
-  PetscInt    i, M, N, Istart, Iend, n = 7, j, J, Ii, m = 8, am, an;
+  PetscInt    i, M, N, Istart, Iend, n = 7, j, J, m = 8, am, an;
   PetscScalar v;
   PetscRandom r;
   PetscBool   equal = PETSC_FALSE, flg;
@@ -32,7 +32,7 @@ int main(int argc, char **argv)
 
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
   am = Iend - Istart;
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -93,14 +93,14 @@ int main(int argc, char **argv)
   PetscCall(MatProductSymbolic(D));
   for (i = 0; i < 2; i++) PetscCall(MatProductNumeric(D));
   PetscCall(MatEqual(C, D, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "C != D");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "C != D");
   PetscCall(MatDestroy(&D));
 
   /* Test D = AT*B (transpose(aij)*dense) */
   PetscCall(MatCreateTranspose(A, &AT));
   PetscCall(MatMatMult(AT, B, MAT_INITIAL_MATRIX, fill, &D));
   PetscCall(MatMatMultEqual(AT, B, D, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "D != AT*B (transpose(aij)*dense)");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "D != AT*B (transpose(aij)*dense)");
   PetscCall(MatDestroy(&D));
   PetscCall(MatDestroy(&AT));
 
@@ -108,14 +108,14 @@ int main(int argc, char **argv)
   PetscCall(MatMatMult(C, A, MAT_INITIAL_MATRIX, fill, &D));
   PetscCall(MatMatMult(C, A, MAT_REUSE_MATRIX, fill, &D));
   PetscCall(MatMatMultEqual(C, A, D, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "D != C*A (dense*aij)");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "D != C*A (dense*aij)");
   PetscCall(MatDestroy(&D));
 
   /* Test D = A*C (aij*dense) */
   PetscCall(MatMatMult(A, C, MAT_INITIAL_MATRIX, fill, &D));
   PetscCall(MatMatMult(A, C, MAT_REUSE_MATRIX, fill, &D));
   PetscCall(MatMatMultEqual(A, C, D, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "D != A*C (aij*dense)");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "D != A*C (aij*dense)");
   PetscCall(MatDestroy(&D));
 
   /* Test D = B*C (dense*dense) */
@@ -124,7 +124,7 @@ int main(int argc, char **argv)
     PetscCall(MatMatMult(B, C, MAT_INITIAL_MATRIX, fill, &D));
     PetscCall(MatMatMult(B, C, MAT_REUSE_MATRIX, fill, &D));
     PetscCall(MatMatMultEqual(B, C, D, 10, &equal));
-    PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "D != B*C (dense*dense)");
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "D != B*C (dense*dense)");
     PetscCall(MatDestroy(&D));
   }
 
@@ -132,13 +132,13 @@ int main(int argc, char **argv)
   PetscCall(MatMatTransposeMult(B, C, MAT_INITIAL_MATRIX, fill, &D));
   PetscCall(MatMatTransposeMult(B, C, MAT_REUSE_MATRIX, fill, &D));
   PetscCall(MatMatTransposeMultEqual(B, C, D, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "D != B*C^T (dense*dense)");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "D != B*C^T (dense*dense)");
   PetscCall(MatDestroy(&D));
 
   /* Test MatProductCreateWithMat() and reuse C and B for B = A*C */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_userAPI", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     /* user driver */
     PetscCall(MatMatMult(A, C, MAT_REUSE_MATRIX, fill, &B));
   } else {

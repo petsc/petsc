@@ -10,9 +10,9 @@ PetscErrorCode MatSolve_SeqSBAIJ_N_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqSBAIJ      *a     = (Mat_SeqSBAIJ *)A->data;
   IS                 isrow = a->row;
-  PetscInt           mbs = a->mbs, *ai = a->i, *aj = a->j;
+  PetscInt           mbs   = a->mbs, nz, idx;
+  PetscInt          *ai = a->i, *aj = a->j, *vj;
   const PetscInt    *r;
-  PetscInt           nz, *vj, k, idx, k1;
   PetscInt           bs = A->rmap->bs, bs2 = a->bs2;
   const MatScalar   *aa = a->a, *v, *diag;
   PetscScalar       *x, *xk, *xj, *xk_tmp, *t;
@@ -28,11 +28,11 @@ PetscErrorCode MatSolve_SeqSBAIJ_N_inplace(Mat A, Vec bb, Vec xx)
 
   /* solve U^T * D * y = b by forward substitution */
   xk = t;
-  for (k = 0; k < mbs; k++) { /* t <- perm(b) */
+  for (PetscInt k = 0; k < mbs; k++) { /* t <- perm(b) */
     idx = bs * r[k];
-    for (k1 = 0; k1 < bs; k1++) *xk++ = b[idx + k1];
+    for (PetscInt k1 = 0; k1 < bs; k1++) *xk++ = b[idx + k1];
   }
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + bs2 * ai[k];
     xk = t + k * bs;                          /* Dk*xk = k-th block of x */
     PetscCall(PetscArraycpy(xk_tmp, xk, bs)); /* xk_tmp <- xk */
@@ -52,7 +52,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_N_inplace(Mat A, Vec bb, Vec xx)
   }
 
   /* solve U*x = y by back substitution */
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + bs2 * ai[k];
     xk = t + k * bs; /* xk */
     nz = ai[k + 1] - ai[k];
@@ -66,7 +66,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_N_inplace(Mat A, Vec bb, Vec xx)
       xj = t + (*vj) * bs;
     }
     idx = bs * r[k];
-    for (k1 = 0; k1 < bs; k1++) x[idx + k1] = *xk++;
+    for (PetscInt k1 = 0; k1 < bs; k1++) x[idx + k1] = *xk++;
   }
 
   PetscCall(PetscFree(xk_tmp));
@@ -91,7 +91,7 @@ PetscErrorCode MatBackwardSolve_SeqSBAIJ_N_inplace(Mat A, Vec bb, Vec xx)
 
 static PetscErrorCode MatForwardSolve_SeqSBAIJ_N_NaturalOrdering(const PetscInt *ai, const PetscInt *aj, const MatScalar *aa, PetscInt mbs, PetscInt bs, PetscScalar *x)
 {
-  PetscInt         nz, k;
+  PetscInt         nz;
   const PetscInt  *vj, bs2 = bs * bs;
   const MatScalar *v, *diag;
   PetscScalar     *xk, *xj, *xk_tmp;
@@ -99,7 +99,7 @@ static PetscErrorCode MatForwardSolve_SeqSBAIJ_N_NaturalOrdering(const PetscInt 
   PetscFunctionBegin;
   PetscCheck(bs > 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected bs %" PetscInt_FMT " > 0", bs);
   PetscCall(PetscMalloc1(bs, &xk_tmp));
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + bs2 * ai[k];
     xk = x + k * bs;                          /* Dk*xk = k-th block of x */
     PetscCall(PetscArraycpy(xk_tmp, xk, bs)); /* xk_tmp <- xk */
@@ -123,13 +123,13 @@ static PetscErrorCode MatForwardSolve_SeqSBAIJ_N_NaturalOrdering(const PetscInt 
 
 static PetscErrorCode MatBackwardSolve_SeqSBAIJ_N_NaturalOrdering(const PetscInt *ai, const PetscInt *aj, const MatScalar *aa, PetscInt mbs, PetscInt bs, PetscScalar *x)
 {
-  PetscInt         nz, k;
+  PetscInt         nz;
   const PetscInt  *vj, bs2 = bs * bs;
   const MatScalar *v;
   PetscScalar     *xk, *xj;
 
   PetscFunctionBegin;
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + bs2 * ai[k];
     xk = x + k * bs; /* xk */
     nz = ai[k + 1] - ai[k];
@@ -217,7 +217,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_7_inplace(Mat A, Vec bb, Vec xx)
   Mat_SeqSBAIJ      *a     = (Mat_SeqSBAIJ *)A->data;
   IS                 isrow = a->row;
   const PetscInt     mbs = a->mbs, *ai = a->i, *aj = a->j, *r, *vj;
-  PetscInt           nz, k, idx;
+  PetscInt           nz, idx;
   const MatScalar   *aa = a->a, *v, *d;
   PetscScalar       *x, x0, x1, x2, x3, x4, x5, x6, *t, *tp;
   const PetscScalar *b;
@@ -230,7 +230,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_7_inplace(Mat A, Vec bb, Vec xx)
 
   /* solve U^T * D * y = b by forward substitution */
   tp = t;
-  for (k = 0; k < mbs; k++) { /* t <- perm(b) */
+  for (PetscInt k = 0; k < mbs; k++) { /* t <- perm(b) */
     idx   = 7 * r[k];
     tp[0] = b[idx];
     tp[1] = b[idx + 1];
@@ -242,7 +242,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_7_inplace(Mat A, Vec bb, Vec xx)
     tp += 7;
   }
 
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + 49 * ai[k];
     vj = aj + ai[k];
     tp = t + k * 7;
@@ -281,7 +281,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_7_inplace(Mat A, Vec bb, Vec xx)
   }
 
   /* solve U*x = y by back substitution */
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + 49 * ai[k];
     vj = aj + ai[k];
     tp = t + k * 7;
@@ -337,11 +337,11 @@ static PetscErrorCode MatForwardSolve_SeqSBAIJ_7_NaturalOrdering(const PetscInt 
 {
   const MatScalar *v, *d;
   PetscScalar     *xp, x0, x1, x2, x3, x4, x5, x6;
-  PetscInt         nz, k;
+  PetscInt         nz;
   const PetscInt  *vj;
 
   PetscFunctionBegin;
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + 49 * ai[k];
     xp = x + k * 7;
     x0 = xp[0];
@@ -386,11 +386,11 @@ static PetscErrorCode MatBackwardSolve_SeqSBAIJ_7_NaturalOrdering(const PetscInt
 {
   const MatScalar *v;
   PetscScalar     *xp, x0, x1, x2, x3, x4, x5, x6;
-  PetscInt         nz, k;
+  PetscInt         nz;
   const PetscInt  *vj;
 
   PetscFunctionBegin;
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + 49 * ai[k];
     xp = x + k * 7;
     x0 = xp[0];
@@ -497,7 +497,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_6_inplace(Mat A, Vec bb, Vec xx)
   Mat_SeqSBAIJ      *a     = (Mat_SeqSBAIJ *)A->data;
   IS                 isrow = a->row;
   const PetscInt     mbs = a->mbs, *ai = a->i, *aj = a->j, *r, *vj;
-  PetscInt           nz, k, idx;
+  PetscInt           nz, idx;
   const MatScalar   *aa = a->a, *v, *d;
   PetscScalar       *x, x0, x1, x2, x3, x4, x5, *t, *tp;
   const PetscScalar *b;
@@ -510,7 +510,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_6_inplace(Mat A, Vec bb, Vec xx)
 
   /* solve U^T * D * y = b by forward substitution */
   tp = t;
-  for (k = 0; k < mbs; k++) { /* t <- perm(b) */
+  for (PetscInt k = 0; k < mbs; k++) { /* t <- perm(b) */
     idx   = 6 * r[k];
     tp[0] = b[idx];
     tp[1] = b[idx + 1];
@@ -521,7 +521,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_6_inplace(Mat A, Vec bb, Vec xx)
     tp += 6;
   }
 
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + 36 * ai[k];
     vj = aj + ai[k];
     tp = t + k * 6;
@@ -557,7 +557,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_6_inplace(Mat A, Vec bb, Vec xx)
   }
 
   /* solve U*x = y by back substitution */
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + 36 * ai[k];
     vj = aj + ai[k];
     tp = t + k * 6;
@@ -609,11 +609,11 @@ static PetscErrorCode MatForwardSolve_SeqSBAIJ_6_NaturalOrdering(const PetscInt 
 {
   const MatScalar *v, *d;
   PetscScalar     *xp, x0, x1, x2, x3, x4, x5;
-  PetscInt         nz, k;
+  PetscInt         nz;
   const PetscInt  *vj;
 
   PetscFunctionBegin;
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + 36 * ai[k];
     xp = x + k * 6;
     x0 = xp[0];
@@ -654,11 +654,11 @@ static PetscErrorCode MatBackwardSolve_SeqSBAIJ_6_NaturalOrdering(const PetscInt
 {
   const MatScalar *v;
   PetscScalar     *xp, x0, x1, x2, x3, x4, x5;
-  PetscInt         nz, k;
+  PetscInt         nz;
   const PetscInt  *vj;
 
   PetscFunctionBegin;
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + 36 * ai[k];
     xp = x + k * 6;
     x0 = xp[0];
@@ -761,9 +761,9 @@ PetscErrorCode MatSolve_SeqSBAIJ_5_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqSBAIJ      *a     = (Mat_SeqSBAIJ *)A->data;
   IS                 isrow = a->row;
-  const PetscInt     mbs = a->mbs, *ai = a->i, *aj = a->j;
-  const PetscInt    *r, *vj;
-  PetscInt           nz, k, idx;
+  const PetscInt     mbs   = a->mbs;
+  const PetscInt    *ai = a->i, *aj = a->j, *r, *vj;
+  PetscInt           nz, idx;
   const MatScalar   *aa = a->a, *v, *diag;
   PetscScalar       *x, x0, x1, x2, x3, x4, *t, *tp;
   const PetscScalar *b;
@@ -776,7 +776,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_5_inplace(Mat A, Vec bb, Vec xx)
 
   /* solve U^T * D * y = b by forward substitution */
   tp = t;
-  for (k = 0; k < mbs; k++) { /* t <- perm(b) */
+  for (PetscInt k = 0; k < mbs; k++) { /* t <- perm(b) */
     idx   = 5 * r[k];
     tp[0] = b[idx];
     tp[1] = b[idx + 1];
@@ -786,7 +786,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_5_inplace(Mat A, Vec bb, Vec xx)
     tp += 5;
   }
 
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + 25 * ai[k];
     vj = aj + ai[k];
     tp = t + k * 5;
@@ -820,7 +820,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_5_inplace(Mat A, Vec bb, Vec xx)
   }
 
   /* solve U*x = y by back substitution */
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + 25 * ai[k];
     vj = aj + ai[k];
     tp = t + k * 5;
@@ -868,11 +868,11 @@ static PetscErrorCode MatForwardSolve_SeqSBAIJ_5_NaturalOrdering(const PetscInt 
 {
   const MatScalar *v, *diag;
   PetscScalar     *xp, x0, x1, x2, x3, x4;
-  PetscInt         nz, k;
+  PetscInt         nz;
   const PetscInt  *vj;
 
   PetscFunctionBegin;
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + 25 * ai[k];
     xp = x + k * 5;
     x0 = xp[0];
@@ -911,11 +911,11 @@ static PetscErrorCode MatBackwardSolve_SeqSBAIJ_5_NaturalOrdering(const PetscInt
 {
   const MatScalar *v;
   PetscScalar     *xp, x0, x1, x2, x3, x4;
-  PetscInt         nz, k;
+  PetscInt         nz;
   const PetscInt  *vj;
 
   PetscFunctionBegin;
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + 25 * ai[k];
     xp = x + k * 5;
     x0 = xp[0];
@@ -1015,9 +1015,9 @@ PetscErrorCode MatSolve_SeqSBAIJ_4_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqSBAIJ      *a     = (Mat_SeqSBAIJ *)A->data;
   IS                 isrow = a->row;
-  const PetscInt     mbs = a->mbs, *ai = a->i, *aj = a->j;
-  const PetscInt    *r, *vj;
-  PetscInt           nz, k, idx;
+  const PetscInt     mbs   = a->mbs;
+  const PetscInt    *ai = a->i, *aj = a->j, *r, *vj;
+  PetscInt           nz, idx;
   const MatScalar   *aa = a->a, *v, *diag;
   PetscScalar       *x, x0, x1, x2, x3, *t, *tp;
   const PetscScalar *b;
@@ -1030,7 +1030,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_4_inplace(Mat A, Vec bb, Vec xx)
 
   /* solve U^T * D * y = b by forward substitution */
   tp = t;
-  for (k = 0; k < mbs; k++) { /* t <- perm(b) */
+  for (PetscInt k = 0; k < mbs; k++) { /* t <- perm(b) */
     idx   = 4 * r[k];
     tp[0] = b[idx];
     tp[1] = b[idx + 1];
@@ -1039,7 +1039,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_4_inplace(Mat A, Vec bb, Vec xx)
     tp += 4;
   }
 
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + 16 * ai[k];
     vj = aj + ai[k];
     tp = t + k * 4;
@@ -1070,7 +1070,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_4_inplace(Mat A, Vec bb, Vec xx)
   }
 
   /* solve U*x = y by back substitution */
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + 16 * ai[k];
     vj = aj + ai[k];
     tp = t + k * 4;
@@ -1114,11 +1114,11 @@ static PetscErrorCode MatForwardSolve_SeqSBAIJ_4_NaturalOrdering(const PetscInt 
 {
   const MatScalar *v, *diag;
   PetscScalar     *xp, x0, x1, x2, x3;
-  PetscInt         nz, k;
+  PetscInt         nz;
   const PetscInt  *vj;
 
   PetscFunctionBegin;
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + 16 * ai[k];
     xp = x + k * 4;
     x0 = xp[0];
@@ -1154,11 +1154,11 @@ static PetscErrorCode MatBackwardSolve_SeqSBAIJ_4_NaturalOrdering(const PetscInt
 {
   const MatScalar *v;
   PetscScalar     *xp, x0, x1, x2, x3;
-  PetscInt         nz, k;
+  PetscInt         nz;
   const PetscInt  *vj;
 
   PetscFunctionBegin;
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + 16 * ai[k];
     xp = x + k * 4;
     x0 = xp[0];
@@ -1254,10 +1254,9 @@ PetscErrorCode MatSolve_SeqSBAIJ_3_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqSBAIJ      *a     = (Mat_SeqSBAIJ *)A->data;
   IS                 isrow = a->row;
-  const PetscInt     mbs = a->mbs, *ai = a->i, *aj = a->j;
-  const PetscInt    *r;
-  PetscInt           nz, k, idx;
-  const PetscInt    *vj;
+  const PetscInt     mbs   = a->mbs;
+  const PetscInt    *ai = a->i, *aj = a->j, *r, *vj;
+  PetscInt           nz, idx;
   const MatScalar   *aa = a->a, *v, *diag;
   PetscScalar       *x, x0, x1, x2, *t, *tp;
   const PetscScalar *b;
@@ -1270,7 +1269,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_3_inplace(Mat A, Vec bb, Vec xx)
 
   /* solve U^T * D * y = b by forward substitution */
   tp = t;
-  for (k = 0; k < mbs; k++) { /* t <- perm(b) */
+  for (PetscInt k = 0; k < mbs; k++) { /* t <- perm(b) */
     idx   = 3 * r[k];
     tp[0] = b[idx];
     tp[1] = b[idx + 1];
@@ -1278,7 +1277,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_3_inplace(Mat A, Vec bb, Vec xx)
     tp += 3;
   }
 
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + 9 * ai[k];
     vj = aj + ai[k];
     tp = t + k * 3;
@@ -1306,7 +1305,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_3_inplace(Mat A, Vec bb, Vec xx)
   }
 
   /* solve U*x = y by back substitution */
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + 9 * ai[k];
     vj = aj + ai[k];
     tp = t + k * 3;
@@ -1346,11 +1345,11 @@ static PetscErrorCode MatForwardSolve_SeqSBAIJ_3_NaturalOrdering(const PetscInt 
 {
   const MatScalar *v, *diag;
   PetscScalar     *xp, x0, x1, x2;
-  PetscInt         nz, k;
+  PetscInt         nz;
   const PetscInt  *vj;
 
   PetscFunctionBegin;
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + 9 * ai[k];
     xp = x + k * 3;
     x0 = xp[0];
@@ -1383,11 +1382,11 @@ static PetscErrorCode MatBackwardSolve_SeqSBAIJ_3_NaturalOrdering(const PetscInt
 {
   const MatScalar *v;
   PetscScalar     *xp, x0, x1, x2;
-  PetscInt         nz, k;
+  PetscInt         nz;
   const PetscInt  *vj;
 
   PetscFunctionBegin;
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + 9 * ai[k];
     xp = x + k * 3;
     x0 = xp[0];
@@ -1481,9 +1480,9 @@ PetscErrorCode MatSolve_SeqSBAIJ_2_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqSBAIJ      *a     = (Mat_SeqSBAIJ *)A->data;
   IS                 isrow = a->row;
-  const PetscInt     mbs = a->mbs, *ai = a->i, *aj = a->j;
-  const PetscInt    *r, *vj;
-  PetscInt           nz, k, k2, idx;
+  const PetscInt     mbs   = a->mbs;
+  const PetscInt    *ai = a->i, *aj = a->j, *r, *vj;
+  PetscInt           nz, k2, idx;
   const MatScalar   *aa = a->a, *v, *diag;
   PetscScalar       *x, x0, x1, *t;
   const PetscScalar *b;
@@ -1495,12 +1494,12 @@ PetscErrorCode MatSolve_SeqSBAIJ_2_inplace(Mat A, Vec bb, Vec xx)
   PetscCall(ISGetIndices(isrow, &r));
 
   /* solve U^T * D * y = perm(b) by forward substitution */
-  for (k = 0; k < mbs; k++) { /* t <- perm(b) */
+  for (PetscInt k = 0; k < mbs; k++) { /* t <- perm(b) */
     idx          = 2 * r[k];
     t[k * 2]     = b[idx];
     t[k * 2 + 1] = b[idx + 1];
   }
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + 4 * ai[k];
     vj = aj + ai[k];
     k2 = k * 2;
@@ -1519,7 +1518,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_2_inplace(Mat A, Vec bb, Vec xx)
   }
 
   /* solve U*x = y by back substitution */
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + 4 * ai[k];
     vj = aj + ai[k];
     k2 = k * 2;
@@ -1550,11 +1549,11 @@ static PetscErrorCode MatForwardSolve_SeqSBAIJ_2_NaturalOrdering(const PetscInt 
 {
   const MatScalar *v, *diag;
   PetscScalar      x0, x1;
-  PetscInt         nz, k, k2;
+  PetscInt         nz, k2;
   const PetscInt  *vj;
 
   PetscFunctionBegin;
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + 4 * ai[k];
     vj = aj + ai[k];
     k2 = k * 2;
@@ -1582,11 +1581,11 @@ static PetscErrorCode MatBackwardSolve_SeqSBAIJ_2_NaturalOrdering(const PetscInt
 {
   const MatScalar *v;
   PetscScalar      x0, x1;
-  PetscInt         nz, k, k2;
+  PetscInt         nz, k2;
   const PetscInt  *vj;
 
   PetscFunctionBegin;
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + 4 * ai[k];
     vj = aj + ai[k];
     k2 = k * 2;
@@ -1679,7 +1678,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_1(Mat A, Vec bb, Vec xx)
   const MatScalar   *aa = a->a, *v;
   const PetscScalar *b;
   PetscScalar       *x, xk, *t;
-  PetscInt           nz, k, j;
+  PetscInt           nz;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(bb, &b));
@@ -1688,22 +1687,22 @@ PetscErrorCode MatSolve_SeqSBAIJ_1(Mat A, Vec bb, Vec xx)
   PetscCall(ISGetIndices(isrow, &rp));
 
   /* solve U^T*D*y = perm(b) by forward substitution */
-  for (k = 0; k < mbs; k++) t[k] = b[rp[k]];
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) t[k] = b[rp[k]];
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + ai[k];
     vj = aj + ai[k];
     xk = t[k];
     nz = ai[k + 1] - ai[k] - 1;
-    for (j = 0; j < nz; j++) t[vj[j]] += v[j] * xk;
+    for (PetscInt j = 0; j < nz; j++) t[vj[j]] += v[j] * xk;
     t[k] = xk * v[nz]; /* v[nz] = 1/D(k) */
   }
 
   /* solve U*perm(x) = y by back substitution */
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + adiag[k] - 1;
     vj = aj + adiag[k] - 1;
     nz = ai[k + 1] - ai[k] - 1;
-    for (j = 0; j < nz; j++) t[k] += v[-j] * t[vj[-j]];
+    for (PetscInt j = 0; j < nz; j++) t[k] += v[-j] * t[vj[-j]];
     x[rp[k]] = t[k];
   }
 
@@ -1722,7 +1721,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_1_inplace(Mat A, Vec bb, Vec xx)
   const MatScalar   *aa = a->a, *v;
   PetscScalar       *x, xk, *t;
   const PetscScalar *b;
-  PetscInt           nz, k;
+  PetscInt           nz;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(bb, &b));
@@ -1731,8 +1730,8 @@ PetscErrorCode MatSolve_SeqSBAIJ_1_inplace(Mat A, Vec bb, Vec xx)
   PetscCall(ISGetIndices(isrow, &rp));
 
   /* solve U^T*D*y = perm(b) by forward substitution */
-  for (k = 0; k < mbs; k++) t[k] = b[rp[k]];
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) t[k] = b[rp[k]];
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + ai[k] + 1;
     vj = aj + ai[k] + 1;
     xk = t[k];
@@ -1742,7 +1741,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_1_inplace(Mat A, Vec bb, Vec xx)
   }
 
   /* solve U*perm(x) = y by back substitution */
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v  = aa + ai[k] + 1;
     vj = aj + ai[k] + 1;
     nz = ai[k + 1] - ai[k] - 1;
@@ -1766,7 +1765,7 @@ PetscErrorCode MatForwardSolve_SeqSBAIJ_1(Mat A, Vec bb, Vec xx)
   PetscReal          diagk;
   PetscScalar       *x, xk;
   const PetscScalar *b;
-  PetscInt           nz, k;
+  PetscInt           nz;
 
   PetscFunctionBegin;
   /* solve U^T*D^(1/2)*x = perm(b) by forward substitution */
@@ -1774,8 +1773,8 @@ PetscErrorCode MatForwardSolve_SeqSBAIJ_1(Mat A, Vec bb, Vec xx)
   PetscCall(VecGetArray(xx, &x));
   PetscCall(ISGetIndices(isrow, &rp));
 
-  for (k = 0; k < mbs; k++) x[k] = b[rp[k]];
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) x[k] = b[rp[k]];
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + ai[k];
     vj = aj + ai[k];
     xk = x[k];
@@ -1802,7 +1801,7 @@ PetscErrorCode MatForwardSolve_SeqSBAIJ_1_inplace(Mat A, Vec bb, Vec xx)
   PetscReal          diagk;
   PetscScalar       *x, xk;
   const PetscScalar *b;
-  PetscInt           nz, k;
+  PetscInt           nz;
 
   PetscFunctionBegin;
   /* solve U^T*D^(1/2)*x = perm(b) by forward substitution */
@@ -1810,8 +1809,8 @@ PetscErrorCode MatForwardSolve_SeqSBAIJ_1_inplace(Mat A, Vec bb, Vec xx)
   PetscCall(VecGetArray(xx, &x));
   PetscCall(ISGetIndices(isrow, &rp));
 
-  for (k = 0; k < mbs; k++) x[k] = b[rp[k]];
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) x[k] = b[rp[k]];
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + ai[k] + 1;
     vj = aj + ai[k] + 1;
     xk = x[k];
@@ -1838,7 +1837,7 @@ PetscErrorCode MatBackwardSolve_SeqSBAIJ_1(Mat A, Vec bb, Vec xx)
   PetscReal          diagk;
   PetscScalar       *x, *t;
   const PetscScalar *b;
-  PetscInt           nz, k;
+  PetscInt           nz;
 
   PetscFunctionBegin;
   /* solve D^(1/2)*U*perm(x) = b by back substitution */
@@ -1847,7 +1846,7 @@ PetscErrorCode MatBackwardSolve_SeqSBAIJ_1(Mat A, Vec bb, Vec xx)
   t = a->solve_work;
   PetscCall(ISGetIndices(isrow, &rp));
 
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v     = aa + ai[k];
     vj    = aj + ai[k];
     diagk = PetscRealPart(aa[adiag[k]]);
@@ -1873,7 +1872,7 @@ PetscErrorCode MatBackwardSolve_SeqSBAIJ_1_inplace(Mat A, Vec bb, Vec xx)
   PetscReal          diagk;
   PetscScalar       *x, *t;
   const PetscScalar *b;
-  PetscInt           nz, k;
+  PetscInt           nz;
 
   PetscFunctionBegin;
   /* solve D^(1/2)*U*perm(x) = b by back substitution */
@@ -1882,7 +1881,7 @@ PetscErrorCode MatBackwardSolve_SeqSBAIJ_1_inplace(Mat A, Vec bb, Vec xx)
   t = a->solve_work;
   PetscCall(ISGetIndices(isrow, &rp));
 
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v     = aa + ai[k] + 1;
     vj    = aj + ai[k] + 1;
     diagk = PetscRealPart(aa[ai[k]]);
@@ -1904,15 +1903,14 @@ PetscErrorCode MatSolves_SeqSBAIJ_1(Mat A, Vecs bb, Vecs xx)
   Mat_SeqSBAIJ *a = (Mat_SeqSBAIJ *)A->data;
 
   PetscFunctionBegin;
-  if (A->rmap->bs == 1) {
-    PetscCall(MatSolve_SeqSBAIJ_1(A, bb->v, xx->v));
-  } else {
+  if (A->rmap->bs == 1) PetscCall(MatSolve_SeqSBAIJ_1(A, bb->v, xx->v));
+  else {
     IS                 isrow = a->row;
     const PetscInt    *vj, mbs = a->mbs, *ai = a->i, *aj = a->j, *rp;
     const MatScalar   *aa = a->a, *v;
     PetscScalar       *x, *t;
     const PetscScalar *b;
-    PetscInt           nz, k, n, i, j;
+    PetscInt           nz, n;
 
     if (bb->n > a->solves_work_n) {
       PetscCall(PetscFree(a->solves_work));
@@ -1927,32 +1925,32 @@ PetscErrorCode MatSolves_SeqSBAIJ_1(Mat A, Vecs bb, Vecs xx)
     PetscCall(ISGetIndices(isrow, &rp));
 
     /* solve U^T*D*y = perm(b) by forward substitution */
-    for (k = 0; k < mbs; k++) {
-      for (i = 0; i < n; i++) t[n * k + i] = b[rp[k] + i * mbs]; /* values are stored interlaced in t */
+    for (PetscInt k = 0; k < mbs; k++) {
+      for (PetscInt i = 0; i < n; i++) t[n * k + i] = b[rp[k] + i * mbs]; /* values are stored interlaced in t */
     }
-    for (k = 0; k < mbs; k++) {
+    for (PetscInt k = 0; k < mbs; k++) {
       v  = aa + ai[k];
       vj = aj + ai[k];
       nz = ai[k + 1] - ai[k] - 1;
-      for (j = 0; j < nz; j++) {
-        for (i = 0; i < n; i++) t[n * (*vj) + i] += (*v) * t[n * k + i];
+      for (PetscInt j = 0; j < nz; j++) {
+        for (PetscInt i = 0; i < n; i++) t[n * (*vj) + i] += (*v) * t[n * k + i];
         v++;
         vj++;
       }
-      for (i = 0; i < n; i++) t[n * k + i] *= aa[nz]; /* note: aa[nz] = 1/D(k) */
+      for (PetscInt i = 0; i < n; i++) t[n * k + i] *= aa[nz]; /* note: aa[nz] = 1/D(k) */
     }
 
     /* solve U*perm(x) = y by back substitution */
-    for (k = mbs - 1; k >= 0; k--) {
+    for (PetscInt k = mbs - 1; k >= 0; k--) {
       v  = aa + ai[k] - 1;
       vj = aj + ai[k] - 1;
       nz = ai[k + 1] - ai[k] - 1;
-      for (j = 0; j < nz; j++) {
-        for (i = 0; i < n; i++) t[n * k + i] += (*v) * t[n * (*vj) + i];
+      for (PetscInt j = 0; j < nz; j++) {
+        for (PetscInt i = 0; i < n; i++) t[n * k + i] += (*v) * t[n * (*vj) + i];
         v++;
         vj++;
       }
-      for (i = 0; i < n; i++) x[rp[k] + i * mbs] = t[n * k + i];
+      for (PetscInt i = 0; i < n; i++) x[rp[k] + i * mbs] = t[n * k + i];
     }
 
     PetscCall(ISRestoreIndices(isrow, &rp));
@@ -1968,15 +1966,14 @@ PetscErrorCode MatSolves_SeqSBAIJ_1_inplace(Mat A, Vecs bb, Vecs xx)
   Mat_SeqSBAIJ *a = (Mat_SeqSBAIJ *)A->data;
 
   PetscFunctionBegin;
-  if (A->rmap->bs == 1) {
-    PetscCall(MatSolve_SeqSBAIJ_1_inplace(A, bb->v, xx->v));
-  } else {
+  if (A->rmap->bs == 1) PetscCall(MatSolve_SeqSBAIJ_1_inplace(A, bb->v, xx->v));
+  else {
     IS                 isrow = a->row;
     const PetscInt    *vj, mbs = a->mbs, *ai = a->i, *aj = a->j, *rp;
     const MatScalar   *aa = a->a, *v;
     PetscScalar       *x, *t;
     const PetscScalar *b;
-    PetscInt           nz, k, n, i;
+    PetscInt           nz, n;
 
     if (bb->n > a->solves_work_n) {
       PetscCall(PetscFree(a->solves_work));
@@ -1991,32 +1988,32 @@ PetscErrorCode MatSolves_SeqSBAIJ_1_inplace(Mat A, Vecs bb, Vecs xx)
     PetscCall(ISGetIndices(isrow, &rp));
 
     /* solve U^T*D*y = perm(b) by forward substitution */
-    for (k = 0; k < mbs; k++) {
-      for (i = 0; i < n; i++) t[n * k + i] = b[rp[k] + i * mbs]; /* values are stored interlaced in t */
+    for (PetscInt k = 0; k < mbs; k++) {
+      for (PetscInt i = 0; i < n; i++) t[n * k + i] = b[rp[k] + i * mbs]; /* values are stored interlaced in t */
     }
-    for (k = 0; k < mbs; k++) {
+    for (PetscInt k = 0; k < mbs; k++) {
       v  = aa + ai[k];
       vj = aj + ai[k];
       nz = ai[k + 1] - ai[k];
       while (nz--) {
-        for (i = 0; i < n; i++) t[n * (*vj) + i] += (*v) * t[n * k + i];
+        for (PetscInt i = 0; i < n; i++) t[n * (*vj) + i] += (*v) * t[n * k + i];
         v++;
         vj++;
       }
-      for (i = 0; i < n; i++) t[n * k + i] *= aa[k]; /* note: aa[k] = 1/D(k) */
+      for (PetscInt i = 0; i < n; i++) t[n * k + i] *= aa[k]; /* note: aa[k] = 1/D(k) */
     }
 
     /* solve U*perm(x) = y by back substitution */
-    for (k = mbs - 1; k >= 0; k--) {
+    for (PetscInt k = mbs - 1; k >= 0; k--) {
       v  = aa + ai[k];
       vj = aj + ai[k];
       nz = ai[k + 1] - ai[k];
       while (nz--) {
-        for (i = 0; i < n; i++) t[n * k + i] += (*v) * t[n * (*vj) + i];
+        for (PetscInt i = 0; i < n; i++) t[n * k + i] += (*v) * t[n * (*vj) + i];
         v++;
         vj++;
       }
-      for (i = 0; i < n; i++) x[rp[k] + i * mbs] = t[n * k + i];
+      for (PetscInt i = 0; i < n; i++) x[rp[k] + i * mbs] = t[n * k + i];
     }
 
     PetscCall(ISRestoreIndices(isrow, &rp));
@@ -2034,28 +2031,28 @@ PetscErrorCode MatSolve_SeqSBAIJ_1_NaturalOrdering(Mat A, Vec bb, Vec xx)
   const MatScalar   *aa = a->a, *v;
   const PetscScalar *b;
   PetscScalar       *x, xi;
-  PetscInt           nz, i, j;
+  PetscInt           nz;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(bb, &b));
   PetscCall(VecGetArray(xx, &x));
   /* solve U^T*D*y = b by forward substitution */
   PetscCall(PetscArraycpy(x, b, mbs));
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     v  = aa + ai[i];
     vj = aj + ai[i];
     xi = x[i];
     nz = ai[i + 1] - ai[i] - 1; /* exclude diag[i] */
-    for (j = 0; j < nz; j++) x[vj[j]] += v[j] * xi;
+    for (PetscInt j = 0; j < nz; j++) x[vj[j]] += v[j] * xi;
     x[i] = xi * v[nz]; /* v[nz] = aa[diag[i]] = 1/D(i) */
   }
   /* solve U*x = y by backward substitution */
-  for (i = mbs - 2; i >= 0; i--) {
+  for (PetscInt i = mbs - 2; i >= 0; i--) {
     xi = x[i];
     v  = aa + adiag[i] - 1; /* end of row i, excluding diag */
     vj = aj + adiag[i] - 1;
     nz = ai[i + 1] - ai[i] - 1;
-    for (j = 0; j < nz; j++) xi += v[-j] * x[vj[-j]];
+    for (PetscInt j = 0; j < nz; j++) xi += v[-j] * x[vj[-j]];
     x[i] = xi;
   }
   PetscCall(VecRestoreArrayRead(bb, &b));
@@ -2071,40 +2068,40 @@ PetscErrorCode MatMatSolve_SeqSBAIJ_1_NaturalOrdering(Mat A, Mat B, Mat X)
   const MatScalar   *aa = a->a, *v;
   const PetscScalar *b;
   PetscScalar       *x, xi;
-  PetscInt           nz, i, j, neq, ldb, ldx;
+  PetscInt           nz, ldb, ldx;
   PetscBool          isdense;
 
   PetscFunctionBegin;
   if (!mbs) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATSEQDENSE, &isdense));
-  PetscCheck(isdense, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "B matrix must be a SeqDense matrix");
+  PetscCheck(isdense == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "B matrix must be a SeqDense matrix");
   if (X != B) {
     PetscCall(PetscObjectTypeCompare((PetscObject)X, MATSEQDENSE, &isdense));
-    PetscCheck(isdense, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "X matrix must be a SeqDense matrix");
+    PetscCheck(isdense == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "X matrix must be a SeqDense matrix");
   }
   PetscCall(MatDenseGetLDA(B, &ldb));
   PetscCall(MatDenseGetLDA(X, &ldx));
   PetscCall(MatDenseGetArray(X, &x));
   if (B == X) b = x;
   else PetscCall(MatDenseGetArrayRead(B, &b));
-  for (neq = 0; neq < B->cmap->n; neq++) {
+  for (PetscInt neq = 0; neq < B->cmap->n; neq++) {
     /* solve U^T*D*y = b by forward substitution */
     if (B != X) PetscCall(PetscArraycpy(x, b, mbs));
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       v  = aa + ai[i];
       vj = aj + ai[i];
       xi = x[i];
       nz = ai[i + 1] - ai[i] - 1; /* exclude diag[i] */
-      for (j = 0; j < nz; j++) x[vj[j]] += v[j] * xi;
+      for (PetscInt j = 0; j < nz; j++) x[vj[j]] += v[j] * xi;
       x[i] = xi * v[nz]; /* v[nz] = aa[diag[i]] = 1/D(i) */
     }
     /* solve U*x = y by backward substitution */
-    for (i = mbs - 2; i >= 0; i--) {
+    for (PetscInt i = mbs - 2; i >= 0; i--) {
       xi = x[i];
       v  = aa + adiag[i] - 1; /* end of row i, excluding diag */
       vj = aj + adiag[i] - 1;
       nz = ai[i + 1] - ai[i] - 1;
-      for (j = 0; j < nz; j++) xi += v[-j] * x[vj[-j]];
+      for (PetscInt j = 0; j < nz; j++) xi += v[-j] * x[vj[-j]];
       x[i] = xi;
     }
     b += ldb;
@@ -2123,7 +2120,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_1_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx
   const MatScalar   *aa = a->a, *v;
   PetscScalar       *x, xk;
   const PetscScalar *b;
-  PetscInt           nz, k;
+  PetscInt           nz;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(bb, &b));
@@ -2131,7 +2128,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_1_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx
 
   /* solve U^T*D*y = b by forward substitution */
   PetscCall(PetscArraycpy(x, b, mbs));
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + ai[k] + 1;
     vj = aj + ai[k] + 1;
     xk = x[k];
@@ -2141,7 +2138,7 @@ PetscErrorCode MatSolve_SeqSBAIJ_1_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx
   }
 
   /* solve U*x = y by back substitution */
-  for (k = mbs - 2; k >= 0; k--) {
+  for (PetscInt k = mbs - 2; k >= 0; k--) {
     v  = aa + ai[k] + 1;
     vj = aj + ai[k] + 1;
     xk = x[k];
@@ -2164,14 +2161,14 @@ PetscErrorCode MatForwardSolve_SeqSBAIJ_1_NaturalOrdering(Mat A, Vec bb, Vec xx)
   PetscReal          diagk;
   PetscScalar       *x;
   const PetscScalar *b;
-  PetscInt           nz, k;
+  PetscInt           nz;
 
   PetscFunctionBegin;
   /* solve U^T*D^(1/2)*x = b by forward substitution */
   PetscCall(VecGetArrayRead(bb, &b));
   PetscCall(VecGetArray(xx, &x));
   PetscCall(PetscArraycpy(x, b, mbs));
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + ai[k];
     vj = aj + ai[k];
     nz = ai[k + 1] - ai[k] - 1; /* exclude diag[k] */
@@ -2194,14 +2191,14 @@ PetscErrorCode MatForwardSolve_SeqSBAIJ_1_NaturalOrdering_inplace(Mat A, Vec bb,
   PetscReal          diagk;
   PetscScalar       *x;
   const PetscScalar *b;
-  PetscInt           nz, k;
+  PetscInt           nz;
 
   PetscFunctionBegin;
   /* solve U^T*D^(1/2)*x = b by forward substitution */
   PetscCall(VecGetArrayRead(bb, &b));
   PetscCall(VecGetArray(xx, &x));
   PetscCall(PetscArraycpy(x, b, mbs));
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     v  = aa + ai[k] + 1;
     vj = aj + ai[k] + 1;
     nz = ai[k + 1] - ai[k] - 1; /* exclude diag[k] */
@@ -2224,14 +2221,14 @@ PetscErrorCode MatBackwardSolve_SeqSBAIJ_1_NaturalOrdering(Mat A, Vec bb, Vec xx
   PetscReal          diagk;
   PetscScalar       *x;
   const PetscScalar *b;
-  PetscInt           nz, k;
+  PetscInt           nz;
 
   PetscFunctionBegin;
   /* solve D^(1/2)*U*x = b by back substitution */
   PetscCall(VecGetArrayRead(bb, &b));
   PetscCall(VecGetArray(xx, &x));
 
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v     = aa + ai[k];
     vj    = aj + ai[k];
     diagk = PetscRealPart(aa[adiag[k]]); /* note: aa[diag[k]] = 1/D(k) */
@@ -2254,14 +2251,14 @@ PetscErrorCode MatBackwardSolve_SeqSBAIJ_1_NaturalOrdering_inplace(Mat A, Vec bb
   PetscReal          diagk;
   PetscScalar       *x;
   const PetscScalar *b;
-  PetscInt           nz, k;
+  PetscInt           nz;
 
   PetscFunctionBegin;
   /* solve D^(1/2)*U*x = b by back substitution */
   PetscCall(VecGetArrayRead(bb, &b));
   PetscCall(VecGetArray(xx, &x));
 
-  for (k = mbs - 1; k >= 0; k--) {
+  for (PetscInt k = mbs - 1; k >= 0; k--) {
     v     = aa + ai[k] + 1;
     vj    = aj + ai[k] + 1;
     diagk = PetscRealPart(aa[ai[k]]); /* note: aa[diag[k]] = 1/D(k) */
@@ -2280,11 +2277,9 @@ PetscErrorCode MatBackwardSolve_SeqSBAIJ_1_NaturalOrdering_inplace(Mat A, Vec bb
 static PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ_MSR(Mat B, Mat A, IS perm, const MatFactorInfo *info)
 {
   Mat_SeqSBAIJ   *a = (Mat_SeqSBAIJ *)A->data, *b;
-  const PetscInt *rip, mbs  = a->mbs, *ai, *aj;
-  PetscInt       *jutmp, bs = A->rmap->bs, i, levels = (PetscInt)info->levels;
-  PetscInt        m, reallocs = 0, *levtmp;
-  PetscInt       *prowl, *q, jmin, jmax, juidx, nzk, qm, *iu, *ju, k, j, vj, umax, maxadd;
-  PetscInt        incrlev, *lev, shift, prow, nz;
+  const PetscInt *rip, mbs = a->mbs, *ai, *aj;
+  PetscInt       *jutmp, *levtmp, *prowl, *q, *iu, *ju, *lev;
+  PetscInt        bs = A->rmap->bs, i, levels = (PetscInt)info->levels, m, reallocs = 0, jmin, jmax, juidx, nzk, qm, j, vj, umax, maxadd, incrlev, shift, prow, nz;
   PetscReal       f = info->fill;
   PetscBool       perm_identity;
 
@@ -2292,7 +2287,7 @@ static PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ_MSR(Mat B, Mat A, IS perm, c
   /* check whether perm is the identity mapping */
   PetscCall(ISIdentity(perm, &perm_identity));
 
-  PetscCheck(perm_identity, PETSC_COMM_SELF, PETSC_ERR_SUP, "Matrix reordering is not supported for sbaij matrix. Use aij format");
+  PetscCheck(perm_identity == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Matrix reordering is not supported for sbaij matrix. Use aij format");
   a->permute = PETSC_FALSE;
   ai         = a->i;
   aj         = a->j;
@@ -2317,7 +2312,7 @@ static PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ_MSR(Mat B, Mat A, IS perm, c
   }
 
   /* for each row k */
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     nzk  = 0;
     q[k] = mbs;
     /* copy current row into linked list */
@@ -2450,11 +2445,8 @@ static PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ_MSR(Mat B, Mat A, IS perm, c
 
   B->info.factor_mallocs   = reallocs;
   B->info.fill_ratio_given = f;
-  if (ai[mbs] != 0) {
-    B->info.fill_ratio_needed = ((PetscReal)iu[mbs]) / ((PetscReal)ai[mbs]);
-  } else {
-    B->info.fill_ratio_needed = 0.0;
-  }
+  if (ai[mbs] != 0) B->info.fill_ratio_needed = ((PetscReal)iu[mbs]) / ((PetscReal)ai[mbs]);
+  else B->info.fill_ratio_needed = 0.0;
   PetscCall(MatSeqSBAIJSetNumericFactorization_inplace(B, perm_identity));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2467,20 +2459,20 @@ PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ(Mat fact, Mat A, IS perm, const Mat
 {
   Mat_SeqSBAIJ      *a = (Mat_SeqSBAIJ *)A->data, *b;
   PetscBool          perm_identity, free_ij = PETSC_TRUE, diagDense;
-  PetscInt           bs = A->rmap->bs, am = a->mbs, *ai = a->i, *aj = a->j, levels = (PetscInt)info->levels;
+  PetscInt           bs = A->rmap->bs, am = a->mbs;
+  PetscInt          *ai = a->i, *aj = a->j, *ui, *udiag, *cols, *jl, *il;
+  PetscInt           levels = (PetscInt)info->levels, reallocs = 0, i, jmin, jmax, nzk, j, prow, nextprow, nlnk, ncols;
   const PetscInt    *rip;
-  PetscInt           reallocs = 0, i, *ui, *udiag, *cols;
-  PetscInt           jmin, jmax, nzk, k, j, *jl, prow, *il, nextprow;
-  PetscInt           nlnk, *lnk, *lnk_lvl = NULL, ncols, *uj, **uj_ptr, **uj_lvl_ptr;
+  PetscInt          *lnk, *lnk_lvl = NULL, *uj;
+  PetscInt         **uj_ptr, **uj_lvl_ptr;
   PetscReal          fill       = info->fill;
-  PetscFreeSpaceList free_space = NULL, current_space = NULL;
-  PetscFreeSpaceList free_space_lvl = NULL, current_space_lvl = NULL;
+  PetscFreeSpaceList free_space = NULL, current_space = NULL, free_space_lvl = NULL, current_space_lvl = NULL;
   PetscBT            lnkbt;
 
   PetscFunctionBegin;
   PetscCheck(A->rmap->n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be square matrix, rows %" PetscInt_FMT " columns %" PetscInt_FMT, A->rmap->n, A->cmap->n);
   PetscCall(MatGetDiagonalMarkers_SeqSBAIJ(A, NULL, &diagDense));
-  PetscCheck(diagDense, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entry");
+  PetscCheck(diagDense == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entry");
   if (bs > 1) {
     PetscCall(MatICCFactorSymbolic_SeqSBAIJ_inplace(fact, A, perm, info));
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -2488,7 +2480,7 @@ PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ(Mat fact, Mat A, IS perm, const Mat
 
   /* check whether perm is the identity mapping */
   PetscCall(ISIdentity(perm, &perm_identity));
-  PetscCheck(perm_identity, PETSC_COMM_SELF, PETSC_ERR_SUP, "Matrix reordering is not supported for sbaij matrix. Use aij format");
+  PetscCheck(perm_identity == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Matrix reordering is not supported for sbaij matrix. Use aij format");
   a->permute = PETSC_FALSE;
 
   PetscCall(PetscMalloc1(am + 1, &ui));
@@ -2536,7 +2528,7 @@ PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ(Mat fact, Mat A, IS perm, const Mat
 
     current_space_lvl = free_space_lvl;
 
-    for (k = 0; k < am; k++) { /* for each active row k */
+    for (PetscInt k = 0; k < am; k++) { /* for each active row k */
       /* initialize lnk by the column indices of row k */
       nzk   = 0;
       ncols = ai[k + 1] - ai[k];
@@ -2643,11 +2635,8 @@ PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ(Mat fact, Mat A, IS perm, const Mat
 
   fact->info.factor_mallocs   = reallocs;
   fact->info.fill_ratio_given = fill;
-  if (ai[am] != 0) {
-    fact->info.fill_ratio_needed = ((PetscReal)ui[am]) / ai[am];
-  } else {
-    fact->info.fill_ratio_needed = 0.0;
-  }
+  if (ai[am] != 0) fact->info.fill_ratio_needed = ((PetscReal)ui[am]) / ai[am];
+  else fact->info.fill_ratio_needed = 0.0;
 #if PetscDefined(USE_INFO)
   if (ai[am] != 0) {
     PetscReal af = fact->info.fill_ratio_needed;
@@ -2662,17 +2651,15 @@ PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ(Mat fact, Mat A, IS perm, const Mat
 
 PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ_inplace(Mat fact, Mat A, IS perm, const MatFactorInfo *info)
 {
-  Mat_SeqSBAIJ      *a = (Mat_SeqSBAIJ *)A->data;
-  Mat_SeqSBAIJ      *b;
+  Mat_SeqSBAIJ      *a = (Mat_SeqSBAIJ *)A->data, *b;
   PetscBool          perm_identity, free_ij = PETSC_TRUE;
   PetscInt           bs = A->rmap->bs, am = a->mbs, levels = (PetscInt)info->levels;
   const PetscInt    *cols, *rip, *ai = a->i, *aj = a->j;
-  PetscInt           reallocs = 0, i, *ui;
-  PetscInt           jmin, jmax, nzk, k, j, *jl, prow, *il, nextprow;
-  PetscInt           nlnk, *lnk, *lnk_lvl = NULL, ncols, *cols_lvl, *uj, **uj_ptr, **uj_lvl_ptr;
+  PetscInt           reallocs = 0, i, jmin, jmax, nzk, j, prow, nextprow, nlnk, ncols;
+  PetscInt          *ui, *jl, *il, *lnk, *lnk_lvl = NULL, *cols_lvl, *uj;
+  PetscInt         **uj_ptr, **uj_lvl_ptr;
   PetscReal          fill       = info->fill, ratio_needed;
-  PetscFreeSpaceList free_space = NULL, current_space = NULL;
-  PetscFreeSpaceList free_space_lvl = NULL, current_space_lvl = NULL;
+  PetscFreeSpaceList free_space = NULL, current_space = NULL, free_space_lvl = NULL, current_space_lvl = NULL;
   PetscBT            lnkbt;
 
   PetscFunctionBegin;
@@ -2692,7 +2679,7 @@ PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ_inplace(Mat fact, Mat A, IS perm, c
 
   /* check whether perm is the identity mapping */
   PetscCall(ISIdentity(perm, &perm_identity));
-  PetscCheck(perm_identity, PETSC_COMM_SELF, PETSC_ERR_SUP, "Matrix reordering is not supported for sbaij matrix. Use aij format");
+  PetscCheck(perm_identity == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Matrix reordering is not supported for sbaij matrix. Use aij format");
   a->permute = PETSC_FALSE;
 
   /* special case that simply copies fill pattern */
@@ -2730,7 +2717,7 @@ PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ_inplace(Mat fact, Mat A, IS perm, c
 
     current_space_lvl = free_space_lvl;
 
-    for (k = 0; k < am; k++) { /* for each active row k */
+    for (PetscInt k = 0; k < am; k++) { /* for each active row k */
       /* initialize lnk by the column indices of row rip[k] */
       nzk   = 0;
       ncols = ai[rip[k] + 1] - ai[rip[k]];
@@ -2805,11 +2792,8 @@ PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ_inplace(Mat fact, Mat A, IS perm, c
     PetscCall(PetscFreeSpaceContiguous(&free_space, uj));
     PetscCall(PetscIncompleteLLDestroy(lnk, lnkbt));
     PetscCall(PetscFreeSpaceDestroy(free_space_lvl));
-    if (ai[am] != 0) {
-      ratio_needed = ((PetscReal)ui[am]) / ((PetscReal)ai[am]);
-    } else {
-      ratio_needed = 0.0;
-    }
+    if (ai[am] != 0) ratio_needed = ((PetscReal)ui[am]) / ((PetscReal)ai[am]);
+    else ratio_needed = 0.0;
   } /* end of case: levels>0 || (levels=0 && !perm_identity) */
 
   /* put together the new matrix in MATSEQSBAIJ format */
@@ -2844,10 +2828,7 @@ PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ_inplace(Mat fact, Mat A, IS perm, c
     PetscCall(PetscInfo(A, "PCFactorSetFill(pc,%g) for best performance.\n", (double)af));
   } else PetscCall(PetscInfo(A, "Empty matrix\n"));
 #endif
-  if (perm_identity) {
-    fact->ops->choleskyfactornumeric = MatCholeskyFactorNumeric_SeqSBAIJ_1_NaturalOrdering_inplace;
-  } else {
-    fact->ops->choleskyfactornumeric = MatCholeskyFactorNumeric_SeqSBAIJ_1_inplace;
-  }
+  if (perm_identity == PETSC_TRUE) fact->ops->choleskyfactornumeric = MatCholeskyFactorNumeric_SeqSBAIJ_1_NaturalOrdering_inplace;
+  else fact->ops->choleskyfactornumeric = MatCholeskyFactorNumeric_SeqSBAIJ_1_inplace;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

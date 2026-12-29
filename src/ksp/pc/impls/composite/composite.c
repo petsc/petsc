@@ -27,21 +27,21 @@ static PetscErrorCode PCApply_Composite_Multiplicative(PC pc, Vec x, Vec y)
   Mat              mat  = pc->pmat;
 
   PetscFunctionBegin;
-  PetscCheck(next, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "No composite preconditioners supplied via PCCompositeAddPCType() or -pc_composite_pcs");
+  PetscCheck(next != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "No composite preconditioners supplied via PCCompositeAddPCType() or -pc_composite_pcs");
 
   /* Set the reuse flag on children PCs */
-  while (next) {
+  while (next != NULL) {
     PetscCall(PCSetReusePreconditioner(next->pc, pc->reusepreconditioner));
     next = next->next;
   }
   next = jac->head;
 
-  if (next->next && !jac->work2) { /* allocate second work vector */
+  if (next->next != NULL && jac->work2 == NULL) { /* allocate second work vector */
     PetscCall(VecDuplicate(jac->work1, &jac->work2));
   }
-  if (pc->useAmat) mat = pc->mat;
+  if (pc->useAmat == PETSC_TRUE) mat = pc->mat;
   PetscCall(PCApply(next->pc, x, y)); /* y <- B x */
-  while (next->next) {
+  while (next->next != NULL) {
     next = next->next;
     PetscCall(MatMult(mat, y, jac->work1));               /* work1 <- A y */
     PetscCall(VecWAXPY(jac->work2, -1.0, jac->work1, x)); /* work2 <- x - work1 */
@@ -49,7 +49,7 @@ static PetscErrorCode PCApply_Composite_Multiplicative(PC pc, Vec x, Vec y)
     PetscCall(VecAXPY(y, 1.0, jac->work1));               /* y <- y + work1 = B x + C (x - A B x) = (B + C (1 - A B)) x */
   }
   if (jac->type == PC_COMPOSITE_SYMMETRIC_MULTIPLICATIVE) {
-    while (next->previous) {
+    while (next->previous != NULL) {
       next = next->previous;
       PetscCall(MatMult(mat, y, jac->work1));
       PetscCall(VecWAXPY(jac->work2, -1.0, jac->work1, x));
@@ -67,15 +67,15 @@ static PetscErrorCode PCApplyTranspose_Composite_Multiplicative(PC pc, Vec x, Ve
   Mat              mat  = pc->pmat;
 
   PetscFunctionBegin;
-  PetscCheck(next, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "No composite preconditioners supplied via PCCompositeAddPCType() or -pc_composite_pcs");
-  if (next->next && !jac->work2) { /* allocate second work vector */
+  PetscCheck(next != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "No composite preconditioners supplied via PCCompositeAddPCType() or -pc_composite_pcs");
+  if (next->next != NULL && jac->work2 == NULL) { /* allocate second work vector */
     PetscCall(VecDuplicate(jac->work1, &jac->work2));
   }
-  if (pc->useAmat) mat = pc->mat;
+  if (pc->useAmat == PETSC_TRUE) mat = pc->mat;
   /* locate last PC */
-  while (next->next) next = next->next;
+  while (next->next != NULL) next = next->next;
   PetscCall(PCApplyTranspose(next->pc, x, y));
-  while (next->previous) {
+  while (next->previous != NULL) {
     next = next->previous;
     PetscCall(MatMultTranspose(mat, y, jac->work1));
     PetscCall(VecWAXPY(jac->work2, -1.0, jac->work1, x));
@@ -84,7 +84,7 @@ static PetscErrorCode PCApplyTranspose_Composite_Multiplicative(PC pc, Vec x, Ve
   }
   if (jac->type == PC_COMPOSITE_SYMMETRIC_MULTIPLICATIVE) {
     next = jac->head;
-    while (next->next) {
+    while (next->next != NULL) {
       next = next->next;
       PetscCall(MatMultTranspose(mat, y, jac->work1));
       PetscCall(VecWAXPY(jac->work2, -1.0, jac->work1, x));
@@ -106,16 +106,16 @@ static PetscErrorCode PCApply_Composite_Special(PC pc, Vec x, Vec y)
   PC_CompositeLink next = jac->head;
 
   PetscFunctionBegin;
-  PetscCheck(next, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "No composite preconditioners supplied via PCCompositeAddPCType() or -pc_composite_pcs");
-  PetscCheck(next->next && !next->next->next, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Special composite preconditioners requires exactly two PCs");
+  PetscCheck(next != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "No composite preconditioners supplied via PCCompositeAddPCType() or -pc_composite_pcs");
+  PetscCheck(next->next != NULL && next->next->next == NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Special composite preconditioners requires exactly two PCs");
 
   /* Set the reuse flag on children PCs */
   PetscCall(PCSetReusePreconditioner(next->pc, pc->reusepreconditioner));
   PetscCall(PCSetReusePreconditioner(next->next->pc, pc->reusepreconditioner));
 
   PetscCall(PCApply(next->pc, x, jac->work1));
-  if (jac->alpha_mat) {
-    if (!jac->work2) PetscCall(VecDuplicate(jac->work1, &jac->work2));
+  if (jac->alpha_mat != NULL) {
+    if (jac->work2 == NULL) PetscCall(VecDuplicate(jac->work1, &jac->work2));
     PetscCall(MatMult(jac->alpha_mat, jac->work1, jac->work2));
     PetscCall(PCApply(next->next->pc, jac->work2, y));
   } else PetscCall(PCApply(next->next->pc, jac->work1, y));
@@ -128,17 +128,17 @@ static PetscErrorCode PCApply_Composite_Additive(PC pc, Vec x, Vec y)
   PC_CompositeLink next = jac->head;
 
   PetscFunctionBegin;
-  PetscCheck(next, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "No composite preconditioners supplied via PCCompositeAddPCType() or -pc_composite_pcs");
+  PetscCheck(next != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "No composite preconditioners supplied via PCCompositeAddPCType() or -pc_composite_pcs");
 
   /* Set the reuse flag on children PCs */
-  while (next) {
+  while (next != NULL) {
     PetscCall(PCSetReusePreconditioner(next->pc, pc->reusepreconditioner));
     next = next->next;
   }
   next = jac->head;
 
   PetscCall(PCApply(next->pc, x, y));
-  while (next->next) {
+  while (next->next != NULL) {
     next = next->next;
     PetscCall(PCApply(next->pc, x, jac->work1));
     PetscCall(VecAXPY(y, 1.0, jac->work1));
@@ -152,9 +152,9 @@ static PetscErrorCode PCApplyTranspose_Composite_Additive(PC pc, Vec x, Vec y)
   PC_CompositeLink next = jac->head;
 
   PetscFunctionBegin;
-  PetscCheck(next, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "No composite preconditioners supplied via PCCompositeAddPCType() or -pc_composite_pcs");
+  PetscCheck(next != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "No composite preconditioners supplied via PCCompositeAddPCType() or -pc_composite_pcs");
   PetscCall(PCApplyTranspose(next->pc, x, y));
-  while (next->next) {
+  while (next->next != NULL) {
     next = next->next;
     PetscCall(PCApplyTranspose(next->pc, x, jac->work1));
     PetscCall(VecAXPY(y, 1.0, jac->work1));
@@ -169,11 +169,11 @@ static PetscErrorCode PCSetUp_Composite(PC pc)
   DM               dm;
 
   PetscFunctionBegin;
-  if (!jac->work1) PetscCall(MatCreateVecs(pc->pmat, &jac->work1, NULL));
+  if (jac->work1 == NULL) PetscCall(MatCreateVecs(pc->pmat, &jac->work1, NULL));
   PetscCall(PCGetDM(pc, &dm));
-  while (next) {
-    if (!next->pc->dm) PetscCall(PCSetDM(next->pc, dm));
-    if (!next->pc->mat) PetscCall(PCSetOperators(next->pc, pc->mat, pc->pmat));
+  while (next != NULL) {
+    if (next->pc->dm == NULL) PetscCall(PCSetDM(next->pc, dm));
+    if (next->pc->mat == NULL) PetscCall(PCSetOperators(next->pc, pc->mat, pc->pmat));
     next = next->next;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -186,7 +186,7 @@ static PetscErrorCode PCSetUpOnBlocks_Composite(PC pc)
   PCFailedReason   reason;
 
   PetscFunctionBegin;
-  while (next) {
+  while (next != NULL) {
     PetscCall(PCSetUp(next->pc));
     PetscCall(PCGetFailedReason(next->pc, &reason));
     if (reason) pc->failedreason = reason;
@@ -201,7 +201,7 @@ static PetscErrorCode PCReset_Composite(PC pc)
   PC_CompositeLink next = jac->head;
 
   PetscFunctionBegin;
-  while (next) {
+  while (next != NULL) {
     PetscCall(PCReset(next->pc));
     next = next->next;
   }
@@ -218,7 +218,7 @@ static PetscErrorCode PCDestroy_Composite(PC pc)
 
   PetscFunctionBegin;
   PetscCall(PCReset_Composite(pc));
-  while (next) {
+  while (next != NULL) {
     PetscCall(PCDestroy(&next->pc));
     next_tmp = next;
     next     = next->next;
@@ -247,10 +247,10 @@ static PetscErrorCode PCSetFromOptions_Composite(PC pc, PetscOptionItems PetscOp
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Composite preconditioner options");
   PetscCall(PetscOptionsEnum("-pc_composite_type", "Type of composition", "PCCompositeSetType", PCCompositeTypes, (PetscEnum)jac->type, (PetscEnum *)&jac->type, &flg));
-  if (flg) PetscCall(PCCompositeSetType(pc, jac->type));
+  if (flg == PETSC_TRUE) PetscCall(PCCompositeSetType(pc, jac->type));
   nmax = (PetscInt)PETSC_STATIC_ARRAY_LENGTH(pcs);
   PetscCall(PetscOptionsStringArray("-pc_composite_pcs", "List of composite solvers", "PCCompositeAddPCType", pcs, &nmax, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     for (PetscInt i = 0; i < nmax; i++) {
       PetscCall(PCCompositeAddPCType(pc, pcs[i]));
       PetscCall(PetscFree(pcs[i])); /* deallocate string pcs[i], which is allocated in PetscOptionsStringArray() */
@@ -259,7 +259,7 @@ static PetscErrorCode PCSetFromOptions_Composite(PC pc, PetscOptionItems PetscOp
   PetscOptionsHeadEnd();
 
   next = jac->head;
-  while (next) {
+  while (next != NULL) {
     PetscCall(PCSetFromOptions(next->pc));
     next = next->next;
   }
@@ -274,17 +274,17 @@ static PetscErrorCode PCView_Composite(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Composite PC type - %s\n", PCCompositeTypes[jac->type]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "PCs on composite preconditioner follow\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "---------------------------------\n"));
   }
-  if (isascii) PetscCall(PetscViewerASCIIPushTab(viewer));
-  while (next) {
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPushTab(viewer));
+  while (next != NULL) {
     PetscCall(PCView(next->pc, viewer));
     next = next->next;
   }
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPopTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "---------------------------------\n"));
   }
@@ -305,7 +305,7 @@ static PetscErrorCode PCCompositeSpecialSetAlphaMat_Composite(PC pc, Mat alpha_m
   PC_Composite *jac = (PC_Composite *)pc->data;
 
   PetscFunctionBegin;
-  if (alpha_mat) {
+  if (alpha_mat != NULL) {
     PetscValidHeaderSpecific(alpha_mat, MAT_CLASSID, 2);
     PetscCall(PetscObjectReference((PetscObject)alpha_mat));
   }
@@ -325,10 +325,11 @@ static PetscErrorCode PCCompositeSetType_Composite(PC pc, PCCompositeType type)
   } else if (type == PC_COMPOSITE_MULTIPLICATIVE || type == PC_COMPOSITE_SYMMETRIC_MULTIPLICATIVE) {
     pc->ops->apply          = PCApply_Composite_Multiplicative;
     pc->ops->applytranspose = PCApplyTranspose_Composite_Multiplicative;
-  } else if (type == PC_COMPOSITE_SPECIAL) {
+  } else {
+    PetscCheck(type == PC_COMPOSITE_SPECIAL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Unknown composite preconditioner type");
     pc->ops->apply          = PCApply_Composite_Special;
     pc->ops->applytranspose = NULL;
-  } else SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Unknown composite preconditioner type");
+  }
   jac->type = type;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -357,12 +358,12 @@ static PetscErrorCode PCCompositeAddPC_Composite(PC pc, PC subpc)
 
   jac  = (PC_Composite *)pc->data;
   next = jac->head;
-  if (!next) {
+  if (next == NULL) {
     jac->head       = ilink;
     ilink->previous = NULL;
   } else {
     cnt++;
-    while (next->next) {
+    while (next->next != NULL) {
       next = next->next;
       cnt++;
     }
@@ -400,7 +401,7 @@ static PetscErrorCode PCCompositeGetNumberPC_Composite(PC pc, PetscInt *n)
   jac  = (PC_Composite *)pc->data;
   next = jac->head;
   *n   = 0;
-  while (next) {
+  while (next != NULL) {
     next = next->next;
     (*n)++;
   }
@@ -416,7 +417,7 @@ static PetscErrorCode PCCompositeGetPC_Composite(PC pc, PetscInt n, PC *subpc)
   jac  = (PC_Composite *)pc->data;
   next = jac->head;
   for (PetscInt i = 0; i < n; i++) {
-    PetscCheck(next->next, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_INCOMP, "Not enough PCs in composite preconditioner");
+    PetscCheck(next->next != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_INCOMP, "Not enough PCs in composite preconditioner");
     next = next->next;
   }
   *subpc = next->pc;

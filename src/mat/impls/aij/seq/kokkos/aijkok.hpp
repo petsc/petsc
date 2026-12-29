@@ -132,7 +132,7 @@ struct Mat_SeqAIJKokkos {
     PetscCallVoid(SetDiagonalMarkers(A));
 
     a_dual.modify_host(); /* Since caller provided values on host */
-    if (copyValues) (void)KokkosDualViewSyncDevice(a_dual, exec);
+    if (copyValues == PETSC_TRUE) (void)KokkosDualViewSyncDevice(a_dual, exec);
 
     csrmat = KokkosCsrMatrix("csrmat", ncols, a_d, KokkosCsrGraph(j_d, i_d));
     Init(nzstate);
@@ -201,7 +201,7 @@ struct Mat_SeqAIJKokkos {
     PetscFunctionBegin;
     PetscCallCXX(Kokkos::parallel_reduce(
       Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, m),
-      KOKKOS_LAMBDA(const PetscInt i, PetscInt &lmissing) {
+      KOKKOS_LAMBDA(PetscInt i, PetscInt &lmissing) {
         MatRowMapType d = Ai(i + 1);
 
         for (MatRowMapType k = Ai(i); k < Ai(i + 1); k++) {

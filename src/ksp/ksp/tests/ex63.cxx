@@ -96,15 +96,8 @@ int main(int argc, char *argv[])
 
   *fos << Amesos2::version() << std::endl << std::endl;
 
-  bool                          printMatrix   = false;
-  bool                          printSolution = false;
-  bool                          printTiming   = false;
-  bool                          printResidual = false;
-  bool                          printLUStats  = false;
-  bool                          verbose       = false;
-  std::string                   solver_name;
-  std::string                   filedir;
-  std::string                   filename;
+  bool                          printMatrix = false, printSolution = false, printTiming = false, printResidual = false, printLUStats = false, verbose = false;
+  std::string                   solver_name, filedir, filename;
   Teuchos::CommandLineProcessor cmdp(false, false); // set last argument to false so Trilinos won't generate exceptionif it sees unrecognized option
                                                     // note it still prints a warning to stderr which cannot be stopped.
   cmdp.setOption("verbose", "quiet", &verbose, "Print messages and results.");
@@ -134,19 +127,14 @@ int main(int argc, char *argv[])
   std::string mat_pathname = filedir + filename;
   RCP<MAT>    A            = Tpetra::MatrixMarket::Reader<MAT>::readSparseFile(mat_pathname, comm, node);
 
-  if (printMatrix) {
-    A->describe(*fos, Teuchos::VERB_EXTREME);
-  } else if (verbose && myRank == 0) {
-    *fos << std::endl << A->description() << std::endl << std::endl;
-  }
+  if (printMatrix) A->describe(*fos, Teuchos::VERB_EXTREME);
+  else if (verbose && myRank == 0) *fos << std::endl << A->description() << std::endl << std::endl;
 
   // get the maps
-  RCP<const Tpetra::Map<LO, GO, Node>> dmnmap = A->getDomainMap();
-  RCP<const Tpetra::Map<LO, GO, Node>> rngmap = A->getRangeMap();
+  RCP<const Tpetra::Map<LO, GO, Node>> dmnmap = A->getDomainMap(), rngmap = A->getRangeMap();
 
   // Create random X
-  RCP<MV> Xhat = rcp(new MV(dmnmap, numVectors));
-  RCP<MV> X    = rcp(new MV(dmnmap, numVectors));
+  RCP<MV> Xhat = rcp(new MV(dmnmap, numVectors)), X = rcp(new MV(dmnmap, numVectors));
   X->setObjectLabel("X");
   Xhat->setObjectLabel("Xhat");
   X->randomize();

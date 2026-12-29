@@ -160,29 +160,21 @@ int main(int argc, char **argv)
   TS           ts; /* ODE integrator */
   Vec          U;  /* solution will be stored here */
   PetscMPIInt  rank;
-  PetscInt     n = 2;
+  PetscInt     n = 2, direction = -1;
   PetscScalar *u;
-  PetscInt     direction = -1;
-  PetscBool    terminate = PETSC_FALSE;
-  PetscBool    rhs_form = PETSC_FALSE, hist = PETSC_TRUE;
+  PetscBool    terminate = PETSC_FALSE, rhs_form = PETSC_FALSE, hist = PETSC_TRUE;
   TSAdapt      adapt;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetType(ts, TSROSW));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set ODE routines
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set ODE routines
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   /* Users are advised against the following branching and code duplication.
      For problems without a mass matrix like the one at hand, the RHSFunction
@@ -190,7 +182,7 @@ int main(int argc, char **argv)
      and implicit timesteppers. This tutorial example also deals with the
      IFunction/IJacobian interface for demonstration and testing purposes. */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-rhs-form", &rhs_form, NULL));
-  if (rhs_form) {
+  if (rhs_form == PETSC_TRUE) {
     PetscCall(TSSetRHSFunction(ts, NULL, RHSFunction, NULL));
     PetscCall(TSSetRHSJacobian(ts, NULL, NULL, RHSJacobian, NULL));
   } else {
@@ -198,9 +190,7 @@ int main(int argc, char **argv)
     PetscCall(TSSetIJacobian(ts, NULL, NULL, IJacobian, NULL));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(VecCreate(PETSC_COMM_WORLD, &U));
   PetscCall(VecSetSizes(U, n, PETSC_DETERMINE));
   PetscCall(VecSetUp(U));
@@ -210,9 +200,7 @@ int main(int argc, char **argv)
   PetscCall(VecRestoreArray(U, &u));
   PetscCall(TSSetSolution(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetSaveTrajectory(ts));
   PetscCall(TSSetMaxTime(ts, 30.0));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
@@ -229,12 +217,10 @@ int main(int argc, char **argv)
 
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Run timestepping solver
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Run timestepping solver
   PetscCall(TSSolve(ts, U));
 
-  if (hist) { /* replay following history */
+  if (hist == PETSC_TRUE) { /* replay following history */
     TSTrajectory tj;
     PetscReal    tf, t0, dt;
 
@@ -265,9 +251,7 @@ int main(int argc, char **argv)
     PetscCall(VecRestoreArray(U, &u));
     PetscCall(TSSolve(ts, U));
   }
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.  All PETSc objects should be destroyed when they are no longer needed.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.  All PETSc objects should be destroyed when they are no longer needed.
   PetscCall(VecDestroy(&U));
   PetscCall(TSDestroy(&ts));
 

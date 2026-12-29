@@ -9,7 +9,7 @@ static PetscErrorCode ProjDirect_OWLQN(Vec d, Vec g)
 {
   const PetscReal *gptr;
   PetscReal       *dptr;
-  PetscInt         low, high, low1, high1, i;
+  PetscInt         low, high, low1, high1;
 
   PetscFunctionBegin;
   PetscCall(VecGetOwnershipRange(d, &low, &high));
@@ -17,7 +17,7 @@ static PetscErrorCode ProjDirect_OWLQN(Vec d, Vec g)
 
   PetscCall(VecGetArrayRead(g, &gptr));
   PetscCall(VecGetArray(d, &dptr));
-  for (i = 0; i < high - low; i++) {
+  for (PetscInt i = 0; i < high - low; i++) {
     if (dptr[i] * gptr[i] <= 0.0) dptr[i] = 0.0;
   }
   PetscCall(VecRestoreArray(d, &dptr));
@@ -29,7 +29,7 @@ static PetscErrorCode ComputePseudoGrad_OWLQN(Vec x, Vec gv, PetscReal lambda)
 {
   const PetscReal *xptr;
   PetscReal       *gptr;
-  PetscInt         low, high, low1, high1, i;
+  PetscInt         low, high, low1, high1;
 
   PetscFunctionBegin;
   PetscCall(VecGetOwnershipRange(x, &low, &high));
@@ -37,7 +37,7 @@ static PetscErrorCode ComputePseudoGrad_OWLQN(Vec x, Vec gv, PetscReal lambda)
 
   PetscCall(VecGetArrayRead(x, &xptr));
   PetscCall(VecGetArray(gv, &gptr));
-  for (i = 0; i < high - low; i++) {
+  for (PetscInt i = 0; i < high - low; i++) {
     if (xptr[i] < 0.0) gptr[i] = gptr[i] - lambda;
     else if (xptr[i] > 0.0) gptr[i] = gptr[i] + lambda;
     else if (gptr[i] + lambda < 0.0) gptr[i] = gptr[i] + lambda;
@@ -52,21 +52,19 @@ static PetscErrorCode ComputePseudoGrad_OWLQN(Vec x, Vec gv, PetscReal lambda)
 static PetscErrorCode TaoSolve_OWLQN(Tao tao)
 {
   TAO_OWLQN                   *lmP = (TAO_OWLQN *)tao->data;
-  PetscReal                    f, fold, gdx, gnorm;
-  PetscReal                    step = 1.0;
-  PetscReal                    delta;
+  PetscReal                    f, fold, gdx, gnorm, step = 1.0, delta;
   PetscInt                     stepType;
   TaoLineSearchConvergedReason ls_status = TAOLINESEARCH_CONTINUE_ITERATING;
 
   PetscFunctionBegin;
-  if (tao->XL || tao->XU || tao->ops->computebounds) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by owlqn algorithm\n"));
+  if (tao->XL != NULL || tao->XU != NULL || tao->ops->computebounds != NULL) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by owlqn algorithm\n"));
 
   /* Check convergence criteria */
   PetscCall(TaoComputeObjectiveAndGradient(tao, tao->solution, &f, tao->gradient));
   PetscCall(VecCopy(tao->gradient, lmP->GV));
   PetscCall(ComputePseudoGrad_OWLQN(tao->solution, lmP->GV, lmP->lambda));
   PetscCall(VecNorm(lmP->GV, NORM_2, &gnorm));
-  PetscCheck(!PetscIsInfOrNanReal(f) && !PetscIsInfOrNanReal(gnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+  PetscCheck(PetscIsInfOrNanReal(f) == PETSC_FALSE && PetscIsInfOrNanReal(gnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
 
   tao->reason = TAO_CONTINUE_ITERATING;
   PetscCall(TaoLogConvergenceHistory(tao, f, gnorm, 0.0, tao->ksp_its));
@@ -98,7 +96,7 @@ static PetscErrorCode TaoSolve_OWLQN(Tao tao)
 
     /* Check for success (descent direction) */
     PetscCall(VecDot(lmP->D, lmP->GV, &gdx));
-    if ((gdx <= 0.0) || PetscIsInfOrNanReal(gdx)) {
+    if ((gdx <= 0.0) || PetscIsInfOrNanReal(gdx) == PETSC_TRUE) {
       /* Step is not descent or direction produced not a number
          We can assert bfgsUpdates > 1 in this case because
          the first solve produces the scaled gradient direction,
@@ -224,12 +222,12 @@ static PetscErrorCode TaoSetUp_OWLQN(Tao tao)
 
   PetscFunctionBegin;
   /* Existence of tao->solution checked in TaoSetUp() */
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
-  if (!lmP->D) PetscCall(VecDuplicate(tao->solution, &lmP->D));
-  if (!lmP->GV) PetscCall(VecDuplicate(tao->solution, &lmP->GV));
-  if (!lmP->Xold) PetscCall(VecDuplicate(tao->solution, &lmP->Xold));
-  if (!lmP->Gold) PetscCall(VecDuplicate(tao->solution, &lmP->Gold));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (lmP->D == NULL) PetscCall(VecDuplicate(tao->solution, &lmP->D));
+  if (lmP->GV == NULL) PetscCall(VecDuplicate(tao->solution, &lmP->GV));
+  if (lmP->Xold == NULL) PetscCall(VecDuplicate(tao->solution, &lmP->Xold));
+  if (lmP->Gold == NULL) PetscCall(VecDuplicate(tao->solution, &lmP->Gold));
 
   /* Create matrix for the limited memory approximation */
   PetscCall(VecGetLocalSize(tao->solution, &n));
@@ -244,7 +242,7 @@ static PetscErrorCode TaoDestroy_OWLQN(Tao tao)
   TAO_OWLQN *lmP = (TAO_OWLQN *)tao->data;
 
   PetscFunctionBegin;
-  if (tao->setupcalled) {
+  if (tao->setupcalled == PETSC_TRUE) {
     PetscCall(VecDestroy(&lmP->Xold));
     PetscCall(VecDestroy(&lmP->Gold));
     PetscCall(VecDestroy(&lmP->D));
@@ -274,7 +272,7 @@ static PetscErrorCode TaoView_OWLQN(Tao tao, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "BFGS steps: %" PetscInt_FMT "\n", lm->bfgs));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Scaled gradient steps: %" PetscInt_FMT "\n", lm->sgrad));

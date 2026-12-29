@@ -60,36 +60,32 @@ int main(int argc, char **argv)
   appctx.gamma = .024;
   appctx.kappa = .06;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create distributed array (DMDA) to manage parallel grid and vectors
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_PERIODIC, DM_BOUNDARY_PERIODIC, DMDA_STENCIL_STAR, 64, 64, PETSC_DECIDE, PETSC_DECIDE, 2, 1, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
   PetscCall(DMDASetFieldName(da, 0, "u"));
   PetscCall(DMDASetFieldName(da, 1, "v"));
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Extract global vectors from DMDA; then duplicate for remaining
      vectors that are the same types
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(DMCreateGlobalVector(da, &x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetDM(ts, da));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetEquationType(ts, TS_EQ_ODE_EXPLICIT)); /* less Jacobian evaluations when adjoint BEuler is used, otherwise no effect */
-  if (!implicitform) {
+  if (implicitform == PETSC_FALSE) {
     PetscCall(TSSetType(ts, TSRK));
     PetscCall(TSSetRHSFunction(ts, NULL, RHSFunction, &appctx));
     PetscCall(TSSetRHSJacobian(ts, NULL, NULL, RHSJacobian, &appctx));
   } else {
     PetscCall(TSSetType(ts, TSCN));
     PetscCall(TSSetIFunction(ts, NULL, IFunction, &appctx));
-    if (appctx.aijpc) {
+    if (appctx.aijpc == PETSC_TRUE) {
       Mat A, B;
 
       PetscCall(DMSetMatType(da, MATSELL));
@@ -99,38 +95,28 @@ int main(int argc, char **argv)
       PetscCall(TSSetIJacobian(ts, A, B, IJacobian, &appctx));
       PetscCall(MatDestroy(&A));
       PetscCall(MatDestroy(&B));
-    } else {
-      PetscCall(TSSetIJacobian(ts, NULL, NULL, IJacobian, &appctx));
-    }
+    } else PetscCall(TSSetIJacobian(ts, NULL, NULL, IJacobian, &appctx));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(InitialConditions(da, x));
   PetscCall(TSSetSolution(ts, x));
 
   /*
     Have the TS save its trajectory so that TSAdjointSolve() may be used
   */
-  if (!forwardonly) PetscCall(TSSetSaveTrajectory(ts));
+  if (forwardonly == PETSC_FALSE) PetscCall(TSSetSaveTrajectory(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetMaxTime(ts, 200.0));
   PetscCall(TSSetTimeStep(ts, 0.5));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve ODE system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve ODE system
   PetscCall(TSSolve(ts, x));
-  if (!forwardonly) {
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       Start the Adjoint model
-       - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  if (forwardonly == PETSC_FALSE) {
+    // Start the Adjoint model
     PetscCall(VecDuplicate(x, &lambda[0]));
     /*   Reset initial conditions for the adjoint integration */
     PetscCall(InitializeLambda(da, lambda[0], 0.5, 0.5));
@@ -138,10 +124,10 @@ int main(int argc, char **argv)
     PetscCall(TSAdjointSolve(ts));
     PetscCall(VecDestroy(&lambda[0]));
   }
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(VecDestroy(&x));
   PetscCall(TSDestroy(&ts));
   PetscCall(DMDestroy(&da));
@@ -149,10 +135,9 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* ------------------------------------------------------------------- */
 PetscErrorCode InitialConditions(DM da, Vec U)
 {
-  PetscInt  i, j, xs, ys, xm, ym, Mx, My;
+  PetscInt  xs, ys, xm, ym, Mx, My;
   Field   **u;
   PetscReal hx, hy, x, y;
 
@@ -175,9 +160,9 @@ PetscErrorCode InitialConditions(DM da, Vec U)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     y = j * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x = i * hx;
       if (PetscApproximateGTE(x, 1.0) && PetscApproximateLTE(x, 1.5) && PetscApproximateGTE(y, 1.0) && PetscApproximateLTE(y, 1.5))
         u[j][i].v = PetscPowReal(PetscSinReal(4.0 * PETSC_PI * x), 2.0) * PetscPowReal(PetscSinReal(4.0 * PETSC_PI * y), 2.0) / 4.0;

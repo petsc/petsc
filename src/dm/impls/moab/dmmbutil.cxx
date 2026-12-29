@@ -181,10 +181,10 @@ static std::pair<PetscInt, PetscInt> DMMoab_SetElementConnectivity_Private(DMMoa
   PetscInt              simplices_per_tensor[4] = {0, 1, 2, 6};
   std::vector<PetscInt> subent_conn; /* only linear edge, tri, tet supported now */
   subent_conn.reserve(27);
-  PetscInt m, subelem;
+  PetscInt subelem;
   if (genCtx.simplex) {
     subelem = simplices_per_tensor[genCtx.dim];
-    for (m = 0; m < subelem; m++) {
+    for (PetscInt m = 0; m < subelem; m++) {
       vcount = DMMoab_SetSimplexElementConnectivity_Private(genCtx, m, offset, corner, subent_conn, connectivity);
       offset += vcount;
     }
@@ -198,7 +198,6 @@ static std::pair<PetscInt, PetscInt> DMMoab_SetElementConnectivity_Private(DMMoa
 static PetscErrorCode DMMoab_GenerateVertices_Private(moab::Interface *mbImpl, moab::ReadUtilIface *iface, DMMoabMeshGeneratorCtx &genCtx, PetscInt m, PetscInt n, PetscInt k, PetscInt a, PetscInt b, PetscInt c, moab::Tag &global_id_tag, moab::EntityHandle &startv, moab::Range &uverts)
 {
   PetscInt                 x, y, z, ix, nnodes;
-  PetscInt                 ii, jj, kk;
   std::vector<PetscReal *> arrays;
   PetscInt                *gids;
 
@@ -223,9 +222,9 @@ static PetscErrorCode DMMoab_GenerateVertices_Private(moab::Interface *mbImpl, m
   PetscCall(PetscInfo(NULL, "Starting offset for coordinates := %" PetscInt_FMT ", %" PetscInt_FMT ", %" PetscInt_FMT "\n", x, y, z));
   ix = 0;
   moab::Range verts(startv, startv + nnodes - 1);
-  for (kk = 0; kk < (genCtx.dim > 2 ? genCtx.blockSizeVertexXYZ[2] : 1); kk++) {
-    for (jj = 0; jj < (genCtx.dim > 1 ? genCtx.blockSizeVertexXYZ[1] : 1); jj++) {
-      for (ii = 0; ii < genCtx.blockSizeVertexXYZ[0]; ii++, ix++) {
+  for (PetscInt kk = 0; kk < (genCtx.dim > 2 ? genCtx.blockSizeVertexXYZ[2] : 1); kk++) {
+    for (PetscInt jj = 0; jj < (genCtx.dim > 1 ? genCtx.blockSizeVertexXYZ[1] : 1); jj++) {
+      for (PetscInt ii = 0; ii < genCtx.blockSizeVertexXYZ[0]; ii++, ix++) {
         /* set coordinates for the vertices */
         arrays[0][ix] = (x + ii) * genCtx.dx + genCtx.xyzbounds[0];
         arrays[1][ix] = (y + jj) * genCtx.dy + genCtx.xyzbounds[2];
@@ -249,8 +248,7 @@ static PetscErrorCode DMMoab_GenerateVertices_Private(moab::Interface *mbImpl, m
 
 static PetscErrorCode DMMoab_GenerateElements_Private(moab::Interface *mbImpl, moab::ReadUtilIface *iface, DMMoabMeshGeneratorCtx &genCtx, PetscInt m, PetscInt n, PetscInt k, PetscInt a, PetscInt b, PetscInt c, moab::Tag &global_id_tag, moab::EntityHandle startv, moab::Range &cells)
 {
-  PetscInt            ix, ie, xe, ye, ze;
-  PetscInt            ii, jj, kk, nvperelem;
+  PetscInt            ix, ie, xe, ye, ze, nvperelem;
   PetscInt            simplices_per_tensor[4] = {0, 1, 2, 6};
   PetscInt            ntensorelems            = genCtx.blockSizeElementXYZ[0] * (genCtx.dim > 1 ? genCtx.blockSizeElementXYZ[1] * (genCtx.dim > 2 ? genCtx.blockSizeElementXYZ[2] : 1) : 1); /*pow(genCtx.blockSizeElement,genCtx.dim);*/
   PetscInt            nelems                  = ntensorelems;
@@ -298,9 +296,9 @@ static PetscErrorCode DMMoab_GenerateElements_Private(moab::Interface *mbImpl, m
   ze = (genCtx.dim > 2 ? k * genCtx.C * genCtx.blockSizeElementXYZ[2] + c * genCtx.blockSizeElementXYZ[2] : 0);
 
   /* create owned elements requested by genCtx */
-  for (kk = 0; kk < (genCtx.dim > 2 ? genCtx.blockSizeElementXYZ[2] : 1); kk++) {
-    for (jj = 0; jj < (genCtx.dim > 1 ? genCtx.blockSizeElementXYZ[1] : 1); jj++) {
-      for (ii = 0; ii < genCtx.blockSizeElementXYZ[0]; ii++) {
+  for (PetscInt kk = 0; kk < (genCtx.dim > 2 ? genCtx.blockSizeElementXYZ[2] : 1); kk++) {
+    for (PetscInt jj = 0; jj < (genCtx.dim > 1 ? genCtx.blockSizeElementXYZ[1] : 1); jj++) {
+      for (PetscInt ii = 0; ii < genCtx.blockSizeElementXYZ[0]; ii++) {
         moab::EntityHandle corner = startv + genCtx.q * ii + genCtx.q * jj * genCtx.ystride + genCtx.q * kk * genCtx.zstride;
 
         std::pair<PetscInt, PetscInt> entoffset = DMMoab_SetElementConnectivity_Private(genCtx, ix, corner, conn);
@@ -339,7 +337,7 @@ static PetscErrorCode DMMBUtil_InitializeOptions(DMMoabMeshGeneratorCtx &genCtx,
   genCtx.q        = 1;
   genCtx.fraction = genCtx.remainder = genCtx.cumfraction = 0;
 
-  if (!genCtx.usrxyzgrid) { /* not overridden by genCtx - assume nele equally and that genCtx wants a uniform cube mesh */
+  if (genCtx.usrxyzgrid == PETSC_FALSE) { /* not overridden by genCtx - assume nele equally and that genCtx wants a uniform cube mesh */
 
     genCtx.fraction    = nelems / nprocs; /* partition only by the largest dimension */
     genCtx.remainder   = nelems % nprocs; /* remainder after partition which gets evenly distributed by round-robin */
@@ -370,14 +368,14 @@ static PetscErrorCode DMMBUtil_InitializeOptions(DMMoabMeshGeneratorCtx &genCtx,
 
   /* partition only by the largest dimension */
   /* Total number of local elements := genCtx.blockSizeElementXYZ[0]*(genCtx.dim>1? genCtx.blockSizeElementXYZ[1]*(genCtx.dim>2 ? genCtx.blockSizeElementXYZ[2]:1) :1); */
-  if (bounds) {
+  if (bounds != nullptr)
     for (PetscInt i = 0; i < 6; i++) genCtx.xyzbounds[i] = bounds[i];
-  } else {
+  else {
     genCtx.xyzbounds[0] = genCtx.xyzbounds[2] = genCtx.xyzbounds[4] = 0.0;
     genCtx.xyzbounds[1] = genCtx.xyzbounds[3] = genCtx.xyzbounds[5] = 1.0;
   }
 
-  if (!genCtx.usrprocgrid) {
+  if (genCtx.usrprocgrid == PETSC_FALSE) {
     switch (genCtx.dim) {
     case 1:
       genCtx.M = nprocs;
@@ -394,7 +392,7 @@ static PetscErrorCode DMMBUtil_InitializeOptions(DMMoabMeshGeneratorCtx &genCtx,
     }
   }
 
-  if (!genCtx.usrrefgrid) genCtx.A = genCtx.B = genCtx.C = 1;
+  if (genCtx.usrrefgrid == PETSC_FALSE) genCtx.A = genCtx.B = genCtx.C = 1;
 
   /* more default values */
   genCtx.nex = genCtx.ney = genCtx.nez = 0;
@@ -488,7 +486,7 @@ static PetscErrorCode DMMBUtil_InitializeOptions(DMMoabMeshGeneratorCtx &genCtx,
 @*/
 PetscErrorCode DMMoabCreateBoxMesh(MPI_Comm comm, PetscInt dim, PetscBool useSimplex, const PetscReal *bounds, PetscInt nele, PetscInt nghost, DM *dm)
 {
-  PetscInt         a, b, c, n, global_size, global_rank;
+  PetscInt         n, global_size, global_rank;
   DM_Moab         *dmmoab;
   moab::Interface *mbImpl;
 #if defined(MOAB_HAVE_MPI)
@@ -611,9 +609,9 @@ PetscErrorCode DMMoabCreateBoxMesh(MPI_Comm comm, PetscInt dim, PetscBool useSim
   PetscCallMOAB(mbImpl->create_meshset(moab::MESHSET_SET, regionset));
   PetscCall(PetscLogEventEnd(genCtx.generateMesh, 0, 0, 0, 0));
 
-  for (a = 0; a < (genCtx.dim > 0 ? genCtx.A : genCtx.A); a++) {
-    for (b = 0; b < (genCtx.dim > 1 ? genCtx.B : 1); b++) {
-      for (c = 0; c < (genCtx.dim > 2 ? genCtx.C : 1); c++) {
+  for (PetscInt a = 0; a < (genCtx.dim > 0 ? genCtx.A : genCtx.A); a++) {
+    for (PetscInt b = 0; b < (genCtx.dim > 1 ? genCtx.B : 1); b++) {
+      for (PetscInt c = 0; c < (genCtx.dim > 2 ? genCtx.C : 1); c++) {
         moab::EntityHandle startv;
 
         PetscCall(PetscLogEventBegin(genCtx.generateVertices, 0, 0, 0, 0));
@@ -720,8 +718,7 @@ PetscErrorCode DMMoabCreateBoxMesh(MPI_Comm comm, PetscInt dim, PetscBool useSim
 static PetscErrorCode DMMoab_GetReadOptions_Private(PetscBool by_rank, PetscInt numproc, PetscInt dim, PetscInt nghost, MoabReadMode mode, PetscInt dbglevel, const char *dm_opts, const char *extra_opts, const char **read_opts)
 {
   char *ropts;
-  char  ropts_par[PETSC_MAX_PATH_LEN], ropts_pargh[PETSC_MAX_PATH_LEN];
-  char  ropts_dbg[PETSC_MAX_PATH_LEN];
+  char  ropts_par[PETSC_MAX_PATH_LEN], ropts_pargh[PETSC_MAX_PATH_LEN], ropts_dbg[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(PETSC_MAX_PATH_LEN, &ropts));
@@ -732,7 +729,7 @@ static PetscErrorCode DMMoab_GetReadOptions_Private(PetscBool by_rank, PetscInt 
   /* do parallel read unless using only one processor */
   if (numproc > 1) {
     // PetscCall(PetscSNPrintf(ropts_par, PETSC_MAX_PATH_LEN, "PARALLEL=%s;PARTITION=PARALLEL_PARTITION;PARTITION_DISTRIBUTE;PARALLEL_RESOLVE_SHARED_ENTS;PARALLEL_GHOSTS=%d.0.1%s;",MoabReadModes[mode],dim,(by_rank ? ";PARTITION_BY_RANK":"")));
-    PetscCall(PetscSNPrintf(ropts_par, PETSC_MAX_PATH_LEN, "PARALLEL=%s;PARTITION=PARALLEL_PARTITION;PARTITION_DISTRIBUTE;PARALLEL_RESOLVE_SHARED_ENTS;%s", MoabReadModes[mode], by_rank ? "PARTITION_BY_RANK;" : ""));
+    PetscCall(PetscSNPrintf(ropts_par, PETSC_MAX_PATH_LEN, "PARALLEL=%s;PARTITION=PARALLEL_PARTITION;PARTITION_DISTRIBUTE;PARALLEL_RESOLVE_SHARED_ENTS;%s", MoabReadModes[mode], by_rank == PETSC_TRUE ? "PARTITION_BY_RANK;" : ""));
     if (nghost) PetscCall(PetscSNPrintf(ropts_pargh, PETSC_MAX_PATH_LEN, "PARALLEL_GHOSTS=%" PetscInt_FMT ".0.%" PetscInt_FMT ";", dim, nghost));
   }
 
@@ -741,7 +738,7 @@ static PetscErrorCode DMMoab_GetReadOptions_Private(PetscBool by_rank, PetscInt 
     else PetscCall(PetscSNPrintf(ropts_dbg, PETSC_MAX_PATH_LEN, "CPUTIME;DEBUG_IO=%" PetscInt_FMT ";", dbglevel));
   }
 
-  PetscCall(PetscSNPrintf(ropts, PETSC_MAX_PATH_LEN, "%s%s%s%s%s", ropts_par, nghost ? ropts_pargh : "", ropts_dbg, extra_opts ? extra_opts : "", dm_opts ? dm_opts : ""));
+  PetscCall(PetscSNPrintf(ropts, PETSC_MAX_PATH_LEN, "%s%s%s%s%s", ropts_par, nghost ? ropts_pargh : "", ropts_dbg, extra_opts != nullptr ? extra_opts : "", dm_opts != nullptr ? dm_opts : ""));
   *read_opts = ropts;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

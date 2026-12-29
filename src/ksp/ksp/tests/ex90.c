@@ -27,21 +27,20 @@ static PetscErrorCode Apply_User(PC pc, Vec b, Vec x)
 */
 static PetscErrorCode ApplyRichardson_User(PC pc, Vec b, Vec x, Vec r, PetscReal rtol, PetscReal abstol, PetscReal dtol, PetscInt maxits, PetscBool guesszero, PetscInt *its, PCRichardsonConvergedReason *reason)
 {
-  Mat      A;
-  Vec      dinv;
-  PetscInt i;
+  Mat A;
+  Vec dinv;
 
   PetscFunctionBeginUser;
   PetscCall(PCShellGetContext(pc, &dinv));
   PetscCall(PCGetOperators(pc, &A, NULL));
-  for (i = 0; i < maxits; i++) {
-    if (i == 0 && guesszero) PetscCall(VecCopy(b, r));
+  for (PetscInt i = 0; i < maxits; i++) {
+    if (i == 0 && guesszero == PETSC_TRUE) PetscCall(VecCopy(b, r));
     else {
       PetscCall(MatMult(A, x, r));
       PetscCall(VecAYPX(r, -1.0, b));
     }
     PetscCall(VecPointwiseMult(r, r, dinv));
-    if (i == 0 && guesszero) PetscCall(VecCopy(r, x));
+    if (i == 0 && guesszero == PETSC_TRUE) PetscCall(VecCopy(r, x));
     else PetscCall(VecAXPY(x, 1.0, r));
   }
   *its    = maxits;
@@ -54,9 +53,8 @@ static PetscErrorCode ApplyRichardson_User(PC pc, Vec b, Vec x, Vec r, PetscReal
 */
 static PetscErrorCode MatApplyRichardson_User(PC pc, Mat B, Mat X, Mat W, PetscReal rtol, PetscReal abstol, PetscReal dtol, PetscInt maxits, PetscBool guesszero, PetscInt *its, PCRichardsonConvergedReason *reason)
 {
-  Mat      A, R;
-  Vec      dinv;
-  PetscInt i;
+  Mat A, R;
+  Vec dinv;
 
   PetscFunctionBeginUser;
   PetscCall(PCShellGetContext(pc, &dinv));
@@ -67,14 +65,14 @@ static PetscErrorCode MatApplyRichardson_User(PC pc, Mat B, Mat X, Mat W, PetscR
   PetscCall(MatProductSetType(R, MATPRODUCT_AB));
   PetscCall(MatProductSetFromOptions(R));
   PetscCall(MatProductSymbolic(R));
-  for (i = 0; i < maxits; i++) {
-    if (i == 0 && guesszero) PetscCall(MatCopy(B, R, SAME_NONZERO_PATTERN));
+  for (PetscInt i = 0; i < maxits; i++) {
+    if (i == 0 && guesszero == PETSC_TRUE) PetscCall(MatCopy(B, R, SAME_NONZERO_PATTERN));
     else {
       PetscCall(MatProductNumeric(R));
       PetscCall(MatAYPX(R, -1.0, B, SAME_NONZERO_PATTERN));
     }
     PetscCall(MatDiagonalScale(R, dinv, NULL));
-    if (i == 0 && guesszero) PetscCall(MatCopy(R, X, SAME_NONZERO_PATTERN));
+    if (i == 0 && guesszero == PETSC_TRUE) PetscCall(MatCopy(R, X, SAME_NONZERO_PATTERN));
     else PetscCall(MatAXPY(X, 1.0, R, SAME_NONZERO_PATTERN));
   }
   PetscCall(MatProductClear(R));
@@ -89,7 +87,7 @@ static PetscErrorCode MatApplyRichardson_User(PC pc, Mat B, Mat X, Mat W, PetscR
 */
 static PetscErrorCode CreateOperator(PetscInt n, PetscBool nullspace, PetscBool nonsymmetric, Mat *A, MatNullSpace *nsp)
 {
-  PetscInt i, Istart, Iend;
+  PetscInt Istart, Iend;
 
   PetscFunctionBeginUser;
   *nsp = NULL;
@@ -98,15 +96,15 @@ static PetscErrorCode CreateOperator(PetscInt n, PetscBool nullspace, PetscBool 
   PetscCall(MatSetFromOptions(*A));
   PetscCall(MatSetUp(*A));
   PetscCall(MatGetOwnershipRange(*A, &Istart, &Iend));
-  for (i = Istart; i < Iend; i++) {
-    if (nullspace) PetscCall(MatSetValue(*A, i, i, i == 0 || i == n - 1 ? 1.0 : 2.0, INSERT_VALUES));
+  for (PetscInt i = Istart; i < Iend; i++) {
+    if (nullspace == PETSC_TRUE) PetscCall(MatSetValue(*A, i, i, i == 0 || i == n - 1 ? 1.0 : 2.0, INSERT_VALUES));
     else PetscCall(MatSetValue(*A, i, i, 4.0, INSERT_VALUES));
-    if (i > 0) PetscCall(MatSetValue(*A, i, i - 1, nonsymmetric ? -2.0 : -1.0, INSERT_VALUES));
+    if (i > 0) PetscCall(MatSetValue(*A, i, i - 1, nonsymmetric == PETSC_TRUE ? -2.0 : -1.0, INSERT_VALUES));
     if (i < n - 1) PetscCall(MatSetValue(*A, i, i + 1, -1.0, INSERT_VALUES));
   }
   PetscCall(MatAssemblyBegin(*A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(*A, MAT_FINAL_ASSEMBLY));
-  if (nullspace) {
+  if (nullspace == PETSC_TRUE) {
     PetscCall(MatNullSpaceCreate(PETSC_COMM_WORLD, PETSC_TRUE, 0, NULL, nsp));
     PetscCall(MatSetNullSpace(*A, *nsp));
   }
@@ -120,7 +118,7 @@ static PetscErrorCode SolveAndCompare(KSP ksp, Mat A, MatNullSpace nsp, PetscInt
 {
   Mat       B, X, Y;
   Vec       cb, cx;
-  PetscInt  i, n, m;
+  PetscInt  n, m;
   PetscReal nrm;
   PetscBool guess_nonzero = PETSC_FALSE;
 
@@ -130,8 +128,8 @@ static PetscErrorCode SolveAndCompare(KSP ksp, Mat A, MatNullSpace nsp, PetscInt
   PetscCall(MatGetLocalSize(A, &m, NULL));
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, m, PETSC_DECIDE, n, nrhs, NULL, &B));
   PetscCall(MatSetRandom(B, NULL));
-  if (nsp) { /* project the null space out of each right-hand side so that the singular systems are consistent */
-    for (i = 0; i < nrhs; i++) {
+  if (nsp != NULL) { /* project the null space out of each right-hand side so that the singular systems are consistent */
+    for (PetscInt i = 0; i < nrhs; i++) {
       PetscCall(MatDenseGetColumnVec(B, i, &cb));
       PetscCall(MatNullSpaceRemove(nsp, cb));
       PetscCall(MatDenseRestoreColumnVec(B, i, &cb));
@@ -141,28 +139,28 @@ static PetscErrorCode SolveAndCompare(KSP ksp, Mat A, MatNullSpace nsp, PetscInt
   PetscCall(MatDuplicate(B, MAT_DO_NOT_COPY_VALUES, &Y));
   PetscCall(MatZeroEntries(X));
   PetscCall(MatZeroEntries(Y));
-  if (set_initial_guess) { /* the same nonzero initial guess in both blocks of solutions */
+  if (set_initial_guess == PETSC_TRUE) { /* the same nonzero initial guess in both blocks of solutions */
     PetscCall(MatCopy(B, X, SAME_NONZERO_PATTERN));
     PetscCall(MatScale(X, 100.0));
     PetscCall(MatCopy(X, Y, SAME_NONZERO_PATTERN));
   }
   PetscCall(KSPGetInitialGuessNonzero(ksp, &guess_nonzero));
 
-  if (transpose) PetscCall(KSPMatSolveTranspose(ksp, B, X));
+  if (transpose == PETSC_TRUE) PetscCall(KSPMatSolveTranspose(ksp, B, X));
   else PetscCall(KSPMatSolve(ksp, B, X));
-  for (i = 0; i < nrhs; i++) {
+  for (PetscInt i = 0; i < nrhs; i++) {
     PetscCall(MatDenseGetColumnVecRead(B, i, &cb));
     /* KSPSolve() reads the column when it is used as the initial guess */
-    if (guess_nonzero) PetscCall(MatDenseGetColumnVec(Y, i, &cx));
+    if (guess_nonzero == PETSC_TRUE) PetscCall(MatDenseGetColumnVec(Y, i, &cx));
     else PetscCall(MatDenseGetColumnVecWrite(Y, i, &cx));
-    if (transpose) PetscCall(KSPSolveTranspose(ksp, cb, cx));
+    if (transpose == PETSC_TRUE) PetscCall(KSPSolveTranspose(ksp, cb, cx));
     else PetscCall(KSPSolve(ksp, cb, cx));
-    if (guess_nonzero) PetscCall(MatDenseRestoreColumnVec(Y, i, &cx));
+    if (guess_nonzero == PETSC_TRUE) PetscCall(MatDenseRestoreColumnVec(Y, i, &cx));
     else PetscCall(MatDenseRestoreColumnVecWrite(Y, i, &cx));
     PetscCall(MatDenseRestoreColumnVecRead(B, i, &cb));
   }
   /* with tolerance-based stopping, block-aggregate and per-column convergence legitimately differ at the level of the relative tolerance, so the comparison is only meaningful for fixed-iteration runs */
-  if (compare) {
+  if (compare == PETSC_TRUE) {
     PetscCall(MatAXPY(Y, -1.0, X, SAME_NONZERO_PATTERN));
     PetscCall(MatNorm(Y, NORM_FROBENIUS, &nrm));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "KSPMatSolve() and KSPSolve() %s\n", nrm < PETSC_SQRT_MACHINE_EPSILON ? "agree" : "disagree"));
@@ -202,12 +200,12 @@ int main(int argc, char **args)
   PetscCall(CreateOperator(n, nullspace, transpose, &A, &nsp));
   /* a failed preconditioner flags the block of solutions with infinities, and removing a null space from such a block turns them into NaN in complex arithmetic, so leaving the null space off the
      operator lets the failure path be exercised on a singular operator, the local MatNullSpace is still used to make the right-hand sides consistent */
-  if (nsp && !nullspace_attach) PetscCall(MatSetNullSpace(A, NULL));
+  if (nsp != NULL && nullspace_attach == PETSC_FALSE) PetscCall(MatSetNullSpace(A, NULL));
 
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   PetscCall(KSPSetOperators(ksp, A, A));
   PetscCall(KSPSetType(ksp, KSPRICHARDSON));
-  if (shell) {
+  if (shell == PETSC_TRUE) {
     PetscCall(MatCreateVecs(A, NULL, &dinv));
     PetscCall(MatGetDiagonal(A, dinv));
     PetscCall(VecReciprocal(dinv));
@@ -217,31 +215,31 @@ int main(int argc, char **args)
     PetscCall(PCShellSetContext(pc, dinv));
     PetscCall(PCShellSetApply(pc, Apply_User));
     PetscCall(PCShellSetApplyRichardson(pc, ApplyRichardson_User));
-    if (block) PetscCall(PCShellSetMatApplyRichardson(pc, MatApplyRichardson_User));
+    if (block == PETSC_TRUE) PetscCall(PCShellSetMatApplyRichardson(pc, MatApplyRichardson_User));
   }
   PetscCall(KSPSetFromOptions(ksp));
 
   PetscCall(SolveAndCompare(ksp, A, nsp, nrhs, set_initial_guess, compare, PETSC_FALSE));
 
   /* the transpose of the operator is not the operator itself, so a transpose block solve on the same KSP must not reuse the product set up by the forward one */
-  if (transpose) PetscCall(SolveAndCompare(ksp, A, nsp, nrhs, set_initial_guess, compare, PETSC_TRUE));
+  if (transpose == PETSC_TRUE) PetscCall(SolveAndCompare(ksp, A, nsp, nrhs, set_initial_guess, compare, PETSC_TRUE));
 
   /* the self-scaled variant needs more work vectors than the plain one, so turning it on after a first solve must run KSPSetUp() again */
-  if (selfscale) {
+  if (selfscale == PETSC_TRUE) {
     PetscCall(KSPRichardsonSetSelfScale(ksp, PETSC_TRUE));
     PetscCall(SolveAndCompare(ksp, A, nsp, nrhs, set_initial_guess, compare, PETSC_FALSE));
   }
 
   /* KSPReset() allows a second operator of a different size to be set on the KSP and ensures that its implementation and PC rebuild their work space,
      -resize_uneven grows the operator by a single row so that the local size changes on the first process only */
-  if (resize || resize_uneven) {
+  if (resize == PETSC_TRUE || resize_uneven == PETSC_TRUE) {
     PetscCall(MatNullSpaceDestroy(&nsp));
     PetscCall(MatDestroy(&A));
-    PetscCall(CreateOperator(resize_uneven ? n + 1 : 2 * n, nullspace, transpose, &A, &nsp));
-    if (nsp && !nullspace_attach) PetscCall(MatSetNullSpace(A, NULL)); /* the second operator is built the same way, so it follows the same choice */
+    PetscCall(CreateOperator(resize_uneven == PETSC_TRUE ? n + 1 : 2 * n, nullspace, transpose, &A, &nsp));
+    if (nsp != NULL && nullspace_attach == PETSC_FALSE) PetscCall(MatSetNullSpace(A, NULL)); /* the second operator is built the same way, so it follows the same choice */
     PetscCall(KSPReset(ksp));
     PetscCall(KSPSetOperators(ksp, A, A));
-    if (shell) { /* the context of the PCSHELL is the reciprocal of the diagonal of the operator, so it must be rebuilt as well */
+    if (shell == PETSC_TRUE) { /* the context of the PCSHELL is the reciprocal of the diagonal of the operator, so it must be rebuilt as well */
       PetscCall(VecDestroy(&dinv));
       PetscCall(MatCreateVecs(A, NULL, &dinv));
       PetscCall(MatGetDiagonal(A, dinv));

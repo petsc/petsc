@@ -4,16 +4,16 @@ static PetscErrorCode DMPlexTransformSetUp_1D(DMPlexTransform tr)
 {
   DM       dm;
   DMLabel  active;
-  PetscInt pStart, pEnd, p;
+  PetscInt pStart, pEnd;
 
   PetscFunctionBegin;
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(DMPlexTransformGetActive(tr, &active));
-  PetscCheck(active, PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_WRONGSTATE, "DMPlexTransform must have an adaptation label in order to use 1D algorithm");
+  PetscCheck(active != NULL, PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_WRONGSTATE, "DMPlexTransform must have an adaptation label in order to use 1D algorithm");
   /* Calculate refineType for each cell */
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Refine Type", &tr->trType));
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     DMLabel        trType = tr->trType;
     DMPolytopeType ct;
     PetscInt       val;
@@ -62,7 +62,7 @@ static PetscErrorCode DMPlexTransformCellTransform_1D(DMPlexTransform tr, DMPoly
   PetscFunctionBeginHot;
   PetscCheck(p >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Point argument is invalid");
   PetscCall(DMLabelGetValue(trType, p, &val));
-  if (rt) *rt = val;
+  if (rt != NULL) *rt = val;
   switch (source) {
   case DM_POLYTOPE_POINT:
     PetscCall(DMPlexTransformCellRefine_Regular(tr, source, p, NULL, Nt, target, size, cone, ornt));
@@ -80,17 +80,17 @@ static PetscErrorCode DMPlexTransformCellTransform_1D(DMPlexTransform tr, DMPoly
 
 static PetscErrorCode DMPlexTransformSetFromOptions_1D(DMPlexTransform tr, PetscOptionItems PetscOptionsObject)
 {
-  PetscInt  cells[256], n = 256, i;
+  PetscInt  cells[256], n = 256;
   PetscBool flg;
 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "DMPlex Options");
   PetscCall(PetscOptionsIntArray("-dm_plex_transform_1d_ref_cell", "Mark cells for refinement", "", cells, &n, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     DMLabel active;
 
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Adaptation Label", &active));
-    for (i = 0; i < n; ++i) PetscCall(DMLabelSetValue(active, cells[i], DM_ADAPT_REFINE));
+    for (PetscInt i = 0; i < n; ++i) PetscCall(DMLabelSetValue(active, cells[i], DM_ADAPT_REFINE));
     PetscCall(DMPlexTransformSetActive(tr, active));
     PetscCall(DMLabelDestroy(&active));
   }
@@ -100,23 +100,19 @@ static PetscErrorCode DMPlexTransformSetFromOptions_1D(DMPlexTransform tr, Petsc
 
 static PetscErrorCode DMPlexTransformView_1D(DMPlexTransform tr, PetscViewer viewer)
 {
-  PetscBool isascii;
+  PetscBool         isascii;
+  PetscViewerFormat format;
+  const char       *name;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    PetscViewerFormat format;
-    const char       *name;
-
-    PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "1D refinement %s\n", name ? name : ""));
-    PetscCall(PetscViewerGetFormat(viewer, &format));
-    if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) PetscCall(DMLabelView(tr->trType, viewer));
-  } else {
-    SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
-  }
+  PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
+  PetscCall(PetscObjectGetName((PetscObject)tr, &name));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "1D refinement %s\n", name != NULL ? name : ""));
+  PetscCall(PetscViewerGetFormat(viewer, &format));
+  if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) PetscCall(DMLabelView(tr->trType, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

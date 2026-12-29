@@ -293,7 +293,7 @@ static PetscErrorCode MonitorError(TS ts, PetscInt step, PetscReal t, Vec x, Pet
   PetscReal   h, nrm_x, nrm_exact, nrm_diff;
 
   PetscFunctionBeginUser;
-  if (!mon->problem->solution) PetscFunctionReturn(PETSC_SUCCESS);
+  if (mon->problem->solution == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall((*mon->problem->solution)(t, mon->x, mon->problem->data));
   PetscCall(VecNorm(x, NORM_2, &nrm_x));
   PetscCall(VecNorm(mon->x, NORM_2, &nrm_exact));
@@ -313,16 +313,13 @@ int main(int argc, char **argv)
   Vec               x, r; /* solution, residual vectors */
   Mat               A;    /* Jacobian matrix */
   Problem           problem;
-  PetscBool         use_monitor = PETSC_FALSE;
-  PetscBool         use_result  = PETSC_FALSE;
+  PetscBool         use_monitor = PETSC_FALSE, use_result = PETSC_FALSE;
   PetscInt          steps, nonlinits, linits, snesfails, rejects;
   PetscReal         ftime;
   MonitorCtx        mon;
   PetscMPIInt       size;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -334,9 +331,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFunctionListAdd(&plist, "orego", &OregoCreate));
   PetscCall(PetscStrncpy(pname, "ce", sizeof(pname)));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Set runtime options
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "Timestepping benchmark options", "");
   {
     PetscCall(PetscOptionsFList("-problem_type", "Name of problem to run", "", plist, pname, pname, sizeof(pname), NULL));
@@ -353,13 +348,11 @@ int main(int argc, char **argv)
     PetscErrorCode (*pcreate)(Problem);
 
     PetscCall(PetscFunctionListFind(plist, pname, &pcreate));
-    PetscCheck(pcreate, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "No problem '%s'", pname);
+    PetscCheck(pcreate != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "No problem '%s'", pname);
     PetscCall((*pcreate)(problem));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, problem->n, problem->n, PETSC_DETERMINE, PETSC_DETERMINE));
   PetscCall(MatSetFromOptions(A));
@@ -372,9 +365,7 @@ int main(int argc, char **argv)
   mon.problem = problem;
   PetscCall(VecDuplicate(x, &mon.x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetType(ts, TSROSW)); /* Rosenbrock-W */
@@ -384,23 +375,17 @@ int main(int argc, char **argv)
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
   PetscCall(TSSetMaxStepRejections(ts, 10));
   PetscCall(TSSetMaxSNESFailures(ts, -1)); /* unlimited */
-  if (use_monitor) PetscCall(TSMonitorSet(ts, &MonitorError, &mon, NULL));
+  if (use_monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, &MonitorError, &mon, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall((*problem->solution)(0, x, problem->data));
   PetscCall(TSSetTimeStep(ts, .001));
   PetscCall(TSSetSolution(ts, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, x));
   PetscCall(TSGetSolveTime(ts, &ftime));
   PetscCall(TSGetStepNumber(ts, &steps));
@@ -408,20 +393,20 @@ int main(int argc, char **argv)
   PetscCall(TSGetStepRejections(ts, &rejects));
   PetscCall(TSGetSNESIterations(ts, &nonlinits));
   PetscCall(TSGetKSPIterations(ts, &linits));
-  if (use_result) {
+  if (use_result == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "steps %" PetscInt_FMT " (%" PetscInt_FMT " rejected, %" PetscInt_FMT " SNES fails), ftime %g, nonlinits %" PetscInt_FMT ", linits %" PetscInt_FMT "\n", steps, rejects, snesfails, (double)ftime, nonlinits, linits));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(MatDestroy(&A));
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&r));
   PetscCall(VecDestroy(&mon.x));
   PetscCall(TSDestroy(&ts));
-  if (problem->destroy) PetscCall((*problem->destroy)(problem));
+  if (problem->destroy != NULL) PetscCall((*problem->destroy)(problem));
   PetscCall(PetscFree(problem));
   PetscCall(PetscFunctionListDestroy(&plist));
 

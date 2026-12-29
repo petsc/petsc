@@ -8,7 +8,7 @@ int main(int argc, char **args)
   Mat           A, F;
   Vec           u, x, b;
   PetscMPIInt   rank, size;
-  PetscInt      m, n, nfact, ipack = 0;
+  PetscInt      m, n, ipack = 0;
   PetscReal     norm, tol = 1.e-12, Anorm;
   IS            perm = NULL, iperm = NULL;
   MatFactorInfo info;
@@ -23,7 +23,7 @@ int main(int argc, char **args)
 
   /* Determine file from which we read the matrix A */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
 
   /* Load matrix A */
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
@@ -61,19 +61,19 @@ int main(int argc, char **args)
   }
 
   PetscCall(MatFactorGetCanUseOrdering(F, &canuseordering));
-  if (canuseordering) PetscCall(MatGetOrdering(A, MATORDERINGNATURAL, &perm, &iperm));
+  if (canuseordering == PETSC_TRUE) PetscCall(MatGetOrdering(A, MATORDERINGNATURAL, &perm, &iperm));
   // MUMPS rejects an external ordering together with ICNTL(7)
   else if (ipack == 2) PetscCall(MatMumpsSetIcntl(F, 7, 5));
 
   info.fill = 5.0;
   PetscCall(MatLUFactorSymbolic(F, A, perm, iperm, &info));
 
-  for (nfact = 0; nfact < 1; nfact++) {
+  for (PetscInt nfact = 0; nfact < 1; nfact++) {
     if (rank == 0) printf(" %d-the LU numfactorization \n", nfact);
     PetscCall(MatLUFactorNumeric(F, A, &info));
 
     /* Test MatSolve() */
-    if (testMatSolve) {
+    if (testMatSolve == PETSC_TRUE) {
       PetscCall(MatSolve(F, b, x));
 
       /* Check the residual */

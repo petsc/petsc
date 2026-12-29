@@ -8,7 +8,7 @@ static PetscErrorCode KSPReset_Chebyshev(KSP ksp)
   KSP_Chebyshev *cheb = (KSP_Chebyshev *)ksp->data;
 
   PetscFunctionBegin;
-  if (cheb->kspest) PetscCall(KSPReset(cheb->kspest));
+  if (cheb->kspest != NULL) PetscCall(KSPReset(cheb->kspest));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -44,20 +44,12 @@ static PetscErrorCode KSPChebyshevGetEigenvalues_Chebyshev(KSP ksp, PetscReal *e
   PetscFunctionBegin;
   *emax = 0;
   *emin = 0;
-  if (cheb->emax != 0.) {
-    *emax = cheb->emax;
-  } else if (cheb->emax_computed != 0.) {
-    *emax = cheb->tform[2] * cheb->emin_computed + cheb->tform[3] * cheb->emax_computed;
-  } else if (cheb->emax_provided != 0.) {
-    *emax = cheb->tform[2] * cheb->emin_provided + cheb->tform[3] * cheb->emax_provided;
-  }
-  if (cheb->emin != 0.) {
-    *emin = cheb->emin;
-  } else if (cheb->emin_computed != 0.) {
-    *emin = cheb->tform[0] * cheb->emin_computed + cheb->tform[1] * cheb->emax_computed;
-  } else if (cheb->emin_provided != 0.) {
-    *emin = cheb->tform[0] * cheb->emin_provided + cheb->tform[1] * cheb->emax_provided;
-  }
+  if (cheb->emax != 0.) *emax = cheb->emax;
+  else if (cheb->emax_computed != 0.) *emax = cheb->tform[2] * cheb->emin_computed + cheb->tform[3] * cheb->emax_computed;
+  else if (cheb->emax_provided != 0.) *emax = cheb->tform[2] * cheb->emin_provided + cheb->tform[3] * cheb->emax_provided;
+  if (cheb->emin != 0.) *emin = cheb->emin;
+  else if (cheb->emin_computed != 0.) *emin = cheb->tform[0] * cheb->emin_computed + cheb->tform[1] * cheb->emax_computed;
+  else if (cheb->emin_provided != 0.) *emin = cheb->tform[0] * cheb->emin_provided + cheb->tform[1] * cheb->emax_provided;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -82,7 +74,7 @@ static PetscErrorCode KSPChebyshevEstEigSet_Chebyshev(KSP ksp, PetscReal a, Pets
 
   PetscFunctionBegin;
   if (a != 0.0 || b != 0.0 || c != 0.0 || d != 0.0) {
-    if ((cheb->emin_provided == 0. || cheb->emax_provided == 0.) && !cheb->kspest) { /* should this block of code be moved to KSPSetUp_Chebyshev()? */
+    if ((cheb->emin_provided == 0. || cheb->emax_provided == 0.) && cheb->kspest == NULL) { /* should this block of code be moved to KSPSetUp_Chebyshev()? */
       PetscCall(KSPCreate(PetscObjectComm((PetscObject)ksp), &cheb->kspest));
       PetscCall(KSPGetNestLevel(ksp, &nestlevel));
       PetscCall(KSPSetNestLevel(cheb->kspest, nestlevel + 1));
@@ -104,9 +96,7 @@ static PetscErrorCode KSPChebyshevEstEigSet_Chebyshev(KSP ksp, PetscReal a, Pets
     if (d >= 0) cheb->tform[3] = d;
     PetscCall(MatStateInvalidate(cheb->amatstate));
     PetscCall(MatStateInvalidate(cheb->pmatstate));
-  } else {
-    PetscCall(KSPDestroy(&cheb->kspest));
-  }
+  } else PetscCall(KSPDestroy(&cheb->kspest));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -349,12 +339,12 @@ static PetscErrorCode KSPSetFromOptions_Chebyshev(KSP ksp, PetscOptionItems Pets
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP Chebyshev Options");
   PetscCall(PetscOptionsInt("-ksp_chebyshev_esteig_steps", "Number of est steps in Chebyshev", "", cheb->eststeps, &cheb->eststeps, NULL));
   PetscCall(PetscOptionsRealArray("-ksp_chebyshev_eigenvalues", "extreme eigenvalues", "KSPChebyshevSetEigenvalues", eminmax, &neigarg, &flgeig));
-  if (flgeig) {
+  if (flgeig == PETSC_TRUE) {
     PetscCheck(neigarg == 2, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_INCOMP, "-ksp_chebyshev_eigenvalues: must specify 2 parameters, min and max eigenvalues");
     PetscCall(KSPChebyshevSetEigenvalues(ksp, eminmax[1], eminmax[0]));
   }
   PetscCall(PetscOptionsRealArray("-ksp_chebyshev_esteig", "estimate eigenvalues using a Krylov method, then use this transform for Chebyshev eigenvalue bounds", "KSPChebyshevEstEigSet", tform, &nestarg, &flgest));
-  if (flgest) {
+  if (flgest == PETSC_TRUE) {
     switch (nestarg) {
     case 0:
       PetscCall(KSPChebyshevEstEigSet(ksp, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE));
@@ -374,9 +364,9 @@ static PetscErrorCode KSPSetFromOptions_Chebyshev(KSP ksp, PetscOptionItems Pets
   PetscCall(PetscOptionsEnum("-ksp_chebyshev_kind", "Type of Chebyshev polynomial", "KSPChebyshevKind", KSPChebyshevKinds, (PetscEnum)cheb->chebykind, (PetscEnum *)&cheb->chebykind, NULL));
 
   /* We need to estimate eigenvalues; need to set this here so that KSPSetFromOptions() is called on the estimator */
-  if ((cheb->emin == 0. || cheb->emax == 0.) && !cheb->kspest) PetscCall(KSPChebyshevEstEigSet(ksp, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE));
+  if ((cheb->emin == 0. || cheb->emax == 0.) && cheb->kspest == NULL) PetscCall(KSPChebyshevEstEigSet(ksp, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE));
 
-  if (cheb->kspest) {
+  if (cheb->kspest != NULL) {
     PetscCall(PetscOptionsBool("-ksp_chebyshev_esteig_noisy", "Use noisy random number generated right-hand side for estimate", "KSPChebyshevEstEigSetUseNoisy", cheb->usenoisy, &cheb->usenoisy, NULL));
     PetscCall(KSPSetFromOptions(cheb->kspest));
   }
@@ -422,12 +412,10 @@ static PetscErrorCode KSPSolve_Chebyshev_FirstKind(KSP ksp)
   c[km1] = 1.0;
   c[k]   = mu;
 
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, sol_orig, r)); /*  r = b - A*p[km1] */
     PetscCall(VecAYPX(r, -1.0, b));
-  } else {
-    PetscCall(VecCopy(b, r));
-  }
+  } else PetscCall(VecCopy(b, r));
 
   /* calculate residual norm if requested, we have done one iteration */
   if (ksp->normtype) {
@@ -490,9 +478,7 @@ static PetscErrorCode KSPSolve_Chebyshev_FirstKind(KSP ksp)
       PetscCall((*ksp->converged)(ksp, i, rnorm, &ksp->reason, ksp->cnvP));
       if (ksp->reason) break;
       if (ksp->normtype != KSP_NORM_PRECONDITIONED) PetscCall(KSP_PCApply(ksp, r, p[kp1])); /*  p[kp1] = B^{-1}r  */
-    } else {
-      PetscCall(KSP_PCApply(ksp, r, p[kp1])); /*  p[kp1] = B^{-1}r  */
-    }
+    } else PetscCall(KSP_PCApply(ksp, r, p[kp1]));                                          /*  p[kp1] = B^{-1}r  */
     ksp->vec_sol = p[k];
     PetscCall(KSPLogErrorHistory(ksp));
 
@@ -571,12 +557,10 @@ static PetscErrorCode KSPSolve_Chebyshev_FourthKind(KSP ksp)
   /* use scale*B as our preconditioner */
   scale = 1.0 / emax;
 
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, x, r)); /*  r = b - A*x */
     PetscCall(VecAYPX(r, -1.0, b));
-  } else {
-    PetscCall(VecCopy(b, r));
-  }
+  } else PetscCall(VecCopy(b, r));
 
   /* calculate residual norm if requested, we have done one iteration */
   if (ksp->normtype) {
@@ -642,9 +626,7 @@ static PetscErrorCode KSPSolve_Chebyshev_FourthKind(KSP ksp)
       PetscCall((*ksp->converged)(ksp, i, rnorm, &ksp->reason, ksp->cnvP));
       if (ksp->reason) break;
       if (ksp->normtype != KSP_NORM_PRECONDITIONED) PetscCall(KSP_PCApply(ksp, r, Br)); /*  Br = B^{-1}r  */
-    } else {
-      PetscCall(KSP_PCApply(ksp, r, Br)); /*  Br = B^{-1}r  */
-    }
+    } else PetscCall(KSP_PCApply(ksp, r, Br));                                          /*  Br = B^{-1}r  */
     PetscCall(KSPLogErrorHistory(ksp));
 
     rScale = scale * (8.0 * i + 4.0) / (2.0 * i + 3.0);
@@ -699,7 +681,7 @@ static PetscErrorCode KSPView_Chebyshev(KSP ksp, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     switch (cheb->chebykind) {
     case KSP_CHEBYSHEV_FIRST:
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Chebyshev polynomial of first kind\n"));
@@ -714,13 +696,13 @@ static PetscErrorCode KSPView_Chebyshev(KSP ksp, PetscViewer viewer)
     PetscReal emax, emin;
     PetscCall(KSPChebyshevGetEigenvalues_Chebyshev(ksp, &emax, &emin));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  eigenvalue targets used: min %g, max %g\n", (double)emin, (double)emax));
-    if (cheb->kspest) {
+    if (cheb->kspest != NULL) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  eigenvalues estimated via %s: min %g, max %g\n", ((PetscObject)cheb->kspest)->type_name, (double)cheb->emin_computed, (double)cheb->emax_computed));
       PetscCall(PetscViewerASCIIPrintf(viewer, "  eigenvalues estimated using %s with transform: [%g %g; %g %g]\n", ((PetscObject)cheb->kspest)->type_name, (double)cheb->tform[0], (double)cheb->tform[1], (double)cheb->tform[2], (double)cheb->tform[3]));
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(KSPView(cheb->kspest, viewer));
       PetscCall(PetscViewerASCIIPopTab(viewer));
-      if (cheb->usenoisy) PetscCall(PetscViewerASCIIPrintf(viewer, "  estimating eigenvalues using a noisy random number generated right-hand side\n"));
+      if (cheb->usenoisy == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  estimating eigenvalues using a noisy random number generated right-hand side\n"));
     } else if (cheb->emax_provided != 0.) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  eigenvalues provided (min %g, max %g) with transform: [%g %g; %g %g]\n", (double)cheb->emin_provided, (double)cheb->emax_provided, (double)cheb->tform[0], (double)cheb->tform[1], (double)cheb->tform[2],
                                        (double)cheb->tform[3]));
@@ -763,46 +745,46 @@ static PetscErrorCode KSPSetUp_Chebyshev(KSP ksp)
 
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCJACOBI, &flg));
-    if (!flg) { // Provided estimates are only relevant for Jacobi
+    if (flg == PETSC_FALSE) { // Provided estimates are only relevant for Jacobi
       cheb->emax_provided = 0;
       cheb->emin_provided = 0;
     }
     /* We need to estimate eigenvalues */
-    if (!cheb->kspest) PetscCall(KSPChebyshevEstEigSet(ksp, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE));
+    if (cheb->kspest == NULL) PetscCall(KSPChebyshevEstEigSet(ksp, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE));
   }
-  if (cheb->kspest) {
+  if (cheb->kspest != NULL) {
     Mat       Pmat, Amat;
     PetscBool amatsame, pmatsame;
     MatState  amatstate, pmatstate;
 
     PetscCall(KSPGetOperators(ksp, &Amat, &Pmat));
     PetscCall(MatIsSPDKnown(Pmat, &isset, &flg));
-    if (isset && flg) {
+    if (isset == PETSC_TRUE && flg == PETSC_TRUE) {
       const char *prefix;
 
       PetscCall(KSPGetOptionsPrefix(cheb->kspest, &prefix));
       PetscCall(PetscOptionsHasName(NULL, prefix, "-ksp_type", &flg));
-      if (!flg) PetscCall(KSPSetType(cheb->kspest, KSPCG));
+      if (flg == PETSC_FALSE) PetscCall(KSPSetType(cheb->kspest, KSPCG));
     }
     PetscCall(MatGetState(Amat, &amatstate));
     PetscCall(MatGetState(Pmat, &pmatstate));
     PetscCall(MatStateCompare(amatstate, cheb->amatstate, &amatsame));
     PetscCall(MatStateCompare(pmatstate, cheb->pmatstate, &pmatsame));
-    if (!amatsame || !pmatsame) {
+    if (amatsame == PETSC_FALSE || pmatsame == PETSC_FALSE) {
       PetscReal          max = 0.0, min = 0.0;
       Vec                B;
       KSPConvergedReason reason;
 
       PetscCall(KSPSetPC(cheb->kspest, ksp->pc));
-      if (cheb->usenoisy) {
+      if (cheb->usenoisy == PETSC_TRUE) {
         B = ksp->work[1];
         PetscCall(KSPSetNoisy_Private(Amat, B));
       } else {
         PetscBool change;
 
-        PetscCheck(ksp->vec_rhs, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Chebyshev must use a noisy random number generated right-hand side to estimate the eigenvalues when no right-hand side is available");
+        PetscCheck(ksp->vec_rhs != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Chebyshev must use a noisy random number generated right-hand side to estimate the eigenvalues when no right-hand side is available");
         PetscCall(PCPreSolveChangeRHS(ksp->pc, &change));
-        if (change) {
+        if (change == PETSC_TRUE) {
           B = ksp->work[1];
           PetscCall(VecCopy(ksp->vec_rhs, B));
         } else B = ksp->vec_rhs;
@@ -810,9 +792,8 @@ static PetscErrorCode KSPSetUp_Chebyshev(KSP ksp)
       if (ksp->setfromoptionscalled && !cheb->kspest->setfromoptionscalled) PetscCall(KSPSetFromOptions(cheb->kspest));
       PetscCall(KSPSolve(cheb->kspest, B, ksp->work[0]));
       PetscCall(KSPGetConvergedReason(cheb->kspest, &reason));
-      if (reason == KSP_DIVERGED_ITS) {
-        PetscCall(PetscInfo(ksp, "Eigen estimator ran for prescribed number of iterations\n"));
-      } else if (reason == KSP_DIVERGED_PC_FAILED) {
+      if (reason == KSP_DIVERGED_ITS) PetscCall(PetscInfo(ksp, "Eigen estimator ran for prescribed number of iterations\n"));
+      else if (reason == KSP_DIVERGED_PC_FAILED) {
         PetscInt       its;
         PCFailedReason pcreason;
 
@@ -822,11 +803,8 @@ static PetscErrorCode KSPSetUp_Chebyshev(KSP ksp)
         ksp->reason = KSP_DIVERGED_PC_FAILED;
         PetscCall(PetscInfo(ksp, "Eigen estimator failed: %s %s at iteration %" PetscInt_FMT "\n", KSPConvergedReasons[reason], PCFailedReasons[pcreason], its));
         PetscFunctionReturn(PETSC_SUCCESS);
-      } else if (reason == KSP_CONVERGED_RTOL || reason == KSP_CONVERGED_ATOL) {
-        PetscCall(PetscInfo(ksp, "Eigen estimator converged prematurely. Should not happen except for small or low rank problem\n"));
-      } else if (reason < 0) {
-        PetscCall(PetscInfo(ksp, "Eigen estimator failed %s, using estimates anyway\n", KSPConvergedReasons[reason]));
-      }
+      } else if (reason == KSP_CONVERGED_RTOL || reason == KSP_CONVERGED_ATOL) PetscCall(PetscInfo(ksp, "Eigen estimator converged prematurely. Should not happen except for small or low rank problem\n"));
+      else if (reason < 0) PetscCall(PetscInfo(ksp, "Eigen estimator failed %s, using estimates anyway\n", KSPConvergedReasons[reason]));
 
       PetscCall(KSPChebyshevComputeExtremeEigenvalues_Private(cheb->kspest, &min, &max));
       PetscCall(KSPSetPC(cheb->kspest, NULL));

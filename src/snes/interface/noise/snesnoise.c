@@ -51,9 +51,9 @@ PetscErrorCode SNESDiffParameterCreate_More(SNES snes, Vec x, void **outneP)
 
   /* Open output file */
   PetscCall(PetscOptionsGetString(((PetscObject)snes)->options, ((PetscObject)snes)->prefix, "-snes_mf_noise_file", noise_file, sizeof(noise_file), &flg));
-  if (flg) neP->fp = fopen(noise_file, "w");
+  if (flg == PETSC_TRUE) neP->fp = fopen(noise_file, "w");
   else neP->fp = fopen("noise.out", "w");
-  PetscCheck(neP->fp, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file");
+  PetscCheck(neP->fp != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file");
   PetscCall(PetscInfo(snes, "Creating Jorge's differencing parameter context\n"));
 
   *outneP = neP;
@@ -79,10 +79,12 @@ PetscErrorCode SNESDiffParameterCompute_More(SNES snes, void *nePv, Vec x, Vec p
   DIFFPAR_MORE *neP = (DIFFPAR_MORE *)nePv;
   Vec           w, xp, fvec; /* work vectors to use in computing h */
   double        zero = 0.0, hl, hu, h, fnoise_s, fder2_s;
-  PetscScalar   alpha;
-  PetscScalar   fval[7], tab[7][7], eps[7], f = -1;
+  PetscScalar   fval[7];
+  PetscScalar   tab[7][7];
+  PetscScalar   eps[7];
+  PetscScalar   alpha, f = -1;
   double        rerrf = -1., fder2;
-  PetscInt      iter, k, i, j, info;
+  PetscInt      i, info;
   PetscInt      nf = 7; /* number of function evaluations */
   PetscInt      fcount;
   MPI_Comm      comm;
@@ -92,7 +94,7 @@ PetscErrorCode SNESDiffParameterCompute_More(SNES snes, void *nePv, Vec x, Vec p
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)snes, &comm));
   /* Call to SNESSetUp() just to set data structures in SNES context */
-  if (!snes->setupcalled) PetscCall(SNESSetUp(snes));
+  if (snes->setupcalled == PETSC_FALSE) PetscCall(SNESSetUp(snes));
 
   w    = neP->workv[0];
   xp   = neP->workv[1];
@@ -110,12 +112,12 @@ PetscErrorCode SNESDiffParameterCompute_More(SNES snes, void *nePv, Vec x, Vec p
   /* We have 5 tries to attempt to compute a good hopt value */
   PetscCall(SNESGetIterationNumber(snes, &i));
   PetscCall(PetscFPrintf(comm, fp, "\n ------- SNES iteration %" PetscInt_FMT " ---------\n", i));
-  for (iter = 0; iter < 5; iter++) {
+  for (PetscInt iter = 0; iter < 5; iter++) {
     neP->h_first_try = h;
 
     /* Compute the nf function values needed to estimate the noise from
        the difference table */
-    for (k = 0; k < nf; k++) {
+    for (PetscInt k = 0; k < nf; k++) {
       alpha = h * (k + 1 - (nf + 1) / 2);
       PetscCall(VecWAXPY(xp, alpha, p, x));
       PetscCall(SNESComputeFunction(snes, xp, fvec));
@@ -127,14 +129,14 @@ PetscErrorCode SNESDiffParameterCompute_More(SNES snes, void *nePv, Vec x, Vec p
     /* Construct the difference table */
     for (i = 0; i < nf; i++) tab[i][0] = fval[i];
 
-    for (j = 0; j < nf - 1; j++) {
+    for (PetscInt j = 0; j < nf - 1; j++) {
       for (i = 0; i < nf - j - 1; i++) tab[i][j + 1] = tab[i + 1][j] - tab[i][j];
     }
 
     /* Print the difference table */
     PetscCall(PetscFPrintf(comm, fp, "Difference Table: iter = %" PetscInt_FMT "\n", iter));
     for (i = 0; i < nf; i++) {
-      for (j = 0; j < nf - i; j++) PetscCall(PetscFPrintf(comm, fp, " %10.2e ", tab[i][j]));
+      for (PetscInt j = 0; j < nf - i; j++) PetscCall(PetscFPrintf(comm, fp, " %10.2e ", tab[i][j]));
       PetscCall(PetscFPrintf(comm, fp, "\n"));
     }
 
@@ -201,7 +203,7 @@ theend:
   PetscCall(PetscInfo(snes, "fct_now = %" PetscInt_FMT ", fct_cum = %" PetscInt_FMT ", rerrf=%g, sqrt(noise)=%g, h_more=%g\n", fcount, neP->function_count, (double)rerrf, (double)PetscSqrtReal(*fnoise), (double)*hopt));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-noise_test", &noise_test, NULL));
-  if (noise_test) PetscCall(JacMatMultCompare(snes, x, p, *hopt));
+  if (noise_test == PETSC_TRUE) PetscCall(JacMatMultCompare(snes, x, p, *hopt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -237,7 +239,7 @@ static PetscErrorCode JacMatMultCompare(SNES snes, Vec x, Vec p, double hopt)
 
   /* View product vector if desired */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-print_vecs", &printv, NULL));
-  if (printv) {
+  if (printv == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIOpen(comm, "y1.out", &view2));
     PetscCall(PetscViewerPushFormat(view2, PETSC_VIEWER_ASCII_COMMON));
     PetscCall(VecView(yy1, view2));
@@ -257,7 +259,7 @@ static PetscErrorCode JacMatMultCompare(SNES snes, Vec x, Vec p, double hopt)
     PetscCall(VecNorm(yy2, NORM_2, &yy2n));
 
     /* View product vector if desired */
-    if (printv) {
+    if (printv == PETSC_TRUE) {
       PetscCall(PetscSNPrintf(filename, PETSC_STATIC_ARRAY_LENGTH(filename), "y2.%d.out", (int)i));
       PetscCall(PetscViewerASCIIOpen(comm, filename, &view2));
       PetscCall(PetscViewerPushFormat(view2, PETSC_VIEWER_ASCII_COMMON));

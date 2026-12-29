@@ -21,7 +21,7 @@ PetscErrorCode DMView_DA_Matlab(DM da, PetscViewer viewer)
   if (rank == 0) {
     PetscCall(DMDAGetInfo(da, &dim, &m, &n, &p, 0, 0, 0, &dof, &swidth, &bx, &by, &bz, &stencil));
     mx = mxCreateStructMatrix(1, 1, 8, (const char **)fnames);
-    PetscCheck(mx, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to generate MATLAB struct array to hold DMDA information");
+    PetscCheck(mx != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to generate MATLAB struct array to hold DMDA information");
     mxSetFieldByNumber(mx, 0, 0, mxCreateDoubleScalar((double)dim));
     mxSetFieldByNumber(mx, 0, 1, mxCreateDoubleScalar((double)m));
     mxSetFieldByNumber(mx, 0, 2, mxCreateDoubleScalar((double)n));
@@ -66,12 +66,12 @@ PetscErrorCode DMView_DA_Binary(DM da, PetscViewer viewer)
     PetscCall(PetscViewerBinaryWrite(viewer, &by, 1, PETSC_ENUM));
     PetscCall(PetscViewerBinaryWrite(viewer, &bz, 1, PETSC_ENUM));
     PetscCall(PetscViewerBinaryWrite(viewer, &stencil, 1, PETSC_ENUM));
-    if (coordinates) coors = PETSC_TRUE;
+    if (coordinates != NULL) coors = PETSC_TRUE;
     PetscCall(PetscViewerBinaryWrite(viewer, &coors, 1, PETSC_BOOL));
   }
 
   /* save the coordinates if they exist to disk (in the natural ordering) */
-  if (coordinates) PetscCall(VecView(coordinates, viewer));
+  if (coordinates != NULL) PetscCall(VecView(coordinates, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -111,28 +111,28 @@ PetscErrorCode DMDAGetInfo(DM da, PeOp PetscInt *dim, PeOp PetscInt *M, PeOp Pet
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (dim) *dim = da->dim;
-  if (M) {
+  if (dim != NULL) *dim = da->dim;
+  if (M != NULL) {
     if (dd->Mo < 0) *M = dd->M;
     else *M = dd->Mo;
   }
-  if (N) {
+  if (N != NULL) {
     if (dd->No < 0) *N = dd->N;
     else *N = dd->No;
   }
-  if (P) {
+  if (P != NULL) {
     if (dd->Po < 0) *P = dd->P;
     else *P = dd->Po;
   }
-  if (m) *m = dd->m;
-  if (n) *n = dd->n;
-  if (p) *p = dd->p;
-  if (dof) *dof = dd->w;
-  if (s) *s = dd->s;
-  if (bx) *bx = dd->bx;
-  if (by) *by = dd->by;
-  if (bz) *bz = dd->bz;
-  if (st) *st = dd->stencil_type;
+  if (m != NULL) *m = dd->m;
+  if (n != NULL) *n = dd->n;
+  if (p != NULL) *p = dd->p;
+  if (dof != NULL) *dof = dd->w;
+  if (s != NULL) *s = dd->s;
+  if (bx != NULL) *bx = dd->bx;
+  if (by != NULL) *by = dd->by;
+  if (bz != NULL) *bz = dd->bz;
+  if (st != NULL) *st = dd->stencil_type;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

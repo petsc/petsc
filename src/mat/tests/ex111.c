@@ -38,7 +38,7 @@ int main(int argc, char **argv)
 {
   AppCtx          user;
   PetscMPIInt     size, rank;
-  PetscInt        m, n, M, N, i, nrows;
+  PetscInt        m, n, M, N, nrows;
   PetscScalar     one  = 1.0;
   PetscReal       fill = 2.0;
   Mat             A, P, R, C, PtAP, D;
@@ -69,20 +69,16 @@ int main(int argc, char **argv)
   user.fine.mz = user.ratio * (user.coarse.mz - 1) + 1;
 
   if (rank == 0) {
-    if (!Test_3D) {
-      PetscCall(PetscPrintf(PETSC_COMM_SELF, "coarse grids: %" PetscInt_FMT " %" PetscInt_FMT "; fine grids: %" PetscInt_FMT " %" PetscInt_FMT "\n", user.coarse.mx, user.coarse.my, user.fine.mx, user.fine.my));
-    } else {
+    if (Test_3D == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "coarse grids: %" PetscInt_FMT " %" PetscInt_FMT "; fine grids: %" PetscInt_FMT " %" PetscInt_FMT "\n", user.coarse.mx, user.coarse.my, user.fine.mx, user.fine.my));
+    else {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "coarse grids: %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT "; fine grids: %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT "\n", user.coarse.mx, user.coarse.my, user.coarse.mz, user.fine.mx,
                             user.fine.my, user.fine.mz));
     }
   }
 
   /* Set up distributed array for fine grid */
-  if (!Test_3D) {
-    PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, user.fine.mx, user.fine.my, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &user.fine.da));
-  } else {
-    PetscCall(DMDACreate3d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, user.fine.mx, user.fine.my, user.fine.mz, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, NULL, &user.fine.da));
-  }
+  if (Test_3D == PETSC_FALSE) PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, user.fine.mx, user.fine.my, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &user.fine.da));
+  else PetscCall(DMDACreate3d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, user.fine.mx, user.fine.my, user.fine.mz, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, NULL, &user.fine.da));
   PetscCall(DMSetFromOptions(user.fine.da));
   PetscCall(DMSetUp(user.fine.da));
 
@@ -97,9 +93,9 @@ int main(int argc, char **argv)
   PetscCall(PetscRandomSetFromOptions(rdm));
   if (size == 1) {
     PetscCall(MatGetRowIJ(A, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(MatSeqAIJGetArray(A, &array));
-      for (i = 0; i < ia[nrows]; i++) array[i] = one;
+      for (PetscInt i = 0; i < ia[nrows]; i++) array[i] = one;
       PetscCall(MatSeqAIJRestoreArray(A, &array));
     }
     PetscCall(MatRestoreRowIJ(A, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
@@ -107,24 +103,23 @@ int main(int argc, char **argv)
     Mat AA, AB;
     PetscCall(MatMPIAIJGetSeqAIJ(A, &AA, &AB, NULL));
     PetscCall(MatGetRowIJ(AA, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(MatSeqAIJGetArray(AA, &array));
-      for (i = 0; i < ia[nrows]; i++) array[i] = one;
+      for (PetscInt i = 0; i < ia[nrows]; i++) array[i] = one;
       PetscCall(MatSeqAIJRestoreArray(AA, &array));
     }
     PetscCall(MatRestoreRowIJ(AA, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
     PetscCall(MatGetRowIJ(AB, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(MatSeqAIJGetArray(AB, &array));
-      for (i = 0; i < ia[nrows]; i++) array[i] = one;
+      for (PetscInt i = 0; i < ia[nrows]; i++) array[i] = one;
       PetscCall(MatSeqAIJRestoreArray(AB, &array));
     }
     PetscCall(MatRestoreRowIJ(AB, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
   }
   /* Set up distributed array for coarse grid */
-  if (!Test_3D) {
-    PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, user.coarse.mx, user.coarse.my, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &user.coarse.da));
-  } else {
+  if (Test_3D == PETSC_FALSE) PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, user.coarse.mx, user.coarse.my, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &user.coarse.da));
+  else {
     PetscCall(DMDACreate3d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, user.coarse.mx, user.coarse.my, user.coarse.mz, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, NULL, &user.coarse.da));
   }
   PetscCall(DMSetFromOptions(user.coarse.da));
@@ -153,7 +148,7 @@ int main(int argc, char **argv)
     PetscCall(MatMatMatMult(R, Adense, P, MAT_REUSE_MATRIX, fill, &Cdense));
 
     PetscCall(MatMultEqual(D, Cdense, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "D*v != Cdense*v");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "D*v != Cdense*v");
     PetscCall(MatDestroy(&Adense));
     PetscCall(MatDestroy(&Cdense));
   }
@@ -164,13 +159,13 @@ int main(int argc, char **argv)
 
   /* Test D == C */
   PetscCall(MatEqual(D, C, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "D != C");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "D != C");
 
   /* Test C == PtAP */
   PetscCall(MatPtAP(A, P, MAT_INITIAL_MATRIX, fill, &PtAP));
   PetscCall(MatPtAP(A, P, MAT_REUSE_MATRIX, fill, &PtAP));
   PetscCall(MatEqual(C, PtAP, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "C != PtAP");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "C != PtAP");
   PetscCall(MatDestroy(&PtAP));
 
   /* Clean up */

@@ -12,7 +12,7 @@ int main(int argc, char **args)
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(PetscOptionsCreateViewer(PETSC_COMM_WORLD, NULL, NULL, "-myviewer", &viewer, &format, NULL));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscBool flg;
     PetscCall(PetscViewerPushFormat(viewer, format));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Testing PetscViewerASCIIPrintf %d\n", 0));
@@ -20,8 +20,8 @@ int main(int argc, char **args)
     PetscCall(PetscViewerDestroy(&viewer));
     PetscCall(PetscOptionsPushCreateViewerOff(PETSC_TRUE));
     PetscCall(PetscOptionsCreateViewer(PETSC_COMM_WORLD, NULL, NULL, "-myviewer", &viewer, &format, &flg));
-    PetscCheck(!flg, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Pushed viewer off, but viewer was set");
-    if (viewer) {
+    PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Pushed viewer off, but viewer was set");
+    if (viewer != NULL) {
       PetscCall(PetscViewerPushFormat(viewer, format));
       PetscCall(PetscViewerASCIIPrintf(viewer, "Testing PetscViewerASCIIPrintf %d\n", 1));
       PetscCall(PetscViewerPopFormat(viewer));

@@ -24,9 +24,8 @@ PETSC_EXTERN void petscsfdestroyremoteoffsets_(F90Array1d *ptr, int *ierr PETSC_
 
 PETSC_EXTERN void petscsfdistributesection_(PetscSF *sf, PetscSection *rootSection, F90Array1d *ptr, PetscSection *leafSection, int *ierr PETSC_F90_2PTR_PROTO(ptrd))
 {
-  if (ptr == PETSC_NULL_INTEGER_POINTER_Fortran) {
-    *ierr = PetscSFDistributeSection(*sf, *rootSection, NULL, *leafSection);
-  } else {
+  if (ptr == PETSC_NULL_INTEGER_POINTER_Fortran) *ierr = PetscSFDistributeSection(*sf, *rootSection, NULL, *leafSection);
+  else {
     PetscInt *fa;
     PetscInt  lpStart, lpEnd;
 

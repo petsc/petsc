@@ -76,7 +76,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptorCreate_Flux(DMAdaptor);
 PetscErrorCode DMAdaptorRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (DMAdaptorRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (DMAdaptorRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   DMAdaptorRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(DMAdaptorRegister(DMADAPTORGRADIENT, DMAdaptorCreate_Gradient));
@@ -151,8 +151,8 @@ PetscErrorCode DMAdaptorMonitorRegister(const char name[], PetscViewerType vtype
   PetscCall(SNESInitializePackage());
   PetscCall(DMAdaptorMonitorMakeKey_Internal(name, vtype, format, key));
   PetscCall(PetscFunctionListAdd(&DMAdaptorMonitorList, key, monitor));
-  if (create) PetscCall(PetscFunctionListAdd(&DMAdaptorMonitorCreateList, key, create));
-  if (destroy) PetscCall(PetscFunctionListAdd(&DMAdaptorMonitorDestroyList, key, destroy));
+  if (create != NULL) PetscCall(PetscFunctionListAdd(&DMAdaptorMonitorCreateList, key, create));
+  if (destroy != NULL) PetscCall(PetscFunctionListAdd(&DMAdaptorMonitorDestroyList, key, destroy));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -231,7 +231,7 @@ PetscErrorCode DMAdaptorCreate(MPI_Comm comm, DMAdaptor *adaptor)
 PetscErrorCode DMAdaptorDestroy(DMAdaptor *adaptor)
 {
   PetscFunctionBegin;
-  if (!*adaptor) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*adaptor == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*adaptor, DMADAPTOR_CLASSID, 1);
   if (--((PetscObject)*adaptor)->refct > 0) {
     *adaptor = NULL;
@@ -269,11 +269,11 @@ PetscErrorCode DMAdaptorSetType(DMAdaptor adaptor, DMAdaptorType method)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(adaptor, DMADAPTOR_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)adaptor, method, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(DMAdaptorRegisterAll());
   PetscCall(PetscFunctionListFind(DMAdaptorList, method, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)adaptor), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown DMAdaptor type: %s", method);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)adaptor), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown DMAdaptor type: %s", method);
 
   PetscTryTypeMethod(adaptor, destroy);
   PetscCall(PetscMemzero(adaptor->ops, sizeof(*adaptor->ops)));
@@ -355,7 +355,7 @@ PetscErrorCode DMAdaptorMonitorSet(DMAdaptor adaptor, PetscErrorCode (*monitor)(
     PetscBool identical;
 
     PetscCall(PetscMonitorCompare((PetscErrorCode (*)(void))(PetscVoidFn *)monitor, ctx, monitordestroy, (PetscErrorCode (*)(void))(PetscVoidFn *)adaptor->monitor[i], adaptor->monitorcontext[i], adaptor->monitordestroy[i], &identical));
-    if (identical) PetscFunctionReturn(PETSC_SUCCESS);
+    if (identical == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCheck(adaptor->numbermonitors < MAXDMADAPTORMONITORS, PetscObjectComm((PetscObject)adaptor), PETSC_ERR_ARG_OUTOFRANGE, "Too many DMAdaptor monitors set");
   adaptor->monitor[adaptor->numbermonitors]          = monitor;
@@ -381,7 +381,7 @@ PetscErrorCode DMAdaptorMonitorCancel(DMAdaptor adaptor)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(adaptor, DMADAPTOR_CLASSID, 1);
   for (PetscInt i = 0; i < adaptor->numbermonitors; ++i) {
-    if (adaptor->monitordestroy[i]) PetscCall((*adaptor->monitordestroy[i])(&adaptor->monitorcontext[i]));
+    if (adaptor->monitordestroy[i] != NULL) PetscCall((*adaptor->monitordestroy[i])(&adaptor->monitorcontext[i]));
   }
   adaptor->numbermonitors = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -418,15 +418,15 @@ PetscErrorCode DMAdaptorMonitorSetFromOptions(DMAdaptor adaptor, const char opt[
   PetscFunctionBegin;
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)adaptor, &prefix));
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)adaptor), ((PetscObject)adaptor)->options, prefix, opt, &viewer, &format, &flg));
-  if (!flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscViewerGetType(viewer, &vtype));
   PetscCall(DMAdaptorMonitorMakeKey_Internal(name, vtype, format, key));
   PetscCall(PetscFunctionListFind(DMAdaptorMonitorList, key, &mfunc));
   PetscCall(PetscFunctionListFind(DMAdaptorMonitorCreateList, key, &cfunc));
   PetscCall(PetscFunctionListFind(DMAdaptorMonitorDestroyList, key, &dfunc));
-  if (!cfunc) cfunc = PetscViewerAndFormatCreate_Internal;
-  if (!dfunc) dfunc = PetscViewerAndFormatDestroy;
+  if (cfunc == NULL) cfunc = PetscViewerAndFormatCreate_Internal;
+  if (dfunc == NULL) dfunc = PetscViewerAndFormatDestroy;
 
   PetscCall((*cfunc)(viewer, format, ctx, &vf));
   PetscCall(PetscViewerDestroy(&viewer));
@@ -494,19 +494,19 @@ PetscErrorCode DMAdaptorSetFromOptions(DMAdaptor adaptor)
   PetscFunctionBegin;
   PetscObjectOptionsBegin((PetscObject)adaptor);
   PetscCall(PetscOptionsFList("-adaptor_type", "DMAdaptor", "DMAdaptorSetType", DMAdaptorList, defName, typeName, sizeof(typeName), &flg));
-  if (flg) PetscCall(DMAdaptorSetType(adaptor, typeName));
-  else if (!((PetscObject)adaptor)->type_name) PetscCall(DMAdaptorSetType(adaptor, defName));
+  if (flg == PETSC_TRUE) PetscCall(DMAdaptorSetType(adaptor, typeName));
+  else if (((PetscObject)adaptor)->type_name == NULL) PetscCall(DMAdaptorSetType(adaptor, defName));
   PetscCall(PetscOptionsEnum("-adaptor_criterion", "Criterion used to drive adaptation", "", DMAdaptationCriteria, (PetscEnum)criterion, (PetscEnum *)&criterion, &flg));
-  if (flg) PetscCall(DMAdaptorSetCriterion(adaptor, criterion));
+  if (flg == PETSC_TRUE) PetscCall(DMAdaptorSetCriterion(adaptor, criterion));
   PetscCall(PetscOptionsInt("-adaptor_sequence_num", "Number of adaptations to generate an optimal grid", "DMAdaptorSetSequenceLength", adaptor->numSeq, &adaptor->numSeq, NULL));
   PetscCall(PetscOptionsInt("-adaptor_target_num", "Set the target number of vertices N_adapt, -1 for automatic determination", "DMAdaptor", adaptor->Nadapt, &adaptor->Nadapt, NULL));
   PetscCall(PetscOptionsReal("-adaptor_refinement_factor", "Set r such that N_adapt = r^dim N_orig", "DMAdaptor", adaptor->refinementFactor, &adaptor->refinementFactor, NULL));
   PetscCall(PetscOptionsString("-adaptor_mixed_setup_function", "Function to setup the mixed problem", "DMAdaptorSetMixedSetupFunction", funcname, funcname, sizeof(funcname), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscErrorCode (*setupFunc)(DMAdaptor, DM);
 
     PetscCall(PetscDLSym(NULL, funcname, (void **)&setupFunc));
-    PetscCheck(setupFunc, PetscObjectComm((PetscObject)adaptor), PETSC_ERR_ARG_WRONG, "Could not locate function %s", funcname);
+    PetscCheck(setupFunc != NULL, PetscObjectComm((PetscObject)adaptor), PETSC_ERR_ARG_WRONG, "Could not locate function %s", funcname);
     PetscCall(DMAdaptorSetMixedSetupFunction(adaptor, setupFunc));
   }
   PetscCall(DMAdaptorMonitorSetFromOptions(adaptor, "-adaptor_monitor_size", "size", adaptor));
@@ -666,7 +666,7 @@ PetscErrorCode DMAdaptorSetUp(DMAdaptor adaptor)
   for (PetscInt f = 0; f < Nf; ++f) {
     PetscCall(PetscDSGetExactSolution(prob, f, &adaptor->exactSol[f], &adaptor->exactCtx[f]));
     /* TODO Have a flag that forces projection rather than using the exact solution */
-    if (adaptor->exactSol[0]) PetscCall(DMAdaptorSetTransferFunction(adaptor, DMAdaptorTransferSolution_Exact_Private));
+    if (adaptor->exactSol[0] != NULL) PetscCall(DMAdaptorSetTransferFunction(adaptor, DMAdaptorTransferSolution_Exact_Private));
   }
   PetscTryTypeMethod(adaptor, setup);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -745,31 +745,20 @@ static PetscErrorCode DMAdaptorPreAdapt(DMAdaptor adaptor, Vec locX)
   PetscCall(PetscObjectGetClassId(obj, &id));
   PetscCall(DMIsForest(adaptor->idm, &isForest));
   if (adaptor->adaptCriterion == DM_ADAPTATION_NONE) {
-    if (isForest) adaptor->adaptCriterion = DM_ADAPTATION_LABEL;
+    if (isForest == PETSC_TRUE) adaptor->adaptCriterion = DM_ADAPTATION_LABEL;
 #if PetscDefined(HAVE_PRAGMATIC)
-    else {
-      adaptor->adaptCriterion = DM_ADAPTATION_METRIC;
-    }
+    else adaptor->adaptCriterion = DM_ADAPTATION_METRIC;
 #elif PetscDefined(HAVE_MMG)
-    else {
-      adaptor->adaptCriterion = DM_ADAPTATION_METRIC;
-    }
+    else adaptor->adaptCriterion = DM_ADAPTATION_METRIC;
 #elif PetscDefined(HAVE_PARMMG)
-    else {
-      adaptor->adaptCriterion = DM_ADAPTATION_METRIC;
-    }
+    else adaptor->adaptCriterion = DM_ADAPTATION_METRIC;
 #else
-    else {
-      adaptor->adaptCriterion = DM_ADAPTATION_LABEL;
-    }
+    else adaptor->adaptCriterion = DM_ADAPTATION_LABEL;
 #endif
   }
-  if (id == PETSCFV_CLASSID) {
-    adaptor->femType = PETSC_FALSE;
-  } else {
-    adaptor->femType = PETSC_TRUE;
-  }
-  if (adaptor->femType) {
+  if (id == PETSCFV_CLASSID) adaptor->femType = PETSC_FALSE;
+  else adaptor->femType = PETSC_TRUE;
+  if (adaptor->femType == PETSC_TRUE) {
     /* Compute local solution bc */
     PetscCall(DMPlexInsertBoundaryValues(plex, PETSC_TRUE, locX, 0.0, adaptor->faceGeom, adaptor->cellGeom, NULL));
   } else {
@@ -812,7 +801,7 @@ static PetscErrorCode DMAdaptorTransferSolution(DMAdaptor adaptor, DM dm, Vec x,
 
   PetscFunctionBegin;
   PetscCall(DMGetApplicationContext(dm, &ctx));
-  if (adaptor->ops->transfersolution) PetscUseTypeMethod(adaptor, transfersolution, dm, x, adm, ax, ctx);
+  if (adaptor->ops->transfersolution != NULL) PetscUseTypeMethod(adaptor, transfersolution, dm, x, adm, ax, ctx);
   else {
     switch (adaptor->adaptCriterion) {
     case DM_ADAPTATION_LABEL:
@@ -921,9 +910,7 @@ static PetscErrorCode DMAdaptorComputeErrorIndicator_Gradient(DMAdaptor adaptor,
 
     if (id == PETSCFV_CLASSID) {
       PetscFV            fv = (PetscFV)obj;
-      const PetscScalar *pointSols;
-      const PetscScalar *pointSol;
-      const PetscScalar *pointGrad;
+      const PetscScalar *pointSols, *pointSol, *pointGrad;
       PetscFVCellGeom   *cg;
 
       PetscCall(PetscFVGetNumComponents(fv, &Nc));
@@ -1104,7 +1091,7 @@ PetscErrorCode DMAdaptorMonitorSize(DMAdaptor adaptor, PetscInt n, DM odm, DM ad
 
   PetscCall(PetscViewerPushFormat(viewer, format));
   PetscCall(PetscViewerASCIIAddTab(viewer, tablevel));
-  if (n == 0 && prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "  Sizes for %s adaptation.\n", prefix));
+  if (n == 0 && prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Sizes for %s adaptation.\n", prefix));
   PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " DMAdaptor rank %d N_orig: %" PetscInt_FMT " N_adapt: %" PetscInt_FMT "\n", n, rank, cEnd - cStart, acEnd - acStart));
   PetscCall(PetscViewerASCIISubtractTab(viewer, tablevel));
   PetscCall(PetscViewerPopFormat(viewer));
@@ -1151,7 +1138,7 @@ PetscErrorCode DMAdaptorMonitorError(DMAdaptor adaptor, PetscInt n, DM odm, DM a
 
   PetscCall(PetscViewerPushFormat(viewer, format));
   PetscCall(PetscViewerASCIIAddTab(viewer, tablevel));
-  if (n == 0 && prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "  Error norms for %s adaptation.\n", prefix));
+  if (n == 0 && prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Error norms for %s adaptation.\n", prefix));
   PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " DMAdaptor Error norm %s", n, Nf > 1 ? "[" : ""));
   PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
   for (PetscInt f = 0; f < Nf; ++f) {
@@ -1320,7 +1307,7 @@ PetscErrorCode DMAdaptorMonitorErrorDrawLG(DMAdaptor adaptor, PetscInt n, DM odm
 PetscErrorCode DMAdaptorMonitorRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (DMAdaptorMonitorRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (DMAdaptorMonitorRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   DMAdaptorMonitorRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(DMAdaptorMonitorRegister("size", PETSCVIEWERASCII, PETSC_VIEWER_DEFAULT, DMAdaptorMonitorSize, NULL, NULL));
@@ -1348,8 +1335,7 @@ static PetscErrorCode DMAdaptorAdapt_Sequence_Private(DMAdaptor adaptor, Vec inx
 {
   PetscDS   ds;
   PetscReal errorNorm = 0.;
-  PetscInt  numAdapt  = adaptor->numSeq, adaptIter;
-  PetscInt  dim = 0, coordDim = 0, Nf = 0;
+  PetscInt  numAdapt = adaptor->numSeq, dim = 0, coordDim = 0, Nf = 0;
   void     *ctx = NULL;
   MPI_Comm  comm;
 
@@ -1368,18 +1354,17 @@ static PetscErrorCode DMAdaptorAdapt_Sequence_Private(DMAdaptor adaptor, Vec inx
 
   /* Adapt until nothing changes */
   /* Adapt for a specified number of iterates */
-  for (adaptIter = 0; adaptIter < numAdapt - 1; ++adaptIter) PetscCall(PetscViewerASCIIPushTab(PETSC_VIEWER_STDOUT_(comm)));
-  for (adaptIter = 0; adaptIter < numAdapt; ++adaptIter) {
+  for (PetscInt adaptIter = 0; adaptIter < numAdapt - 1; ++adaptIter) PetscCall(PetscViewerASCIIPushTab(PETSC_VIEWER_STDOUT_(comm)));
+  for (PetscInt adaptIter = 0; adaptIter < numAdapt; ++adaptIter) {
     PetscBool adapted = PETSC_FALSE;
     DM        dm = adaptIter ? *adm : adaptor->idm, odm = NULL;
-    Vec       x = adaptIter ? *ax : inx, locX = NULL, ox;
-    Vec       error = NULL;
+    Vec       x = adaptIter ? *ax : inx, locX = NULL, ox, error = NULL;
 
     if (adaptor->adaptCriterion != DM_ADAPTATION_REFINE) {
       PetscCall(DMGetLocalVector(dm, &locX));
       PetscCall(DMAdaptorPreAdapt(adaptor, locX));
     }
-    if (doSolve) {
+    if (doSolve == PETSC_TRUE) {
       SNES snes;
 
       PetscCall(DMAdaptorGetSolver(adaptor, &snes));
@@ -1393,7 +1378,7 @@ static PetscErrorCode DMAdaptorAdapt_Sequence_Private(DMAdaptor adaptor, Vec inx
     switch (adaptor->adaptCriterion) {
     case DM_ADAPTATION_REFINE:
       PetscCall(DMRefine(dm, comm, &odm));
-      adapted = odm ? PETSC_TRUE : PETSC_FALSE;
+      adapted = odm != NULL ? PETSC_TRUE : PETSC_FALSE;
       PetscCall(DMAdaptorMonitor(adaptor, adaptIter, dm, dm, 1, &errorNorm, NULL));
       break;
     case DM_ADAPTATION_LABEL: {
@@ -1452,7 +1437,7 @@ static PetscErrorCode DMAdaptorAdapt_Sequence_Private(DMAdaptor adaptor, Vec inx
         PetscBool   flg;
 
         PetscCall(PetscOptionsHasName(NULL, adaptor->hdr.prefix, "-adapt_vec_view", &flg));
-        if (flg) {
+        if (flg == PETSC_TRUE) {
           Vec ref;
 
           PetscCall(DMPlexCreateLabelField(dm, adaptLabel, &ref));
@@ -1468,9 +1453,7 @@ static PetscErrorCode DMAdaptorAdapt_Sequence_Private(DMAdaptor adaptor, Vec inx
         PetscCall(PetscObjectSetOptionsPrefix((PetscObject)odm, oprefix));
         PetscCall(DMAdaptorMonitor(adaptor, adaptIter, dm, odm, 1, &errorNorm, error));
         adapted = PETSC_TRUE;
-      } else {
-        PetscCall(DMAdaptorMonitor(adaptor, adaptIter, dm, dm, 1, &errorNorm, error));
-      }
+      } else PetscCall(DMAdaptorMonitor(adaptor, adaptIter, dm, dm, 1, &errorNorm, error));
       PetscCall(DMLabelDestroy(&adaptLabel));
       PetscCall(DMRestoreGlobalVector(edm, &error));
       PetscCall(DMDestroy(&edm));
@@ -1481,7 +1464,7 @@ static PetscErrorCode DMAdaptorAdapt_Sequence_Private(DMAdaptor adaptor, Vec inx
       PetscReal N;
       DMLabel   bdLabel = NULL, rgLabel = NULL;
       PetscBool higherOrder = PETSC_FALSE;
-      PetscInt  Nd          = coordDim * coordDim, f, vStart, vEnd;
+      PetscInt  Nd          = coordDim * coordDim, vStart, vEnd;
       void (**funcs)(PetscInt, PetscInt, PetscInt, const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], PetscReal, const PetscReal[], PetscInt, const PetscScalar[], PetscScalar[]);
 
       PetscCall(PetscMalloc(1, &funcs));
@@ -1491,7 +1474,7 @@ static PetscErrorCode DMAdaptorAdapt_Sequence_Private(DMAdaptor adaptor, Vec inx
       PetscCall(DMClone(dm, &dmGrad));
       PetscCall(DMClone(dm, &dmHess));
       PetscCheck(Nf <= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Adaptation with multiple fields not yet considered"); // TODO
-      for (f = 0; f < Nf; ++f) {
+      for (PetscInt f = 0; f < Nf; ++f) {
         PetscFE         fe, feGrad, feHess;
         PetscDualSpace  Q;
         PetscSpace      space;
@@ -1537,7 +1520,7 @@ static PetscErrorCode DMAdaptorAdapt_Sequence_Private(DMAdaptor adaptor, Vec inx
       N = adaptor->Nadapt >= 0 ? adaptor->Nadapt : PetscPowRealInt(adaptor->refinementFactor, dim) * ((PetscReal)(vEnd - vStart));
       // TODO This was where the old monitor was, figure out how to show metric and target N
       PetscCall(DMPlexMetricSetTargetComplexity(dmMetric, N));
-      if (higherOrder) {
+      if (higherOrder == PETSC_TRUE) {
         /*   Project Hessian into P1 space, if required */
         PetscCall(DMPlexMetricCreate(dmMetric, 0, &metric));
         PetscCall(DMProjectFieldLocal(dmMetric, 0.0, xHess, funcs, INSERT_ALL_VALUES, metric));
@@ -1569,7 +1552,7 @@ static PetscErrorCode DMAdaptorAdapt_Sequence_Private(DMAdaptor adaptor, Vec inx
       PetscCall(DMRestoreLocalVector(dm, &locX));
     }
     /* If DM was adapted, replace objects and recreate solution */
-    if (adapted) {
+    if (adapted == PETSC_TRUE) {
       const char *name;
 
       PetscCall(PetscObjectGetName((PetscObject)dm, &name));

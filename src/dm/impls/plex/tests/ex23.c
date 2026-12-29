@@ -13,16 +13,14 @@ typedef struct {
 /* (x + y)*dim + d */
 static PetscErrorCode linear(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt c;
-  for (c = 0; c < Nc; ++c) u[c] = (x[0] + x[1]) * Nc + c;
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = (x[0] + x[1]) * Nc + c;
   return PETSC_SUCCESS;
 }
 
 /* {x, y, z} */
 static PetscErrorCode linear2(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt c;
-  for (c = 0; c < Nc; ++c) u[c] = x[c];
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = x[c];
   return PETSC_SUCCESS;
 }
 
@@ -111,19 +109,19 @@ static PetscErrorCode CreateSubdomainMesh(DM dm, DMLabel *domLabel, DM *subdm, A
 {
   DMLabel   label;
   PetscBool simplex;
-  PetscInt  dim, cStart, cEnd, c;
+  PetscInt  dim, cStart, cEnd;
 
   PetscFunctionBeginUser;
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "subdomain", &label));
-  for (c = cStart + (cEnd - cStart) / 2; c < cEnd; ++c) PetscCall(DMLabelSetValue(label, c, 1));
+  for (PetscInt c = cStart + (cEnd - cStart) / 2; c < cEnd; ++c) PetscCall(DMLabelSetValue(label, c, 1));
   PetscCall(DMPlexFilter(dm, label, 1, PETSC_FALSE, PETSC_FALSE, PetscObjectComm((PetscObject)dm), NULL, subdm));
   PetscCall(DMGetDimension(*subdm, &dim));
   PetscCall(SetupDiscretization(*subdm, dim, simplex, user));
   PetscCall(PetscObjectSetName((PetscObject)*subdm, "subdomain"));
   PetscCall(DMViewFromOptions(*subdm, NULL, "-sub_dm_view"));
-  if (domLabel) *domLabel = label;
+  if (domLabel != NULL) *domLabel = label;
   else PetscCall(DMLabelDestroy(&label));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -144,7 +142,7 @@ static PetscErrorCode CreateBoundaryMesh(DM dm, DMLabel *bdLabel, DM *subdm, App
   PetscCall(SetupDiscretization(*subdm, dim, simplex, user));
   PetscCall(PetscObjectSetName((PetscObject)*subdm, "boundary"));
   PetscCall(DMViewFromOptions(*subdm, NULL, "-sub_dm_view"));
-  if (bdLabel) *bdLabel = label;
+  if (bdLabel != NULL) *bdLabel = label;
   else PetscCall(DMLabelDestroy(&label));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -153,14 +151,14 @@ static PetscErrorCode CreateAuxiliaryVec(DM dm, DM *auxdm, Vec *la, AppCtx *user
 {
   PetscErrorCode (**afuncs)(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *);
   PetscBool simplex;
-  PetscInt  dim, Nf, f;
+  PetscInt  dim, Nf;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   PetscCall(DMGetNumFields(dm, &Nf));
   PetscCall(PetscMalloc1(Nf, &afuncs));
-  for (f = 0; f < Nf; ++f) afuncs[f] = linear;
+  for (PetscInt f = 0; f < Nf; ++f) afuncs[f] = linear;
   PetscCall(DMClone(dm, auxdm));
   PetscCall(SetupDiscretization(*auxdm, dim, simplex, user));
   PetscCall(DMCreateLocalVector(*auxdm, la));
@@ -179,7 +177,7 @@ static PetscErrorCode TestFunctionProjection(DM dm, DM dmAux, DMLabel label, Vec
   char     lname[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBeginUser;
-  if (dmAux) PetscCall(DMSetAuxiliaryVec(dm, NULL, 0, 0, la));
+  if (dmAux != NULL) PetscCall(DMSetAuxiliaryVec(dm, NULL, 0, 0, la));
   PetscCall(DMGetNumFields(dm, &Nf));
   PetscCall(PetscMalloc1(Nf, &funcs));
   for (PetscInt f = 0; f < Nf; ++f) funcs[f] = linear;
@@ -187,7 +185,7 @@ static PetscErrorCode TestFunctionProjection(DM dm, DM dmAux, DMLabel label, Vec
   PetscCall(PetscStrncpy(lname, "Function ", sizeof(lname)));
   PetscCall(PetscStrlcat(lname, name, sizeof(lname)));
   PetscCall(PetscObjectSetName((PetscObject)x, lname));
-  if (!label) PetscCall(DMProjectFunction(dm, 0.0, funcs, NULL, INSERT_VALUES, x));
+  if (label == NULL) PetscCall(DMProjectFunction(dm, 0.0, funcs, NULL, INSERT_VALUES, x));
   else PetscCall(DMProjectFunctionLabel(dm, 0.0, label, 1, val, 0, NULL, funcs, NULL, INSERT_VALUES, x));
   PetscCall(VecViewFromOptions(x, NULL, "-func_view"));
   PetscCall(DMRestoreGlobalVector(dm, &x));
@@ -195,12 +193,12 @@ static PetscErrorCode TestFunctionProjection(DM dm, DM dmAux, DMLabel label, Vec
   PetscCall(PetscStrncpy(lname, "Local Function ", sizeof(lname)));
   PetscCall(PetscStrlcat(lname, name, sizeof(lname)));
   PetscCall(PetscObjectSetName((PetscObject)lx, lname));
-  if (!label) PetscCall(DMProjectFunctionLocal(dm, 0.0, funcs, NULL, INSERT_VALUES, lx));
+  if (label == NULL) PetscCall(DMProjectFunctionLocal(dm, 0.0, funcs, NULL, INSERT_VALUES, lx));
   else PetscCall(DMProjectFunctionLabelLocal(dm, 0.0, label, 1, val, 0, NULL, funcs, NULL, INSERT_VALUES, lx));
   PetscCall(VecViewFromOptions(lx, NULL, "-local_func_view"));
   PetscCall(DMRestoreLocalVector(dm, &lx));
   PetscCall(PetscFree(funcs));
-  if (dmAux) PetscCall(DMSetAuxiliaryVec(dm, NULL, 0, 0, NULL));
+  if (dmAux != NULL) PetscCall(DMSetAuxiliaryVec(dm, NULL, 0, 0, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -214,7 +212,7 @@ static PetscErrorCode TestFieldProjection(DM dm, DM dmAux, DMLabel label, Vec la
   char     lname[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBeginUser;
-  if (dmAux) PetscCall(DMSetAuxiliaryVec(dm, NULL, 0, 0, la));
+  if (dmAux != NULL) PetscCall(DMSetAuxiliaryVec(dm, NULL, 0, 0, la));
   PetscCall(DMGetNumFields(dm, &Nf));
   PetscCall(PetscMalloc2(Nf, &funcs, Nf, &afuncs));
   for (PetscInt f = 0; f < Nf; ++f) afuncs[f] = linear;
@@ -224,20 +222,20 @@ static PetscErrorCode TestFieldProjection(DM dm, DM dmAux, DMLabel label, Vec la
   PetscCall(PetscStrncpy(lname, "Local Field Input ", sizeof(lname)));
   PetscCall(PetscStrlcat(lname, name, sizeof(lname)));
   PetscCall(PetscObjectSetName((PetscObject)lu, lname));
-  if (!label) PetscCall(DMProjectFunctionLocal(dm, 0.0, afuncs, NULL, INSERT_VALUES, lu));
+  if (label == NULL) PetscCall(DMProjectFunctionLocal(dm, 0.0, afuncs, NULL, INSERT_VALUES, lu));
   else PetscCall(DMProjectFunctionLabelLocal(dm, 0.0, label, 1, val, 0, NULL, afuncs, NULL, INSERT_VALUES, lu));
   PetscCall(VecViewFromOptions(lu, NULL, "-local_input_view"));
   PetscCall(DMGetLocalVector(dm, &lx));
   PetscCall(PetscStrncpy(lname, "Local Field ", sizeof(lname)));
   PetscCall(PetscStrlcat(lname, name, sizeof(lname)));
   PetscCall(PetscObjectSetName((PetscObject)lx, lname));
-  if (!label) PetscCall(DMProjectFieldLocal(dm, 0.0, lu, funcs, INSERT_VALUES, lx));
+  if (label == NULL) PetscCall(DMProjectFieldLocal(dm, 0.0, lu, funcs, INSERT_VALUES, lx));
   else PetscCall(DMProjectFieldLabelLocal(dm, 0.0, label, 1, val, 0, NULL, lu, funcs, INSERT_VALUES, lx));
   PetscCall(VecViewFromOptions(lx, NULL, "-local_field_view"));
   PetscCall(DMRestoreLocalVector(dm, &lx));
   PetscCall(DMRestoreLocalVector(dm, &lu));
   PetscCall(PetscFree2(funcs, afuncs));
-  if (dmAux) PetscCall(DMSetAuxiliaryVec(dm, NULL, 0, 0, NULL));
+  if (dmAux != NULL) PetscCall(DMSetAuxiliaryVec(dm, NULL, 0, 0, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -251,7 +249,7 @@ static PetscErrorCode TestFieldProjectionMultiple(DM dm, DM dmIn, DM dmAux, DMLa
   char     lname[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBeginUser;
-  if (dmAux) PetscCall(DMSetAuxiliaryVec(dm, NULL, 0, 0, la));
+  if (dmAux != NULL) PetscCall(DMSetAuxiliaryVec(dm, NULL, 0, 0, la));
   PetscCall(DMGetNumFields(dm, &Nf));
   PetscCall(DMGetNumFields(dmIn, &NfIn));
   PetscCall(PetscMalloc2(Nf, &funcs, NfIn, &afuncs));
@@ -262,20 +260,20 @@ static PetscErrorCode TestFieldProjectionMultiple(DM dm, DM dmIn, DM dmAux, DMLa
   PetscCall(PetscStrncpy(lname, "Local MultiField Input ", sizeof(lname)));
   PetscCall(PetscStrlcat(lname, name, sizeof(lname)));
   PetscCall(PetscObjectSetName((PetscObject)lu, lname));
-  if (!label) PetscCall(DMProjectFunctionLocal(dmIn, 0.0, afuncs, NULL, INSERT_VALUES, lu));
+  if (label == NULL) PetscCall(DMProjectFunctionLocal(dmIn, 0.0, afuncs, NULL, INSERT_VALUES, lu));
   else PetscCall(DMProjectFunctionLabelLocal(dmIn, 0.0, label, 1, val, 0, NULL, afuncs, NULL, INSERT_VALUES, lu));
   PetscCall(VecViewFromOptions(lu, NULL, "-local_input_view"));
   PetscCall(DMGetLocalVector(dm, &lx));
   PetscCall(PetscStrncpy(lname, "Local MultiField ", sizeof(lname)));
   PetscCall(PetscStrlcat(lname, name, sizeof(lname)));
   PetscCall(PetscObjectSetName((PetscObject)lx, lname));
-  if (!label) PetscCall(DMProjectFieldLocal(dm, 0.0, lu, funcs, INSERT_VALUES, lx));
+  if (label == NULL) PetscCall(DMProjectFieldLocal(dm, 0.0, lu, funcs, INSERT_VALUES, lx));
   else PetscCall(DMProjectFieldLabelLocal(dm, 0.0, label, 1, val, 0, NULL, lu, funcs, INSERT_VALUES, lx));
   PetscCall(VecViewFromOptions(lx, NULL, "-local_field_view"));
   PetscCall(DMRestoreLocalVector(dm, &lx));
   PetscCall(DMRestoreLocalVector(dmIn, &lu));
   PetscCall(PetscFree2(funcs, afuncs));
-  if (dmAux) PetscCall(DMSetAuxiliaryVec(dm, NULL, 0, 0, NULL));
+  if (dmAux != NULL) PetscCall(DMSetAuxiliaryVec(dm, NULL, 0, 0, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -295,7 +293,7 @@ int main(int argc, char **argv)
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   PetscCall(SetupDiscretization(dm, dim, simplex, &user));
   /* Volumetric Mesh Projection */
-  if (!user.multifield) {
+  if (user.multifield == PETSC_FALSE) {
     PetscCall(TestFunctionProjection(dm, NULL, NULL, NULL, "Volumetric Primary", &user));
     PetscCall(TestFieldProjection(dm, NULL, NULL, NULL, "Volumetric Primary", &user));
   } else {
@@ -306,7 +304,7 @@ int main(int argc, char **argv)
     PetscCall(TestFieldProjectionMultiple(dmOut, dm, NULL, NULL, NULL, "Volumetric Primary", &user));
     PetscCall(DMDestroy(&dmOut));
   }
-  if (user.auxfield) {
+  if (user.auxfield == PETSC_TRUE) {
     /* Volumetric Mesh Projection with Volumetric Data */
     PetscCall(CreateAuxiliaryVec(dm, &auxdm, &la, &user));
     PetscCall(TestFunctionProjection(dm, auxdm, NULL, la, "Volumetric Primary and Volumetric Auxiliary", &user));
@@ -319,14 +317,14 @@ int main(int argc, char **argv)
     PetscCall(DMRestoreLocalVector(dm, &la));
     PetscCall(DMDestroy(&auxdm));
   }
-  if (user.subdomain) {
+  if (user.subdomain == PETSC_TRUE) {
     DMLabel domLabel;
 
     /* Subdomain Mesh Projection */
     PetscCall(CreateSubdomainMesh(dm, &domLabel, &subdm, &user));
     PetscCall(TestFunctionProjection(subdm, NULL, NULL, NULL, "Subdomain Primary", &user));
     PetscCall(TestFieldProjection(subdm, NULL, NULL, NULL, "Subdomain Primary", &user));
-    if (user.auxfield) {
+    if (user.auxfield == PETSC_TRUE) {
       /* Subdomain Mesh Projection with Subdomain Data */
       PetscCall(CreateAuxiliaryVec(subdm, &auxdm, &la, &user));
       PetscCall(TestFunctionProjection(subdm, auxdm, NULL, la, "Subdomain Primary and Subdomain Auxiliary", &user));
@@ -349,14 +347,14 @@ int main(int argc, char **argv)
     PetscCall(DMDestroy(&subdm));
     PetscCall(DMLabelDestroy(&domLabel));
   }
-  if (user.submesh) {
+  if (user.submesh == PETSC_TRUE) {
     DMLabel bdLabel;
 
     /* Boundary Mesh Projection */
     PetscCall(CreateBoundaryMesh(dm, &bdLabel, &subdm, &user));
     PetscCall(TestFunctionProjection(subdm, NULL, NULL, NULL, "Boundary Primary", &user));
     PetscCall(TestFieldProjection(subdm, NULL, NULL, NULL, "Boundary Primary", &user));
-    if (user.auxfield) {
+    if (user.auxfield == PETSC_TRUE) {
       /* Boundary Mesh Projection with Boundary Data */
       PetscCall(CreateAuxiliaryVec(subdm, &auxdm, &la, &user));
       PetscCall(TestFunctionProjection(subdm, auxdm, NULL, la, "Boundary Primary and Boundary Auxiliary", &user));

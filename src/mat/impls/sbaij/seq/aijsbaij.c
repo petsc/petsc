@@ -7,8 +7,8 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqSBAIJ_SeqAIJ(Mat A, MatType newtype, M
   Mat           B;
   Mat_SeqSBAIJ *a = (Mat_SeqSBAIJ *)A->data;
   Mat_SeqAIJ   *b;
-  PetscInt     *ai = a->i, *aj = a->j, m = A->rmap->N, n = A->cmap->n, i, j, k, *bi, *bj, *rowlengths, nz, *rowstart, itmp;
-  PetscInt      bs = A->rmap->bs, bs2 = bs * bs, mbs = A->rmap->N / bs, diagcnt = 0;
+  PetscInt     *ai = a->i, *aj = a->j, *bi, *bj, *rowlengths, *rowstart;
+  PetscInt      m = A->rmap->N, n = A->cmap->n, k, nz, itmp, bs = A->rmap->bs, bs2 = bs * bs, mbs = A->rmap->N / bs, diagcnt = 0;
   MatScalar    *av, *bv;
   const int     aconj = PetscDefined(USE_COMPLEX) && A->hermitian == PETSC_BOOL3_TRUE ? 1 : 0;
 
@@ -16,9 +16,9 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqSBAIJ_SeqAIJ(Mat A, MatType newtype, M
   /* compute rowlengths of newmat */
   PetscCall(PetscMalloc2(m, &rowlengths, m + 1, &rowstart));
 
-  for (i = 0; i < mbs; i++) rowlengths[i * bs] = 0;
+  for (PetscInt i = 0; i < mbs; i++) rowlengths[i * bs] = 0;
   k = 0;
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     nz = ai[i + 1] - ai[i];
     if (nz) {
       rowlengths[k] += nz; /* no. of upper triangular blocks */
@@ -27,13 +27,13 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqSBAIJ_SeqAIJ(Mat A, MatType newtype, M
         diagcnt++;
         nz--;
       } /* skip diagonal */
-      for (j = 0; j < nz; j++) { /* no. of lower triangular blocks */
+      for (PetscInt j = 0; j < nz; j++) { /* no. of lower triangular blocks */
         rowlengths[(*aj) * bs]++;
         aj++;
       }
     }
     rowlengths[k] *= bs;
-    for (j = 1; j < bs; j++) rowlengths[k + j] = rowlengths[k];
+    for (PetscInt j = 1; j < bs; j++) rowlengths[k + j] = rowlengths[k];
     k += bs;
   }
 
@@ -53,8 +53,8 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqSBAIJ_SeqAIJ(Mat A, MatType newtype, M
   /* set b->i */
   bi[0]       = 0;
   rowstart[0] = 0;
-  for (i = 0; i < mbs; i++) {
-    for (j = 0; j < bs; j++) {
+  for (PetscInt i = 0; i < mbs; i++) {
+    for (PetscInt j = 0; j < bs; j++) {
       b->ilen[i * bs + j]      = rowlengths[i * bs];
       rowstart[i * bs + j + 1] = rowstart[i * bs + j] + rowlengths[i * bs];
     }
@@ -65,12 +65,12 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqSBAIJ_SeqAIJ(Mat A, MatType newtype, M
   /* set b->j and b->a */
   aj = a->j;
   av = a->a;
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     nz = ai[i + 1] - ai[i];
     /* diagonal block */
     if (nz && *aj == i) {
       nz--;
-      for (j = 0; j < bs; j++) { /* row i*bs+j */
+      for (PetscInt j = 0; j < bs; j++) { /* row i*bs+j */
         itmp = i * bs + j;
         for (k = 0; k < bs; k++) { /* col i*bs+k */
           *(bj + rowstart[itmp]) = (*aj) * bs + k;
@@ -84,7 +84,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqSBAIJ_SeqAIJ(Mat A, MatType newtype, M
 
     while (nz--) {
       /* lower triangular blocks */
-      for (j = 0; j < bs; j++) { /* row (*aj)*bs+j */
+      for (PetscInt j = 0; j < bs; j++) { /* row (*aj)*bs+j */
         itmp = (*aj) * bs + j;
         for (k = 0; k < bs; k++) { /* col i*bs+k */
           *(bj + rowstart[itmp]) = i * bs + k;
@@ -93,7 +93,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqSBAIJ_SeqAIJ(Mat A, MatType newtype, M
         }
       }
       /* upper triangular blocks */
-      for (j = 0; j < bs; j++) { /* row i*bs+j */
+      for (PetscInt j = 0; j < bs; j++) { /* row i*bs+j */
         itmp = i * bs + j;
         for (k = 0; k < bs; k++) { /* col (*aj)*bs+k */
           *(bj + rowstart[itmp]) = (*aj) * bs + k;
@@ -109,11 +109,8 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqSBAIJ_SeqAIJ(Mat A, MatType newtype, M
   PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &B));
-  } else {
-    *newmat = B;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &B));
+  else *newmat = B;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -152,7 +149,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqSBAIJ_Preallocate(Mat A, PetscI
         key.j = aj[k] / bs;
         if (key.j < key.i) continue;
         PetscCall(PetscHSetIJQueryAdd(ht, key, &missing));
-        if (missing) (*nnz)[key.i]++;
+        if (missing == PETSC_TRUE) (*nnz)[key.i]++;
       }
     }
     PetscCall(PetscHSetIJDestroy(&ht));
@@ -165,7 +162,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqSBAIJ(Mat A, MatType newtype, M
   Mat             B;
   Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data;
   Mat_SeqSBAIJ   *b;
-  PetscInt       *ai = a->i, *aj, m = A->rmap->N, n = A->cmap->N, i, j, *bi, *bj, *rowlengths, bs = A->rmap->bs;
+  PetscInt       *ai = a->i, *aj, m = A->rmap->N, n = A->cmap->N, *bi, *bj, *rowlengths, bs = A->rmap->bs;
   MatScalar      *av, *bv;
   PetscBool       miss = PETSC_FALSE;
   const PetscInt *adiag;
@@ -180,13 +177,11 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqSBAIJ(Mat A, MatType newtype, M
   PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &adiag, NULL));
   if (bs == 1) {
     PetscCall(PetscMalloc1(m, &rowlengths));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       if (adiag[i] == ai[i + 1]) {               /* missing diagonal */
         rowlengths[i] = (ai[i + 1] - ai[i]) + 1; /* allocate some extra space */
         miss          = PETSC_TRUE;
-      } else {
-        rowlengths[i] = (ai[i + 1] - adiag[i]);
-      }
+      } else rowlengths[i] = (ai[i + 1] - adiag[i]);
     }
   } else PetscCall(MatConvert_SeqAIJ_SeqSBAIJ_Preallocate(A, &rowlengths));
   if (reuse != MAT_REUSE_MATRIX) {
@@ -196,17 +191,17 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqSBAIJ(Mat A, MatType newtype, M
     PetscCall(MatSeqSBAIJSetPreallocation(B, bs, 0, rowlengths));
   } else B = *newmat;
 
-  if (bs == 1 && !miss) {
+  if (bs == 1 && miss == PETSC_FALSE) {
     b  = (Mat_SeqSBAIJ *)B->data;
     bi = b->i;
     bj = b->j;
     bv = b->a;
 
     bi[0] = 0;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       aj = a->j + adiag[i];
       av = a->a + adiag[i];
-      for (j = 0; j < rowlengths[i]; j++) {
+      for (PetscInt j = 0; j < rowlengths[i]; j++) {
         *bj = *aj;
         bj++;
         aj++;
@@ -240,8 +235,8 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqSBAIJ_SeqBAIJ(Mat A, MatType newtype, 
   Mat           B;
   Mat_SeqSBAIJ *a = (Mat_SeqSBAIJ *)A->data;
   Mat_SeqBAIJ  *b;
-  PetscInt     *ai = a->i, *aj = a->j, m = A->rmap->N, n = A->cmap->n, *bi, *bj, *browlengths, nz, *browstart, itmp;
-  PetscInt      bs = A->rmap->bs, bs2 = bs * bs, mbs = m / bs;
+  PetscInt     *ai = a->i, *aj = a->j, *bi, *bj, *browlengths, *browstart;
+  PetscInt      m = A->rmap->N, n = A->cmap->n, nz, itmp, bs = A->rmap->bs, bs2 = bs * bs, mbs = m / bs;
   MatScalar    *av, *bv;
   const int     aconj = PetscDefined(USE_COMPLEX) && A->hermitian == PETSC_BOOL3_TRUE ? 1 : 0;
 
@@ -334,8 +329,8 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqBAIJ_SeqSBAIJ(Mat A, MatType newtype, 
   Mat             B;
   Mat_SeqBAIJ    *a = (Mat_SeqBAIJ *)A->data;
   Mat_SeqSBAIJ   *b;
-  PetscInt       *ai = a->i, *aj, m = A->rmap->N, n = A->cmap->n, k, *bi, *bj, *browlengths;
-  PetscInt        bs = A->rmap->bs, bs2 = bs * bs, mbs = m / bs;
+  PetscInt       *ai = a->i, *aj, *bi, *bj, *browlengths;
+  PetscInt        m = A->rmap->N, n = A->cmap->n, bs = A->rmap->bs, bs2 = bs * bs, mbs = m / bs;
   MatScalar      *av, *bv;
   const PetscInt *adiag;
 
@@ -366,7 +361,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqBAIJ_SeqSBAIJ(Mat A, MatType newtype, 
       *bj = *aj;
       bj++;
       aj++;
-      for (k = 0; k < bs2; k++) {
+      for (PetscInt k = 0; k < bs2; k++) {
         *bv = *av;
         bv++;
         av++;

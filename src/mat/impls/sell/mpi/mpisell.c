@@ -27,11 +27,8 @@ static PetscErrorCode MatDiagonalSet_MPISELL(Mat Y, Vec D, InsertMode is)
   Mat_MPISELL *sell = (Mat_MPISELL *)Y->data;
 
   PetscFunctionBegin;
-  if (Y->assembled && Y->rmap->rstart == Y->cmap->rstart && Y->rmap->rend == Y->cmap->rend) {
-    PetscCall(MatDiagonalSet(sell->A, D, is));
-  } else {
-    PetscCall(MatDiagonalSet_Default(Y, D, is));
-  }
+  if (Y->assembled == PETSC_TRUE && Y->rmap->rstart == Y->cmap->rstart && Y->rmap->rend == Y->cmap->rend) PetscCall(MatDiagonalSet(sell->A, D, is));
+  else PetscCall(MatDiagonalSet_Default(Y, D, is));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -45,16 +42,16 @@ has an order N integer array but is fast to access.
 PetscErrorCode MatCreateColmap_MPISELL_Private(Mat mat)
 {
   Mat_MPISELL *sell = (Mat_MPISELL *)mat->data;
-  PetscInt     n    = sell->B->cmap->n, i;
+  PetscInt     n    = sell->B->cmap->n;
 
   PetscFunctionBegin;
-  PetscCheck(sell->garray, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MPISELL Matrix was assembled but is missing garray");
+  PetscCheck(sell->garray != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MPISELL Matrix was assembled but is missing garray");
 #if PetscDefined(USE_CTABLE)
   PetscCall(PetscHMapICreateWithSize(n, &sell->colmap));
-  for (i = 0; i < n; i++) PetscCall(PetscHMapISet(sell->colmap, sell->garray[i] + 1, i + 1));
+  for (PetscInt i = 0; i < n; i++) PetscCall(PetscHMapISet(sell->colmap, sell->garray[i] + 1, i + 1));
 #else
   PetscCall(PetscCalloc1(mat->cmap->N + 1, &sell->colmap));
-  for (i = 0; i < n; i++) sell->colmap[sell->garray[i]] = i + 1;
+  for (PetscInt i = 0; i < n; i++) sell->colmap[sell->garray[i]] = i + 1;
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -63,22 +60,20 @@ static PetscErrorCode MatSetValues_MPISELL(Mat mat, PetscInt m, const PetscInt i
 {
   Mat_MPISELL *sell = (Mat_MPISELL *)mat->data;
   PetscScalar  value;
-  PetscInt     i, j, rstart = mat->rmap->rstart, rend = mat->rmap->rend, shift1, shift2;
-  PetscInt     cstart = mat->cmap->rstart, cend = mat->cmap->rend, row, col;
+  PetscInt     rstart = mat->rmap->rstart, rend = mat->rmap->rend, shift1, shift2, cstart = mat->cmap->rstart, cend = mat->cmap->rend, row, col;
   PetscBool    roworiented = sell->roworiented;
 
   /* Some Variables required in the macro */
   Mat          A                 = sell->A;
   Mat_SeqSELL *a                 = (Mat_SeqSELL *)A->data;
-  PetscBool    ignorezeroentries = a->ignorezeroentries, found;
-  PetscBool    wroteA = PETSC_FALSE, wroteB = PETSC_FALSE;
+  PetscBool    ignorezeroentries = a->ignorezeroentries, found, wroteA = PETSC_FALSE, wroteB = PETSC_FALSE;
   Mat          B = sell->B;
   Mat_SeqSELL *b = (Mat_SeqSELL *)B->data;
-  PetscInt    *cp1, *cp2, ii, _i, nrow1, nrow2, low1, high1, low2, high2, t, lastcol1, lastcol2, sliceheight = a->sliceheight;
+  PetscInt    *cp1, *cp2, _i, nrow1, nrow2, low1, high1, low2, high2, t, lastcol1, lastcol2, sliceheight = a->sliceheight;
   MatScalar   *vp1, *vp2;
 
   PetscFunctionBegin;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     if (im[i] < 0) continue;
     PetscCheck(im[i] < mat->rmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Row too large: row %" PetscInt_FMT " max %" PetscInt_FMT, im[i], mat->rmap->N - 1);
     if (im[i] >= rstart && im[i] < rend) {
@@ -98,20 +93,19 @@ static PetscErrorCode MatSetValues_MPISELL(Mat mat, PetscInt m, const PetscInt i
       low2     = 0;
       high2    = nrow2;
 
-      for (j = 0; j < n; j++) {
-        if (roworiented) value = v[i * n + j];
+      for (PetscInt j = 0; j < n; j++) {
+        if (roworiented == PETSC_TRUE) value = v[i * n + j];
         else value = v[i + j * m];
-        if (ignorezeroentries && value == 0.0 && addv == ADD_VALUES && im[i] != in[j]) continue;
+        if (ignorezeroentries == PETSC_TRUE && value == 0.0 && addv == ADD_VALUES && im[i] != in[j]) continue;
         if (in[j] >= cstart && in[j] < cend) {
           col = in[j] - cstart;
           MatSetValue_SeqSELL_Private(A, row, col, value, addv, im[i], in[j], im[i] != in[j], cp1, vp1, lastcol1, low1, high1); /* set one value */
-          wroteA = (PetscBool)(wroteA || found);
-        } else if (in[j] < 0) {
-          continue;
-        } else {
+          wroteA = (PetscBool)(wroteA == PETSC_TRUE || found == PETSC_TRUE);
+        } else if (in[j] < 0) continue;
+        else {
           PetscCheck(in[j] < mat->cmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Column too large: col %" PetscInt_FMT " max %" PetscInt_FMT, in[j], mat->cmap->N - 1);
-          if (mat->was_assembled) {
-            if (!sell->colmap) PetscCall(MatCreateColmap_MPISELL_Private(mat));
+          if (mat->was_assembled == PETSC_TRUE) {
+            if (sell->colmap == NULL) PetscCall(MatCreateColmap_MPISELL_Private(mat));
 #if PetscDefined(USE_CTABLE)
             PetscCall(PetscHMapIGetWithDefault(sell->colmap, in[j] + 1, 0, &col));
             col--;
@@ -130,7 +124,7 @@ static PetscErrorCode MatSetValues_MPISELL(Mat mat, PetscInt m, const PetscInt i
               nrow2  = b->rlen[row];
               low2   = 0;
               high2  = nrow2;
-            } else if (col < 0 && !(ignorezeroentries && value == 0.0)) {
+            } else if (col < 0 && !(ignorezeroentries == PETSC_TRUE && value == 0.0)) {
               PetscCheck(b->nonew == 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Inserting a new nonzero at global row/column (%" PetscInt_FMT ", %" PetscInt_FMT ") into matrix", im[i], in[j]);
               PetscCall(PetscInfo(mat, "Skipping of insertion of new nonzero location in off-diagonal portion of matrix %g(%" PetscInt_FMT ",%" PetscInt_FMT ")\n", (double)PetscRealPart(value), im[i], in[j]));
             }
@@ -142,51 +136,47 @@ static PetscErrorCode MatSetValues_MPISELL(Mat mat, PetscInt m, const PetscInt i
              A global (i,i) reaches this block only when the row and column layouts differ, and dropping
              it is what MatSetValues_SeqAIJ_B_Private() does. */
           MatSetValue_SeqSELL_Private(B, row, col, value, addv, im[i], in[j], PETSC_TRUE, cp2, vp2, lastcol2, low2, high2); /* set one value */
-          wroteB = (PetscBool)(wroteB || found);
+          wroteB = (PetscBool)(wroteB == PETSC_TRUE || found == PETSC_TRUE);
         }
       }
     } else {
-      PetscCheck(!mat->nooffprocentries, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process row %" PetscInt_FMT " even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set", im[i]);
-      if (!sell->donotstash) {
+      PetscCheck(mat->nooffprocentries == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process row %" PetscInt_FMT " even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set", im[i]);
+      if (sell->donotstash == PETSC_FALSE) {
         mat->assembled = PETSC_FALSE;
-        if (roworiented) {
-          PetscCall(MatStashValuesRow_Private(&mat->stash, im[i], n, in, v + i * n, (PetscBool)(ignorezeroentries && (addv == ADD_VALUES))));
-        } else {
-          PetscCall(MatStashValuesCol_Private(&mat->stash, im[i], n, in, v + i, m, (PetscBool)(ignorezeroentries && (addv == ADD_VALUES))));
-        }
+        if (roworiented == PETSC_TRUE) PetscCall(MatStashValuesRow_Private(&mat->stash, im[i], n, in, v + i * n, (PetscBool)(ignorezeroentries == PETSC_TRUE && (addv == ADD_VALUES))));
+        else PetscCall(MatStashValuesCol_Private(&mat->stash, im[i], n, in, v + i, m, (PetscBool)(ignorezeroentries == PETSC_TRUE && (addv == ADD_VALUES))));
       }
     }
   }
 #if PetscDefined(HAVE_CUPM)
-  if (A->offloadmask != PETSC_OFFLOAD_UNALLOCATED && wroteA) A->offloadmask = PETSC_OFFLOAD_CPU;
-  if (B->offloadmask != PETSC_OFFLOAD_UNALLOCATED && wroteB) B->offloadmask = PETSC_OFFLOAD_CPU;
+  if (A->offloadmask != PETSC_OFFLOAD_UNALLOCATED && wroteA == PETSC_TRUE) A->offloadmask = PETSC_OFFLOAD_CPU;
+  if (B->offloadmask != PETSC_OFFLOAD_UNALLOCATED && wroteB == PETSC_TRUE) B->offloadmask = PETSC_OFFLOAD_CPU;
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode MatGetValues_MPISELL(Mat mat, PetscInt m, const PetscInt idxm[], PetscInt n, const PetscInt idxn[], PetscScalar v[])
 {
-  Mat_MPISELL *sell = (Mat_MPISELL *)mat->data;
-  PetscInt     i, j, rstart = mat->rmap->rstart, rend = mat->rmap->rend;
-  PetscInt     cstart = mat->cmap->rstart, cend = mat->cmap->rend, row, col;
+  Mat_MPISELL *sell   = (Mat_MPISELL *)mat->data;
+  PetscInt     rstart = mat->rmap->rstart, rend = mat->rmap->rend, cstart = mat->cmap->rstart, cend = mat->cmap->rend, row, col;
   PetscBool    roworiented = sell->roworiented;
   PetscScalar *value;
 
   PetscFunctionBegin;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     if (idxm[i] < 0) continue; /* negative row */
     PetscCheck(idxm[i] < mat->rmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Row too large: row %" PetscInt_FMT " max %" PetscInt_FMT, idxm[i], mat->rmap->N - 1);
     PetscCheck(idxm[i] >= rstart && idxm[i] < rend, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only local values currently supported");
     row = idxm[i] - rstart;
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       if (idxn[j] < 0) continue; /* negative column */
       PetscCheck(idxn[j] < mat->cmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Column too large: col %" PetscInt_FMT " max %" PetscInt_FMT, idxn[j], mat->cmap->N - 1);
-      value = roworiented ? &v[j + i * n] : &v[i + j * m];
+      value = roworiented == PETSC_TRUE ? &v[j + i * n] : &v[i + j * m];
       if (idxn[j] >= cstart && idxn[j] < cend) {
         col = idxn[j] - cstart;
         PetscCall(MatGetValues(sell->A, 1, &row, 1, &col, value));
       } else {
-        if (!sell->colmap) PetscCall(MatCreateColmap_MPISELL_Private(mat));
+        if (sell->colmap == NULL) PetscCall(MatCreateColmap_MPISELL_Private(mat));
 #if PetscDefined(USE_CTABLE)
         PetscCall(PetscHMapIGetWithDefault(sell->colmap, idxn[j] + 1, 0, &col));
         col--;
@@ -207,7 +197,7 @@ static PetscErrorCode MatAssemblyBegin_MPISELL(Mat mat, MatAssemblyType mode)
   PetscInt     nstash, reallocs;
 
   PetscFunctionBegin;
-  if (sell->donotstash || mat->nooffprocentries) PetscFunctionReturn(PETSC_SUCCESS);
+  if (sell->donotstash == PETSC_TRUE || mat->nooffprocentries == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(MatStashScatterBegin_Private(mat, &mat->stash, mat->rmap->range));
   PetscCall(MatStashGetInfo_Private(&mat->stash, &nstash, &reallocs));
@@ -219,18 +209,18 @@ PetscErrorCode MatAssemblyEnd_MPISELL(Mat mat, MatAssemblyType mode)
 {
   Mat_MPISELL *sell = (Mat_MPISELL *)mat->data;
   PetscMPIInt  n;
-  PetscInt     i, flg;
+  PetscInt     flg;
   PetscInt    *row, *col;
   PetscScalar *val;
   PetscBool    all_assembled;
   /* do not use 'b = (Mat_SeqSELL*)sell->B->data' as B can be reset in disassembly */
   PetscFunctionBegin;
-  if (!sell->donotstash && !mat->nooffprocentries) {
+  if (sell->donotstash == PETSC_FALSE && mat->nooffprocentries == PETSC_FALSE) {
     while (1) {
       PetscCall(MatStashScatterGetMesg_Private(&mat->stash, &n, &row, &col, &val, &flg));
       if (!flg) break;
 
-      for (i = 0; i < n; i++) { /* assemble one by one */
+      for (PetscInt i = 0; i < n; i++) { /* assemble one by one */
         PetscCall(MatSetValues_MPISELL(mat, 1, row + i, 1, col + i, val + i, mat->insertmode));
       }
     }
@@ -258,9 +248,9 @@ PetscErrorCode MatAssemblyEnd_MPISELL(Mat mat, MatAssemblyType mode)
   */
   if (!((Mat_SeqSELL *)sell->B->data)->nonew) {
     PetscCallMPI(MPIU_Allreduce(&mat->was_assembled, &all_assembled, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)mat)));
-    if (mat->was_assembled && !all_assembled) PetscCall(MatDisAssemble_MPISELL(mat));
+    if (mat->was_assembled == PETSC_TRUE && all_assembled == PETSC_FALSE) PetscCall(MatDisAssemble_MPISELL(mat));
   }
-  if (!mat->was_assembled && mode == MAT_FINAL_ASSEMBLY) PetscCall(MatSetUpMultiply_MPISELL(mat));
+  if (mat->was_assembled == PETSC_FALSE && mode == MAT_FINAL_ASSEMBLY) PetscCall(MatSetUpMultiply_MPISELL(mat));
 #if PetscDefined(HAVE_CUPM)
   if (mat->offloadmask == PETSC_OFFLOAD_CPU && sell->B->offloadmask != PETSC_OFFLOAD_UNALLOCATED) sell->B->offloadmask = PETSC_OFFLOAD_CPU;
 #endif
@@ -270,7 +260,7 @@ PetscErrorCode MatAssemblyEnd_MPISELL(Mat mat, MatAssemblyType mode)
   PetscCall(VecDestroy(&sell->diag));
 
   /* if no new nonzero locations are allowed in matrix then only set the matrix state the first time through */
-  if ((!mat->was_assembled && mode == MAT_FINAL_ASSEMBLY) || !((Mat_SeqSELL *)sell->A->data)->nonew) {
+  if ((mat->was_assembled == PETSC_FALSE && mode == MAT_FINAL_ASSEMBLY) || !((Mat_SeqSELL *)sell->A->data)->nonew) {
     mat->nonzerostate = sell->A->nonzerostate + sell->B->nonzerostate;
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &mat->nonzerostate, 1, MPIU_INT64, MPI_SUM, PetscObjectComm((PetscObject)mat)));
   }
@@ -356,7 +346,7 @@ static PetscErrorCode MatIsTranspose_MPISELL(Mat Amat, Mat Bmat, PetscReal tol, 
   Mat_MPISELL *Asell = (Mat_MPISELL *)Amat->data, *Bsell;
   Mat          Adia  = Asell->A, Bdia, Aoff, Boff, *Aoffs, *Boffs;
   IS           Me, Notme;
-  PetscInt     M, N, first, last, *notme, i;
+  PetscInt     M, N, first, last, *notme;
   PetscMPIInt  size;
 
   PetscFunctionBegin;
@@ -364,7 +354,7 @@ static PetscErrorCode MatIsTranspose_MPISELL(Mat Amat, Mat Bmat, PetscReal tol, 
   Bsell = (Mat_MPISELL *)Bmat->data;
   Bdia  = Bsell->A;
   PetscCall(MatIsTranspose(Adia, Bdia, tol, f));
-  if (!*f) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*f == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectGetComm((PetscObject)Amat, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   if (size == 1) PetscFunctionReturn(PETSC_SUCCESS);
@@ -373,8 +363,8 @@ static PetscErrorCode MatIsTranspose_MPISELL(Mat Amat, Mat Bmat, PetscReal tol, 
   PetscCall(MatGetSize(Amat, &M, &N));
   PetscCall(MatGetOwnershipRange(Amat, &first, &last));
   PetscCall(PetscMalloc1(N - last + first, &notme));
-  for (i = 0; i < first; i++) notme[i] = i;
-  for (i = last; i < M; i++) notme[i - last + first] = i;
+  for (PetscInt i = 0; i < first; i++) notme[i] = i;
+  for (PetscInt i = last; i < M; i++) notme[i - last + first] = i;
   PetscCall(ISCreateGeneral(MPI_COMM_SELF, N - last + first, notme, PETSC_COPY_VALUES, &Notme));
   PetscCall(ISCreateStride(MPI_COMM_SELF, last - first, first, 1, &Me));
   PetscCall(MatCreateSubMatrices(Amat, 1, &Me, &Notme, MAT_INITIAL_MATRIX, &Aoffs));
@@ -479,7 +469,7 @@ static PetscErrorCode MatView_MPISELL_ASCIIorDraworSocket(Mat mat, PetscViewer v
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
       MatInfo   info;
@@ -489,7 +479,7 @@ static PetscErrorCode MatView_MPISELL_ASCIIorDraworSocket(Mat mat, PetscViewer v
       PetscCall(MatGetInfo(mat, MAT_LOCAL, &info));
       PetscCall(MatInodeGetInodeSizes(sell->A, NULL, &inodes, NULL));
       PetscCall(PetscViewerASCIIPushSynchronized(viewer));
-      if (!inodes) {
+      if (inodes == NULL) {
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] Local rows %" PetscInt_FMT " nz %" PetscInt_FMT " nz alloced %" PetscInt_FMT " mem %" PetscInt_FMT ", not using I-node routines\n", rank, mat->rmap->n, (PetscInt)info.nz_used,
                                                      (PetscInt)info.nz_allocated, (PetscInt)info.memory));
       } else {
@@ -508,16 +498,11 @@ static PetscErrorCode MatView_MPISELL_ASCIIorDraworSocket(Mat mat, PetscViewer v
     } else if (format == PETSC_VIEWER_ASCII_INFO) {
       PetscInt inodecount, inodelimit, *inodes;
       PetscCall(MatInodeGetInodeSizes(sell->A, &inodecount, &inodes, &inodelimit));
-      if (inodes) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "using I-node (on process 0) routines: found %" PetscInt_FMT " nodes, limit used is %" PetscInt_FMT "\n", inodecount, inodelimit));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "not using I-node (on process 0) routines\n"));
-      }
+      if (inodes != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "using I-node (on process 0) routines: found %" PetscInt_FMT " nodes, limit used is %" PetscInt_FMT "\n", inodecount, inodelimit));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "not using I-node (on process 0) routines\n"));
       PetscFunctionReturn(PETSC_SUCCESS);
-    } else if (format == PETSC_VIEWER_ASCII_FACTOR_INFO) {
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
-  } else if (isbinary) {
+    } else if (format == PETSC_VIEWER_ASCII_FACTOR_INFO) PetscFunctionReturn(PETSC_SUCCESS);
+  } else if (isbinary == PETSC_TRUE) {
     if (size == 1) {
       PetscCall(PetscObjectSetName((PetscObject)sell->A, ((PetscObject)mat)->name));
       PetscCall(MatView(sell->A, viewer));
@@ -525,28 +510,25 @@ static PetscErrorCode MatView_MPISELL_ASCIIorDraworSocket(Mat mat, PetscViewer v
       /* PetscCall(MatView_MPISELL_Binary(mat,viewer)); */
     }
     PetscFunctionReturn(PETSC_SUCCESS);
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     PetscDraw draw;
     PetscBool isnull;
     PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
     PetscCall(PetscDrawIsNull(draw, &isnull));
-    if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+    if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   {
     /* assemble the entire matrix onto first processor. */
     Mat          A;
     Mat_SeqSELL *Aloc;
-    PetscInt     M = mat->rmap->N, N = mat->cmap->N, *acolidx, row, col, i, j;
+    PetscInt     M = mat->rmap->N, N = mat->cmap->N, *acolidx, row, col;
     MatScalar   *aval;
     PetscBool    isnonzero;
 
     PetscCall(MatCreate(PetscObjectComm((PetscObject)mat), &A));
-    if (rank == 0) {
-      PetscCall(MatSetSizes(A, M, N, M, N));
-    } else {
-      PetscCall(MatSetSizes(A, 0, 0, M, N));
-    }
+    if (rank == 0) PetscCall(MatSetSizes(A, M, N, M, N));
+    else PetscCall(MatSetSizes(A, 0, 0, M, N));
     /* This is just a temporary matrix, so explicitly using MATMPISELL is probably best */
     PetscCall(MatSetType(A, MATMPISELL));
     PetscCall(MatMPISELLSetPreallocation(A, 0, NULL, 0, NULL));
@@ -556,10 +538,10 @@ static PetscErrorCode MatView_MPISELL_ASCIIorDraworSocket(Mat mat, PetscViewer v
     Aloc    = (Mat_SeqSELL *)sell->A->data;
     acolidx = Aloc->colidx;
     aval    = Aloc->val;
-    for (i = 0; i < Aloc->totalslices; i++) { /* loop over slices */
-      for (j = Aloc->sliidx[i]; j < Aloc->sliidx[i + 1]; j++) {
+    for (PetscInt i = 0; i < Aloc->totalslices; i++) { /* loop over slices */
+      for (PetscInt j = Aloc->sliidx[i]; j < Aloc->sliidx[i + 1]; j++) {
         isnonzero = (PetscBool)((j - Aloc->sliidx[i]) / Aloc->sliceheight < Aloc->rlen[i * Aloc->sliceheight + j % Aloc->sliceheight]);
-        if (isnonzero) { /* check the mask bit */
+        if (isnonzero == PETSC_TRUE) { /* check the mask bit */
           row = i * Aloc->sliceheight + j % Aloc->sliceheight + mat->rmap->rstart;
           col = *acolidx + mat->rmap->rstart;
           PetscCall(MatSetValues(A, 1, &row, 1, &col, aval, INSERT_VALUES));
@@ -573,10 +555,10 @@ static PetscErrorCode MatView_MPISELL_ASCIIorDraworSocket(Mat mat, PetscViewer v
     Aloc    = (Mat_SeqSELL *)sell->B->data;
     acolidx = Aloc->colidx;
     aval    = Aloc->val;
-    for (i = 0; i < Aloc->totalslices; i++) {
-      for (j = Aloc->sliidx[i]; j < Aloc->sliidx[i + 1]; j++) {
+    for (PetscInt i = 0; i < Aloc->totalslices; i++) {
+      for (PetscInt j = Aloc->sliidx[i]; j < Aloc->sliidx[i + 1]; j++) {
         isnonzero = (PetscBool)((j - Aloc->sliidx[i]) / Aloc->sliceheight < Aloc->rlen[i * Aloc->sliceheight + j % Aloc->sliceheight]);
-        if (isnonzero) {
+        if (isnonzero == PETSC_TRUE) {
           row = i * Aloc->sliceheight + j % Aloc->sliceheight + mat->rmap->rstart;
           col = sell->garray[*acolidx];
           PetscCall(MatSetValues(A, 1, &row, 1, &col, aval, INSERT_VALUES));
@@ -612,7 +594,7 @@ static PetscErrorCode MatView_MPISELL(Mat mat, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSOCKET, &issocket));
-  if (isascii || isdraw || isbinary || issocket) PetscCall(MatView_MPISELL_ASCIIorDraworSocket(mat, viewer));
+  if (isascii == PETSC_TRUE || isdraw == PETSC_TRUE || isbinary == PETSC_TRUE || issocket == PETSC_TRUE) PetscCall(MatView_MPISELL_ASCIIorDraworSocket(mat, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -622,7 +604,7 @@ static PetscErrorCode MatGetGhosts_MPISELL(Mat mat, PetscInt *nghosts, const Pet
 
   PetscFunctionBegin;
   PetscCall(MatGetSize(sell->B, NULL, nghosts));
-  if (ghosts) *ghosts = sell->garray;
+  if (ghosts != NULL) *ghosts = sell->garray;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -739,13 +721,13 @@ static PetscErrorCode MatDiagonalScale_MPISELL(Mat mat, Vec ll, Vec rr)
 
   PetscFunctionBegin;
   PetscCall(MatGetLocalSize(mat, &s2, &s3));
-  if (rr) {
+  if (rr != NULL) {
     PetscCall(VecGetLocalSize(rr, &s1));
     PetscCheck(s1 == s3, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "right vector non-conforming local size");
     /* Overlap communication with computation. */
     PetscCall(VecScatterBegin(sell->Mvctx, rr, sell->lvec, INSERT_VALUES, SCATTER_FORWARD));
   }
-  if (ll) {
+  if (ll != NULL) {
     PetscCall(VecGetLocalSize(ll, &s1));
     PetscCheck(s1 == s2, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "left vector non-conforming local size");
     PetscUseTypeMethod(b, diagonalscale, ll, NULL);
@@ -753,7 +735,7 @@ static PetscErrorCode MatDiagonalScale_MPISELL(Mat mat, Vec ll, Vec rr)
   /* scale  the diagonal block */
   PetscUseTypeMethod(a, diagonalscale, ll, rr);
 
-  if (rr) {
+  if (rr != NULL) {
     /* Do a scatter end and then right scale the off-diagonal block */
     PetscCall(VecScatterEnd(sell->Mvctx, rr, sell->lvec, INSERT_VALUES, SCATTER_FORWARD));
     PetscUseTypeMethod(b, diagonalscale, NULL, sell->lvec);
@@ -782,15 +764,14 @@ static PetscErrorCode MatEqual_MPISELL(Mat A, Mat B, PetscBool *flag)
   d = matB->B;
 
   PetscCall(MatEqual(a, c, flag));
-  if (*flag) PetscCall(MatEqual(b, d, flag));
+  if (*flag == PETSC_TRUE) PetscCall(MatEqual(b, d, flag));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, flag, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)A)));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode MatCopy_MPISELL(Mat A, Mat B, MatStructure str)
 {
-  Mat_MPISELL *a = (Mat_MPISELL *)A->data;
-  Mat_MPISELL *b = (Mat_MPISELL *)B->data;
+  Mat_MPISELL *a = (Mat_MPISELL *)A->data, *b = (Mat_MPISELL *)B->data;
 
   PetscFunctionBegin;
   /* If the two matrices don't have the same copy implementation, they aren't compatible for fast copy. */
@@ -864,9 +845,8 @@ static PetscErrorCode MatShift_MPISELL(Mat Y, PetscScalar a)
   Mat_SeqSELL *sell  = (Mat_SeqSELL *)msell->A->data;
 
   PetscFunctionBegin;
-  if (!Y->preallocated) {
-    PetscCall(MatMPISELLSetPreallocation(Y, 1, NULL, 0, NULL));
-  } else if (!sell->nz) {
+  if (Y->preallocated == PETSC_FALSE) PetscCall(MatMPISELLSetPreallocation(Y, 1, NULL, 0, NULL));
+  else if (!sell->nz) {
     PetscInt nonew = sell->nonew;
     PetscCall(MatSeqSELLSetPreallocation(msell->A, 1, NULL));
     sell->nonew = nonew;
@@ -911,7 +891,7 @@ static PetscErrorCode MatMPISELLSetPreallocation_MPISELL(Mat B, PetscInt d_rlenm
   PetscCall(PetscLayoutSetUp(B->cmap));
   b = (Mat_MPISELL *)B->data;
 
-  if (!B->preallocated) {
+  if (B->preallocated == PETSC_FALSE) {
     /* Explicitly create 2 MATSEQSELL matrices. */
     PetscCall(MatCreate(PETSC_COMM_SELF, &b->A));
     PetscCall(MatSetSizes(b->A, B->rmap->n, B->cmap->n, B->rmap->n, B->cmap->n));
@@ -965,7 +945,7 @@ static PetscErrorCode MatDuplicate_MPISELL(Mat matin, MatDuplicateOption cpvalue
   PetscCall(PetscLayoutReference(matin->rmap, &mat->rmap));
   PetscCall(PetscLayoutReference(matin->cmap, &mat->cmap));
 
-  if (oldmat->colmap) {
+  if (oldmat->colmap != NULL) {
 #if PetscDefined(USE_CTABLE)
     PetscCall(PetscHMapIDuplicate(oldmat->colmap, &a->colmap));
 #else
@@ -973,7 +953,7 @@ static PetscErrorCode MatDuplicate_MPISELL(Mat matin, MatDuplicateOption cpvalue
     PetscCall(PetscArraycpy(a->colmap, oldmat->colmap, mat->cmap->N));
 #endif
   } else a->colmap = NULL;
-  if (oldmat->garray) {
+  if (oldmat->garray != NULL) {
     PetscInt len;
     len = oldmat->B->cmap->n;
     PetscCall(PetscMalloc1(len + 1, &a->garray));
@@ -1481,10 +1461,10 @@ PetscErrorCode MatMPISELLGetSeqSELL(Mat A, Mat *Ad, Mat *Ao, const PetscInt *col
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPISELL, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "This function requires a MATMPISELL matrix as input");
-  if (Ad) *Ad = a->A;
-  if (Ao) *Ao = a->B;
-  if (colmap) *colmap = a->garray;
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "This function requires a MATMPISELL matrix as input");
+  if (Ad != NULL) *Ad = a->A;
+  if (Ao != NULL) *Ao = a->B;
+  if (colmap != NULL) *colmap = a->garray;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1517,16 +1497,14 @@ PetscErrorCode MatMPISELLGetLocalMatCondensed(Mat A, MatReuse scall, IS *row, IS
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPISELL, &match));
-  PetscCheck(match, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Requires MATMPISELL matrix as input");
+  PetscCheck(match == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Requires MATMPISELL matrix as input");
   PetscCall(PetscLogEventBegin(MAT_Getlocalmatcondensed, A, 0, 0, 0));
-  if (!row) {
+  if (row == NULL) {
     start = A->rmap->rstart;
     end   = A->rmap->rend;
     PetscCall(ISCreateStride(PETSC_COMM_SELF, end - start, start, 1, &isrowa));
-  } else {
-    isrowa = *row;
-  }
-  if (!col) {
+  } else isrowa = *row;
+  if (col == NULL) {
     start = A->cmap->rstart;
     cmap  = a->garray;
     nzA   = a->A->cmap->n;
@@ -1541,9 +1519,7 @@ PetscErrorCode MatMPISELLGetLocalMatCondensed(Mat A, MatReuse scall, IS *row, IS
     for (i = 0; i < nzA; i++) idx[ncols++] = start + i;
     for (i = imark; i < nzB; i++) idx[ncols++] = cmap[i];
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, ncols, idx, PETSC_OWN_POINTER, &iscola));
-  } else {
-    iscola = *col;
-  }
+  } else iscola = *col;
   if (scall != MAT_INITIAL_MATRIX) {
     PetscCall(PetscMalloc1(1, &aloc));
     aloc[0] = *A_loc;
@@ -1551,8 +1527,8 @@ PetscErrorCode MatMPISELLGetLocalMatCondensed(Mat A, MatReuse scall, IS *row, IS
   PetscCall(MatCreateSubMatrices(A, 1, &isrowa, &iscola, scall, &aloc));
   *A_loc = aloc[0];
   PetscCall(PetscFree(aloc));
-  if (!row) PetscCall(ISDestroy(&isrowa));
-  if (!col) PetscCall(ISDestroy(&iscola));
+  if (row == NULL) PetscCall(ISDestroy(&isrowa));
+  if (col == NULL) PetscCall(ISDestroy(&iscola));
   PetscCall(PetscLogEventEnd(MAT_Getlocalmatcondensed, A, 0, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1566,11 +1542,10 @@ PetscErrorCode MatConvert_MPISELL_MPIAIJ(Mat A, MatType newtype, MatReuse reuse,
   Mat_MPIAIJ  *b;
 
   PetscFunctionBegin;
-  PetscCheck(A->assembled, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Matrix must be assembled");
+  PetscCheck(A->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Matrix must be assembled");
 
-  if (reuse == MAT_REUSE_MATRIX) {
-    B = *newmat;
-  } else {
+  if (reuse == MAT_REUSE_MATRIX) B = *newmat;
+  else {
     PetscCall(MatCreate(PetscObjectComm((PetscObject)A), &B));
     PetscCall(MatSetType(B, MATMPIAIJ));
     PetscCall(MatSetSizes(B, A->rmap->n, A->cmap->n, A->rmap->N, A->cmap->N));
@@ -1601,11 +1576,8 @@ PetscErrorCode MatConvert_MPISELL_MPIAIJ(Mat A, MatType newtype, MatReuse reuse,
     A->nooffprocentries = nooffprocentries_A;
   }
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &B));
-  } else {
-    *newmat = B;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &B));
+  else *newmat = B;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1616,16 +1588,15 @@ PetscErrorCode MatConvert_MPIAIJ_MPISELL(Mat A, MatType newtype, MatReuse reuse,
   Mat_MPISELL *b;
 
   PetscFunctionBegin;
-  PetscCheck(A->assembled, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Matrix must be assembled");
+  PetscCheck(A->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Matrix must be assembled");
 
-  if (reuse == MAT_REUSE_MATRIX) {
-    B = *newmat;
-  } else {
+  if (reuse == MAT_REUSE_MATRIX) B = *newmat;
+  else {
     Mat_SeqAIJ *Aa = (Mat_SeqAIJ *)a->A->data, *Ba = (Mat_SeqAIJ *)a->B->data;
-    PetscInt    i, d_nz = 0, o_nz = 0, m = A->rmap->N, n = A->cmap->N, lm = A->rmap->n, ln = A->cmap->n;
+    PetscInt    d_nz = 0, o_nz = 0, m = A->rmap->N, n = A->cmap->N, lm = A->rmap->n, ln = A->cmap->n;
     PetscInt   *d_nnz, *o_nnz;
     PetscCall(PetscMalloc2(lm, &d_nnz, lm, &o_nnz));
-    for (i = 0; i < lm; i++) {
+    for (PetscInt i = 0; i < lm; i++) {
       d_nnz[i] = Aa->i[i + 1] - Aa->i[i];
       o_nnz[i] = Ba->i[i + 1] - Ba->i[i];
       if (d_nnz[i] > d_nz) d_nz = d_nnz[i];
@@ -1665,11 +1636,8 @@ PetscErrorCode MatConvert_MPIAIJ_MPISELL(Mat A, MatType newtype, MatReuse reuse,
     B->nooffprocentries = nooffprocentries_B;
   }
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &B));
-  } else {
-    *newmat = B;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &B));
+  else *newmat = B;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1719,7 +1687,8 @@ PetscErrorCode MatSOR_MPISELL(Mat matin, Vec bb, PetscReal omega, MatSORType fla
       /* local sweep */
       PetscUseTypeMethod(mat->A, sor, bb1, omega, SOR_FORWARD_SWEEP, fshift, lits, 1, xx);
     }
-  } else if (flag & SOR_LOCAL_BACKWARD_SWEEP) {
+  } else {
+    PetscCheck(flag & SOR_LOCAL_BACKWARD_SWEEP, PetscObjectComm((PetscObject)matin), PETSC_ERR_SUP, "Parallel SOR not supported");
     if (flag & SOR_ZERO_INITIAL_GUESS) {
       PetscUseTypeMethod(mat->A, sor, bb, omega, flag, fshift, lits, 1, xx);
       its--;
@@ -1735,7 +1704,7 @@ PetscErrorCode MatSOR_MPISELL(Mat matin, Vec bb, PetscReal omega, MatSORType fla
       /* local sweep */
       PetscUseTypeMethod(mat->A, sor, bb1, omega, SOR_BACKWARD_SWEEP, fshift, lits, 1, xx);
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)matin), PETSC_ERR_SUP, "Parallel SOR not supported");
+  }
 
   PetscCall(VecDestroy(&bb1));
 

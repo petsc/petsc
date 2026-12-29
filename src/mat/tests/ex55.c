@@ -6,7 +6,7 @@ static char help[] = "Tests converting a matrix to another format with MatConver
 int main(int argc, char **args)
 {
   Mat         C, A, B, D;
-  PetscInt    i, j, ntypes, bs, mbs, m, block, d_nz = 6, o_nz = 3, col[3], row, verbose = 0;
+  PetscInt    i, j, ntypes, bs, mbs, m, d_nz = 6, o_nz = 3, col[3], row, verbose = 0;
   PetscMPIInt size, rank;
   MatType     type[9];
   char        file[PETSC_MAX_PATH_LEN];
@@ -22,15 +22,10 @@ int main(int argc, char **args)
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-testseqaij", &flg));
-  if (flg) {
-    if (size == 1) {
-      type[0] = MATSEQAIJ;
-    } else {
-      type[0] = MATMPIAIJ;
-    }
-  } else {
-    type[0] = MATAIJ;
-  }
+  if (flg == PETSC_TRUE) {
+    if (size == 1) type[0] = MATSEQAIJ;
+    else type[0] = MATMPIAIJ;
+  } else type[0] = MATAIJ;
   if (size == 1) {
     ntypes  = 3;
     type[1] = MATSEQBAIJ;
@@ -42,7 +37,7 @@ int main(int argc, char **args)
   }
 
   /* input matrix C */
-  if (flg_loadmat) {
+  if (flg_loadmat == PETSC_TRUE) {
     /* Open binary file. */
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
 
@@ -61,7 +56,7 @@ int main(int argc, char **args)
     PetscCheck(bs > 1, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, " bs must be >1 in this case");
     m = mbs * bs;
     PetscCall(MatCreateBAIJ(PETSC_COMM_WORLD, bs, PETSC_DECIDE, PETSC_DECIDE, m, m, d_nz, NULL, o_nz, NULL, &C));
-    for (block = 0; block < mbs; block++) {
+    for (PetscInt block = 0; block < mbs; block++) {
       /* diagonal blocks */
       value[0] = -1.0;
       value[1] = 4.0;
@@ -121,14 +116,14 @@ int main(int argc, char **args)
 
     PetscCall(PetscStrcmp(type[i], MATMPISBAIJ, &ismpisbaij));
     PetscCall(PetscStrcmp(type[i], MATSEQSBAIJ, &isseqsbaij));
-    if (!issymmetric && (ismpisbaij || isseqsbaij)) continue;
+    if (issymmetric == PETSC_FALSE && (ismpisbaij == PETSC_TRUE || isseqsbaij == PETSC_TRUE)) continue;
     PetscCall(MatConvert(C, type[i], MAT_INITIAL_MATRIX, &A));
     PetscCall(MatMultEqual(A, C, 10, &equal));
-    PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in conversion from BAIJ to %s", type[i]);
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in conversion from BAIJ to %s", type[i]);
     for (j = i + 1; j < ntypes; j++) {
       PetscCall(PetscStrcmp(type[j], MATMPISBAIJ, &ismpisbaij));
       PetscCall(PetscStrcmp(type[j], MATSEQSBAIJ, &isseqsbaij));
-      if (!issymmetric && (ismpisbaij || isseqsbaij)) continue;
+      if (issymmetric == PETSC_FALSE && (ismpisbaij == PETSC_TRUE || isseqsbaij == PETSC_TRUE)) continue;
       if (verbose > 0) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " \n[%d] test conversion between %s and %s\n", rank, type[i], type[j]));
 
       if (rank == 0 && verbose) printf("Convert %s A to %s B\n", type[i], type[j]);
@@ -142,13 +137,13 @@ int main(int argc, char **args)
       }
        */
       PetscCall(MatMultEqual(A, B, 10, &equal));
-      PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in conversion from %s to %s", type[i], type[j]);
+      PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in conversion from %s to %s", type[i], type[j]);
 
       if (size == 1 || j != 2) { /* Matconvert from mpisbaij mat to other formats are not supported */
         if (rank == 0 && verbose) printf("Convert %s B to %s D\n", type[j], type[i]);
         PetscCall(MatConvert(B, type[i], MAT_INITIAL_MATRIX, &D));
         PetscCall(MatMultEqual(B, D, 10, &equal));
-        PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in conversion from %s to %s", type[j], type[i]);
+        PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in conversion from %s to %s", type[j], type[i]);
 
         PetscCall(MatDestroy(&D));
       }
@@ -161,7 +156,7 @@ int main(int argc, char **args)
       j = (i + 1) % ntypes;
       PetscCall(PetscStrcmp(type[j], MATMPISBAIJ, &ismpisbaij));
       PetscCall(PetscStrcmp(type[j], MATSEQSBAIJ, &isseqsbaij));
-      if (!issymmetric && (ismpisbaij || isseqsbaij)) continue;
+      if (issymmetric == PETSC_FALSE && (ismpisbaij == PETSC_TRUE || isseqsbaij == PETSC_TRUE)) continue;
       /* printf("[%d] i: %d, j: %d\n",rank,i,j); */
       PetscCall(MatConvert(A, type[j], MAT_INPLACE_MATRIX, &A));
     }
@@ -177,7 +172,7 @@ int main(int argc, char **args)
     PetscCall(MatConvert(C, MATIS, MAT_INITIAL_MATRIX, &A));
     PetscCall(MatMultEqual(A, C, 10, &equal));
     PetscCall(MatViewFromOptions(A, NULL, "-view_conv"));
-    if (!equal) {
+    if (equal == PETSC_FALSE) {
       Mat C2;
 
       PetscCall(MatConvert(A, ctype, MAT_INITIAL_MATRIX, &C2));
@@ -191,7 +186,7 @@ int main(int argc, char **args)
     PetscCall(MatConvert(C, MATIS, MAT_REUSE_MATRIX, &A));
     PetscCall(MatMultEqual(A, C, 10, &equal));
     PetscCall(MatViewFromOptions(A, NULL, "-view_conv"));
-    if (!equal) {
+    if (equal == PETSC_FALSE) {
       Mat C2;
 
       PetscCall(MatConvert(A, ctype, MAT_INITIAL_MATRIX, &C2));
@@ -207,7 +202,7 @@ int main(int argc, char **args)
     PetscCall(MatConvert(A, MATIS, MAT_INPLACE_MATRIX, &A));
     PetscCall(MatViewFromOptions(A, NULL, "-view_conv"));
     PetscCall(MatMultEqual(A, C, 10, &equal));
-    if (!equal) {
+    if (equal == PETSC_FALSE) {
       Mat C2;
 
       PetscCall(MatViewFromOptions(A, NULL, "-view_conv"));

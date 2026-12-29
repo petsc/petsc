@@ -5,9 +5,7 @@ const char help[] = "Coverage tests for TAOTERMSUM";
 int main(int argc, char **argv)
 {
   TaoTerm               sub_a, sub_b, sub_c, sum;
-  PetscInt              n_a = 10, n_b = 11, n_c = 12;
-  PetscInt              k_a = 9, k_c = 8;
-  PetscInt              N, K;
+  PetscInt              n_a = 10, n_b = 11, n_c = 12, k_a = 9, k_c = 8, N, K;
   Mat                   map_b, map_c;
   MPI_Comm              comm;
   Vec                   sol, params;

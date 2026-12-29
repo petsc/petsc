@@ -32,8 +32,7 @@ int main(int argc, char **argv)
   DM        da;
   AppCtx    user;
   Mat       A;
-  Vec       b, b2;
-  Vec       x;
+  Vec       b, b2, x;
   PetscReal nrm;
 
   PetscFunctionBeginUser;
@@ -92,7 +91,7 @@ static PetscErrorCode ComputeRHS(KSP ksp, Vec b, PetscCtx ctx)
 static PetscErrorCode ComputeMatrix(KSP ksp, Mat J, Mat jac, PetscCtx ctx)
 {
   AppCtx     *user = (AppCtx *)ctx;
-  PetscInt    i, mx, xm, xs;
+  PetscInt    mx, xm, xs;
   PetscScalar v[3], h, xlow, xhigh;
   MatStencil  row, col[3];
   DM          da;
@@ -103,7 +102,7 @@ static PetscErrorCode ComputeMatrix(KSP ksp, Mat J, Mat jac, PetscCtx ctx)
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
   h = 1.0 / (mx - 1);
 
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     row.i = i;
     if (i == 0 || i == mx - 1) {
       v[0] = 2.0 / h;

@@ -37,12 +37,12 @@ int main(int argc, char **args)
   PetscCall(MatSetRandom(B, NULL));
   PetscCall(MatSetFromOptions(A));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &flg, MATSEQAIJCUSPARSE, MATMPIAIJCUSPARSE, ""));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatConvert(B, MATDENSECUDA, MAT_INPLACE_MATRIX, &B));
     PetscCall(MatConvert(X, MATDENSECUDA, MAT_INPLACE_MATRIX, &X));
   } else {
     PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &flg, MATSEQAIJHIPSPARSE, MATMPIAIJHIPSPARSE, ""));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(MatConvert(B, MATDENSEHIP, MAT_INPLACE_MATRIX, &B));
       PetscCall(MatConvert(X, MATDENSEHIP, MAT_INPLACE_MATRIX, &X));
     }
@@ -53,7 +53,7 @@ int main(int argc, char **args)
   PetscCall(KSPGetPC(ksp, &pc));
   /* PCFIELDSPLIT: set fields */
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCFIELDSPLIT, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscInt rbegin, rend, rsize = m / 2;
     IS       is;
 
@@ -64,19 +64,19 @@ int main(int argc, char **args)
   }
 #if PetscDefined(HAVE_HYPRE_DEVICE)
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCHYPRE, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     HYPRE_MemoryLocation hmem;
     PetscCallHYPRE(HYPRE_GetMemoryLocation(&hmem));
     if (hmem == HYPRE_MEMORY_DEVICE) hypre_mat_on_device = PETSC_TRUE;
   }
 #endif
-  if (!hypre_mat_on_device) {
+  if (hypre_mat_on_device == PETSC_FALSE) {
     PetscCall(PCShellSetMatApply(pc, MatApply));
     PetscCall(PCShellSetMatApplyTranspose(pc, MatApply));
   }
   PetscCall(KSPMatSolve(ksp, B, X));
   PetscCall(PCMatApply(pc, B, X));
-  if (transpose) {
+  if (transpose == PETSC_TRUE) {
     PetscCall(KSPMatSolveTranspose(ksp, B, X));
     PetscCall(PCMatApplyTranspose(pc, B, X));
     PetscCall(KSPMatSolve(ksp, B, X));

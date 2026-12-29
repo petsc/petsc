@@ -20,12 +20,12 @@ static PetscErrorCode DMView_DA_2d(DM da, PetscViewer viewer)
 #if PetscDefined(HAVE_MATLAB)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERMATLAB, &ismatlab));
 #endif
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat format;
 
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_LOAD_BALANCE) {
-      PetscInt      i, nmax = 0, nmin = PETSC_INT_MAX, navg = 0, *nz, nzlocal;
+      PetscInt      nmax = 0, nmin = PETSC_INT_MAX, navg = 0, *nz, nzlocal;
       DMDALocalInfo info;
       PetscMPIInt   size;
       PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)da), &size));
@@ -33,7 +33,7 @@ static PetscErrorCode DMView_DA_2d(DM da, PetscViewer viewer)
       nzlocal = info.xm * info.ym;
       PetscCall(PetscMalloc1(size, &nz));
       PetscCallMPI(MPI_Allgather(&nzlocal, 1, MPIU_INT, nz, 1, MPIU_INT, PetscObjectComm((PetscObject)da)));
-      for (i = 0; i < size; i++) {
+      for (PetscInt i = 0; i < size; i++) {
         nmax = PetscMax(nmax, nz[i]);
         nmin = PetscMin(nmin, nz[i]);
         navg += nz[i];
@@ -52,11 +52,9 @@ static PetscErrorCode DMView_DA_2d(DM da, PetscViewer viewer)
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
     } else if (format == PETSC_VIEWER_ASCII_GLVIS) PetscCall(DMView_DA_GLVis(da, viewer));
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     PetscDraw       draw;
-    double          ymin = -1 * dd->s - 1, ymax = dd->N + dd->s;
-    double          xmin = -1 * dd->s - 1, xmax = dd->M + dd->s;
-    double          x, y;
+    double          ymin = -1 * dd->s - 1, ymax = dd->N + dd->s, xmin = -1 * dd->s - 1, xmax = dd->M + dd->s, x, y;
     PetscInt        base;
     const PetscInt *idx;
     char            node[10];
@@ -64,7 +62,7 @@ static PetscErrorCode DMView_DA_2d(DM da, PetscViewer viewer)
 
     PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
     PetscCall(PetscDrawIsNull(draw, &isnull));
-    if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+    if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
     PetscCall(PetscDrawCheckResizedWindow(draw));
     PetscCall(PetscDrawClear(draw));
@@ -128,12 +126,11 @@ static PetscErrorCode DMView_DA_2d(DM da, PetscViewer viewer)
     PetscCall(PetscDrawFlush(draw));
     PetscCall(PetscDrawPause(draw));
     PetscCall(PetscDrawSave(draw));
-  } else if (isglvis) {
-    PetscCall(DMView_DA_GLVis(da, viewer));
-  } else if (isbinary) {
+  } else if (isglvis == PETSC_TRUE) PetscCall(DMView_DA_GLVis(da, viewer));
+  else if (isbinary == PETSC_TRUE) {
     PetscCall(DMView_DA_Binary(da, viewer));
 #if PetscDefined(HAVE_MATLAB)
-  } else if (ismatlab) {
+  } else if (ismatlab == PETSC_TRUE) {
     PetscCall(DMView_DA_Matlab(da, viewer));
 #endif
   }
@@ -187,21 +184,13 @@ PetscErrorCode DMDAGetDiagonal_MFFD(DM da, Vec U, Vec a)
 PetscErrorCode DMSetUp_DA_2D(DM da)
 {
   DM_DA          *dd = (DM_DA *)da->data;
-  const PetscInt  M  = dd->M;
-  const PetscInt  N  = dd->N;
-  PetscMPIInt     m, n;
-  const PetscInt  dof          = dd->w;
-  const PetscInt  s            = dd->s;
-  DMBoundaryType  bx           = dd->bx;
-  DMBoundaryType  by           = dd->by;
+  const PetscInt  M = dd->M, N = dd->N, dof = dd->w, s = dd->s;
+  PetscMPIInt     m, n, rank, size, n0, n1, n2, n3, n5, n6, n7, n8;
+  DMBoundaryType  bx = dd->bx, by = dd->by;
   DMDAStencilType stencil_type = dd->stencil_type;
-  PetscInt       *lx           = dd->lx;
-  PetscInt       *ly           = dd->ly;
+  PetscInt       *lx = dd->lx, *ly = dd->ly, *idx, *bases, *ldims;
   MPI_Comm        comm;
-  PetscMPIInt     rank, size, n0, n1, n2, n3, n5, n6, n7, n8;
-  PetscInt        xs, xe, ys, ye, x, y, Xs, Xe, Ys, Ye, IXs, IXe, IYs, IYe;
-  PetscInt        up, down, left, right, i, *idx, nn;
-  PetscInt        xbase, *bases, *ldims, j, x_t, y_t, s_t, base, count;
+  PetscInt        xs, xe, ys, ye, x, y, Xs, Xe, Ys, Ye, IXs, IXe, IYs, IYe, up, down, left, right, nn, xbase, x_t, y_t, s_t, base, count;
   PetscInt        s_x, s_y; /* s proportionalized to w */
   PetscMPIInt     sn0 = 0, sn2 = 0, sn6 = 0, sn8 = 0;
   Vec             local, global;
@@ -231,11 +220,9 @@ PetscErrorCode DMSetUp_DA_2D(DM da)
   }
 
   if (m == PETSC_DECIDE || n == PETSC_DECIDE) {
-    if (n != PETSC_DECIDE) {
-      m = size / n;
-    } else if (m != PETSC_DECIDE) {
-      n = size / m;
-    } else {
+    if (n != PETSC_DECIDE) m = size / n;
+    else if (m != PETSC_DECIDE) n = size / m;
+    else {
       /* try for squarish distribution */
       m = (PetscMPIInt)(0.5 + PetscSqrtReal(((PetscReal)M) * ((PetscReal)size) / ((PetscReal)N)));
       if (!m) m = 1;
@@ -260,17 +247,17 @@ PetscErrorCode DMSetUp_DA_2D(DM da)
      Determine locally owned region
      xs is the first local node number, x is the number of local nodes
   */
-  if (!lx) {
+  if (lx == NULL) {
     PetscCall(PetscMalloc1(m, &dd->lx));
     lx = dd->lx;
-    for (i = 0; i < m; i++) lx[i] = M / m + ((M % m) > i);
+    for (PetscInt i = 0; i < m; i++) lx[i] = M / m + ((M % m) > i);
   }
   x  = lx[rank % m];
   xs = 0;
-  for (i = 0; i < (rank % m); i++) xs += lx[i];
+  for (PetscInt i = 0; i < (rank % m); i++) xs += lx[i];
   if (PetscDefined(USE_DEBUG)) {
     left = xs;
-    for (i = (rank % m); i < m; i++) left += lx[i];
+    for (PetscInt i = (rank % m); i < m; i++) left += lx[i];
     PetscCheck(left == M, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Sum of lx across processors not equal to M: %" PetscInt_FMT " %" PetscInt_FMT, left, M);
   }
 
@@ -278,17 +265,17 @@ PetscErrorCode DMSetUp_DA_2D(DM da)
      Determine locally owned region
      ys is the first local node number, y is the number of local nodes
   */
-  if (!ly) {
+  if (ly == NULL) {
     PetscCall(PetscMalloc1(n, &dd->ly));
     ly = dd->ly;
-    for (i = 0; i < n; i++) ly[i] = N / n + ((N % n) > i);
+    for (PetscInt i = 0; i < n; i++) ly[i] = N / n + ((N % n) > i);
   }
   y  = ly[rank / m];
   ys = 0;
-  for (i = 0; i < (rank / m); i++) ys += ly[i];
+  for (PetscInt i = 0; i < (rank / m); i++) ys += ly[i];
   if (PetscDefined(USE_DEBUG)) {
     left = ys;
-    for (i = (rank / m); i < n; i++) left += ly[i];
+    for (PetscInt i = (rank / m); i < n; i++) left += ly[i];
     PetscCheck(left == N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Sum of ly across processors not equal to N: %" PetscInt_FMT " %" PetscInt_FMT, left, N);
   }
 
@@ -308,11 +295,8 @@ PetscErrorCode DMSetUp_DA_2D(DM da)
     Xs  = xs - s;
     IXs = xs - s;
   } else {
-    if (bx) {
-      Xs = xs - s;
-    } else {
-      Xs = 0;
-    }
+    if (bx) Xs = xs - s;
+    else Xs = 0;
     IXs = 0;
   }
   if (xe + s <= M) {
@@ -322,9 +306,7 @@ PetscErrorCode DMSetUp_DA_2D(DM da)
     if (bx) {
       Xs = xs - s;
       Xe = xe + s;
-    } else {
-      Xe = M;
-    }
+    } else Xe = M;
     IXe = M;
   }
 
@@ -339,22 +321,16 @@ PetscErrorCode DMSetUp_DA_2D(DM da)
     Ys  = ys - s;
     IYs = ys - s;
   } else {
-    if (by) {
-      Ys = ys - s;
-    } else {
-      Ys = 0;
-    }
+    if (by) Ys = ys - s;
+    else Ys = 0;
     IYs = 0;
   }
   if (ye + s <= N) {
     Ye  = ye + s;
     IYe = ye + s;
   } else {
-    if (by) {
-      Ye = ye + s;
-    } else {
-      Ye = N;
-    }
+    if (by) Ye = ye + s;
+    else Ye = N;
     IYe = N;
   }
 
@@ -374,8 +350,8 @@ PetscErrorCode DMSetUp_DA_2D(DM da)
   PetscCall(PetscMalloc2(size + 1, &bases, size, &ldims));
   PetscCallMPI(MPI_Allgather(&nn, 1, MPIU_INT, ldims, 1, MPIU_INT, comm));
   bases[0] = 0;
-  for (i = 1; i <= size; i++) bases[i] = ldims[i - 1];
-  for (i = 1; i <= size; i++) bases[i] += bases[i - 1];
+  for (PetscInt i = 1; i <= size; i++) bases[i] = ldims[i - 1];
+  for (PetscInt i = 1; i <= size; i++) bases[i] += bases[i - 1];
   base = bases[rank] * dof;
 
   /* allocate the base parallel and sequential vectors */
@@ -395,8 +371,8 @@ PetscErrorCode DMSetUp_DA_2D(DM da)
     down  = IYs - Ys;
     up    = down + (IYe - IYs);
     count = 0;
-    for (i = down; i < up; i++) {
-      for (j = left; j < right; j++) idx[count++] = j + i * (Xe - Xs);
+    for (PetscInt i = down; i < up; i++) {
+      for (PetscInt j = left; j < right; j++) idx[count++] = j + i * (Xe - Xs);
     }
     PetscCall(ISCreateBlock(comm, dof, count, idx, PETSC_OWN_POINTER, &to));
 
@@ -417,16 +393,16 @@ PetscErrorCode DMSetUp_DA_2D(DM da)
     up    = down + y;
     count = 0;
     /* bottom */
-    for (i = (IYs - Ys); i < down; i++) {
-      for (j = left; j < right; j++) idx[count++] = j + i * (Xe - Xs);
+    for (PetscInt i = (IYs - Ys); i < down; i++) {
+      for (PetscInt j = left; j < right; j++) idx[count++] = j + i * (Xe - Xs);
     }
     /* middle */
-    for (i = down; i < up; i++) {
-      for (j = (IXs - Xs); j < (IXe - Xs); j++) idx[count++] = j + i * (Xe - Xs);
+    for (PetscInt i = down; i < up; i++) {
+      for (PetscInt j = (IXs - Xs); j < (IXe - Xs); j++) idx[count++] = j + i * (Xe - Xs);
     }
     /* top */
-    for (i = up; i < up + IYe - ye; i++) {
-      for (j = left; j < right; j++) idx[count++] = j + i * (Xe - Xs);
+    for (PetscInt i = up; i < up + IYe - ye; i++) {
+      for (PetscInt j = left; j < right; j++) idx[count++] = j + i * (Xe - Xs);
     }
     PetscCall(ISCreateBlock(comm, dof, count, idx, PETSC_OWN_POINTER, &to));
   }
@@ -438,11 +414,8 @@ PetscErrorCode DMSetUp_DA_2D(DM da)
 
   /* Assume the Non-Periodic Case */
   n1 = rank - m;
-  if (rank % m) {
-    n0 = n1 - 1;
-  } else {
-    n0 = -1;
-  }
+  if (rank % m) n0 = n1 - 1;
+  else n0 = -1;
   if ((rank + 1) % m) {
     n2 = n1 + 1;
     n5 = rank + 1;
@@ -528,75 +501,71 @@ PetscErrorCode DMSetUp_DA_2D(DM da)
 
   nn    = 0;
   xbase = bases[rank];
-  for (i = 1; i <= s_y; i++) {
+  for (PetscInt i = 1; i <= s_y; i++) {
     if (n0 >= 0) { /* left below */
       x_t = lx[n0 % m];
       y_t = ly[n0 / m];
       s_t = bases[n0] + x_t * y_t - (s_y - i) * x_t - s_x;
-      for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
+      for (PetscInt j = 0; j < s_x; j++) idx[nn++] = s_t++;
     }
 
     if (n1 >= 0) { /* directly below */
       x_t = x;
       y_t = ly[n1 / m];
       s_t = bases[n1] + x_t * y_t - (s_y + 1 - i) * x_t;
-      for (j = 0; j < x_t; j++) idx[nn++] = s_t++;
-    } else if (by == DM_BOUNDARY_MIRROR) {
-      for (j = 0; j < x; j++) idx[nn++] = bases[rank] + x * (s_y - i + 1) + j;
-    }
+      for (PetscInt j = 0; j < x_t; j++) idx[nn++] = s_t++;
+    } else if (by == DM_BOUNDARY_MIRROR)
+      for (PetscInt j = 0; j < x; j++) idx[nn++] = bases[rank] + x * (s_y - i + 1) + j;
 
     if (n2 >= 0) { /* right below */
       x_t = lx[n2 % m];
       y_t = ly[n2 / m];
       s_t = bases[n2] + x_t * y_t - (s_y + 1 - i) * x_t;
-      for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
+      for (PetscInt j = 0; j < s_x; j++) idx[nn++] = s_t++;
     }
   }
 
-  for (i = 0; i < y; i++) {
+  for (PetscInt i = 0; i < y; i++) {
     if (n3 >= 0) { /* directly left */
       x_t = lx[n3 % m];
       /* y_t = y; */
       s_t = bases[n3] + (i + 1) * x_t - s_x;
-      for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
-    } else if (bx == DM_BOUNDARY_MIRROR) {
-      for (j = 0; j < s_x; j++) idx[nn++] = bases[rank] + x * i + s_x - j;
-    }
+      for (PetscInt j = 0; j < s_x; j++) idx[nn++] = s_t++;
+    } else if (bx == DM_BOUNDARY_MIRROR)
+      for (PetscInt j = 0; j < s_x; j++) idx[nn++] = bases[rank] + x * i + s_x - j;
 
-    for (j = 0; j < x; j++) idx[nn++] = xbase++; /* interior */
+    for (PetscInt j = 0; j < x; j++) idx[nn++] = xbase++; /* interior */
 
     if (n5 >= 0) { /* directly right */
       x_t = lx[n5 % m];
       /* y_t = y; */
       s_t = bases[n5] + i * x_t;
-      for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
-    } else if (bx == DM_BOUNDARY_MIRROR) {
-      for (j = 0; j < s_x; j++) idx[nn++] = bases[rank] + x * (i + 1) - 2 - j;
-    }
+      for (PetscInt j = 0; j < s_x; j++) idx[nn++] = s_t++;
+    } else if (bx == DM_BOUNDARY_MIRROR)
+      for (PetscInt j = 0; j < s_x; j++) idx[nn++] = bases[rank] + x * (i + 1) - 2 - j;
   }
 
-  for (i = 1; i <= s_y; i++) {
+  for (PetscInt i = 1; i <= s_y; i++) {
     if (n6 >= 0) { /* left above */
       x_t = lx[n6 % m];
       /* y_t = ly[n6 / m]; */
       s_t = bases[n6] + i * x_t - s_x;
-      for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
+      for (PetscInt j = 0; j < s_x; j++) idx[nn++] = s_t++;
     }
 
     if (n7 >= 0) { /* directly above */
       x_t = x;
       /* y_t = ly[n7 / m]; */
       s_t = bases[n7] + (i - 1) * x_t;
-      for (j = 0; j < x_t; j++) idx[nn++] = s_t++;
-    } else if (by == DM_BOUNDARY_MIRROR) {
-      for (j = 0; j < x; j++) idx[nn++] = bases[rank] + x * (y - i - 1) + j;
-    }
+      for (PetscInt j = 0; j < x_t; j++) idx[nn++] = s_t++;
+    } else if (by == DM_BOUNDARY_MIRROR)
+      for (PetscInt j = 0; j < x; j++) idx[nn++] = bases[rank] + x * (y - i - 1) + j;
 
     if (n8 >= 0) { /* right above */
       x_t = lx[n8 % m];
       /* y_t = ly[n8 / m]; */
       s_t = bases[n8] + (i - 1) * x_t;
-      for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
+      for (PetscInt j = 0; j < s_x; j++) idx[nn++] = s_t++;
     }
   }
 
@@ -620,96 +589,88 @@ PetscErrorCode DMSetUp_DA_2D(DM da)
     */
     nn    = 0;
     xbase = bases[rank];
-    for (i = 1; i <= s_y; i++) {
+    for (PetscInt i = 1; i <= s_y; i++) {
       if (n0 >= 0) { /* left below */
         x_t = lx[n0 % m];
         y_t = ly[n0 / m];
         s_t = bases[n0] + x_t * y_t - (s_y - i) * x_t - s_x;
-        for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
-      } else if (xs - Xs > 0 && ys - Ys > 0) {
-        for (j = 0; j < s_x; j++) idx[nn++] = -1;
-      }
+        for (PetscInt j = 0; j < s_x; j++) idx[nn++] = s_t++;
+      } else if (xs - Xs > 0 && ys - Ys > 0)
+        for (PetscInt j = 0; j < s_x; j++) idx[nn++] = -1;
       if (n1 >= 0) { /* directly below */
         x_t = x;
         y_t = ly[n1 / m];
         s_t = bases[n1] + x_t * y_t - (s_y + 1 - i) * x_t;
-        for (j = 0; j < x_t; j++) idx[nn++] = s_t++;
+        for (PetscInt j = 0; j < x_t; j++) idx[nn++] = s_t++;
       } else if (ys - Ys > 0) {
-        if (by == DM_BOUNDARY_MIRROR) {
-          for (j = 0; j < x; j++) idx[nn++] = bases[rank] + x * (s_y - i + 1) + j;
-        } else {
-          for (j = 0; j < x; j++) idx[nn++] = -1;
-        }
+        if (by == DM_BOUNDARY_MIRROR)
+          for (PetscInt j = 0; j < x; j++) idx[nn++] = bases[rank] + x * (s_y - i + 1) + j;
+        else
+          for (PetscInt j = 0; j < x; j++) idx[nn++] = -1;
       }
       if (n2 >= 0) { /* right below */
         x_t = lx[n2 % m];
         y_t = ly[n2 / m];
         s_t = bases[n2] + x_t * y_t - (s_y + 1 - i) * x_t;
-        for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
-      } else if (Xe - xe > 0 && ys - Ys > 0) {
-        for (j = 0; j < s_x; j++) idx[nn++] = -1;
-      }
+        for (PetscInt j = 0; j < s_x; j++) idx[nn++] = s_t++;
+      } else if (Xe - xe > 0 && ys - Ys > 0)
+        for (PetscInt j = 0; j < s_x; j++) idx[nn++] = -1;
     }
 
-    for (i = 0; i < y; i++) {
+    for (PetscInt i = 0; i < y; i++) {
       if (n3 >= 0) { /* directly left */
         x_t = lx[n3 % m];
         /* y_t = y; */
         s_t = bases[n3] + (i + 1) * x_t - s_x;
-        for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
+        for (PetscInt j = 0; j < s_x; j++) idx[nn++] = s_t++;
       } else if (xs - Xs > 0) {
-        if (bx == DM_BOUNDARY_MIRROR) {
-          for (j = 0; j < s_x; j++) idx[nn++] = bases[rank] + x * i + s_x - j;
-        } else {
-          for (j = 0; j < s_x; j++) idx[nn++] = -1;
-        }
+        if (bx == DM_BOUNDARY_MIRROR)
+          for (PetscInt j = 0; j < s_x; j++) idx[nn++] = bases[rank] + x * i + s_x - j;
+        else
+          for (PetscInt j = 0; j < s_x; j++) idx[nn++] = -1;
       }
 
-      for (j = 0; j < x; j++) idx[nn++] = xbase++; /* interior */
+      for (PetscInt j = 0; j < x; j++) idx[nn++] = xbase++; /* interior */
 
       if (n5 >= 0) { /* directly right */
         x_t = lx[n5 % m];
         /* y_t = y; */
         s_t = bases[n5] + i * x_t;
-        for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
+        for (PetscInt j = 0; j < s_x; j++) idx[nn++] = s_t++;
       } else if (Xe - xe > 0) {
-        if (bx == DM_BOUNDARY_MIRROR) {
-          for (j = 0; j < s_x; j++) idx[nn++] = bases[rank] + x * (i + 1) - 2 - j;
-        } else {
-          for (j = 0; j < s_x; j++) idx[nn++] = -1;
-        }
+        if (bx == DM_BOUNDARY_MIRROR)
+          for (PetscInt j = 0; j < s_x; j++) idx[nn++] = bases[rank] + x * (i + 1) - 2 - j;
+        else
+          for (PetscInt j = 0; j < s_x; j++) idx[nn++] = -1;
       }
     }
 
-    for (i = 1; i <= s_y; i++) {
+    for (PetscInt i = 1; i <= s_y; i++) {
       if (n6 >= 0) { /* left above */
         x_t = lx[n6 % m];
         /* y_t = ly[n6 / m]; */
         s_t = bases[n6] + i * x_t - s_x;
-        for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
-      } else if (xs - Xs > 0 && Ye - ye > 0) {
-        for (j = 0; j < s_x; j++) idx[nn++] = -1;
-      }
+        for (PetscInt j = 0; j < s_x; j++) idx[nn++] = s_t++;
+      } else if (xs - Xs > 0 && Ye - ye > 0)
+        for (PetscInt j = 0; j < s_x; j++) idx[nn++] = -1;
       if (n7 >= 0) { /* directly above */
         x_t = x;
         /* y_t = ly[n7 / m]; */
         s_t = bases[n7] + (i - 1) * x_t;
-        for (j = 0; j < x_t; j++) idx[nn++] = s_t++;
+        for (PetscInt j = 0; j < x_t; j++) idx[nn++] = s_t++;
       } else if (Ye - ye > 0) {
-        if (by == DM_BOUNDARY_MIRROR) {
-          for (j = 0; j < x; j++) idx[nn++] = bases[rank] + x * (y - i - 1) + j;
-        } else {
-          for (j = 0; j < x; j++) idx[nn++] = -1;
-        }
+        if (by == DM_BOUNDARY_MIRROR)
+          for (PetscInt j = 0; j < x; j++) idx[nn++] = bases[rank] + x * (y - i - 1) + j;
+        else
+          for (PetscInt j = 0; j < x; j++) idx[nn++] = -1;
       }
       if (n8 >= 0) { /* right above */
         x_t = lx[n8 % m];
         /* y_t = ly[n8 / m]; */
         s_t = bases[n8] + (i - 1) * x_t;
-        for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
-      } else if (Xe - xe > 0 && Ye - ye > 0) {
-        for (j = 0; j < s_x; j++) idx[nn++] = -1;
-      }
+        for (PetscInt j = 0; j < s_x; j++) idx[nn++] = s_t++;
+      } else if (Xe - xe > 0 && Ye - ye > 0)
+        for (PetscInt j = 0; j < s_x; j++) idx[nn++] = -1;
     }
   }
   /*

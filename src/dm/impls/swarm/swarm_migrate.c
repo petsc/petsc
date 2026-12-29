@@ -14,7 +14,7 @@ PetscErrorCode DMSwarmMigrate_Push_Basic(DM dm, PetscBool remove_sent_points)
 {
   DM_Swarm     *swarm = (DM_Swarm *)dm->data;
   DMSwarmDataEx de;
-  PetscInt      p, npoints, *rankval, n_points_recv;
+  PetscInt      npoints, *rankval, n_points_recv;
   PetscMPIInt   rank, nrank;
   void         *point_buffer, *recv_points;
   size_t        sizeof_dmswarm_point;
@@ -27,20 +27,20 @@ PetscErrorCode DMSwarmMigrate_Push_Basic(DM dm, PetscBool remove_sent_points)
   PetscCall(DMSwarmGetField(dm, DMSwarmField_rank, NULL, NULL, (void **)&rankval));
   PetscCall(DMSwarmDataExCreate(PetscObjectComm((PetscObject)dm), 0, &de));
   PetscCall(DMSwarmDataExTopologyInitialize(de));
-  for (p = 0; p < npoints; ++p) {
+  for (PetscInt p = 0; p < npoints; ++p) {
     PetscCall(PetscMPIIntCast(rankval[p], &nrank));
     if (nrank != rank) PetscCall(DMSwarmDataExTopologyAddNeighbour(de, nrank));
   }
   PetscCall(DMSwarmDataExTopologyFinalize(de));
   PetscCall(DMSwarmDataExInitializeSendCount(de));
-  for (p = 0; p < npoints; p++) {
+  for (PetscInt p = 0; p < npoints; p++) {
     PetscCall(PetscMPIIntCast(rankval[p], &nrank));
     if (nrank != rank) PetscCall(DMSwarmDataExAddToSendCount(de, nrank, 1));
   }
   PetscCall(DMSwarmDataExFinalizeSendCount(de));
   PetscCall(DMSwarmDataBucketCreatePackedArray(swarm->db, &sizeof_dmswarm_point, &point_buffer));
   PetscCall(DMSwarmDataExPackInitialize(de, sizeof_dmswarm_point));
-  for (p = 0; p < npoints; p++) {
+  for (PetscInt p = 0; p < npoints; p++) {
     PetscCall(PetscMPIIntCast(rankval[p], &nrank));
     if (nrank != rank) {
       /* copy point into buffer */
@@ -52,7 +52,7 @@ PetscErrorCode DMSwarmMigrate_Push_Basic(DM dm, PetscBool remove_sent_points)
   PetscCall(DMSwarmDataExPackFinalize(de));
   PetscCall(DMSwarmRestoreField(dm, DMSwarmField_rank, NULL, NULL, (void **)&rankval));
 
-  if (remove_sent_points) {
+  if (remove_sent_points == PETSC_TRUE) {
     DMSwarmDataField gfield;
 
     PetscCall(DMSwarmDataBucketGetDMSwarmDataFieldByName(swarm->db, DMSwarmField_rank, &gfield));
@@ -61,7 +61,7 @@ PetscErrorCode DMSwarmMigrate_Push_Basic(DM dm, PetscBool remove_sent_points)
 
     /* remove points which left processor */
     PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &npoints, NULL, NULL));
-    for (p = 0; p < npoints; p++) {
+    for (PetscInt p = 0; p < npoints; p++) {
       PetscCall(PetscMPIIntCast(rankval[p], &nrank));
       if (nrank != rank) {
         /* kill point */
@@ -83,12 +83,12 @@ PetscErrorCode DMSwarmMigrate_Push_Basic(DM dm, PetscBool remove_sent_points)
   PetscCall(DMSwarmDataExGetRecvData(de, &n_points_recv, &recv_points));
   PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &npoints, NULL, NULL));
   PetscCall(DMSwarmDataBucketSetSizes(swarm->db, npoints + n_points_recv, DMSWARM_DATA_BUCKET_BUFFER_DEFAULT));
-  for (p = 0; p < n_points_recv; p++) {
+  for (PetscInt p = 0; p < n_points_recv; p++) {
     void *data_p = (void *)((char *)recv_points + p * sizeof_dmswarm_point);
 
     PetscCall(DMSwarmDataBucketInsertPackedArray(swarm->db, npoints + p, data_p));
   }
-  if (debug) PetscCall(DMSwarmDataExView(de));
+  if (debug == PETSC_TRUE) PetscCall(DMSwarmDataExView(de));
   PetscCall(DMSwarmDataBucketDestroyPackedArray(swarm->db, &point_buffer));
   PetscCall(DMSwarmDataExDestroy(de));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -99,13 +99,13 @@ static PetscErrorCode DMSwarmMigrate_DMNeighborScatter(DM dm, DM dmcell, PetscBo
   DM_Swarm          *swarm = (DM_Swarm *)dm->data;
   DMSwarmCellDM      celldm;
   DMSwarmDataEx      de;
-  PetscInt           r, p, npoints, *p_cellid, n_points_recv;
-  PetscMPIInt        rank, _rank;
+  PetscInt           npoints, n_points_recv, nneighbors;
+  PetscInt          *p_cellid;
+  PetscMPIInt        rank, _rank, mynneigh;
   const PetscMPIInt *neighbourranks;
   void              *point_buffer, *recv_points;
   size_t             sizeof_dmswarm_point;
-  PetscInt           nneighbors;
-  PetscMPIInt        mynneigh, *myneigh;
+  PetscMPIInt       *myneigh;
   const char        *cellid;
 
   PetscFunctionBegin;
@@ -117,16 +117,16 @@ static PetscErrorCode DMSwarmMigrate_DMNeighborScatter(DM dm, DM dmcell, PetscBo
   PetscCall(DMSwarmDataExCreate(PetscObjectComm((PetscObject)dm), 0, &de));
   PetscCall(DMGetNeighbors(dmcell, &nneighbors, &neighbourranks));
   PetscCall(DMSwarmDataExTopologyInitialize(de));
-  for (r = 0; r < nneighbors; r++) {
+  for (PetscInt r = 0; r < nneighbors; r++) {
     _rank = neighbourranks[r];
     if (_rank != rank && _rank > 0) PetscCall(DMSwarmDataExTopologyAddNeighbour(de, _rank));
   }
   PetscCall(DMSwarmDataExTopologyFinalize(de));
   PetscCall(DMSwarmDataExTopologyGetNeighbours(de, &mynneigh, &myneigh));
   PetscCall(DMSwarmDataExInitializeSendCount(de));
-  for (p = 0; p < npoints; p++) {
+  for (PetscInt p = 0; p < npoints; p++) {
     if (p_cellid[p] == DMLOCATEPOINT_POINT_NOT_FOUND) {
-      for (r = 0; r < mynneigh; r++) {
+      for (PetscInt r = 0; r < mynneigh; r++) {
         _rank = myneigh[r];
         PetscCall(DMSwarmDataExAddToSendCount(de, _rank, 1));
       }
@@ -135,9 +135,9 @@ static PetscErrorCode DMSwarmMigrate_DMNeighborScatter(DM dm, DM dmcell, PetscBo
   PetscCall(DMSwarmDataExFinalizeSendCount(de));
   PetscCall(DMSwarmDataBucketCreatePackedArray(swarm->db, &sizeof_dmswarm_point, &point_buffer));
   PetscCall(DMSwarmDataExPackInitialize(de, sizeof_dmswarm_point));
-  for (p = 0; p < npoints; p++) {
+  for (PetscInt p = 0; p < npoints; p++) {
     if (p_cellid[p] == DMLOCATEPOINT_POINT_NOT_FOUND) {
-      for (r = 0; r < mynneigh; r++) {
+      for (PetscInt r = 0; r < mynneigh; r++) {
         _rank = myneigh[r];
         /* copy point into buffer */
         PetscCall(DMSwarmDataBucketFillPackedArray(swarm->db, p, point_buffer));
@@ -148,14 +148,14 @@ static PetscErrorCode DMSwarmMigrate_DMNeighborScatter(DM dm, DM dmcell, PetscBo
   }
   PetscCall(DMSwarmDataExPackFinalize(de));
   PetscCall(DMSwarmRestoreField(dm, cellid, NULL, NULL, (void **)&p_cellid));
-  if (remove_sent_points) {
+  if (remove_sent_points == PETSC_TRUE) {
     DMSwarmDataField PField;
 
     PetscCall(DMSwarmDataBucketGetDMSwarmDataFieldByName(swarm->db, cellid, &PField));
     PetscCall(DMSwarmDataFieldGetEntries(PField, (void **)&p_cellid));
     /* remove points which left processor */
     PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &npoints, NULL, NULL));
-    for (p = 0; p < npoints; p++) {
+    for (PetscInt p = 0; p < npoints; p++) {
       if (p_cellid[p] == DMLOCATEPOINT_POINT_NOT_FOUND) {
         /* kill point */
         PetscCall(DMSwarmDataBucketRemovePointAtIndex(swarm->db, p));
@@ -171,7 +171,7 @@ static PetscErrorCode DMSwarmMigrate_DMNeighborScatter(DM dm, DM dmcell, PetscBo
   PetscCall(DMSwarmDataExGetRecvData(de, &n_points_recv, &recv_points));
   PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &npoints, NULL, NULL));
   PetscCall(DMSwarmDataBucketSetSizes(swarm->db, npoints + n_points_recv, DMSWARM_DATA_BUCKET_BUFFER_DEFAULT));
-  for (p = 0; p < n_points_recv; p++) {
+  for (PetscInt p = 0; p < n_points_recv; p++) {
     void *data_p = (void *)((char *)recv_points + p * sizeof_dmswarm_point);
 
     PetscCall(DMSwarmDataBucketInsertPackedArray(swarm->db, npoints + p, data_p));
@@ -185,7 +185,7 @@ PetscErrorCode DMSwarmMigrate_CellDMScatter(DM dm, PetscBool remove_sent_points)
 {
   DM_Swarm          *swarm = (DM_Swarm *)dm->data;
   DMSwarmCellDM      celldm;
-  PetscInt           p, npoints, npointsg = 0, npoints2, npoints2g, *rankval, *p_cellid, npoints_prior_migration, Nfc;
+  PetscInt           npoints, npointsg = 0, npoints2, npoints2g, *rankval, *p_cellid, npoints_prior_migration, Nfc;
   PetscSF            sfcell = NULL;
   const PetscSFNode *LA_sfcell;
   DM                 dmcell;
@@ -197,7 +197,7 @@ PetscErrorCode DMSwarmMigrate_CellDMScatter(DM dm, PetscBool remove_sent_points)
 
   PetscFunctionBegin;
   PetscCall(DMSwarmGetCellDM(dm, &dmcell));
-  PetscCheck(dmcell, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only valid if cell DM provided");
+  PetscCheck(dmcell != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only valid if cell DM provided");
   PetscCall(DMSwarmGetCellDMActive(dm, &celldm));
   PetscCall(DMSwarmCellDMGetCellID(celldm, &cellid));
 
@@ -213,7 +213,7 @@ PetscErrorCode DMSwarmMigrate_CellDMScatter(DM dm, PetscBool remove_sent_points)
     PetscCall(PetscMalloc1(npoints_curr, &sf_cells));
 
     PetscCall(DMSwarmGetField(dm, cellid, NULL, NULL, (void **)&p_cellid));
-    for (p = 0; p < npoints_curr; p++) {
+    for (PetscInt p = 0; p < npoints_curr; p++) {
       sf_cells[p].rank  = 0;
       sf_cells[p].index = p_cellid[p];
       if (p_cellid[p] > range) range = p_cellid[p];
@@ -231,13 +231,13 @@ PetscErrorCode DMSwarmMigrate_CellDMScatter(DM dm, PetscBool remove_sent_points)
   PetscCall(DMLocatePoints(dmcell, pos, DM_POINTLOCATION_NONE, &sfcell));
   PetscCall(DMSwarmDestroyLocalVectorFromFields(dm, Nfc, coordFields, &pos));
 
-  if (error_check) PetscCall(DMSwarmGetSize(dm, &npointsg));
+  if (error_check == PETSC_TRUE) PetscCall(DMSwarmGetSize(dm, &npointsg));
   PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &npoints, NULL, NULL));
   PetscCall(DMSwarmGetField(dm, cellid, NULL, NULL, (void **)&p_cellid));
   PetscCall(DMSwarmGetField(dm, DMSwarmField_rank, NULL, NULL, (void **)&rankval));
   PetscCall(PetscSFGetGraph(sfcell, NULL, NULL, NULL, &LA_sfcell));
 
-  for (p = 0; p < npoints; p++) {
+  for (PetscInt p = 0; p < npoints; p++) {
     p_cellid[p] = LA_sfcell[p].index;
     rankval[p]  = rank;
   }
@@ -245,9 +245,8 @@ PetscErrorCode DMSwarmMigrate_CellDMScatter(DM dm, PetscBool remove_sent_points)
   PetscCall(DMSwarmRestoreField(dm, cellid, NULL, NULL, (void **)&p_cellid));
   PetscCall(PetscSFDestroy(&sfcell));
 
-  if (size > 1) {
-    PetscCall(DMSwarmMigrate_DMNeighborScatter(dm, dmcell, remove_sent_points, &npoints_prior_migration));
-  } else {
+  if (size > 1) PetscCall(DMSwarmMigrate_DMNeighborScatter(dm, dmcell, remove_sent_points, &npoints_prior_migration));
+  else {
     DMSwarmDataField PField;
     PetscInt         npoints_curr;
 
@@ -256,8 +255,8 @@ PetscErrorCode DMSwarmMigrate_CellDMScatter(DM dm, PetscBool remove_sent_points)
     PetscCall(DMSwarmDataFieldGetEntries(PField, (void **)&p_cellid));
 
     PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &npoints_curr, NULL, NULL));
-    if (remove_sent_points) {
-      for (p = 0; p < npoints_curr; p++) {
+    if (remove_sent_points == PETSC_TRUE) {
+      for (PetscInt p = 0; p < npoints_curr; p++) {
         if (p_cellid[p] == DMLOCATEPOINT_POINT_NOT_FOUND) {
           /* kill point */
           PetscCall(DMSwarmDataBucketRemovePointAtIndex(swarm->db, p));
@@ -315,7 +314,7 @@ PetscErrorCode DMSwarmMigrate_CellDMScatter(DM dm, PetscBool remove_sent_points)
     PetscCall(PetscSFGetGraph(sfcell, NULL, NULL, NULL, &LA_sfcell));
     PetscCall(DMSwarmGetField(dm, DMSwarmField_rank, NULL, NULL, (void **)&rankval));
     PetscCall(DMSwarmGetField(dm, cellid, NULL, NULL, (void **)&p_cellid));
-    for (p = 0; p < npoints_from_neighbours; p++) {
+    for (PetscInt p = 0; p < npoints_from_neighbours; p++) {
       rankval[npoints_prior_migration + p]  = rank;
       p_cellid[npoints_prior_migration + p] = LA_sfcell[p].index;
     }
@@ -330,8 +329,8 @@ PetscErrorCode DMSwarmMigrate_CellDMScatter(DM dm, PetscBool remove_sent_points)
     PetscCall(DMSwarmDataFieldGetEntries(PField, (void **)&p_cellid));
 
     PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &npoints2, NULL, NULL));
-    if (remove_sent_points) {
-      for (p = npoints_prior_migration; p < npoints2; p++) {
+    if (remove_sent_points == PETSC_TRUE) {
+      for (PetscInt p = npoints_prior_migration; p < npoints2; p++) {
         if (p_cellid[p] == DMLOCATEPOINT_POINT_NOT_FOUND) {
           /* kill point */
           PetscCall(DMSwarmDataBucketRemovePointAtIndex(swarm->db, p));
@@ -344,7 +343,7 @@ PetscErrorCode DMSwarmMigrate_CellDMScatter(DM dm, PetscBool remove_sent_points)
   }
 
   /* check for error on removed points */
-  if (error_check) {
+  if (error_check == PETSC_TRUE) {
     PetscCall(DMSwarmGetSize(dm, &npoints2g));
     PetscCheck(npointsg == npoints2g, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Points from the DMSwarm must remain constant during migration (initial %" PetscInt_FMT " - final %" PetscInt_FMT ")", npointsg, npoints2g);
   }
@@ -364,7 +363,7 @@ PetscErrorCode DMSwarmMigrate_GlobalToLocal_Basic(DM dm, PetscInt *globalsize)
 {
   DM_Swarm     *swarm = (DM_Swarm *)dm->data;
   DMSwarmDataEx de;
-  PetscInt      p, npoints, *rankval, n_points_recv;
+  PetscInt      npoints, *rankval, n_points_recv;
   PetscMPIInt   rank, nrank, negrank;
   void         *point_buffer, *recv_points;
   size_t        sizeof_dmswarm_point;
@@ -376,7 +375,7 @@ PetscErrorCode DMSwarmMigrate_GlobalToLocal_Basic(DM dm, PetscInt *globalsize)
   PetscCall(DMSwarmGetField(dm, DMSwarmField_rank, NULL, NULL, (void **)&rankval));
   PetscCall(DMSwarmDataExCreate(PetscObjectComm((PetscObject)dm), 0, &de));
   PetscCall(DMSwarmDataExTopologyInitialize(de));
-  for (p = 0; p < npoints; p++) {
+  for (PetscInt p = 0; p < npoints; p++) {
     PetscCall(PetscMPIIntCast(rankval[p], &negrank));
     if (negrank < 0) {
       nrank = -negrank - 1;
@@ -385,7 +384,7 @@ PetscErrorCode DMSwarmMigrate_GlobalToLocal_Basic(DM dm, PetscInt *globalsize)
   }
   PetscCall(DMSwarmDataExTopologyFinalize(de));
   PetscCall(DMSwarmDataExInitializeSendCount(de));
-  for (p = 0; p < npoints; p++) {
+  for (PetscInt p = 0; p < npoints; p++) {
     PetscCall(PetscMPIIntCast(rankval[p], &negrank));
     if (negrank < 0) {
       nrank = -negrank - 1;
@@ -395,7 +394,7 @@ PetscErrorCode DMSwarmMigrate_GlobalToLocal_Basic(DM dm, PetscInt *globalsize)
   PetscCall(DMSwarmDataExFinalizeSendCount(de));
   PetscCall(DMSwarmDataBucketCreatePackedArray(swarm->db, &sizeof_dmswarm_point, &point_buffer));
   PetscCall(DMSwarmDataExPackInitialize(de, sizeof_dmswarm_point));
-  for (p = 0; p < npoints; p++) {
+  for (PetscInt p = 0; p < npoints; p++) {
     PetscCall(PetscMPIIntCast(rankval[p], &negrank));
     if (negrank < 0) {
       nrank      = -negrank - 1;
@@ -414,7 +413,7 @@ PetscErrorCode DMSwarmMigrate_GlobalToLocal_Basic(DM dm, PetscInt *globalsize)
   PetscCall(DMSwarmDataExGetRecvData(de, &n_points_recv, &recv_points));
   PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &npoints, NULL, NULL));
   PetscCall(DMSwarmDataBucketSetSizes(swarm->db, npoints + n_points_recv, DMSWARM_DATA_BUCKET_BUFFER_DEFAULT));
-  for (p = 0; p < n_points_recv; p++) {
+  for (PetscInt p = 0; p < n_points_recv; p++) {
     void *data_p = (void *)((char *)recv_points + p * sizeof_dmswarm_point);
 
     PetscCall(DMSwarmDataBucketInsertPackedArray(swarm->db, npoints + p, data_p));
@@ -434,7 +433,7 @@ PETSC_EXTERN PetscErrorCode DMSwarmCollect_DMDABoundingBox(DM dm, PetscInt *glob
 {
   DM_Swarm          *swarm = (DM_Swarm *)dm->data;
   DMSwarmDataEx      de;
-  PetscInt           p, pk, npoints, *rankval, n_points_recv, n_bbox_recv, dim, neighbour_cells;
+  PetscInt           npoints, *rankval, n_points_recv, n_bbox_recv, dim, neighbour_cells;
   PetscMPIInt        rank, nrank;
   void              *point_buffer, *recv_points;
   size_t             sizeof_dmswarm_point, sizeof_bbox_ctx;
@@ -447,10 +446,10 @@ PETSC_EXTERN PetscErrorCode DMSwarmCollect_DMDABoundingBox(DM dm, PetscInt *glob
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
 
   PetscCall(DMSwarmGetCellDM(dm, &dmcell));
-  PetscCheck(dmcell, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only valid if cell DM provided");
+  PetscCheck(dmcell != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only valid if cell DM provided");
   isdmda = PETSC_FALSE;
   PetscCall(PetscObjectTypeCompare((PetscObject)dmcell, DMDA, &isdmda));
-  PetscCheck(isdmda, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only DMDA support for CollectBoundingBox");
+  PetscCheck(isdmda == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only DMDA support for CollectBoundingBox");
 
   PetscCall(DMGetDimension(dm, &dim));
   sizeof_bbox_ctx = sizeof(CollectBBox);
@@ -481,26 +480,22 @@ PETSC_EXTERN PetscErrorCode DMSwarmCollect_DMDABoundingBox(DM dm, PetscInt *glob
   PetscCall(DMSwarmDataExCreate(PetscObjectComm((PetscObject)dm), 0, &de));
   /* use DMDA neighbours */
   PetscCall(DMDAGetNeighbors(dmcell, &dmneighborranks));
-  if (dim == 1) {
-    neighbour_cells = 3;
-  } else if (dim == 2) {
-    neighbour_cells = 9;
-  } else {
-    neighbour_cells = 27;
-  }
+  if (dim == 1) neighbour_cells = 3;
+  else if (dim == 2) neighbour_cells = 9;
+  else neighbour_cells = 27;
   PetscCall(DMSwarmDataExTopologyInitialize(de));
-  for (p = 0; p < neighbour_cells; p++) {
+  for (PetscInt p = 0; p < neighbour_cells; p++) {
     if (dmneighborranks[p] >= 0 && dmneighborranks[p] != rank) PetscCall(DMSwarmDataExTopologyAddNeighbour(de, dmneighborranks[p]));
   }
   PetscCall(DMSwarmDataExTopologyFinalize(de));
   PetscCall(DMSwarmDataExInitializeSendCount(de));
-  for (p = 0; p < neighbour_cells; p++) {
+  for (PetscInt p = 0; p < neighbour_cells; p++) {
     if (dmneighborranks[p] >= 0 && dmneighborranks[p] != rank) PetscCall(DMSwarmDataExAddToSendCount(de, dmneighborranks[p], 1));
   }
   PetscCall(DMSwarmDataExFinalizeSendCount(de));
   /* send bounding boxes */
   PetscCall(DMSwarmDataExPackInitialize(de, sizeof_bbox_ctx));
-  for (p = 0; p < neighbour_cells; p++) {
+  for (PetscInt p = 0; p < neighbour_cells; p++) {
     nrank = dmneighborranks[p];
     if (nrank >= 0 && nrank != rank) {
       /* insert bbox buffer into DMSwarmDataExchanger */
@@ -513,19 +508,19 @@ PETSC_EXTERN PetscErrorCode DMSwarmCollect_DMDABoundingBox(DM dm, PetscInt *glob
   PetscCall(DMSwarmDataExEnd(de));
   PetscCall(DMSwarmDataExGetRecvData(de, &n_bbox_recv, (void **)&recv_bbox));
   /*  Wrong, should not be using PETSC_COMM_WORLD */
-  for (p = 0; p < n_bbox_recv; p++) {
+  for (PetscInt p = 0; p < n_bbox_recv; p++) {
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[rank %d]: box from %d : range[%+1.4e,%+1.4e]x[%+1.4e,%+1.4e]\n", rank, recv_bbox[p].owner_rank, (double)recv_bbox[p].min[0], (double)recv_bbox[p].max[0], (double)recv_bbox[p].min[1],
                                       (double)recv_bbox[p].max[1]));
   }
   PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, stdout));
   /* of course this is stupid as this "generic" function should have a better way to know what the coordinates are called */
   PetscCall(DMSwarmDataExInitializeSendCount(de));
-  for (pk = 0; pk < n_bbox_recv; pk++) {
+  for (PetscInt pk = 0; pk < n_bbox_recv; pk++) {
     PetscReal *array_x, *array_y;
 
     PetscCall(DMSwarmGetField(dm, "coorx", NULL, NULL, (void **)&array_x));
     PetscCall(DMSwarmGetField(dm, "coory", NULL, NULL, (void **)&array_y));
-    for (p = 0; p < npoints; p++) {
+    for (PetscInt p = 0; p < npoints; p++) {
       if (array_x[p] >= recv_bbox[pk].min[0] && array_x[p] <= recv_bbox[pk].max[0]) {
         if (array_y[p] >= recv_bbox[pk].min[1] && array_y[p] <= recv_bbox[pk].max[1]) PetscCall(DMSwarmDataExAddToSendCount(de, recv_bbox[pk].owner_rank, 1));
       }
@@ -536,12 +531,12 @@ PETSC_EXTERN PetscErrorCode DMSwarmCollect_DMDABoundingBox(DM dm, PetscInt *glob
   PetscCall(DMSwarmDataExFinalizeSendCount(de));
   PetscCall(DMSwarmDataBucketCreatePackedArray(swarm->db, &sizeof_dmswarm_point, &point_buffer));
   PetscCall(DMSwarmDataExPackInitialize(de, sizeof_dmswarm_point));
-  for (pk = 0; pk < n_bbox_recv; pk++) {
+  for (PetscInt pk = 0; pk < n_bbox_recv; pk++) {
     PetscReal *array_x, *array_y;
 
     PetscCall(DMSwarmGetField(dm, "coorx", NULL, NULL, (void **)&array_x));
     PetscCall(DMSwarmGetField(dm, "coory", NULL, NULL, (void **)&array_y));
-    for (p = 0; p < npoints; p++) {
+    for (PetscInt p = 0; p < npoints; p++) {
       if (array_x[p] >= recv_bbox[pk].min[0] && array_x[p] <= recv_bbox[pk].max[0]) {
         if (array_y[p] >= recv_bbox[pk].min[1] && array_y[p] <= recv_bbox[pk].max[1]) {
           /* copy point into buffer */
@@ -561,7 +556,7 @@ PETSC_EXTERN PetscErrorCode DMSwarmCollect_DMDABoundingBox(DM dm, PetscInt *glob
   PetscCall(DMSwarmDataExGetRecvData(de, &n_points_recv, &recv_points));
   PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &npoints, NULL, NULL));
   PetscCall(DMSwarmDataBucketSetSizes(swarm->db, npoints + n_points_recv, DMSWARM_DATA_BUCKET_BUFFER_DEFAULT));
-  for (p = 0; p < n_points_recv; p++) {
+  for (PetscInt p = 0; p < n_points_recv; p++) {
     void *data_p = (void *)((char *)recv_points + p * sizeof_dmswarm_point);
 
     PetscCall(DMSwarmDataBucketInsertPackedArray(swarm->db, npoints + p, data_p));
@@ -586,10 +581,9 @@ PETSC_EXTERN PetscErrorCode DMSwarmCollect_General(DM dm, PetscErrorCode (*colle
 {
   DM_Swarm     *swarm = (DM_Swarm *)dm->data;
   DMSwarmDataEx de;
-  PetscInt      p, npoints, n_points_recv;
+  PetscInt      npoints, n_points_recv;
   PetscMPIInt   size, rank, len;
-  void         *point_buffer, *recv_points;
-  void         *ctxlist;
+  void         *point_buffer, *recv_points, *ctxlist;
   PetscInt     *n2collect, **collectlist;
   size_t        sizeof_dmswarm_point;
 
@@ -635,7 +629,7 @@ PETSC_EXTERN PetscErrorCode DMSwarmCollect_General(DM dm, PetscErrorCode (*colle
   PetscCall(DMSwarmDataBucketCreatePackedArray(swarm->db, &sizeof_dmswarm_point, &point_buffer));
   PetscCall(DMSwarmDataExPackInitialize(de, sizeof_dmswarm_point));
   for (PetscMPIInt r = 0; r < size; r++) {
-    for (p = 0; p < n2collect[r]; p++) {
+    for (PetscInt p = 0; p < n2collect[r]; p++) {
       PetscCall(DMSwarmDataBucketFillPackedArray(swarm->db, collectlist[r][p], point_buffer));
       /* insert point buffer into the data exchanger */
       PetscCall(DMSwarmDataExPackData(de, r, 1, point_buffer));
@@ -649,7 +643,7 @@ PETSC_EXTERN PetscErrorCode DMSwarmCollect_General(DM dm, PetscErrorCode (*colle
   PetscCall(DMSwarmDataExGetRecvData(de, &n_points_recv, &recv_points));
   PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &npoints, NULL, NULL));
   PetscCall(DMSwarmDataBucketSetSizes(swarm->db, npoints + n_points_recv, DMSWARM_DATA_BUCKET_BUFFER_DEFAULT));
-  for (p = 0; p < n_points_recv; p++) {
+  for (PetscInt p = 0; p < n_points_recv; p++) {
     void *data_p = (void *)((char *)recv_points + p * sizeof_dmswarm_point);
 
     PetscCall(DMSwarmDataBucketInsertPackedArray(swarm->db, npoints + p, data_p));

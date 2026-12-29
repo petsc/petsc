@@ -8,13 +8,12 @@ static char help[] = "Tests DMComposite routines.\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt                nredundant1 = 5, nredundant2 = 2, i;
+  PetscInt                nredundant1 = 5, nredundant2 = 2;
   ISLocalToGlobalMapping *ltog;
   PetscMPIInt             rank, size;
-  DM                      packer;
+  DM                      packer, da1, da2, dmred1, dmred2;
   Vec                     global, local1, local2, redundant1, redundant2;
   PF                      pf;
-  DM                      da1, da2, dmred1, dmred2;
   PetscScalar            *redundant1a, *redundant2a;
   PetscViewer             sviewer;
   PetscBool               gather_add = PETSC_FALSE;
@@ -77,12 +76,12 @@ int main(int argc, char **argv)
 
   PetscCall(VecGetArray(redundant1, &redundant1a));
   PetscCall(VecGetArray(redundant2, &redundant2a));
-  for (i = 0; i < nredundant1; i++) redundant1a[i] = (rank + 2) * i;
-  for (i = 0; i < nredundant2; i++) redundant2a[i] = (rank + 10) * i;
+  for (PetscInt i = 0; i < nredundant1; i++) redundant1a[i] = (rank + 2) * i;
+  for (PetscInt i = 0; i < nredundant2; i++) redundant2a[i] = (rank + 10) * i;
   PetscCall(VecRestoreArray(redundant1, &redundant1a));
   PetscCall(VecRestoreArray(redundant2, &redundant2a));
 
-  PetscCall(DMCompositeGather(packer, gather_add ? ADD_VALUES : INSERT_VALUES, global, redundant1, local1, redundant2, local2));
+  PetscCall(DMCompositeGather(packer, gather_add == PETSC_TRUE ? ADD_VALUES : INSERT_VALUES, global, redundant1, local1, redundant2, local2));
   PetscCall(VecView(global, PETSC_VIEWER_STDOUT_WORLD));
 
   /* get the global numbering for each subvector element */
@@ -97,7 +96,7 @@ int main(int argc, char **argv)
   PetscCall(PetscViewerASCIIPrintf(PETSC_VIEWER_STDOUT_WORLD, "Local to global mapping of local2 vector\n"));
   PetscCall(ISLocalToGlobalMappingView(ltog[3], PETSC_VIEWER_STDOUT_WORLD));
 
-  for (i = 0; i < 4; i++) PetscCall(ISLocalToGlobalMappingDestroy(&ltog[i]));
+  for (PetscInt i = 0; i < 4; i++) PetscCall(ISLocalToGlobalMappingDestroy(&ltog[i]));
   PetscCall(PetscFree(ltog));
 
   PetscCall(DMDestroy(&da1));

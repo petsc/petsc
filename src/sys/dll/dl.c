@@ -32,7 +32,7 @@ struct _n_PetscDLLibrary {
 PetscErrorCode PetscDLLibraryPrintPath(PetscDLLibrary libs)
 {
   PetscFunctionBegin;
-  while (libs) {
+  while (libs != NULL) {
     PetscCall(PetscErrorPrintf("  %s\n", libs->libname));
     libs = libs->next;
   }
@@ -82,7 +82,7 @@ PetscErrorCode PetscDLLibraryRetrieve(MPI_Comm comm, const char libname[], char 
 
   /* temporarily remove .gz if it ends library name */
   PetscCall(PetscStrrstr(par2, ".gz", &gz));
-  if (gz) {
+  if (gz != NULL) {
     PetscCall(PetscStrlen(gz, &len));
     if (len != 3) gz = NULL; /* do not end (exactly) with .gz */
     else *gz = 0;            /* ends with .gz, so remove it   */
@@ -92,16 +92,16 @@ PetscErrorCode PetscDLLibraryRetrieve(MPI_Comm comm, const char libname[], char 
   if (par2[len - 1] == 'a' && par2[len - 2] == '.') par2[len - 2] = 0;
 
   PetscCall(PetscFileRetrieve(comm, par2, lname, llen, found));
-  if (!*found) {
+  if (*found == PETSC_FALSE) {
     const char suffix[] = "." PETSC_SLSUFFIX;
 
     /* see if library name does already not have suffix attached */
     PetscCall(PetscStrrstr(par2, suffix, &so));
     /* and attach the suffix if it is not there */
-    if (!so) PetscCall(PetscStrlcat(par2, suffix, blen));
+    if (so == NULL) PetscCall(PetscStrlcat(par2, suffix, blen));
 
     /* restore the .gz suffix if it was there */
-    if (gz) PetscCall(PetscStrlcat(par2, ".gz", blen));
+    if (gz != NULL) PetscCall(PetscStrlcat(par2, ".gz", blen));
 
     /* and finally retrieve the file */
     PetscCall(PetscFileRetrieve(comm, par2, lname, llen, found));
@@ -140,8 +140,9 @@ PetscErrorCode PetscDLLibraryOpen(MPI_Comm comm, const char path[], PetscDLLibra
 {
   PetscBool     foundlibrary, match;
   const char    suffix[] = "." PETSC_SLSUFFIX;
-  char          libname[PETSC_MAX_PATH_LEN], par2[PETSC_MAX_PATH_LEN], *s;
-  char         *basename, registername[128];
+  char          libname[PETSC_MAX_PATH_LEN], par2[PETSC_MAX_PATH_LEN];
+  char         *s, *basename;
+  char          registername[128];
   PetscDLHandle handle;
   PetscErrorCode (*func)(void) = NULL;
 
@@ -154,24 +155,24 @@ PetscErrorCode PetscDLLibraryOpen(MPI_Comm comm, const char path[], PetscDLLibra
   /* retrieve the library */
   PetscCall(PetscInfo(NULL, "Retrieving %s\n", path));
   PetscCall(PetscDLLibraryRetrieve(comm, path, par2, PETSC_MAX_PATH_LEN, &foundlibrary));
-  PetscCheck(foundlibrary, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate dynamic library: %s", path);
+  PetscCheck(foundlibrary == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate dynamic library: %s", path);
   /* Eventually ./configure should determine if the system needs an executable dynamic library */
 #define PETSC_USE_NONEXECUTABLE_SO
 #if !PetscDefined(USE_NONEXECUTABLE_SO)
   PetscCall(PetscTestFile(par2, 'x', &foundlibrary));
-  PetscCheck(foundlibrary, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Dynamic library is not executable: %s %s", path, par2);
+  PetscCheck(foundlibrary == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Dynamic library is not executable: %s %s", path, par2);
 #endif
 
   /* copy path and setup shared library suffix  */
   PetscCall(PetscStrncpy(libname, path, sizeof(libname)));
   /* remove wrong suffixes from libname */
   PetscCall(PetscStrrstr(libname, ".gz", &s));
-  if (s && s[3] == 0) s[0] = 0;
+  if (s != NULL && s[3] == 0) s[0] = 0;
   PetscCall(PetscStrrstr(libname, ".a", &s));
-  if (s && s[2] == 0) s[0] = 0;
+  if (s != NULL && s[2] == 0) s[0] = 0;
   /* remove shared suffix from libname */
   PetscCall(PetscStrrstr(libname, suffix, &s));
-  if (s) s[0] = 0;
+  if (s != NULL) s[0] = 0;
 
   /* open the dynamic library */
   PetscCall(PetscInfo(NULL, "Opening dynamic library %s\n", libname));
@@ -179,21 +180,19 @@ PetscErrorCode PetscDLLibraryOpen(MPI_Comm comm, const char path[], PetscDLLibra
 
   /* look for [path/]libXXXXX.YYY and extract out the XXXXXX */
   PetscCall(PetscStrrchr(libname, '/', &basename)); /* XXX Windows ??? */
-  if (!basename) basename = libname;
+  if (basename == NULL) basename = libname;
   PetscCall(PetscStrncmp(basename, "lib", 3, &match));
-  if (match) basename = basename + 3;
+  if (match == PETSC_TRUE) basename = basename + 3;
   else PetscCall(PetscInfo(NULL, "Dynamic library %s does not have lib prefix\n", libname));
   for (s = basename; *s; s++)
     if (*s == '-') *s = '_';
   PetscCall(PetscStrncpy(registername, "PetscDLLibraryRegister_", sizeof(registername)));
   PetscCall(PetscStrlcat(registername, basename, sizeof(registername)));
   PetscCall(PetscDLSym(handle, registername, (void **)&func));
-  if (func) {
+  if (func != NULL) {
     PetscCall(PetscInfo(NULL, "Loading registered routines from %s\n", libname));
     PetscCall((*func)());
-  } else {
-    PetscCall(PetscInfo(NULL, "Dynamic library %s does not have symbol %s\n", libname, registername));
-  }
+  } else PetscCall(PetscInfo(NULL, "Dynamic library %s does not have symbol %s\n", libname, registername));
 
   PetscCall(PetscNew(entry));
   (*entry)->next   = NULL;
@@ -233,16 +232,16 @@ PetscErrorCode PetscDLLibrarySym(MPI_Comm comm, PetscDLLibrary *outlist, const c
   PetscDLLibrary list = NULL, nlist, prev;
 
   PetscFunctionBegin;
-  if (outlist) PetscAssertPointer(outlist, 2);
-  if (path) PetscAssertPointer(path, 3);
+  if (outlist != NULL) PetscAssertPointer(outlist, 2);
+  if (path != NULL) PetscAssertPointer(path, 3);
   PetscAssertPointer(insymbol, 4);
   PetscAssertPointer(value, 5);
 
-  if (outlist) list = *outlist;
+  if (outlist != NULL) list = *outlist;
   *value = NULL;
 
   PetscCall(PetscStrchr(insymbol, '(', &s));
-  if (s) {
+  if (s != NULL) {
     /* make copy of symbol so we can edit it in place */
     PetscCall(PetscStrallocpy(insymbol, &symbol));
     /* If symbol contains () then replace with a NULL, to support functionname() */
@@ -253,50 +252,48 @@ PetscErrorCode PetscDLLibrarySym(MPI_Comm comm, PetscDLLibrary *outlist, const c
   /*
        Function name does include library
   */
-  if (path && path[0] != '\0') {
+  if (path != NULL && path[0] != '\0') {
     /* copy path and remove suffix from libname */
     PetscCall(PetscStrncpy(libname, path, PETSC_MAX_PATH_LEN));
     PetscCall(PetscStrncpy(suffix, ".", sizeof(suffix)));
     PetscCall(PetscStrlcat(suffix, PETSC_SLSUFFIX, sizeof(suffix)));
     PetscCall(PetscStrrstr(libname, suffix, &s));
-    if (s) s[0] = 0;
+    if (s != NULL) s[0] = 0;
     /* Look if library is already opened and in path */
     prev  = NULL;
     nlist = list;
-    while (nlist) {
+    while (nlist != NULL) {
       PetscBool match;
       PetscCall(PetscStrcmp(nlist->libname, libname, &match));
-      if (match) goto done;
+      if (match == PETSC_TRUE) goto done;
       prev  = nlist;
       nlist = nlist->next;
     }
     /* open the library and append it to path */
     PetscCall(PetscDLLibraryOpen(comm, path, &nlist));
     PetscCall(PetscInfo(NULL, "Appending %s to dynamic library search path\n", path));
-    if (prev) prev->next = nlist;
-    else {
-      if (outlist) *outlist = nlist;
-    }
+    if (prev != NULL) prev->next = nlist;
+    else if (outlist != NULL) *outlist = nlist;
 
   done:;
     PetscCall(PetscDLSym(nlist->handle, symbol, value));
-    if (*value) PetscCall(PetscInfo(NULL, "Loading function %s from dynamic library %s\n", insymbol, path));
+    if (*value != NULL) PetscCall(PetscInfo(NULL, "Loading function %s from dynamic library %s\n", insymbol, path));
 
     /*
          Function name does not include library so search path
     */
   } else {
-    while (list) {
+    while (list != NULL) {
       PetscCall(PetscDLSym(list->handle, symbol, value));
-      if (*value) {
+      if (*value != NULL) {
         PetscCall(PetscInfo(NULL, "Loading symbol %s from dynamic library %s\n", symbol, list->libname));
         break;
       }
       list = list->next;
     }
-    if (!*value) {
+    if (*value == NULL) {
       PetscCall(PetscDLSym(NULL, symbol, value));
-      if (*value) PetscCall(PetscInfo(NULL, "Loading symbol %s from object code\n", symbol));
+      if (*value != NULL) PetscCall(PetscInfo(NULL, "Loading symbol %s from object code\n", symbol));
     }
   }
 
@@ -341,47 +338,42 @@ PetscErrorCode PetscDLLibraryAppend(MPI_Comm comm, PetscDLLibrary *outlist, cons
 
   /* is path a directory? */
   PetscCall(PetscTestDirectory(path, 'r', &dir));
-  if (dir) {
+  if (dir == PETSC_TRUE) {
     PetscCall(PetscInfo(NULL, "Checking directory %s for dynamic libraries\n", path));
     PetscCall(PetscStrncpy(program, path, sizeof(program)));
     PetscCall(PetscStrlen(program, &len));
-    if (program[len - 1] == '/') {
-      PetscCall(PetscStrlcat(program, "*.", sizeof(program)));
-    } else {
-      PetscCall(PetscStrlcat(program, "/*.", sizeof(program)));
-    }
+    if (program[len - 1] == '/') PetscCall(PetscStrlcat(program, "*.", sizeof(program)));
+    else PetscCall(PetscStrlcat(program, "/*.", sizeof(program)));
     PetscCall(PetscStrlcat(program, PETSC_SLSUFFIX, sizeof(program)));
 
     PetscCall(PetscLs(comm, program, found, 8 * PETSC_MAX_PATH_LEN, &dir));
-    if (!dir) PetscFunctionReturn(PETSC_SUCCESS);
-  } else {
-    PetscCall(PetscStrncpy(found, path, PETSC_MAX_PATH_LEN));
-  }
+    if (dir == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
+  } else PetscCall(PetscStrncpy(found, path, PETSC_MAX_PATH_LEN));
   PetscCall(PetscStrncpy(suffix, ".", sizeof(suffix)));
   PetscCall(PetscStrlcat(suffix, PETSC_SLSUFFIX, sizeof(suffix)));
 
   PetscCall(PetscTokenCreate(found, '\n', &token));
   PetscCall(PetscTokenFind(token, &libname));
-  while (libname) {
+  while (libname != NULL) {
     /* remove suffix from libname */
     PetscCall(PetscStrrstr(libname, suffix, &s));
-    if (s) s[0] = 0;
+    if (s != NULL) s[0] = 0;
     /* see if library was already open then we are done */
     list = prev = *outlist;
     match       = PETSC_FALSE;
-    while (list) {
+    while (list != NULL) {
       PetscCall(PetscStrcmp(list->libname, libname, &match));
-      if (match) break;
+      if (match == PETSC_TRUE) break;
       prev = list;
       list = list->next;
     }
     /* restore suffix from libname */
-    if (s) s[0] = '.';
-    if (!match) {
+    if (s != NULL) s[0] = '.';
+    if (match == PETSC_FALSE) {
       /* open the library and add to end of list */
       PetscCall(PetscDLLibraryOpen(comm, libname, &list));
       PetscCall(PetscInfo(NULL, "Appending %s to dynamic library search path\n", libname));
-      if (!*outlist) *outlist = list;
+      if (*outlist == NULL) *outlist = list;
       else prev->next = list;
     }
     PetscCall(PetscTokenFind(token, &libname));
@@ -424,42 +416,37 @@ PetscErrorCode PetscDLLibraryPrepend(MPI_Comm comm, PetscDLLibrary *outlist, con
 
   /* is path a directory? */
   PetscCall(PetscTestDirectory(path, 'r', &dir));
-  if (dir) {
+  if (dir == PETSC_TRUE) {
     PetscCall(PetscInfo(NULL, "Checking directory %s for dynamic libraries\n", path));
     PetscCall(PetscStrncpy(program, path, sizeof(program)));
     PetscCall(PetscStrlen(program, &len));
-    if (program[len - 1] == '/') {
-      PetscCall(PetscStrlcat(program, "*.", sizeof(program)));
-    } else {
-      PetscCall(PetscStrlcat(program, "/*.", sizeof(program)));
-    }
+    if (program[len - 1] == '/') PetscCall(PetscStrlcat(program, "*.", sizeof(program)));
+    else PetscCall(PetscStrlcat(program, "/*.", sizeof(program)));
     PetscCall(PetscStrlcat(program, PETSC_SLSUFFIX, sizeof(program)));
 
     PetscCall(PetscLs(comm, program, found, 8 * PETSC_MAX_PATH_LEN, &dir));
-    if (!dir) PetscFunctionReturn(PETSC_SUCCESS);
-  } else {
-    PetscCall(PetscStrncpy(found, path, PETSC_MAX_PATH_LEN));
-  }
+    if (dir == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
+  } else PetscCall(PetscStrncpy(found, path, PETSC_MAX_PATH_LEN));
 
   PetscCall(PetscStrncpy(suffix, ".", sizeof(suffix)));
   PetscCall(PetscStrlcat(suffix, PETSC_SLSUFFIX, sizeof(suffix)));
 
   PetscCall(PetscTokenCreate(found, '\n', &token));
   PetscCall(PetscTokenFind(token, &libname));
-  while (libname) {
+  while (libname != NULL) {
     /* remove suffix from libname */
     PetscCall(PetscStrstr(libname, suffix, &s));
-    if (s) s[0] = 0;
+    if (s != NULL) s[0] = 0;
     /* see if library was already open and move it to the front */
     prev  = NULL;
     list  = *outlist;
     match = PETSC_FALSE;
-    while (list) {
+    while (list != NULL) {
       PetscCall(PetscStrcmp(list->libname, libname, &match));
-      if (match) {
+      if (match == PETSC_TRUE) {
         PetscCall(PetscInfo(NULL, "Moving %s to begin of dynamic library search path\n", libname));
-        if (prev) prev->next = list->next;
-        if (prev) list->next = *outlist;
+        if (prev != NULL) prev->next = list->next;
+        if (prev != NULL) list->next = *outlist;
         *outlist = list;
         break;
       }
@@ -467,8 +454,8 @@ PetscErrorCode PetscDLLibraryPrepend(MPI_Comm comm, PetscDLLibrary *outlist, con
       list = list->next;
     }
     /* restore suffix from libname */
-    if (s) s[0] = '.';
-    if (!match) {
+    if (s != NULL) s[0] = '.';
+    if (match == PETSC_FALSE) {
       /* open the library and add to front of list */
       PetscCall(PetscDLLibraryOpen(comm, libname, &list));
       PetscCall(PetscInfo(NULL, "Prepending %s to dynamic library search path\n", libname));
@@ -500,12 +487,12 @@ PetscErrorCode PetscDLLibraryClose(PetscDLLibrary list)
   PetscDLLibrary prev, tail;
 
   PetscFunctionBegin;
-  if (!list) PetscFunctionReturn(PETSC_SUCCESS);
+  if (list == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   /* traverse the list in reverse order */
-  while (!done) {
-    if (!list->next) done = PETSC_TRUE;
+  while (done == PETSC_FALSE) {
+    if (list->next == NULL) done = PETSC_TRUE;
     prev = tail = list;
-    while (tail->next) {
+    while (tail->next != NULL) {
       prev = tail;
       tail = tail->next;
     }

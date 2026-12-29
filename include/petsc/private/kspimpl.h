@@ -82,7 +82,7 @@ struct _p_KSP {
   DM          dm;
   PetscBool   dmAuto;   /* DM was created automatically by KSP */
   KSPDMActive dmActive; /* KSP should use DM for computing operators */
-  /*------------------------- User parameters--------------------------*/
+  // User parameters
   PetscObjectParameterDeclare(PetscInt, max_it); /* maximum number of iterations */
   PetscInt  min_it;                              /* minimum number of iterations */
   KSPGuess  guess;
@@ -128,7 +128,7 @@ struct _p_KSP {
 
   PetscInt nmax; /* maximum number of right-hand sides to be handled simultaneously */
 
-  /* --------User (or default) routines (most return -1 on error) --------*/
+  // User (or default) routines (most return -1 on error)
   KSPMonitorFn      *monitor[MAXKSPMONITORS];
   PetscCtxDestroyFn *monitordestroy[MAXKSPMONITORS];
   void              *monitorcontext[MAXKSPMONITORS]; /* residual calculation, allows user */
@@ -156,7 +156,7 @@ struct _p_KSP {
   PetscViewer       viewer, viewerPre, viewerRate, viewerMat, viewerPMat, viewerRhs, viewerSol, viewerMatExp, viewerEV, viewerSV, viewerEVExp, viewerFinalRes, viewerPOpExp;
   PetscViewerFormat format, formatPre, formatRate, formatMat, formatPMat, formatRhs, formatSol, formatMatExp, formatEV, formatSV, formatEVExp, formatFinalRes, formatPOpExp;
 
-  /* ----------------Default work-area management -------------------- */
+  // Default work-area management
   PetscInt nwork;
   Vec     *work;
 
@@ -224,7 +224,7 @@ static inline PetscErrorCode KSPLogResidualHistory(KSP ksp, PetscReal norm)
 {
   PetscFunctionBegin;
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));
-  if (ksp->res_hist && ksp->res_hist_max > ksp->res_hist_len) ksp->res_hist[ksp->res_hist_len++] = norm;
+  if (ksp->res_hist != NULL && ksp->res_hist_max > ksp->res_hist_len) ksp->res_hist[ksp->res_hist_len++] = norm;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)ksp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -236,7 +236,7 @@ static inline PetscErrorCode KSPLogErrorHistory(KSP ksp)
   PetscFunctionBegin;
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));
   PetscCall(KSPGetDM(ksp, &dm));
-  if (dm && ksp->err_hist && ksp->err_hist_max > ksp->err_hist_len) {
+  if (dm != NULL && ksp->err_hist != NULL && ksp->err_hist_max > ksp->err_hist_len) {
     PetscSimplePointFn *exactSol;
     void               *exactCtx;
     PetscDS             ds;
@@ -271,9 +271,9 @@ static inline PetscErrorCode KSPSetNoisy_Private(Mat A, Vec v)
   MatNullSpace nullsp = NULL;
 
   PetscFunctionBegin;
-  if (A) PetscCall(MatGetNullSpace(A, &nullsp));
+  if (A != NULL) PetscCall(MatGetNullSpace(A, &nullsp));
   PetscCall(VecSetNoisy_Private(v));
-  if (nullsp) PetscCall(MatNullSpaceRemove(nullsp, v));
+  if (nullsp != NULL) PetscCall(MatNullSpaceRemove(nullsp, v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -353,7 +353,7 @@ static inline PetscErrorCode KSP_RemoveNullSpace(KSP ksp, Vec y)
 
     PetscCall(PCGetOperators(ksp->pc, &A, NULL));
     PetscCall(MatGetNullSpace(A, &nullsp));
-    if (nullsp) PetscCall(MatNullSpaceRemove(nullsp, y));
+    if (nullsp != NULL) PetscCall(MatNullSpaceRemove(nullsp, y));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -367,7 +367,7 @@ static inline PetscErrorCode KSP_RemoveNullSpaceTranspose(KSP ksp, Vec y)
 
     PetscCall(PCGetOperators(ksp->pc, &A, NULL));
     PetscCall(MatGetTransposeNullSpace(A, &nullsp));
-    if (nullsp) PetscCall(MatNullSpaceRemove(nullsp, y));
+    if (nullsp != NULL) PetscCall(MatNullSpaceRemove(nullsp, y));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -386,9 +386,9 @@ static inline PetscErrorCode KSP_RemoveNullSpaceMat(KSP ksp, Mat Y)
     MatNullSpace nullsp;
 
     PetscCall(PCGetOperators(ksp->pc, &A, NULL));
-    if (ksp->transpose_solve) PetscCall(MatGetTransposeNullSpace(A, &nullsp));
+    if (ksp->transpose_solve == PETSC_TRUE) PetscCall(MatGetTransposeNullSpace(A, &nullsp));
     else PetscCall(MatGetNullSpace(A, &nullsp));
-    if (nullsp) {
+    if (nullsp != NULL) {
       /* a matrix-based null space removal with dense kernels could replace this column loop for BLAS-3 performance */
       PetscCall(MatGetSize(Y, NULL, &N));
       for (PetscInt i = 0; i < N; i++) {
@@ -404,7 +404,7 @@ static inline PetscErrorCode KSP_RemoveNullSpaceMat(KSP ksp, Mat Y)
 static inline PetscErrorCode KSP_MatMult(KSP ksp, Mat A, Vec x, Vec y)
 {
   PetscFunctionBegin;
-  if (ksp->transpose_solve) PetscCall(MatMultTranspose(A, x, y));
+  if (ksp->transpose_solve == PETSC_TRUE) PetscCall(MatMultTranspose(A, x, y));
   else PetscCall(MatMult(A, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -412,7 +412,7 @@ static inline PetscErrorCode KSP_MatMult(KSP ksp, Mat A, Vec x, Vec y)
 static inline PetscErrorCode KSP_MatMultTranspose(KSP ksp, Mat A, Vec x, Vec y)
 {
   PetscFunctionBegin;
-  if (ksp->transpose_solve) PetscCall(MatMult(A, x, y));
+  if (ksp->transpose_solve == PETSC_TRUE) PetscCall(MatMult(A, x, y));
   else PetscCall(MatMultTranspose(A, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -420,7 +420,7 @@ static inline PetscErrorCode KSP_MatMultTranspose(KSP ksp, Mat A, Vec x, Vec y)
 static inline PetscErrorCode KSP_MatMultHermitianTranspose(KSP ksp, Mat A, Vec x, Vec y)
 {
   PetscFunctionBegin;
-  if (!ksp->transpose_solve) PetscCall(MatMultHermitianTranspose(A, x, y));
+  if (ksp->transpose_solve == PETSC_FALSE) PetscCall(MatMultHermitianTranspose(A, x, y));
   else {
     Vec w;
 
@@ -437,7 +437,7 @@ static inline PetscErrorCode KSP_MatMultHermitianTranspose(KSP ksp, Mat A, Vec x
 static inline PetscErrorCode KSP_PCApply(KSP ksp, Vec x, Vec y)
 {
   PetscFunctionBegin;
-  if (ksp->transpose_solve) {
+  if (ksp->transpose_solve == PETSC_TRUE) {
     PetscCall(PCApplyTranspose(ksp->pc, x, y));
     PetscCall(KSP_RemoveNullSpaceTranspose(ksp, y));
   } else {
@@ -450,7 +450,7 @@ static inline PetscErrorCode KSP_PCApply(KSP ksp, Vec x, Vec y)
 static inline PetscErrorCode KSP_PCApplyTranspose(KSP ksp, Vec x, Vec y)
 {
   PetscFunctionBegin;
-  if (ksp->transpose_solve) {
+  if (ksp->transpose_solve == PETSC_TRUE) {
     PetscCall(PCApply(ksp->pc, x, y));
     PetscCall(KSP_RemoveNullSpace(ksp, y));
   } else {
@@ -473,7 +473,7 @@ static inline PetscErrorCode KSP_PCApplyHermitianTranspose(KSP ksp, Vec x, Vec y
 static inline PetscErrorCode KSP_PCMatApply(KSP ksp, Mat X, Mat Y)
 {
   PetscFunctionBegin;
-  if (ksp->transpose_solve) PetscCall(PCMatApplyTranspose(ksp->pc, X, Y));
+  if (ksp->transpose_solve == PETSC_TRUE) PetscCall(PCMatApplyTranspose(ksp->pc, X, Y));
   else PetscCall(PCMatApply(ksp->pc, X, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -481,7 +481,7 @@ static inline PetscErrorCode KSP_PCMatApply(KSP ksp, Mat X, Mat Y)
 static inline PetscErrorCode KSP_PCMatApplyTranspose(KSP ksp, Mat X, Mat Y)
 {
   PetscFunctionBegin;
-  if (!ksp->transpose_solve) PetscCall(PCMatApplyTranspose(ksp->pc, X, Y));
+  if (ksp->transpose_solve == PETSC_FALSE) PetscCall(PCMatApplyTranspose(ksp->pc, X, Y));
   else PetscCall(PCMatApply(ksp->pc, X, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -489,7 +489,7 @@ static inline PetscErrorCode KSP_PCMatApplyTranspose(KSP ksp, Mat X, Mat Y)
 static inline PetscErrorCode KSP_PCApplyBAorAB(KSP ksp, Vec x, Vec y, Vec w)
 {
   PetscFunctionBegin;
-  if (ksp->transpose_solve) {
+  if (ksp->transpose_solve == PETSC_TRUE) {
     PetscCall(PCApplyBAorABTranspose(ksp->pc, ksp->pc_side, x, y, w));
     PetscCall(KSP_RemoveNullSpaceTranspose(ksp, y));
   } else {
@@ -502,7 +502,7 @@ static inline PetscErrorCode KSP_PCApplyBAorAB(KSP ksp, Vec x, Vec y, Vec w)
 static inline PetscErrorCode KSP_PCApplyBAorABTranspose(KSP ksp, Vec x, Vec y, Vec w)
 {
   PetscFunctionBegin;
-  if (ksp->transpose_solve) PetscCall(PCApplyBAorAB(ksp->pc, ksp->pc_side, x, y, w));
+  if (ksp->transpose_solve == PETSC_TRUE) PetscCall(PCApplyBAorAB(ksp->pc, ksp->pc_side, x, y, w));
   else PetscCall(PCApplyBAorABTranspose(ksp->pc, ksp->pc_side, x, y, w));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -549,18 +549,15 @@ PETSC_INTERN PetscErrorCode PCPreSolveChangeRHS(PC, PetscBool *);
 M*/
 #define KSPCheckDot(ksp, beta) \
   do { \
-    if (PetscIsInfOrNanScalar(beta)) { \
-      PetscCheck(!(ksp)->errorifnotconverged, PetscObjectComm((PetscObject)(ksp)), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to infinity or NaN inner product"); \
+    if (PetscIsInfOrNanScalar(beta) == PETSC_TRUE) { \
+      PetscCheck((ksp)->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)(ksp)), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to infinity or NaN inner product"); \
       { \
         PCFailedReason pcreason; \
         PetscCall(PCReduceFailedReason((ksp)->pc)); \
         PetscCall(PCGetFailedReason((ksp)->pc, &pcreason)); \
         PetscCall(VecFlag((ksp)->vec_sol, pcreason)); \
-        if (pcreason) { \
-          (ksp)->reason = KSP_DIVERGED_PC_FAILED; \
-        } else { \
-          (ksp)->reason = KSP_DIVERGED_NANORINF; \
-        } \
+        if (pcreason) (ksp)->reason = KSP_DIVERGED_PC_FAILED; \
+        else (ksp)->reason = KSP_DIVERGED_NANORINF; \
         PetscFunctionReturn(PETSC_SUCCESS); \
       } \
     } \
@@ -590,18 +587,15 @@ M*/
 M*/
 #define KSPCheckNorm(ksp, beta) \
   do { \
-    if (PetscIsInfOrNanReal(beta)) { \
-      PetscCheck(!(ksp)->errorifnotconverged, PetscObjectComm((PetscObject)(ksp)), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to infinity or NaN norm"); \
+    if (PetscIsInfOrNanReal(beta) == PETSC_TRUE) { \
+      PetscCheck((ksp)->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)(ksp)), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to infinity or NaN norm"); \
       { \
         PCFailedReason pcreason; \
         PetscCall(PCReduceFailedReason((ksp)->pc)); \
         PetscCall(PCGetFailedReason((ksp)->pc, &pcreason)); \
         PetscCall(VecFlag((ksp)->vec_sol, pcreason)); \
-        if (pcreason) { \
-          (ksp)->reason = KSP_DIVERGED_PC_FAILED; \
-        } else { \
-          (ksp)->reason = KSP_DIVERGED_NANORINF; \
-        } \
+        if (pcreason) (ksp)->reason = KSP_DIVERGED_PC_FAILED; \
+        else (ksp)->reason = KSP_DIVERGED_NANORINF; \
         (ksp)->rnorm = beta; \
         PetscFunctionReturn(PETSC_SUCCESS); \
       } \

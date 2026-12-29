@@ -5,12 +5,9 @@ const char help[] = "Test basic creation and evaluation of PETSCSPACEPTRIMMED";
 static PetscErrorCode test(PetscInt dim, PetscInt formDegree, PetscInt degree, PetscInt nCopies)
 {
   PetscSpace       sp;
-  PetscInt         Nf, Nb;
-  PetscInt         maxDexp, maxD, d;
-  PetscInt         Nbexp, Bsize, Dsize, Hsize;
+  PetscInt         Nf, Nb, maxDexp, maxD, d, Nbexp, Bsize, Dsize, Hsize, npoints;
   PetscReal       *B, *D, *H;
   PetscQuadrature  quad;
-  PetscInt         npoints;
   const PetscReal *points;
 
   PetscFunctionBegin;
@@ -43,9 +40,9 @@ static PetscErrorCode test(PetscInt dim, PetscInt formDegree, PetscInt degree, P
   Hsize = dim * Dsize;
   PetscCall(PetscMalloc3(Bsize, &B, Dsize, &D, Hsize, &H));
   PetscCall(PetscSpaceEvaluate(sp, npoints, points, B, D, H));
-  for (PetscInt i = 0; i < Bsize; i++) PetscCheck(!PetscIsInfOrNanReal(B[i]), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Bad value B[%" PetscInt_FMT "]", i);
-  for (PetscInt i = 0; i < Dsize; i++) PetscCheck(!PetscIsInfOrNanReal(D[i]), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Bad value D[%" PetscInt_FMT "]", i);
-  for (PetscInt i = 0; i < Hsize; i++) PetscCheck(!PetscIsInfOrNanReal(H[i]), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Bad value H[%" PetscInt_FMT "]", i);
+  for (PetscInt i = 0; i < Bsize; i++) PetscCheck(PetscIsInfOrNanReal(B[i]) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Bad value B[%" PetscInt_FMT "]", i);
+  for (PetscInt i = 0; i < Dsize; i++) PetscCheck(PetscIsInfOrNanReal(D[i]) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Bad value D[%" PetscInt_FMT "]", i);
+  for (PetscInt i = 0; i < Hsize; i++) PetscCheck(PetscIsInfOrNanReal(H[i]) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Bad value H[%" PetscInt_FMT "]", i);
   PetscCall(PetscFree3(B, D, H));
   PetscCall(PetscQuadratureDestroy(&quad));
   PetscCall(PetscSpaceDestroy(&sp));

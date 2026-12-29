@@ -26,19 +26,16 @@ static void           qAndLEvaluation(PetscInt, PetscReal, PetscReal *, PetscRea
 
 int main(int argc, char **args)
 {
-  PetscInt     p = 2, m = 5;
-  PetscInt     num1Dnodes, num2Dnodes;
-  PetscScalar *Ke1D, *Ke2D, *Me1D, *Me2D;
-  PetscScalar *r, *ue, val;
+  PetscInt     p = 2, m = 5, num1Dnodes, num2Dnodes, M, N, indx, count, start, end, its;
+  PetscInt    *idx, *rows;
+  PetscScalar  val;
+  PetscScalar *Ke1D, *Ke2D, *Me1D, *Me2D, *r, *ue;
   Vec          u, ustar, b, q;
   Mat          A, Mass;
   KSP          ksp;
-  PetscInt     M, N;
   PetscMPIInt  rank, size;
   PetscReal    x, y, h, norm;
-  PetscInt    *idx, indx, count, *rows, i, j, k, start, end, its;
-  PetscReal   *rowsx, *rowsy;
-  PetscReal   *gllNode, *gllWgts;
+  PetscReal   *rowsx, *rowsy, *gllNode, *gllWgts;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -89,10 +86,10 @@ int main(int argc, char **args)
   PetscCall(Form2DElementStiffness(p, Ke1D, Me1D, Ke2D));
 
   /* Assemble matrix */
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     indx = 0;
-    for (k = 0; k < (p + 1); ++k) {
-      for (j = 0; j < (p + 1); ++j) idx[indx++] = p * (p * m + 1) * (i / m) + p * (i % m) + k * (p * m + 1) + j;
+    for (PetscInt k = 0; k < (p + 1); ++k) {
+      for (PetscInt j = 0; j < (p + 1); ++j) idx[indx++] = p * (p * m + 1) * (i / m) + p * (i % m) + k * (p * m + 1) + j;
     }
     PetscCall(MatSetValues(A, num2Dnodes, idx, num2Dnodes, idx, Ke2D, ADD_VALUES));
     PetscCall(MatSetValues(Mass, num2Dnodes, idx, num2Dnodes, idx, Me2D, ADD_VALUES));
@@ -119,12 +116,12 @@ int main(int argc, char **args)
   PetscCall(VecDuplicate(b, &ustar));
 
   /* Assemble nodal right-hand side and soln vector  */
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     x    = h * (i % m);
     y    = h * (i / m);
     indx = 0;
-    for (k = 0; k < (p + 1); ++k) {
-      for (j = 0; j < (p + 1); ++j) idx[indx++] = p * (p * m + 1) * (i / m) + p * (i % m) + k * (p * m + 1) + j;
+    for (PetscInt k = 0; k < (p + 1); ++k) {
+      for (PetscInt j = 0; j < (p + 1); ++j) idx[indx++] = p * (p * m + 1) * (i / m) + p * (i % m) + k * (p * m + 1) + j;
     }
     PetscCall(FormNodalRhs(p, x, y, h, gllNode, r));
     PetscCall(FormNodalSoln(p, x, y, h, gllNode, ue));
@@ -147,7 +144,7 @@ int main(int argc, char **args)
   PetscCall(PetscMalloc1(4 * p * m, &rows));
   PetscCall(PetscMalloc1(4 * p * m, &rowsx));
   PetscCall(PetscMalloc1(4 * p * m, &rowsy));
-  for (i = 0; i < p * m + 1; i++) {
+  for (PetscInt i = 0; i < p * m + 1; i++) {
     rows[i]                  = i; /* bottom */
     rowsx[i]                 = (i / p) * h + gllNode[i % p] * h;
     rowsy[i]                 = 0.0;
@@ -157,7 +154,7 @@ int main(int argc, char **args)
   }
   count = p * m + 1; /* left side */
   indx  = 1;
-  for (i = p * m + 1; i < (p * m) * (p * m + 1); i += (p * m + 1)) {
+  for (PetscInt i = p * m + 1; i < (p * m) * (p * m + 1); i += (p * m + 1)) {
     rows[count]    = i;
     rowsx[count]   = 0.0;
     rowsy[count++] = (indx / p) * h + gllNode[indx % p] * h;
@@ -165,13 +162,13 @@ int main(int argc, char **args)
   }
   count = 2 * p * m; /* right side */
   indx  = 1;
-  for (i = 2 * p * m + 1; i < (p * m) * (p * m + 1); i += (p * m + 1)) {
+  for (PetscInt i = 2 * p * m + 1; i < (p * m) * (p * m + 1); i += (p * m + 1)) {
     rows[count]    = i;
     rowsx[count]   = 1.0;
     rowsy[count++] = (indx / p) * h + gllNode[indx % p] * h;
     indx++;
   }
-  for (i = 0; i < 4 * p * m; i++) {
+  for (PetscInt i = 0; i < 4 * p * m; i++) {
     x   = rowsx[i];
     y   = rowsy[i];
     val = ubdy(x, y);
@@ -216,57 +213,48 @@ int main(int argc, char **args)
   return 0;
 }
 
-/* --------------------------------------------------------------------- */
-
 /* 1d element stiffness mass matrix  */
 static PetscErrorCode Form1DElementMass(PetscReal H, PetscInt P, PetscReal *gqn, PetscReal *gqw, PetscScalar *Me1D)
 {
-  PetscInt i, j, k;
   PetscInt indx;
 
   PetscFunctionBeginUser;
-  for (j = 0; j < (P + 1); ++j) {
-    for (i = 0; i < (P + 1); ++i) {
+  for (PetscInt j = 0; j < (P + 1); ++j) {
+    for (PetscInt i = 0; i < (P + 1); ++i) {
       indx       = j * (P + 1) + i;
       Me1D[indx] = 0.0;
-      for (k = 0; k < (P + 1); ++k) Me1D[indx] += H * gqw[k] * polyBasisFunc(P, i, gqn, gqn[k]) * polyBasisFunc(P, j, gqn, gqn[k]);
+      for (PetscInt k = 0; k < (P + 1); ++k) Me1D[indx] += H * gqw[k] * polyBasisFunc(P, i, gqn, gqn[k]) * polyBasisFunc(P, j, gqn, gqn[k]);
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/* --------------------------------------------------------------------- */
 
 /* 1d element stiffness matrix for derivative */
 static PetscErrorCode Form1DElementStiffness(PetscReal H, PetscInt P, PetscReal *gqn, PetscReal *gqw, PetscScalar *Ke1D)
 {
-  PetscInt i, j, k;
   PetscInt indx;
 
   PetscFunctionBeginUser;
-  for (j = 0; j < (P + 1); ++j) {
-    for (i = 0; i < (P + 1); ++i) {
+  for (PetscInt j = 0; j < (P + 1); ++j) {
+    for (PetscInt i = 0; i < (P + 1); ++i) {
       indx       = j * (P + 1) + i;
       Ke1D[indx] = 0.0;
-      for (k = 0; k < (P + 1); ++k) Ke1D[indx] += (1. / H) * gqw[k] * derivPolyBasisFunc(P, i, gqn, gqn[k]) * derivPolyBasisFunc(P, j, gqn, gqn[k]);
+      for (PetscInt k = 0; k < (P + 1); ++k) Ke1D[indx] += (1. / H) * gqw[k] * derivPolyBasisFunc(P, i, gqn, gqn[k]) * derivPolyBasisFunc(P, j, gqn, gqn[k]);
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
-
 /* element mass matrix */
 static PetscErrorCode Form2DElementMass(PetscInt P, PetscScalar *Me1D, PetscScalar *Me2D)
 {
-  PetscInt i1, j1, i2, j2;
   PetscInt indx1, indx2, indx3;
 
   PetscFunctionBeginUser;
-  for (j2 = 0; j2 < (P + 1); ++j2) {
-    for (i2 = 0; i2 < (P + 1); ++i2) {
-      for (j1 = 0; j1 < (P + 1); ++j1) {
-        for (i1 = 0; i1 < (P + 1); ++i1) {
+  for (PetscInt j2 = 0; j2 < (P + 1); ++j2) {
+    for (PetscInt i2 = 0; i2 < (P + 1); ++i2) {
+      for (PetscInt j1 = 0; j1 < (P + 1); ++j1) {
+        for (PetscInt i1 = 0; i1 < (P + 1); ++i1) {
           indx1       = j1 * (P + 1) + i1;
           indx2       = j2 * (P + 1) + i2;
           indx3       = (j2 * (P + 1) + j1) * (P + 1) * (P + 1) + (i2 * (P + 1) + i1);
@@ -278,19 +266,16 @@ static PetscErrorCode Form2DElementMass(PetscInt P, PetscScalar *Me1D, PetscScal
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
-
 /* element stiffness for Laplacian */
 static PetscErrorCode Form2DElementStiffness(PetscInt P, PetscScalar *Ke1D, PetscScalar *Me1D, PetscScalar *Ke2D)
 {
-  PetscInt i1, j1, i2, j2;
   PetscInt indx1, indx2, indx3;
 
   PetscFunctionBeginUser;
-  for (j2 = 0; j2 < (P + 1); ++j2) {
-    for (i2 = 0; i2 < (P + 1); ++i2) {
-      for (j1 = 0; j1 < (P + 1); ++j1) {
-        for (i1 = 0; i1 < (P + 1); ++i1) {
+  for (PetscInt j2 = 0; j2 < (P + 1); ++j2) {
+    for (PetscInt i2 = 0; i2 < (P + 1); ++i2) {
+      for (PetscInt j1 = 0; j1 < (P + 1); ++j1) {
+        for (PetscInt i1 = 0; i1 < (P + 1); ++i1) {
           indx1       = j1 * (P + 1) + i1;
           indx2       = j2 * (P + 1) + i2;
           indx3       = (j2 * (P + 1) + j1) * (P + 1) * (P + 1) + (i2 * (P + 1) + i1);
@@ -302,16 +287,14 @@ static PetscErrorCode Form2DElementStiffness(PetscInt P, PetscScalar *Ke1D, Pets
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
-
 static PetscErrorCode FormNodalRhs(PetscInt P, PetscReal x, PetscReal y, PetscReal H, PetscReal *nds, PetscScalar *r)
 {
-  PetscInt i, j, indx;
+  PetscInt indx;
 
   PetscFunctionBeginUser;
   indx = 0;
-  for (j = 0; j < (P + 1); ++j) {
-    for (i = 0; i < (P + 1); ++i) {
+  for (PetscInt j = 0; j < (P + 1); ++j) {
+    for (PetscInt i = 0; i < (P + 1); ++i) {
       r[indx] = src(x + H * nds[i], y + H * nds[j]);
       indx++;
     }
@@ -319,16 +302,14 @@ static PetscErrorCode FormNodalRhs(PetscInt P, PetscReal x, PetscReal y, PetscRe
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
-
 static PetscErrorCode FormNodalSoln(PetscInt P, PetscReal x, PetscReal y, PetscReal H, PetscReal *nds, PetscScalar *u)
 {
-  PetscInt i, j, indx;
+  PetscInt indx;
 
   PetscFunctionBeginUser;
   indx = 0;
-  for (j = 0; j < (P + 1); ++j) {
-    for (i = 0; i < (P + 1); ++i) {
+  for (PetscInt j = 0; j < (P + 1); ++j) {
+    for (PetscInt i = 0; i < (P + 1); ++i) {
       u[indx] = ubdy(x + H * nds[i], y + H * nds[j]);
       indx++;
     }
@@ -336,15 +317,11 @@ static PetscErrorCode FormNodalSoln(PetscInt P, PetscReal x, PetscReal y, PetscR
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
-
 static PetscReal polyBasisFunc(PetscInt order, PetscInt basis, PetscReal *xLocVal, PetscReal xval)
 {
-  PetscReal denominator = 1.;
-  PetscReal numerator   = 1.;
-  PetscInt  i           = 0;
+  PetscReal denominator = 1., numerator = 1.;
 
-  for (i = 0; i < (order + 1); i++) {
+  for (PetscInt i = 0; i < (order + 1); i++) {
     if (i != basis) {
       numerator *= (xval - xLocVal[i]);
       denominator *= (xLocVal[basis] - xLocVal[i]);
@@ -353,24 +330,19 @@ static PetscReal polyBasisFunc(PetscInt order, PetscInt basis, PetscReal *xLocVa
   return numerator / denominator;
 }
 
-/* --------------------------------------------------------------------- */
-
 static PetscReal derivPolyBasisFunc(PetscInt order, PetscInt basis, PetscReal *xLocVal, PetscReal xval)
 {
-  PetscReal denominator;
-  PetscReal numerator;
-  PetscReal numtmp;
-  PetscInt  i = 0, j = 0;
+  PetscReal denominator, numerator, numtmp;
 
   denominator = 1.;
-  for (i = 0; i < (order + 1); i++) {
+  for (PetscInt i = 0; i < (order + 1); i++) {
     if (i != basis) denominator *= (xLocVal[basis] - xLocVal[i]);
   }
   numerator = 0.;
-  for (j = 0; j < (order + 1); ++j) {
+  for (PetscInt j = 0; j < (order + 1); ++j) {
     if (j != basis) {
       numtmp = 1.;
-      for (i = 0; i < (order + 1); ++i) {
+      for (PetscInt i = 0; i < (order + 1); ++i) {
         if (i != basis && j != i) numtmp *= (xval - xLocVal[i]);
       }
       numerator += numtmp;
@@ -379,8 +351,6 @@ static PetscReal derivPolyBasisFunc(PetscInt order, PetscInt basis, PetscReal *x
 
   return numerator / denominator;
 }
-
-/* --------------------------------------------------------------------- */
 
 static PetscReal ubdy(PetscReal x, PetscReal y)
 {
@@ -391,14 +361,13 @@ static PetscReal src(PetscReal x, PetscReal y)
 {
   return -2. * y * y - 2. * x * x;
 }
-/* --------------------------------------------------------------------- */
 
 static void leggaulob(PetscReal x1, PetscReal x2, PetscReal x[], PetscReal w[], PetscInt n)
-/*******************************************************************************
-Given the lower and upper limits of integration x1 and x2, and given n, this
-routine returns arrays x[0..n-1] and w[0..n-1] of length n, containing the abscissas
-and weights of the Gauss-Lobatto-Legendre n-point quadrature formula.
-*******************************************************************************/
+/*
+      Given the lower and upper limits of integration x1 and x2, and given n, this
+   routine returns arrays x[0..n-1] and w[0..n-1] of length n, containing the abscissas
+   and weights of the Gauss-Lobatto-Legendre n-point quadrature formula.
+*/
 {
   PetscInt  m;
   PetscReal z1, z, xm, xl, q, qp, Ln, scale;
@@ -441,21 +410,17 @@ and weights of the Gauss-Lobatto-Legendre n-point quadrature formula.
   for (PetscInt j = 0; j <= n; ++j) w[j] = w[j] * scale;
 }
 
-/******************************************************************************/
 static void qAndLEvaluation(PetscInt n, PetscReal x, PetscReal *q, PetscReal *qp, PetscReal *Ln)
-/*******************************************************************************
-Compute the polynomial qn(x) = L_{N+1}(x) - L_{n-1}(x) and its derivative in
-addition to L_N(x) as these are needed for the GLL points.  See the book titled
-"Implementing Spectral Methods for Partial Differential Equations: Algorithms
-for Scientists and Engineers" by David A. Kopriva.
-*******************************************************************************/
+/*
+      Compute the polynomial qn(x) = L_{N+1}(x) - L_{n-1}(x) and its derivative in
+   addition to L_N(x) as these are needed for the GLL points.  See the book titled
+   "Implementing Spectral Methods for Partial Differential Equations: Algorithms
+   for Scientists and Engineers" by David A. Kopriva.
+*/
 {
   PetscInt k;
 
-  PetscReal Lnp;
-  PetscReal Lnp1, Lnp1p;
-  PetscReal Lnm1, Lnm1p;
-  PetscReal Lnm2, Lnm2p;
+  PetscReal Lnp, Lnp1, Lnp1p, Lnm1, Lnm1p, Lnm2, Lnm2p;
 
   Lnm1  = 1.0;
   *Ln   = x;

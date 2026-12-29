@@ -17,7 +17,7 @@ PetscErrorCode PetscMatStashSpaceGet(PetscInt bs2, PetscInt n, PetscMatStashSpac
   a->total_space_size = 0;
   a->next             = NULL;
 
-  if (*space) {
+  if (*space != NULL) {
     (*space)->next      = a;
     a->total_space_size = (*space)->total_space_size;
   }
@@ -32,7 +32,7 @@ PetscErrorCode PetscMatStashSpaceContiguous(PetscInt bs2, PetscMatStashSpace *sp
   PetscMatStashSpace a;
 
   PetscFunctionBegin;
-  while (*space) {
+  while (*space != NULL) {
     a = (*space)->next;
     PetscCall(PetscArraycpy(val, (*space)->val, (*space)->local_used * bs2));
     val += bs2 * (*space)->local_used;
@@ -53,7 +53,7 @@ PetscErrorCode PetscMatStashSpaceDestroy(PetscMatStashSpace *space)
   PetscMatStashSpace a;
 
   PetscFunctionBegin;
-  while (*space) {
+  while (*space != NULL) {
     a = (*space)->next;
     PetscCall(PetscFree3((*space)->space_head, (*space)->idx, (*space)->idy));
     PetscCall(PetscFree(*space));

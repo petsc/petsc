@@ -4,14 +4,13 @@ const char help[] = "Profile the performance of MATLMVM MatSolve() in a loop";
 
 int main(int argc, char **argv)
 {
-  PetscInt      n        = 1000;
-  PetscInt      n_epochs = 10;
-  PetscInt      n_iters  = 10;
+  PetscInt      n = 1000, n_epochs = 10, n_iters = 10;
   Vec           x, g, dx, df, p;
   PetscRandom   rand;
   PetscLogStage matsolve_loop, main_stage;
   Mat           B, J0;
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(KSPInitializePackage());
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, help, "KSP");

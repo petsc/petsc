@@ -14,11 +14,10 @@ PetscErrorCode pic_advect(PetscInt ppcell, PetscInt meshtype)
 {
   const PetscInt dim = 2;
   DM             celldm, swarm;
-  PetscInt       tk, nt = 200;
+  PetscInt       nt   = 200;
   PetscBool      view = PETSC_FALSE;
   Vec            pfields[1];
-  PetscReal      minradius;
-  PetscReal      dt;
+  PetscReal      minradius, dt;
   PetscReal      vel[]        = {1.0, 0.16};
   const char    *fieldnames[] = {"phi"};
   PetscViewer    viewer;
@@ -29,9 +28,7 @@ PetscErrorCode pic_advect(PetscInt ppcell, PetscInt meshtype)
 
   /* Create the background cell DM */
   if (meshtype == 0) { /* DA */
-    PetscInt nxy;
-    PetscInt dof           = 1;
-    PetscInt stencil_width = 1;
+    PetscInt nxy, dof = 1, stencil_width = 1;
 
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Mesh type: DMDA\n"));
     nxy = 33;
@@ -57,15 +54,14 @@ PetscErrorCode pic_advect(PetscInt ppcell, PetscInt meshtype)
     PetscInt     faces[]         = {1, 1, 1};
     PetscInt     numBC           = 0;
     PetscSection section;
-    Vec          cellgeom = NULL;
-    Vec          facegeom = NULL;
+    Vec          cellgeom = NULL, facegeom = NULL;
 
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Mesh type: DMPLEX\n"));
     PetscCall(DMPlexCreateBoxMesh(PETSC_COMM_WORLD, dim, PETSC_TRUE, faces, NULL, NULL, PETSC_TRUE, 0, PETSC_TRUE, &celldm));
 
     /* Distribute mesh over processes */
     PetscCall(DMPlexDistribute(celldm, 0, NULL, &distributedMesh));
-    if (distributedMesh) {
+    if (distributedMesh != NULL) {
       PetscCall(DMDestroy(&celldm));
       celldm = distributedMesh;
     }
@@ -133,7 +129,7 @@ PetscErrorCode pic_advect(PetscInt ppcell, PetscInt meshtype)
   PetscCall(DMCreateGlobalVector(celldm, &pfields[0]));
   PetscCall(DMSwarmProjectFields(swarm, NULL, 1, fieldnames, pfields, SCATTER_FORWARD));
 
-  if (view) {
+  if (view == PETSC_TRUE) {
     /* View swarm all swarm fields using data type PETSC_REAL */
     PetscCall(DMSwarmViewXDMF(swarm, "ic_dms.xmf"));
 
@@ -157,7 +153,7 @@ PetscErrorCode pic_advect(PetscInt ppcell, PetscInt meshtype)
   PetscCall(DMView(swarm, PETSC_VIEWER_STDOUT_WORLD));
 
   dt = 0.5 * minradius / PetscSqrtReal(vel[0] * vel[0] + vel[1] * vel[1]);
-  for (tk = 1; tk <= nt; tk++) {
+  for (PetscInt tk = 1; tk <= nt; tk++) {
     PetscReal *s_coor;
     PetscInt   npoints;
 
@@ -204,7 +200,7 @@ PetscErrorCode pic_advect(PetscInt ppcell, PetscInt meshtype)
     /* Project swarm field "phi" onto the cell DM */
     PetscCall(DMSwarmProjectFields(swarm, NULL, 1, fieldnames, pfields, SCATTER_FORWARD));
 
-    if (view) {
+    if (view == PETSC_TRUE) {
       PetscViewer viewer;
       char        fname[PETSC_MAX_PATH_LEN];
 
@@ -239,8 +235,7 @@ PetscErrorCode pic_advect(PetscInt ppcell, PetscInt meshtype)
 
 int main(int argc, char **args)
 {
-  PetscInt ppcell   = 1;
-  PetscInt meshtype = 0;
+  PetscInt ppcell = 1, meshtype = 0;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));

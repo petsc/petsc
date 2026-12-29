@@ -7,10 +7,11 @@
 PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_5_NaturalOrdering(Mat C, Mat A, const MatFactorInfo *info)
 {
   Mat_SeqSBAIJ *a = (Mat_SeqSBAIJ *)A->data, *b = (Mat_SeqSBAIJ *)C->data;
-  PetscInt      i, j, mbs = a->mbs, *bi = b->i, *bj = b->j;
-  PetscInt     *ai, *aj, k, k1, jmin, jmax, *jl, *il, vj, nexti, ili, ipvt[5];
-  MatScalar    *ba = b->a, *aa, *ap, *dk, *uik;
-  MatScalar    *u, *d, *rtmp, *rtmp_ptr, work[25];
+  PetscInt      i, j, mbs = a->mbs, jmin, jmax, vj, nexti, ili;
+  PetscInt     *bi = b->i, *bj = b->j, *ai, *aj, *jl, *il;
+  PetscInt      ipvt[5];
+  MatScalar    *ba = b->a, *aa, *ap, *dk, *uik, *u, *d, *rtmp, *rtmp_ptr;
+  MatScalar     work[25];
   PetscReal     shift = info->shiftamount;
   PetscBool     allowzeropivot, zeropivotdetected;
 
@@ -28,7 +29,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_5_NaturalOrdering(Mat C, Mat A,
   aa = a->a;
 
   /* for each row k */
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     /*initialize k-th row with elements nonzero in row k of A */
     jmin = ai[k];
     jmax = ai[k + 1];
@@ -176,7 +177,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_5_NaturalOrdering(Mat C, Mat A,
     d = ba + k * 25;
     PetscCall(PetscArraycpy(d, dk, 25));
     PetscCall(PetscKernel_A_gets_inverse_A_5(d, ipvt, work, shift, allowzeropivot, &zeropivotdetected));
-    if (zeropivotdetected) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+    if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
 
     jmin = bi[k];
     jmax = bi[k + 1];
@@ -185,7 +186,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_5_NaturalOrdering(Mat C, Mat A,
         vj       = bj[j]; /* block col. index of U */
         u        = ba + j * 25;
         rtmp_ptr = rtmp + vj * 25;
-        for (k1 = 0; k1 < 25; k1++) {
+        for (PetscInt k1 = 0; k1 < 25; k1++) {
           *u++        = *rtmp_ptr;
           *rtmp_ptr++ = 0.0;
         }

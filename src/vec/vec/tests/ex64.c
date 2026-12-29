@@ -16,17 +16,13 @@ static PetscErrorCode CheckLog(Vec v, PetscInt n, PetscScalar *arr, PetscScalar 
   for (PetscInt i = 0; i < n; ++i) arr[i] = PetscLogScalar(value);
   PetscCall(VecGetArrayRead(v, &varr));
   for (PetscInt i = 0; i < n; ++i) {
-    const PetscScalar lhs = varr[i];
-    const PetscScalar rhs = arr[i];
+    const PetscScalar lhs = varr[i], rhs = arr[i];
 
-    if (!PetscIsCloseAtTolScalar(lhs, rhs, rtol, atol)) {
-      const PetscReal lhs_r = PetscRealPart(lhs);
-      const PetscReal lhs_i = PetscImaginaryPart(lhs);
-      const PetscReal rhs_r = PetscRealPart(rhs);
-      const PetscReal rhs_i = PetscImaginaryPart(rhs);
+    if (PetscIsCloseAtTolScalar(lhs, rhs, rtol, atol) == PETSC_FALSE) {
+      const PetscReal lhs_r = PetscRealPart(lhs), lhs_i = PetscImaginaryPart(lhs), rhs_r = PetscRealPart(rhs), rhs_i = PetscImaginaryPart(rhs);
 
-      PetscCheck(PetscIsCloseAtTol(lhs_r, rhs_r, rtol, atol), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Real component actual[%" PetscInt_FMT "] %g != expected[%" PetscInt_FMT "] %g", i, (double)lhs_r, i, (double)rhs_r);
-      PetscCheck(PetscIsCloseAtTol(lhs_i, rhs_i, rtol, atol), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Imaginary component actual[%" PetscInt_FMT "] %g != expected[%" PetscInt_FMT "] %g", i, (double)lhs_i, i, (double)rhs_i);
+      PetscCheck(PetscIsCloseAtTol(lhs_r, rhs_r, rtol, atol) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Real component actual[%" PetscInt_FMT "] %g != expected[%" PetscInt_FMT "] %g", i, (double)lhs_r, i, (double)rhs_r);
+      PetscCheck(PetscIsCloseAtTol(lhs_i, rhs_i, rtol, atol) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Imaginary component actual[%" PetscInt_FMT "] %g != expected[%" PetscInt_FMT "] %g", i, (double)lhs_i, i, (double)rhs_i);
     }
   }
   PetscCall(VecRestoreArrayRead(v, &varr));

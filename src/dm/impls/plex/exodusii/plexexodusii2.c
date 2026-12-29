@@ -39,7 +39,7 @@ static PetscErrorCode PetscViewerView_ExodusII(PetscViewer v, PetscViewer viewer
   PetscViewer_ExodusII *exo = (PetscViewer_ExodusII *)v->data;
 
   PetscFunctionBegin;
-  if (exo->filename) PetscCall(PetscViewerASCIIPrintf(viewer, "Filename:    %s\n", exo->filename));
+  if (exo->filename != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Filename:    %s\n", exo->filename));
   if (exo->exoid) PetscCall(PetscViewerASCIIPrintf(viewer, "exoid:       %" PetscExodusIIInt_FMT "\n", exo->exoid));
   if (exo->btype) PetscCall(PetscViewerASCIIPrintf(viewer, "IO Mode:     %d\n", exo->btype));
   if (exo->order) PetscCall(PetscViewerASCIIPrintf(viewer, "Mesh order:  %" PetscInt_FMT "\n", exo->order));
@@ -281,9 +281,8 @@ PetscErrorCode PetscViewerExodusIIGetZonalVariable(PetscViewer viewer, PetscExod
   PetscExodusIIInt      exoid = -1;
 
   PetscFunctionBegin;
-  if (exo->numZonalVariables > -1) {
-    *num = exo->numZonalVariables;
-  } else {
+  if (exo->numZonalVariables > -1) *num = exo->numZonalVariables;
+  else {
     PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
     PetscCall(PetscObjectGetComm((PetscObject)viewer, &comm));
     PetscCheck(exoid > 0, comm, PETSC_ERR_FILE_OPEN, "Exodus file is not open");
@@ -320,9 +319,8 @@ PetscErrorCode PetscViewerExodusIIGetNodalVariable(PetscViewer viewer, PetscExod
   PetscExodusIIInt      exoid = -1;
 
   PetscFunctionBegin;
-  if (exo->numNodalVariables > -1) {
-    *num = exo->numNodalVariables;
-  } else {
+  if (exo->numNodalVariables > -1) *num = exo->numNodalVariables;
+  else {
     PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
     PetscCall(PetscObjectGetComm((PetscObject)viewer, &comm));
     PetscCheck(exoid > 0, comm, PETSC_ERR_FILE_OPEN, "Exodus file is not open");
@@ -357,7 +355,7 @@ PetscErrorCode PetscViewerExodusIISetZonalVariableName(PetscViewer viewer, Petsc
 
   PetscFunctionBegin;
   PetscCheck((idx >= 0) && (idx < exo->numZonalVariables), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Variable index out of range. Was PetscViewerExodusIISetZonalVariable called?");
-  PetscCheck(!exo->zonalVariableNames[idx], PETSC_COMM_SELF, PETSC_ERR_SUP, "Zonal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", idx, exo->zonalVariableNames[idx]);
+  PetscCheck(exo->zonalVariableNames[idx] == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Zonal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", idx, exo->zonalVariableNames[idx]);
   PetscCall(PetscStrallocpy(name, (char **)&exo->zonalVariableNames[idx]));
   PetscCallExternal(ex_put_variable_name, exo->exoid, EX_ELEM_BLOCK, idx + 1, name);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -386,7 +384,7 @@ PetscErrorCode PetscViewerExodusIISetNodalVariableName(PetscViewer viewer, Petsc
 
   PetscFunctionBegin;
   PetscCheck((idx >= 0) && (idx < exo->numNodalVariables), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Variable index out of range. Was PetscViewerExodusIISetNodalVariable called?");
-  PetscCheck(!exo->nodalVariableNames[idx], PETSC_COMM_SELF, PETSC_ERR_SUP, "Nodal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", idx, exo->nodalVariableNames[idx]);
+  PetscCheck(exo->nodalVariableNames[idx] == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Nodal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", idx, exo->nodalVariableNames[idx]);
   PetscCall(PetscStrallocpy(name, (char **)&exo->nodalVariableNames[idx]));
   PetscCallExternal(ex_put_variable_name, exo->exoid, EX_NODAL, idx + 1, name);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -416,7 +414,7 @@ PetscErrorCode PetscViewerExodusIIGetZonalVariableName(PetscViewer viewer, Petsc
 
   PetscFunctionBegin;
   PetscCheck(idx >= 0 && idx < exo->numZonalVariables, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Variable index out of range. Was PetscViewerExodusIISetZonalVariable called?");
-  if (!exo->zonalVariableNames[idx]) {
+  if (exo->zonalVariableNames[idx] == NULL) {
     PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
     PetscCallExternal(ex_get_variable_name, exoid, EX_ELEM_BLOCK, idx + 1, tmpName);
     PetscCall(PetscStrallocpy(tmpName, (char **)&exo->zonalVariableNames[idx]));
@@ -449,7 +447,7 @@ PetscErrorCode PetscViewerExodusIIGetNodalVariableName(PetscViewer viewer, Petsc
 
   PetscFunctionBegin;
   PetscCheck((idx >= 0) && (idx < exo->numNodalVariables), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Variable index out of range. Was PetscViewerExodusIISetNodalVariable called?");
-  if (!exo->nodalVariableNames[idx]) {
+  if (exo->nodalVariableNames[idx] == NULL) {
     PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
     PetscCallExternal(ex_get_variable_name, exoid, EX_NODAL, idx + 1, tmpName);
     PetscCall(PetscStrallocpy(tmpName, (char **)&exo->nodalVariableNames[idx]));
@@ -477,9 +475,8 @@ PetscErrorCode PetscViewerExodusIIGetNodalVariableName(PetscViewer viewer, Petsc
 @*/
 PetscErrorCode PetscViewerExodusIISetZonalVariableNames(PetscViewer viewer, const char *const names[])
 {
-  PetscExodusIIInt      numNames;
-  PetscExodusIIInt      exoid = -1;
-  PetscViewer_ExodusII *exo   = (PetscViewer_ExodusII *)viewer->data;
+  PetscExodusIIInt      numNames, exoid = -1;
+  PetscViewer_ExodusII *exo = (PetscViewer_ExodusII *)viewer->data;
 
   PetscFunctionBegin;
   PetscCall(PetscViewerExodusIIGetZonalVariable(viewer, &numNames));
@@ -487,7 +484,7 @@ PetscErrorCode PetscViewerExodusIISetZonalVariableNames(PetscViewer viewer, cons
 
   PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
   for (PetscExodusIIInt i = 0; i < numNames; i++) {
-    PetscCheck(!exo->zonalVariableNames[i], PETSC_COMM_SELF, PETSC_ERR_SUP, "Zonal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", i, exo->zonalVariableNames[i]);
+    PetscCheck(exo->zonalVariableNames[i] == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Zonal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", i, exo->zonalVariableNames[i]);
     PetscCall(PetscStrallocpy(names[i], &exo->zonalVariableNames[i]));
     PetscCallExternal(ex_put_variable_name, exoid, EX_ELEM_BLOCK, i + 1, names[i]);
   }
@@ -513,9 +510,8 @@ PetscErrorCode PetscViewerExodusIISetZonalVariableNames(PetscViewer viewer, cons
 @*/
 PetscErrorCode PetscViewerExodusIISetNodalVariableNames(PetscViewer viewer, const char *const names[])
 {
-  PetscExodusIIInt      numNames;
-  PetscExodusIIInt      exoid = -1;
-  PetscViewer_ExodusII *exo   = (PetscViewer_ExodusII *)viewer->data;
+  PetscExodusIIInt      numNames, exoid = -1;
+  PetscViewer_ExodusII *exo = (PetscViewer_ExodusII *)viewer->data;
 
   PetscFunctionBegin;
   PetscCall(PetscViewerExodusIIGetNodalVariable(viewer, &numNames));
@@ -523,7 +519,7 @@ PetscErrorCode PetscViewerExodusIISetNodalVariableNames(PetscViewer viewer, cons
 
   PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
   for (PetscExodusIIInt i = 0; i < numNames; i++) {
-    PetscCheck(!exo->nodalVariableNames[i], PETSC_COMM_SELF, PETSC_ERR_SUP, "Nodal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", i, exo->nodalVariableNames[i]);
+    PetscCheck(exo->nodalVariableNames[i] == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Nodal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", i, exo->nodalVariableNames[i]);
     PetscCall(PetscStrallocpy(names[i], &exo->nodalVariableNames[i]));
     PetscCallExternal(ex_put_variable_name, exoid, EX_NODAL, i + 1, names[i]);
   }
@@ -552,7 +548,6 @@ PetscErrorCode PetscViewerExodusIISetNodalVariableNames(PetscViewer viewer, cons
 PetscErrorCode PetscViewerExodusIIGetZonalVariableNames(PetscViewer viewer, PetscExodusIIInt *numVars, const char *const *varNames[])
 {
   PetscViewer_ExodusII *exo = (PetscViewer_ExodusII *)viewer->data;
-  PetscExodusIIInt      idx;
   char                  tmpName[MAX_NAME_LENGTH + 1];
   PetscExodusIIInt      exoid = -1;
 
@@ -561,8 +556,8 @@ PetscErrorCode PetscViewerExodusIIGetZonalVariableNames(PetscViewer viewer, Pets
   /*
     Cache variable names if necessary
   */
-  for (idx = 0; idx < *numVars; idx++) {
-    if (!exo->zonalVariableNames[idx]) {
+  for (PetscExodusIIInt idx = 0; idx < *numVars; idx++) {
+    if (exo->zonalVariableNames[idx] == NULL) {
       PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
       PetscCallExternal(ex_get_variable_name, exoid, EX_ELEM_BLOCK, idx + 1, tmpName);
       PetscCall(PetscStrallocpy(tmpName, (char **)&exo->zonalVariableNames[idx]));
@@ -594,7 +589,6 @@ PetscErrorCode PetscViewerExodusIIGetZonalVariableNames(PetscViewer viewer, Pets
 PetscErrorCode PetscViewerExodusIIGetNodalVariableNames(PetscViewer viewer, PetscExodusIIInt *numVars, const char *const *varNames[])
 {
   PetscViewer_ExodusII *exo = (PetscViewer_ExodusII *)viewer->data;
-  PetscExodusIIInt      idx;
   char                  tmpName[MAX_NAME_LENGTH + 1];
   PetscExodusIIInt      exoid = -1;
 
@@ -603,8 +597,8 @@ PetscErrorCode PetscViewerExodusIIGetNodalVariableNames(PetscViewer viewer, Pets
   /*
     Cache variable names if necessary
   */
-  for (idx = 0; idx < *numVars; idx++) {
-    if (!exo->nodalVariableNames[idx]) {
+  for (PetscExodusIIInt idx = 0; idx < *numVars; idx++) {
+    if (exo->nodalVariableNames[idx] == NULL) {
       PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
       PetscCallExternal(ex_get_variable_name, exoid, EX_NODAL, idx + 1, tmpName);
       PetscCall(PetscStrallocpy(tmpName, (char **)&exo->nodalVariableNames[idx]));
@@ -676,7 +670,7 @@ PETSC_EXTERN PetscErrorCode PetscViewerCreate_ExodusII(PetscViewer v)
 @*/
 PetscErrorCode PetscViewerExodusIIGetNodalVariableIndex(PetscViewer viewer, const char name[], PetscExodusIIInt *varIndex)
 {
-  PetscExodusIIInt   num_vars = 0, i, j;
+  PetscExodusIIInt   num_vars = 0;
   char               ext_name[MAX_STR_LENGTH + 1];
   const char *const *var_names;
   const int          num_suffix = 5;
@@ -692,17 +686,17 @@ PetscErrorCode PetscViewerExodusIIGetNodalVariableIndex(PetscViewer viewer, cons
   *varIndex = -1;
 
   PetscCall(PetscViewerExodusIIGetNodalVariableNames(viewer, &num_vars, &var_names));
-  for (i = 0; i < num_vars; ++i) {
-    for (j = 0; j < num_suffix; ++j) {
+  for (PetscExodusIIInt i = 0; i < num_vars; ++i) {
+    for (PetscExodusIIInt j = 0; j < num_suffix; ++j) {
       PetscCall(PetscStrncpy(ext_name, name, MAX_STR_LENGTH));
       PetscCall(PetscStrlcat(ext_name, suffix[j], MAX_STR_LENGTH));
       PetscCall(PetscStrcasecmp(ext_name, var_names[i], &flg));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         *varIndex = i;
         break;
       }
     }
-    if (flg) break;
+    if (flg == PETSC_TRUE) break;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -731,7 +725,7 @@ PetscErrorCode PetscViewerExodusIIGetNodalVariableIndex(PetscViewer viewer, cons
 @*/
 PetscErrorCode PetscViewerExodusIIGetZonalVariableIndex(PetscViewer viewer, const char name[], PetscExodusIIInt *varIndex)
 {
-  PetscExodusIIInt   num_vars = 0, i, j;
+  PetscExodusIIInt   num_vars = 0;
   char               ext_name[MAX_STR_LENGTH + 1];
   const char *const *var_names;
   const int          num_suffix = 5;
@@ -747,17 +741,17 @@ PetscErrorCode PetscViewerExodusIIGetZonalVariableIndex(PetscViewer viewer, cons
   *varIndex = -1;
 
   PetscCall(PetscViewerExodusIIGetZonalVariableNames(viewer, &num_vars, &var_names));
-  for (i = 0; i < num_vars; ++i) {
-    for (j = 0; j < num_suffix; ++j) {
+  for (PetscExodusIIInt i = 0; i < num_vars; ++i) {
+    for (PetscExodusIIInt j = 0; j < num_suffix; ++j) {
       PetscCall(PetscStrncpy(ext_name, name, MAX_STR_LENGTH));
       PetscCall(PetscStrlcat(ext_name, suffix[j], MAX_STR_LENGTH));
       PetscCall(PetscStrcasecmp(ext_name, var_names[i], &flg));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         *varIndex = i;
         break;
       }
     }
-    if (flg) break;
+    if (flg == PETSC_TRUE) break;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -787,21 +781,11 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
   PetscSection       coordSection;
   Vec                coord;
   PetscInt         **nodes;
-  PetscInt           depth, d, dim, skipCells = 0;
-  PetscInt           pStart, pEnd, p, cStart, cEnd, numCells, vStart, vEnd, numVertices, eStart, eEnd, numEdges, fStart, fEnd, numFaces, numNodes;
-  PetscInt           num_vs, num_fs;
+  PetscInt           depth, dim, skipCells = 0, pStart, pEnd, cStart, cEnd, numCells, vStart, vEnd, numVertices, eStart, eEnd, numEdges, fStart, fEnd, numFaces, numNodes, num_vs, num_fs;
   PetscMPIInt        rank, size;
   const char        *dmName;
-  PetscInt           nodesLineP1[4] = {2, 0, 0, 0};
-  PetscInt           nodesLineP2[4] = {2, 0, 0, 1};
-  PetscInt           nodesTriP1[4]  = {3, 0, 0, 0};
-  PetscInt           nodesTriP2[4]  = {3, 3, 0, 0};
-  PetscInt           nodesQuadP1[4] = {4, 0, 0, 0};
-  PetscInt           nodesQuadP2[4] = {4, 4, 0, 1};
-  PetscInt           nodesTetP1[4]  = {4, 0, 0, 0};
-  PetscInt           nodesTetP2[4]  = {4, 6, 0, 0};
-  PetscInt           nodesHexP1[4]  = {8, 0, 0, 0};
-  PetscInt           nodesHexP2[4]  = {8, 12, 6, 1};
+  PetscInt           nodesLineP1[4] = {2, 0, 0, 0}, nodesLineP2[4] = {2, 0, 0, 1}, nodesTriP1[4] = {3, 0, 0, 0}, nodesTriP2[4] = {3, 3, 0, 0}, nodesQuadP1[4] = {4, 0, 0, 0}, nodesQuadP2[4] = {4, 4, 0, 1}, nodesTetP1[4] = {4, 0, 0, 0};
+  PetscInt           nodesTetP2[4] = {4, 6, 0, 0}, nodesHexP1[4] = {8, 0, 0, 0}, nodesHexP2[4] = {8, 12, 6, 1};
   PetscExodusIIInt   CPU_word_size, IO_word_size, EXO_mode;
   PetscExodusIIFloat EXO_version;
 
@@ -850,16 +834,13 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ORDER, "Must call PetscViewerFileSetMode() before PetscViewerFileSetName()");
     }
 
-    /* --- Get DM info --- */
+    // Get DM info
     PetscCall(PetscObjectGetName((PetscObject)dm, &dmName));
     PetscCall(DMPlexGetDepth(dm, &depth));
     PetscCall(DMGetDimension(dm, &dim));
     PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
-    if (depth == 3) {
-      numFaces = fEnd - fStart;
-    } else {
-      numFaces = 0;
-    }
+    if (depth == 3) numFaces = fEnd - fStart;
+    else numFaces = 0;
     PetscCall(DMGetLabelSize(dm, "Cell Sets", &num_cs));
     PetscCall(DMGetLabelSize(dm, "Vertex Sets", &num_vs));
     PetscCall(DMGetLabelSize(dm, "Face Sets", &num_fs));
@@ -895,18 +876,18 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
         type[cs] = SEGMENT;
         break;
       case 2:
-        if (closureSize == 3 * dim) {
-          type[cs] = TRI;
-        } else if (closureSize == 4 * dim) {
+        if (closureSize == 3 * dim) type[cs] = TRI;
+        else {
+          PetscCheck(closureSize == 4 * dim, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of vertices %" PetscInt_FMT " in dimension %" PetscInt_FMT " has no ExodusII type", closureSize / dim, dim);
           type[cs] = QUAD;
-        } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of vertices %" PetscInt_FMT " in dimension %" PetscInt_FMT " has no ExodusII type", closureSize / dim, dim);
+        }
         break;
       case 3:
-        if (closureSize == 4 * dim) {
-          type[cs] = TET;
-        } else if (closureSize == 8 * dim) {
+        if (closureSize == 4 * dim) type[cs] = TET;
+        else {
+          PetscCheck(closureSize == 8 * dim, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of vertices %" PetscInt_FMT " in dimension %" PetscInt_FMT " has no ExodusII type", closureSize / dim, dim);
           type[cs] = HEX;
-        } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of vertices %" PetscInt_FMT " in dimension %" PetscInt_FMT " has no ExodusII type", closureSize / dim, dim);
+        }
         break;
       default:
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Dimension %" PetscInt_FMT " not handled by ExodusII viewer", dim);
@@ -942,18 +923,14 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
       PetscCall(ISDestroy(&stratumIS));
     }
     if (num_cs) PetscCallExternal(ex_put_init, exo->exoid, dmName, dim, numNodes, numCells, num_cs, num_vs, num_fs);
-    /* --- Connectivity --- */
+    // Connectivity
     for (PetscInt cs = 0; cs < num_cs; ++cs) {
       IS              stratumIS;
       const PetscInt *cells;
-      PetscInt       *connect, off = 0;
-      PetscInt        edgesInClosure = 0, facesInClosure = 0, verticesInClosure = 0;
-      PetscInt        csSize, c, connectSize, closureSize;
+      PetscInt       *connect;
+      PetscInt        off = 0, edgesInClosure = 0, facesInClosure = 0, verticesInClosure = 0, csSize, connectSize, closureSize;
       char           *elem_type        = NULL;
-      char            elem_type_bar2[] = "BAR2", elem_type_bar3[] = "BAR3";
-      char            elem_type_tri3[] = "TRI3", elem_type_quad4[] = "QUAD4";
-      char            elem_type_tri6[] = "TRI6", elem_type_quad9[] = "QUAD9";
-      char            elem_type_tet4[] = "TET4", elem_type_hex8[] = "HEX8";
+      char            elem_type_bar2[] = "BAR2", elem_type_bar3[] = "BAR3", elem_type_tri3[] = "TRI3", elem_type_quad4[] = "QUAD4", elem_type_tri6[] = "TRI6", elem_type_quad9[] = "QUAD9", elem_type_tet4[] = "TET4", elem_type_hex8[] = "HEX8";
       char            elem_type_tet10[] = "TET10", elem_type_hex27[] = "HEX27";
 
       PetscCall(DMLabelGetStratumIS(csLabel, csIdx[cs], &stratumIS));
@@ -982,9 +959,8 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
       /* Find number of vertices, edges, and faces in the closure */
       verticesInClosure = nodes[cs][0];
       if (depth > 1) {
-        if (dim == 2) {
-          PetscCall(DMPlexGetConeSize(dm, cells[0], &edgesInClosure));
-        } else if (dim == 3) {
+        if (dim == 2) PetscCall(DMPlexGetConeSize(dm, cells[0], &edgesInClosure));
+        else if (dim == 3) {
           PetscInt *closure = NULL;
 
           PetscCall(DMPlexGetConeSize(dm, cells[0], &facesInClosure));
@@ -994,7 +970,7 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
         }
       }
       /* Get connectivity for each cell */
-      for (c = 0; c < csSize; ++c) {
+      for (PetscInt c = 0; c < csSize; ++c) {
         PetscInt *closure = NULL;
         PetscInt  temp;
 
@@ -1013,9 +989,7 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
           } else if (i < nodes[cs][0] + nodes[cs][1] + nodes[cs][3] + nodes[cs][2]) { /* Faces */
             connect[i + off] = closure[(i - edgesInClosure - verticesInClosure) * 2] + 1;
             connect[i + off] -= cellsNotInConnectivity;
-          } else {
-            connect[i + off] = -1;
-          }
+          } else connect[i + off] = -1;
         }
         /* Tetrahedra are inverted */
         if (type[cs] == TET) {
@@ -1084,12 +1058,12 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
       PetscCall(ISDestroy(&stratumIS));
     }
     PetscCall(PetscFree(type));
-    /* --- Coordinates --- */
+    // Coordinates
     PetscCall(PetscSectionSetChart(coordSection, pStart, pEnd));
     if (num_cs) {
-      for (d = 0; d < depth; ++d) {
+      for (PetscInt d = 0; d < depth; ++d) {
         PetscCall(DMPlexGetDepthStratum(dm, d, &pStart, &pEnd));
-        for (p = pStart; p < pEnd; ++p) PetscCall(PetscSectionSetDof(coordSection, p, nodes[0][d] > 0));
+        for (PetscInt p = pStart; p < pEnd; ++p) PetscCall(PetscSectionSetDof(coordSection, p, nodes[0][d] > 0));
       }
     }
     for (PetscInt cs = 0; cs < num_cs; ++cs) {
@@ -1120,15 +1094,15 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
       PetscCall(PetscCalloc3(numNodes * 3, &coords, dim, &cval, 24, &closure));
       PetscCall(DMGetCoordinatesLocalNoncollective(dm, &coord));
       PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
-      for (p = pStart; p < pEnd; ++p) {
+      for (PetscInt p = pStart; p < pEnd; ++p) {
         PetscCall(PetscSectionGetDof(coordSection, p, &hasDof));
         if (hasDof) {
-          PetscInt closureSize = 24, j;
+          PetscInt closureSize = 24;
 
           PetscCall(DMPlexVecGetClosure(cdm, NULL, coord, p, &closureSize, &closure));
-          for (d = 0; d < dim; ++d) {
+          for (PetscInt d = 0; d < dim; ++d) {
             cval[d] = 0.0;
-            for (j = 0; j < closureSize / dim; j++) cval[d] += closure[j * dim + d];
+            for (PetscInt j = 0; j < closureSize / dim; j++) cval[d] += closure[j * dim + d];
             coords[d * numNodes + n] = PetscRealPart(cval[d]) * dim / closureSize;
           }
           ++n;
@@ -1139,10 +1113,10 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
       PetscCallExternal(ex_put_coord_names, exo->exoid, (char **)coordNames);
     }
 
-    /* --- Node Sets/Vertex Sets --- */
+    // Node Sets/Vertex Sets
     PetscCall(DMHasLabel(dm, "Vertex Sets", &hasLabel));
-    if (hasLabel) {
-      PetscInt        i, vs, vsSize;
+    if (hasLabel == PETSC_TRUE) {
+      PetscInt        vsSize;
       const PetscInt *vsIdx, *vertices;
       PetscInt       *nodeList;
       IS              vsIS, stratumIS;
@@ -1150,12 +1124,12 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
       PetscCall(DMGetLabel(dm, "Vertex Sets", &vsLabel));
       PetscCall(DMLabelGetValueIS(vsLabel, &vsIS));
       PetscCall(ISGetIndices(vsIS, &vsIdx));
-      for (vs = 0; vs < num_vs; ++vs) {
+      for (PetscInt vs = 0; vs < num_vs; ++vs) {
         PetscCall(DMLabelGetStratumIS(vsLabel, vsIdx[vs], &stratumIS));
         PetscCall(ISGetIndices(stratumIS, &vertices));
         PetscCall(ISGetSize(stratumIS, &vsSize));
         PetscCall(PetscMalloc1(vsSize, &nodeList));
-        for (i = 0; i < vsSize; ++i) nodeList[i] = vertices[i] - skipCells + 1;
+        for (PetscInt i = 0; i < vsSize; ++i) nodeList[i] = vertices[i] - skipCells + 1;
         PetscCallExternal(ex_put_set_param, exo->exoid, EX_NODE_SET, vsIdx[vs], vsSize, 0);
         PetscCallExternal(ex_put_set, exo->exoid, EX_NODE_SET, vsIdx[vs], nodeList, NULL);
         PetscCall(ISRestoreIndices(stratumIS, &vertices));
@@ -1165,22 +1139,20 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
       PetscCall(ISRestoreIndices(vsIS, &vsIdx));
       PetscCall(ISDestroy(&vsIS));
     }
-    /* --- Side Sets/Face Sets --- */
+    // Side Sets/Face Sets
     PetscCall(DMHasLabel(dm, "Face Sets", &hasLabel));
-    if (hasLabel) {
-      PetscInt        i, j, fs, fsSize;
+    if (hasLabel == PETSC_TRUE) {
+      PetscInt        j, fsSize, numPoints, elem_list_size = 0;
       const PetscInt *fsIdx, *faces;
       IS              fsIS, stratumIS;
       DMLabel         fsLabel;
-      PetscInt        numPoints, *points;
-      PetscInt        elem_list_size = 0;
-      PetscInt       *elem_list, *elem_ind, *side_list;
+      PetscInt       *points, *elem_list, *elem_ind, *side_list;
 
       PetscCall(DMGetLabel(dm, "Face Sets", &fsLabel));
       /* Compute size of Node List and Element List */
       PetscCall(DMLabelGetValueIS(fsLabel, &fsIS));
       PetscCall(ISGetIndices(fsIS, &fsIdx));
-      for (fs = 0; fs < num_fs; ++fs) {
+      for (PetscInt fs = 0; fs < num_fs; ++fs) {
         PetscCall(DMLabelGetStratumIS(fsLabel, fsIdx[fs], &stratumIS));
         PetscCall(ISGetSize(stratumIS, &fsSize));
         elem_list_size += fsSize;
@@ -1189,7 +1161,7 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
       if (num_fs) {
         PetscCall(PetscMalloc3(num_fs, &elem_ind, elem_list_size, &elem_list, elem_list_size, &side_list));
         elem_ind[0] = 0;
-        for (fs = 0; fs < num_fs; ++fs) {
+        for (PetscInt fs = 0; fs < num_fs; ++fs) {
           PetscCall(DMLabelGetStratumIS(fsLabel, fsIdx[fs], &stratumIS));
           PetscCall(ISGetIndices(stratumIS, &faces));
           PetscCall(ISGetSize(stratumIS, &fsSize));
@@ -1198,7 +1170,7 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
           /* Indices */
           if (fs < num_fs - 1) elem_ind[fs + 1] = elem_ind[fs] + fsSize;
 
-          for (i = 0; i < fsSize; ++i) {
+          for (PetscInt i = 0; i < fsSize; ++i) {
             /* Element List */
             points = NULL;
             PetscCall(DMPlexGetTransitiveClosure(dm, faces[i], PETSC_FALSE, &numPoints, &points));
@@ -1213,19 +1185,12 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
             }
             /* Convert HEX sides */
             if (numPoints == 27) {
-              if (j == 1) {
-                j = 5;
-              } else if (j == 2) {
-                j = 6;
-              } else if (j == 3) {
-                j = 1;
-              } else if (j == 4) {
-                j = 3;
-              } else if (j == 5) {
-                j = 2;
-              } else if (j == 6) {
-                j = 4;
-              }
+              if (j == 1) j = 5;
+              else if (j == 2) j = 6;
+              else if (j == 3) j = 1;
+              else if (j == 4) j = 3;
+              else if (j == 5) j = 2;
+              else if (j == 6) j = 4;
             }
             /* Convert TET sides */
             if (numPoints == 15) {
@@ -1242,7 +1207,7 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
         PetscCall(ISDestroy(&fsIS));
 
         /* Put side sets */
-        for (fs = 0; fs < num_fs; ++fs) PetscCallExternal(ex_put_set, exo->exoid, EX_SIDE_SET, fsIdx[fs], &elem_list[elem_ind[fs]], &side_list[elem_ind[fs]]);
+        for (PetscInt fs = 0; fs < num_fs; ++fs) PetscCallExternal(ex_put_set, exo->exoid, EX_SIDE_SET, fsIdx[fs], &elem_list[elem_ind[fs]], &side_list[elem_ind[fs]]);
         PetscCall(PetscFree3(elem_ind, elem_list, side_list));
       }
     }
@@ -1289,11 +1254,11 @@ PetscErrorCode VecView_PlexExodusII_Internal(Vec v, PetscViewer viewer)
   PetscCall(PetscViewerExodusIIGetNodalVariableIndex(viewer, vecname, &offsetN));
   PetscCall(PetscViewerExodusIIGetZonalVariableIndex(viewer, vecname, &offsetZ));
   PetscCheck(!(offsetN >= 0 && offsetZ >= 0), comm, PETSC_ERR_FILE_UNEXPECTED, "Found both nodal and zonal variable %s in exodus file. ", vecname);
-  if (offsetN >= 0) {
-    PetscCall(VecViewPlex_ExodusII_Nodal_Internal(v, exoid, (PetscExodusIIInt)step + 1, offsetN + 1));
-  } else if (offsetZ >= 0) {
+  if (offsetN >= 0) PetscCall(VecViewPlex_ExodusII_Nodal_Internal(v, exoid, (PetscExodusIIInt)step + 1, offsetN + 1));
+  else {
+    PetscCheck(offsetZ >= 0, comm, PETSC_ERR_FILE_UNEXPECTED, "Could not find nodal or zonal variable %s in exodus file. ", vecname);
     PetscCall(VecViewPlex_ExodusII_Zonal_Internal(v, exoid, (PetscExodusIIInt)step + 1, offsetZ + 1));
-  } else SETERRQ(comm, PETSC_ERR_FILE_UNEXPECTED, "Could not find nodal or zonal variable %s in exodus file. ", vecname);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1316,8 +1281,10 @@ PetscErrorCode VecLoad_PlexExodusII_Internal(Vec v, PetscViewer viewer)
   PetscCall(PetscViewerExodusIIGetZonalVariableIndex(viewer, vecname, &offsetZ));
   PetscCheck(!(offsetN >= 0 && offsetZ >= 0), comm, PETSC_ERR_FILE_UNEXPECTED, "Found both nodal and zonal variable %s in exodus file. ", vecname);
   if (offsetN >= 0) PetscCall(VecLoadPlex_ExodusII_Nodal_Internal(v, exoid, (PetscExodusIIInt)step + 1, offsetN + 1));
-  else if (offsetZ >= 0) PetscCall(VecLoadPlex_ExodusII_Zonal_Internal(v, exoid, (PetscExodusIIInt)step + 1, offsetZ + 1));
-  else SETERRQ(comm, PETSC_ERR_FILE_UNEXPECTED, "Could not find nodal or zonal variable %s in exodus file. ", vecname);
+  else {
+    PetscCheck(offsetZ >= 0, comm, PETSC_ERR_FILE_UNEXPECTED, "Could not find nodal or zonal variable %s in exodus file. ", vecname);
+    PetscCall(VecLoadPlex_ExodusII_Zonal_Internal(v, exoid, (PetscExodusIIInt)step + 1, offsetZ + 1));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1336,14 +1303,12 @@ static PetscErrorCode VecViewPlex_ExodusII_Nodal_Internal(Vec v, PetscExodusIIIn
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(VecGetDM(v, &dm));
   PetscCall(DMGetUseNatural(dm, &useNatural));
-  useNatural = useNatural && size > 1 ? PETSC_TRUE : PETSC_FALSE;
-  if (useNatural) {
+  useNatural = useNatural == PETSC_TRUE && size > 1 ? PETSC_TRUE : PETSC_FALSE;
+  if (useNatural == PETSC_TRUE) {
     PetscCall(DMPlexCreateNaturalVector(dm, &vNatural));
     PetscCall(DMPlexGlobalToNaturalBegin(dm, v, vNatural));
     PetscCall(DMPlexGlobalToNaturalEnd(dm, v, vNatural));
-  } else {
-    vNatural = v;
-  }
+  } else vNatural = v;
 
   /* Write local chunk of the result in the exodus file
      exodus stores each component of a vector-valued field as a separate variable.
@@ -1355,11 +1320,10 @@ static PetscErrorCode VecViewPlex_ExodusII_Nodal_Internal(Vec v, PetscExodusIIIn
     PetscCallExternal(ex_put_partial_var, exoid, step, EX_NODAL, offset, 1, xs + 1, xe - xs, varray);
     PetscCall(VecRestoreArrayRead(vNatural, &varray));
   } else {
-    IS       compIS;
-    PetscInt c;
+    IS compIS;
 
     PetscCall(ISCreateStride(comm, (xe - xs) / bs, xs, bs, &compIS));
-    for (c = 0; c < bs; ++c) {
+    for (PetscInt c = 0; c < bs; ++c) {
       PetscCall(ISStrideSetStride(compIS, (xe - xs) / bs, xs + c, bs));
       PetscCall(VecGetSubVector(vNatural, compIS, &vComp));
       PetscCall(VecGetArrayRead(vComp, &varray));
@@ -1369,7 +1333,7 @@ static PetscErrorCode VecViewPlex_ExodusII_Nodal_Internal(Vec v, PetscExodusIIIn
     }
     PetscCall(ISDestroy(&compIS));
   }
-  if (useNatural) PetscCall(VecDestroy(&vNatural));
+  if (useNatural == PETSC_TRUE) PetscCall(VecDestroy(&vNatural));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1388,8 +1352,8 @@ static PetscErrorCode VecLoadPlex_ExodusII_Nodal_Internal(Vec v, PetscExodusIIIn
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(VecGetDM(v, &dm));
   PetscCall(DMGetUseNatural(dm, &useNatural));
-  useNatural = useNatural && size > 1 ? PETSC_TRUE : PETSC_FALSE;
-  if (useNatural) PetscCall(DMPlexCreateNaturalVector(dm, &vNatural));
+  useNatural = useNatural == PETSC_TRUE && size > 1 ? PETSC_TRUE : PETSC_FALSE;
+  if (useNatural == PETSC_TRUE) PetscCall(DMPlexCreateNaturalVector(dm, &vNatural));
   else vNatural = v;
 
   /* Read local chunk from the file */
@@ -1400,11 +1364,10 @@ static PetscErrorCode VecLoadPlex_ExodusII_Nodal_Internal(Vec v, PetscExodusIIIn
     PetscCallExternal(ex_get_partial_var, exoid, step, EX_NODAL, offset, 1, xs + 1, xe - xs, varray);
     PetscCall(VecRestoreArray(vNatural, &varray));
   } else {
-    IS       compIS;
-    PetscInt c;
+    IS compIS;
 
     PetscCall(ISCreateStride(comm, (xe - xs) / bs, xs, bs, &compIS));
-    for (c = 0; c < bs; ++c) {
+    for (PetscInt c = 0; c < bs; ++c) {
       PetscCall(ISStrideSetStride(compIS, (xe - xs) / bs, xs + c, bs));
       PetscCall(VecGetSubVector(vNatural, compIS, &vComp));
       PetscCall(VecGetArray(vComp, &varray));
@@ -1414,7 +1377,7 @@ static PetscErrorCode VecLoadPlex_ExodusII_Nodal_Internal(Vec v, PetscExodusIIIn
     }
     PetscCall(ISDestroy(&compIS));
   }
-  if (useNatural) {
+  if (useNatural == PETSC_TRUE) {
     PetscCall(DMPlexNaturalToGlobalBegin(dm, vNatural, v));
     PetscCall(DMPlexNaturalToGlobalEnd(dm, vNatural, v));
     PetscCall(VecDestroy(&vNatural));
@@ -1433,21 +1396,19 @@ static PetscErrorCode VecViewPlex_ExodusII_Zonal_Internal(Vec v, PetscExodusIIIn
   PetscBool          useNatural;
   IS                 compIS;
   PetscInt          *csSize, *csID;
-  PetscExodusIIInt   numCS, set, csxs = 0;
+  PetscExodusIIInt   numCS, csxs = 0;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)v, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(VecGetDM(v, &dm));
   PetscCall(DMGetUseNatural(dm, &useNatural));
-  useNatural = useNatural && size > 1 ? PETSC_TRUE : PETSC_FALSE;
-  if (useNatural) {
+  useNatural = useNatural == PETSC_TRUE && size > 1 ? PETSC_TRUE : PETSC_FALSE;
+  if (useNatural == PETSC_TRUE) {
     PetscCall(DMPlexCreateNaturalVector(dm, &vNatural));
     PetscCall(DMPlexGlobalToNaturalBegin(dm, v, vNatural));
     PetscCall(DMPlexGlobalToNaturalEnd(dm, v, vNatural));
-  } else {
-    vNatural = v;
-  }
+  } else vNatural = v;
 
   /* Write local chunk of the result in the exodus file
      exodus stores each component of a vector-valued field as a separate variable.
@@ -1458,7 +1419,7 @@ static PetscErrorCode VecViewPlex_ExodusII_Zonal_Internal(Vec v, PetscExodusIIIn
   numCS = (PetscExodusIIInt)ex_inquire_int(exoid, EX_INQ_ELEM_BLK); // This is an int64_t
   PetscCall(PetscMalloc2(numCS, &csID, numCS, &csSize));
   PetscCallExternal(ex_get_ids, exoid, EX_ELEM_BLOCK, csID);
-  for (set = 0; set < numCS; ++set) {
+  for (PetscExodusIIInt set = 0; set < numCS; ++set) {
     ex_block block;
 
     block.id   = csID[set];
@@ -1469,8 +1430,8 @@ static PetscErrorCode VecViewPlex_ExodusII_Zonal_Internal(Vec v, PetscExodusIIIn
   PetscCall(VecGetOwnershipRange(vNatural, &xs, &xe));
   PetscCall(VecGetBlockSize(vNatural, &bs));
   if (bs > 1) PetscCall(ISCreateStride(comm, (xe - xs) / bs, xs, bs, &compIS));
-  for (set = 0; set < numCS; set++) {
-    PetscInt csLocalSize, c;
+  for (PetscExodusIIInt set = 0; set < numCS; set++) {
+    PetscInt csLocalSize;
 
     /* range of indices for set setID[set]: csxs:csxs + csSize[set]-1
        local slice of zonal values:         xs/bs,xm/bs-1
@@ -1481,7 +1442,7 @@ static PetscErrorCode VecViewPlex_ExodusII_Zonal_Internal(Vec v, PetscExodusIIIn
       PetscCallExternal(ex_put_partial_var, exoid, step, EX_ELEM_BLOCK, offset, csID[set], PetscMax(xs - csxs, 0) + 1, csLocalSize, &varray[PetscMax(0, csxs - xs)]);
       PetscCall(VecRestoreArrayRead(vNatural, &varray));
     } else {
-      for (c = 0; c < bs; ++c) {
+      for (PetscInt c = 0; c < bs; ++c) {
         PetscCall(ISStrideSetStride(compIS, (xe - xs) / bs, xs + c, bs));
         PetscCall(VecGetSubVector(vNatural, compIS, &vComp));
         PetscCall(VecGetArrayRead(vComp, &varray));
@@ -1494,7 +1455,7 @@ static PetscErrorCode VecViewPlex_ExodusII_Zonal_Internal(Vec v, PetscExodusIIIn
   }
   PetscCall(PetscFree2(csID, csSize));
   if (bs > 1) PetscCall(ISDestroy(&compIS));
-  if (useNatural) PetscCall(VecDestroy(&vNatural));
+  if (useNatural == PETSC_TRUE) PetscCall(VecDestroy(&vNatural));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1509,15 +1470,15 @@ static PetscErrorCode VecLoadPlex_ExodusII_Zonal_Internal(Vec v, PetscExodusIIIn
   PetscBool        useNatural;
   IS               compIS;
   PetscInt        *csSize, *csID;
-  PetscExodusIIInt numCS, set, csxs = 0;
+  PetscExodusIIInt numCS, csxs = 0;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)v, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(VecGetDM(v, &dm));
   PetscCall(DMGetUseNatural(dm, &useNatural));
-  useNatural = useNatural && size > 1 ? PETSC_TRUE : PETSC_FALSE;
-  if (useNatural) PetscCall(DMPlexCreateNaturalVector(dm, &vNatural));
+  useNatural = useNatural == PETSC_TRUE && size > 1 ? PETSC_TRUE : PETSC_FALSE;
+  if (useNatural == PETSC_TRUE) PetscCall(DMPlexCreateNaturalVector(dm, &vNatural));
   else vNatural = v;
 
   /* Read local chunk of the result in the exodus file
@@ -1529,7 +1490,7 @@ static PetscErrorCode VecLoadPlex_ExodusII_Zonal_Internal(Vec v, PetscExodusIIIn
   numCS = (PetscExodusIIInt)ex_inquire_int(exoid, EX_INQ_ELEM_BLK); // This is an int64_t
   PetscCall(PetscMalloc2(numCS, &csID, numCS, &csSize));
   PetscCallExternal(ex_get_ids, exoid, EX_ELEM_BLOCK, csID);
-  for (set = 0; set < numCS; ++set) {
+  for (PetscExodusIIInt set = 0; set < numCS; ++set) {
     ex_block block;
 
     block.id   = csID[set];
@@ -1540,8 +1501,8 @@ static PetscErrorCode VecLoadPlex_ExodusII_Zonal_Internal(Vec v, PetscExodusIIIn
   PetscCall(VecGetOwnershipRange(vNatural, &xs, &xe));
   PetscCall(VecGetBlockSize(vNatural, &bs));
   if (bs > 1) PetscCall(ISCreateStride(comm, (xe - xs) / bs, xs, bs, &compIS));
-  for (set = 0; set < numCS; ++set) {
-    PetscInt csLocalSize, c;
+  for (PetscExodusIIInt set = 0; set < numCS; ++set) {
+    PetscInt csLocalSize;
 
     /* range of indices for set setID[set]: csxs:csxs + csSize[set]-1
        local slice of zonal values:         xs/bs,xm/bs-1
@@ -1552,7 +1513,7 @@ static PetscErrorCode VecLoadPlex_ExodusII_Zonal_Internal(Vec v, PetscExodusIIIn
       PetscCallExternal(ex_get_partial_var, exoid, step, EX_ELEM_BLOCK, offset, csID[set], PetscMax(xs - csxs, 0) + 1, csLocalSize, &varray[PetscMax(0, csxs - xs)]);
       PetscCall(VecRestoreArray(vNatural, &varray));
     } else {
-      for (c = 0; c < bs; ++c) {
+      for (PetscInt c = 0; c < bs; ++c) {
         PetscCall(ISStrideSetStride(compIS, (xe - xs) / bs, xs + c, bs));
         PetscCall(VecGetSubVector(vNatural, compIS, &vComp));
         PetscCall(VecGetArray(vComp, &varray));
@@ -1565,7 +1526,7 @@ static PetscErrorCode VecLoadPlex_ExodusII_Zonal_Internal(Vec v, PetscExodusIIIn
   }
   PetscCall(PetscFree2(csID, csSize));
   if (bs > 1) PetscCall(ISDestroy(&compIS));
-  if (useNatural) {
+  if (useNatural == PETSC_TRUE) {
     PetscCall(DMPlexNaturalToGlobalBegin(dm, vNatural, v));
     PetscCall(DMPlexNaturalToGlobalEnd(dm, vNatural, v));
     PetscCall(VecDestroy(&vNatural));
@@ -1580,67 +1541,67 @@ static PetscErrorCode ExodusGetCellType_Internal(const char *elem_type, DMPolyto
   PetscFunctionBegin;
   *ct = DM_POLYTOPE_UNKNOWN;
   PetscCall(PetscStrcmp(elem_type, "BAR2", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *ct = DM_POLYTOPE_SEGMENT;
     goto done;
   }
   PetscCall(PetscStrcmp(elem_type, "BAR3", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *ct = DM_POLYTOPE_SEGMENT;
     goto done;
   }
   PetscCall(PetscStrcmp(elem_type, "TRI", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *ct = DM_POLYTOPE_TRIANGLE;
     goto done;
   }
   PetscCall(PetscStrcmp(elem_type, "TRI3", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *ct = DM_POLYTOPE_TRIANGLE;
     goto done;
   }
   PetscCall(PetscStrcmp(elem_type, "QUAD", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *ct = DM_POLYTOPE_QUADRILATERAL;
     goto done;
   }
   PetscCall(PetscStrcmp(elem_type, "QUAD4", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *ct = DM_POLYTOPE_QUADRILATERAL;
     goto done;
   }
   PetscCall(PetscStrcmp(elem_type, "SHELL4", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *ct = DM_POLYTOPE_QUADRILATERAL;
     goto done;
   }
   PetscCall(PetscStrcmp(elem_type, "TETRA", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *ct = DM_POLYTOPE_TETRAHEDRON;
     goto done;
   }
   PetscCall(PetscStrcmp(elem_type, "TET4", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *ct = DM_POLYTOPE_TETRAHEDRON;
     goto done;
   }
   PetscCall(PetscStrcmp(elem_type, "WEDGE", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *ct = DM_POLYTOPE_TRI_PRISM;
     goto done;
   }
   PetscCall(PetscStrcmp(elem_type, "HEX", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *ct = DM_POLYTOPE_HEXAHEDRON;
     goto done;
   }
   PetscCall(PetscStrcmp(elem_type, "HEX8", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *ct = DM_POLYTOPE_HEXAHEDRON;
     goto done;
   }
   PetscCall(PetscStrcmp(elem_type, "HEXAHEDRON", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *ct = DM_POLYTOPE_HEXAHEDRON;
     goto done;
   }
@@ -1673,11 +1634,10 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
   PetscSection coordSection;
   Vec          coordinates;
   PetscScalar *coords;
-  PetscInt     coordSize, v;
+  PetscInt     coordSize;
   /* Read from ex_get_init() */
   char title[PETSC_MAX_PATH_LEN + 1];
-  int  dim = 0, dimEmbed = 0, numVertices = 0, numCells = 0;
-  int  num_cs = 0, num_vs = 0, num_fs = 0;
+  int  dim = 0, dimEmbed = 0, numVertices = 0, numCells = 0, num_cs = 0, num_vs = 0, num_fs = 0;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -1700,12 +1660,11 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
   /* Read cell sets information */
   if (rank == 0) {
     PetscInt *cone;
-    int       c, cs, ncs, c_loc, v, v_loc;
     /* Read from ex_get_elem_blk_ids() */
     int *cs_id, *cs_order;
     /* Read from ex_get_elem_block() */
     char buffer[PETSC_MAX_PATH_LEN + 1];
-    int  num_cell_in_set, num_vertex_per_cell, num_hybrid, num_attr;
+    int  num_cell_in_set, num_vertex_per_cell, num_attr;
     /* Read from ex_get_elem_conn() */
     int *cs_connect;
 
@@ -1715,7 +1674,7 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
     /* Read the cell set connectivity table and build mesh topology
        EXO standard requires that cells in cell sets be numbered sequentially and be pairwise disjoint. */
     /* Check for a hybrid mesh */
-    for (cs = 0, num_hybrid = 0; cs < num_cs; ++cs) {
+    for (int cs = 0, num_hybrid = 0; cs < num_cs; ++cs) {
       DMPolytopeType ct;
       char           elem_type[PETSC_MAX_PATH_LEN];
 
@@ -1730,12 +1689,12 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
         ++num_hybrid;
         break;
       default:
-        for (c = cs; c > cs - num_hybrid; --c) cs_order[c] = cs_order[c - 1];
+        for (int c = cs; c > cs - num_hybrid; --c) cs_order[c] = cs_order[c - 1];
         cs_order[cs - num_hybrid] = cs;
       }
     }
     /* First set sizes */
-    for (ncs = 0, c = 0; ncs < num_cs; ++ncs) {
+    for (int ncs = 0, c = 0; ncs < num_cs; ++ncs) {
       DMPolytopeType ct;
       char           elem_type[PETSC_MAX_PATH_LEN];
       const PetscInt cs = cs_order[ncs];
@@ -1744,23 +1703,23 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
       PetscCallExternal(ex_get_elem_type, exoid, cs_id[cs], elem_type);
       PetscCall(ExodusGetCellType_Internal(elem_type, &ct));
       PetscCallExternal(ex_get_block, exoid, EX_ELEM_BLOCK, cs_id[cs], buffer, &num_cell_in_set, &num_vertex_per_cell, 0, 0, &num_attr);
-      for (c_loc = 0; c_loc < num_cell_in_set; ++c_loc, ++c) {
+      for (int c_loc = 0; c_loc < num_cell_in_set; ++c_loc, ++c) {
         PetscCall(DMPlexSetConeSize(*dm, c, num_vertex_per_cell));
         PetscCall(DMPlexSetCellType(*dm, c, ct));
       }
     }
-    for (v = numCells; v < numCells + numVertices; ++v) PetscCall(DMPlexSetCellType(*dm, v, DM_POLYTOPE_POINT));
+    for (int v = numCells; v < numCells + numVertices; ++v) PetscCall(DMPlexSetCellType(*dm, v, DM_POLYTOPE_POINT));
     PetscCall(DMSetUp(*dm));
-    for (ncs = 0, c = 0; ncs < num_cs; ++ncs) {
+    for (int ncs = 0, c = 0; ncs < num_cs; ++ncs) {
       const PetscInt cs = cs_order[ncs];
       PetscCallExternal(ex_get_block, exoid, EX_ELEM_BLOCK, cs_id[cs], buffer, &num_cell_in_set, &num_vertex_per_cell, 0, 0, &num_attr);
       PetscCall(PetscMalloc2(num_vertex_per_cell * num_cell_in_set, &cs_connect, num_vertex_per_cell, &cone));
       PetscCallExternal(ex_get_conn, exoid, EX_ELEM_BLOCK, cs_id[cs], cs_connect, NULL, NULL);
       /* EXO uses Fortran-based indexing, DMPlex uses C-style and numbers cell first then vertices. */
-      for (c_loc = 0, v = 0; c_loc < num_cell_in_set; ++c_loc, ++c) {
+      for (int c_loc = 0, v = 0; c_loc < num_cell_in_set; ++c_loc, ++c) {
         DMPolytopeType ct;
 
-        for (v_loc = 0; v_loc < num_vertex_per_cell; ++v_loc, ++v) cone[v_loc] = cs_connect[v] + numCells - 1;
+        for (int v_loc = 0; v_loc < num_vertex_per_cell; ++v_loc, ++v) cone[v_loc] = cs_connect[v] + numCells - 1;
         PetscCall(DMPlexGetCellType(*dm, c, &ct));
         PetscCall(DMPlexInvertCell(ct, cone));
         PetscCall(DMPlexSetCone(*dm, c, cone));
@@ -1781,7 +1740,7 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
   }
   PetscCall(DMPlexSymmetrize(*dm));
   PetscCall(DMPlexStratify(*dm));
-  if (interpolate) {
+  if (interpolate == PETSC_TRUE) {
     DM idm;
 
     PetscCall(DMPlexInterpolate(*dm, &idm));
@@ -1791,7 +1750,6 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
 
   /* Create vertex set label */
   if (rank == 0 && (num_vs > 0)) {
-    int vs, v;
     /* Read from ex_get_node_set_ids() */
     int *vs_id;
     /* Read from ex_get_node_set_param() */
@@ -1802,11 +1760,11 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
     /* Get vertex set ids */
     PetscCall(PetscMalloc1(num_vs, &vs_id));
     PetscCallExternal(ex_get_ids, exoid, EX_NODE_SET, vs_id);
-    for (vs = 0; vs < num_vs; ++vs) {
+    for (int vs = 0; vs < num_vs; ++vs) {
       PetscCallExternal(ex_get_set_param, exoid, EX_NODE_SET, vs_id[vs], &num_vertex_in_set, NULL);
       PetscCall(PetscMalloc1(num_vertex_in_set, &vs_vertex_list));
       PetscCallExternal(ex_get_set, exoid, EX_NODE_SET, vs_id[vs], vs_vertex_list, NULL);
-      for (v = 0; v < num_vertex_in_set; ++v) PetscCall(DMSetLabelValue_Fast(*dm, &vertSets, "Vertex Sets", vs_vertex_list[v] + numCells - 1, vs_id[vs]));
+      for (int v = 0; v < num_vertex_in_set; ++v) PetscCall(DMSetLabelValue_Fast(*dm, &vertSets, "Vertex Sets", vs_vertex_list[v] + numCells - 1, vs_id[vs]));
       PetscCall(PetscFree(vs_vertex_list));
     }
     PetscCall(PetscFree(vs_id));
@@ -1816,7 +1774,7 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
   PetscCall(PetscSectionSetNumFields(coordSection, 1));
   PetscCall(PetscSectionSetFieldComponents(coordSection, 0, dimEmbed));
   PetscCall(PetscSectionSetChart(coordSection, numCells, numCells + numVertices));
-  for (v = numCells; v < numCells + numVertices; ++v) {
+  for (PetscInt v = numCells; v < numCells + numVertices; ++v) {
     PetscCall(PetscSectionSetDof(coordSection, v, dimEmbed));
     PetscCall(PetscSectionSetFieldDof(coordSection, v, 0, dimEmbed));
   }
@@ -1833,15 +1791,12 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
 
     PetscCall(PetscMalloc3(numVertices, &x, numVertices, &y, numVertices, &z));
     PetscCallExternal(ex_get_coord, exoid, x, y, z);
-    if (dimEmbed > 0) {
-      for (v = 0; v < numVertices; ++v) coords[v * dimEmbed + 0] = x[v];
-    }
-    if (dimEmbed > 1) {
-      for (v = 0; v < numVertices; ++v) coords[v * dimEmbed + 1] = y[v];
-    }
-    if (dimEmbed > 2) {
-      for (v = 0; v < numVertices; ++v) coords[v * dimEmbed + 2] = z[v];
-    }
+    if (dimEmbed > 0)
+      for (PetscInt v = 0; v < numVertices; ++v) coords[v * dimEmbed + 0] = x[v];
+    if (dimEmbed > 1)
+      for (PetscInt v = 0; v < numVertices; ++v) coords[v * dimEmbed + 1] = y[v];
+    if (dimEmbed > 2)
+      for (PetscInt v = 0; v < numVertices; ++v) coords[v * dimEmbed + 2] = z[v];
     PetscCall(PetscFree3(x, y, z));
   }
   PetscCall(VecRestoreArray(coordinates, &coords));
@@ -1849,8 +1804,7 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
   PetscCall(VecDestroy(&coordinates));
 
   /* Create side set label */
-  if (rank == 0 && interpolate && (num_fs > 0)) {
-    int fs, f, voff;
+  if (rank == 0 && interpolate == PETSC_TRUE && (num_fs > 0)) {
     /* Read from ex_get_side_set_ids() */
     int *fs_id;
     /* Read from ex_get_side_set_param() */
@@ -1865,7 +1819,7 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
     PetscCall(PetscMalloc1(num_fs, &fs_id));
     PetscCallExternal(ex_get_ids, exoid, EX_SIDE_SET, fs_id);
     // Ids 1 and 2 are reserved by ExodusII for indicating things in 3D
-    for (fs = 0; fs < num_fs; ++fs) {
+    for (int fs = 0; fs < num_fs; ++fs) {
       PetscCallExternal(ex_get_set_param, exoid, EX_SIDE_SET, fs_id[fs], &num_side_in_set, NULL);
       PetscCall(PetscMalloc3(num_side_in_set, &fs_vertex_count_list, num_side_in_set * 4, &fs_vertex_list, num_side_in_set, &fs_side_list));
       PetscCallExternal(ex_get_side_set_node_list, exoid, fs_id[fs], fs_vertex_count_list, fs_vertex_list);
@@ -1877,13 +1831,13 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
         PetscCall(PetscStrlen(fs_name, &fs_name_len));
         if (fs_name_len == 0) PetscCall(PetscStrncpy(fs_name, "Face Sets", MAX_STR_LENGTH));
       }
-      for (f = 0, voff = 0; f < num_side_in_set; ++f) {
+      for (int f = 0, voff = 0; f < num_side_in_set; ++f) {
         const PetscInt *faces    = NULL;
         PetscInt        faceSize = fs_vertex_count_list[f], numFaces;
-        PetscInt        faceVertices[4], v;
+        PetscInt        faceVertices[4];
 
         PetscCheck(faceSize <= 4, comm, PETSC_ERR_ARG_WRONG, "ExodusII side cannot have %" PetscInt_FMT " > 4 vertices", faceSize);
-        for (v = 0; v < faceSize; ++v, ++voff) faceVertices[v] = fs_vertex_list[voff] + numCells - 1;
+        for (PetscInt v = 0; v < faceSize; ++v, ++voff) faceVertices[v] = fs_vertex_list[voff] + numCells - 1;
         PetscCall(DMPlexGetFullJoin(*dm, faceSize, faceVertices, &numFaces, &faces));
         PetscCheck(numFaces == 1, comm, PETSC_ERR_ARG_WRONG, "Invalid ExodusII side %d in set %d maps to %" PetscInt_FMT " faces", f, fs, numFaces);
         PetscCheck(dim == 1 || faces[0] >= numCells + numVertices, comm, PETSC_ERR_ARG_WRONG, "Invalid ExodusII side %d in set %d maps to point %" PetscInt_FMT " which is not a face", f, fs, faces[0]);
@@ -1903,13 +1857,13 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
     };
     PetscBool flag[n];
 
-    flag[0] = cellSets ? PETSC_TRUE : PETSC_FALSE;
-    flag[1] = faceSets ? PETSC_TRUE : PETSC_FALSE;
-    flag[2] = vertSets ? PETSC_TRUE : PETSC_FALSE;
+    flag[0] = cellSets != NULL ? PETSC_TRUE : PETSC_FALSE;
+    flag[1] = faceSets != NULL ? PETSC_TRUE : PETSC_FALSE;
+    flag[2] = vertSets != NULL ? PETSC_TRUE : PETSC_FALSE;
     PetscCallMPI(MPI_Bcast(flag, n, MPI_C_BOOL, 0, comm));
-    if (flag[0]) PetscCall(DMCreateLabel(*dm, "Cell Sets"));
-    if (flag[1]) PetscCall(DMCreateLabel(*dm, "Face Sets"));
-    if (flag[2]) PetscCall(DMCreateLabel(*dm, "Vertex Sets"));
+    if (flag[0] == PETSC_TRUE) PetscCall(DMCreateLabel(*dm, "Cell Sets"));
+    if (flag[1] == PETSC_TRUE) PetscCall(DMCreateLabel(*dm, "Face Sets"));
+    if (flag[2] == PETSC_TRUE) PetscCall(DMCreateLabel(*dm, "Vertex Sets"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

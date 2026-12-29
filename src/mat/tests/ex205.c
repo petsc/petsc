@@ -23,7 +23,7 @@ static PetscErrorCode MatCopy_User(Mat A, Mat B, MatStructure str)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(A, &userA));
-  if (userA) {
+  if (userA != NULL) {
     PetscCall(PetscNew(&userB));
     PetscCall(MatDuplicate(userA->A, MAT_COPY_VALUES, &userB->A));
     PetscCall(MatShellSetContext(B, userB));
@@ -37,7 +37,7 @@ static PetscErrorCode MatDestroy_User(Mat A)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(A, &user));
-  if (user) {
+  if (user != NULL) {
     PetscCall(MatDestroy(&user->A));
     PetscCall(PetscFree(user));
   }

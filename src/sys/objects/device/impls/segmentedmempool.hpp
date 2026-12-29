@@ -84,12 +84,10 @@ namespace memory
 namespace impl
 {
 
-// ==========================================================================================
 // MemoryChunk
 //
 // Represents a checked-out region of a MemoryBlock. Tracks the offset into the owning
 // MemoryBlock and its size/capacity
-// ==========================================================================================
 
 template <typename EventType>
 class MemoryChunk {
@@ -134,9 +132,7 @@ private:
   PETSC_NODISCARD bool stream_compat_(const device::StreamBase<U> *) const noexcept;
 };
 
-// ==========================================================================================
 // MemoryChunk - Private API
-// ==========================================================================================
 
 // asks and answers the question: can this stream claim this chunk without serializing?
 template <typename E>
@@ -146,9 +142,7 @@ inline bool MemoryChunk<E>::stream_compat_(const device::StreamBase<U> *strm) co
   return (stream_id_ == strm->INVALID_ID) || (stream_id_ == strm->get_id());
 }
 
-// ==========================================================================================
 // MemoryChunk - Public API
-// ==========================================================================================
 
 template <typename E>
 inline MemoryChunk<E>::MemoryChunk(size_type start, size_type size) noexcept : size_(size), start_(start)
@@ -289,12 +283,10 @@ inline bool MemoryChunk<E>::contains(size_type offset) const noexcept
   return (offset >= start()) && (offset < total_offset());
 }
 
-// ==========================================================================================
 // MemoryBlock
 //
 // A "memory block" manager, which owns the pointer to a particular memory range. Retrieving
 // and restoring a block is thread-safe (so may be used by multiple device streams).
-// ==========================================================================================
 
 template <typename T, typename AllocatorType, typename StreamType>
 class MemoryBlock {
@@ -319,7 +311,7 @@ public:
   MemoryBlock(const MemoryBlock &)            = delete;
   MemoryBlock &operator=(const MemoryBlock &) = delete;
 
-  /* --- actual functions --- */
+  // actual functions
   PetscErrorCode       try_allocate_chunk(size_type, T **, const stream_type *, bool *) noexcept;
   PetscErrorCode       try_deallocate_chunk(T **, const stream_type *, bool *) noexcept;
   PetscErrorCode       try_find_chunk(const T *, chunk_type **) noexcept;
@@ -338,16 +330,14 @@ private:
   PetscErrorCode clear_(const stream_type *) noexcept;
 };
 
-// ==========================================================================================
 // MemoryBlock - Private API
-// ==========================================================================================
 
 // clear the memory block, called from destructors and move assignment/construction
 template <typename T, typename A, typename S>
 PetscErrorCode MemoryBlock<T, A, S>::clear_(const stream_type *stream) noexcept
 {
   PetscFunctionBegin;
-  if (PetscLikely(mem_)) {
+  if (PetscLikely(mem_ != nullptr)) {
     PetscCall(allocator_->deallocate(mem_, stream));
     mem_ = nullptr;
   }
@@ -356,9 +346,7 @@ PetscErrorCode MemoryBlock<T, A, S>::clear_(const stream_type *stream) noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // MemoryBlock - Public API
-// ==========================================================================================
 
 // default constructor, allocates memory immediately
 template <typename T, typename A, typename S>
@@ -367,7 +355,7 @@ MemoryBlock<T, A, S>::MemoryBlock(allocator_type *alloc, size_type s, const devi
 {
   PetscFunctionBegin;
   PetscCallAbort(PETSC_COMM_SELF, alloc->allocate(&mem_, s, stream));
-  PetscAssertAbort(mem_, PETSC_COMM_SELF, PETSC_ERR_MEM, "Failed to allocate memory block of size %zu", s);
+  PetscAssertAbort(mem_ != nullptr, PETSC_COMM_SELF, PETSC_ERR_MEM, "Failed to allocate memory block of size %zu", s);
   PetscFunctionReturnVoid();
 }
 
@@ -517,13 +505,11 @@ inline PetscErrorCode MemoryBlock<T, A, S>::try_deallocate_chunk(T **ptr, const 
 
   PetscFunctionBegin;
   PetscCall(try_find_chunk(*ptr, &chunk));
-  if (chunk) {
+  if (chunk != nullptr) {
     PetscCall(chunk->release(stream));
     *ptr     = nullptr;
     *success = true;
-  } else {
-    *success = false;
-  }
+  } else *success = false;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -551,7 +537,7 @@ inline PetscErrorCode MemoryBlock<T, A, S>::try_find_chunk(const T *ptr, chunk_t
       }
     }
 
-    PetscAssert(*ret_chunk, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Failed to find %zu in block, even though it is within block range [%zu, %zu)", reinterpret_cast<uintptr_t>(ptr), reinterpret_cast<uintptr_t>(mem_), reinterpret_cast<uintptr_t>(std::next(mem_, size())));
+    PetscAssert(*ret_chunk != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Failed to find %zu in block, even though it is within block range [%zu, %zu)", reinterpret_cast<uintptr_t>(ptr), reinterpret_cast<uintptr_t>(mem_), reinterpret_cast<uintptr_t>(std::next(mem_, size())));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -639,7 +625,6 @@ inline PetscErrorCode SegmentedMemoryPoolAllocatorBase<T>::set_canary(value_type
 
 } // namespace impl
 
-// ==========================================================================================
 // SegmentedMemoryPool
 //
 // Stream-aware async memory allocator. Holds a list of memory "blocks" which each control an
@@ -680,7 +665,6 @@ inline PetscErrorCode SegmentedMemoryPoolAllocatorBase<T>::set_canary(value_type
 // | ||             ||
 // | ||     ...     ||
 // | ||             ||
-// ==========================================================================================
 
 template <typename MemType, typename StreamType = device::DefaultStream, typename AllocType = impl::SegmentedMemoryPoolAllocatorBase<MemType>, std::size_t DefaultChunkSize = 256>
 class SegmentedMemoryPool;
@@ -716,9 +700,7 @@ private:
   PetscErrorCode allocate_(size_type, value_type **, const stream_type *) noexcept;
 };
 
-// ==========================================================================================
 // SegmentedMemoryPool - Private API
-// ==========================================================================================
 
 template <typename MemType, typename StreamType, typename AllocType, std::size_t DefaultChunkSize>
 inline PetscErrorCode SegmentedMemoryPool<MemType, StreamType, AllocType, DefaultChunkSize>::make_block_(size_type size, const stream_type *stream) noexcept
@@ -769,9 +751,7 @@ inline PetscErrorCode SegmentedMemoryPool<MemType, StreamType, AllocType, Defaul
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // SegmentedMemoryPool - Public API
-// ==========================================================================================
 
 template <typename MemType, typename StreamType, typename AllocType, std::size_t DefaultChunkSize>
 inline SegmentedMemoryPool<MemType, StreamType, AllocType, DefaultChunkSize>::SegmentedMemoryPool(AllocType alloc, std::size_t size) noexcept(std::is_nothrow_default_constructible<pool_type>::value) : allocator_(std::move(alloc)), chunk_size_(size)
@@ -833,7 +813,7 @@ inline PetscErrorCode SegmentedMemoryPool<MemType, StreamType, AllocType, Defaul
   PetscAssertPointer(ptr, 1);
   PetscAssertPointer(stream, 2);
   // nobody owns a nullptr, and if they do then they have bigger problems
-  if (!*ptr) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*ptr == nullptr) PetscFunctionReturn(PETSC_SUCCESS);
   for (auto &block : pool_) {
     auto found = false;
 
@@ -881,9 +861,9 @@ inline PetscErrorCode SegmentedMemoryPool<MemType, StreamType, AllocType, Defaul
   // search the blocks for the owning chunk
   for (auto &block : pool_) {
     PetscCall(block.try_find_chunk(old_ptr, &chunk));
-    if (chunk) break; // found
+    if (chunk != nullptr) break; // found
   }
-  PetscAssert(chunk, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Memory pool does not own %p, so cannot reallocate it", *ptr);
+  PetscAssert(chunk != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Memory pool does not own %p, so cannot reallocate it", *ptr);
 
   if (chunk->capacity() < new_size) {
     // chunk does not have enough room, need to grab a fresh chunk and copy to it

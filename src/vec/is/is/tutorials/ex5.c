@@ -4,7 +4,7 @@ static char help[] = "Demonstrates using ISLocalToGlobalMappings with block size
 
 int main(int argc, char **argv)
 {
-  PetscInt               i, n = 4, indices[] = {0, 3, 9, 12}, m = 2, input[] = {0, 2};
+  PetscInt               n = 4, indices[] = {0, 3, 9, 12}, m = 2, input[] = {0, 2};
   PetscInt               output[2], inglobals[13], outlocals[13];
   ISLocalToGlobalMapping mapping;
 
@@ -28,7 +28,7 @@ int main(int argc, char **argv)
   /*
      Map some global indices to local, retaining the ones without a local index by -1
   */
-  for (i = 0; i < 13; i++) inglobals[i] = i;
+  for (PetscInt i = 0; i < 13; i++) inglobals[i] = i;
   PetscCall(PetscIntView(13, inglobals, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(ISGlobalToLocalMappingApply(mapping, IS_GTOLM_MASK, 13, inglobals, NULL, outlocals));
   PetscCall(PetscIntView(13, outlocals, PETSC_VIEWER_STDOUT_WORLD));

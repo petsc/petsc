@@ -8,7 +8,7 @@ int main(int argc, char **args)
   Vec           x, y, b, s1, s2;
   Mat           A;                     /* linear system matrix */
   Mat           sA, sB, sFactor, B, C; /* symmetric matrices */
-  PetscInt      n, mbs = 16, bs = 1, nz = 3, prob = 1, i, j, k1, k2, col[3], lf, block, row, Ii, J, n1, inc;
+  PetscInt      n, mbs = 16, bs = 1, nz = 3, prob = 1, i, j, k1, k2, col[3], row, Ii, J, n1, inc;
   PetscReal     norm1, norm2, rnorm, tol = 10 * PETSC_SMALL;
   PetscScalar   neg_one = -1.0, four = 4.0, value[3];
   IS            perm, iscol;
@@ -116,7 +116,7 @@ int main(int argc, char **args)
     }
 
   } else { /* bs > 1 */
-    for (block = 0; block < n / bs; block++) {
+    for (PetscInt block = 0; block < n / bs; block++) {
       /* diagonal blocks */
       value[0] = -1.0;
       value[1] = 4.0;
@@ -182,7 +182,7 @@ int main(int argc, char **args)
   PetscCall(MatNorm(A, NORM_FROBENIUS, &norm1));
   PetscCall(MatDuplicate(sA, MAT_COPY_VALUES, &sB));
   PetscCall(MatEqual(sA, sB, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatDuplicate()");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatDuplicate()");
 
   /* Test MatNorm() */
   PetscCall(MatNorm(A, NORM_FROBENIUS, &norm1));
@@ -231,7 +231,7 @@ int main(int argc, char **args)
   PetscCall(MatDiagonalScale(A, x, x));
   PetscCall(MatDiagonalScale(sB, x, x));
   PetscCall(MatMultEqual(A, sB, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatDiagonalScale");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatDiagonalScale");
 
   PetscCall(MatGetDiagonal(A, s1));
   PetscCall(MatGetDiagonal(sB, s2));
@@ -282,7 +282,7 @@ int main(int argc, char **args)
   PetscCall(MatSetRandom(B, rdm));
   PetscCall(MatMatMult(sA, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
   PetscCall(MatMatMultEqual(sA, B, C, 5 * n, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult()");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult()");
   PetscCall(MatDestroy(&C));
   PetscCall(MatDestroy(&B));
 
@@ -295,13 +295,13 @@ int main(int argc, char **args)
   /* initialize factinfo */
   PetscCall(PetscMemzero(&factinfo, sizeof(MatFactorInfo)));
 
-  for (lf = -1; lf < 10; lf += inc) {
+  for (PetscInt lf = -1; lf < 10; lf += inc) {
     if (lf == -1) { /* Cholesky factor of sB (duplicate sA) */
       factinfo.fill = 5.0;
 
       PetscCall(MatGetFactor(sB, MATSOLVERPETSC, MAT_FACTOR_CHOLESKY, &sFactor));
       PetscCall(MatCholeskyFactorSymbolic(sFactor, sB, perm, &factinfo));
-    } else if (!doIcc) break;
+    } else if (doIcc == PETSC_FALSE) break;
     else { /* incomplete Cholesky factor */ factinfo.fill = 5.0;
       factinfo.levels                                     = lf;
 

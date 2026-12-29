@@ -7,8 +7,7 @@ int main(int argc, char **argv)
 {
   PetscSF      sf;
   Vec          A, Aout;
-  PetscScalar *bufA;
-  PetscScalar *bufAout;
+  PetscScalar *bufA, *bufAout;
   PetscMPIInt  rank, size;
   PetscInt     nroots, nleaves;
   PetscInt    *ilocal;
@@ -59,7 +58,7 @@ int main(int argc, char **argv)
   PetscCallMPI(MPI_Type_contiguous(4, MPIU_SCALAR, &contig));
   PetscCallMPI(MPI_Type_commit(&contig));
 
-  if (test_dupped_type) {
+  if (test_dupped_type == PETSC_TRUE) {
     MPI_Datatype tmp;
     PetscCallMPI(MPI_Type_dup(contig, &tmp));
     PetscCallMPI(MPI_Type_free(&contig));

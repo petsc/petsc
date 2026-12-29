@@ -34,10 +34,10 @@ static char help[] = "\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt     M = 6;
+  PetscInt     M = 6, start, end, x, y, xm, ym;
   DM           da;
   Vec          local, global, natural;
-  PetscInt     i, start, end, *ifrom, x, y, xm, ym;
+  PetscInt    *ifrom;
   PetscScalar *xnatural;
   IS           from, to;
   AO           ao;
@@ -57,16 +57,13 @@ int main(int argc, char **argv)
   PetscCall(DMDAGetCorners(da, &x, &y, NULL, &xm, &ym, NULL));
   if (!y) { /* only processes on the bottom of the domain fill up the ghost locations */
     PetscCall(ISCreateStride(PETSC_COMM_SELF, xm, 1, 1, &to));
-  } else {
-    PetscCall(ISCreateStride(PETSC_COMM_SELF, 0, 0, 0, &to));
-  }
+  } else PetscCall(ISCreateStride(PETSC_COMM_SELF, 0, 0, 0, &to));
   PetscCall(PetscMalloc1(xm, &ifrom));
-  for (i = x; i < x + xm; i++) ifrom[i - x] = M * i;
+  for (PetscInt i = x; i < x + xm; i++) ifrom[i - x] = M * i;
   PetscCall(DMDAGetAO(da, &ao));
   PetscCall(AOApplicationToPetsc(ao, xm, ifrom));
-  if (!y) {
-    PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, xm, ifrom, PETSC_OWN_POINTER, &from));
-  } else {
+  if (!y) PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, xm, ifrom, PETSC_OWN_POINTER, &from));
+  else {
     PetscCall(PetscFree(ifrom));
     PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, 0, NULL, PETSC_COPY_VALUES, &from));
   }
@@ -77,16 +74,13 @@ int main(int argc, char **argv)
   /* construct global to local scatter for the bottom side of the domain to the ghost on the right */
   if (!x) { /* only processes on the left side of the domain fill up the ghost locations */
     PetscCall(ISCreateStride(PETSC_COMM_SELF, ym, xm + 2, xm + 2, &to));
-  } else {
-    PetscCall(ISCreateStride(PETSC_COMM_SELF, 0, 0, 0, &to));
-  }
+  } else PetscCall(ISCreateStride(PETSC_COMM_SELF, 0, 0, 0, &to));
   PetscCall(PetscMalloc1(ym, &ifrom));
-  for (i = y; i < y + ym; i++) ifrom[i - y] = i;
+  for (PetscInt i = y; i < y + ym; i++) ifrom[i - y] = i;
   PetscCall(DMDAGetAO(da, &ao));
   PetscCall(AOApplicationToPetsc(ao, ym, ifrom));
-  if (!x) {
-    PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, ym, ifrom, PETSC_OWN_POINTER, &from));
-  } else {
+  if (!x) PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, ym, ifrom, PETSC_OWN_POINTER, &from));
+  else {
     PetscCall(PetscFree(ifrom));
     PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, 0, NULL, PETSC_COPY_VALUES, &from));
   }
@@ -101,7 +95,7 @@ int main(int argc, char **argv)
   PetscCall(DMDACreateNaturalVector(da, &natural));
   PetscCall(VecGetOwnershipRange(natural, &start, &end));
   PetscCall(VecGetArray(natural, &xnatural));
-  for (i = start; i < end; i++) xnatural[i - start] = i;
+  for (PetscInt i = start; i < end; i++) xnatural[i - start] = i;
   PetscCall(VecRestoreArray(natural, &xnatural));
   PetscCall(DMDANaturalToGlobalBegin(da, natural, INSERT_VALUES, global));
   PetscCall(DMDANaturalToGlobalEnd(da, natural, INSERT_VALUES, global));

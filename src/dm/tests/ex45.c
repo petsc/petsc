@@ -1,5 +1,4 @@
-/* -.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.
-
+/*
   Detected bug in DMCreateMatrix() for skinny domains with periodic boundary conditions in overestimating nonzero preallocation
 
   Creation Date : 08-12-2016
@@ -7,16 +6,13 @@
   Last Modified : Thu 08 Dec 2016 10:46:02 AM CET
 
   Created By : Davide Monsorno
-
-_._._._._._._._._._._._._._._._._._._._._.*/
+*/
 
 #include <petscdmda.h>
 
 int main(int argc, char *argv[])
 {
-  PetscInt nx = 2;
-  PetscInt ny = 2;
-  PetscInt nz = 128;
+  PetscInt nx = 2, ny = 2, nz = 128;
   DM       da;
   Mat      A;
 

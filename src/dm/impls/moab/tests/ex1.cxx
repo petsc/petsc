@@ -40,9 +40,8 @@ PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 
 PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
 {
-  moab::Interface *iface    = NULL;
-  moab::Tag        tag      = NULL;
-  moab::Tag        ltog_tag = NULL;
+  moab::Interface *iface = NULL;
+  moab::Tag        tag = NULL, ltog_tag = NULL;
   moab::Range      range;
   PetscInt         tagsize;
 

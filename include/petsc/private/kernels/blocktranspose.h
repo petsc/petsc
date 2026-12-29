@@ -3,9 +3,8 @@
 #include <petscblaslapack.h>
 
 #define PetscKernel_A_gets_transpose_A_BODY(a, N) \
-  int i, j; \
-  for (i = 0; i < N; i++) { \
-    for (j = i + 1; j < N; j++) { \
+  for (int i = 0; i < N; i++) { \
+    for (int j = i + 1; j < N; j++) { \
       MatScalar t  = a[i * N + j]; \
       a[i * N + j] = a[j * N + i]; \
       a[j * N + i] = t; \

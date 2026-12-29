@@ -10,7 +10,7 @@ typedef struct {
 
 static void Exact(PetscReal t, PetscReal v0, PetscReal u0, PetscScalar *ut)
 {
-  if (ut) *ut = u0 + v0 * t;
+  if (ut != NULL) *ut = u0 + v0 * t;
 }
 
 PetscErrorCode Residual(TS ts, PetscReal t, Vec U, Vec V, Vec R, PetscCtx ctx)
@@ -51,15 +51,12 @@ int main(int argc, char *argv[])
 {
   PetscMPIInt  size;
   TS           ts;
-  Vec          R;
+  Vec          R, U;
   Mat          J;
-  Vec          U;
   PetscScalar *u, u_exact;
-  PetscReal    u_err;
-  PetscReal    atol    = 1e-15;
-  PetscReal    t_final = 3.0;
-  PetscInt     n_step  = 8;
-  UserParams   user    = {/*v0=*/1, /*u0=*/1, /*radius=*/0.0};
+  PetscReal    u_err, atol = 1e-15, t_final = 3.0;
+  PetscInt     n_step = 8;
+  UserParams   user   = {/*v0=*/1, /*u0=*/1, /*radius=*/0.0};
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

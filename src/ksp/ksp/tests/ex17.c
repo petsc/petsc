@@ -64,7 +64,7 @@ int main(int argc, char **args)
   use_random = 1;
   flg        = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-norandom", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     use_random = 0;
     PetscCall(VecSet(u, pfive));
   } else {
@@ -82,7 +82,7 @@ int main(int argc, char **args)
   PetscCall(MatMult(A, u, b));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-printout", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatView(A, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecView(b, PETSC_VIEWER_STDOUT_WORLD));
@@ -115,7 +115,7 @@ int main(int argc, char **args)
 PetscErrorCode FormTestMatrix(Mat A, PetscInt n, TestType type)
 {
   PetscScalar val[5];
-  PetscInt    i, j, Ii, J, col[5], Istart, Iend;
+  PetscInt    i, j, J, col[5], Istart, Iend;
 
   PetscFunctionBeginUser;
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
@@ -213,7 +213,7 @@ PetscErrorCode FormTestMatrix(Mat A, PetscInt n, TestType type)
     PetscCall(PetscRandomSetFromOptions(rctx));
     PetscCall(PetscRandomSetInterval(rctx, 0.0, PETSC_i));
     h2 = 1.0 / ((n + 1) * (n + 1));
-    for (Ii = Istart; Ii < Iend; Ii++) {
+    for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
       *val = -1.0;
       i    = Ii / n;
       j    = Ii - i * n;
@@ -238,20 +238,22 @@ PetscErrorCode FormTestMatrix(Mat A, PetscInt n, TestType type)
       PetscCall(MatSetValues(A, 1, &Ii, 1, &Ii, val, ADD_VALUES));
     }
     PetscCall(PetscRandomDestroy(&rctx));
-  } else if (type == HELMHOLTZ_2) {
+  } else {
     /* Problem domain: unit square: (0,1) x (0,1)
-       Solve Helmholtz equation:
-          -delta u - sigma1*u = f,
-           where delta = Laplace operator
-       Dirichlet b.c.'s on 3 sides
-       du/dn = i*alpha*u on (1,y), 0<y<1
-     */
+     Solve Helmholtz equation:
+        -delta u - sigma1*u = f,
+         where delta = Laplace operator
+     Dirichlet b.c.'s on 3 sides
+     du/dn = i*alpha*u on (1,y), 0<y<1
+    */
     PetscReal   h2, sigma1 = 200.0;
     PetscScalar alpha_h;
+
+    PetscCheck(type == HELMHOLTZ_2, PetscObjectComm((PetscObject)A), PETSC_ERR_USER_INPUT, "FormTestMatrix: unknown test matrix type");
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-sigma1", &sigma1, NULL));
     h2      = 1.0 / ((n + 1) * (n + 1));
     alpha_h = (PETSC_i * 10.0) / (PetscReal)(n + 1); /* alpha_h = alpha * h */
-    for (Ii = Istart; Ii < Iend; Ii++) {
+    for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
       *val = -1.0;
       i    = Ii / n;
       j    = Ii - i * n;
@@ -275,7 +277,7 @@ PetscErrorCode FormTestMatrix(Mat A, PetscInt n, TestType type)
       if (!((Ii + 1) % n)) *val += alpha_h;
       PetscCall(MatSetValues(A, 1, &Ii, 1, &Ii, val, ADD_VALUES));
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_USER_INPUT, "FormTestMatrix: unknown test matrix type");
+  }
 
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));

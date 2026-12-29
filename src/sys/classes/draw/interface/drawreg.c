@@ -212,8 +212,7 @@ PetscErrorCode PetscDrawCreate(MPI_Comm comm, const char display[], const char t
 @*/
 PetscErrorCode PetscDrawSetType(PetscDraw draw, PetscDrawType type)
 {
-  PetscBool match;
-  PetscBool flg = PETSC_FALSE;
+  PetscBool match, flg = PETSC_FALSE;
   PetscErrorCode (*r)(PetscDraw);
 
   PetscFunctionBegin;
@@ -414,11 +413,8 @@ PetscErrorCode PetscDrawSetFromOptions(PetscDraw draw)
   }
   PetscObjectOptionsBegin((PetscObject)draw);
   PetscCall(PetscOptionsFList("-draw_type", "Type of graphical output", "PetscDrawSetType", PetscDrawList, def, vtype, sizeof(vtype), &flg));
-  if (flg == PETSC_TRUE) {
-    PetscCall(PetscDrawSetType(draw, vtype));
-  } else if (((PetscObject)draw)->type_name == NULL) {
-    PetscCall(PetscDrawSetType(draw, def));
-  }
+  if (flg == PETSC_TRUE) PetscCall(PetscDrawSetType(draw, vtype));
+  else if (((PetscObject)draw)->type_name == NULL) PetscCall(PetscDrawSetType(draw, def));
   PetscCall(PetscOptionsName("-nox", "Run without graphics", "None", &nox));
   {
     char      filename[PETSC_MAX_PATH_LEN];

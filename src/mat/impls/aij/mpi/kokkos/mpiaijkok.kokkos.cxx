@@ -100,14 +100,14 @@ static PetscErrorCode MatMPIAIJGetLocalMatMerge_MPIAIJKokkos(Mat mat, MatReuse r
   PetscFunctionBegin;
   PetscCall(MatMPIAIJGetSeqAIJ(mat, &Ad, &Ao, &cmap));
   PetscCall(MatSeqAIJKokkosMergeMats(Ad, Ao, reuse, C));
-  if (glob) {
-    PetscInt cst, i, dn, on, *gidx;
+  if (glob != nullptr) {
+    PetscInt cst, dn, on, *gidx;
     PetscCall(MatGetLocalSize(Ad, NULL, &dn));
     PetscCall(MatGetLocalSize(Ao, NULL, &on));
     PetscCall(MatGetOwnershipRangeColumn(mat, &cst, NULL));
     PetscCall(PetscMalloc1(dn + on, &gidx));
-    for (i = 0; i < dn; i++) gidx[i] = cst + i;
-    for (i = 0; i < on; i++) gidx[i + dn] = cmap[i];
+    for (PetscInt i = 0; i < dn; i++) gidx[i] = cst + i;
+    for (PetscInt i = 0; i < on; i++) gidx[i + dn] = cmap[i];
     PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)Ad), dn + on, gidx, PETSC_OWN_POINTER, glob));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -206,25 +206,20 @@ static PetscErrorCode MatMergeGetLaunchParameters(PetscInt numRows, PetscInt nnz
   if (rows_per_thread < 1) {
     if (is_gpu_exec_space) rows_per_thread = 1;
     else {
-      if (nnz_per_row < 20 && nnz > 5000000) {
-        rows_per_thread = 256;
-      } else rows_per_thread = 64;
+      if (nnz_per_row < 20 && nnz > 5000000) rows_per_thread = 256;
+      else rows_per_thread = 64;
     }
   }
 
   if (team_size < 1) {
-    if (is_gpu_exec_space) {
-      team_size = 256 / vector_length;
-    } else {
-      team_size = 1;
-    }
+    if (is_gpu_exec_space) team_size = 256 / vector_length;
+    else team_size = 1;
   }
 
   rows_per_team = rows_per_thread * team_size;
 
   if (rows_per_team < 0) {
-    PetscInt nnz_per_team = 4096;
-    PetscInt conc         = ExecutionSpace().concurrency();
+    PetscInt nnz_per_team = 4096, conc = ExecutionSpace().concurrency();
     while ((conc * nnz_per_team * 4 > nnz) && (nnz_per_team > 256)) nnz_per_team /= 2;
     rows_per_team = (nnz_per_team + nnz_per_row - 1) / nnz_per_row;
   }
@@ -343,8 +338,7 @@ static PetscErrorCode MatMPIAIJKokkosReduceBegin(MPI_Comm comm, KokkosCsrMatrix 
 {
   PetscFunctionBegin;
   if (reuse == MAT_INITIAL_MATRIX) {
-    PetscInt Em = A.numRows(), Fm;
-    PetscInt n1 = B.numCols();
+    PetscInt Em = A.numRows(), Fm, n1 = B.numCols();
 
     PetscCall(PetscSFGetGraph(ownerSF, &Fm, NULL, NULL, NULL)); // Fm = #rows of F = nroots of ownerSF
 
@@ -382,9 +376,8 @@ static PetscErrorCode MatMPIAIJKokkosReduceBegin(MPI_Comm comm, KokkosCsrMatrix 
     // Get length of rows (i.e., sizes of leaves) that contribute to my roots
     const PetscMPIInt *iranks, *ranks;
     const PetscInt    *ioffset, *irootloc, *roffset, *rmine;
-    PetscMPIInt        niranks, nranks;
+    PetscMPIInt        niranks, nranks, tag;
     MPI_Request       *reqs;
-    PetscMPIInt        tag;
     PetscSF            reduceSF;
     PetscInt          *sdisp, *rdisp;
 
@@ -447,24 +440,18 @@ static PetscErrorCode MatMPIAIJKokkosReduceBegin(MPI_Comm comm, KokkosCsrMatrix 
     for (PetscInt k = 0; k < roffset[nranks]; k++) {
       PetscInt  i      = rmine[k]; // row to be copied
       PetscInt *buf    = &sendCol[Ai[i] + Bi[i]];
-      PetscInt  nzLeft = E_NzLeft[i];
-      PetscInt  alen = Ai[i + 1] - Ai[i], blen = Bi[i + 1] - Bi[i];
+      PetscInt  nzLeft = E_NzLeft[i], alen = Ai[i + 1] - Ai[i], blen = Bi[i + 1] - Bi[i];
       for (PetscInt j = 0; j < alen + blen; j++) {
-        if (j < nzLeft) {
-          buf[j] = garray1[Bj[Bi[i] + j]]; // left B, in global
-        } else if (j < nzLeft + alen) {
-          buf[j] = Aj[Ai[i] + j - nzLeft] + cstart; // diag A, also in global
-        } else {
-          buf[j] = garray1[Bj[Bi[i] + j - alen]]; // right B, in global
-        }
+        if (j < nzLeft) buf[j] = garray1[Bj[Bi[i] + j]];                      // left B, in global
+        else if (j < nzLeft + alen) buf[j] = Aj[Ai[i] + j - nzLeft] + cstart; // diag A, also in global
+        else buf[j] = garray1[Bj[Bi[i] + j - alen]];                          // right B, in global
       }
     }
     PetscCall(PetscSFReduceWithMemTypeBegin(reduceSF, MPIU_INT, PETSC_MEMTYPE_HOST, sendCol, PETSC_MEMTYPE_HOST, recvCol, MPI_REPLACE));
     PetscCall(PetscSFReduceEnd(reduceSF, MPIU_INT, sendCol, recvCol, MPI_REPLACE));
 
     // With recvCol[], we do a series of analysis to get i, j of Fd, Fo, and build plans to reduce nonzeros in recv buffers to Fd and Fo
-    PetscInt *recvRowPerm, *recvColSorted;
-    PetscInt *recvNzPerm, *recvNzPermSorted;
+    PetscInt *recvRowPerm, *recvColSorted, *recvNzPerm, *recvNzPermSorted;
     PetscCall(PetscMalloc4(recvRowCnt, &recvRowPerm, nroots, &recvColSorted, nroots, &recvNzPerm, nroots, &recvNzPermSorted));
 
     for (PetscInt i = 0; i < nroots; i++) recvNzPerm[i] = i;                   // numbering all received nonzeros
@@ -489,14 +476,12 @@ static PetscErrorCode MatMPIAIJKokkosReduceBegin(MPI_Comm comm, KokkosCsrMatrix 
       while (iter + dupRows < recvRowCnt && irootloc[recvRowPerm[iter + dupRows]] == curRowIdx) dupRows++;
 
       // Copy column indices (and their permutation) of these rows into recvColSorted & recvNzPermSorted
-      PetscInt  nz    = 0; // nz (with dups) in the current row
-      PetscInt *jbuf  = recvColSorted + FnzDups;
-      PetscInt *pbuf  = recvNzPermSorted + FnzDups;
+      PetscInt  nz   = 0; // nz (with dups) in the current row
+      PetscInt *jbuf = recvColSorted + FnzDups, *pbuf = recvNzPermSorted + FnzDups;
       PetscInt *jbuf2 = jbuf; // temp pointers
       PetscInt *pbuf2 = pbuf;
       for (PetscInt d = 0; d < dupRows; d++) {
-        PetscInt i   = recvRowPerm[iter + d];
-        PetscInt len = recvRowLen[i + 1] - recvRowLen[i];
+        PetscInt i = recvRowPerm[iter + d], len = recvRowLen[i + 1] - recvRowLen[i];
         PetscCall(PetscArraycpy(jbuf2, &recvCol[recvRowLen[i]], len));
         PetscCall(PetscArraycpy(pbuf2, &recvNzPerm[recvRowLen[i]], len));
         jbuf2 += len;
@@ -508,8 +493,7 @@ static PetscErrorCode MatMPIAIJKokkosReduceBegin(MPI_Comm comm, KokkosCsrMatrix 
       // Scan column indices (in jbuf[0,nz), might have dups) of this row, and see how many go to Fd and how many go to Fo
       PetscInt cur = 0;
       while (cur < nz) {
-        PetscInt curColIdx = jbuf[cur];
-        PetscInt dups      = 1;
+        PetscInt curColIdx = jbuf[cur], dups = 1;
 
         while (cur + dups < nz && jbuf[cur + dups] == curColIdx) dups++;
         if (curColIdx >= cstart && curColIdx < cend) {
@@ -541,8 +525,7 @@ static PetscErrorCode MatMPIAIJKokkosReduceBegin(MPI_Comm comm, KokkosCsrMatrix 
     MatRowMapKokkosViewHost Fdjmap_h(NoInit("Fdjmap_h"), Fdnz + 1), Fojmap_h(NoInit("Fojmap_h"), Fonz + 1); // +1 to make csr
     MatRowMapKokkosViewHost Fdjperm_h(NoInit("Fdjperm_h"), FdnzDups), Fojperm_h(NoInit("Fojperm_h"), FonzDups);
     MatColIdxType          *Fdj = Fdj_h.data(), *Foj = Foj_h.data();
-    MatRowMapType          *Fdjmap = Fdjmap_h.data(), *Fojmap = Fojmap_h.data();
-    MatRowMapType          *Fdjperm = Fdjperm_h.data(), *Fojperm = Fojperm_h.data();
+    MatRowMapType          *Fdjmap = Fdjmap_h.data(), *Fojmap = Fojmap_h.data(), *Fdjperm = Fdjperm_h.data(), *Fojperm = Fojperm_h.data();
 
     // Scan recvColSorted[] again, and fill j, jmap, jperm for Fd and Fo
     Fdjmap[0] = 0;
@@ -566,8 +549,7 @@ static PetscErrorCode MatMPIAIJKokkosReduceBegin(MPI_Comm comm, KokkosCsrMatrix 
       // Scan columns (in jbuf[0,nz) of this row, copy them and their permutation to j[] and jperm[] of Fd and Fo
       PetscInt cur = 0;
       while (cur < nz) {
-        PetscInt curColIdx = jbuf[cur];
-        PetscInt dups      = 1;
+        PetscInt curColIdx = jbuf[cur], dups = 1;
 
         while (cur + dups < nz && jbuf[cur + dups] == curColIdx) dups++;
         if (curColIdx >= cstart && curColIdx < cend) {
@@ -628,19 +610,15 @@ static PetscErrorCode MatMPIAIJKokkosReduceBegin(MPI_Comm comm, KokkosCsrMatrix 
   } else PetscCheck(reuse == MAT_REUSE_MATRIX, comm, PETSC_ERR_PLIB, "Unsupported MatReuse enum %d", reuse);
 
   // Handy aliases
-  auto       &Aa           = A.values;
-  auto       &Ba           = B.values;
-  const auto &Ai           = A.graph.row_map;
-  const auto &Bi           = B.graph.row_map;
-  const auto &E_NzLeft     = mm->E_NzLeft;
-  auto       &leafBuf      = mm->leafBuf;
-  auto       &rootBuf      = mm->rootBuf;
-  PetscSF     reduceSF     = mm->sf;
-  PetscInt    Em           = A.numRows();
-  PetscInt    teamSize     = mm->E_TeamSize;
-  PetscInt    vectorLength = mm->E_VectorLength;
-  PetscInt    rowsPerTeam  = mm->E_RowsPerTeam;
-  PetscInt    workSets     = (Em + rowsPerTeam - 1) / rowsPerTeam;
+  auto       &Aa       = A.values;
+  auto       &Ba       = B.values;
+  const auto &Ai       = A.graph.row_map;
+  const auto &Bi       = B.graph.row_map;
+  const auto &E_NzLeft = mm->E_NzLeft;
+  auto       &leafBuf  = mm->leafBuf;
+  auto       &rootBuf  = mm->rootBuf;
+  PetscSF     reduceSF = mm->sf;
+  PetscInt    Em = A.numRows(), teamSize = mm->E_TeamSize, vectorLength = mm->E_VectorLength, rowsPerTeam = mm->E_RowsPerTeam, workSets = (Em + rowsPerTeam - 1) / rowsPerTeam;
 
   // Copy rows in A/B of E to leafBuf, then pass it to rootBuf
   PetscCallCXX(Kokkos::parallel_for(
@@ -648,10 +626,7 @@ static PetscErrorCode MatMPIAIJKokkosReduceBegin(MPI_Comm comm, KokkosCsrMatrix 
       Kokkos::parallel_for(Kokkos::TeamThreadRange(t, 0, rowsPerTeam), [&](PetscInt k) {
         PetscInt i = t.league_rank() * rowsPerTeam + k; // i-th row in F
         if (i < Em) {
-          PetscInt disp   = Ai(i) + Bi(i);
-          PetscInt alen   = Ai(i + 1) - Ai(i);
-          PetscInt blen   = Bi(i + 1) - Bi(i);
-          PetscInt nzleft = E_NzLeft(i);
+          PetscInt disp = Ai(i) + Bi(i), alen = Ai(i + 1) - Ai(i), blen = Bi(i + 1) - Bi(i), nzleft = E_NzLeft(i);
 
           Kokkos::parallel_for(Kokkos::ThreadVectorRange(t, alen + blen), [&](PetscInt j) {
             MatScalar &val = leafBuf(disp + j);
@@ -692,14 +667,14 @@ static PetscErrorCode MatMPIAIJKokkosReduceEnd(MPI_Comm, KokkosCsrMatrix, Kokkos
 
   // Reduce data in rootBuf to Fd and Fo
   PetscCallCXX(Kokkos::parallel_for(
-    Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, Fdnz), KOKKOS_LAMBDA(const MatRowMapType i) {
+    Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, Fdnz), KOKKOS_LAMBDA(MatRowMapType i) {
       PetscScalar sum = 0.0;
       for (MatRowMapType k = Fdjmap(i); k < Fdjmap(i + 1); k++) sum += rootBuf(Fdjperm(k));
       Fda(i) = sum;
     }));
 
   PetscCallCXX(Kokkos::parallel_for(
-    Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, Fonz), KOKKOS_LAMBDA(const MatRowMapType i) {
+    Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, Fonz), KOKKOS_LAMBDA(MatRowMapType i) {
       PetscScalar sum = 0.0;
       for (MatRowMapType k = Fojmap(i); k < Fojmap(i + 1); k++) sum += rootBuf(Fojperm(k));
       Foa(i) = sum;
@@ -793,10 +768,9 @@ static PetscErrorCode MatMPIAIJKokkosBcastBegin(Mat E, PetscSF ownerSF, MatReuse
     // Build the real PetscSF for bcasting E rows (buffer to buffer)
     const PetscMPIInt *iranks, *ranks;
     const PetscInt    *ioffset, *irootloc, *roffset;
-    PetscMPIInt        niranks, nranks;
+    PetscMPIInt        niranks, nranks, tag;
     PetscInt          *sdisp, *rdisp;
     MPI_Request       *reqs;
-    PetscMPIInt        tag;
 
     PetscCall(PetscSFGetLeafRanks(ownerSF, &niranks, &iranks, &ioffset, &irootloc)); // get leaf ranks referencing roots on this process
     PetscCall(PetscSFGetRootRanks(ownerSF, &nranks, &ranks, &roffset, NULL, NULL));  // recv info
@@ -844,16 +818,11 @@ static PetscErrorCode MatMPIAIJKokkosBcastBegin(Mat E, PetscSF ownerSF, MatReuse
     for (PetscInt k = 0; k < ioffset[niranks]; k++) {
       PetscInt  i      = irootloc[k]; // row to be copied
       PetscInt *buf    = &jbuf[rowoffset[k]];
-      PetscInt  nzLeft = E_NzLeft[i];
-      PetscInt  alen = Ai[i + 1] - Ai[i], blen = Bi[i + 1] - Bi[i];
+      PetscInt  nzLeft = E_NzLeft[i], alen = Ai[i + 1] - Ai[i], blen = Bi[i + 1] - Bi[i];
       for (PetscInt j = 0; j < alen + blen; j++) {
-        if (j < nzLeft) {
-          buf[j] = empi->garray[Bj[Bi[i] + j]]; // left B, in global
-        } else if (j < nzLeft + alen) {
-          buf[j] = Aj[Ai[i] + j - nzLeft] + cstart; // diag A, also in global
-        } else {
-          buf[j] = empi->garray[Bj[Bi[i] + j - alen]]; // right B, in global
-        }
+        if (j < nzLeft) buf[j] = empi->garray[Bj[Bi[i] + j]];                 // left B, in global
+        else if (j < nzLeft + alen) buf[j] = Aj[Ai[i] + j - nzLeft] + cstart; // diag A, also in global
+        else buf[j] = empi->garray[Bj[Bi[i] + j - alen]];                     // right B, in global
       }
     }
     PetscCall(PetscSFBcastWithMemTypeBegin(bcastSF, MPIU_INT, PETSC_MEMTYPE_HOST, jbuf, PETSC_MEMTYPE_HOST, Fj, MPI_REPLACE));
@@ -959,17 +928,12 @@ static PetscErrorCode MatMPIAIJKokkosBcastBegin(Mat E, PetscSF ownerSF, MatReuse
   const auto &Bi = bkok->i_dual.view_device();
 
   // Fetch the plans
-  PetscIntKokkosView  &E_NzLeft  = mm->E_NzLeft;
-  PetscSF             &bcastSF   = mm->sf;
-  MatScalarKokkosView &rootBuf   = mm->rootBuf;
-  MatScalarKokkosView &leafBuf   = mm->leafBuf;
-  PetscIntKokkosView  &irootloc  = mm->irootloc;
-  PetscIntKokkosView  &rowoffset = mm->rowoffset;
+  PetscIntKokkosView  &E_NzLeft = mm->E_NzLeft;
+  PetscSF             &bcastSF  = mm->sf;
+  MatScalarKokkosView &rootBuf = mm->rootBuf, &leafBuf = mm->leafBuf;
+  PetscIntKokkosView  &irootloc = mm->irootloc, &rowoffset = mm->rowoffset;
 
-  PetscInt teamSize     = mm->E_TeamSize;
-  PetscInt vectorLength = mm->E_VectorLength;
-  PetscInt rowsPerTeam  = mm->E_RowsPerTeam;
-  PetscInt workSets     = (irootloc.extent(0) + rowsPerTeam - 1) / rowsPerTeam;
+  PetscInt teamSize = mm->E_TeamSize, vectorLength = mm->E_VectorLength, rowsPerTeam = mm->E_RowsPerTeam, workSets = (irootloc.extent(0) + rowsPerTeam - 1) / rowsPerTeam;
 
   // Copy rows in A/B of E to rootBuf, then bcast it to leafBuf
   PetscCallCXX(Kokkos::parallel_for(
@@ -977,11 +941,8 @@ static PetscErrorCode MatMPIAIJKokkosBcastBegin(Mat E, PetscSF ownerSF, MatReuse
       Kokkos::parallel_for(Kokkos::TeamThreadRange(t, 0, rowsPerTeam), [&](PetscInt k) {
         size_t r = t.league_rank() * rowsPerTeam + k; // r-th entry in irootloc[]
         if (r < irootloc.extent(0)) {
-          PetscInt i      = irootloc(r); // row i of E
-          PetscInt disp   = rowoffset(r);
-          PetscInt alen   = Ai(i + 1) - Ai(i);
-          PetscInt blen   = Bi(i + 1) - Bi(i);
-          PetscInt nzleft = E_NzLeft(i);
+          PetscInt i    = irootloc(r); // row i of E
+          PetscInt disp = rowoffset(r), alen = Ai(i + 1) - Ai(i), blen = Bi(i + 1) - Bi(i), nzleft = E_NzLeft(i);
 
           Kokkos::parallel_for(Kokkos::ThreadVectorRange(t, alen + blen), [&](PetscInt j) {
             if (j < nzleft) { // B left
@@ -1012,14 +973,10 @@ static PetscErrorCode MatMPIAIJKokkosBcastEnd(Mat, PetscSF, MatReuse, PetscInt *
   auto       &Foa = Fo.values;
   auto        Fm  = Fd.numRows();
 
-  PetscIntKokkosView  &F_NzLeft     = mm->F_NzLeft;
-  PetscSF             &bcastSF      = mm->sf;
-  MatScalarKokkosView &rootBuf      = mm->rootBuf;
-  MatScalarKokkosView &leafBuf      = mm->leafBuf;
-  PetscInt             teamSize     = mm->F_TeamSize;
-  PetscInt             vectorLength = mm->F_VectorLength;
-  PetscInt             rowsPerTeam  = mm->F_RowsPerTeam;
-  PetscInt             workSets     = (Fm + rowsPerTeam - 1) / rowsPerTeam;
+  PetscIntKokkosView  &F_NzLeft = mm->F_NzLeft;
+  PetscSF             &bcastSF  = mm->sf;
+  MatScalarKokkosView &rootBuf = mm->rootBuf, &leafBuf = mm->leafBuf;
+  PetscInt             teamSize = mm->F_TeamSize, vectorLength = mm->F_VectorLength, rowsPerTeam = mm->F_RowsPerTeam, workSets = (Fm + rowsPerTeam - 1) / rowsPerTeam;
 
   PetscCall(PetscSFBcastEnd(bcastSF, MPIU_SCALAR, rootBuf.data(), leafBuf.data(), MPI_REPLACE));
   PetscCall(PetscSFSynchronizeKokkos_Private(bcastSF, PETSC_FALSE));
@@ -1030,10 +987,7 @@ static PetscErrorCode MatMPIAIJKokkosBcastEnd(Mat, PetscSF, MatReuse, PetscInt *
       Kokkos::parallel_for(Kokkos::TeamThreadRange(t, 0, rowsPerTeam), [&](PetscInt k) {
         PetscInt i = t.league_rank() * rowsPerTeam + k; // i-th row in F
         if (i < Fm) {
-          PetscInt nzLeft = F_NzLeft(i);
-          PetscInt alen   = Fdi(i + 1) - Fdi(i);
-          PetscInt blen   = Foi(i + 1) - Foi(i);
-          PetscInt Fii    = Fdi(i) + Foi(i);
+          PetscInt nzLeft = F_NzLeft(i), alen = Fdi(i + 1) - Fdi(i), blen = Foi(i + 1) - Foi(i), Fii = Fdi(i) + Foi(i);
 
           Kokkos::parallel_for(Kokkos::ThreadVectorRange(t, alen + blen), [&](PetscInt j) {
             PetscScalar val = leafBuf(Fii + j);
@@ -1053,8 +1007,7 @@ static PetscErrorCode MatMPIAIJKokkosBcastEnd(Mat, PetscSF, MatReuse, PetscInt *
 
 static PetscErrorCode MatProductSymbolic_MPIAIJKokkos_AtB(Mat_Product *, Mat A, Mat B, MatMatStruct_AtB *mm)
 {
-  Mat_MPIAIJ     *ampi = static_cast<Mat_MPIAIJ *>(A->data);
-  Mat_MPIAIJ     *bmpi = static_cast<Mat_MPIAIJ *>(B->data);
+  Mat_MPIAIJ     *ampi = static_cast<Mat_MPIAIJ *>(A->data), *bmpi = static_cast<Mat_MPIAIJ *>(B->data);
   KokkosCsrMatrix Adt, Aot, Ad, Ao, Bd, Bo;
   PetscInt        cstart, cend;
   MPI_Comm        comm;
@@ -1109,7 +1062,7 @@ static PetscErrorCode MatProductSymbolic_MPIAIJKokkos_AtB(Mat_Product *, Mat A, 
   // Create C2, which shares a, i arrays with C2_mid, but with new column indices and potentially larger column size
   MatColIdxKokkosView oldj = mm->C2_mid.graph.entries, newj(NoInit("j"), oldj.extent(0));
   PetscIntKokkosView  map  = Kokkos::create_mirror_view_and_copy(DefaultMemorySpace(), map_h);
-  PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, oldj.extent(0)), KOKKOS_LAMBDA(const PetscInt i) { newj(i) = map(oldj(i)); }));
+  PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, oldj.extent(0)), KOKKOS_LAMBDA(PetscInt i) { newj(i) = map(oldj(i)); }));
   PetscCallCXX(mm->C2 = KokkosCsrMatrix("C2", mm->C2_mid.numRows(), mm->n /*new column size*/, mm->C2_mid.nnz(), mm->C2_mid.values, mm->C2_mid.graph.row_map, newj));
 
   // C = (C1+Fd, C2+Fo)
@@ -1124,8 +1077,7 @@ static PetscErrorCode MatProductSymbolic_MPIAIJKokkos_AtB(Mat_Product *, Mat A, 
 
 static PetscErrorCode MatProductNumeric_MPIAIJKokkos_AtB(Mat_Product *, Mat A, Mat B, MatMatStruct_AtB *mm)
 {
-  Mat_MPIAIJ     *ampi = static_cast<Mat_MPIAIJ *>(A->data);
-  Mat_MPIAIJ     *bmpi = static_cast<Mat_MPIAIJ *>(B->data);
+  Mat_MPIAIJ     *ampi = static_cast<Mat_MPIAIJ *>(A->data), *bmpi = static_cast<Mat_MPIAIJ *>(B->data);
   KokkosCsrMatrix Adt, Aot, Bd, Bo;
   MPI_Comm        comm;
 
@@ -1165,8 +1117,7 @@ static PetscErrorCode MatProductNumeric_MPIAIJKokkos_AtB(Mat_Product *, Mat A, M
 */
 static PetscErrorCode MatProductSymbolic_MPIAIJKokkos_AB(Mat_Product *, Mat A, Mat B, MatMatStruct_AB *mm)
 {
-  Mat_MPIAIJ     *ampi = static_cast<Mat_MPIAIJ *>(A->data);
-  Mat_MPIAIJ     *bmpi = static_cast<Mat_MPIAIJ *>(B->data);
+  Mat_MPIAIJ     *ampi = static_cast<Mat_MPIAIJ *>(A->data), *bmpi = static_cast<Mat_MPIAIJ *>(B->data);
   KokkosCsrMatrix Ad, Ao, Bd, Bo;
 
   PetscFunctionBegin;
@@ -1214,7 +1165,7 @@ static PetscErrorCode MatProductSymbolic_MPIAIJKokkos_AB(Mat_Product *, Mat A, M
   // Create C2, which shares a, i arrays with C2_mid, but with new column indices and potentially larger column size
   MatColIdxKokkosView oldj = mm->C2_mid.graph.entries, newj(NoInit("j"), oldj.extent(0));
   PetscIntKokkosView  map  = Kokkos::create_mirror_view_and_copy(DefaultMemorySpace(), map_h);
-  PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, oldj.extent(0)), KOKKOS_LAMBDA(const PetscInt i) { newj(i) = map(oldj(i)); }));
+  PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, oldj.extent(0)), KOKKOS_LAMBDA(PetscInt i) { newj(i) = map(oldj(i)); }));
   mm->C2 = KokkosCsrMatrix("C2", mm->C2_mid.numRows(), mm->n /*new column size*/, mm->C2_mid.nnz(), mm->C2_mid.values, mm->C2_mid.graph.row_map, newj);
 
   // C = (Cd, Co) = (C1+C3, C2+C4)
@@ -1229,8 +1180,7 @@ static PetscErrorCode MatProductSymbolic_MPIAIJKokkos_AB(Mat_Product *, Mat A, M
 
 static PetscErrorCode MatProductNumeric_MPIAIJKokkos_AB(Mat_Product *, Mat A, Mat B, MatMatStruct_AB *mm)
 {
-  Mat_MPIAIJ     *ampi = static_cast<Mat_MPIAIJ *>(A->data);
-  Mat_MPIAIJ     *bmpi = static_cast<Mat_MPIAIJ *>(B->data);
+  Mat_MPIAIJ     *ampi = static_cast<Mat_MPIAIJ *>(A->data), *bmpi = static_cast<Mat_MPIAIJ *>(B->data);
   KokkosCsrMatrix Ad, Ao, Bd, Bo;
 
   PetscFunctionBegin;
@@ -1277,16 +1227,14 @@ static PetscErrorCode MatProductNumeric_MPIAIJKokkos(Mat C)
   // See if numeric has already been done in symbolic (e.g., user calls MatMatMult(A,B,MAT_INITIAL_MATRIX,..,C)).
   // If yes, skip the numeric, but reset the flag so that next time when user calls MatMatMult(E,F,MAT_REUSE_MATRIX,..,C),
   // we still do numeric.
-  if (pdata->reusesym) { // numeric reuses results from symbolic
+  if (pdata->reusesym == PETSC_TRUE) { // numeric reuses results from symbolic
     pdata->reusesym = PETSC_FALSE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  if (ptype == MATPRODUCT_AB) {
-    PetscCall(MatProductNumeric_MPIAIJKokkos_AB(product, A, B, pdata->mmAB));
-  } else if (ptype == MATPRODUCT_AtB) {
-    PetscCall(MatProductNumeric_MPIAIJKokkos_AtB(product, A, B, pdata->mmAtB));
-  } else if (ptype == MATPRODUCT_PtAP) { // BtAB, computed by Z = AB; C= BtZ
+  if (ptype == MATPRODUCT_AB) PetscCall(MatProductNumeric_MPIAIJKokkos_AB(product, A, B, pdata->mmAB));
+  else if (ptype == MATPRODUCT_AtB) PetscCall(MatProductNumeric_MPIAIJKokkos_AtB(product, A, B, pdata->mmAtB));
+  else if (ptype == MATPRODUCT_PtAP) { // BtAB, computed by Z = AB; C= BtZ
     PetscCall(MatProductNumeric_MPIAIJKokkos_AB(product, A, B, pdata->mmAB));
     PetscCall(MatProductNumeric_MPIAIJKokkos_AtB(product, B, pdata->Z, pdata->mmAtB));
   }
@@ -1297,13 +1245,12 @@ static PetscErrorCode MatProductNumeric_MPIAIJKokkos(Mat C)
 
 static PetscErrorCode MatProductSymbolic_MPIAIJKokkos(Mat C)
 {
-  Mat                         A, B;
+  Mat                         A, B, Cd, Co;
   Mat_Product                *product;
   MatProductType              ptype;
   MatProductCtx_MPIAIJKokkos *pdata;
   MatMatStruct               *mm = NULL;
   PetscInt                    m, n, M, N;
-  Mat                         Cd, Co;
   MPI_Comm                    comm;
   Mat_MPIAIJ                 *mpiaij;
   const PetscBool             nooffprocentries = C->nooffprocentries;
@@ -1312,7 +1259,7 @@ static PetscErrorCode MatProductSymbolic_MPIAIJKokkos(Mat C)
   PetscCall(PetscObjectGetComm((PetscObject)C, &comm));
   MatCheckProduct(C, 1);
   product = C->product;
-  PetscCheck(!product->data, comm, PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(product->data == nullptr, comm, PETSC_ERR_PLIB, "Product data not empty");
   ptype = product->type;
   A     = product->A;
   B     = product->B;
@@ -1431,10 +1378,10 @@ PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIAIJKokkos(Mat mat)
   PetscFunctionBegin;
   MatCheckProduct(mat, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)product->B, ((PetscObject)product->A)->type_name, &match));
-  if (match) { /* we can always fallback to the CPU if requested */
+  if (match == PETSC_TRUE) { /* we can always fallback to the CPU if requested */
     switch (product->type) {
     case MATPRODUCT_AB:
-      if (product->api_user) {
+      if (product->api_user == PETSC_TRUE) {
         PetscOptionsBegin(PetscObjectComm((PetscObject)mat), ((PetscObject)mat)->prefix, "MatMatMult", "Mat");
         PetscCall(PetscOptionsBool("-matmatmult_backend_cpu", "Use CPU code", "MatMatMult", usecpu, &usecpu, NULL));
         PetscOptionsEnd();
@@ -1445,7 +1392,7 @@ PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIAIJKokkos(Mat mat)
       }
       break;
     case MATPRODUCT_AtB:
-      if (product->api_user) {
+      if (product->api_user == PETSC_TRUE) {
         PetscOptionsBegin(PetscObjectComm((PetscObject)mat), ((PetscObject)mat)->prefix, "MatTransposeMatMult", "Mat");
         PetscCall(PetscOptionsBool("-mattransposematmult_backend_cpu", "Use CPU code", "MatTransposeMatMult", usecpu, &usecpu, NULL));
         PetscOptionsEnd();
@@ -1456,7 +1403,7 @@ PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIAIJKokkos(Mat mat)
       }
       break;
     case MATPRODUCT_PtAP:
-      if (product->api_user) {
+      if (product->api_user == PETSC_TRUE) {
         PetscOptionsBegin(PetscObjectComm((PetscObject)mat), ((PetscObject)mat)->prefix, "MatPtAP", "Mat");
         PetscCall(PetscOptionsBool("-matptap_backend_cpu", "Use CPU code", "MatPtAP", usecpu, &usecpu, NULL));
         PetscOptionsEnd();
@@ -1469,9 +1416,9 @@ PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIAIJKokkos(Mat mat)
     default:
       break;
     }
-    match = (PetscBool)!usecpu;
+    match = (PetscBool)(usecpu == PETSC_FALSE);
   }
-  if (match) {
+  if (match == PETSC_TRUE) {
     switch (product->type) {
     case MATPRODUCT_AB:
     case MATPRODUCT_AtB:
@@ -1483,7 +1430,7 @@ PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIAIJKokkos(Mat mat)
     }
   }
   /* fallback to MPIAIJ ops */
-  if (!mat->ops->productsymbolic) PetscCall(MatProductSetFromOptions_MPIAIJ(mat));
+  if (mat->ops->productsymbolic == nullptr) PetscCall(MatProductSetFromOptions_MPIAIJ(mat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1598,13 +1545,11 @@ static PetscErrorCode MatSetValuesCOO_MPIAIJKokkos(Mat mat, const PetscScalar v[
   const auto &Bperm2 = coo->Bperm2;
   const auto &Cperm1 = coo->Cperm1;
 
-  PetscCall(PetscGetMemType(v, &memtype)); /* Return PETSC_MEMTYPE_HOST when v is NULL */
-  if (PetscMemTypeHost(memtype)) {         /* If user gave v[] in host, we need to copy it to device if any */
+  PetscCall(PetscGetMemType(v, &memtype));       /* Return PETSC_MEMTYPE_HOST when v is NULL */
+  if (PetscMemTypeHost(memtype) == PETSC_TRUE) { /* If user gave v[] in host, we need to copy it to device if any */
     v1 = Kokkos::create_mirror_view_and_copy(exec, MatScalarKokkosViewHost((PetscScalar *)v, n));
     PetscCall(PetscLogCpuToGpu(n * sizeof(PetscScalar)));
-  } else {
-    v1 = MatScalarKokkosView((PetscScalar *)v, n); /* Directly use v[]'s memory */
-  }
+  } else v1 = MatScalarKokkosView((PetscScalar *)v, n); /* Directly use v[]'s memory */
 
   if (imode == INSERT_VALUES) {
     PetscCall(MatSeqAIJGetKokkosViewWrite(A, &Aa)); /* write matrix values */
@@ -1616,7 +1561,7 @@ static PetscErrorCode MatSetValuesCOO_MPIAIJKokkos(Mat mat, const PetscScalar v[
 
   PetscCall(PetscLogGpuTimeBegin());
   /* Pack entries to be sent to remote */
-  Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, vsend.extent(0)), KOKKOS_LAMBDA(const PetscCount i) { vsend(i) = v1(Cperm1(i)); });
+  Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, vsend.extent(0)), KOKKOS_LAMBDA(PetscCount i) { vsend(i) = v1(Cperm1(i)); });
 
   /* Send remote entries to their owner and overlap the communication with local computation */
   PetscCall(PetscSFSynchronizeKokkos_Private(coo->sf, PETSC_TRUE));
@@ -1687,7 +1632,7 @@ static PetscErrorCode MatShift_MPIAIJKokkos(Mat A, PetscScalar a)
 
   PetscFunctionBegin;
   PetscCall(MatHasCongruentLayouts(A, &congruent));
-  if (congruent) { // square matrix and the diagonals are solely in the diag block
+  if (congruent == PETSC_TRUE) { // square matrix and the diagonals are solely in the diag block
     PetscCall(MatShift(mpiaij->A, a));
   } else { // too hard, use the general version
     PetscCall(MatShift_Basic(A, a));
@@ -1736,13 +1681,15 @@ static PetscErrorCode MatNorm_MPIAIJKokkos(Mat mat, NormType type, PetscReal *no
     PetscCall(VecNorm(col, NORM_INFINITY, norm));
     PetscCall(VecDestroy(&col));
     PetscCall(PetscLogGpuFlops(nz));
-  } else if (type == NORM_INFINITY) { // max row sum, where a row spans both A and B
+  } else {
+    PetscCheck(type == NORM_INFINITY, comm, PETSC_ERR_SUP, "No support for two norm");
+    // max row sum, where a row spans both A and B
     PetscCall(PetscLogGpuTimeBegin());
     PetscCall(MatSeqAIJKokkosGetMaxRowAbsSum_Private(aij->A, aij->B, norm));
     PetscCall(PetscLogGpuTimeEnd());
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, norm, 1, MPIU_REAL, MPIU_MAX, comm));
     PetscCall(PetscLogGpuFlops(PetscMax(nz - 1, 0)));
-  } else SETERRQ(comm, PETSC_ERR_SUP, "No support for two norm");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1787,11 +1734,8 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIAIJ_MPIAIJKokkos(Mat A, MatType, MatRe
   Mat_MPIAIJ *b;
 
   PetscFunctionBegin;
-  if (reuse == MAT_INITIAL_MATRIX) {
-    PetscCall(MatDuplicate(A, MAT_COPY_VALUES, newmat));
-  } else if (reuse == MAT_REUSE_MATRIX) {
-    PetscCall(MatCopy(A, *newmat, SAME_NONZERO_PATTERN));
-  }
+  if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, newmat));
+  else if (reuse == MAT_REUSE_MATRIX) PetscCall(MatCopy(A, *newmat, SAME_NONZERO_PATTERN));
   B = *newmat;
 
   PetscCall(PetscFree(B->defaultvectype));
@@ -1799,9 +1743,9 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIAIJ_MPIAIJKokkos(Mat A, MatType, MatRe
   PetscCall(PetscObjectChangeTypeName((PetscObject)B, MATMPIAIJKOKKOS));
 
   b = static_cast<Mat_MPIAIJ *>(B->data);
-  if (b->A) PetscCall(MatSetType(b->A, MATSEQAIJKOKKOS));
-  if (b->B) PetscCall(MatSetType(b->B, MATSEQAIJKOKKOS));
-  if (b->lvec) PetscCall(VecSetType(b->lvec, VECSEQKOKKOS));
+  if (b->A != nullptr) PetscCall(MatSetType(b->A, MATSEQAIJKOKKOS));
+  if (b->B != nullptr) PetscCall(MatSetType(b->B, MATSEQAIJKOKKOS));
+  if (b->lvec != nullptr) PetscCall(VecSetType(b->lvec, VECSEQKOKKOS));
   PetscCall(MatSetOps_MPIAIJKokkos(B));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -47,7 +47,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-mffd", &mffd, NULL));
 
   /* create vector to hold state */
-  if (nest) {
+  if (nest == PETSC_TRUE) {
     Vec g[3];
 
     PetscCall(VecCreate(PETSC_COMM_WORLD, &g[0]));
@@ -111,7 +111,7 @@ int main(int argc, char **argv)
 
     PetscCall(TSSetType(ts, types[i]));
     PetscCall(PetscObjectTypeCompareAny((PetscObject)ts, &reject, TSIRK, TSBASICSYMPLECTIC, TSMPRK, ""));
-    if (!reject) PetscCall(TSSetUp(ts));
+    if (reject == PETSC_FALSE) PetscCall(TSSetUp(ts));
   }
   PetscCall(PetscFree(types));
   PetscCall(TSSetType(ts, ststype));

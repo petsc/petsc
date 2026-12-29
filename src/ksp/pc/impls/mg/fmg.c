@@ -21,7 +21,7 @@ static PetscErrorCode PCMGKCycleTranspose_Private(PC pc, PC_MG_Levels **mglevels
   /* apply the transposed level solves from the finest level down, restricting the transposed residual with P^T */
   for (PetscInt i = l - 1; i >= 0; i--) {
     PetscCall(VecZeroEntries(mglevels[i]->x));
-    if (full) PetscCall(PCMGMCycle_Private(pc, &mglevels[i], PETSC_TRUE, PETSC_FALSE, NULL));
+    if (full == PETSC_TRUE) PetscCall(PCMGMCycle_Private(pc, &mglevels[i], PETSC_TRUE, PETSC_FALSE, NULL));
     else {
       if (mglevels[i]->eventsmoothsolve) PetscCall(PetscLogEventBegin(mglevels[i]->eventsmoothsolve, 0, 0, 0, 0));
       PetscCall(KSPSolveTranspose(mglevels[i]->smoothd, mglevels[i]->b, mglevels[i]->x));
@@ -52,7 +52,7 @@ PetscErrorCode PCMGFCycle_Private(PC pc, PC_MG_Levels **mglevels, PetscBool tran
   PetscInt l = mglevels[0]->levels;
 
   PetscFunctionBegin;
-  if (!transpose) {
+  if (transpose == PETSC_FALSE) {
     /* restrict the RHS through all levels to coarsest. */
     for (PetscInt i = l - 1; i > 0; i--) {
       if (mglevels[i]->eventinterprestrict) PetscCall(PetscLogEventBegin(mglevels[i]->eventinterprestrict, 0, 0, 0, 0));
@@ -75,7 +75,7 @@ PetscErrorCode PCMGFCycle_Private(PC pc, PC_MG_Levels **mglevels, PetscBool tran
     }
     PetscCall(PCMGMCycle_Private(pc, &mglevels[l - 1], transpose, matapp, NULL));
   } else {
-    PetscCheck(!matapp, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Not supported");
+    PetscCheck(matapp == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Not supported");
     PetscCall(PCMGKCycleTranspose_Private(pc, mglevels, PETSC_TRUE));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -86,8 +86,8 @@ PetscErrorCode PCMGKCycle_Private(PC pc, PC_MG_Levels **mglevels, PetscBool tran
   PetscInt l = mglevels[0]->levels;
 
   PetscFunctionBegin;
-  if (transpose) {
-    PetscCheck(!matapp, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Not supported");
+  if (transpose == PETSC_TRUE) {
+    PetscCheck(matapp == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Not supported");
     PetscCall(PCMGKCycleTranspose_Private(pc, mglevels, PETSC_FALSE));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

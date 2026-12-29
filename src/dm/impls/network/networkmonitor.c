@@ -51,7 +51,7 @@ PetscErrorCode DMNetworkMonitorCreate(DM network, DMNetworkMonitor *monitorptr)
 PetscErrorCode DMNetworkMonitorDestroy(DMNetworkMonitor *monitor)
 {
   PetscFunctionBegin;
-  while ((*monitor)->firstnode) PetscCall(DMNetworkMonitorPop(*monitor));
+  while ((*monitor)->firstnode != NULL) PetscCall(DMNetworkMonitorPop(*monitor));
 
   PetscCall(PetscFree(*monitor));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -74,7 +74,7 @@ PetscErrorCode DMNetworkMonitorPop(DMNetworkMonitor monitor)
   DMNetworkMonitorList node;
 
   PetscFunctionBegin;
-  if (monitor->firstnode) {
+  if (monitor->firstnode != NULL) {
     /* Update links */
     node               = monitor->firstnode;
     monitor->firstnode = node->next;
@@ -133,14 +133,9 @@ PetscErrorCode DMNetworkMonitorAdd(DMNetworkMonitor monitor, const char *name, P
   PetscCall(DMNetworkGetEdgeRange(monitor->network, &eStart, &eEnd));
 
   /* Make window title */
-  if (vStart <= element && element < vEnd) {
-    PetscCall(PetscSNPrintf(titleBuffer, sizeof(titleBuffer), "%s @ vertex %" PetscInt_FMT " [%d / %d]", name, element - vStart, rank, size - 1));
-  } else if (eStart <= element && element < eEnd) {
-    PetscCall(PetscSNPrintf(titleBuffer, sizeof(titleBuffer), "%s @ edge %" PetscInt_FMT " [%d / %d]", name, element - eStart, rank, size - 1));
-  } else {
-    /* vertex / edge is not on local machine, so skip! */
-    PetscFunctionReturn(PETSC_SUCCESS);
-  }
+  if (vStart <= element && element < vEnd) PetscCall(PetscSNPrintf(titleBuffer, sizeof(titleBuffer), "%s @ vertex %" PetscInt_FMT " [%d / %d]", name, element - vStart, rank, size - 1));
+  else if (eStart <= element && element < eEnd) PetscCall(PetscSNPrintf(titleBuffer, sizeof(titleBuffer), "%s @ edge %" PetscInt_FMT " [%d / %d]", name, element - eStart, rank, size - 1));
+  else PetscFunctionReturn(PETSC_SUCCESS); // vertex / edge is not on local machine, so skip!
 
   PetscCall(PetscMalloc1(1, &node));
 
@@ -181,18 +176,18 @@ PetscErrorCode DMNetworkMonitorAdd(DMNetworkMonitor monitor, const char *name, P
 @*/
 PetscErrorCode DMNetworkMonitorView(DMNetworkMonitor monitor, Vec x)
 {
-  PetscInt             varoffset, i, start;
+  PetscInt             varoffset, start;
   const PetscScalar   *xx;
   PetscScalar         *vv;
   DMNetworkMonitorList node;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(x, &xx));
-  for (node = monitor->firstnode; node; node = node->next) {
+  for (node = monitor->firstnode; node != NULL; node = node->next) {
     PetscCall(DMNetworkGetGlobalVecOffset(monitor->network, node->element, ALL_COMPONENTS, &varoffset));
     PetscCall(VecGetArray(node->v, &vv));
     start = varoffset + node->start;
-    for (i = 0; i < node->nodes; i++) vv[i] = xx[start + i * node->blocksize];
+    for (PetscInt i = 0; i < node->nodes; i++) vv[i] = xx[start + i * node->blocksize];
     PetscCall(VecRestoreArray(node->v, &vv));
     PetscCall(VecView(node->v, node->viewer));
   }

@@ -12,7 +12,6 @@ typedef struct {
   PetscReal h;  /* mesh spacing */
 } ApplicationCtx;
 
-/* ------------------------------------------------------------------- */
 /*
    FormInitialGuess - Computes initial guess.
 
@@ -28,7 +27,6 @@ PetscErrorCode FormInitialGuess(Vec x)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    CpuFunction - Evaluates nonlinear function, F(x) on CPU
 
@@ -49,7 +47,7 @@ PetscErrorCode CpuFunction(SNES snes, Vec x, Vec r, PetscCtx ctx)
   ApplicationCtx *user = (ApplicationCtx *)ctx;
   DM              da   = user->da;
   PetscScalar    *X, *R, *F, d;
-  PetscInt        i, M, xs, xm;
+  PetscInt        M, xs, xm;
   Vec             xl;
 
   PetscFunctionBeginUser;
@@ -72,7 +70,7 @@ PetscErrorCode CpuFunction(SNES snes, Vec x, Vec r, PetscCtx ctx)
     xm--;
   }
   d = 1.0 / (user->h * user->h);
-  for (i = xs; i < xs + xm; i++) R[i] = d * (X[i - 1] - 2.0 * X[i] + X[i + 1]) + X[i] * X[i] - F[i];
+  for (PetscInt i = xs; i < xs + xm; i++) R[i] = d * (X[i - 1] - 2.0 * X[i] + X[i + 1]) + X[i] * X[i] - F[i];
 
   PetscCall(DMDAVecRestoreArray(da, xl, &X));
   PetscCall(DMDAVecRestoreArray(da, r, &R));
@@ -134,7 +132,7 @@ PetscErrorCode StubFunction(SNES snes, Vec x, Vec r, PetscCtx ctx)
   PetscCheck(norm <= 1e-6, PETSC_COMM_SELF, PETSC_ERR_PLIB, "KokkosFunction() different from CpuFunction() with a diff norm = %g", (double)norm);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 /*
    FormJacobian - Evaluates Jacobian matrix.
 
@@ -234,9 +232,7 @@ int main(int argc, char **argv)
   ctx.h = 1.0 / (N - 1);
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_initial", &viewinitial, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
 
   /*
@@ -273,9 +269,7 @@ int main(int argc, char **argv)
   */
   PetscCall(SNESSetFunction(snes, r, KokkosFunction, &ctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create matrix data structure; set Jacobian evaluation routine
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix data structure; set Jacobian evaluation routine
   PetscCall(DMCreateMatrix(ctx.da, &J));
 
   /*
@@ -291,10 +285,10 @@ int main(int argc, char **argv)
   PetscCall(SNESGetTolerances(snes, &abstol, &rtol, &stol, &maxit, &maxf));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "atol=%g, rtol=%g, stol=%g, maxit=%" PetscInt_FMT ", maxf=%" PetscInt_FMT "\n", (double)abstol, (double)rtol, (double)stol, maxit, maxf));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Initialize application:
      Store forcing function of PDE and exact solution
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   {
     PetscScalarKokkosOffsetView FF, UU;
     PetscCall(DMDAVecGetKokkosOffsetViewWrite(ctx.da, F, &FF));
@@ -309,14 +303,12 @@ int main(int argc, char **argv)
     PetscCall(DMDAVecRestoreKokkosOffsetViewWrite(ctx.da, U, &UU));
   }
 
-  if (viewinitial) {
+  if (viewinitial == PETSC_TRUE) {
     PetscCall(VecView(U, NULL));
     PetscCall(VecView(F, NULL));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Evaluate initial guess; then solve nonlinear system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Evaluate initial guess; then solve nonlinear system
 
   /*
      Note: The user should initialize the vector, x, with the initial guess
@@ -329,9 +321,7 @@ int main(int argc, char **argv)
   PetscCall(SNESGetIterationNumber(snes, &its));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Number of SNES iterations = %" PetscInt_FMT "\n", its));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Check solution and clean up
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
   /*
      Check the error
   */

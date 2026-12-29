@@ -56,7 +56,7 @@ template <DeviceType T>
 inline PetscErrorCode CUPMStream<T>::destroy() noexcept
 {
   PetscFunctionBegin;
-  if (stream_) {
+  if (stream_ != nullptr) {
     PetscCallCUPM(cupmStreamDestroy(stream_));
     stream_ = cupmStream_t{};
     id_     = 0;
@@ -68,7 +68,7 @@ template <DeviceType T>
 inline PetscErrorCode CUPMStream<T>::create(flag_type flags) noexcept
 {
   PetscFunctionBegin;
-  if (stream_) {
+  if (stream_ != nullptr) {
     if (PetscDefined(USE_DEBUG)) {
       flag_type current_flags;
 
@@ -86,12 +86,11 @@ template <DeviceType T>
 inline PetscErrorCode CUPMStream<T>::change_type(PetscStreamType newtype) noexcept
 {
   PetscFunctionBegin;
-  if (newtype == PETSC_STREAM_DEFAULT || newtype == PETSC_STREAM_DEFAULT_WITH_BARRIER) {
-    PetscCall(destroy());
-  } else { // change to a nonblokcing stream
+  if (newtype == PETSC_STREAM_DEFAULT || newtype == PETSC_STREAM_DEFAULT_WITH_BARRIER) PetscCall(destroy());
+  else { // change to a nonblokcing stream
     const flag_type preferred = cupmStreamNonBlocking;
 
-    if (stream_) {
+    if (stream_ != nullptr) {
       flag_type flag;
 
       PetscCallCUPM(cupmStreamGetFlags(stream_, &flag));

@@ -22,7 +22,7 @@ PetscErrorCode MatMatMatMultSymbolic_SeqAIJ_SeqAIJ_SeqAIJ(Mat A, Mat B, Mat C, P
 
   PetscFunctionBegin;
   MatCheckProduct(D, 5);
-  PetscCheck(!D->product->data, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(D->product->data == NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(MatCreate(PETSC_COMM_SELF, &BC));
   PetscCall(MatMatMultSymbolic_SeqAIJ_SeqAIJ(B, C, fill, BC));
 
@@ -33,7 +33,7 @@ PetscErrorCode MatMatMatMultSymbolic_SeqAIJ_SeqAIJ_SeqAIJ(Mat A, Mat B, Mat C, P
   PetscCall(PetscFree(alg));
 
   /* create struct MatProductCtx_MatMatMatMult and attached it to D */
-  PetscCheck(!D->product->data, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Not yet coded");
+  PetscCheck(D->product->data == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Not yet coded");
   PetscCall(PetscNew(&matmatmatmult));
   matmatmatmult->BC   = BC;
   D->product->data    = matmatmatmult;
@@ -50,10 +50,10 @@ PetscErrorCode MatMatMatMultNumeric_SeqAIJ_SeqAIJ_SeqAIJ(Mat A, Mat B, Mat C, Ma
 
   PetscFunctionBegin;
   MatCheckProduct(D, 4);
-  PetscCheck(D->product->data, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data empty");
+  PetscCheck(D->product->data != NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data empty");
   matmatmatmult = (MatProductCtx_MatMatMatMult *)D->product->data;
   BC            = matmatmatmult->BC;
-  PetscCheck(BC, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Missing BC mat");
+  PetscCheck(BC != NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Missing BC mat");
   PetscCall((*BC->ops->matmultnumeric)(B, C, BC));
   PetscCall((*D->ops->matmultnumeric)(A, BC, D));
   PetscFunctionReturn(PETSC_SUCCESS);

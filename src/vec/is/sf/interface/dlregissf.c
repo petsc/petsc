@@ -34,7 +34,7 @@ PetscErrorCode PetscSFInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (PetscSFPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscSFPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscSFPackageInitialized = PETSC_TRUE;
   /* Register Class */
   PetscCall(PetscClassIdRegister("Star Forest Graph", &PETSCSF_CLASSID));
@@ -68,9 +68,9 @@ PetscErrorCode PetscSFInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("sf", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(PETSCSF_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PETSCSF_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(PetscSFFinalizePackage));

@@ -36,9 +36,8 @@ PetscReal findDistance(PetscReal x1, PetscReal x2, PetscReal y1, PetscReal y2)
 
 PetscErrorCode random_network(PetscInt nvertex, PetscInt *pnbranch, Node **pnode, Branch **pbranch, PetscInt **pedgelist, PetscInt seed)
 {
-  PetscInt    i, j, nedges = 0;
+  PetscInt    nedges = 0, nbat, ncurr, fr, to;
   PetscInt   *edgelist;
-  PetscInt    nbat, ncurr, fr, to;
   PetscReal  *x, *y, value, xmax = 10.0; /* generate points in square */
   PetscReal   maxdist = 0.0, dist, alpha, beta, prob;
   PetscRandom rnd;
@@ -62,22 +61,22 @@ PetscErrorCode random_network(PetscInt nvertex, PetscInt *pnbranch, Node **pnode
   PetscCall(PetscMalloc2(nvertex, &x, nvertex, &y));
 
   PetscCall(PetscRandomSetInterval(rnd, 0.0, xmax));
-  for (i = 0; i < nvertex; i++) {
+  for (PetscInt i = 0; i < nvertex; i++) {
     PetscCall(PetscRandomGetValueReal(rnd, &x[i]));
     PetscCall(PetscRandomGetValueReal(rnd, &y[i]));
   }
 
   /* find maximum distance */
-  for (i = 0; i < nvertex; i++) {
-    for (j = 0; j < nvertex; j++) {
+  for (PetscInt i = 0; i < nvertex; i++) {
+    for (PetscInt j = 0; j < nvertex; j++) {
       dist = findDistance(x[i], x[j], y[i], y[j]);
       if (dist >= maxdist) maxdist = dist;
     }
   }
 
   PetscCall(PetscRandomSetInterval(rnd, 0.0, 1.0));
-  for (i = 0; i < nvertex; i++) {
-    for (j = 0; j < nvertex; j++) {
+  for (PetscInt i = 0; i < nvertex; i++) {
+    for (PetscInt j = 0; j < nvertex; j++) {
       if (j != i) {
         dist = findDistance(x[i], x[j], y[i], y[j]);
         prob = beta * PetscExpScalar(-dist / (maxdist * alpha));
@@ -106,7 +105,7 @@ PetscErrorCode random_network(PetscInt nvertex, PetscInt *pnbranch, Node **pnode
 
   PetscCall(PetscMalloc1(2 * nedges, &edgelist));
 
-  for (aux = head; aux; aux = aux->next) {
+  for (aux = head; aux != NULL; aux = aux->next) {
     edgelist[(aux->n) * 2]     = aux->i;
     edgelist[(aux->n) * 2 + 1] = aux->j;
   }
@@ -120,13 +119,13 @@ PetscErrorCode random_network(PetscInt nvertex, PetscInt *pnbranch, Node **pnode
 
   PetscCall(PetscCalloc2(nvertex, &node, nedges, &branch));
 
-  for (i = 0; i < nvertex; i++) {
+  for (PetscInt i = 0; i < nvertex; i++) {
     node[i].id  = i;
     node[i].inj = 0;
     node[i].gr  = PETSC_FALSE;
   }
 
-  for (i = 0; i < nedges; i++) {
+  for (PetscInt i = 0; i < nedges; i++) {
     branch[i].id  = i;
     branch[i].r   = 1.0;
     branch[i].bat = 0;
@@ -138,7 +137,7 @@ PetscErrorCode random_network(PetscInt nvertex, PetscInt *pnbranch, Node **pnode
   node[(int)value].gr = PETSC_TRUE;
 
   /* Create random current and battery injectionsa */
-  for (i = 0; i < ncurr; i++) {
+  for (PetscInt i = 0; i < ncurr; i++) {
     PetscCall(PetscRandomSetInterval(rnd, 0.0, nvertex));
     PetscCall(PetscRandomGetValueReal(rnd, &value));
     fr = edgelist[(int)value * 2];
@@ -147,7 +146,7 @@ PetscErrorCode random_network(PetscInt nvertex, PetscInt *pnbranch, Node **pnode
     node[to].inj -= 1.0;
   }
 
-  for (i = 0; i < nbat; i++) {
+  for (PetscInt i = 0; i < nbat; i++) {
     PetscCall(PetscRandomSetInterval(rnd, 0.0, nedges));
     PetscCall(PetscRandomGetValueReal(rnd, &value));
     branch[(int)value].bat += 1.0;
@@ -169,8 +168,9 @@ PetscErrorCode FormOperator(DM networkdm, Mat A, Vec b)
   Vec             localb;
   Branch         *branch;
   Node           *node;
-  PetscInt        e, v, vStart, vEnd, eStart, eEnd;
-  PetscInt        lofst, lofst_to, lofst_fr, row[2], col[6];
+  PetscInt        vStart, vEnd, eStart, eEnd, lofst, lofst_to, lofst_fr;
+  PetscInt        row[2];
+  PetscInt        col[6];
   PetscBool       ghost;
   const PetscInt *cone;
   PetscScalar    *barr, val[6];
@@ -192,7 +192,7 @@ PetscErrorCode FormOperator(DM networkdm, Mat A, Vec b)
 
   /* Branch equations: i/r + uj - ui = battery */
   PetscCall(DMNetworkGetEdgeRange(networkdm, &eStart, &eEnd));
-  for (e = 0; e < eEnd; e++) {
+  for (PetscInt e = 0; e < eEnd; e++) {
     PetscCall(DMNetworkGetComponent(networkdm, e, 0, NULL, (void **)&branch, NULL));
     PetscCall(DMNetworkGetLocalVecOffset(networkdm, e, ALL_COMPONENTS, &lofst));
 
@@ -214,7 +214,7 @@ PetscErrorCode FormOperator(DM networkdm, Mat A, Vec b)
     /* from node */
     PetscCall(DMNetworkGetComponent(networkdm, cone[0], 0, NULL, (void **)&node, NULL));
 
-    if (!node->gr) {
+    if (node->gr == PETSC_FALSE) {
       row[0] = lofst_fr;
       col[0] = lofst;
       val[0] = 1;
@@ -224,7 +224,7 @@ PetscErrorCode FormOperator(DM networkdm, Mat A, Vec b)
     /* to node */
     PetscCall(DMNetworkGetComponent(networkdm, cone[1], 0, NULL, (void **)&node, NULL));
 
-    if (!node->gr) {
+    if (node->gr == PETSC_FALSE) {
       row[0] = lofst_to;
       col[0] = lofst;
       val[0] = -1;
@@ -233,20 +233,18 @@ PetscErrorCode FormOperator(DM networkdm, Mat A, Vec b)
   }
 
   PetscCall(DMNetworkGetVertexRange(networkdm, &vStart, &vEnd));
-  for (v = vStart; v < vEnd; v++) {
+  for (PetscInt v = vStart; v < vEnd; v++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, v, &ghost));
-    if (!ghost) {
+    if (ghost == PETSC_FALSE) {
       PetscCall(DMNetworkGetComponent(networkdm, v, 0, NULL, (void **)&node, NULL));
       PetscCall(DMNetworkGetLocalVecOffset(networkdm, v, ALL_COMPONENTS, &lofst));
 
-      if (node->gr) {
+      if (node->gr == PETSC_TRUE) {
         row[0] = lofst;
         col[0] = lofst;
         val[0] = 1;
         PetscCall(MatSetValuesLocal(A, 1, row, 1, col, val, ADD_VALUES));
-      } else {
-        barr[lofst] -= node->inj;
-      }
+      } else barr[lofst] -= node->inj;
     }
   }
 
@@ -263,8 +261,7 @@ PetscErrorCode FormOperator(DM networkdm, Mat A, Vec b)
 
 int main(int argc, char **argv)
 {
-  PetscInt      i, nbranch = 0, eStart, eEnd, vStart, vEnd;
-  PetscInt      seed = 0, nnode = 0;
+  PetscInt      nbranch = 0, eStart, eEnd, vStart, vEnd, seed = 0, nnode = 0;
   PetscMPIInt   size, rank;
   DM            networkdm;
   Vec           x, b;
@@ -311,10 +308,10 @@ int main(int argc, char **argv)
   /* Add network components (physical parameters of nodes and branches) and num of variables */
   if (rank == 0) {
     PetscCall(DMNetworkGetEdgeRange(networkdm, &eStart, &eEnd));
-    for (i = eStart; i < eEnd; i++) PetscCall(DMNetworkAddComponent(networkdm, i, componentkey[1], &branch[i - eStart], 1));
+    for (PetscInt i = eStart; i < eEnd; i++) PetscCall(DMNetworkAddComponent(networkdm, i, componentkey[1], &branch[i - eStart], 1));
 
     PetscCall(DMNetworkGetVertexRange(networkdm, &vStart, &vEnd));
-    for (i = vStart; i < vEnd; i++) PetscCall(DMNetworkAddComponent(networkdm, i, componentkey[0], &node[i - vStart], 1));
+    for (PetscInt i = vStart; i < vEnd; i++) PetscCall(DMNetworkAddComponent(networkdm, i, componentkey[0], &node[i - vStart], 1));
   }
 
   /* Network partitioning and distribution of data */

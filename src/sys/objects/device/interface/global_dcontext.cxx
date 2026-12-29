@@ -30,7 +30,7 @@ PetscErrorCode PetscDeviceContextSetRootStreamType_Internal(PetscStreamType type
 static PetscErrorCode PetscDeviceContextSetupGlobalContext_Private() noexcept
 {
   PetscFunctionBegin;
-  if (PetscUnlikely(!globalContext)) {
+  if (PetscUnlikely(globalContext == nullptr)) {
     PetscObject pobj;
     const auto  dtype     = rootDeviceType;
     const auto  finalizer = [] {
@@ -129,7 +129,7 @@ PetscErrorCode PetscDeviceContextSetCurrentContext(PetscDeviceContext dctx)
   PetscFunctionBegin;
   PetscCall(PetscDeviceContextResolveDefault_Private(&dctx));
   PetscValidDeviceContext(dctx, 1);
-  PetscAssert(dctx->setup, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PetscDeviceContext %" PetscInt64_FMT " must be set up before being set as global context", PetscObjectCast(dctx)->id);
+  PetscAssert(dctx->setup == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PetscDeviceContext %" PetscInt64_FMT " must be set up before being set as global context", PetscObjectCast(dctx)->id);
   PetscCall(PetscDeviceContextGetDeviceType(dctx, &dtype));
   PetscCall(PetscDeviceSetDefaultDeviceType(dtype));
   globalContext = dctx;

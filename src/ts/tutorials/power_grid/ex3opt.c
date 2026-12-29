@@ -39,31 +39,27 @@ PetscErrorCode monitor(Tao tao, AppCtx *ctx)
 
 int main(int argc, char **argv)
 {
-  Vec          p;
+  Vec          p, lowerb, upperb;
   PetscScalar *x_ptr;
   PetscMPIInt  size;
   AppCtx       ctx;
   Tao          tao;
   KSP          ksp;
   PC           pc;
-  Vec          lambda[1], mu[1], lowerb, upperb;
+  Vec          lambda[1], mu[1];
   PetscBool    printtofile;
   PetscInt     direction[2];
   PetscBool    terminate[2];
   Mat          qgrad; /* Forward sesivitiy */
   Mat          sp;    /* Forward sensitivity matrix */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This is a uniprocessor example only!");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Set runtime options
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "Swing equation options", "");
   {
     ctx.beta    = 2;
@@ -94,9 +90,7 @@ int main(int argc, char **argv)
   }
   PetscOptionsEnd();
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors
   PetscCall(MatCreate(PETSC_COMM_WORLD, &ctx.Jac));
   PetscCall(MatSetSizes(ctx.Jac, 2, 2, PETSC_DETERMINE, PETSC_DETERMINE));
   PetscCall(MatSetType(ctx.Jac, MATDENSE));
@@ -112,9 +106,7 @@ int main(int argc, char **argv)
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, 2, 1, NULL, &ctx.DRDU));
   PetscCall(MatSetUp(ctx.DRDU));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ctx.ts));
   PetscCall(TSSetProblemType(ctx.ts, TS_NONLINEAR));
   PetscCall(TSSetType(ctx.ts, TSCN));
@@ -143,9 +135,7 @@ int main(int argc, char **argv)
     PetscCall(TSSetRHSJacobianP(ctx.quadts, ctx.DRDP, DRDPJacobianTranspose, &ctx));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetMaxTime(ctx.ts, 1.0));
   PetscCall(TSSetExactFinalTime(ctx.ts, TS_EXACTFINALTIME_MATCHSTEP));
   PetscCall(TSSetTimeStep(ctx.ts, 0.03125));
@@ -158,7 +148,7 @@ int main(int argc, char **argv)
   /* Create TAO solver and set desired solution method */
   PetscCall(TaoCreate(PETSC_COMM_WORLD, &tao));
   PetscCall(TaoSetType(tao, TAOBLMVM));
-  if (printtofile) PetscCall(TaoMonitorSet(tao, (PetscErrorCode (*)(Tao, void *))monitor, (void *)&ctx, NULL));
+  if (printtofile == PETSC_TRUE) PetscCall(TaoMonitorSet(tao, (PetscErrorCode (*)(Tao, void *))monitor, (void *)&ctx, NULL));
   /*
      Optimization starts
   */
@@ -186,7 +176,7 @@ int main(int argc, char **argv)
   /* Check for any TAO command line options */
   PetscCall(TaoSetFromOptions(tao));
   PetscCall(TaoGetKSP(tao, &ksp));
-  if (ksp) {
+  if (ksp != NULL) {
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCSetType(pc, PCNONE));
   }
@@ -196,9 +186,7 @@ int main(int argc, char **argv)
 
   PetscCall(VecView(p, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.  All PETSc objects should be destroyed when they are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.  All PETSc objects should be destroyed when they are no longer needed.
   PetscCall(MatDestroy(&ctx.Jac));
   PetscCall(MatDestroy(&ctx.Jacp));
   PetscCall(MatDestroy(&ctx.DRDU));
@@ -221,7 +209,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* ------------------------------------------------------------------ */
 /*
    FormFunctionGradient - Evaluates the function and corresponding gradient.
 
@@ -237,11 +224,9 @@ int main(int argc, char **argv)
 PetscErrorCode FormFunctionGradient(Tao tao, Vec P, PetscReal *f, Vec G, PetscCtx ctx0)
 {
   AppCtx      *ctx = (AppCtx *)ctx0;
-  PetscInt     nadj;
+  PetscInt     nadj, steps;
   PetscReal    ftime;
-  PetscInt     steps;
-  PetscScalar *u;
-  PetscScalar *x_ptr, *y_ptr;
+  PetscScalar *u, *x_ptr, *y_ptr;
   Vec          q;
   Mat          qgrad;
 

@@ -145,7 +145,7 @@ PetscErrorCode PetscSFSetGraphFromCoordinates(PetscSF sf, PetscInt nroots, Petsc
   root_starts[0] = 0;
   num_ranks      = 0;
   for (PetscMPIInt r = 0; r < size; r++) {
-    if (IntersectBoundingBox_Internal(dim, bbox, &bboxes[2 * dim * r], tol)) {
+    if (IntersectBoundingBox_Internal(dim, bbox, &bboxes[2 * dim * r], tol) == PETSC_TRUE) {
       ranks_needed[num_ranks++] = r;
       root_starts[num_ranks]    = root_starts[num_ranks - 1] + root_sizes[r];
     }
@@ -172,7 +172,7 @@ PetscErrorCode PetscSFSetGraphFromCoordinates(PetscSF sf, PetscInt nroots, Petsc
   // Condense targets to only those that lie within our bounding box
   PetscInt num_targets = 0;
   for (PetscInt i = 0; i < root_starts[num_ranks]; i++) {
-    if (InBoundingBox_Internal(dim, &target_coords[i * dim], bbox, tol)) {
+    if (InBoundingBox_Internal(dim, &target_coords[i * dim], bbox, tol) == PETSC_TRUE) {
       premote[num_targets] = premote[i];
       for (PetscInt d = 0; d < dim; d++) target_coords[num_targets * dim + d] = target_coords[i * dim + d];
       num_targets++;
@@ -190,9 +190,8 @@ PetscErrorCode PetscSFSetGraphFromCoordinates(PetscSF sf, PetscInt nroots, Petsc
   PetscCall(PetscMalloc2(nleaves, &indices, nleaves, &distances));
   PetscCall(PetscKDTreeQueryPointsNearestNeighbor(tree, nleaves, leafcoords, tol, indices, distances));
   for (PetscInt i = 0; i < nleaves; i++) {
-    if (distances[i] < tol) {
-      lremote[i] = premote[indices[i]];
-    } else {
+    if (distances[i] < tol) lremote[i] = premote[indices[i]];
+    else {
       switch (dim) {
       case 1:
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "No target found for leaf coordinate %g", (double)leafcoords[i * dim + 0]);

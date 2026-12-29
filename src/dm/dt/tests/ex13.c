@@ -26,8 +26,7 @@ static PetscErrorCode constructTabulationAndMass(PetscInt dim, PetscInt deg, Pet
       PetscReal v = 0.;
 
       for (PetscInt f = 0; f < Nf; f++) {
-        const PetscReal *p_i = &p_trimmed[(i * Nf + f) * Nk * npoints];
-        const PetscReal *p_j = &p_trimmed[(j * Nf + f) * Nk * npoints];
+        const PetscReal *p_i = &p_trimmed[(i * Nf + f) * Nk * npoints], *p_j = &p_trimmed[(j * Nf + f) * Nk * npoints];
 
         for (PetscInt pt = 0; pt < npoints; pt++) v += p_i[pt] * p_j[pt] * weights[pt];
       }
@@ -46,25 +45,18 @@ static PetscErrorCode test(PetscInt dim, PetscInt deg, PetscInt form, PetscInt j
 {
   PetscQuadrature  q;
   PetscInt         npoints;
-  const PetscReal *points;
-  const PetscReal *weights;
+  const PetscReal *points, *weights;
   PetscInt         Nf;   // Number of form components
   PetscInt         Nk;   // jet size
   PetscInt         Nbpt; // number of trimmed polynomials
-  PetscReal       *p_trimmed;
+  PetscReal       *p_trimmed, *p_scalar;
   PetscScalar     *M_trimmed;
-  PetscReal       *p_scalar;
   PetscInt         Nbp; // number of scalar polynomials
-  PetscScalar     *Mcopy;
-  PetscScalar     *M_moments;
+  PetscScalar     *Mcopy, *M_moments;
   PetscReal        frob_err = 0.;
-  Mat              mat_trimmed;
-  Mat              mat_moments_T;
-  Mat              AinvB;
+  Mat              mat_trimmed, mat_moments_T, AinvB, Mm1;
   PetscInt         Nbm1;
-  Mat              Mm1;
-  PetscReal       *p_trimmed_copy;
-  PetscReal       *M_moment_real;
+  PetscReal       *p_trimmed_copy, *M_moment_real;
 
   PetscFunctionBegin;
   // Construct an appropriate quadrature
@@ -80,7 +72,7 @@ static PetscErrorCode test(PetscInt dim, PetscInt deg, PetscInt form, PetscInt j
   PetscCall(PetscMalloc1(Nbpt * Nbpt, &Mcopy));
   // Print the condition numbers (useful for testing out different bases internally in PetscDTPTrimmedEvalJet())
 #if !PetscDefined(USE_COMPLEX)
-  if (cond) {
+  if (cond == PETSC_TRUE) {
     PetscReal   *S;
     PetscScalar *work;
     PetscBLASInt n, lwork;
@@ -105,8 +97,7 @@ static PetscErrorCode test(PetscInt dim, PetscInt deg, PetscInt form, PetscInt j
     for (PetscInt j = 0; j < Nbpt; j++) {
       for (PetscInt f = 0; f < Nf; f++) {
         PetscReal        v   = 0.;
-        const PetscReal *p_i = &p_scalar[i * Nk * npoints];
-        const PetscReal *p_j = &p_trimmed[(j * Nf + f) * Nk * npoints];
+        const PetscReal *p_i = &p_scalar[i * Nk * npoints], *p_j = &p_trimmed[(j * Nf + f) * Nk * npoints];
 
         for (PetscInt pt = 0; pt < npoints; pt++) v += p_i[pt] * p_j[pt] * weights[pt];
         M_moments[(i * Nf + f) * Nbpt + j] += v;
@@ -119,8 +110,7 @@ static PetscErrorCode test(PetscInt dim, PetscInt deg, PetscInt form, PetscInt j
   PetscCall(PetscArraycpy(Mcopy, M_trimmed, Nbpt * Nbpt));
   {
     PetscBLASInt m, n, k;
-    PetscScalar  mone = -1.;
-    PetscScalar  one  = 1.;
+    PetscScalar  mone = -1., one = 1.;
 
     PetscCall(PetscBLASIntCast(Nbpt, &m));
     PetscCall(PetscBLASIntCast(Nbpt, &n));
@@ -156,12 +146,8 @@ static PetscErrorCode test(PetscInt dim, PetscInt deg, PetscInt form, PetscInt j
     PetscScalar *M_trimmed1;
     PetscInt (*pattern)[3];
     PetscReal   *p_koszul;
-    PetscScalar *M_koszul;
-    PetscScalar *M_k_moment;
-    Mat          mat_koszul;
-    Mat          mat_k_moment_T;
-    Mat          AinvB;
-    Mat          prod;
+    PetscScalar *M_koszul, *M_k_moment;
+    Mat          mat_koszul, mat_k_moment_T, AinvB, prod;
 
     PetscCall(constructTabulationAndMass(dim, deg, form < 0 ? form - 1 : form + 1, 0, npoints, points, weights, &Nbpt1, &Nf1, &Nk1, &p_trimmed1, &M_trimmed1));
 
@@ -198,8 +184,7 @@ static PetscErrorCode test(PetscInt dim, PetscInt deg, PetscInt form, PetscInt j
         PetscReal val = 0.;
 
         for (PetscInt v = 0; v < Nf; v++) {
-          const PetscReal *p_i = &p_koszul[(i * Nf + v) * npoints];
-          const PetscReal *p_j = &p_koszul[(j * Nf + v) * npoints];
+          const PetscReal *p_i = &p_koszul[(i * Nf + v) * npoints], *p_j = &p_koszul[(j * Nf + v) * npoints];
 
           for (PetscInt pt = 0; pt < npoints; pt++) val += p_i[pt] * p_j[pt] * weights[pt];
         }
@@ -214,8 +199,7 @@ static PetscErrorCode test(PetscInt dim, PetscInt deg, PetscInt form, PetscInt j
         PetscReal val = 0.;
 
         for (PetscInt v = 0; v < Nf; v++) {
-          const PetscReal *p_i = &p_koszul[(i * Nf + v) * npoints];
-          const PetscReal *p_j = &p_trimmed[(j * Nf + v) * Nk * npoints];
+          const PetscReal *p_i = &p_koszul[(i * Nf + v) * npoints], *p_j = &p_trimmed[(j * Nf + v) * Nk * npoints];
 
           for (PetscInt pt = 0; pt < npoints; pt++) val += p_i[pt] * p_j[pt] * weights[pt];
         }
@@ -254,8 +238,7 @@ static PetscErrorCode test(PetscInt dim, PetscInt deg, PetscInt form, PetscInt j
   for (PetscInt i = 0; i < Nbp * Nf * Nbpt; i++) M_moment_real[i] = PetscRealPart(M_moments[i]);
   for (PetscInt f = 0; f < Nf; f++) {
     PetscBLASInt m, n, k, lda, ldb, ldc;
-    PetscReal    alpha = 1.0;
-    PetscReal    beta  = 1.0;
+    PetscReal    alpha = 1.0, beta = 1.0;
 
     PetscCall(PetscBLASIntCast(Nk * npoints, &m));
     PetscCall(PetscBLASIntCast(Nbpt, &n));
@@ -285,10 +268,8 @@ static PetscErrorCode test(PetscInt dim, PetscInt deg, PetscInt form, PetscInt j
 
 int main(int argc, char **argv)
 {
-  PetscInt  max_dim = 3;
-  PetscInt  max_deg = 4;
-  PetscInt  k       = 3;
-  PetscBool cond    = PETSC_FALSE;
+  PetscInt  max_dim = 3, max_deg = 4, k = 3;
+  PetscBool cond = PETSC_FALSE;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

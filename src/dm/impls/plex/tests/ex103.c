@@ -29,8 +29,8 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsBool("-heterogeneous", "Test save on N / load on M", EX, options->heterogeneous, &options->heterogeneous, NULL));
   PetscCall(PetscOptionsInt("-ntimes", "How many times do the cycle", EX, options->ntimes, &options->ntimes, NULL));
   PetscOptionsEnd();
-  PetscCheck(flg, comm, PETSC_ERR_USER_INPUT, "-infile needs to be specified");
-  PetscCheck(flg, comm, PETSC_ERR_USER_INPUT, "-outfile needs to be specified");
+  PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_USER_INPUT, "-infile needs to be specified");
+  PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_USER_INPUT, "-outfile needs to be specified");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -106,7 +106,7 @@ PetscErrorCode VerifyLoadedSolution(DM dm_serial, Vec V_serial, DM dm_load, Vec 
 
     PetscCall(VecGetArrayRead(coord_Vec_load, &coord_load));
 
-    if (dm_serial) {
+    if (dm_serial != NULL) {
       PetscCall(DMGetCoordinates(dm_serial, &coord_Vec_serial));
       PetscCall(VecGetLocalSize(coord_Vec_serial, &num_local_serial));
       num_local_serial /= dim;
@@ -118,7 +118,7 @@ PetscErrorCode VerifyLoadedSolution(DM dm_serial, Vec V_serial, DM dm_load, Vec 
     PetscCall(PetscSFViewFromOptions(load_to_serial_sf_, NULL, "-verify_sf_view"));
 
     PetscCall(VecRestoreArrayRead(coord_Vec_load, &coord_load));
-    if (dm_serial) PetscCall(VecRestoreArrayRead(coord_Vec_serial, &coord_serial));
+    if (dm_serial != NULL) PetscCall(VecRestoreArrayRead(coord_Vec_serial, &coord_serial));
   }
 
   { // Broadcast the loaded vector data into a serial-sized array
@@ -127,7 +127,7 @@ PetscErrorCode VerifyLoadedSolution(DM dm_serial, Vec V_serial, DM dm_load, Vec 
     MPI_Datatype       unit;
 
     PetscCall(VecGetArrayRead(V_load, &array_load));
-    if (V_serial) {
+    if (V_serial != NULL) {
       PetscCall(VecGetLocalSize(V_serial, &size_local_serial));
       PetscCall(PetscMalloc1(size_local_serial, &array_load_bcast));
     }
@@ -140,7 +140,7 @@ PetscErrorCode VerifyLoadedSolution(DM dm_serial, Vec V_serial, DM dm_load, Vec 
     PetscCall(VecRestoreArrayRead(V_load, &array_load));
   }
 
-  if (V_serial) {
+  if (V_serial != NULL) {
     const PetscScalar *array_serial;
     PetscInt           size_local_serial;
 
@@ -200,7 +200,7 @@ PetscErrorCode VerifyDMLabels(DM dm_serial, DM dm_load, const char label_name[],
   PetscFunctionBeginUser;
   PetscCall(DMGetCoordinateDim(dm_load, &dim));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
-  if (dm_serial) { // Communicate valid label values to all ranks
+  if (dm_serial != NULL) { // Communicate valid label values to all ranks
     IS              serialValuesIS;
     const PetscInt *values_serial_is;
 
@@ -246,12 +246,11 @@ PetscErrorCode VerifyDMLabels(DM dm_serial, DM dm_load, const char label_name[],
       are_values_same = PETSC_FALSE;
     }
   }
-  PetscCheck(are_values_same, comm, PETSC_ERR_PLIB, "The values in DMLabel are not the same");
+  PetscCheck(are_values_same == PETSC_TRUE, comm, PETSC_ERR_PLIB, "The values in DMLabel are not the same");
   PetscCall(PetscFree(values_serial));
 
   PetscSF  serial2loadPointSF_;
-  PetscInt pStart, pEnd, pStartSerial = -1, pEndSerial = -2;
-  PetscInt num_points_load, num_points_serial = 0;
+  PetscInt pStart, pEnd, pStartSerial = -1, pEndSerial = -2, num_points_load, num_points_serial = 0;
   { // Create SF mapping serialDM points to loadDM points
     PetscReal *points_centroid_load, *points_centroid_serial = NULL;
 
@@ -294,10 +293,10 @@ PetscErrorCode VerifyDMLabels(DM dm_serial, DM dm_load, const char label_name[],
     PetscInt value     = values_global[v];
     IS       stratumIS = NULL;
 
-    if (pointMaskSerial) PetscCall(PetscArrayzero(pointMaskSerial, npointMaskSerial));
+    if (pointMaskSerial != NULL) PetscCall(PetscArrayzero(pointMaskSerial, npointMaskSerial));
     PetscCall(PetscArrayzero(pointMask, num_points_load));
     PetscCall(DMLabelGetStratumIS(label_load, value, &stratumIS));
-    if (stratumIS) {
+    if (stratumIS != NULL) {
       PetscInt        num_points;
       const PetscInt *points;
 
@@ -314,7 +313,7 @@ PetscErrorCode VerifyDMLabels(DM dm_serial, DM dm_load, const char label_name[],
       IS stratumIS = NULL;
 
       PetscCall(DMLabelGetStratumIS(label_serial, value, &stratumIS));
-      if (stratumIS) {
+      if (stratumIS != NULL) {
         PetscInt        num_points;
         const PetscInt *points;
 
@@ -338,7 +337,7 @@ PetscErrorCode VerifyDMLabels(DM dm_serial, DM dm_load, const char label_name[],
       }
     }
   }
-  if (serial2loadPointSF && !*serial2loadPointSF) *serial2loadPointSF = serial2loadPointSF_;
+  if (serial2loadPointSF != NULL && *serial2loadPointSF == NULL) *serial2loadPointSF = serial2loadPointSF_;
   else PetscCall(PetscSFDestroy(&serial2loadPointSF_));
 
   PetscCall(ISRestoreIndices(loadValuesIS, &values_global));
@@ -403,11 +402,8 @@ int main(int argc, char **argv)
       infilename = user.outfile;
     }
 
-    if (user.heterogeneous) {
-      mycolor = (PetscMPIInt)(grank < (gsize - i) ? 0 : 1);
-    } else {
-      mycolor = (PetscMPIInt)0;
-    }
+    if (user.heterogeneous == PETSC_TRUE) mycolor = (PetscMPIInt)(grank < (gsize - i) ? 0 : 1);
+    else mycolor = (PetscMPIInt)0;
     PetscCallMPI(MPI_Comm_split(PETSC_COMM_WORLD, mycolor, grank, &comm));
 
     if (mycolor == 0) {
@@ -439,7 +435,7 @@ int main(int argc, char **argv)
       }
       PetscCall(PetscViewerCGNSGetSolutionName(viewer, &name));
       PetscCall(PetscViewerCGNSGetSolutionTime(viewer, &time, &set));
-      PetscCheck(set, comm, PETSC_ERR_RETURN, "Time data wasn't set!");
+      PetscCheck(set == PETSC_TRUE, comm, PETSC_ERR_RETURN, "Time data wasn't set!");
       PetscCall(PetscPrintf(comm, "Solution Name: %s, and time %g\n", name, time));
       PetscCall(VecLoad(V, viewer));
       PetscCall(PetscViewerDestroy(&viewer));
@@ -469,7 +465,7 @@ int main(int argc, char **argv)
     PetscCallMPI(MPI_Barrier(PETSC_COMM_WORLD));
   }
 
-  if (V_serial && dm_serial) PetscCall(DMRestoreGlobalVector(dm_serial, &V_serial));
+  if (V_serial != NULL && dm_serial != NULL) PetscCall(DMRestoreGlobalVector(dm_serial, &V_serial));
   PetscCall(DMDestroy(&dm_serial));
   PetscCall(PetscFinalize());
   return 0;

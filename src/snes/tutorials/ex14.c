@@ -5,8 +5,7 @@ The command line options include:\n\
   -par <parameter>, where <parameter> indicates the problem's nonlinearity\n\
      problem SFI:  <parameter> = Bratu parameter (0 <= par <= 6.81)\n\n";
 
-/* ------------------------------------------------------------------------
-
+/*
     Solid Fuel Ignition (SFI) problem.  This problem is modeled by
     the partial differential equation
 
@@ -19,8 +18,7 @@ The command line options include:\n\
     A finite difference approximation with the usual 7-point stencil
     is used to discretize the boundary value problem to obtain a nonlinear
     system of equations.
-
-  ------------------------------------------------------------------------- */
+*/
 
 /*
    Include "petscdmda.h" so that we can use distributed arrays (DMDAs).
@@ -66,44 +64,34 @@ int main(int argc, char **argv)
   PetscBool     matrix_free = PETSC_FALSE, coloring = PETSC_FALSE, coloring_ds = PETSC_FALSE, local_coloring = PETSC_FALSE;
   PetscReal     bratu_lambda_max = 6.81, bratu_lambda_min = 0., fnorm;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize problem parameters
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize problem parameters
   user.param = 6.0;
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-par", &user.param, NULL));
   PetscCheck(user.param < bratu_lambda_max && user.param > bratu_lambda_min, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Lambda is out of range");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create distributed array (DMDA) to manage parallel grid and vectors
   PetscCall(DMDACreate3d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, 4, 4, 4, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, NULL, &user.da));
   PetscCall(DMSetFromOptions(user.da));
   PetscCall(DMSetUp(user.da));
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Extract global vectors from DMDA; then duplicate for remaining
      vectors that are the same types
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(DMCreateGlobalVector(user.da, &x));
   PetscCall(VecDuplicate(x, &r));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set function evaluation routine and vector
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set function evaluation routine and vector
   PetscCall(SNESSetFunction(snes, r, FormFunction, (void *)&user));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Create matrix data structure; set Jacobian evaluation routine
 
      Set Jacobian matrix data structure and default Jacobian evaluation
@@ -117,17 +105,17 @@ int main(int argc, char **argv)
 
      Note one can use -matfd_coloring wp or ds the only reason for the -fdcoloring_ds option
      below is to test the call to MatFDColoringSetType().
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-snes_mf", &matrix_free, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-fdcoloring", &coloring, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-fdcoloring_ds", &coloring_ds, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-fdcoloring_local", &local_coloring, NULL));
-  if (!matrix_free) {
+  if (matrix_free == PETSC_FALSE) {
     PetscCall(DMSetMatType(user.da, MATAIJ));
     PetscCall(DMCreateMatrix(user.da, &J));
-    if (coloring) {
+    if (coloring == PETSC_TRUE) {
       ISColoring iscoloring;
-      if (!local_coloring) {
+      if (local_coloring == PETSC_FALSE) {
         PetscCall(DMCreateColoring(user.da, IS_COLORING_GLOBAL, &iscoloring));
         PetscCall(MatFDColoringCreate(J, iscoloring, &matfdcoloring));
         PetscCall(MatFDColoringSetFunction(matfdcoloring, (MatFDColoringFn *)FormFunction, &user));
@@ -137,23 +125,19 @@ int main(int argc, char **argv)
         PetscCall(MatFDColoringUseDM(J, matfdcoloring));
         PetscCall(MatFDColoringSetFunction(matfdcoloring, (MatFDColoringFn *)FormFunctionLocal, &user));
       }
-      if (coloring_ds) PetscCall(MatFDColoringSetType(matfdcoloring, MATMFFD_DS));
+      if (coloring_ds == PETSC_TRUE) PetscCall(MatFDColoringSetType(matfdcoloring, MATMFFD_DS));
       PetscCall(MatFDColoringSetFromOptions(matfdcoloring));
       PetscCall(MatFDColoringSetUp(J, iscoloring, matfdcoloring));
       PetscCall(SNESSetJacobian(snes, J, J, SNESComputeJacobianDefaultColor, matfdcoloring));
       PetscCall(ISColoringDestroy(&iscoloring));
-    } else {
-      PetscCall(SNESSetJacobian(snes, J, J, FormJacobian, &user));
-    }
+    } else PetscCall(SNESSetJacobian(snes, J, J, FormJacobian, &user));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize nonlinear solver; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver; set runtime options
   PetscCall(SNESSetDM(snes, user.da));
   PetscCall(SNESSetFromOptions(snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Evaluate initial guess
      Note: The user should initialize the vector, x, with the initial guess
      for the nonlinear solver prior to calling SNESSolve().  In particular,
@@ -162,23 +146,19 @@ int main(int argc, char **argv)
   */
   PetscCall(FormInitialGuess(&user, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(SNESSolve(snes, NULL, x));
   PetscCall(SNESGetIterationNumber(snes, &its));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Explicitly check norm of the residual of the solution
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Explicitly check norm of the residual of the solution
   PetscCall(FormFunction(snes, x, r, (void *)&user));
   PetscCall(VecNorm(r, NORM_2, &fnorm));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Number of SNES iterations = %" PetscInt_FMT " fnorm %g\n", its, (double)fnorm));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(MatDestroy(&J));
   PetscCall(VecDestroy(&x));
@@ -189,7 +169,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* ------------------------------------------------------------------- */
+
 /*
    FormInitialGuess - Forms initial approximation.
 
@@ -202,7 +182,7 @@ int main(int argc, char **argv)
  */
 PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
 {
-  PetscInt       i, j, k, Mx, My, Mz, xs, ys, zs, xm, ym, zm;
+  PetscInt       Mx, My, Mz, xs, ys, zs, xm, ym, zm;
   PetscReal      lambda, temp1, hx, hy, hz, tempk, tempj;
   PetscScalar ***x;
 
@@ -235,17 +215,15 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
   /*
      Compute initial guess over the locally owned part of the grid
   */
-  for (k = zs; k < zs + zm; k++) {
+  for (PetscInt k = zs; k < zs + zm; k++) {
     tempk = (PetscReal)(PetscMin(k, Mz - k - 1)) * hz;
-    for (j = ys; j < ys + ym; j++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       tempj = PetscMin((PetscReal)(PetscMin(j, My - j - 1)) * hy, tempk);
-      for (i = xs; i < xs + xm; i++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         if (i == 0 || j == 0 || k == 0 || i == Mx - 1 || j == My - 1 || k == Mz - 1) {
           /* boundary conditions are all zero Dirichlet */
           x[k][j][i] = 0.0;
-        } else {
-          x[k][j][i] = temp1 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, tempj));
-        }
+        } else x[k][j][i] = temp1 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, tempj));
       }
     }
   }
@@ -256,7 +234,7 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
   PetscCall(DMDAVecRestoreArray(user->da, X, &x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 /*
    FormFunctionLocal - Evaluates nonlinear function, F(x) on a ghosted patch
 
@@ -271,7 +249,7 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
 PetscErrorCode FormFunctionLocal(SNES snes, Vec localX, Vec F, void *ptr)
 {
   AppCtx     *user = (AppCtx *)ptr;
-  PetscInt    i, j, k, Mx, My, Mz, xs, ys, zs, xm, ym, zm;
+  PetscInt    Mx, My, Mz, xs, ys, zs, xm, ym, zm;
   PetscReal   two = 2.0, lambda, hx, hy, hz, hxhzdhy, hyhzdhx, hxhydhz, sc;
   PetscScalar u_north, u_south, u_east, u_west, u_up, u_down, u, u_xx, u_yy, u_zz, ***x, ***f;
   DM          da;
@@ -303,12 +281,11 @@ PetscErrorCode FormFunctionLocal(SNES snes, Vec localX, Vec F, void *ptr)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
-        if (i == 0 || j == 0 || k == 0 || i == Mx - 1 || j == My - 1 || k == Mz - 1) {
-          f[k][j][i] = x[k][j][i];
-        } else {
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
+        if (i == 0 || j == 0 || k == 0 || i == Mx - 1 || j == My - 1 || k == Mz - 1) f[k][j][i] = x[k][j][i];
+        else {
           u          = x[k][j][i];
           u_east     = x[k][j][i + 1];
           u_west     = x[k][j][i - 1];
@@ -333,7 +310,7 @@ PetscErrorCode FormFunctionLocal(SNES snes, Vec localX, Vec F, void *ptr)
   PetscCall(PetscLogFlops(11.0 * ym * xm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 /*
    FormFunction - Evaluates nonlinear function, F(x) on the entire domain
 
@@ -367,7 +344,7 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
   PetscCall(DMRestoreLocalVector(da, &localX));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 /*
    FormJacobian - Evaluates Jacobian matrix.
 
@@ -385,7 +362,7 @@ PetscErrorCode FormJacobian(SNES snes, Vec X, Mat J, Mat jac, void *ptr)
 {
   AppCtx     *user = (AppCtx *)ptr; /* user-defined application context */
   Vec         localX;
-  PetscInt    i, j, k, Mx, My, Mz;
+  PetscInt    Mx, My, Mz;
   MatStencil  col[7], row;
   PetscInt    xs, ys, zs, xm, ym, zm;
   PetscScalar lambda, v[7], hx, hy, hz, hxhzdhy, hyhzdhx, hxhydhz, sc, ***x;
@@ -435,9 +412,9 @@ PetscErrorCode FormJacobian(SNES snes, Vec X, Mat J, Mat jac, void *ptr)
       - We can set matrix entries either using either
         MatSetValuesLocal() or MatSetValues(), as discussed above.
   */
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         row.k = k;
         row.j = j;
         row.i = i;

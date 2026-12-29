@@ -18,7 +18,7 @@ PETSC_EXTERN void tsrkgettableau_(TS *ts, PetscInt *s, F90Array1d *A, F90Array1d
   CHKFORTRANNULLINTEGER(s);
   CHKFORTRANNULLINTEGER(p);
   CHKFORTRANNULLBOOL(FSAL);
-  if (s) *s = tab->s;
+  if (s != NULL) *s = tab->s;
   if (!FORTRANNULLSCALARPOINTER(A)) {
     *ierr = F90Array1dCreate(tab->A, MPIU_REAL, 1, tab->s * tab->s, A PETSC_F90_2PTR_PARAM(p1));
     if (*ierr) return;
@@ -31,16 +31,16 @@ PETSC_EXTERN void tsrkgettableau_(TS *ts, PetscInt *s, F90Array1d *A, F90Array1d
     *ierr = F90Array1dCreate(tab->c, MPIU_REAL, 1, tab->s, c PETSC_F90_2PTR_PARAM(p3));
     if (*ierr) return;
   }
-  if (!FORTRANNULLSCALARPOINTER(bembed) && tab->bembed) {
+  if (!FORTRANNULLSCALARPOINTER(bembed) && tab->bembed != NULL) {
     *ierr = F90Array1dCreate(tab->bembed, MPIU_REAL, 1, tab->s, bembed PETSC_F90_2PTR_PARAM(p4));
     if (*ierr) return;
   }
-  if (p) *p = tab->p;
+  if (p != NULL) *p = tab->p;
   if (!FORTRANNULLSCALARPOINTER(binterp)) {
     *ierr = F90Array1dCreate(tab->binterp, MPIU_REAL, 1, tab->s * tab->p, binterp PETSC_F90_2PTR_PARAM(p5));
     if (*ierr) return;
   }
-  if (FSAL) *FSAL = tab->FSAL;
+  if (FSAL != NULL) *FSAL = tab->FSAL;
   *ierr = PETSC_SUCCESS;
 }
 

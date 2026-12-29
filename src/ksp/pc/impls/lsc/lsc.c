@@ -13,7 +13,7 @@ static PetscErrorCode PCLSCAllocate_Private(PC pc)
   Mat     A;
 
   PetscFunctionBegin;
-  if (lsc->allocated) PetscFunctionReturn(PETSC_SUCCESS);
+  if (lsc->allocated == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(KSPCreate(PetscObjectComm((PetscObject)pc), &lsc->kspL));
   PetscCall(KSPSetNestLevel(lsc->kspL, pc->kspnestlevel));
   PetscCall(KSPSetErrorIfNotConverged(lsc->kspL, pc->erroriffailure));
@@ -24,9 +24,9 @@ static PetscErrorCode PCLSCAllocate_Private(PC pc)
   PetscCall(MatSchurComplementGetSubMatrices(pc->mat, &A, NULL, NULL, NULL, NULL));
   PetscCall(MatCreateVecs(A, &lsc->Avec0, &lsc->Avec1));
   PetscCall(MatCreateVecs(pc->pmat, &lsc->Svec0, NULL));
-  if (lsc->scalediag) PetscCall(VecDuplicate(lsc->Avec0, &lsc->scale));
+  if (lsc->scalediag == PETSC_TRUE) PetscCall(VecDuplicate(lsc->Avec0, &lsc->scale));
 
-  if (lsc->commute) {
+  if (lsc->commute == PETSC_TRUE) {
     PetscCall(KSPCreate(PetscObjectComm((PetscObject)pc), &lsc->kspMass));
     PetscCall(KSPSetErrorIfNotConverged(lsc->kspMass, pc->erroriffailure));
     PetscCall(PetscObjectIncrementTabLevel((PetscObject)lsc->kspMass, (PetscObject)pc, 1));
@@ -49,38 +49,38 @@ static PetscErrorCode PCSetUp_LSC(PC pc)
 
   /* Query for L operator */
   PetscCall(PetscObjectQuery((PetscObject)pc->mat, "LSC_L", (PetscObject *)&L));
-  if (!L) PetscCall(PetscObjectQuery((PetscObject)pc->pmat, "LSC_L", (PetscObject *)&L));
+  if (L == NULL) PetscCall(PetscObjectQuery((PetscObject)pc->pmat, "LSC_L", (PetscObject *)&L));
   PetscCall(PetscObjectQuery((PetscObject)pc->pmat, "LSC_Lp", (PetscObject *)&Lp));
-  if (!Lp) PetscCall(PetscObjectQuery((PetscObject)pc->mat, "LSC_Lp", (PetscObject *)&Lp));
+  if (Lp == NULL) PetscCall(PetscObjectQuery((PetscObject)pc->mat, "LSC_Lp", (PetscObject *)&Lp));
 
   /* Query for mass operator */
   PetscCall(PetscObjectQuery((PetscObject)pc->pmat, "LSC_Qscale", (PetscObject *)&Qscale));
-  if (!Qscale) PetscCall(PetscObjectQuery((PetscObject)pc->mat, "LSC_Qscale", (PetscObject *)&Qscale));
+  if (Qscale == NULL) PetscCall(PetscObjectQuery((PetscObject)pc->mat, "LSC_Qscale", (PetscObject *)&Qscale));
 
-  if (lsc->commute) {
-    PetscCheck(L || Lp, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "The user must provide an L operator for LSC preconditioning when commuting");
-    if (!L && Lp) L = Lp;
-    else if (L && !Lp) Lp = L;
+  if (lsc->commute == PETSC_TRUE) {
+    PetscCheck(L != NULL || Lp != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "The user must provide an L operator for LSC preconditioning when commuting");
+    if (L == NULL && Lp != NULL) L = Lp;
+    else if (L != NULL && Lp == NULL) Lp = L;
 
-    PetscCheck(Qscale, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "The user must provide a Qscale matrix for LSC preconditioning when commuting");
+    PetscCheck(Qscale != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "The user must provide a Qscale matrix for LSC preconditioning when commuting");
   } else {
-    if (lsc->scale) {
-      if (!Qscale) PetscCall(MatSchurComplementGetSubMatrices(pc->mat, NULL, &Qscale, NULL, NULL, NULL));
+    if (lsc->scale != NULL) {
+      if (Qscale == NULL) PetscCall(MatSchurComplementGetSubMatrices(pc->mat, NULL, &Qscale, NULL, NULL, NULL));
       PetscCall(MatGetDiagonal(Qscale, lsc->scale));
       PetscCall(VecReciprocal(lsc->scale));
     }
-    if (!L) {
+    if (L == NULL) {
       Mat B, C;
       PetscCall(MatSchurComplementGetSubMatrices(pc->mat, NULL, NULL, &B, &C, NULL));
-      if (lsc->scale) {
+      if (lsc->scale != NULL) {
         Mat CAdiaginv;
         PetscCall(MatDuplicate(C, MAT_COPY_VALUES, &CAdiaginv));
         PetscCall(MatDiagonalScale(CAdiaginv, NULL, lsc->scale));
-        if (!lsc->L) PetscCall(MatMatMult(CAdiaginv, B, MAT_INITIAL_MATRIX, PETSC_CURRENT, &lsc->L));
+        if (lsc->L == NULL) PetscCall(MatMatMult(CAdiaginv, B, MAT_INITIAL_MATRIX, PETSC_CURRENT, &lsc->L));
         else PetscCall(MatMatMult(CAdiaginv, B, MAT_REUSE_MATRIX, PETSC_CURRENT, &lsc->L));
         PetscCall(MatDestroy(&CAdiaginv));
       } else {
-        if (!lsc->L) {
+        if (lsc->L == NULL) {
           PetscCall(MatProductCreate(C, B, NULL, &lsc->L));
           PetscCall(MatProductSetType(lsc->L, MATPRODUCT_AB));
           PetscCall(MatProductSetFromOptions(lsc->L));
@@ -94,7 +94,7 @@ static PetscErrorCode PCSetUp_LSC(PC pc)
 
   PetscCall(KSPSetOperators(lsc->kspL, L, Lp));
   PetscCall(KSPSetFromOptions(lsc->kspL));
-  if (lsc->commute) {
+  if (lsc->commute == PETSC_TRUE) {
     PetscCall(KSPSetOperators(lsc->kspMass, Qscale, Qscale));
     PetscCall(KSPSetFromOptions(lsc->kspMass));
   }
@@ -108,7 +108,7 @@ static PetscErrorCode PCApply_LSC(PC pc, Vec x, Vec y)
 
   PetscFunctionBegin;
   PetscCall(MatSchurComplementGetSubMatrices(pc->mat, &A, NULL, &B, &C, NULL));
-  if (lsc->commute) {
+  if (lsc->commute == PETSC_TRUE) {
     PetscCall(KSPSolve(lsc->kspMass, x, lsc->Svec0));
     PetscCall(KSPCheckSolve(lsc->kspMass, pc, lsc->Svec0));
     PetscCall(MatMult(B, lsc->Svec0, lsc->Avec0));
@@ -124,9 +124,9 @@ static PetscErrorCode PCApply_LSC(PC pc, Vec x, Vec y)
     PetscCall(KSPSolve(lsc->kspL, x, lsc->Svec0));
     PetscCall(KSPCheckSolve(lsc->kspL, pc, lsc->Svec0));
     PetscCall(MatMult(B, lsc->Svec0, lsc->Avec0));
-    if (lsc->scale) PetscCall(VecPointwiseMult(lsc->Avec0, lsc->Avec0, lsc->scale));
+    if (lsc->scale != NULL) PetscCall(VecPointwiseMult(lsc->Avec0, lsc->Avec0, lsc->scale));
     PetscCall(MatMult(A, lsc->Avec0, lsc->Avec1));
-    if (lsc->scale) PetscCall(VecPointwiseMult(lsc->Avec1, lsc->Avec1, lsc->scale));
+    if (lsc->scale != NULL) PetscCall(VecPointwiseMult(lsc->Avec1, lsc->Avec1, lsc->scale));
     PetscCall(MatMult(C, lsc->Avec1, lsc->Svec0));
     PetscCall(KSPSolve(lsc->kspL, lsc->Svec0, y));
     PetscCall(KSPCheckSolve(lsc->kspL, pc, y));
@@ -143,7 +143,7 @@ static PetscErrorCode PCReset_LSC(PC pc)
   PetscCall(VecDestroy(&lsc->Avec1));
   PetscCall(VecDestroy(&lsc->Svec0));
   PetscCall(KSPDestroy(&lsc->kspL));
-  if (lsc->commute) PetscCall(KSPDestroy(&lsc->kspMass));
+  if (lsc->commute == PETSC_TRUE) PetscCall(KSPDestroy(&lsc->kspMass));
   PetscCall(MatDestroy(&lsc->L));
   PetscCall(VecDestroy(&lsc->scale));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -166,7 +166,7 @@ static PetscErrorCode PCSetFromOptions_LSC(PC pc, PetscOptionItems PetscOptionsO
   {
     PetscCall(PetscOptionsBool("-pc_lsc_commute", "Whether to commute the LSC preconditioner in the style of Olshanskii", "None", lsc->commute, &lsc->commute, NULL));
     PetscCall(PetscOptionsBool("-pc_lsc_scale_diag", "Whether to scale BBt products. Will use the inverse of the diagonal of Qscale or A if the former is not provided.", "None", lsc->scalediag, &lsc->scalediag, NULL));
-    PetscCheck(!lsc->scalediag || !lsc->commute, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "Diagonal-based scaling is not used when doing a commuted LSC. Either do not ask for diagonal-based scaling or use non-commuted LSC in the original style of Elman");
+    PetscCheck(lsc->scalediag == PETSC_FALSE || lsc->commute == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "Diagonal-based scaling is not used when doing a commuted LSC. Either do not ask for diagonal-based scaling or use non-commuted LSC in the original style of Elman");
   }
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -179,19 +179,13 @@ static PetscErrorCode PCView_LSC(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
-    if (jac->kspL) {
-      PetscCall(KSPView(jac->kspL, viewer));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "PCLSC KSP object not yet created, hence cannot display"));
-    }
-    if (jac->commute) {
-      if (jac->kspMass) {
-        PetscCall(KSPView(jac->kspMass, viewer));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "PCLSC Mass KSP object not yet created, hence cannot display"));
-      }
+    if (jac->kspL != NULL) PetscCall(KSPView(jac->kspL, viewer));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "PCLSC KSP object not yet created, hence cannot display"));
+    if (jac->commute == PETSC_TRUE) {
+      if (jac->kspMass != NULL) PetscCall(KSPView(jac->kspMass, viewer));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "PCLSC Mass KSP object not yet created, hence cannot display"));
     }
     PetscCall(PetscViewerASCIIPopTab(viewer));
   }

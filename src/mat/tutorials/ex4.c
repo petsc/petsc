@@ -10,13 +10,13 @@ int main(int argc, char **argv)
 {
   Mat      A;
   MPI_Comm comm;
-  PetscInt n = 5, m = 5, *dnnz, *onnz, i, rstart, rend, M, N;
+  PetscInt n = 5, m = 5, *dnnz, *onnz, rstart, rend, M, N;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   comm = MPI_COMM_WORLD;
   PetscCall(PetscMalloc2(m, &dnnz, m, &onnz));
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     dnnz[i] = 1;
     onnz[i] = 1;
   }
@@ -37,7 +37,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_TRUE));
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
   PetscCall(MatGetSize(A, &M, &N));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     PetscCall(MatSetValue(A, i, i, 2.0, INSERT_VALUES));
     if (rend < N) PetscCall(MatSetValue(A, i, rend, 1.0, INSERT_VALUES));
   }

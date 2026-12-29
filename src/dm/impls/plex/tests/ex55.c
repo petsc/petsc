@@ -75,14 +75,13 @@ static PetscErrorCode CheckDistributed(DM dm, PetscBool expectedDistributed)
 {
   PetscMPIInt size;
   PetscBool   distributed;
-  const char  YES[] = "DISTRIBUTED";
-  const char  NO[]  = "NOT DISTRIBUTED";
+  const char  YES[] = "DISTRIBUTED", NO[] = "NOT DISTRIBUTED";
 
   PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
   if (size < 2) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMPlexIsDistributed(dm, &distributed));
-  PetscCheck(distributed == expectedDistributed, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Expected DM being %s but actually is %s", expectedDistributed ? YES : NO, distributed ? YES : NO);
+  PetscCheck(distributed == expectedDistributed, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Expected DM being %s but actually is %s", expectedDistributed == PETSC_TRUE ? YES : NO, distributed == PETSC_TRUE ? YES : NO);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -90,13 +89,12 @@ static PetscErrorCode CheckInterpolated(DM dm, PetscBool expectedInterpolated)
 {
   DMPlexInterpolatedFlag iflg;
   PetscBool              interpolated;
-  const char             YES[] = "INTERPOLATED";
-  const char             NO[]  = "NOT INTERPOLATED";
+  const char             YES[] = "INTERPOLATED", NO[] = "NOT INTERPOLATED";
 
   PetscFunctionBeginUser;
   PetscCall(DMPlexIsInterpolatedCollective(dm, &iflg));
   interpolated = (PetscBool)(iflg == DMPLEX_INTERPOLATED_FULL);
-  PetscCheck(interpolated == expectedInterpolated, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Expected DM being %s but actually is %s", expectedInterpolated ? YES : NO, interpolated ? YES : NO);
+  PetscCheck(interpolated == expectedInterpolated, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Expected DM being %s but actually is %s", expectedInterpolated == PETSC_TRUE ? YES : NO, interpolated == PETSC_TRUE ? YES : NO);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -132,22 +130,21 @@ static PetscErrorCode CheckDistributedInterpolated(DM dm, PetscBool expectedInte
 static PetscErrorCode DMPlexWriteAndReadHDF5(DM dm, Vec vec, const char filename[], const char prefix[], PetscBool expectedInterpolated, AppCtx *user, DM *dm_new, Vec *v_new)
 {
   DM          dmnew;
-  Vec         vnew         = NULL;
-  const char  savedName[]  = "Mesh";
-  const char  loadedName[] = "Mesh_new";
+  Vec         vnew        = NULL;
+  const char  savedName[] = "Mesh", loadedName[] = "Mesh_new";
   PetscViewer v;
 
   PetscFunctionBeginUser;
   PetscCall(PetscViewerHDF5Open(PetscObjectComm((PetscObject)dm), filename, FILE_MODE_WRITE, &v));
   PetscCall(PetscViewerPushFormat(v, user->format));
   PetscCall(PetscObjectSetName((PetscObject)dm, savedName));
-  if (user->use_low_level_functions) {
+  if (user->use_low_level_functions == PETSC_TRUE) {
     PetscCall(DMPlexTopologyView(dm, v));
     PetscCall(DMPlexCoordinatesView(dm, v));
     PetscCall(DMPlexLabelsView(dm, v));
   } else {
     PetscCall(DMView(dm, v));
-    if (vec) PetscCall(VecView(vec, v));
+    if (vec != NULL) PetscCall(VecView(vec, v));
   }
   PetscCall(PetscViewerFileSetMode(v, FILE_MODE_READ));
   PetscCall(DMCreate(PETSC_COMM_WORLD, &dmnew));
@@ -155,7 +152,7 @@ static PetscErrorCode DMPlexWriteAndReadHDF5(DM dm, Vec vec, const char filename
   PetscCall(DMPlexDistributeSetDefault(dmnew, PETSC_FALSE));
   PetscCall(PetscObjectSetName((PetscObject)dmnew, savedName));
   PetscCall(DMSetOptionsPrefix(dmnew, prefix));
-  if (user->use_low_level_functions) {
+  if (user->use_low_level_functions == PETSC_TRUE) {
     PetscSF sfXC;
 
     PetscCall(DMPlexTopologyLoad(dmnew, v, &sfXC));
@@ -164,7 +161,7 @@ static PetscErrorCode DMPlexWriteAndReadHDF5(DM dm, Vec vec, const char filename
     PetscCall(PetscSFDestroy(&sfXC));
   } else {
     PetscCall(DMLoad(dmnew, v));
-    if (vec) {
+    if (vec != NULL) {
       PetscCall(CreateDiscretization(dmnew));
       PetscCall(DMCreateGlobalVector(dmnew, &vnew));
       PetscCall(PetscObjectSetName((PetscObject)vnew, "solution"));
@@ -197,21 +194,21 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, "orig_", "-dm_plex_interpolate", &interpolated, NULL));
   PetscCall(CheckInterpolated(dm, interpolated));
 
-  if (user.distribute) {
+  if (user.distribute == PETSC_TRUE) {
     DM dmdist;
 
     PetscCall(DMPlexGetPartitioner(dm, &part));
     PetscCall(PetscPartitionerSetType(part, PETSCPARTITIONERSIMPLE));
     PetscCall(PetscPartitionerSetFromOptions(part));
     PetscCall(DMPlexDistribute(dm, 0, NULL, &dmdist));
-    if (dmdist) {
+    if (dmdist != NULL) {
       PetscCall(DMDestroy(&dm));
       dm = dmdist;
       PetscCall(CheckDistributed(dm, PETSC_TRUE));
       PetscCall(CheckInterpolated(dm, interpolated));
     }
   }
-  if (user.field) {
+  if (user.field == PETSC_TRUE) {
     PetscSection gs;
     PetscScalar *a;
     PetscInt     pStart, pEnd, rStart;
@@ -242,7 +239,7 @@ int main(int argc, char **argv)
 
   PetscCall(DMPlexWriteAndReadHDF5(dm, v, user.ofname, "new_", interpolated, &user, &dmnew, &vnew));
 
-  if (user.second_write_read) {
+  if (user.second_write_read == PETSC_TRUE) {
     PetscCall(DMDestroy(&dm));
     dm = dmnew;
     PetscCall(DMPlexWriteAndReadHDF5(dm, v, user.ofname, "new_", interpolated, &user, &dmnew, &vnew));
@@ -251,18 +248,18 @@ int main(int argc, char **argv)
   PetscCall(DMViewFromOptions(dmnew, NULL, "-dm_view"));
 
   /* This currently makes sense only for sequential meshes. */
-  if (user.compare) {
+  if (user.compare == PETSC_TRUE) {
     PetscCall(DMPlexEqual(dmnew, dm, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "DMs are not equal");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "DMs are not equal");
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "DMs equal\n"));
-    if (v) {
+    if (v != NULL) {
       PetscCall(VecEqual(vnew, v, &flg));
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Vecs %s\n", flg ? "equal" : "are not equal"));
+      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Vecs %s\n", flg == PETSC_TRUE ? "equal" : "are not equal"));
       PetscCall(VecViewFromOptions(v, NULL, "-old_vec_view"));
       PetscCall(VecViewFromOptions(vnew, NULL, "-new_vec_view"));
     }
   }
-  if (user.compare_labels) {
+  if (user.compare_labels == PETSC_TRUE) {
     PetscCall(DMCompareLabels(dmnew, dm, NULL, NULL));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "DMLabels equal\n"));
   }

@@ -3,7 +3,7 @@ static char help[] = "Test VecScatter of different block sizes across processes\
 #include <petscvec.h>
 int main(int argc, char **argv)
 {
-  PetscInt           i, bs, n, low, high;
+  PetscInt           bs, n, low, high;
   PetscMPIInt        nproc, rank;
   Vec                x, y, z;
   IS                 ix, iy;
@@ -19,26 +19,24 @@ int main(int argc, char **argv)
   /* Create an MPI vector x of size 12 on two processes, and set x = {0, 1, 2, .., 11} */
   PetscCall(VecCreateMPI(PETSC_COMM_WORLD, 6, PETSC_DECIDE, &x));
   PetscCall(VecGetOwnershipRange(x, &low, &high));
-  for (i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
+  for (PetscInt i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(x));
   PetscCall(VecAssemblyEnd(x));
 
   /* Create a seq vector y, and a parallel to sequential (PtoS) vecscatter to scatter x to y */
   if (rank == 0) {
     /* On rank 0, seq y is of size 6. We will scatter x[0,1,2,6,7,8] to y[0,1,2,3,4,5] using IS with bs=3 */
-    PetscInt idx[2] = {0, 2};
-    PetscInt idy[2] = {0, 1};
-    n               = 6;
-    bs              = 3;
+    PetscInt idx[2] = {0, 2}, idy[2] = {0, 1};
+    n  = 6;
+    bs = 3;
     PetscCall(VecCreateSeq(PETSC_COMM_SELF, n, &y));
     PetscCall(ISCreateBlock(PETSC_COMM_SELF, bs, 2, idx, PETSC_COPY_VALUES, &ix));
     PetscCall(ISCreateBlock(PETSC_COMM_SELF, bs, 2, idy, PETSC_COPY_VALUES, &iy));
   } else {
     /* On rank 1, seq y is of size 4. We will scatter x[4,5,10,11] to y[0,1,2,3] using IS with bs=2 */
-    PetscInt idx[2] = {2, 5};
-    PetscInt idy[2] = {0, 1};
-    n               = 4;
-    bs              = 2;
+    PetscInt idx[2] = {2, 5}, idy[2] = {0, 1};
+    n  = 4;
+    bs = 2;
     PetscCall(VecCreateSeq(PETSC_COMM_SELF, n, &y));
     PetscCall(ISCreateBlock(PETSC_COMM_SELF, bs, 2, idx, PETSC_COPY_VALUES, &ix));
     PetscCall(ISCreateBlock(PETSC_COMM_SELF, bs, 2, idy, PETSC_COPY_VALUES, &iy));

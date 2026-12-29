@@ -35,7 +35,7 @@ PetscErrorCode UpperTriangular<T>::SolveInPlace(PetscDeviceContext dctx, PetscBo
   PetscCall(PetscCUPMBlasIntCast(N, &n));
   PetscCall(GetHandlesFrom_(dctx, &handle));
   PetscCall(PetscLogGpuTimeBegin());
-  PetscCallCUPMBLAS(cupmBlasXtrsv(handle, CUPMBLAS_FILL_MODE_UPPER, hermitian_transpose ? CUPMBLAS_OP_C : CUPMBLAS_OP_N, CUPMBLAS_DIAG_NON_UNIT, n, A_, lda, x_, stride));
+  PetscCallCUPMBLAS(cupmBlasXtrsv(handle, CUPMBLAS_FILL_MODE_UPPER, hermitian_transpose == PETSC_TRUE ? CUPMBLAS_OP_C : CUPMBLAS_OP_N, CUPMBLAS_DIAG_NON_UNIT, n, A_, lda, x_, stride));
   PetscCall(PetscLogGpuTimeEnd());
 
   PetscCall(PetscLogGpuFlops(1.0 * N * N));
@@ -46,9 +46,7 @@ PetscErrorCode UpperTriangular<T>::SolveInPlace(PetscDeviceContext dctx, PetscBo
 template <DeviceType T>
 PetscErrorCode UpperTriangular<T>::SolveInPlaceCyclic(PetscDeviceContext dctx, PetscBool hermitian_transpose, PetscInt m, PetscInt oldest, PetscInt next, const PetscScalar A[], PetscInt lda, PetscScalar x[], PetscInt stride) noexcept
 {
-  PetscInt              N            = next - oldest;
-  PetscInt              oldest_index = oldest % m;
-  PetscInt              next_index   = next % m;
+  PetscInt              N = next - oldest, oldest_index = oldest % m, next_index = next % m;
   cupmBlasInt_t         n_old, n_new;
   cupmBlasPointerMode_t pointer_mode;
   cupmBlasHandle_t      handle;
@@ -65,7 +63,7 @@ PetscErrorCode UpperTriangular<T>::SolveInPlaceCyclic(PetscDeviceContext dctx, P
   PetscCall(PetscLogGpuTimeBegin());
   PetscCallCUPMBLAS(cupmBlasGetPointerMode(handle, &pointer_mode));
   PetscCallCUPMBLAS(cupmBlasSetPointerMode(handle, CUPMBLAS_POINTER_MODE_HOST));
-  if (!hermitian_transpose) {
+  if (hermitian_transpose == PETSC_FALSE) {
     if (n_new > 0) PetscCallCUPMBLAS(cupmBlasXtrsv(handle, CUPMBLAS_FILL_MODE_UPPER, CUPMBLAS_OP_N, CUPMBLAS_DIAG_NON_UNIT, n_new, A_, lda, x_, stride));
     if (n_new > 0 && n_old > 0) PetscCallCUPMBLAS(cupmBlasXgemv(handle, CUPMBLAS_OP_N, n_old, n_new, &minus_one, &A_[oldest_index], lda, x_, stride, &sone, &x_[oldest_index], stride));
     if (n_old > 0) PetscCallCUPMBLAS(cupmBlasXtrsv(handle, CUPMBLAS_FILL_MODE_UPPER, CUPMBLAS_OP_N, CUPMBLAS_DIAG_NON_UNIT, n_old, &A_[oldest_index * (lda + 1)], lda, &x_[oldest_index], stride));

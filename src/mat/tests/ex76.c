@@ -7,15 +7,14 @@ int main(int argc, char **args)
   Vec           x, y, b;
   Mat           A;      /* linear system matrix */
   Mat           sA, sC; /* symmetric part of the matrices */
-  PetscInt      n, mbs = 16, bs = 1, nz = 3, prob = 1, i, j, col[3], block, row, Ii, J, n1, lvl;
+  PetscInt      n, mbs = 16, bs = 1, nz = 3, prob = 1, i, j, col[3], row, Ii, J, n1;
   PetscMPIInt   size;
   PetscReal     norm2;
   PetscScalar   neg_one = -1.0, four = 4.0, value[3];
   IS            perm, cperm;
   PetscRandom   rdm;
-  PetscBool     reorder = PETSC_FALSE, displ = PETSC_FALSE;
+  PetscBool     reorder = PETSC_FALSE, displ = PETSC_FALSE, equal;
   MatFactorInfo factinfo;
-  PetscBool     equal;
   PetscBool     TestAIJ = PETSC_FALSE, TestBAIJ = PETSC_TRUE;
   PetscInt      TestShift = 0;
 
@@ -31,7 +30,7 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-displ", &displ, NULL));
 
   n = mbs * bs;
-  if (TestAIJ) { /* A is in aij format */
+  if (TestAIJ == PETSC_TRUE) { /* A is in aij format */
     PetscCall(MatCreateSeqAIJ(PETSC_COMM_WORLD, n, n, nz, NULL, &A));
     TestBAIJ = PETSC_FALSE;
   } else { /* A is in baij format */
@@ -98,7 +97,7 @@ int main(int argc, char **args)
       }
     }
   } else { /* bs > 1 */
-    for (block = 0; block < n / bs; block++) {
+    for (PetscInt block = 0; block < n / bs; block++) {
       /* diagonal blocks */
       value[0] = -1.0;
       value[1] = 4.0;
@@ -153,7 +152,7 @@ int main(int argc, char **args)
   PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_TRUE));
   PetscCall(MatConvert(A, MATSEQSBAIJ, MAT_INITIAL_MATRIX, &sA));
   PetscCall(MatMultEqual(A, sA, 20, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_USER, "A != sA");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "A != sA");
 
   /* Test MatGetOwnershipRange() */
   PetscCall(MatGetOwnershipRange(A, &Ii, &J));
@@ -169,11 +168,8 @@ int main(int argc, char **args)
   PetscCall(VecSetRandom(x, rdm));
 
   /* Test MatReordering() - not work on sbaij matrix */
-  if (reorder) {
-    PetscCall(MatGetOrdering(A, MATORDERINGRCM, &perm, &cperm));
-  } else {
-    PetscCall(MatGetOrdering(A, MATORDERINGNATURAL, &perm, &cperm));
-  }
+  if (reorder == PETSC_TRUE) PetscCall(MatGetOrdering(A, MATORDERINGRCM, &perm, &cperm));
+  else PetscCall(MatGetOrdering(A, MATORDERINGNATURAL, &perm, &cperm));
   PetscCall(ISDestroy(&cperm));
 
   /* initialize factinfo */
@@ -181,17 +177,14 @@ int main(int argc, char **args)
   if (TestShift == 1) {
     factinfo.shifttype   = (PetscReal)MAT_SHIFT_NONZERO;
     factinfo.shiftamount = 0.1;
-  } else if (TestShift == 2) {
-    factinfo.shifttype = (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE;
-  }
+  } else if (TestShift == 2) factinfo.shifttype = (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE;
 
   /* Test MatCholeskyFactor(), MatICCFactor() */
-  /*------------------------------------------*/
   /* Test aij matrix A */
-  if (TestAIJ) {
-    if (displ) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "AIJ: \n"));
+  if (TestAIJ == PETSC_TRUE) {
+    if (displ == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "AIJ: \n"));
     i = 0;
-    for (lvl = -1; lvl < 10; lvl++) {
+    for (PetscInt lvl = -1; lvl < 10; lvl++) {
       if (lvl == -1) { /* Cholesky factor */
         factinfo.fill = 5.0;
 
@@ -214,15 +207,15 @@ int main(int argc, char **args)
       PetscCall(VecAXPY(y, neg_one, x));
       PetscCall(VecNorm(y, NORM_2, &norm2));
 
-      if (displ) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  lvl: %" PetscInt_FMT ", residual: %g\n", lvl, (double)norm2));
+      if (displ == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  lvl: %" PetscInt_FMT ", residual: %g\n", lvl, (double)norm2));
     }
   }
 
   /* Test baij matrix A */
-  if (TestBAIJ) {
-    if (displ) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "BAIJ: \n"));
+  if (TestBAIJ == PETSC_TRUE) {
+    if (displ == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "BAIJ: \n"));
     i = 0;
-    for (lvl = -1; lvl < 10; lvl++) {
+    for (PetscInt lvl = -1; lvl < 10; lvl++) {
       if (lvl == -1) { /* Cholesky factor */
         factinfo.fill = 5.0;
 
@@ -244,14 +237,14 @@ int main(int argc, char **args)
       /* Check the residual */
       PetscCall(VecAXPY(y, neg_one, x));
       PetscCall(VecNorm(y, NORM_2, &norm2));
-      if (displ) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  lvl: %" PetscInt_FMT ", residual: %g\n", lvl, (double)norm2));
+      if (displ == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  lvl: %" PetscInt_FMT ", residual: %g\n", lvl, (double)norm2));
     }
   }
 
   /* Test sbaij matrix sA */
-  if (displ) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "SBAIJ: \n"));
+  if (displ == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "SBAIJ: \n"));
   i = 0;
-  for (lvl = -1; lvl < 10; lvl++) {
+  for (PetscInt lvl = -1; lvl < 10; lvl++) {
     if (lvl == -1) { /* Cholesky factor */
       factinfo.fill = 5.0;
 
@@ -294,7 +287,7 @@ int main(int argc, char **args)
     /* Check the residual */
     PetscCall(VecAXPY(y, neg_one, x));
     PetscCall(VecNorm(y, NORM_2, &norm2));
-    if (displ) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  lvl: %" PetscInt_FMT ", residual: %g\n", lvl, (double)norm2));
+    if (displ == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  lvl: %" PetscInt_FMT ", residual: %g\n", lvl, (double)norm2));
   }
 
   PetscCall(ISDestroy(&perm));

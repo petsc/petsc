@@ -5,7 +5,8 @@ static char help[] = "Tests application ordering.\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt rank, size;
-  PetscInt    n, *ispetsc, *isapp, start, N, i;
+  PetscInt    n, start, N;
+  PetscInt   *ispetsc, *isapp;
   AO          ao;
 
   PetscFunctionBeginUser;
@@ -22,7 +23,7 @@ int main(int argc, char **argv)
   PetscCallMPI(MPIU_Allreduce(&n, &N, 1, MPIU_INT, MPI_SUM, PETSC_COMM_WORLD));
   start -= n;
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     ispetsc[i] = start + i;
     isapp[i]   = N - start - i - 1;
   }
@@ -33,7 +34,7 @@ int main(int argc, char **argv)
 
   /* check the mapping */
   PetscCall(AOPetscToApplication(ao, n, ispetsc));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if (ispetsc[i] != isapp[i]) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "[%d] Problem with mapping %" PetscInt_FMT " to %" PetscInt_FMT "\n", rank, i, ispetsc[i]));
   }
   PetscCall(PetscFree2(ispetsc, isapp));

@@ -83,7 +83,7 @@ PetscErrorCode MPIPetsc_Type_unwrap(MPI_Datatype a, MPI_Datatype *atype, PetscBo
     PetscCallMPI(MPIPetsc_Type_get_contents(a, nints, naddrs, ncounts, ntypes, ints, addrs, counts, types));
     /* Recursively unwrap dupped types. */
     PetscCall(MPIPetsc_Type_unwrap(types[0], atype, flg));
-    if (*flg) {
+    if (*flg == PETSC_TRUE) {
       /* If the recursive call returns a new type, then that means that atype[0] != types[0] and we're on the hook to
        * free types[0].  Note that this case occurs if combiner(types[0]) is MPI_COMBINER_DUP, so we're safe to
        * directly call MPI_Type_free rather than MPIPetsc_Type_free here. */
@@ -96,11 +96,9 @@ PetscErrorCode MPIPetsc_Type_unwrap(MPI_Datatype a, MPI_Datatype *atype, PetscBo
     PetscCallMPI(MPIPetsc_Type_get_contents(a, nints, naddrs, ncounts, ntypes, ints, addrs, counts, types));
     if ((nints == 1 && ints[0] == 1) || (ncounts == 1 && counts[0] == 1)) { /* If a is created by MPI_Type_contiguous/_c(1,..) */
       PetscCall(MPIPetsc_Type_unwrap(types[0], atype, flg));
-      if (*flg) PetscCall(MPIPetsc_Type_free(&types[0]));
+      if (*flg == PETSC_TRUE) PetscCall(MPIPetsc_Type_free(&types[0]));
       *flg = PETSC_TRUE;
-    } else {
-      PetscCall(MPIPetsc_Type_free(&types[0]));
-    }
+    } else PetscCall(MPIPetsc_Type_free(&types[0]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -108,8 +106,7 @@ PetscErrorCode MPIPetsc_Type_unwrap(MPI_Datatype a, MPI_Datatype *atype, PetscBo
 PetscErrorCode MPIPetsc_Type_compare(MPI_Datatype a, MPI_Datatype b, PetscBool *match)
 {
   MPI_Datatype atype, btype;
-  MPIU_Count   aintcount, aaddrcount, acountcount, atypecount;
-  MPIU_Count   bintcount, baddrcount, bcountcount, btypecount;
+  MPIU_Count   aintcount, aaddrcount, acountcount, atypecount, bintcount, baddrcount, bcountcount, btypecount;
   PetscMPIInt  acombiner, bcombiner;
   PetscBool    freeatype, freebtype;
 
@@ -139,19 +136,19 @@ PetscErrorCode MPIPetsc_Type_compare(MPI_Datatype a, MPI_Datatype b, PetscBool *
     PetscCall(MPIPetsc_Type_get_contents(atype, aintcount, aaddrcount, acountcount, atypecount, aints, aaddrs, acounts, atypes));
     PetscCall(MPIPetsc_Type_get_contents(btype, bintcount, baddrcount, bcountcount, btypecount, bints, baddrs, bcounts, btypes));
     PetscCall(PetscArraycmp(aints, bints, aintcount, &same));
-    if (same) {
+    if (same == PETSC_TRUE) {
       PetscCall(PetscArraycmp(aaddrs, baddrs, aaddrcount, &same));
-      if (same) {
+      if (same == PETSC_TRUE) {
         PetscCall(PetscArraycmp(acounts, bcounts, acountcount, &same));
-        if (same) {
+        if (same == PETSC_TRUE) {
           /* Check for identity first */
           PetscCall(PetscArraycmp(atypes, btypes, atypecount, &same));
-          if (!same) {
+          if (same == PETSC_FALSE) {
             /* If the atype or btype were not predefined data types, then the types returned from MPI_Type_get_contents
            * will merely be equivalent to the types used in the construction, so we must recursively compare. */
             for (PetscInt i = 0; i < atypecount; i++) {
               PetscCall(MPIPetsc_Type_compare(atypes[i], btypes[i], &same));
-              if (!same) break;
+              if (same == PETSC_FALSE) break;
             }
           }
         }
@@ -163,11 +160,11 @@ PetscErrorCode MPIPetsc_Type_compare(MPI_Datatype a, MPI_Datatype b, PetscBool *
     }
     PetscCall(PetscFree4(aints, aaddrs, acounts, atypes));
     PetscCall(PetscFree4(bints, baddrs, bcounts, btypes));
-    if (same) *match = PETSC_TRUE;
+    if (same == PETSC_TRUE) *match = PETSC_TRUE;
   }
 free_types:
-  if (freeatype) PetscCall(MPIPetsc_Type_free(&atype));
-  if (freebtype) PetscCall(MPIPetsc_Type_free(&btype));
+  if (freeatype == PETSC_TRUE) PetscCall(MPIPetsc_Type_free(&atype));
+  if (freebtype == PETSC_TRUE) PetscCall(MPIPetsc_Type_free(&btype));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -205,7 +202,7 @@ PetscErrorCode MPIPetsc_Type_compare_contig(MPI_Datatype a, MPI_Datatype b, Pets
     } else {
       /* atypes[0] merely has to be equivalent to the type used to create atype. */
       PetscCall(MPIPetsc_Type_compare(atypes[0], btype, &same));
-      if (same) {
+      if (same == PETSC_TRUE) {
         if (aintcount) *n = aints[0];
         else PetscCall(PetscIntCast(acounts[0], n)); // Yet to support real big count values
       }
@@ -214,7 +211,7 @@ PetscErrorCode MPIPetsc_Type_compare_contig(MPI_Datatype a, MPI_Datatype b, Pets
     PetscCall(PetscFree4(aints, aaddrs, acounts, atypes));
   }
 
-  if (freeatype) PetscCall(MPIPetsc_Type_free(&atype));
-  if (freebtype) PetscCall(MPIPetsc_Type_free(&btype));
+  if (freeatype == PETSC_TRUE) PetscCall(MPIPetsc_Type_free(&atype));
+  if (freebtype == PETSC_TRUE) PetscCall(MPIPetsc_Type_free(&btype));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

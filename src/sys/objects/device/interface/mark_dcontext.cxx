@@ -13,9 +13,7 @@
 PETSC_PRAGMA_DIAGNOSTIC_IGNORED_BEGIN("-Wgnu-zero-variadic-macro-arguments")
 #endif
 
-// ==========================================================================================
 // PetscEvent
-// ==========================================================================================
 
 class PetscEventConstructor : public Petsc::ConstructorInterface<_n_PetscEvent, PetscEventConstructor> {
 public:
@@ -36,12 +34,14 @@ public:
 
   static PetscErrorCode reset_(PetscEvent event) noexcept
   {
+    auto &destroy = event->destroy;
+
     PetscFunctionBegin;
-    if (auto &destroy = event->destroy) {
+    if (destroy != nullptr) {
       PetscCall((*destroy)(event));
       destroy = nullptr;
     }
-    PetscAssert(!event->data, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Event failed to destroy its data member: %p", event->data);
+    PetscAssert(event->data == nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Event failed to destroy its data member: %p", event->data);
     event->dctx_id    = 0;
     event->dctx_state = 0;
     event->dtype      = PETSC_DEVICE_DEFAULT();
@@ -68,7 +68,7 @@ static PetscErrorCode PetscEventDestroy_Private(PetscEvent *event)
 {
   PetscFunctionBegin;
   PetscAssertPointer(event, 1);
-  if (*event) PetscCall(event_pool.deallocate(event));
+  if (*event != nullptr) PetscCall(event_pool.deallocate(event));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -85,7 +85,7 @@ static PetscErrorCode PetscDeviceContextRecordEvent_Private(PetscDeviceContext d
   // technically state can never be less than event->dctx_state (only equal) but we include
   // it in the check just in case
   if (id == event->dctx_id && state <= event->dctx_state) PetscFunctionReturn(PETSC_SUCCESS);
-  if (dctx->ops->recordevent) {
+  if (dctx->ops->recordevent != nullptr) {
     // REVIEW ME:
     // TODO maybe move this to impls, as they can determine whether they can interoperate with
     // other device types more readily
@@ -108,7 +108,7 @@ static PetscErrorCode PetscDeviceContextWaitForEvent_Private(PetscDeviceContext 
   PetscValidDeviceContext(dctx, 1);
   PetscAssertPointer(event, 2);
   // empty data implies you cannot wait on this event
-  if (!event->data) PetscFunctionReturn(PETSC_SUCCESS);
+  if (event->data == nullptr) PetscFunctionReturn(PETSC_SUCCESS);
   if (PetscDefined(USE_DEBUG)) {
     const auto      etype = event->dtype;
     PetscDeviceType dtype;
@@ -121,13 +121,11 @@ static PetscErrorCode PetscDeviceContextWaitForEvent_Private(PetscDeviceContext 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // PetscStackFrame
 //
 // A helper class that (when debugging is enabled) contains the stack frame from which
 // PetscDeviceContextMakrIntentFromID(). It is intended to be derived from, since this enables
 // empty-base-class optimization to kick in when debugging is disabled.
-// ==========================================================================================
 
 template <bool use_debug>
 struct PetscStackFrame;
@@ -196,12 +194,10 @@ struct PetscStackFrame</* use_debug = */ false> {
   }
 };
 
-// ==========================================================================================
 // MarkedObjectMap
 //
 // A mapping from a PetscObjectId to a PetscEvent and (if debugging is enabled) a
 // PetscStackFrame containing the location where PetscDeviceContextMarkIntentFromID was called
-// ==========================================================================================
 
 class MarkedObjectMap : public Petsc::RegisterFinalizeable<MarkedObjectMap> {
 public:
@@ -231,7 +227,7 @@ public:
     PETSC_NODISCARD PetscObjectId dctx_id() const noexcept
     {
       PetscFunctionBegin;
-      PetscAssertAbort(event(), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Snapshot %s does not contain an event!", frame().to_string().c_str());
+      PetscAssertAbort(event() != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Snapshot %s does not contain an event!", frame().to_string().c_str());
       PetscFunctionReturn(event()->dctx_id);
     }
 
@@ -266,9 +262,7 @@ private:
   PetscErrorCode finalize_() noexcept;
 };
 
-// ==========================================================================================
 // MarkedObjectMap::mapped_type -- Public API
-// ==========================================================================================
 
 // workaround for clang bug that produces the following warning
 //
@@ -280,9 +274,7 @@ private:
 // https://stackoverflow.com/questions/53408962/try-to-understand-compiler-error-message-default-member-initializer-required-be
 MarkedObjectMap::mapped_type::mapped_type() noexcept = default;
 
-// ==========================================================================================
 // MarkedObjectMap Private API
-// ==========================================================================================
 
 inline PetscErrorCode MarkedObjectMap::finalize_() noexcept
 {
@@ -292,9 +284,7 @@ inline PetscErrorCode MarkedObjectMap::finalize_() noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // MarkedObjectMap::snapshot_type Private API
-// ==========================================================================================
 
 inline PetscEvent MarkedObjectMap::snapshot_type::init_event_(PetscDeviceContext dctx) noexcept
 {
@@ -306,9 +296,7 @@ inline PetscEvent MarkedObjectMap::snapshot_type::init_event_(PetscDeviceContext
   PetscFunctionReturn(event);
 }
 
-// ==========================================================================================
 // MarkedObjectMap::snapshot_type Public API
-// ==========================================================================================
 
 MarkedObjectMap::snapshot_type::snapshot_type(PetscDeviceContext dctx, frame_type frame) noexcept : frame_type(std::move(frame)), event_(init_event_(dctx)) { }
 
@@ -336,7 +324,7 @@ MarkedObjectMap::snapshot_type &MarkedObjectMap::snapshot_type::operator=(snapsh
 PetscErrorCode MarkedObjectMap::snapshot_type::ensure_event(PetscDeviceContext dctx) noexcept
 {
   PetscFunctionBegin;
-  if (PetscUnlikely(!event_)) PetscCall(PetscDeviceContextCreateEvent_Private(dctx, &event_));
+  if (PetscUnlikely(event_ == nullptr)) PetscCall(PetscDeviceContextCreateEvent_Private(dctx, &event_));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -370,9 +358,7 @@ PetscErrorCode PetscDeviceContextRecordMemoryAccess_Private(PetscDeviceContext d
   SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing memory access intent for object %" PetscInt64_FMT, id);
 }
 
-// ==========================================================================================
 // Utility Functions
-// ==========================================================================================
 
 PetscErrorCode PetscGetMarkedObjectMap_Internal(std::size_t *nkeys, PetscObjectId **keys, PetscMemoryAccessMode **modes, std::size_t **ndeps, PetscEvent ***dependencies)
 {
@@ -474,7 +460,9 @@ PetscErrorCode PetscDeviceContextSyncClearMap_Internal(PetscDeviceContext dctx)
     // we mean by it)
     PetscCall(cxx_data->clear());
     for (auto &&upstrm : upstream_copy) {
-      if (const auto udctx = upstrm.second.weak_dctx().lock()) {
+      const auto udctx = upstrm.second.weak_dctx().lock();
+
+      if (udctx != nullptr) {
         // check that this parent still points to what we originally thought it was
         PetscCheck(upstrm.first == PetscObjectCast(udctx.get())->id, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Upstream dctx %" PetscInt64_FMT " no longer exists, now has id %" PetscInt64_FMT, upstrm.first, PetscObjectCast(udctx.get())->id);
         PetscCall(PetscDeviceContextSyncClearMap_Internal(udctx.get()));
@@ -504,12 +492,13 @@ PetscErrorCode PetscDeviceContextCheckNotOrphaned_Internal(PetscDeviceContext dc
     PetscFunctionReturn(PETSC_SUCCESS);
   }));
   PetscCheck(!wrote_to_oss, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Destroying PetscDeviceContext ('%s', id %" PetscInt64_FMT ") would leave the following dangling (possibly orphaned) dependents: %s. Must synchronize before destroying it, or allow it to be destroyed with orphans",
-             PetscObjectCast(dctx)->name ? PetscObjectCast(dctx)->name : "unnamed", PetscObjectCast(dctx)->id, oss.str().c_str());
+             PetscObjectCast(dctx)->name != nullptr ? PetscObjectCast(dctx)->name : "unnamed", PetscObjectCast(dctx)->id, oss.str().c_str());
   PetscCall(CxxDataCast(dctx)->clear());
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-#define DEBUG_INFO(mess, ...) PetscDebugInfo(dctx, "dctx %" PetscInt64_FMT " (%s) - obj %" PetscInt64_FMT " (%s): " mess, PetscObjectCast(dctx)->id, PetscObjectCast(dctx)->name ? PetscObjectCast(dctx)->name : "unnamed", id, name, ##__VA_ARGS__)
+#define DEBUG_INFO(mess, ...) \
+  PetscDebugInfo(dctx, "dctx %" PetscInt64_FMT " (%s) - obj %" PetscInt64_FMT " (%s): " mess, PetscObjectCast(dctx)->id, PetscObjectCast(dctx)->name != nullptr ? PetscObjectCast(dctx)->name : "unnamed", id, name, ##__VA_ARGS__)
 
 // The current mode is compatible with the previous mode (i.e. read-read) so we need only
 // update the existing version and possibly appeand ourselves to the dependency list
@@ -539,7 +528,11 @@ static PetscErrorCode MarkFromID_CompatibleModes(MarkedObjectMap::mapped_type &m
 
   // we have not been here before, need to serialize with the last write event (if it exists)
   // and add ourselves to the dependency list
-  if (const auto event = marked.last_write.event()) PetscCall(PetscDeviceContextWaitForEvent_Private(dctx, event));
+  {
+    const auto event = marked.last_write.event();
+
+    if (event != nullptr) PetscCall(PetscDeviceContextWaitForEvent_Private(dctx, event));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -562,7 +555,7 @@ static PetscErrorCode MarkFromID_IncompatibleModes_UpdateLastWrite(MarkedObjectM
 
   // we match the device type of the dependency, we can reuse its event!
   const auto cxx_data               = CxxDataCast(dctx);
-  const auto last_write_was_also_us = last_write.event() && (last_write.dctx_id() == dctx_id);
+  const auto last_write_was_also_us = last_write.event() != nullptr && (last_write.dctx_id() == dctx_id);
   using std::swap;
 
   PetscCall(DEBUG_INFO("we matched the previous write dependency's (intent %s) device type (%s), swapping last dependency with last write\n", PetscMemoryAccessModeToString(marked.mode), PetscDeviceTypes[dtype]));
@@ -600,7 +593,7 @@ static PetscErrorCode MarkFromID_IncompatibleModes(MarkedObjectMap::mapped_type 
 
   for (const auto &dep : object_dependencies) PetscCall(PetscDeviceContextWaitForEvent_Private(dctx, dep.event()));
   // if the previous mode wrote, update the last write node with it
-  if (PetscMemoryAccessWrite(old_mode)) PetscCall(MarkFromID_IncompatibleModes_UpdateLastWrite(marked, dctx, id, mode, frame, name, update_object_dependencies));
+  if (PetscMemoryAccessWrite(old_mode) == PETSC_TRUE) PetscCall(MarkFromID_IncompatibleModes_UpdateLastWrite(marked, dctx, id, mode, frame, name, update_object_dependencies));
 
   old_mode = mode;
   // clear out the old dependencies if are about to append ourselves
@@ -616,11 +609,8 @@ static PetscErrorCode PetscDeviceContextMarkIntentFromID_Private(PetscDeviceCont
   auto  update_object_dependencies = true;
 
   PetscFunctionBegin;
-  if (marked.mode == PETSC_MEMORY_ACCESS_READ && mode == PETSC_MEMORY_ACCESS_READ) {
-    PetscCall(MarkFromID_CompatibleModes(marked, dctx, id, mode, frame, name, &update_object_dependencies));
-  } else {
-    PetscCall(MarkFromID_IncompatibleModes(marked, dctx, id, mode, frame, name, &update_object_dependencies));
-  }
+  if (marked.mode == PETSC_MEMORY_ACCESS_READ && mode == PETSC_MEMORY_ACCESS_READ) PetscCall(MarkFromID_CompatibleModes(marked, dctx, id, mode, frame, name, &update_object_dependencies));
+  else PetscCall(MarkFromID_IncompatibleModes(marked, dctx, id, mode, frame, name, &update_object_dependencies));
   if (update_object_dependencies) {
     // become the new leaf by appending ourselves
     PetscCall(DEBUG_INFO("%s with intent %s\n", object_dependencies.empty() ? "dependency list is empty, creating new leaf" : "appending to existing leaves", PetscMemoryAccessModeToString(mode)));
@@ -665,18 +655,17 @@ PetscErrorCode PetscDeviceContextMarkIntentFromID(PetscDeviceContext dctx, Petsc
   int                    line;
   PETSC_UNUSED PetscBool valid = PetscStackGetValidFrame_Private(&petscstack, index, &file, &function, &line);
 #else
-  constexpr const char *file     = nullptr;
-  constexpr const char *function = nullptr;
-  constexpr auto        line     = 0;
+  constexpr const char *file = nullptr, *function = nullptr;
+  constexpr auto        line = 0;
 #endif
 
   PetscFunctionBegin;
   PetscCall(PetscDeviceContextResolveDefault_Private(&dctx));
   PetscValidDeviceContext(dctx, 1);
-  if (name) PetscAssertPointer(name, 4);
+  if (name != nullptr) PetscAssertPointer(name, 4);
   PetscCall(marked_object_map.register_finalize());
   PetscCall(PetscLogEventBegin(DCONTEXT_Mark, dctx, nullptr, nullptr, nullptr));
-  PetscCall(PetscDeviceContextMarkIntentFromID_Private(dctx, id, mode, MarkedObjectMap::snapshot_type::frame_type{file, function, line}, name ? name : "unknown object"));
+  PetscCall(PetscDeviceContextMarkIntentFromID_Private(dctx, id, mode, MarkedObjectMap::snapshot_type::frame_type{file, function, line}, name != nullptr ? name : "unknown object"));
   PetscCall(PetscLogEventEnd(DCONTEXT_Mark, dctx, nullptr, nullptr, nullptr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

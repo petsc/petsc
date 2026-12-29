@@ -18,8 +18,8 @@ PETSC_EXTERN void matnullspacegetvecs_(MatNullSpace *sp, PetscBool *has_const, P
   CHKFORTRANNULLBOOL(has_const);
   CHKFORTRANNULLINTEGER(n);
   *ierr = MatNullSpaceGetVecs(*sp, &has_cnst, &nv, (const Vec **)&tvecs);
-  if (has_const) *has_const = has_cnst;
-  if (n) *n = nv;
+  if (has_const != NULL) *has_const = has_cnst;
+  if (n != NULL) *n = nv;
   *ierr = F90Array1dCreate(tvecs, MPIU_FORTRANADDR, 1, nv, vecs PETSC_F90_2PTR_PARAM(ptrd));
 }
 

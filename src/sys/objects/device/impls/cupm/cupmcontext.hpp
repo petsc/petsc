@@ -112,7 +112,7 @@ private:
     auto      &handle = blashandles_[dctx->device->deviceId];
 
     PetscFunctionBegin;
-    if (!handle) {
+    if (handle == nullptr) {
       PetscCall(PetscLogEventsPause());
       PetscCall(PetscLogEventBegin(CUPMBLAS_HANDLE_CREATE(), 0, 0, 0, 0));
       for (auto i = 0; i < 3; ++i) {
@@ -139,7 +139,7 @@ private:
     auto      &handle = solverhandles_[dctx->device->deviceId];
 
     PetscFunctionBegin;
-    if (!handle) {
+    if (handle == nullptr) {
       PetscCall(PetscLogEventsPause());
       PetscCall(PetscLogEventBegin(CUPMSOLVER_HANDLE_CREATE(), 0, 0, 0, 0));
       for (auto i = 0; i < 3; ++i) {
@@ -166,7 +166,7 @@ private:
     auto      &handle = sparsehandles_[dctx->device->deviceId];
 
     PetscFunctionBegin;
-    if (!handle) {
+    if (handle == nullptr) {
       PetscCall(PetscLogEventsPause());
       PetscCall(PetscLogEventBegin(CUPMSPARSE_HANDLE_CREATE(), 0, 0, 0, 0));
       for (auto i = 0; i < 3; ++i) {
@@ -206,19 +206,19 @@ private:
   {
     PetscFunctionBegin;
     for (auto &&handle : blashandles_) {
-      if (handle) {
+      if (handle != nullptr) {
         PetscCallCUPMBLAS(cupmBlasDestroy(handle));
         handle = nullptr;
       }
     }
     for (auto &&handle : solverhandles_) {
-      if (handle) {
+      if (handle != nullptr) {
         PetscCallCUPMSOLVER(cupmSolverDestroy(handle));
         handle = nullptr;
       }
     }
     for (auto &&handle : sparsehandles_) {
-      if (handle) {
+      if (handle != nullptr) {
         PetscCallCUPMSPARSE(cupmSparseDestroy(handle));
         handle = nullptr;
       }
@@ -237,7 +237,7 @@ private:
   static PetscErrorCode check_memtype_(PetscMemType mtype, const char mess[]) noexcept
   {
     PetscFunctionBegin;
-    PetscCheck(PetscMemTypeHost(mtype) || (mtype == PETSC_MEMTYPE_DEVICE) || (mtype == PETSC_MEMTYPE_CUPM()), PETSC_COMM_SELF, PETSC_ERR_SUP, "%s device context can only handle %s (pinned) host or device memory", cupmName(), mess);
+    PetscCheck(PetscMemTypeHost(mtype) == PETSC_TRUE || (mtype == PETSC_MEMTYPE_DEVICE) || (mtype == PETSC_MEMTYPE_CUPM()), PETSC_COMM_SELF, PETSC_ERR_SUP, "%s device context can only handle %s (pinned) host or device memory", cupmName(), mess);
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -331,12 +331,14 @@ inline PetscErrorCode DeviceContext<T>::initialize(PetscDevice device) noexcept
 template <DeviceType T>
 inline PetscErrorCode DeviceContext<T>::destroy(PetscDeviceContext dctx) noexcept
 {
+  const auto dci = impls_cast_(dctx);
+
   PetscFunctionBegin;
-  if (const auto dci = impls_cast_(dctx)) {
+  if (dci != nullptr) {
     PetscCall(dci->stream.destroy());
-    if (dci->event) PetscCall(cupm_fast_event_pool<T>().deallocate(&dci->event));
-    if (dci->begin) PetscCallCUPM(cupmEventDestroy(dci->begin));
-    if (dci->end) PetscCallCUPM(cupmEventDestroy(dci->end));
+    if (dci->event != nullptr) PetscCall(cupm_fast_event_pool<T>().deallocate(&dci->event));
+    if (dci->begin != nullptr) PetscCallCUPM(cupmEventDestroy(dci->begin));
+    if (dci->end != nullptr) PetscCallCUPM(cupmEventDestroy(dci->end));
     delete dci;
     dctx->data = nullptr;
   }
@@ -366,7 +368,7 @@ inline PetscErrorCode DeviceContext<T>::setUp(PetscDeviceContext dctx) noexcept
   PetscFunctionBegin;
   PetscCall(check_current_device_(dctx));
   PetscCall(dci->stream.change_type(dctx->streamType));
-  if (!event) PetscCall(cupm_fast_event_pool<T>().allocate(&event));
+  if (event == nullptr) PetscCall(cupm_fast_event_pool<T>().allocate(&event));
 #if PetscDefined(USE_DEBUG)
   dci->timerInUse = PETSC_FALSE;
 #endif
@@ -415,7 +417,7 @@ inline PetscErrorCode DeviceContext<T>::synchronize(PetscDeviceContext dctx) noe
 
   PetscFunctionBegin;
   PetscCall(query(dctx, &idle));
-  if (!idle) PetscCallCUPM(cupmStreamSynchronize(impls_cast_(dctx)->stream.get_stream()));
+  if (idle == PETSC_FALSE) PetscCallCUPM(cupmStreamSynchronize(impls_cast_(dctx)->stream.get_stream()));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -462,11 +464,11 @@ inline PetscErrorCode DeviceContext<T>::beginTimer(PetscDeviceContext dctx) noex
   PetscFunctionBegin;
   PetscCall(check_current_device_(dctx));
 #if PetscDefined(USE_DEBUG)
-  PetscCheck(!dci->timerInUse, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Forgot to call PetscLogGpuTimeEnd()?");
+  PetscCheck(dci->timerInUse == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Forgot to call PetscLogGpuTimeEnd()?");
   dci->timerInUse = PETSC_TRUE;
 #endif
-  if (!dci->begin) {
-    PetscAssert(!dci->end, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Don't have a 'begin' event, but somehow have an end event");
+  if (dci->begin == nullptr) {
+    PetscAssert(dci->end == nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Don't have a 'begin' event, but somehow have an end event");
     PetscCallCUPM(cupmEventCreate(&dci->begin));
     PetscCallCUPM(cupmEventCreate(&dci->end));
   }
@@ -484,7 +486,7 @@ inline PetscErrorCode DeviceContext<T>::endTimer(PetscDeviceContext dctx, PetscL
   PetscFunctionBegin;
   PetscCall(check_current_device_(dctx));
 #if PetscDefined(USE_DEBUG)
-  PetscCheck(dci->timerInUse, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Forgot to call PetscLogGpuTimeBegin()?");
+  PetscCheck(dci->timerInUse == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Forgot to call PetscLogGpuTimeBegin()?");
   dci->timerInUse = PETSC_FALSE;
 #endif
   PetscCallCUPM(cupmEventRecord(end, dci->stream.get_stream()));
@@ -505,7 +507,7 @@ inline PetscErrorCode DeviceContext<T>::getPower(PetscDeviceContext dctx, PetscL
   PetscCall(check_current_device_(dctx));
   PetscCallCUPM(cupmStreamSynchronize(dci->stream.get_stream()));
   values[0].fieldId = NVML_FI_DEV_POWER_INSTANT;
-  if (!dci->nvmlHandle) PetscCallNVML(nvmlDeviceGetHandleByIndex(dctx->device->deviceId, &dci->nvmlHandle));
+  if (dci->nvmlHandle == nullptr) PetscCallNVML(nvmlDeviceGetHandleByIndex(dctx->device->deviceId, &dci->nvmlHandle));
   PetscCallNVML(nvmlDeviceGetFieldValues(dci->nvmlHandle, 1, values));
   *power = static_cast<util::remove_pointer_t<decltype(power)>>(values[0].value.uiVal);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -519,10 +521,10 @@ inline PetscErrorCode DeviceContext<T>::beginEnergyMeter(PetscDeviceContext dctx
   PetscFunctionBegin;
   PetscCall(check_current_device_(dctx));
   #if PetscDefined(USE_DEBUG)
-  PetscCheck(!dci->EnergyMeterInUse, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Forgot to call PetscLogGpuEnergyMeterEnd()?");
+  PetscCheck(dci->EnergyMeterInUse == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Forgot to call PetscLogGpuEnergyMeterEnd()?");
   dci->EnergyMeterInUse = PETSC_TRUE;
   #endif
-  if (!dci->nvmlHandle) PetscCallNVML(nvmlDeviceGetHandleByIndex(dctx->device->deviceId, &dci->nvmlHandle));
+  if (dci->nvmlHandle == nullptr) PetscCallNVML(nvmlDeviceGetHandleByIndex(dctx->device->deviceId, &dci->nvmlHandle));
   PetscCallNVML(nvmlDeviceGetTotalEnergyConsumption(dci->nvmlHandle, &dci->energymeterbegin));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -535,7 +537,7 @@ inline PetscErrorCode DeviceContext<T>::endEnergyMeter(PetscDeviceContext dctx, 
   PetscFunctionBegin;
   PetscCall(check_current_device_(dctx));
   #if PetscDefined(USE_DEBUG)
-  PetscCheck(dci->EnergyMeterInUse, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Forgot to call PetscLogGpuEnergyMeterBegin()?");
+  PetscCheck(dci->EnergyMeterInUse == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Forgot to call PetscLogGpuEnergyMeterBegin()?");
   dci->EnergyMeterInUse = PETSC_FALSE;
   #endif
   PetscCallCUPM(cupmStreamSynchronize(dci->stream.get_stream()));
@@ -553,12 +555,9 @@ inline PetscErrorCode DeviceContext<T>::memAlloc(PetscDeviceContext dctx, PetscB
   PetscFunctionBegin;
   PetscCall(check_current_device_(dctx));
   PetscCall(check_memtype_(mtype, "allocating"));
-  if (PetscMemTypeHost(mtype)) {
-    PetscCall(default_pool_<HostAllocator<T>>().allocate(n, reinterpret_cast<char **>(dest), &stream, alignment));
-  } else {
-    PetscCall(default_pool_<DeviceAllocator<T>>().allocate(n, reinterpret_cast<char **>(dest), &stream, alignment));
-  }
-  if (clear) PetscCallCUPM(cupmMemsetAsync(*dest, 0, n, stream.get_stream()));
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) PetscCall(default_pool_<HostAllocator<T>>().allocate(n, reinterpret_cast<char **>(dest), &stream, alignment));
+  else PetscCall(default_pool_<DeviceAllocator<T>>().allocate(n, reinterpret_cast<char **>(dest), &stream, alignment));
+  if (clear == PETSC_TRUE) PetscCallCUPM(cupmMemsetAsync(*dest, 0, n, stream.get_stream()));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -570,19 +569,16 @@ inline PetscErrorCode DeviceContext<T>::memFree(PetscDeviceContext dctx, PetscMe
   PetscFunctionBegin;
   PetscCall(check_current_device_(dctx));
   PetscCall(check_memtype_(mtype, "freeing"));
-  if (!*ptr) PetscFunctionReturn(PETSC_SUCCESS);
-  if (PetscMemTypeHost(mtype)) {
+  if (*ptr == nullptr) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) {
     PetscCall(default_pool_<HostAllocator<T>>().deallocate(reinterpret_cast<char **>(ptr), &stream));
     // if ptr exists still exists the pool didn't own it
-    if (*ptr) {
+    if (*ptr != nullptr) {
       auto registered = PETSC_FALSE, managed = PETSC_FALSE;
 
       PetscCall(PetscCUPMGetMemType(*ptr, nullptr, &registered, &managed));
-      if (registered) {
-        PetscCallCUPM(cupmFreeHost(*ptr));
-      } else if (managed) {
-        PetscCall(PetscCUPMFreeAsync(ptr, stream.get_stream()));
-      }
+      if (registered == PETSC_TRUE) PetscCallCUPM(cupmFreeHost(*ptr));
+      else if (managed == PETSC_TRUE) PetscCall(PetscCUPMFreeAsync(ptr, stream.get_stream()));
     }
   } else {
     PetscCall(default_pool_<DeviceAllocator<T>>().deallocate(reinterpret_cast<char **>(ptr), &stream));
@@ -610,9 +606,7 @@ inline PetscErrorCode DeviceContext<T>::memCopy(PetscDeviceContext dctx, void *P
       auto PETSC_UNUSED unused = cupmGetLastError();
 
       static_cast<void>(unused);
-    } else {
-      PetscCallCUPM(cerr);
-    }
+    } else PetscCallCUPM(cerr);
   }
   PetscCallCUPM(cupmMemcpyAsync(dest, src, n, PetscDeviceCopyModeToCUPMMemcpyKind(mode), stream));
   PetscFunctionReturn(PETSC_SUCCESS);

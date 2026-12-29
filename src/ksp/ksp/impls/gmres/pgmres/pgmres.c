@@ -18,11 +18,11 @@ static PetscErrorCode KSPPGMRESCycle(PetscInt *itcount, KSP ksp)
 {
   KSP_PGMRES *pgmres = (KSP_PGMRES *)ksp->data;
   PetscReal   res_norm, res, newnorm;
-  PetscInt    it     = 0, j, k;
+  PetscInt    it     = 0;
   PetscBool   hapend = PETSC_FALSE;
 
   PetscFunctionBegin;
-  if (itcount) *itcount = 0;
+  if (itcount != NULL) *itcount = 0;
   PetscCall(VecNormalize(VEC_VV(0), &res_norm));
   KSPCheckNorm(ksp, res_norm);
   res    = res_norm;
@@ -80,8 +80,8 @@ static PetscErrorCode KSPPGMRESCycle(PetscInt *itcount, KSP ksp)
         PetscCall(KSPMonitor(ksp, ksp->its, ksp->rnorm));
       }
       /* Catch error in happy breakdown and signal convergence and break from loop */
-      if (hapend) {
-        PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy break down, but convergence was not indicated. Residual norm = %g", (double)res);
+      if (hapend == PETSC_TRUE) {
+        PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy break down, but convergence was not indicated. Residual norm = %g", (double)res);
         ksp->reason = KSP_DIVERGED_BREAKDOWN;
         break;
       }
@@ -94,7 +94,7 @@ static PetscErrorCode KSPPGMRESCycle(PetscInt *itcount, KSP ksp)
       PetscCall(VecScale(Znext, 1. / *HH(it - 1, it - 2)));
 
       /* In the previous iteration, we projected an unnormalized Zcur against the Krylov basis, so we need to fix the column of H resulting from that projection. */
-      for (k = 0; k < it; k++) *HH(k, it - 1) /= *HH(it - 1, it - 2);
+      for (PetscInt k = 0; k < it; k++) *HH(k, it - 1) /= *HH(it - 1, it - 2);
       /* When Zcur was projected against the Krylov basis, VV(it-1) was still not normalized, so fix that too. This
        * column is complete except for HH(it,it-1) which we won't know until the next iteration. */
       *HH(it - 1, it - 1) /= *HH(it - 1, it - 2);
@@ -127,15 +127,15 @@ static PetscErrorCode KSPPGMRESCycle(PetscInt *itcount, KSP ksp)
        * Note that column it-1 of HH is correct. For all previous columns, we must look at HES because HH has already
        * been transformed to upper triangular form.
        */
-      for (k = 0; k < it + 1; k++) {
+      for (PetscInt k = 0; k < it + 1; k++) {
         work[k] = 0;
-        for (j = PetscMax(0, k - 1); j < it - 1; j++) work[k] -= *HES(k, j) * *HH(j, it - 1);
+        for (PetscInt j = PetscMax(0, k - 1); j < it - 1; j++) work[k] -= *HES(k, j) * *HH(j, it - 1);
       }
       PetscCall(VecMAXPY(Znext, it + 1, work, &VEC_VV(0)));
       PetscCall(VecAXPY(Znext, -*HH(it - 1, it - 1), Zcur));
 
       /* Orthogonalize Zcur against existing basis vectors. */
-      for (k = 0; k < it; k++) work[k] = -*HH(k, it - 1);
+      for (PetscInt k = 0; k < it; k++) work[k] = -*HH(k, it - 1);
       PetscCall(VecMAXPY(Zcur, it, work, &VEC_VV(0)));
       /* Zcur is now orthogonal, and will be referred to as VEC_VV(it) again, though it is still not normalized. */
       /* Begin computing the norm of the new vector, will be normalized after the MatMult in the next iteration. */
@@ -148,7 +148,7 @@ static PetscErrorCode KSPPGMRESCycle(PetscInt *itcount, KSP ksp)
     /* Start an asynchronous split-mode reduction, the result of the MDot and Norm will be collected on the next iteration. */
     PetscCall(PetscCommSplitReductionBegin(PetscObjectComm((PetscObject)Znext)));
   }
-  if (itcount) *itcount = it - 1; /* Number of iterations actually completed. */
+  if (itcount != NULL) *itcount = it - 1; /* Number of iterations actually completed. */
 
   /*
     Solve for the "best" coefficients of the Krylov
@@ -172,7 +172,7 @@ static PetscErrorCode KSPSolve_PGMRES(KSP ksp)
   PetscBool   guess_zero = ksp->guess_zero;
 
   PetscFunctionBegin;
-  PetscCheck(!ksp->calc_sings || pgmres->Rsvd, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
+  PetscCheck(ksp->calc_sings == PETSC_FALSE || pgmres->Rsvd != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));
   ksp->its = 0;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)ksp));
@@ -277,7 +277,7 @@ static PetscErrorCode KSPPGMRESUpdateHessenberg(KSP ksp, PetscInt it, PetscBool 
 
   /* compute new plane rotation */
 
-  if (!*hapend) {
+  if (*hapend == PETSC_FALSE) {
     PetscReal delta = PetscSqrtReal(PetscSqr(PetscAbsScalar(hh[it])) + PetscSqr(PetscAbsScalar(hh[it + 1])));
     if (delta == 0.0) {
       ksp->reason = KSP_DIVERGED_NULL;
@@ -307,17 +307,17 @@ static PetscErrorCode KSPBuildSolution_PGMRES(KSP ksp, Vec ptr, Vec *result)
   KSP_PGMRES *pgmres = (KSP_PGMRES *)ksp->data;
 
   PetscFunctionBegin;
-  if (!ptr) {
-    if (!pgmres->sol_temp) PetscCall(VecDuplicate(ksp->vec_sol, &pgmres->sol_temp));
+  if (ptr == NULL) {
+    if (pgmres->sol_temp == NULL) PetscCall(VecDuplicate(ksp->vec_sol, &pgmres->sol_temp));
     ptr = pgmres->sol_temp;
   }
-  if (!pgmres->nrs) {
+  if (pgmres->nrs == NULL) {
     /* allocate the work area */
     PetscCall(PetscMalloc1(pgmres->restart_size, &pgmres->nrs));
   }
 
   PetscCall(KSPPGMRESBuildSoln(pgmres->nrs, ksp->vec_sol, ptr, ksp, pgmres->it));
-  if (result) *result = ptr;
+  if (result != NULL) *result = ptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

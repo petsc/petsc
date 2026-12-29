@@ -26,8 +26,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFCreateLocalizationMat_Kokkos(PetscDALETK
   using DevScalar1D  = Kokkos::View<PetscScalar *, Kokkos::LayoutLeft, MemSpace>;
   using HostInt1D    = Kokkos::View<PetscInt *, Kokkos::LayoutLeft, Kokkos::HostSpace>;
   using HostScalar1D = Kokkos::View<PetscScalar *, Kokkos::LayoutLeft, Kokkos::HostSpace>;
-  PetscInt                                                  dim, n_vert_local, n_obs_global, n_obs_local, n_obs_cand;
-  PetscInt                                                  total_nnz   = 0;
+  PetscInt                                                  dim, n_vert_local, n_obs_global, n_obs_local, n_obs_cand, total_nnz = 0;
   PetscInt64                                                total_nnz64 = 0;
   PetscInt                                                  row_max     = 0;
   PetscInt                                                 *obs_global_idx_host;
@@ -95,7 +94,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFCreateLocalizationMat_Kokkos(PetscDALETK
   PetscCallCXX(row_counts_dev = Kokkos::View<PetscInt *, Kokkos::LayoutLeft, MemSpace>("row_counts", n_vert_local));
 
   Kokkos::parallel_for(
-    "CountNnzPerRow", Kokkos::RangePolicy<ExecSpace>(0, n_vert_local), KOKKOS_LAMBDA(const PetscInt i) {
+    "CountNnzPerRow", Kokkos::RangePolicy<ExecSpace>(0, n_vert_local), KOKKOS_LAMBDA(PetscInt i) {
       PetscReal v_coords[3] = {0.0, 0.0, 0.0};
       for (PetscInt dd = 0; dd < dim; ++dd) v_coords[dd] = PetscRealPart(vertex_coords_dev(i, dd));
 
@@ -140,7 +139,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFCreateLocalizationMat_Kokkos(PetscDALETK
 #endif
 
   Kokkos::parallel_for(
-    "FillLocalizationMatrix", Kokkos::RangePolicy<ExecSpace>(0, n_vert_local), KOKKOS_LAMBDA(const PetscInt i) {
+    "FillLocalizationMatrix", Kokkos::RangePolicy<ExecSpace>(0, n_vert_local), KOKKOS_LAMBDA(PetscInt i) {
       PetscInt offset = row_offsets_dev(i);
 
       PetscReal v_coords[3] = {0.0, 0.0, 0.0};

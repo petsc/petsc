@@ -4,11 +4,12 @@ static char help[] = "Tests the routines VecScatterCreateToAll(), VecScatterCrea
 
 int main(int argc, char **argv)
 {
-  PetscInt    n = 3, i, len, start, end;
-  PetscMPIInt size, rank;
-  PetscScalar value, *yy;
-  Vec         x, y, z, y_t;
-  VecScatter  toall, tozero;
+  PetscInt     n = 3, len, start, end;
+  PetscMPIInt  size, rank;
+  PetscScalar  value;
+  PetscScalar *yy;
+  Vec          x, y, z, y_t;
+  VecScatter   toall, tozero;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -21,7 +22,7 @@ int main(int argc, char **argv)
   /* each processor inserts its values */
 
   PetscCall(VecGetOwnershipRange(x, &start, &end));
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     value = (PetscScalar)i;
     PetscCall(VecSetValues(x, 1, &i, &value, INSERT_VALUES));
   }

@@ -10,7 +10,7 @@ int main(int argc, char **args)
   PetscBool    flg, viewmats = PETSC_FALSE;
   PetscMPIInt  rank, size;
   PetscReal    fill = 1.0;
-  PetscInt     m, n, i, j, BN = 10, rstart, rend, *rows, *cols;
+  PetscInt     m, n, BN = 10, rstart, rend, *rows, *cols;
   PetscScalar *Barray, *Carray, rval, *array;
   Vec          x, y;
   PetscRandom  rand;
@@ -21,7 +21,7 @@ int main(int argc, char **args)
 
   /* Determine file from which we read the matrix A */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
 
   /* Load matrix A */
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
@@ -31,14 +31,14 @@ int main(int argc, char **args)
 
   /* Print (for testing only) */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-view_mats", &viewmats));
-  if (viewmats) {
+  if (viewmats == PETSC_TRUE) {
     if (rank == 0) printf("A_aij:\n");
     PetscCall(MatView(A, NULL));
   }
 
   /* Test MatTransposeMatMult_aij_aij() */
   PetscCall(MatTransposeMatMult(A, A, MAT_INITIAL_MATRIX, fill, &C));
-  if (viewmats) {
+  if (viewmats == PETSC_TRUE) {
     if (rank == 0) printf("\nC = A_aij^T * A_aij:\n");
     PetscCall(MatView(C, NULL));
   }
@@ -54,12 +54,12 @@ int main(int argc, char **args)
   PetscCall(MatGetOwnershipRange(Bdense, &rstart, &rend));
 
   PetscCall(PetscMalloc3(m, &rows, BN, &cols, m * BN, &array));
-  for (i = 0; i < m; i++) rows[i] = rstart + i;
+  for (PetscInt i = 0; i < m; i++) rows[i] = rstart + i;
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rand));
   PetscCall(PetscRandomSetFromOptions(rand));
-  for (j = 0; j < BN; j++) {
+  for (PetscInt j = 0; j < BN; j++) {
     cols[j] = j;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       PetscCall(PetscRandomGetValue(rand, &rval));
       array[m * j + i] = rval;
     }
@@ -69,7 +69,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyEnd(Bdense, MAT_FINAL_ASSEMBLY));
   PetscCall(PetscRandomDestroy(&rand));
   PetscCall(PetscFree3(rows, cols, array));
-  if (viewmats) {
+  if (viewmats == PETSC_TRUE) {
     if (rank == 0) printf("\nBdense:\n");
     PetscCall(MatView(Bdense, NULL));
   }
@@ -77,7 +77,7 @@ int main(int argc, char **args)
   /* Test MatTransposeMatMult_aij_dense() */
   PetscCall(MatTransposeMatMult(A, Bdense, MAT_INITIAL_MATRIX, fill, &C));
   PetscCall(MatTransposeMatMult(A, Bdense, MAT_REUSE_MATRIX, fill, &C));
-  if (viewmats) {
+  if (viewmats == PETSC_TRUE) {
     if (rank == 0) printf("\nC=A^T*Bdense:\n");
     PetscCall(MatView(C, NULL));
   }
@@ -103,7 +103,7 @@ int main(int argc, char **args)
   /* Cdense[:,j] = A^T * Bdense[:,j] */
   PetscCall(MatDenseGetArray(Bdense, &Barray));
   PetscCall(MatDenseGetArray(Cdense, &Carray));
-  for (j = 0; j < BN; j++) {
+  for (PetscInt j = 0; j < BN; j++) {
     PetscCall(VecPlaceArray(x, Barray));
     PetscCall(VecPlaceArray(y, Carray));
 
@@ -116,13 +116,13 @@ int main(int argc, char **args)
   }
   PetscCall(MatDenseRestoreArray(Bdense, &Barray));
   PetscCall(MatDenseRestoreArray(Cdense, &Carray));
-  if (viewmats) {
+  if (viewmats == PETSC_TRUE) {
     if (rank == 0) printf("\nCdense:\n");
     PetscCall(MatView(Cdense, NULL));
   }
 
   PetscCall(MatEqual(C, Cdense, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     if (rank == 0) printf(" C != Cdense\n");
   }
 

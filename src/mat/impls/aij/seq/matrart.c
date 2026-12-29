@@ -17,23 +17,22 @@ static PetscErrorCode MatProductCtxDestroy_SeqAIJ_RARt(PetscCtxRt data)
   PetscCall(MatDestroy(&rart->RARt));
   PetscCall(MatDestroy(&rart->ARt));
   PetscCall(PetscFree(rart->work));
-  if (rart->destroy) PetscCall((*rart->destroy)(&rart->data));
+  if (rart->destroy != NULL) PetscCall((*rart->destroy)(&rart->data));
   PetscCall(PetscFree(rart));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode MatRARtSymbolic_SeqAIJ_SeqAIJ_colorrart(Mat A, Mat R, PetscReal fill, Mat C)
 {
-  Mat                  P;
+  Mat                  P, Rt_dense, RARt_dense;
   MatProductCtx_RARt  *rart;
   MatColoring          coloring;
   MatTransposeColoring matcoloring;
   ISColoring           iscoloring;
-  Mat                  Rt_dense, RARt_dense;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 4);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   /* create symbolic P=Rt */
   PetscCall(MatTransposeSymbolic(R, &P));
 
@@ -106,11 +105,10 @@ static PetscErrorCode MatMatMatMultNumeric_SeqAIJ_SeqAIJ_SeqDense(Mat R, Mat A, 
   PetscScalar        r1, r2, r3, r4;
   const PetscScalar *b, *b1, *b2, *b3, *b4;
   MatScalar         *aa, *ra;
-  PetscInt           cn = B->cmap->n, bm = B->rmap->n, col, i, j, n, *ai = a->i, *aj, am = A->rmap->n;
-  PetscInt           am2 = 2 * am, am3 = 3 * am, bm4 = 4 * bm;
+  PetscInt           cn = B->cmap->n, bm = B->rmap->n, col, n;
+  PetscInt          *ai = a->i, *aj, *rj;
+  PetscInt           am = A->rmap->n, am2 = 2 * am, am3 = 3 * am, bm4 = 4 * bm, rm = R->rmap->n, dm = RAB->rmap->n, dn = RAB->cmap->n, rm2 = 2 * rm, rm3 = 3 * rm, colrm;
   PetscScalar       *d, *c, *c2, *c3, *c4;
-  PetscInt          *rj, rm = R->rmap->n, dm = RAB->rmap->n, dn = RAB->cmap->n;
-  PetscInt           rm2 = 2 * rm, rm3 = 3 * rm, colrm;
 
   PetscFunctionBegin;
   if (!dm || !dn) PetscFunctionReturn(PETSC_SUCCESS);
@@ -125,7 +123,7 @@ static PetscErrorCode MatMatMatMultNumeric_SeqAIJ_SeqAIJ_SeqDense(Mat R, Mat A, 
      */
     PetscBool via_matmatmult = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-matrart_via_matmatmult", &via_matmatmult, NULL));
-    if (via_matmatmult) {
+    if (via_matmatmult == PETSC_TRUE) {
       Mat AB_den = NULL;
       PetscCall(MatCreate(PetscObjectComm((PetscObject)A), &AB_den));
       PetscCall(MatMatMultSymbolic_SeqAIJ_SeqDense(A, B, 0.0, AB_den));
@@ -147,12 +145,12 @@ static PetscErrorCode MatMatMatMultNumeric_SeqAIJ_SeqAIJ_SeqDense(Mat R, Mat A, 
   c3 = c2 + am;
   c4 = c3 + am;
   for (col = 0; col < cn - 4; col += 4) { /* over columns of C */
-    for (i = 0; i < am; i++) {            /* over rows of A in those columns */
+    for (PetscInt i = 0; i < am; i++) {   /* over rows of A in those columns */
       r1 = r2 = r3 = r4 = 0.0;
       n                 = ai[i + 1] - ai[i];
       aj                = a->j + ai[i];
       aa                = a->a + ai[i];
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         r1 += (*aa) * b1[*aj];
         r2 += (*aa) * b2[*aj];
         r3 += (*aa) * b3[*aj];
@@ -170,12 +168,12 @@ static PetscErrorCode MatMatMatMultNumeric_SeqAIJ_SeqAIJ_SeqDense(Mat R, Mat A, 
 
     /* RAB[:,col] = R*C[:,col] */
     colrm = col * rm;
-    for (i = 0; i < rm; i++) { /* over rows of R in those columns */
+    for (PetscInt i = 0; i < rm; i++) { /* over rows of R in those columns */
       r1 = r2 = r3 = r4 = 0.0;
       n                 = r->i[i + 1] - r->i[i];
       rj                = r->j + r->i[i];
       ra                = r->a + r->i[i];
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         r1 += (*ra) * c[*rj];
         r2 += (*ra) * c2[*rj];
         r3 += (*ra) * c3[*rj];
@@ -187,23 +185,23 @@ static PetscErrorCode MatMatMatMultNumeric_SeqAIJ_SeqAIJ_SeqDense(Mat R, Mat A, 
       d[colrm + rm3 + i] = r4;
     }
   }
-  for (; col < cn; col++) {    /* over extra columns of C */
-    for (i = 0; i < am; i++) { /* over rows of A in those columns */
+  for (; col < cn; col++) {             /* over extra columns of C */
+    for (PetscInt i = 0; i < am; i++) { /* over rows of A in those columns */
       r1 = 0.0;
       n  = a->i[i + 1] - a->i[i];
       aj = a->j + a->i[i];
       aa = a->a + a->i[i];
-      for (j = 0; j < n; j++) r1 += (*aa++) * b1[*aj++];
+      for (PetscInt j = 0; j < n; j++) r1 += (*aa++) * b1[*aj++];
       c[i] = r1;
     }
     b1 += bm;
 
-    for (i = 0; i < rm; i++) { /* over rows of R in those columns */
+    for (PetscInt i = 0; i < rm; i++) { /* over rows of R in those columns */
       r1 = 0.0;
       n  = r->i[i + 1] - r->i[i];
       rj = r->j + r->i[i];
       ra = r->a + r->i[i];
-      for (j = 0; j < n; j++) r1 += (*ra++) * c[*rj++];
+      for (PetscInt j = 0; j < n; j++) r1 += (*ra++) * c[*rj++];
       d[col * rm + i] = r1;
     }
   }
@@ -222,7 +220,7 @@ PetscErrorCode MatRARtNumeric_SeqAIJ_SeqAIJ_colorrart(Mat A, Mat R, Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
-  PetscCheck(C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
+  PetscCheck(C->product->data != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
   rart = (MatProductCtx_RARt *)C->product->data;
 
   /* Get dense Rt by Apply MatTransposeColoring to R */
@@ -247,7 +245,7 @@ PetscErrorCode MatRARtSymbolic_SeqAIJ_SeqAIJ_matmattransposemult(Mat A, Mat R, P
 
   PetscFunctionBegin;
   MatCheckProduct(C, 4);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   /* create symbolic ARt = A*R^T  */
   PetscCall(MatProductCreate(A, R, NULL, &ARt));
   PetscCall(MatProductSetType(ARt, MATPRODUCT_ABt));
@@ -281,7 +279,7 @@ PetscErrorCode MatRARtNumeric_SeqAIJ_SeqAIJ_matmattransposemult(Mat A, Mat R, Ma
 
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
-  PetscCheck(C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
+  PetscCheck(C->product->data != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
   rart = (MatProductCtx_RARt *)C->product->data;
   PetscCall(MatMatTransposeMultNumeric_SeqAIJ_SeqAIJ(A, R, rart->ARt)); /* dominate! */
   PetscCall(MatMatMultNumeric_SeqAIJ_SeqAIJ(R, rart->ARt, C));
@@ -295,7 +293,7 @@ PetscErrorCode MatRARtSymbolic_SeqAIJ_SeqAIJ(Mat A, Mat R, PetscReal fill, Mat C
 
   PetscFunctionBegin;
   MatCheckProduct(C, 4);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(MatTranspose(R, MAT_INITIAL_MATRIX, &Rt));
   PetscCall(MatMatMatMultSymbolic_SeqAIJ_SeqAIJ_SeqAIJ(R, A, Rt, fill, C));
 
@@ -316,7 +314,7 @@ PetscErrorCode MatRARtNumeric_SeqAIJ_SeqAIJ(Mat A, Mat R, Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
-  PetscCheck(C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
+  PetscCheck(C->product->data != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
   rart = (MatProductCtx_RARt *)C->product->data;
   PetscCall(MatTranspose(R, MAT_REUSE_MATRIX, &rart->Rt));
   /* MatMatMatMultSymbolic used a different data */
@@ -372,19 +370,19 @@ PetscErrorCode MatProductSymbolic_RARt_SeqAIJ_SeqAIJ(Mat C)
 
   PetscFunctionBegin;
   PetscCall(PetscStrcmp(alg, "r*a*rt", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatRARtSymbolic_SeqAIJ_SeqAIJ(A, R, fill, C));
     goto next;
   }
 
   PetscCall(PetscStrcmp(alg, "r*art", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatRARtSymbolic_SeqAIJ_SeqAIJ_matmattransposemult(A, R, fill, C));
     goto next;
   }
 
   PetscCall(PetscStrcmp(alg, "coloring_rart", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatRARtSymbolic_SeqAIJ_SeqAIJ_colorrart(A, R, fill, C));
     goto next;
   }

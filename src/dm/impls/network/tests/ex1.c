@@ -23,7 +23,7 @@ PetscErrorCode CreateStarGraphEdgeList(PetscInt k, PetscBool directin, PetscInt 
   *ne = k;
   PetscCall(PetscCalloc1(2 * k, edgelist));
 
-  if (directin) {
+  if (directin == PETSC_TRUE) {
     for (PetscInt i = 0; i < k; i++) {
       (*edgelist)[2 * i]     = i + 1;
       (*edgelist)[2 * i + 1] = 0;
@@ -55,7 +55,7 @@ PetscErrorCode CreateSimpleStarGraph(MPI_Comm comm, PetscInt numdofvert, PetscIn
 {
   DM          dm;
   PetscMPIInt rank;
-  PetscInt    ne       = 0, compkey, eStart, eEnd, vStart, vEnd, e, v;
+  PetscInt    ne       = 0, compkey, eStart, eEnd, vStart, vEnd;
   PetscInt   *edgelist = NULL, *compedge, *compvert;
 
   PetscFunctionBegin;
@@ -70,11 +70,11 @@ PetscErrorCode CreateSimpleStarGraph(MPI_Comm comm, PetscInt numdofvert, PetscIn
   PetscCall(DMNetworkGetEdgeRange(dm, &eStart, &eEnd));
   PetscCall(DMNetworkGetVertexRange(dm, &vStart, &vEnd));
   PetscCall(PetscMalloc2(eEnd - eStart, &compedge, vEnd - vStart, &compvert));
-  for (e = eStart; e < eEnd; e++) {
+  for (PetscInt e = eStart; e < eEnd; e++) {
     compedge[e - eStart] = e;
     PetscCall(DMNetworkAddComponent(dm, e, compkey, &compedge[e - eStart], numdofedge));
   }
-  for (v = vStart; v < vEnd; v++) {
+  for (PetscInt v = vStart; v < vEnd; v++) {
     compvert[v - vStart] = v;
     PetscCall(DMNetworkAddComponent(dm, v, compkey, &compvert[v - vStart], numdofvert));
   }
@@ -90,9 +90,8 @@ PetscErrorCode CreateSimpleStarGraph(MPI_Comm comm, PetscInt numdofvert, PetscIn
 int main(int argc, char **argv)
 {
   DM           dm, dmclone, plex;
-  PetscInt     e, eStart, eEnd, ndofs, ndofsprev;
-  PetscInt    *compprev, *comp, compkey;
-  PetscInt     dofv = 1, dofe = 1, ne = 1;
+  PetscInt     eStart, eEnd, ndofs, ndofsprev, compkey, dofv = 1, dofe = 1, ne = 1;
+  PetscInt    *compprev, *comp;
   PetscSection sec;
   Vec          vec;
 
@@ -118,7 +117,7 @@ int main(int argc, char **argv)
   PetscCall(DMNetworkRegisterComponent(dmclone, "unusedclone", sizeof(PetscInt), &compkey));
   PetscCall(DMNetworkGetEdgeRange(dmclone, &eStart, &eEnd));
   PetscCall(PetscMalloc1(eEnd - eStart, &comp));
-  for (e = eStart; e < eEnd; e++) {
+  for (PetscInt e = eStart; e < eEnd; e++) {
     comp[e - eStart] = e;
     PetscCall(DMNetworkAddComponent(dmclone, e, compkey, &comp[e - eStart], 2));
   }

@@ -5,17 +5,15 @@
 PetscErrorCode PumpHeadCurveResidual(SNES snes, Vec X, Vec F, PetscCtx ctx)
 {
   const PetscScalar *x;
-  PetscScalar       *f;
   Pump              *pump = (Pump *)ctx;
-  PetscScalar       *head = pump->headcurve.head, *flow = pump->headcurve.flow;
-  PetscInt           i;
+  PetscScalar       *f, *head = pump->headcurve.head, *flow = pump->headcurve.flow;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArray(F, &f));
 
   f[0] = f[1] = f[2] = 0;
-  for (i = 0; i < pump->headcurve.npt; i++) {
+  for (PetscInt i = 0; i < pump->headcurve.npt; i++) {
     f[0] += x[0] - x[1] * PetscPowScalar(flow[i], x[2]) - head[i];                                                          /* Partial w.r.t x[0] */
     f[1] += (x[0] - x[1] * PetscPowScalar(flow[i], x[2]) - head[i]) * -1 * PetscPowScalar(flow[i], x[2]);                   /* Partial w.r.t x[1] */
     f[2] += (x[0] - x[1] * PetscPowScalar(flow[i], x[2]) - head[i]) * -1 * x[1] * x[2] * PetscPowScalar(flow[i], x[2] - 1); /* Partial w.r.t x[2] */
@@ -98,19 +96,18 @@ int CheckDataSegmentEnd(const char *line)
 */
 PetscErrorCode GetDataSegment(FILE *fp, char *line, fpos_t *data_segment_start_pos, PetscInt *ndatalines)
 {
-  PetscInt data_segment_end;
-  PetscInt nlines = 0;
+  PetscInt data_segment_end, nlines = 0;
 
   PetscFunctionBegin;
   data_segment_end = 0;
   fgetpos(fp, data_segment_start_pos);
-  PetscCheck(fgets(line, MAXLINE, fp), PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read data segment from file");
+  PetscCheck(fgets(line, MAXLINE, fp) != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read data segment from file");
   while (LineStartsWith(line, ";")) {
     fgetpos(fp, data_segment_start_pos);
-    PetscCheck(fgets(line, MAXLINE, fp), PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read data segment from file");
+    PetscCheck(fgets(line, MAXLINE, fp) != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read data segment from file");
   }
   while (!data_segment_end) {
-    PetscCheck(fgets(line, MAXLINE, fp), PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read data segment from file");
+    PetscCheck(fgets(line, MAXLINE, fp) != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read data segment from file");
     nlines++;
     data_segment_end = CheckDataSegmentEnd(line);
   }
@@ -123,10 +120,9 @@ PetscErrorCode WaterReadData(WATERDATA *water, char *filename)
   FILE        *fp = NULL;
   VERTEX_Water vert;
   EDGE_Water   edge;
-  fpos_t       junc_start_pos, res_start_pos, tank_start_pos, pipe_start_pos, pump_start_pos;
-  fpos_t       curve_start_pos, title_start_pos;
+  fpos_t       junc_start_pos, res_start_pos, tank_start_pos, pipe_start_pos, pump_start_pos, curve_start_pos, title_start_pos;
   char         line[MAXLINE];
-  PetscInt     i, j, nv = 0, ne = 0, ncurve = 0, ntitle = 0, nlines, ndata, curve_id;
+  PetscInt     nv = 0, ne = 0, ncurve = 0, ntitle = 0, nlines, ndata, curve_id;
   Junction    *junction  = NULL;
   Reservoir   *reservoir = NULL;
   Tank        *tank      = NULL;
@@ -139,43 +135,43 @@ PetscErrorCode WaterReadData(WATERDATA *water, char *filename)
   water->nvertex = water->nedge = 0;
   fp                            = fopen(filename, "rb");
   /* Check for valid file */
-  PetscCheck(fp, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Can't open EPANET data file %s", filename);
+  PetscCheck(fp != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Can't open EPANET data file %s", filename);
 
   /* Read file and get line numbers for different data segments */
-  while (fgets(line, MAXLINE, fp)) {
-    if (strstr(line, "[TITLE]")) PetscCall(GetDataSegment(fp, line, &title_start_pos, &ntitle));
+  while (fgets(line, MAXLINE, fp) != NULL) {
+    if (strstr(line, "[TITLE]") != NULL) PetscCall(GetDataSegment(fp, line, &title_start_pos, &ntitle));
 
-    if (strstr(line, "[JUNCTIONS]")) {
+    if (strstr(line, "[JUNCTIONS]") != NULL) {
       PetscCall(GetDataSegment(fp, line, &junc_start_pos, &nlines));
       water->nvertex += nlines;
       water->njunction = nlines;
     }
 
-    if (strstr(line, "[RESERVOIRS]")) {
+    if (strstr(line, "[RESERVOIRS]") != NULL) {
       PetscCall(GetDataSegment(fp, line, &res_start_pos, &nlines));
       water->nvertex += nlines;
       water->nreservoir = nlines;
     }
 
-    if (strstr(line, "[TANKS]")) {
+    if (strstr(line, "[TANKS]") != NULL) {
       PetscCall(GetDataSegment(fp, line, &tank_start_pos, &nlines));
       water->nvertex += nlines;
       water->ntank = nlines;
     }
 
-    if (strstr(line, "[PIPES]")) {
+    if (strstr(line, "[PIPES]") != NULL) {
       PetscCall(GetDataSegment(fp, line, &pipe_start_pos, &nlines));
       water->nedge += nlines;
       water->npipe = nlines;
     }
 
-    if (strstr(line, "[PUMPS]")) {
+    if (strstr(line, "[PUMPS]") != NULL) {
       PetscCall(GetDataSegment(fp, line, &pump_start_pos, &nlines));
       water->nedge += nlines;
       water->npump = nlines;
     }
 
-    if (strstr(line, "[CURVES]")) PetscCall(GetDataSegment(fp, line, &curve_start_pos, &ncurve));
+    if (strstr(line, "[CURVES]") != NULL) PetscCall(GetDataSegment(fp, line, &curve_start_pos, &ncurve));
   }
 
   /* Allocate vertex and edge data structs */
@@ -186,9 +182,9 @@ PetscErrorCode WaterReadData(WATERDATA *water, char *filename)
 
   /* Junctions */
   fsetpos(fp, &junc_start_pos);
-  for (i = 0; i < water->njunction; i++) {
+  for (PetscInt i = 0; i < water->njunction; i++) {
     int id = 0, pattern = 0;
-    PetscCheck(fgets(line, MAXLINE, fp), PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read junction from file");
+    PetscCheck(fgets(line, MAXLINE, fp) != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read junction from file");
     vert[nv].type = VERTEX_TYPE_JUNCTION;
     junction      = &vert[nv].junc;
     ndata         = sscanf(line, "%d %lf %lf %d", &id, &v1, &v2, &pattern);
@@ -204,9 +200,9 @@ PetscErrorCode WaterReadData(WATERDATA *water, char *filename)
 
   /* Reservoirs */
   fsetpos(fp, &res_start_pos);
-  for (i = 0; i < water->nreservoir; i++) {
+  for (PetscInt i = 0; i < water->nreservoir; i++) {
     int id = 0, pattern = 0;
-    PetscCheck(fgets(line, MAXLINE, fp), PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read reservoir from file");
+    PetscCheck(fgets(line, MAXLINE, fp) != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read reservoir from file");
     vert[nv].type = VERTEX_TYPE_RESERVOIR;
     reservoir     = &vert[nv].res;
     ndata         = sscanf(line, "%d %lf %d", &id, &v1, &pattern);
@@ -220,9 +216,9 @@ PetscErrorCode WaterReadData(WATERDATA *water, char *filename)
 
   /* Tanks */
   fsetpos(fp, &tank_start_pos);
-  for (i = 0; i < water->ntank; i++) {
+  for (PetscInt i = 0; i < water->ntank; i++) {
     int id = 0, curve = 0;
-    PetscCheck(fgets(line, MAXLINE, fp), PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read data tank from file");
+    PetscCheck(fgets(line, MAXLINE, fp) != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read data tank from file");
     vert[nv].type = VERTEX_TYPE_TANK;
     tank          = &vert[nv].tank;
     ndata         = sscanf(line, "%d %lf %lf %lf %lf %lf %lf %d", &id, &v1, &v2, &v3, &v4, &v5, &v6, &curve);
@@ -241,9 +237,9 @@ PetscErrorCode WaterReadData(WATERDATA *water, char *filename)
 
   /* Pipes */
   fsetpos(fp, &pipe_start_pos);
-  for (i = 0; i < water->npipe; i++) {
+  for (PetscInt i = 0; i < water->npipe; i++) {
     int id = 0, node1 = 0, node2 = 0;
-    PetscCheck(fgets(line, MAXLINE, fp), PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read data pipe from file");
+    PetscCheck(fgets(line, MAXLINE, fp) != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read data pipe from file");
     edge[ne].type   = EDGE_TYPE_PIPE;
     pipe            = &edge[ne].pipe;
     ndata           = sscanf(line, "%d %d %d %lf %lf %lf %lf %s", &id, &node1, &node2, &v1, &v2, &v3, &v4, pipe->stat);
@@ -268,9 +264,9 @@ PetscErrorCode WaterReadData(WATERDATA *water, char *filename)
 
   /* Pumps */
   fsetpos(fp, &pump_start_pos);
-  for (i = 0; i < water->npump; i++) {
+  for (PetscInt i = 0; i < water->npump; i++) {
     int id = 0, node1 = 0, node2 = 0, paramid = 0;
-    PetscCheck(fgets(line, MAXLINE, fp), PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read data pump from file");
+    PetscCheck(fgets(line, MAXLINE, fp) != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read data pump from file");
     edge[ne].type = EDGE_TYPE_PUMP;
     pump          = &edge[ne].pump;
     ndata         = sscanf(line, "%d %d %d %s %d", &id, &node1, &node2, pump->param, &paramid);
@@ -285,16 +281,16 @@ PetscErrorCode WaterReadData(WATERDATA *water, char *filename)
 
   /* Curves */
   fsetpos(fp, &curve_start_pos);
-  for (i = 0; i < ncurve; i++) {
+  for (PetscInt i = 0; i < ncurve; i++) {
     int icurve_id = 0;
-    PetscCheck(fgets(line, MAXLINE, fp), PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read data curve from file");
+    PetscCheck(fgets(line, MAXLINE, fp) != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Cannot read data curve from file");
     ndata = sscanf(line, "%d %lf %lf", &icurve_id, &v1, &v2);
     PetscCheck(ndata == 3, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read curve data");
     curve_id = icurve_id;
     curve_x  = (PetscScalar)v1;
     curve_y  = (PetscScalar)v2;
     /* Check for pump with the curve_id */
-    for (j = water->npipe; j < water->npipe + water->npump; j++) {
+    for (PetscInt j = water->npipe; j < water->npipe + water->npump; j++) {
       if (water->edge[j].pump.paramid == curve_id) {
         PetscCheck(pump->headcurve.npt != 3, PETSC_COMM_SELF, PETSC_ERR_SUP, "Pump %" PetscInt_FMT " [%" PetscInt_FMT " --> %" PetscInt_FMT "]: No support for more than 3-pt head-flow curve", pump->id, pump->node1, pump->node2);
         pump                                      = &water->edge[j].pump;
@@ -309,7 +305,7 @@ PetscErrorCode WaterReadData(WATERDATA *water, char *filename)
   fclose(fp);
 
   /* Get pump curve parameters */
-  for (j = water->npipe; j < water->npipe + water->npump; j++) {
+  for (PetscInt j = water->npipe; j < water->npipe + water->npump; j++) {
     pump = &water->edge[j].pump;
     if (strcmp(pump->param, "HEAD") == 0) {
       /* Head-flow curve */

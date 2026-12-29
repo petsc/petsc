@@ -5,8 +5,7 @@ static char help[] = "Tests DMGlobalToLocal() for 3d DA with stencil width of 2.
 
 int main(int argc, char **argv)
 {
-  PetscInt        N = 3, M = 2, P = 4, dof = 1, rstart, rend, i;
-  PetscInt        stencil_width = 2;
+  PetscInt        N = 3, M = 2, P = 4, dof = 1, rstart, rend, stencil_width = 2;
   PetscMPIInt     rank;
   DMBoundaryType  bx = DM_BOUNDARY_NONE, by = DM_BOUNDARY_NONE, bz = DM_BOUNDARY_NONE;
   DMDAStencilType stencil_type = DMDA_STENCIL_STAR;
@@ -28,7 +27,7 @@ int main(int argc, char **argv)
   PetscCall(DMSetUp(da));
   PetscCall(DMCreateGlobalVector(da, &global));
   PetscCall(VecGetOwnershipRange(global, &rstart, &rend));
-  for (i = rstart; i < rend; i++) PetscCall(VecSetValue(global, i, (PetscReal)(i + 100 * rank), INSERT_VALUES));
+  for (PetscInt i = rstart; i < rend; i++) PetscCall(VecSetValue(global, i, (PetscReal)(i + 100 * rank), INSERT_VALUES));
   PetscCall(VecAssemblyBegin(global));
   PetscCall(VecAssemblyEnd(global));
   PetscCall(DMCreateLocalVector(da, &local));

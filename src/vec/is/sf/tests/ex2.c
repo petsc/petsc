@@ -9,7 +9,7 @@ static char help[] = "Test SF cuda stream synchronization in device to host comm
 #include <petscvec.h>
 int main(int argc, char **argv)
 {
-  PetscInt           i, n = 100000; /* Big enough to make the asynchronous copy meaningful */
+  PetscInt           n = 100000; /* Big enough to make the asynchronous copy meaningful */
   PetscScalar       *val;
   const PetscScalar *yval;
   Vec                x, y;
@@ -17,7 +17,6 @@ int main(int argc, char **argv)
   IS                 ix, iy;
   VecScatter         vscat;
 
-  PetscFunctionBegin;
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -34,7 +33,7 @@ int main(int argc, char **argv)
 
   /* Init x, y, and push them to GPU (their offloadmask = PETSC_OFFLOAD_GPU) */
   PetscCall(VecGetArray(x, &val));
-  for (i = 0; i < n; i++) val[i] = i / 2.0;
+  for (PetscInt i = 0; i < n; i++) val[i] = i / 2.0;
   PetscCall(VecRestoreArray(x, &val));
   PetscCall(VecScale(x, 2.0));
   PetscCall(VecSet(y, 314));

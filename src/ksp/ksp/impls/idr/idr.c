@@ -26,14 +26,13 @@ static PetscErrorCode KSPIDRInitShadowSpace_IDR(KSP ksp)
 {
   KSP_IDR     *idr = (KSP_IDR *)ksp->data;
   PetscScalar *dot;
-  PetscInt     k;
 
   PetscFunctionBegin;
   PetscCall(KSPIDRGetRandom(ksp, &idr->rand));
   PetscCall(PetscMalloc1(idr->s, &dot));
-  for (k = 0; k < idr->s; k++) PetscCall(VecSetRandom(idr->PP[k], idr->rand));
+  for (PetscInt k = 0; k < idr->s; k++) PetscCall(VecSetRandom(idr->PP[k], idr->rand));
   /* Gram-Schmidt orthonormalization */
-  for (k = 0; k < idr->s; k++) {
+  for (PetscInt k = 0; k < idr->s; k++) {
     PetscCall((*ksp->orthog)(ksp, idr->PP, k, NULL, dot));
     PetscCall(VecNormalize(idr->PP[k], NULL));
   }
@@ -58,7 +57,7 @@ static PetscErrorCode KSPSetUp_IDR(KSP ksp)
   idr->UU    = ksp->work + 3 + idr->s;
   idr->PP    = ksp->work + 3 + 2 * idr->s;
   idr->guess = ksp->work[3 + 3 * idr->s];
-  if (idr->M) PetscCall(PetscFree3(idr->M, idr->f, idr->c));
+  if (idr->M != NULL) PetscCall(PetscFree3(idr->M, idr->f, idr->c));
   PetscCall(PetscMalloc3(idr->s * idr->s, &idr->M, idr->s, &idr->f, idr->s, &idr->c));
   PetscCall(KSPIDRInitShadowSpace_IDR(ksp));
   PetscCall(PetscObjectGetId((PetscObject)ksp->work[0], &idr->workid));
@@ -83,7 +82,7 @@ static PetscErrorCode KSPSetUp_IDR(KSP ksp)
 static PetscErrorCode KSPSolve_IDR(KSP ksp)
 {
   KSP_IDR      *idr = (KSP_IDR *)ksp->data;
-  PetscInt      s   = idr->s, i, j, k;
+  PetscInt      s   = idr->s;
   PetscScalar  *M = idr->M, *f = idr->f, *c = idr->c;
   PetscScalar   alpha, beta, om, tr, sum;
   PetscReal     dp = 0.0, nr, nt, rho;
@@ -118,7 +117,7 @@ static PetscErrorCode KSPSolve_IDR(KSP ksp)
   /* Compute initial (preconditioned for left PC) residual R */
   PetscCall(KSPInitialResidual(ksp, X, V, T, R, B));
 
-  if (ksp->pc_side == PC_RIGHT && !ksp->guess_zero) {
+  if (ksp->pc_side == PC_RIGHT && ksp->guess_zero == PETSC_FALSE) {
     PetscCall(VecCopy(X, idr->guess));
     PetscCall(VecSet(X, 0.0));
   }
@@ -138,31 +137,31 @@ static PetscErrorCode KSPSolve_IDR(KSP ksp)
 
   if (!ksp->reason) {
     /* Initialize the IDR data: G = U = 0, M = I, omega = 1 */
-    for (k = 0; k < s; k++) {
+    for (PetscInt k = 0; k < s; k++) {
       PetscCall(VecSet(G[k], 0.0));
       PetscCall(VecSet(U[k], 0.0));
     }
     PetscCall(PetscArrayzero(M, s * s));
-    for (k = 0; k < s; k++) M[k + k * s] = 1.0;
+    for (PetscInt k = 0; k < s; k++) M[k + k * s] = 1.0;
     om = 1.0;
 
     while (ksp->its < ksp->max_it && !ksp->reason) {
       /* f = P^H r */
       PetscCall(VecMDot(R, s, P, f));
 
-      for (k = 0; k < s; k++) {
+      for (PetscInt k = 0; k < s; k++) {
         /* Forward substitution: solve lower-triangular M[k:s-1,k:s-1] c[k:s-1] = f[k:s-1] */
-        for (i = k; i < s; i++) {
+        for (PetscInt i = k; i < s; i++) {
           sum = f[i];
-          for (j = k; j < i; j++) sum -= M[i + j * s] * c[j];
+          for (PetscInt j = k; j < i; j++) sum -= M[i + j * s] * c[j];
           c[i] = sum / M[i + i * s];
         }
 
         /* v = r - sum_{j=k}^{s-1} c[j] G[j] */
         PetscCall(VecCopy(R, V));
-        for (j = k; j < s; j++) c[j] = -c[j];
+        for (PetscInt j = k; j < s; j++) c[j] = -c[j];
         PetscCall(VecMAXPY(V, s - k, c + k, G + k));
-        for (j = k; j < s; j++) c[j] = -c[j];
+        for (PetscInt j = k; j < s; j++) c[j] = -c[j];
 
         /* U[k] = omega*v + sum_{j=k}^{s-1} c[j] U[j]  (scale U[k] by c[k] first to avoid aliasing) */
         PetscCall(VecAXPBY(U[k], om, c[k], V));
@@ -172,7 +171,7 @@ static PetscErrorCode KSPSolve_IDR(KSP ksp)
         PetscCall(KSP_PCApplyBAorAB(ksp, U[k], G[k], T));
 
         /* Bi-orthogonalize G[k], U[k] against p_0,...,p_{k-1} */
-        for (i = 0; i < k; i++) {
+        for (PetscInt i = 0; i < k; i++) {
           PetscCall(VecDot(G[k], P[i], &alpha));
           alpha /= M[i + i * s];
           PetscCall(VecAXPY(G[k], -alpha, G[i]));
@@ -183,7 +182,7 @@ static PetscErrorCode KSPSolve_IDR(KSP ksp)
         PetscCall(VecMDot(G[k], s - k, &P[k], &M[k + k * s]));
 
         if (PetscAbsScalar(M[k + k * s]) < 10 * PETSC_MACHINE_EPSILON * nr) {
-          PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve breakdown due to zero M[k,k] in IDR(s)");
+          PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve breakdown due to zero M[k,k] in IDR(s)");
           ksp->reason = KSP_DIVERGED_BREAKDOWN;
           PetscCall(PetscInfo(ksp, "Breakdown in IDR(s) half-step: M[k,k] = 0\n"));
           break;
@@ -210,7 +209,7 @@ static PetscErrorCode KSPSolve_IDR(KSP ksp)
         if (ksp->reason || ksp->its >= ksp->max_it) break;
 
         /* Update remaining shadow projections: f[j] -= beta M[j][k], j > k */
-        for (i = k + 1; i < s; i++) f[i] -= beta * M[i + k * s];
+        for (PetscInt i = k + 1; i < s; i++) f[i] -= beta * M[i + k * s];
       }
       if (ksp->reason || ksp->its >= ksp->max_it) break;
 
@@ -224,7 +223,7 @@ static PetscErrorCode KSPSolve_IDR(KSP ksp)
       PetscCall(VecNormEnd(T, NORM_2, &nt));
       PetscCall(VecDotEnd(R, T, &tr));
       if (nt == 0.0) {
-        PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve breakdown: zero ||A'r|| in IDR(s) omega step");
+        PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve breakdown: zero ||A'r|| in IDR(s) omega step");
         ksp->reason = KSP_DIVERGED_BREAKDOWN;
         PetscCall(PetscInfo(ksp, "Breakdown in IDR(s) omega step: ||A'r|| = 0\n"));
         break;
@@ -254,7 +253,7 @@ static PetscErrorCode KSPSolve_IDR(KSP ksp)
 
   /* Recover the true solution: unwind right preconditioning and add back guess */
   PetscCall(KSPUnwindPreconditioner(ksp, X, T));
-  if (ksp->pc_side == PC_RIGHT && !ksp->guess_zero) PetscCall(VecAXPY(X, 1.0, idr->guess));
+  if (ksp->pc_side == PC_RIGHT && ksp->guess_zero == PETSC_FALSE) PetscCall(VecAXPY(X, 1.0, idr->guess));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -282,10 +281,10 @@ static PetscErrorCode KSPView_IDR(KSP ksp, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  s (shadow space dimension) = %" PetscInt_FMT "\n", idr->s));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  omega stabilization cosine threshold = %g\n", (double)idr->cth));
-    if (idr->rand) {
+    if (idr->rand != NULL) {
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(PetscRandomView(idr->rand, viewer));
       PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -304,9 +303,9 @@ static PetscErrorCode KSPSetFromOptions_IDR(KSP ksp, PetscOptionItems PetscOptio
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP IDR(s) options");
   PetscCall(PetscOptionsBoundedInt("-ksp_idr_s", "Shadow space dimension", "KSPIDRSetS", idr->s, &s, &flg, 1));
-  if (flg) PetscCall(KSPIDRSetS(ksp, s));
+  if (flg == PETSC_TRUE) PetscCall(KSPIDRSetS(ksp, s));
   PetscCall(PetscOptionsRangeReal("-ksp_idr_cosine", "Omega stabilization cosine threshold (0 = off)", "KSPIDRSetCosine", idr->cth, &cth, &flg, 0.0, 1.0));
-  if (flg) PetscCall(KSPIDRSetCosine(ksp, cth));
+  if (flg == PETSC_TRUE) PetscCall(KSPIDRSetCosine(ksp, cth));
   PetscOptionsHeadEnd();
   PetscCall(KSPIDRGetRandom(ksp, &idr->rand));
   PetscCall(PetscRandomSetFromOptions(idr->rand));
@@ -370,7 +369,7 @@ static PetscErrorCode KSPIDRGetRandom_IDR(KSP ksp, PetscRandom *rand)
   KSP_IDR *idr = (KSP_IDR *)ksp->data;
 
   PetscFunctionBegin;
-  if (!idr->rand) {
+  if (idr->rand == NULL) {
     PetscCall(PetscRandomCreate(PetscObjectComm((PetscObject)ksp), &idr->rand));
     PetscCall(PetscObjectIncrementTabLevel((PetscObject)idr->rand, (PetscObject)ksp, 1));
     PetscCall(PetscRandomSetOptionsPrefix(idr->rand, ((PetscObject)ksp)->prefix));

@@ -4,7 +4,7 @@
 static PetscErrorCode MatMultASPIN(Mat m, Vec X, Vec Y)
 {
   void       *ctx;
-  SNES        snes;
+  SNES        snes, npc;
   PetscInt    n;
   VecScatter *oscatter;
   SNES       *subsnes;
@@ -13,7 +13,6 @@ static PetscErrorCode MatMultASPIN(Mat m, Vec X, Vec Y)
   KSP         ksp;
   Vec        *x, *b;
   Vec         W;
-  SNES        npc;
   Mat         subJ, subpJ;
 
   PetscFunctionBegin;
@@ -22,7 +21,7 @@ static PetscErrorCode MatMultASPIN(Mat m, Vec X, Vec Y)
   PetscCall(SNESGetNPC(snes, &npc));
   PetscCall(SNESGetFunction(npc, &W, NULL, NULL));
   PetscCall(PetscObjectTypeCompare((PetscObject)npc, SNESNASM, &match));
-  if (!match) {
+  if (match == PETSC_FALSE) {
     PetscCall(PetscObjectGetComm((PetscObject)snes, &comm));
     SETERRQ(comm, PETSC_ERR_ARG_WRONGSTATE, "MatMultASPIN requires that the nonlinear preconditioner be Nonlinear additive Schwarz");
   }
@@ -117,7 +116,7 @@ PETSC_EXTERN PetscErrorCode SNESCreate_ASPIN(SNES snes)
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCSetType(pc, PCNONE));
   PetscCall(SNESGetLineSearch(snes, &linesearch));
-  if (!((PetscObject)linesearch)->type_name) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHBT));
+  if (((PetscObject)linesearch)->type_name == NULL) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHBT));
 
   /* set up the shell matrix */
   PetscCall(SNESGetFunction(snes, &F, NULL, NULL));

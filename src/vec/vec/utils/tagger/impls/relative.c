@@ -4,7 +4,7 @@
 static PetscErrorCode VecTaggerComputeBoxes_Relative(VecTagger tagger, Vec vec, PetscInt *numBoxes, VecTaggerBox **boxes, PetscBool *listed)
 {
   VecTagger_Simple  *smpl = (VecTagger_Simple *)tagger->data;
-  PetscInt           bs, i, j, k, n;
+  PetscInt           bs, n;
   VecTaggerBox      *bxs;
   const PetscScalar *vArray;
 
@@ -14,7 +14,7 @@ static PetscErrorCode VecTaggerComputeBoxes_Relative(VecTagger tagger, Vec vec, 
   PetscCall(PetscMalloc1(bs, &bxs));
   PetscCall(VecGetLocalSize(vec, &n));
   n /= bs;
-  for (i = 0; i < bs; i++) {
+  for (PetscInt i = 0; i < bs; i++) {
 #if !PetscDefined(USE_COMPLEX)
     bxs[i].min = PETSC_MAX_REAL;
     bxs[i].max = PETSC_MIN_REAL;
@@ -24,8 +24,8 @@ static PetscErrorCode VecTaggerComputeBoxes_Relative(VecTagger tagger, Vec vec, 
 #endif
   }
   PetscCall(VecGetArrayRead(vec, &vArray));
-  for (i = 0, k = 0; i < n; i++) {
-    for (j = 0; j < bs; j++, k++) {
+  for (PetscInt i = 0, k = 0; i < n; i++) {
+    for (PetscInt j = 0; j < bs; j++, k++) {
 #if !PetscDefined(USE_COMPLEX)
       bxs[j].min = PetscMin(bxs[j].min, vArray[k]);
       bxs[j].max = PetscMax(bxs[j].max, vArray[k]);
@@ -35,12 +35,11 @@ static PetscErrorCode VecTaggerComputeBoxes_Relative(VecTagger tagger, Vec vec, 
 #endif
     }
   }
-  for (i = 0; i < bs; i++) bxs[i].max = -bxs[i].max;
+  for (PetscInt i = 0; i < bs; i++) bxs[i].max = -bxs[i].max;
   PetscCall(VecRestoreArrayRead(vec, &vArray));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, (PetscReal *)bxs, (PetscMPIInt)(2 * (sizeof(PetscScalar) / sizeof(PetscReal)) * bs), MPIU_REAL, MPIU_MIN, PetscObjectComm((PetscObject)tagger)));
-  for (i = 0; i < bs; i++) {
-    PetscScalar mins = bxs[i].min;
-    PetscScalar difs = -bxs[i].max - mins;
+  for (PetscInt i = 0; i < bs; i++) {
+    PetscScalar mins = bxs[i].min, difs = -bxs[i].max - mins;
 #if !PetscDefined(USE_COMPLEX)
     bxs[i].min = mins + smpl->box[i].min * difs;
     bxs[i].max = mins + smpl->box[i].max * difs;
@@ -50,7 +49,7 @@ static PetscErrorCode VecTaggerComputeBoxes_Relative(VecTagger tagger, Vec vec, 
 #endif
   }
   *boxes = bxs;
-  if (listed) *listed = PETSC_TRUE;
+  if (listed != NULL) *listed = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

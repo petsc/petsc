@@ -33,7 +33,7 @@ static PetscErrorCode LMBasisGetVec_Internal(LMBasis basis, PetscInt idx, PetscM
 {
   PetscFunctionBegin;
   PetscAssertPointer(basis, 1);
-  if (check_idx) {
+  if (check_idx == PETSC_TRUE) {
     PetscValidLogicalCollectiveInt(basis->vecs, idx, 2);
     PetscCheck(idx < basis->k, PetscObjectComm((PetscObject)basis->vecs), PETSC_ERR_ARG_OUTOFRANGE, "Asked for index %" PetscInt_FMT " >= number of inserted vecs %" PetscInt_FMT, idx, basis->k);
     PetscInt earliest = PetscMax(0, basis->k - basis->m);
@@ -57,11 +57,8 @@ PETSC_INTERN PetscErrorCode LMBasisRestoreVec(LMBasis basis, PetscInt idx, Petsc
   PetscFunctionBegin;
   PetscAssertPointer(basis, 1);
   PetscAssert(mode == PETSC_MEMORY_ACCESS_READ || mode == PETSC_MEMORY_ACCESS_WRITE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "READ_WRITE access not implemented");
-  if (mode == PETSC_MEMORY_ACCESS_READ) {
-    PetscCall(MatDenseRestoreColumnVecRead(basis->vecs, idx % basis->m, single));
-  } else {
-    PetscCall(MatDenseRestoreColumnVecWrite(basis->vecs, idx % basis->m, single));
-  }
+  if (mode == PETSC_MEMORY_ACCESS_READ) PetscCall(MatDenseRestoreColumnVecRead(basis->vecs, idx % basis->m, single));
+  else PetscCall(MatDenseRestoreColumnVecWrite(basis->vecs, idx % basis->m, single));
   *single = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -115,7 +112,7 @@ PETSC_INTERN PetscErrorCode LMBasisDestroy(LMBasis *basis_p)
   {
     VecLink head = basis->work_vecs_available;
 
-    while (head) {
+    while (head != NULL) {
       VecLink next = head->next;
 
       PetscCall(VecDestroy(&head->vec));
@@ -127,7 +124,7 @@ PETSC_INTERN PetscErrorCode LMBasisDestroy(LMBasis *basis_p)
   {
     VecLink head = basis->work_rows_available;
 
-    while (head) {
+    while (head != NULL) {
       VecLink next = head->next;
 
       PetscCall(VecDestroy(&head->vec));
@@ -145,7 +142,7 @@ PETSC_INTERN PetscErrorCode LMBasisGetWorkVec(LMBasis basis, Vec *vec_p)
   VecLink link;
 
   PetscFunctionBegin;
-  if (!basis->work_vecs_available) {
+  if (basis->work_vecs_available == NULL) {
     PetscCall(PetscNew(&basis->work_vecs_available));
     PetscCall(MatCreateVecs(basis->vecs, NULL, &basis->work_vecs_available->vec));
   }
@@ -166,7 +163,7 @@ PETSC_INTERN PetscErrorCode LMBasisRestoreWorkVec(LMBasis basis, Vec *vec_p)
 
   PetscFunctionBegin;
   *vec_p = NULL;
-  PetscCheck(basis->work_vecs_in_use, PetscObjectComm((PetscObject)basis->vecs), PETSC_ERR_ARG_WRONGSTATE, "Trying to check in a vec that wasn't checked out");
+  PetscCheck(basis->work_vecs_in_use != NULL, PetscObjectComm((PetscObject)basis->vecs), PETSC_ERR_ARG_WRONGSTATE, "Trying to check in a vec that wasn't checked out");
   link                       = basis->work_vecs_in_use;
   basis->work_vecs_in_use    = link->next;
   link->next                 = basis->work_vecs_available;
@@ -189,7 +186,7 @@ PETSC_INTERN PetscErrorCode LMBasisGetWorkRow(LMBasis basis, Vec *row_p)
   VecLink link;
 
   PetscFunctionBegin;
-  if (!basis->work_rows_available) {
+  if (basis->work_rows_available == NULL) {
     PetscCall(PetscNew(&basis->work_rows_available));
     PetscCall(MatCreateVecs(basis->vecs, &basis->work_rows_available->vec, NULL));
   }
@@ -211,7 +208,7 @@ PETSC_INTERN PetscErrorCode LMBasisRestoreWorkRow(LMBasis basis, Vec *row_p)
 
   PetscFunctionBegin;
   *row_p = NULL;
-  PetscCheck(basis->work_rows_in_use, PetscObjectComm((PetscObject)basis->vecs), PETSC_ERR_ARG_WRONGSTATE, "Trying to check in a row that wasn't checked out");
+  PetscCheck(basis->work_rows_in_use != NULL, PetscObjectComm((PetscObject)basis->vecs), PETSC_ERR_ARG_WRONGSTATE, "Trying to check in a row that wasn't checked out");
   link                       = basis->work_rows_in_use;
   basis->work_rows_in_use    = link->next;
   link->next                 = basis->work_rows_available;
@@ -229,8 +226,8 @@ PETSC_INTERN PetscErrorCode LMBasisCopy(LMBasis basis_a, LMBasis basis_b)
   basis_b->k = basis_a->k;
   PetscCall(MatCopy(basis_a->vecs, basis_b->vecs, SAME_NONZERO_PATTERN));
   basis_b->cached_vec_state = basis_a->cached_vec_state;
-  if (basis_a->cached_product) {
-    if (!basis_b->cached_product) PetscCall(VecDuplicate(basis_a->cached_product, &basis_b->cached_product));
+  if (basis_a->cached_product != NULL) {
+    if (basis_b->cached_product == NULL) PetscCall(VecDuplicate(basis_a->cached_product, &basis_b->cached_product));
     PetscCall(VecCopy(basis_a->cached_product, basis_b->cached_product));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -256,11 +253,8 @@ static PetscErrorCode LMBasisMultCheck(LMBasis A, PetscInt oldest, PetscInt next
 
 PETSC_INTERN PetscErrorCode LMBasisGEMV(LMBasis A, PetscInt oldest, PetscInt next, PetscScalar alpha, Vec x, PetscScalar beta, Vec y)
 {
-  PetscInt lim        = next - oldest;
-  PetscInt next_idx   = ((next - 1) % A->m) + 1;
-  PetscInt oldest_idx = oldest % A->m;
-  Vec      x_work     = NULL;
-  Vec      x_         = x;
+  PetscInt lim = next - oldest, next_idx = ((next - 1) % A->m) + 1, oldest_idx = oldest % A->m;
+  Vec      x_work = NULL, x_ = x;
 
   PetscFunctionBegin;
   if (lim <= 0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -292,22 +286,20 @@ PETSC_INTERN PetscErrorCode LMBasisGEMV(LMBasis A, PetscInt oldest, PetscInt nex
 
 PETSC_INTERN PetscErrorCode LMBasisGEMVH(LMBasis A, PetscInt oldest, PetscInt next, PetscScalar alpha, Vec x, PetscScalar beta, Vec y)
 {
-  PetscInt lim        = next - oldest;
-  PetscInt next_idx   = ((next - 1) % A->m) + 1;
-  PetscInt oldest_idx = oldest % A->m;
-  Vec      y_         = y;
+  PetscInt lim = next - oldest, next_idx = ((next - 1) % A->m) + 1, oldest_idx = oldest % A->m;
+  Vec      y_ = y;
 
   PetscFunctionBegin;
   if (lim <= 0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(LMBasisMultCheck(A, oldest, next));
-  if (A->cached_product) {
+  if (A->cached_product != NULL) {
     // see if x is the cached input vector
     VecState  x_state;
     PetscBool same;
 
     PetscCall(VecGetState(x, &x_state));
     PetscCall(VecStateCompare(x_state, A->cached_vec_state, &same));
-    if (same) {
+    if (same == PETSC_TRUE) {
       PetscCall(VecAXPBYCyclic(oldest, next, alpha, A->cached_product, beta, y));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -365,8 +357,7 @@ static PetscErrorCode LMBasisGEMMH_Internal(Mat A, Mat B, PetscScalar alpha, Pet
 
 PETSC_INTERN PetscErrorCode LMBasisGEMMH(LMBasis A, PetscInt a_oldest, PetscInt a_next, LMBasis B, PetscInt b_oldest, PetscInt b_next, PetscScalar alpha, PetscScalar beta, Mat G)
 {
-  PetscInt a_lim = a_next - a_oldest;
-  PetscInt b_lim = b_next - b_oldest;
+  PetscInt a_lim = a_next - a_oldest, b_lim = b_next - b_oldest;
 
   PetscFunctionBegin;
   if (a_lim <= 0 || b_lim <= 0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -374,8 +365,7 @@ PETSC_INTERN PetscErrorCode LMBasisGEMMH(LMBasis A, PetscInt a_oldest, PetscInt 
   PetscCall(LMBasisMultCheck(A, a_oldest, a_next));
   PetscCall(LMBasisMultCheck(B, b_oldest, b_next));
   if (b_lim == 1) {
-    Vec b;
-    Vec g;
+    Vec b, g;
 
     PetscCall(LMBasisGetVecRead(B, b_oldest, &b));
     PetscCall(MatDenseGetColumnVec(G, b_oldest % B->m, &g));
@@ -383,8 +373,7 @@ PETSC_INTERN PetscErrorCode LMBasisGEMMH(LMBasis A, PetscInt a_oldest, PetscInt 
     PetscCall(MatDenseRestoreColumnVec(G, b_oldest % B->m, &g));
     PetscCall(LMBasisRestoreVecRead(B, b_oldest, &b));
   } else if (a_lim == 1) {
-    Vec a;
-    Vec g;
+    Vec a, g;
 
     PetscCall(LMBasisGetVecRead(A, a_oldest, &a));
     PetscCall(LMBasisGetWorkRow(B, &g));
@@ -394,10 +383,7 @@ PETSC_INTERN PetscErrorCode LMBasisGEMMH(LMBasis A, PetscInt a_oldest, PetscInt 
     PetscCall(LMBasisRestoreWorkRow(B, &g));
     PetscCall(LMBasisRestoreVecRead(A, a_oldest, &a));
   } else {
-    PetscInt a_next_idx        = ((a_next - 1) % A->m) + 1;
-    PetscInt a_oldest_idx      = a_oldest % A->m;
-    PetscInt b_next_idx        = ((b_next - 1) % B->m) + 1;
-    PetscInt b_oldest_idx      = b_oldest % B->m;
+    PetscInt a_next_idx = ((a_next - 1) % A->m) + 1, a_oldest_idx = a_oldest % A->m, b_next_idx = ((b_next - 1) % B->m) + 1, b_oldest_idx = b_oldest % B->m;
     PetscInt a_intervals[2][2] = {
       {0,            a_next_idx},
       {a_oldest_idx, A->m      }
@@ -406,8 +392,7 @@ PETSC_INTERN PetscErrorCode LMBasisGEMMH(LMBasis A, PetscInt a_oldest, PetscInt 
       {0,            b_next_idx},
       {b_oldest_idx, B->m      }
     };
-    PetscInt a_num_intervals = 2;
-    PetscInt b_num_intervals = 2;
+    PetscInt a_num_intervals = 2, b_num_intervals = 2;
 
     if (a_lim == A->m || a_oldest_idx < a_next_idx) {
       a_num_intervals = 1;
@@ -430,15 +415,13 @@ PETSC_INTERN PetscErrorCode LMBasisGEMMH(LMBasis A, PetscInt a_oldest, PetscInt 
       }
     }
     for (PetscInt i = 0; i < a_num_intervals; i++) {
-      Mat sub_A = A->vecs;
-      Mat sub_A_;
+      Mat sub_A = A->vecs, sub_A_;
 
       if (a_intervals[i][0] != 0 || a_intervals[i][1] != A->m) PetscCall(MatDenseGetSubMatrix(A->vecs, PETSC_DECIDE, PETSC_DECIDE, a_intervals[i][0], a_intervals[i][1], &sub_A));
       sub_A_ = sub_A;
 
       for (PetscInt j = 0; j < b_num_intervals; j++) {
-        Mat sub_B = B->vecs;
-        Mat sub_G = G;
+        Mat sub_B = B->vecs, sub_G = G;
 
         if (b_intervals[j][0] != 0 || b_intervals[j][1] != B->m) {
           if (sub_A_ == sub_A && sub_A != A->vecs && B->vecs == A->vecs) {
@@ -470,7 +453,7 @@ PETSC_INTERN PetscErrorCode LMBasisGEMMH(LMBasis A, PetscInt a_oldest, PetscInt 
 PETSC_INTERN PetscErrorCode LMBasisReset(LMBasis basis)
 {
   PetscFunctionBegin;
-  if (basis) {
+  if (basis != NULL) {
     basis->k = 0;
     PetscCall(VecDestroy(&basis->cached_product));
     PetscCall(VecStateInvalidate(basis->cached_vec_state));

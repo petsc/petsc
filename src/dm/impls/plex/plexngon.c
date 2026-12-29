@@ -26,8 +26,7 @@
 @*/
 PetscErrorCode DMPlexGetPolytopeParameterizations(DM dm, DMPolytopeType ct, PetscInt *num_parameterizations, const PetscInt *parameterizations[])
 {
-  PetscInt   ctstart, ctend, array_size;
-  PetscInt   num_params = 0;
+  PetscInt   ctstart, ctend, array_size, num_params = 0;
   PetscInt  *params;
   PetscHMapI table;
 
@@ -122,13 +121,9 @@ static inline PetscErrorCode DMPolytopeGetOrientationNgon_Private(PetscInt coneS
     new_ornt->param = coneSize;
     PetscCall(PetscCalloc2(num_arrangements * (2 * coneSize), &new_ornt->arrangements, num_arrangements * coneSize, &new_ornt->vertex_arrangements));
     for (PetscInt o_idx = 0; o_idx < 2 * coneSize; o_idx++) {
-      PetscInt       o            = o_idx - coneSize;
-      PetscInt       start_edge   = o >= 0 ? o : PetscModuloInt(coneSize - 2 + (-o), coneSize);
-      PetscInt       start_vertex = o >= 0 ? o : (-o) - 1;
-      const PetscInt sign         = o >= 0 ? 1 : -1;
-      const PetscInt orient       = o >= 0 ? 0 : -1;
-      PetscInt      *o_arr        = &new_ornt->arrangements[o_idx * (2 * coneSize)];
-      PetscInt      *o_vert       = &new_ornt->vertex_arrangements[o_idx * coneSize];
+      PetscInt       o = o_idx - coneSize, start_edge = o >= 0 ? o : PetscModuloInt(coneSize - 2 + (-o), coneSize), start_vertex = o >= 0 ? o : (-o) - 1;
+      const PetscInt sign = o >= 0 ? 1 : -1, orient = o >= 0 ? 0 : -1;
+      PetscInt      *o_arr = &new_ornt->arrangements[o_idx * (2 * coneSize)], *o_vert = &new_ornt->vertex_arrangements[o_idx * coneSize];
 
       for (PetscInt s = 0; s < coneSize; s++) {
         o_arr[s * 2 + 0] = PetscModuloInt(start_edge, coneSize);

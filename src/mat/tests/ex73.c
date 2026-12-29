@@ -53,7 +53,7 @@ int main(int argc, char **args)
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetType(A, mtype));
   PetscCall(MatLoad(A, fd));
-  if (!noVecLoad) {
+  if (noVecLoad == PETSC_FALSE) {
     PetscCall(VecCreate(PETSC_COMM_WORLD, &xin));
     PetscCall(VecLoad(xin, fd));
   } else {
@@ -61,11 +61,11 @@ int main(int argc, char **args)
     PetscCall(VecSetRandom(xin, NULL));
   }
   PetscCall(PetscViewerDestroy(&fd));
-  if (viewMats) {
+  if (viewMats == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Original matrix:\n"));
     PetscCall(MatView(A, PETSC_VIEWER_DRAW_WORLD));
   }
-  if (viewVecs) {
+  if (viewVecs == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Original vector:\n"));
     PetscCall(VecView(xin, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -76,19 +76,16 @@ int main(int argc, char **args)
   PetscCall(MatPartitioningSetFromOptions(part));
 
   /* get new processor owner number of each vertex */
-  if (useND) {
-    PetscCall(MatPartitioningApplyND(part, &is));
-  } else {
-    PetscCall(MatPartitioningApply(part, &is));
-  }
-  if (viewIS) {
+  if (useND == PETSC_TRUE) PetscCall(MatPartitioningApplyND(part, &is));
+  else PetscCall(MatPartitioningApply(part, &is));
+  if (viewIS == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "IS1 - new processor ownership:\n"));
     PetscCall(ISView(is, PETSC_VIEWER_STDOUT_WORLD));
   }
 
   /* get new global number of each old global number */
   PetscCall(ISPartitioningToNumbering(is, &isn));
-  if (viewIS) {
+  if (viewIS == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "IS2 - new global numbering:\n"));
     PetscCall(ISView(isn, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -99,8 +96,8 @@ int main(int argc, char **args)
   PetscCall(ISDestroy(&is));
 
   /* get old global number of each new global number */
-  PetscCall(ISInvertPermutation(isn, useND ? PETSC_DECIDE : nlocal[rank], &is));
-  if (viewIS) {
+  PetscCall(ISInvertPermutation(isn, useND == PETSC_TRUE ? PETSC_DECIDE : nlocal[rank], &is));
+  if (viewIS == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "IS3=inv(IS2) - old global number of each new global number:\n"));
     PetscCall(ISView(is, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -111,7 +108,7 @@ int main(int argc, char **args)
   PetscCall(ISDestroy(&isn));
   PetscCall(MatDestroy(&A));
   PetscCall(MatPartitioningDestroy(&part));
-  if (viewMats) {
+  if (viewMats == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Partitioned matrix:\n"));
     PetscCall(MatView(B, PETSC_VIEWER_DRAW_WORLD));
   }
@@ -123,7 +120,7 @@ int main(int argc, char **args)
   PetscCall(VecScatterBegin(scat, xin, xout, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterEnd(scat, xin, xout, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterDestroy(&scat));
-  if (viewVecs) {
+  if (viewVecs == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Mapped vector:\n"));
     PetscCall(VecView(xout, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -131,7 +128,7 @@ int main(int argc, char **args)
   PetscCall(ISDestroy(&is));
 
   {
-    PetscInt           rstart, i, *nzd, *nzo, nzl, nzmax = 0, *ncols, nrow, j;
+    PetscInt           rstart, *nzd, *nzo, nzl, nzmax = 0, *ncols, nrow;
     Mat                J;
     const PetscInt    *cols;
     const PetscScalar *vals;
@@ -139,9 +136,9 @@ int main(int argc, char **args)
 
     PetscCall(MatGetOwnershipRange(B, &rstart, NULL));
     PetscCall(PetscCalloc2(2 * m, &nzd, 2 * m, &nzo));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       PetscCall(MatGetRow(B, i + rstart, &nzl, &cols, NULL));
-      for (j = 0; j < nzl; j++) {
+      for (PetscInt j = 0; j < nzl; j++) {
         if (cols[j] >= rstart && cols[j] < rstart + n) {
           nzd[2 * i] += 2;
           nzd[2 * i + 1] += 2;
@@ -158,9 +155,9 @@ int main(int argc, char **args)
     PetscCall(PetscFree2(nzd, nzo));
     PetscCall(PetscMalloc2(nzmax, &ncols, nzmax, &nvals));
     PetscCall(PetscArrayzero(nvals, nzmax));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       PetscCall(MatGetRow(B, i + rstart, &nzl, &cols, &vals));
-      for (j = 0; j < nzl; j++) {
+      for (PetscInt j = 0; j < nzl; j++) {
         ncols[2 * j]     = 2 * cols[j];
         ncols[2 * j + 1] = 2 * cols[j] + 1;
       }
@@ -172,7 +169,7 @@ int main(int argc, char **args)
     }
     PetscCall(MatAssemblyBegin(J, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(J, MAT_FINAL_ASSEMBLY));
-    if (viewMats) {
+    if (viewMats == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Jacobian matrix nonzero structure:\n"));
       PetscCall(MatView(J, PETSC_VIEWER_DRAW_WORLD));
     }

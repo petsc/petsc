@@ -33,18 +33,18 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_WBM(Mat mat, MatOrderingType type, IS
 {
   PetscScalar    *a, *dw;
   const PetscInt *ia, *ja;
-  PetscInt        job = 5;
-  PetscInt       *perm, nrow, ncol, nnz, liw, *iw, ldw;
+  PetscInt        job = 5, nrow, ncol, nnz, liw, ldw;
+  PetscInt       *perm, *iw;
   PetscBool       done;
 #if PetscDefined(HAVE_SUPERLU_DIST)
-  PetscInt num, info[10], icntl[10], i;
+  PetscInt num, info[10], icntl[10];
 #endif
 
   PetscFunctionBegin;
   PetscCall(MatGetRowIJ(mat, 1, PETSC_TRUE, PETSC_TRUE, &nrow, &ia, &ja, &done));
   ncol = nrow;
   nnz  = ia[nrow];
-  PetscCheck(done, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot get rows for matrix");
+  PetscCheck(done == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot get rows for matrix");
   PetscCall(MatSeqAIJGetArray(mat, &a));
   switch (job) {
   case 1:
@@ -78,7 +78,7 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_WBM(Mat mat, MatOrderingType type, IS
   icntl[3] = 0;  /* perform consistency checks [default] */
   PetscCallExternal(mc64ad_dist, &job, &nrow, &nnz, ia, ja, a, &num, perm, &liw, iw, &ldw, dw, icntl, info);
   PetscCall(MatRestoreRowIJ(mat, 1, PETSC_TRUE, PETSC_TRUE, NULL, &ia, &ja, &done));
-  for (i = 0; i < nrow; ++i) perm[i]--;
+  for (PetscInt i = 0; i < nrow; ++i) perm[i]--;
   /* If job == 5, dw[0..ncols] contains the column scaling and dw[ncols..ncols+nrows] contains the row scaling */
   PetscCall(ISCreateStride(PETSC_COMM_SELF, nrow, 0, 1, row));
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, nrow, perm, PETSC_COPY_VALUES, col));

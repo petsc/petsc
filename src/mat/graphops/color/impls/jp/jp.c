@@ -34,22 +34,20 @@ static PetscErrorCode MCJPGreatestWeight_Private(MatColoring mc, const PetscReal
   Mat_SeqAIJ     *daij, *oaij;
   PetscInt       *di, *oi, *dj, *oj;
   PetscSF         sf = NULL;
-  PetscInt        dn, on;
-  PetscInt        i, j, l;
+  PetscInt        dn, on, ncols;
   PetscReal      *dwts = jp->dwts, *owts = jp->owts;
-  PetscInt        ncols;
   const PetscInt *cols;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)G, MATSEQAIJ, &isSeq));
   PetscCall(PetscObjectTypeCompare((PetscObject)G, MATMPIAIJ, &isMPI));
-  PetscCheck(isSeq || isMPI, PetscObjectComm((PetscObject)G), PETSC_ERR_ARG_WRONGSTATE, "MatColoringDegrees requires an MPI/SEQAIJ Matrix");
+  PetscCheck(isSeq == PETSC_TRUE || isMPI == PETSC_TRUE, PetscObjectComm((PetscObject)G), PETSC_ERR_ARG_WRONGSTATE, "MatColoringDegrees requires an MPI/SEQAIJ Matrix");
 
   /* get the inner matrix nonzero structure */
   oG = NULL;
   oi = NULL;
   oj = NULL;
-  if (isMPI) {
+  if (isMPI == PETSC_TRUE) {
     aij  = (Mat_MPIAIJ *)G->data;
     dG   = aij->A;
     oG   = aij->B;
@@ -69,46 +67,46 @@ static PetscErrorCode MCJPGreatestWeight_Private(MatColoring mc, const PetscReal
     dj   = daij->j;
   }
   /* set up the distance-zero weights */
-  if (!dwts) {
+  if (dwts == NULL) {
     PetscCall(PetscMalloc1(dn, &dwts));
     jp->dwts = dwts;
-    if (oG) {
+    if (oG != NULL) {
       PetscCall(PetscMalloc1(on, &owts));
       jp->owts = owts;
     }
   }
-  for (i = 0; i < dn; i++) {
+  for (PetscInt i = 0; i < dn; i++) {
     maxweights[i] = weights[i];
     dwts[i]       = maxweights[i];
   }
   /* get the off-diagonal weights */
-  if (oG) {
+  if (oG != NULL) {
     PetscCall(PetscLogEventBegin(MATCOLORING_Comm, mc, 0, 0, 0));
     PetscCall(PetscSFBcastBegin(sf, MPIU_REAL, dwts, owts, MPI_REPLACE));
     PetscCall(PetscSFBcastEnd(sf, MPIU_REAL, dwts, owts, MPI_REPLACE));
     PetscCall(PetscLogEventEnd(MATCOLORING_Comm, mc, 0, 0, 0));
   }
   /* check for the maximum out to the distance of the coloring */
-  for (l = 0; l < mc->dist; l++) {
+  for (PetscInt l = 0; l < mc->dist; l++) {
     /* check for on-diagonal greater weights */
-    for (i = 0; i < dn; i++) {
+    for (PetscInt i = 0; i < dn; i++) {
       ncols = di[i + 1] - di[i];
       cols  = &dj[di[i]];
-      for (j = 0; j < ncols; j++) {
+      for (PetscInt j = 0; j < ncols; j++) {
         if (dwts[cols[j]] > maxweights[i]) maxweights[i] = dwts[cols[j]];
       }
       /* check for off-diagonal greater weights */
-      if (oG) {
+      if (oG != NULL) {
         ncols = oi[i + 1] - oi[i];
         cols  = &oj[oi[i]];
-        for (j = 0; j < ncols; j++) {
+        for (PetscInt j = 0; j < ncols; j++) {
           if (owts[cols[j]] > maxweights[i]) maxweights[i] = owts[cols[j]];
         }
       }
     }
     if (l < mc->dist - 1) {
-      for (i = 0; i < dn; i++) dwts[i] = maxweights[i];
-      if (oG) {
+      for (PetscInt i = 0; i < dn; i++) dwts[i] = maxweights[i];
+      if (oG != NULL) {
         PetscCall(PetscLogEventBegin(MATCOLORING_Comm, mc, 0, 0, 0));
         PetscCall(PetscSFBcastBegin(sf, MPIU_REAL, dwts, owts, MPI_REPLACE));
         PetscCall(PetscSFBcastEnd(sf, MPIU_REAL, dwts, owts, MPI_REPLACE));
@@ -121,20 +119,14 @@ static PetscErrorCode MCJPGreatestWeight_Private(MatColoring mc, const PetscReal
 
 static PetscErrorCode MCJPInitialLocalColor_Private(MatColoring mc, PetscInt *lperm, ISColoringValue *colors)
 {
-  PetscInt        j, i, s, e, n, bidx, cidx, idx, dist, distance = mc->dist;
+  PetscInt        s, e, n, bidx, cidx, idx, dist, distance = mc->dist, ncols, dn;
   Mat             G = mc->mat, dG, oG;
-  PetscInt       *seen;
-  PetscInt       *idxbuf;
+  PetscInt       *seen, *idxbuf, *distbuf, *colormask, *di, *dj, *oi;
   PetscBool      *boundary;
-  PetscInt       *distbuf;
-  PetscInt       *colormask;
-  PetscInt        ncols;
   const PetscInt *cols;
   PetscBool       isSeq, isMPI;
   Mat_MPIAIJ     *aij;
   Mat_SeqAIJ     *daij, *oaij;
-  PetscInt       *di, *dj, dn;
-  PetscInt       *oi;
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(MATCOLORING_Local, mc, 0, 0, 0));
@@ -142,12 +134,12 @@ static PetscErrorCode MCJPInitialLocalColor_Private(MatColoring mc, PetscInt *lp
   n = e - s;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)G, MATSEQAIJ, &isSeq));
   PetscCall(PetscObjectTypeCompare((PetscObject)G, MATMPIAIJ, &isMPI));
-  PetscCheck(isSeq || isMPI, PetscObjectComm((PetscObject)G), PETSC_ERR_ARG_WRONGSTATE, "MatColoringDegrees requires an MPI/SEQAIJ Matrix");
+  PetscCheck(isSeq == PETSC_TRUE || isMPI == PETSC_TRUE, PetscObjectComm((PetscObject)G), PETSC_ERR_ARG_WRONGSTATE, "MatColoringDegrees requires an MPI/SEQAIJ Matrix");
 
   /* get the inner matrix nonzero structure */
   oG = NULL;
   oi = NULL;
-  if (isMPI) {
+  if (isMPI == PETSC_TRUE) {
     aij  = (Mat_MPIAIJ *)G->data;
     dG   = aij->A;
     oG   = aij->B;
@@ -165,14 +157,14 @@ static PetscErrorCode MCJPInitialLocalColor_Private(MatColoring mc, PetscInt *lp
     dj   = daij->j;
   }
   PetscCall(PetscMalloc5(n, &colormask, n, &seen, n, &idxbuf, n, &distbuf, n, &boundary));
-  for (i = 0; i < dn; i++) {
+  for (PetscInt i = 0; i < dn; i++) {
     seen[i]      = -1;
     colormask[i] = -1;
     boundary[i]  = PETSC_FALSE;
   }
   /* pass one -- figure out which ones are off-boundary in the distance-n sense */
-  if (oG) {
-    for (i = 0; i < dn; i++) {
+  if (oG != NULL) {
+    for (PetscInt i = 0; i < dn; i++) {
       bidx = -1;
       /* nonempty off-diagonal, so this one is on the boundary */
       if (oi[i] != oi[i + 1]) {
@@ -181,7 +173,7 @@ static PetscErrorCode MCJPInitialLocalColor_Private(MatColoring mc, PetscInt *lp
       }
       ncols = di[i + 1] - di[i];
       cols  = &dj[di[i]];
-      for (j = 0; j < ncols; j++) {
+      for (PetscInt j = 0; j < ncols; j++) {
         bidx++;
         seen[cols[j]] = i;
         distbuf[bidx] = 1;
@@ -198,7 +190,7 @@ static PetscErrorCode MCJPInitialLocalColor_Private(MatColoring mc, PetscInt *lp
           }
           ncols = di[idx + 1] - di[idx];
           cols  = &dj[di[idx]];
-          for (j = 0; j < ncols; j++) {
+          for (PetscInt j = 0; j < ncols; j++) {
             if (seen[cols[j]] != i) {
               bidx++;
               seen[cols[j]] = i;
@@ -209,16 +201,16 @@ static PetscErrorCode MCJPInitialLocalColor_Private(MatColoring mc, PetscInt *lp
         }
       }
     }
-    for (i = 0; i < dn; i++) seen[i] = -1;
+    for (PetscInt i = 0; i < dn; i++) seen[i] = -1;
   }
   /* pass two -- color it by looking at nearby vertices and building a mask */
-  for (i = 0; i < dn; i++) {
+  for (PetscInt i = 0; i < dn; i++) {
     cidx = lperm[i];
-    if (!boundary[cidx]) {
+    if (boundary[cidx] == PETSC_FALSE) {
       bidx  = -1;
       ncols = di[cidx + 1] - di[cidx];
       cols  = &dj[di[cidx]];
-      for (j = 0; j < ncols; j++) {
+      for (PetscInt j = 0; j < ncols; j++) {
         bidx++;
         seen[cols[j]] = cidx;
         distbuf[bidx] = 1;
@@ -233,7 +225,7 @@ static PetscErrorCode MCJPInitialLocalColor_Private(MatColoring mc, PetscInt *lp
         if (dist < distance) {
           ncols = di[idx + 1] - di[idx];
           cols  = &dj[di[idx]];
-          for (j = 0; j < ncols; j++) {
+          for (PetscInt j = 0; j < ncols; j++) {
             if (seen[cols[j]] != cidx) {
               bidx++;
               seen[cols[j]] = cidx;
@@ -244,7 +236,7 @@ static PetscErrorCode MCJPInitialLocalColor_Private(MatColoring mc, PetscInt *lp
         }
       }
       /* find the lowest untaken color */
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         if (colormask[j] != cidx || j >= mc->maxcolors) {
           PetscCall(ISColoringValueCast(j, &colors[cidx]));
           break;
@@ -264,13 +256,9 @@ static PetscErrorCode MCJPMinColor_Private(MatColoring mc, ISColoringValue maxco
   PetscBool       isSeq, isMPI;
   Mat_MPIAIJ     *aij;
   Mat_SeqAIJ     *daij, *oaij;
-  PetscInt       *di, *oi, *dj, *oj;
   PetscSF         sf = NULL;
-  PetscInt        maskrounds, maskbase, maskradix;
-  PetscInt        dn, on;
-  PetscInt        i, j, l, k;
-  PetscInt       *dmask = jp->dmask, *omask = jp->omask, *cmask = jp->cmask, curmask;
-  PetscInt        ncols;
+  PetscInt        maskrounds, maskbase, maskradix, dn, on, curmask, ncols;
+  PetscInt       *di, *oi, *dj, *oj, *dmask = jp->dmask, *omask = jp->omask, *cmask = jp->cmask;
   const PetscInt *cols;
 
   PetscFunctionBegin;
@@ -280,13 +268,13 @@ static PetscErrorCode MCJPMinColor_Private(MatColoring mc, ISColoringValue maxco
   maskbase   = 0;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)G, MATSEQAIJ, &isSeq));
   PetscCall(PetscObjectTypeCompare((PetscObject)G, MATMPIAIJ, &isMPI));
-  PetscCheck(isSeq || isMPI, PetscObjectComm((PetscObject)G), PETSC_ERR_ARG_WRONGSTATE, "MatColoringDegrees requires an MPI/SEQAIJ Matrix");
+  PetscCheck(isSeq == PETSC_TRUE || isMPI == PETSC_TRUE, PetscObjectComm((PetscObject)G), PETSC_ERR_ARG_WRONGSTATE, "MatColoringDegrees requires an MPI/SEQAIJ Matrix");
 
   /* get the inner matrix nonzero structure */
   oG = NULL;
   oi = NULL;
   oj = NULL;
-  if (isMPI) {
+  if (isMPI == PETSC_TRUE) {
     aij  = (Mat_MPIAIJ *)G->data;
     dG   = aij->A;
     oG   = aij->B;
@@ -305,47 +293,47 @@ static PetscErrorCode MCJPMinColor_Private(MatColoring mc, ISColoringValue maxco
     di   = daij->i;
     dj   = daij->j;
   }
-  for (i = 0; i < dn; i++) mincolors[i] = IS_COLORING_MAX;
+  for (PetscInt i = 0; i < dn; i++) mincolors[i] = IS_COLORING_MAX;
   /* set up the distance-zero mask */
-  if (!dmask) {
+  if (dmask == NULL) {
     PetscCall(PetscMalloc1(dn, &dmask));
     PetscCall(PetscMalloc1(dn, &cmask));
     jp->cmask = cmask;
     jp->dmask = dmask;
-    if (oG) {
+    if (oG != NULL) {
       PetscCall(PetscMalloc1(on, &omask));
       jp->omask = omask;
     }
   }
   /* the number of colors may be more than the number of bits in a PetscInt; take multiple rounds */
-  for (k = 0; k < maskrounds; k++) {
-    for (i = 0; i < dn; i++) {
+  for (PetscInt k = 0; k < maskrounds; k++) {
+    for (PetscInt i = 0; i < dn; i++) {
       cmask[i] = 0;
       if (colors[i] < maskbase + maskradix && colors[i] >= maskbase) cmask[i] = ((PetscInt)1) << (colors[i] - maskbase);
       dmask[i] = cmask[i];
     }
-    if (oG) {
+    if (oG != NULL) {
       PetscCall(PetscLogEventBegin(MATCOLORING_Comm, mc, 0, 0, 0));
       PetscCall(PetscSFBcastBegin(sf, MPIU_INT, dmask, omask, MPI_REPLACE));
       PetscCall(PetscSFBcastEnd(sf, MPIU_INT, dmask, omask, MPI_REPLACE));
       PetscCall(PetscLogEventEnd(MATCOLORING_Comm, mc, 0, 0, 0));
     }
     /* fill in the mask out to the distance of the coloring */
-    for (l = 0; l < mc->dist; l++) {
+    for (PetscInt l = 0; l < mc->dist; l++) {
       /* fill in the on-and-off diagonal mask */
-      for (i = 0; i < dn; i++) {
+      for (PetscInt i = 0; i < dn; i++) {
         ncols = di[i + 1] - di[i];
         cols  = &dj[di[i]];
-        for (j = 0; j < ncols; j++) cmask[i] = cmask[i] | dmask[cols[j]];
-        if (oG) {
+        for (PetscInt j = 0; j < ncols; j++) cmask[i] = cmask[i] | dmask[cols[j]];
+        if (oG != NULL) {
           ncols = oi[i + 1] - oi[i];
           cols  = &oj[oi[i]];
-          for (j = 0; j < ncols; j++) cmask[i] = cmask[i] | omask[cols[j]];
+          for (PetscInt j = 0; j < ncols; j++) cmask[i] = cmask[i] | omask[cols[j]];
         }
       }
-      for (i = 0; i < dn; i++) dmask[i] = cmask[i];
+      for (PetscInt i = 0; i < dn; i++) dmask[i] = cmask[i];
       if (l < mc->dist - 1) {
-        if (oG) {
+        if (oG != NULL) {
           PetscCall(PetscLogEventBegin(MATCOLORING_Comm, mc, 0, 0, 0));
           PetscCall(PetscSFBcastBegin(sf, MPIU_INT, dmask, omask, MPI_REPLACE));
           PetscCall(PetscSFBcastEnd(sf, MPIU_INT, dmask, omask, MPI_REPLACE));
@@ -354,10 +342,10 @@ static PetscErrorCode MCJPMinColor_Private(MatColoring mc, ISColoringValue maxco
       }
     }
     /* read through the mask to see if we've discovered an acceptable color for any vertices in this round */
-    for (i = 0; i < dn; i++) {
+    for (PetscInt i = 0; i < dn; i++) {
       if (mincolors[i] == IS_COLORING_MAX) {
         curmask = dmask[i];
-        for (j = 0; j < maskradix; j++) {
+        for (PetscInt j = 0; j < maskradix; j++) {
           if (curmask % 2 == 0) {
             PetscCall(ISColoringValueCast(j + maskbase, &mincolors[i]));
             break;
@@ -369,7 +357,7 @@ static PetscErrorCode MCJPMinColor_Private(MatColoring mc, ISColoringValue maxco
     /* do the next maskradix colors */
     maskbase += maskradix;
   }
-  for (i = 0; i < dn; i++) {
+  for (PetscInt i = 0; i < dn; i++) {
     if (mincolors[i] == IS_COLORING_MAX) mincolors[i] = maxcolor + 1;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -378,8 +366,8 @@ static PetscErrorCode MCJPMinColor_Private(MatColoring mc, ISColoringValue maxco
 static PetscErrorCode MatColoringApply_JP(MatColoring mc, ISColoring *iscoloring)
 {
   MC_JP           *jp = (MC_JP *)mc->data;
-  PetscInt         i, nadded, nadded_total, nadded_total_old, ntotal, n;
-  PetscInt         maxcolor_local = 0, maxcolor_global = 0, *lperm;
+  PetscInt         nadded, nadded_total, nadded_total_old, ntotal, n, maxcolor_local = 0, maxcolor_global = 0;
+  PetscInt        *lperm;
   PetscMPIInt      rank;
   PetscReal       *weights, *maxweights;
   ISColoringValue *color, *mincolor;
@@ -394,7 +382,7 @@ static PetscErrorCode MatColoringApply_JP(MatColoring mc, ISColoring *iscoloring
   PetscCall(PetscMalloc1(n, &maxweights));
   PetscCall(PetscMalloc1(n, &color));
   PetscCall(PetscMalloc1(n, &mincolor));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     color[i]    = IS_COLORING_MAX;
     mincolor[i] = 0;
   }
@@ -402,9 +390,9 @@ static PetscErrorCode MatColoringApply_JP(MatColoring mc, ISColoring *iscoloring
   nadded_total     = 0;
   nadded_total_old = 0;
   /* compute purely local vertices */
-  if (jp->local) {
+  if (jp->local == PETSC_TRUE) {
     PetscCall(MCJPInitialLocalColor_Private(mc, lperm, color));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       if (color[i] < IS_COLORING_MAX) {
         nadded++;
         weights[i] = -1;
@@ -417,15 +405,12 @@ static PetscErrorCode MatColoringApply_JP(MatColoring mc, ISColoring *iscoloring
   while (nadded_total < ntotal) {
     PetscCall(MCJPMinColor_Private(mc, (ISColoringValue)maxcolor_global, color, mincolor));
     PetscCall(MCJPGreatestWeight_Private(mc, weights, maxweights));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       /* choose locally maximal vertices; weights less than zero are omitted from the graph */
       if (weights[i] >= maxweights[i] && weights[i] >= 0.) {
         /* assign the minimum possible color */
-        if (mc->maxcolors > mincolor[i]) {
-          color[i] = mincolor[i];
-        } else {
-          color[i] = (ISColoringValue)mc->maxcolors;
-        }
+        if (mc->maxcolors > mincolor[i]) color[i] = mincolor[i];
+        else color[i] = (ISColoringValue)mc->maxcolors;
         if (color[i] > maxcolor_local) maxcolor_local = color[i];
         weights[i] = -1.;
         nadded++;

@@ -5,7 +5,7 @@ PetscLogEvent TS_AdjointStep, TS_ForwardStep, TS_JacobianPEval;
 
 /* #define TSADJOINT_STAGE */
 
-/* ------------------------ Sensitivity Context ---------------------------*/
+// Sensitivity Context
 
 /*@
   TSSetRHSJacobianP - Sets the function that computes the Jacobian of $G$ w.r.t. the parameters $p$ where $U_t = G(U,p,t)$, as well as the location to store the matrix.
@@ -35,11 +35,11 @@ PetscErrorCode TSSetRHSJacobianP(TS ts, Mat Amat, TSRHSJacobianPFn *func, PetscC
   PetscValidHeaderSpecific(Amat, MAT_CLASSID, 2);
   /* ts->Jacp may legitimately alias ts->Jacprhs after TSSetUp() when only this routine was called, so a shared matrix is
      rejected only once an IJacobianP exists whose separate term would be stored in it */
-  PetscCheck(!ts->ijacobianp || Amat != ts->Jacp, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "TSSetIJacobianP() and TSSetRHSJacobianP() must be given different matrices");
+  PetscCheck(ts->ijacobianp == NULL || Amat != ts->Jacp, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "TSSetIJacobianP() and TSSetRHSJacobianP() must be given different matrices");
 
   ts->rhsjacobianp    = func;
   ts->rhsjacobianpctx = ctx;
-  if (Amat) {
+  if (Amat != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Amat));
     PetscCall(MatDestroy(&ts->Jacprhs));
     ts->Jacprhs = Amat;
@@ -70,9 +70,9 @@ PetscErrorCode TSSetRHSJacobianP(TS ts, Mat Amat, TSRHSJacobianPFn *func, PetscC
 PetscErrorCode TSGetRHSJacobianP(TS ts, Mat *Amat, TSRHSJacobianPFn **func, PetscCtxRt ctx)
 {
   PetscFunctionBegin;
-  if (func) *func = ts->rhsjacobianp;
-  if (ctx) *(void **)ctx = ts->rhsjacobianpctx;
-  if (Amat) *Amat = ts->Jacprhs;
+  if (func != NULL) *func = ts->rhsjacobianp;
+  if (ctx != NULL) *(void **)ctx = ts->rhsjacobianpctx;
+  if (Amat != NULL) *Amat = ts->Jacprhs;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -96,16 +96,16 @@ PetscErrorCode TSGetRHSJacobianP(TS ts, Mat *Amat, TSRHSJacobianPFn **func, Pets
 PetscErrorCode TSComputeRHSJacobianP(TS ts, PetscReal t, Vec U, Mat Amat)
 {
   PetscFunctionBegin;
-  if (!Amat) PetscFunctionReturn(PETSC_SUCCESS);
+  if (Amat == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(U, VEC_CLASSID, 3);
 
-  if (ts->rhsjacobianp) PetscCallBack("TS callback JacobianP for sensitivity analysis", (*ts->rhsjacobianp)(ts, t, U, Amat, ts->rhsjacobianpctx));
+  if (ts->rhsjacobianp != NULL) PetscCallBack("TS callback JacobianP for sensitivity analysis", (*ts->rhsjacobianp)(ts, t, U, Amat, ts->rhsjacobianpctx));
   else {
     PetscBool assembled;
     PetscCall(MatZeroEntries(Amat));
     PetscCall(MatAssembled(Amat, &assembled));
-    if (!assembled) {
+    if (assembled == PETSC_FALSE) {
       PetscCall(MatAssemblyBegin(Amat, MAT_FINAL_ASSEMBLY));
       PetscCall(MatAssemblyEnd(Amat, MAT_FINAL_ASSEMBLY));
     }
@@ -150,11 +150,11 @@ PetscErrorCode TSSetIJacobianP(TS ts, Mat Amat, PetscErrorCode (*func)(TS ts, Pe
   PetscValidHeaderSpecific(Amat, MAT_CLASSID, 2);
   /* ts->Jacprhs is only ever the RHSJacobianP matrix, so reusing it here means the two parameter Jacobian terms would
      clobber each other, unless no callback is registered and there is no second term to store */
-  PetscCheck(!func || Amat != ts->Jacprhs, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "TSSetIJacobianP() and TSSetRHSJacobianP() must be given different matrices");
+  PetscCheck(func == NULL || Amat != ts->Jacprhs, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "TSSetIJacobianP() and TSSetRHSJacobianP() must be given different matrices");
 
   ts->ijacobianp    = func;
   ts->ijacobianpctx = ctx;
-  if (Amat) {
+  if (Amat != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Amat));
     PetscCall(MatDestroy(&ts->Jacp));
     ts->Jacp = Amat;
@@ -196,9 +196,9 @@ PetscErrorCode TSGetIJacobianP(TS ts, Mat *Amat, PetscErrorCode (**func)(TS ts, 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
 
-  if (func) *func = ts->ijacobianp;
-  if (ctx) *(void **)ctx = ts->ijacobianpctx;
-  if (Amat) *Amat = ts->Jacp;
+  if (func != NULL) *func = ts->ijacobianp;
+  if (ctx != NULL) *(void **)ctx = ts->ijacobianpctx;
+  if (Amat != NULL) *Amat = ts->Jacp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -225,29 +225,29 @@ PetscErrorCode TSGetIJacobianP(TS ts, Mat *Amat, PetscErrorCode (**func)(TS ts, 
 PetscErrorCode TSComputeIJacobianP(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal shift, Mat Amat, PetscBool imex)
 {
   PetscFunctionBegin;
-  if (!Amat) PetscFunctionReturn(PETSC_SUCCESS);
+  if (Amat == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(U, VEC_CLASSID, 3);
   PetscValidHeaderSpecific(Udot, VEC_CLASSID, 4);
 
   PetscCall(PetscLogEventBegin(TS_JacobianPEval, ts, U, Amat, 0));
-  if (ts->ijacobianp) PetscCallBack("TS callback JacobianP for sensitivity analysis", (*ts->ijacobianp)(ts, t, U, Udot, shift, Amat, ts->ijacobianpctx));
+  if (ts->ijacobianp != NULL) PetscCallBack("TS callback JacobianP for sensitivity analysis", (*ts->ijacobianp)(ts, t, U, Udot, shift, Amat, ts->ijacobianpctx));
   else { /* system was written as Udot = G(t,U), so the implicit term is zero; Amat must still be cleared because it can
             hold values left by an earlier registration or by the previous call on shared RHS storage */
     PetscBool assembled;
 
     PetscCall(MatZeroEntries(Amat));
     PetscCall(MatAssembled(Amat, &assembled));
-    if (!assembled) {
+    if (assembled == PETSC_FALSE) {
       PetscCall(MatAssemblyBegin(Amat, MAT_FINAL_ASSEMBLY));
       PetscCall(MatAssemblyEnd(Amat, MAT_FINAL_ASSEMBLY));
     }
   }
-  if (!imex) {
-    if (ts->rhsjacobianp) PetscCall(TSComputeRHSJacobianP(ts, t, U, ts->Jacprhs));
+  if (imex == PETSC_FALSE) {
+    if (ts->rhsjacobianp != NULL) PetscCall(TSComputeRHSJacobianP(ts, t, U, ts->Jacprhs));
     if (ts->Jacprhs == Amat) { /* No IJacobian, so we only have the RHS matrix */
       PetscCall(MatScale(Amat, -1));
-    } else if (ts->Jacprhs) { /* Both IJacobian and RHSJacobian */
+    } else if (ts->Jacprhs != NULL) { /* Both IJacobian and RHSJacobian */
       MatStructure axpy = DIFFERENT_NONZERO_PATTERN;
 
       PetscCall(MatAXPY(Amat, -1, ts->Jacprhs, axpy));
@@ -307,26 +307,21 @@ PetscErrorCode TSSetCostIntegrand(TS ts, PetscInt numcost, Vec costintegral, Pet
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (costintegral) PetscValidHeaderSpecific(costintegral, VEC_CLASSID, 3);
+  if (costintegral != NULL) PetscValidHeaderSpecific(costintegral, VEC_CLASSID, 3);
   PetscCheck(!ts->numcost || ts->numcost == numcost, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "The number of cost functions (2nd parameter of TSSetCostIntegrand()) is inconsistent with the one set by TSSetCostGradients() or TSForwardSetIntegralGradients()");
   if (!ts->numcost) ts->numcost = numcost;
 
-  if (costintegral) {
+  if (costintegral != NULL) {
     PetscCall(PetscObjectReference((PetscObject)costintegral));
     PetscCall(VecDestroy(&ts->vec_costintegral));
     ts->vec_costintegral = costintegral;
   } else {
-    if (!ts->vec_costintegral) { /* Create a seq vec if user does not provide one */
+    if (ts->vec_costintegral == NULL) { /* Create a seq vec if user does not provide one */
       PetscCall(VecCreateSeq(PETSC_COMM_SELF, numcost, &ts->vec_costintegral));
-    } else {
-      PetscCall(VecSet(ts->vec_costintegral, 0.0));
-    }
+    } else PetscCall(VecSet(ts->vec_costintegral, 0.0));
   }
-  if (!ts->vec_costintegrand) {
-    PetscCall(VecDuplicate(ts->vec_costintegral, &ts->vec_costintegrand));
-  } else {
-    PetscCall(VecSet(ts->vec_costintegrand, 0.0));
-  }
+  if (ts->vec_costintegrand == NULL) PetscCall(VecDuplicate(ts->vec_costintegral, &ts->vec_costintegrand));
+  else PetscCall(VecSet(ts->vec_costintegrand, 0.0));
   ts->costintegralfwd  = fwd; /* Evaluate the cost integral in forward run if fwd is true */
   ts->costintegrand    = rf;
   ts->costintegrandctx = ctx;
@@ -390,7 +385,7 @@ PetscErrorCode TSComputeCostIntegrand(TS ts, PetscReal t, Vec U, Vec Q)
   PetscValidHeaderSpecific(Q, VEC_CLASSID, 4);
 
   PetscCall(PetscLogEventBegin(TS_FunctionEval, ts, U, Q, 0));
-  if (ts->costintegrand) PetscCallBack("TS callback integrand in the cost function", (*ts->costintegrand)(ts, t, U, Q, ts->costintegrandctx));
+  if (ts->costintegrand != NULL) PetscCallBack("TS callback integrand in the cost function", (*ts->costintegrand)(ts, t, U, Q, ts->costintegrandctx));
   else PetscCall(VecZeroEntries(Q));
   PetscCall(PetscLogEventEnd(TS_FunctionEval, ts, U, Q, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -406,7 +401,7 @@ PetscErrorCode TSComputeCostIntegrand(TS ts, PetscReal t, Vec U, Vec Q)
 PetscErrorCode TSComputeDRDUFunction(TS ts, PetscReal t, Vec U, Vec *DRDU)
 {
   PetscFunctionBegin;
-  if (!DRDU) PetscFunctionReturn(PETSC_SUCCESS);
+  if (DRDU == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(U, VEC_CLASSID, 3);
 
@@ -424,7 +419,7 @@ PetscErrorCode TSComputeDRDUFunction(TS ts, PetscReal t, Vec U, Vec *DRDU)
 PetscErrorCode TSComputeDRDPFunction(TS ts, PetscReal t, Vec U, Vec *DRDP)
 {
   PetscFunctionBegin;
-  if (!DRDP) PetscFunctionReturn(PETSC_SUCCESS);
+  if (DRDP == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(U, VEC_CLASSID, 3);
 
@@ -485,10 +480,10 @@ PetscErrorCode TSSetIHessianProduct(TS ts, Vec ihp1[], PetscErrorCode (*ihessian
   PetscAssertPointer(ihp1, 2);
 
   ts->ihessianproductctx = ctx;
-  if (ihp1) ts->vecs_fuu = ihp1;
-  if (ihp2) ts->vecs_fup = ihp2;
-  if (ihp3) ts->vecs_fpu = ihp3;
-  if (ihp4) ts->vecs_fpp = ihp4;
+  if (ihp1 != NULL) ts->vecs_fuu = ihp1;
+  if (ihp2 != NULL) ts->vecs_fup = ihp2;
+  if (ihp3 != NULL) ts->vecs_fpu = ihp3;
+  if (ihp4 != NULL) ts->vecs_fpp = ihp4;
   ts->ihessianproduct_fuu = ihessianproductfunc1;
   ts->ihessianproduct_fup = ihessianproductfunc2;
   ts->ihessianproduct_fpu = ihessianproductfunc3;
@@ -522,17 +517,16 @@ PetscErrorCode TSSetIHessianProduct(TS ts, Vec ihp1[], PetscErrorCode (*ihessian
 PetscErrorCode TSComputeIHessianProductFunctionUU(TS ts, PetscReal t, Vec U, Vec Vl[], Vec Vr, Vec VHV[])
 {
   PetscFunctionBegin;
-  if (!VHV) PetscFunctionReturn(PETSC_SUCCESS);
+  if (VHV == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(U, VEC_CLASSID, 3);
 
-  if (ts->ihessianproduct_fuu) PetscCallBack("TS callback IHessianProduct 1 for sensitivity analysis", (*ts->ihessianproduct_fuu)(ts, t, U, Vl, Vr, VHV, ts->ihessianproductctx));
+  if (ts->ihessianproduct_fuu != NULL) PetscCallBack("TS callback IHessianProduct 1 for sensitivity analysis", (*ts->ihessianproduct_fuu)(ts, t, U, Vl, Vr, VHV, ts->ihessianproductctx));
 
   /* does not consider IMEX for now, so either IHessian or RHSHessian will be calculated, using the same output VHV */
-  if (ts->rhshessianproduct_guu) {
-    PetscInt nadj;
+  if (ts->rhshessianproduct_guu != NULL) {
     PetscCall(TSComputeRHSHessianProductFunctionUU(ts, t, U, Vl, Vr, VHV));
-    for (nadj = 0; nadj < ts->numcost; nadj++) PetscCall(VecScale(VHV[nadj], -1));
+    for (PetscInt nadj = 0; nadj < ts->numcost; nadj++) PetscCall(VecScale(VHV[nadj], -1));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -563,14 +557,14 @@ PetscErrorCode TSComputeIHessianProductFunctionUU(TS ts, PetscReal t, Vec U, Vec
 PetscErrorCode TSComputeIHessianProductFunctionUP(TS ts, PetscReal t, Vec U, Vec Vl[], Vec Vr, Vec VHV[])
 {
   PetscFunctionBegin;
-  if (!VHV) PetscFunctionReturn(PETSC_SUCCESS);
+  if (VHV == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(U, VEC_CLASSID, 3);
 
-  if (ts->ihessianproduct_fup) PetscCallBack("TS callback IHessianProduct 2 for sensitivity analysis", (*ts->ihessianproduct_fup)(ts, t, U, Vl, Vr, VHV, ts->ihessianproductctx));
+  if (ts->ihessianproduct_fup != NULL) PetscCallBack("TS callback IHessianProduct 2 for sensitivity analysis", (*ts->ihessianproduct_fup)(ts, t, U, Vl, Vr, VHV, ts->ihessianproductctx));
 
   /* does not consider IMEX for now, so either IHessian or RHSHessian will be calculated, using the same output VHV */
-  if (ts->rhshessianproduct_gup) {
+  if (ts->rhshessianproduct_gup != NULL) {
     PetscCall(TSComputeRHSHessianProductFunctionUP(ts, t, U, Vl, Vr, VHV));
     for (PetscInt nadj = 0; nadj < ts->numcost; nadj++) PetscCall(VecScale(VHV[nadj], -1));
   }
@@ -603,14 +597,14 @@ PetscErrorCode TSComputeIHessianProductFunctionUP(TS ts, PetscReal t, Vec U, Vec
 PetscErrorCode TSComputeIHessianProductFunctionPU(TS ts, PetscReal t, Vec U, Vec Vl[], Vec Vr, Vec VHV[])
 {
   PetscFunctionBegin;
-  if (!VHV) PetscFunctionReturn(PETSC_SUCCESS);
+  if (VHV == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(U, VEC_CLASSID, 3);
 
-  if (ts->ihessianproduct_fpu) PetscCallBack("TS callback IHessianProduct 3 for sensitivity analysis", (*ts->ihessianproduct_fpu)(ts, t, U, Vl, Vr, VHV, ts->ihessianproductctx));
+  if (ts->ihessianproduct_fpu != NULL) PetscCallBack("TS callback IHessianProduct 3 for sensitivity analysis", (*ts->ihessianproduct_fpu)(ts, t, U, Vl, Vr, VHV, ts->ihessianproductctx));
 
   /* does not consider IMEX for now, so either IHessian or RHSHessian will be calculated, using the same output VHV */
-  if (ts->rhshessianproduct_gpu) {
+  if (ts->rhshessianproduct_gpu != NULL) {
     PetscCall(TSComputeRHSHessianProductFunctionPU(ts, t, U, Vl, Vr, VHV));
     for (PetscInt nadj = 0; nadj < ts->numcost; nadj++) PetscCall(VecScale(VHV[nadj], -1));
   }
@@ -643,14 +637,14 @@ PetscErrorCode TSComputeIHessianProductFunctionPU(TS ts, PetscReal t, Vec U, Vec
 PetscErrorCode TSComputeIHessianProductFunctionPP(TS ts, PetscReal t, Vec U, Vec Vl[], Vec Vr, Vec VHV[])
 {
   PetscFunctionBegin;
-  if (!VHV) PetscFunctionReturn(PETSC_SUCCESS);
+  if (VHV == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(U, VEC_CLASSID, 3);
 
-  if (ts->ihessianproduct_fpp) PetscCallBack("TS callback IHessianProduct 3 for sensitivity analysis", (*ts->ihessianproduct_fpp)(ts, t, U, Vl, Vr, VHV, ts->ihessianproductctx));
+  if (ts->ihessianproduct_fpp != NULL) PetscCallBack("TS callback IHessianProduct 3 for sensitivity analysis", (*ts->ihessianproduct_fpp)(ts, t, U, Vl, Vr, VHV, ts->ihessianproductctx));
 
   /* does not consider IMEX for now, so either IHessian or RHSHessian will be calculated, using the same output VHV */
-  if (ts->rhshessianproduct_gpp) {
+  if (ts->rhshessianproduct_gpp != NULL) {
     PetscCall(TSComputeRHSHessianProductFunctionPP(ts, t, U, Vl, Vr, VHV));
     for (PetscInt nadj = 0; nadj < ts->numcost; nadj++) PetscCall(VecScale(VHV[nadj], -1));
   }
@@ -713,10 +707,10 @@ PetscErrorCode TSSetRHSHessianProduct(TS ts, Vec rhshp1[], PetscErrorCode (*rhsh
   PetscAssertPointer(rhshp1, 2);
 
   ts->rhshessianproductctx = ctx;
-  if (rhshp1) ts->vecs_guu = rhshp1;
-  if (rhshp2) ts->vecs_gup = rhshp2;
-  if (rhshp3) ts->vecs_gpu = rhshp3;
-  if (rhshp4) ts->vecs_gpp = rhshp4;
+  if (rhshp1 != NULL) ts->vecs_guu = rhshp1;
+  if (rhshp2 != NULL) ts->vecs_gup = rhshp2;
+  if (rhshp3 != NULL) ts->vecs_gpu = rhshp3;
+  if (rhshp4 != NULL) ts->vecs_gpp = rhshp4;
   ts->rhshessianproduct_guu = rhshessianproductfunc1;
   ts->rhshessianproduct_gup = rhshessianproductfunc2;
   ts->rhshessianproduct_gpu = rhshessianproductfunc3;
@@ -750,7 +744,7 @@ PetscErrorCode TSSetRHSHessianProduct(TS ts, Vec rhshp1[], PetscErrorCode (*rhsh
 PetscErrorCode TSComputeRHSHessianProductFunctionUU(TS ts, PetscReal t, Vec U, Vec Vl[], Vec Vr, Vec VHV[])
 {
   PetscFunctionBegin;
-  if (!VHV) PetscFunctionReturn(PETSC_SUCCESS);
+  if (VHV == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(U, VEC_CLASSID, 3);
 
@@ -784,7 +778,7 @@ PetscErrorCode TSComputeRHSHessianProductFunctionUU(TS ts, PetscReal t, Vec U, V
 PetscErrorCode TSComputeRHSHessianProductFunctionUP(TS ts, PetscReal t, Vec U, Vec Vl[], Vec Vr, Vec VHV[])
 {
   PetscFunctionBegin;
-  if (!VHV) PetscFunctionReturn(PETSC_SUCCESS);
+  if (VHV == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(U, VEC_CLASSID, 3);
 
@@ -818,7 +812,7 @@ PetscErrorCode TSComputeRHSHessianProductFunctionUP(TS ts, PetscReal t, Vec U, V
 PetscErrorCode TSComputeRHSHessianProductFunctionPU(TS ts, PetscReal t, Vec U, Vec Vl[], Vec Vr, Vec VHV[])
 {
   PetscFunctionBegin;
-  if (!VHV) PetscFunctionReturn(PETSC_SUCCESS);
+  if (VHV == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(U, VEC_CLASSID, 3);
 
@@ -852,7 +846,7 @@ PetscErrorCode TSComputeRHSHessianProductFunctionPU(TS ts, PetscReal t, Vec U, V
 PetscErrorCode TSComputeRHSHessianProductFunctionPP(TS ts, PetscReal t, Vec U, Vec Vl[], Vec Vr, Vec VHV[])
 {
   PetscFunctionBegin;
-  if (!VHV) PetscFunctionReturn(PETSC_SUCCESS);
+  if (VHV == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(U, VEC_CLASSID, 3);
 
@@ -860,7 +854,7 @@ PetscErrorCode TSComputeRHSHessianProductFunctionPP(TS ts, PetscReal t, Vec U, V
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------- Adjoint sensitivity ---------------------------*/
+// Adjoint sensitivity
 
 /*@
   TSSetCostGradients - Sets the initial value of the gradients of the cost function w.r.t. initial values and w.r.t. the problem parameters
@@ -916,9 +910,9 @@ PetscErrorCode TSGetCostGradients(TS ts, PetscInt *numcost, Vec *lambda[], Vec *
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (numcost) *numcost = ts->numcost;
-  if (lambda) *lambda = ts->vecs_sensi;
-  if (mu) *mu = ts->vecs_sensip;
+  if (numcost != NULL) *numcost = ts->numcost;
+  if (lambda != NULL) *lambda = ts->vecs_sensi;
+  if (mu != NULL) *mu = ts->vecs_sensip;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -982,10 +976,10 @@ PetscErrorCode TSGetCostHessianProducts(TS ts, PetscInt *numcost, Vec *lambda2[]
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (numcost) *numcost = ts->numcost;
-  if (lambda2) *lambda2 = ts->vecs_sensi2;
-  if (mu2) *mu2 = ts->vecs_sensi2p;
-  if (dir) *dir = ts->vec_dir;
+  if (numcost != NULL) *numcost = ts->numcost;
+  if (lambda2 != NULL) *lambda2 = ts->vecs_sensi2;
+  if (mu2 != NULL) *mu2 = ts->vecs_sensi2p;
+  if (dir != NULL) *dir = ts->vec_dir;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1015,8 +1009,8 @@ PetscErrorCode TSAdjointSetForward(TS ts, Mat didp)
 
   PetscFunctionBegin;
   ts->forward_solve = PETSC_TRUE; /* turn on tangent linear mode */
-  PetscCheck(ts->vecs_sensi2, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must call TSSetCostHessianProducts() first");
-  PetscCheck(ts->vec_dir, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Directional vector is missing. Call TSSetCostHessianProducts() to set it.");
+  PetscCheck(ts->vecs_sensi2 != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must call TSSetCostHessianProducts() first");
+  PetscCheck(ts->vec_dir != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Directional vector is missing. Call TSSetCostHessianProducts() to set it.");
   /* create a single-column dense matrix */
   PetscCall(VecGetLocalSize(ts->vec_sol, &lsize));
   PetscCall(MatCreateDense(PetscObjectComm((PetscObject)ts), lsize, PETSC_DECIDE, PETSC_DECIDE, 1, NULL, &A));
@@ -1024,13 +1018,11 @@ PetscErrorCode TSAdjointSetForward(TS ts, Mat didp)
   PetscCall(VecDuplicate(ts->vec_sol, &sp));
   PetscCall(MatDenseGetColumn(A, 0, &xarr));
   PetscCall(VecPlaceArray(sp, xarr));
-  if (ts->vecs_sensi2p) { /* tangent linear variable initialized as 2*dIdP*dir */
-    if (didp) {
+  if (ts->vecs_sensi2p != NULL) { /* tangent linear variable initialized as 2*dIdP*dir */
+    if (didp != NULL) {
       PetscCall(MatMult(didp, ts->vec_dir, sp));
       PetscCall(VecScale(sp, 2.));
-    } else {
-      PetscCall(VecZeroEntries(sp));
-    }
+    } else PetscCall(VecZeroEntries(sp));
   } else { /* tangent linear variable initialized as dir */
     PetscCall(VecCopy(ts->vec_dir, sp));
   }
@@ -1084,21 +1076,21 @@ PetscErrorCode TSAdjointSetUp(TS ts)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (ts->adjointsetupcalled) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCheck(ts->vecs_sensi, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "Must call TSSetCostGradients() first");
-  PetscCheck(!ts->vecs_sensip || ts->Jacp || ts->Jacprhs, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "Must call TSSetRHSJacobianP() or TSSetIJacobianP() first");
+  if (ts->adjointsetupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCheck(ts->vecs_sensi != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "Must call TSSetCostGradients() first");
+  PetscCheck(ts->vecs_sensip == NULL || ts->Jacp != NULL || ts->Jacprhs != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "Must call TSSetRHSJacobianP() or TSSetIJacobianP() first");
   PetscCall(TSGetTrajectory(ts, &tj));
   PetscCall(PetscObjectTypeCompare((PetscObject)tj, TSTRAJECTORYBASIC, &match));
-  if (match) {
+  if (match == PETSC_TRUE) {
     PetscBool solution_only;
     PetscCall(TSTrajectoryGetSolutionOnly(tj, &solution_only));
-    PetscCheck(!solution_only, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "TSAdjoint cannot use the solution-only mode when choosing the Basic TSTrajectory type. Turn it off with -ts_trajectory_solution_only 0");
+    PetscCheck(solution_only == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "TSAdjoint cannot use the solution-only mode when choosing the Basic TSTrajectory type. Turn it off with -ts_trajectory_solution_only 0");
   }
   PetscCall(TSTrajectorySetUseHistory(tj, PETSC_FALSE)); /* not use TSHistory */
 
-  if (ts->quadraturets) { /* if there is integral in the cost function */
+  if (ts->quadraturets != NULL) { /* if there is integral in the cost function */
     PetscCall(VecDuplicate(ts->vecs_sensi[0], &ts->vec_drdu_col));
-    if (ts->vecs_sensip) PetscCall(VecDuplicate(ts->vecs_sensip[0], &ts->vec_drdp_col));
+    if (ts->vecs_sensip != NULL) PetscCall(VecDuplicate(ts->vecs_sensip[0], &ts->vec_drdp_col));
   }
 
   PetscTryTypeMethod(ts, adjointsetup);
@@ -1123,9 +1115,9 @@ PetscErrorCode TSAdjointReset(TS ts)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscTryTypeMethod(ts, adjointreset);
-  if (ts->quadraturets) { /* if there is integral in the cost function */
+  if (ts->quadraturets != NULL) { /* if there is integral in the cost function */
     PetscCall(VecDestroy(&ts->vec_drdu_col));
-    if (ts->vecs_sensip) PetscCall(VecDestroy(&ts->vec_drdp_col));
+    if (ts->vecs_sensip != NULL) PetscCall(VecDestroy(&ts->vec_drdp_col));
   }
   ts->vecs_sensi         = NULL;
   ts->vecs_sensip        = NULL;
@@ -1178,7 +1170,7 @@ PetscErrorCode TSAdjointSetRHSJacobian(TS ts, Mat Amat, PetscErrorCode (*func)(T
 
   ts->rhsjacobianp    = func;
   ts->rhsjacobianpctx = ctx;
-  if (Amat) {
+  if (Amat != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Amat));
     PetscCall(MatDestroy(&ts->Jacp));
     ts->Jacp = Amat;
@@ -1301,11 +1293,11 @@ PetscErrorCode TSAdjointMonitorSetFromOptions(TS ts, const char name[], const ch
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)ts), ((PetscObject)ts)->options, ((PetscObject)ts)->prefix, name, &viewer, &format, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscViewerAndFormat *vf;
     PetscCall(PetscViewerAndFormatCreate(viewer, format, &vf));
     PetscCall(PetscViewerDestroy(&viewer));
-    if (monitorsetup) PetscCall((*monitorsetup)(ts, vf));
+    if (monitorsetup != NULL) PetscCall((*monitorsetup)(ts, vf));
     PetscCall(TSAdjointMonitorSet(ts, (PetscErrorCode (*)(TS, PetscInt, PetscReal, Vec, PetscInt, Vec *, Vec *, PetscCtx))monitor, vf, (PetscCtxDestroyFn *)PetscViewerAndFormatDestroy));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1353,7 +1345,7 @@ PetscErrorCode TSAdjointMonitorSet(TS ts, PetscErrorCode (*adjointmonitor)(TS ts
     PetscBool identical;
 
     PetscCall(PetscMonitorCompare((PetscErrorCode (*)(void))(PetscVoidFn *)adjointmonitor, adjointmctx, adjointmdestroy, (PetscErrorCode (*)(void))(PetscVoidFn *)ts->adjointmonitor[i], ts->adjointmonitorcontext[i], ts->adjointmonitordestroy[i], &identical));
-    if (identical) PetscFunctionReturn(PETSC_SUCCESS);
+    if (identical == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCheck(ts->numberadjointmonitors < MAXTSMONITORS, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Too many adjoint monitors set");
   ts->adjointmonitor[ts->numberadjointmonitors]          = adjointmonitor;
@@ -1382,7 +1374,7 @@ PetscErrorCode TSAdjointMonitorCancel(TS ts)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   for (PetscInt i = 0; i < ts->numberadjointmonitors; i++) {
-    if (ts->adjointmonitordestroy[i]) PetscCall((*ts->adjointmonitordestroy[i])(&ts->adjointmonitorcontext[i]));
+    if (ts->adjointmonitordestroy[i] != NULL) PetscCall((*ts->adjointmonitordestroy[i])(&ts->adjointmonitorcontext[i]));
   }
   ts->numberadjointmonitors = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1418,7 +1410,7 @@ PetscErrorCode TSAdjointMonitorDefault(TS ts, PetscInt step, PetscReal time, Vec
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 8);
   PetscCall(PetscViewerPushFormat(viewer, vf->format));
   PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)ts)->tablevel));
-  PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " TS dt %g time %g%s", step, (double)ts->time_step, (double)time, ts->steprollback ? " (r)\n" : "\n"));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " TS dt %g time %g%s", step, (double)ts->time_step, (double)time, ts->steprollback == PETSC_TRUE ? " (r)\n" : "\n"));
   PetscCall(PetscViewerASCIISubtractTab(viewer, ((PetscObject)ts)->tablevel));
   PetscCall(PetscViewerPopFormat(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1492,9 +1484,9 @@ PetscErrorCode TSAdjointSetFromOptions(TS ts, PetscOptionItems PetscOptionsObjec
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscOptionsHeadBegin(PetscOptionsObject, "TS Adjoint options");
-  tflg = ts->adjoint_solve ? PETSC_TRUE : PETSC_FALSE;
+  tflg = ts->adjoint_solve == PETSC_TRUE ? PETSC_TRUE : PETSC_FALSE;
   PetscCall(PetscOptionsBool("-ts_adjoint_solve", "Solve the adjoint problem immediately after solving the forward problem", "", tflg, &tflg, &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(TSSetSaveTrajectory(ts));
     ts->adjoint_solve = tflg;
   }
@@ -1502,7 +1494,7 @@ PetscErrorCode TSAdjointSetFromOptions(TS ts, PetscOptionItems PetscOptionsObjec
   PetscCall(TSAdjointMonitorSetFromOptions(ts, "-ts_adjoint_monitor_sensi", "Monitor sensitivity in the adjoint computation", "TSAdjointMonitorSensi", TSAdjointMonitorSensi, NULL));
   opt = PETSC_FALSE;
   PetscCall(PetscOptionsName("-ts_adjoint_monitor_draw_sensi", "Monitor adjoint sensitivities (lambda only) graphically", "TSAdjointMonitorDrawSensi", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     TSMonitorDrawCtx ctx;
     PetscInt         howoften = 1;
 
@@ -1542,9 +1534,8 @@ PetscErrorCode TSAdjointStep(TS ts)
   PetscCall(PetscLogEventEnd(TS_AdjointStep, ts, 0, 0, 0));
   ts->adjoint_steps++;
 
-  if (ts->reason < 0) {
-    PetscCheck(!ts->errorifstepfailed, PetscObjectComm((PetscObject)ts), PETSC_ERR_NOT_CONVERGED, "TSAdjointStep has failed due to %s", TSConvergedReasons[ts->reason]);
-  } else if (!ts->reason) {
+  if (ts->reason < 0) PetscCheck(ts->errorifstepfailed == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_NOT_CONVERGED, "TSAdjointStep has failed due to %s", TSConvergedReasons[ts->reason]);
+  else if (!ts->reason) {
     if (ts->adjoint_steps >= ts->adjoint_max_steps) ts->reason = TS_CONVERGED_ITS;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1612,7 +1603,7 @@ PetscErrorCode TSAdjointSolve(TS ts)
     PetscCall(TSAdjointMonitor(ts, ts->steps, ts->ptime, ts->vec_sol, ts->numcost, ts->vecs_sensi, ts->vecs_sensip));
     PetscCall(TSAdjointEventHandler(ts));
     PetscCall(TSAdjointStep(ts));
-    if ((ts->vec_costintegral || ts->quadraturets) && !ts->costintegralfwd) PetscCall(TSAdjointCostIntegral(ts));
+    if ((ts->vec_costintegral != NULL || ts->quadraturets != NULL) && ts->costintegralfwd == PETSC_FALSE) PetscCall(TSAdjointCostIntegral(ts));
   }
   if (!ts->steps) {
     PetscCall(TSTrajectoryGet(ts->trajectory, ts, ts->steps, &ts->ptime));
@@ -1652,13 +1643,13 @@ PetscErrorCode TSAdjointSolve(TS ts)
 @*/
 PetscErrorCode TSAdjointMonitor(TS ts, PetscInt step, PetscReal ptime, Vec u, PetscInt numcost, Vec lambda[], Vec mu[])
 {
-  PetscInt i, n = ts->numberadjointmonitors;
+  PetscInt n = ts->numberadjointmonitors;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(u, VEC_CLASSID, 4);
   PetscCall(VecLockReadPush(u));
-  for (i = 0; i < n; i++) PetscCall((*ts->adjointmonitor[i])(ts, step, ptime, u, numcost, lambda, mu, ts->adjointmonitorcontext[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall((*ts->adjointmonitor[i])(ts, step, ptime, u, numcost, lambda, mu, ts->adjointmonitorcontext[i]));
   PetscCall(VecLockReadPop(u));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1686,7 +1677,7 @@ PetscErrorCode TSAdjointCostIntegral(TS ts)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------ Forward (tangent linear) sensitivity  ------------------*/
+// Forward (tangent linear) sensitivity
 
 /*@
   TSForwardSetUp - Sets up the internal data structures for the later use
@@ -1705,7 +1696,7 @@ PetscErrorCode TSForwardSetUp(TS ts)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (ts->forwardsetupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ts->forwardsetupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscTryTypeMethod(ts, forwardsetup);
   PetscCall(VecDuplicate(ts->vec_sol, &ts->vec_sensip_col));
   ts->forwardsetupcalled = PETSC_TRUE;
@@ -1732,7 +1723,7 @@ PetscErrorCode TSForwardReset(TS ts)
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscTryTypeMethod(ts, forwardreset);
   PetscCall(MatDestroy(&ts->mat_sensip));
-  if (quadts) PetscCall(MatDestroy(&quadts->mat_sensip));
+  if (quadts != NULL) PetscCall(MatDestroy(&quadts->mat_sensip));
   PetscCall(VecDestroy(&ts->vec_sensip_col));
   ts->forward_solve      = PETSC_FALSE;
   ts->forwardsetupcalled = PETSC_FALSE;
@@ -1781,8 +1772,8 @@ PetscErrorCode TSForwardGetIntegralGradients(TS ts, PetscInt *numfwdint, Vec *vp
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscAssertPointer(vp, 3);
-  if (numfwdint) *numfwdint = ts->numcost;
-  if (vp) *vp = ts->vecs_integral_sensip;
+  if (numfwdint != NULL) *numfwdint = ts->numcost;
+  if (vp != NULL) *vp = ts->vecs_integral_sensip;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1808,7 +1799,7 @@ PetscErrorCode TSForwardStep(TS ts)
   PetscCall(PetscLogEventBegin(TS_ForwardStep, ts, 0, 0, 0));
   PetscUseTypeMethod(ts, forwardstep);
   PetscCall(PetscLogEventEnd(TS_ForwardStep, ts, 0, 0, 0));
-  PetscCheck(ts->reason >= 0 || !ts->errorifstepfailed, PetscObjectComm((PetscObject)ts), PETSC_ERR_NOT_CONVERGED, "TSFowardStep has failed due to %s", TSConvergedReasons[ts->reason]);
+  PetscCheck(ts->reason >= 0 || ts->errorifstepfailed == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_NOT_CONVERGED, "TSFowardStep has failed due to %s", TSConvergedReasons[ts->reason]);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1866,8 +1857,8 @@ PetscErrorCode TSForwardGetSensitivities(TS ts, PetscInt *nump, Mat *Smat)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (nump) *nump = ts->num_parameters;
-  if (Smat) *Smat = ts->mat_sensip;
+  if (nump != NULL) *nump = ts->num_parameters;
+  if (Smat != NULL) *Smat = ts->mat_sensip;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1916,7 +1907,7 @@ PetscErrorCode TSForwardSetInitialSensitivities(TS ts, Mat didp)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(didp, MAT_CLASSID, 2);
-  if (!ts->mat_sensip) PetscCall(TSForwardSetSensitivities(ts, PETSC_DETERMINE, didp));
+  if (ts->mat_sensip == NULL) PetscCall(TSForwardSetSensitivities(ts, PETSC_DETERMINE, didp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1939,7 +1930,7 @@ PetscErrorCode TSForwardGetStages(TS ts, PetscInt *ns, Mat **S)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
 
-  if (!ts->ops->getstages) *S = NULL;
+  if (ts->ops->getstages == NULL) *S = NULL;
   else PetscUseTypeMethod(ts, forwardgetstages, ns, S);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1968,15 +1959,12 @@ PetscErrorCode TSCreateQuadratureTS(TS ts, PetscBool fwd, TS *quadts)
   PetscCall(TSDestroy(&ts->quadraturets));
   PetscCall(TSCreate(PetscObjectComm((PetscObject)ts), &ts->quadraturets));
   PetscCall(PetscObjectIncrementTabLevel((PetscObject)ts->quadraturets, (PetscObject)ts, 1));
-  PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%squad_", ((PetscObject)ts)->prefix ? ((PetscObject)ts)->prefix : ""));
+  PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%squad_", ((PetscObject)ts)->prefix != NULL ? ((PetscObject)ts)->prefix : ""));
   PetscCall(TSSetOptionsPrefix(ts->quadraturets, prefix));
   *quadts = ts->quadraturets;
 
-  if (ts->numcost) {
-    PetscCall(VecCreateSeq(PETSC_COMM_SELF, ts->numcost, &(*quadts)->vec_sol));
-  } else {
-    PetscCall(VecCreateSeq(PETSC_COMM_SELF, 1, &(*quadts)->vec_sol));
-  }
+  if (ts->numcost) PetscCall(VecCreateSeq(PETSC_COMM_SELF, ts->numcost, &(*quadts)->vec_sol));
+  else PetscCall(VecCreateSeq(PETSC_COMM_SELF, 1, &(*quadts)->vec_sol));
   ts->costintegralfwd = fwd;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1999,8 +1987,8 @@ PetscErrorCode TSGetQuadratureTS(TS ts, PetscBool *fwd, TS *quadts)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (fwd) *fwd = ts->costintegralfwd;
-  if (quadts) *quadts = ts->quadraturets;
+  if (fwd != NULL) *fwd = ts->costintegralfwd;
+  if (quadts != NULL) *quadts = ts->quadraturets;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

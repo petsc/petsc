@@ -68,9 +68,8 @@ int main(int argc, char **argv)
     PetscInt cone_size[11] = {8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2};
 
     // hexahedron defined by points
-    PetscInt    cones[11]             = {3, 4, 2, 1, 7, 5, 6, 8, 6, 9};
-    PetscInt    cone_orientations[11] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    PetscScalar vertex_coords[3 * 9]  = {0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 2, 0, 0};
+    PetscInt    cones[11] = {3, 4, 2, 1, 7, 5, 6, 8, 6, 9}, cone_orientations[11] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    PetscScalar vertex_coords[3 * 9] = {0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 2, 0, 0};
 
     PetscCall(DMPlexCreateFromDAG(dm, 3, num_points, cone_size, cones, cone_orientations, vertex_coords));
   } break;
@@ -87,17 +86,16 @@ int main(int argc, char **argv)
     PetscInt cone_size[11] = {8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3};
 
     // hexahedron defined by 8 points (point 0)
-    PetscInt    cones[11]             = {3, 4, 2, 1, 7, 5, 6, 8, 6, 9, 8};
-    PetscInt    cone_orientations[11] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    PetscScalar vertex_coords[3 * 9]  = {0, 0, 1,  // point 1
-                                         0, 0, 0,  // point 2
-                                         0, 1, 1,  // point 3
-                                         0, 1, 0,  // point 4
-                                         1, 0, 1,  // point 5
-                                         1, 0, 0,  // point 6
-                                         1, 1, 1,  // point 7
-                                         1, 1, 0,  // point 8
-                                         2, 0, 0}; // point 9
+    PetscInt    cones[11] = {3, 4, 2, 1, 7, 5, 6, 8, 6, 9, 8}, cone_orientations[11] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    PetscScalar vertex_coords[3 * 9] = {0, 0, 1,  // point 1
+                                        0, 0, 0,  // point 2
+                                        0, 1, 1,  // point 3
+                                        0, 1, 0,  // point 4
+                                        1, 0, 1,  // point 5
+                                        1, 0, 0,  // point 6
+                                        1, 1, 1,  // point 7
+                                        1, 1, 0,  // point 8
+                                        2, 0, 0}; // point 9
 
     PetscCall(DMPlexCreateFromDAG(dm, 3, num_points, cone_size, cones, cone_orientations, vertex_coords));
   } break;

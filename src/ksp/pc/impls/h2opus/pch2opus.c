@@ -58,9 +58,9 @@ static PetscErrorCode PCH2OpusInferCoordinates_Private(PC pc)
   PetscFunctionBegin;
   if (pch2opus->sdim) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PCGetDM(pc, &dm));
-  if (!dm) PetscCall(MatGetDM(pc->useAmat ? pc->mat : pc->pmat, &dm));
+  if (dm == NULL) PetscCall(MatGetDM(pc->useAmat == PETSC_TRUE ? pc->mat : pc->pmat, &dm));
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMDA, &isdmda));
-  if (isdmda) {
+  if (isdmda == PETSC_TRUE) {
     Vec                c;
     const PetscScalar *coords;
     PetscInt           n, sdim;
@@ -94,10 +94,10 @@ static PetscErrorCode PCSetCoordinates_H2OPUS(PC pc, PetscInt sdim, PetscInt nlo
   PetscFunctionBegin;
   if (pch2opus->sdim && sdim == pch2opus->sdim && nlocc == pch2opus->nlocc) {
     PetscCall(PetscArraycmp(pch2opus->coords, coords, sdim * nlocc, &reset));
-    reset = (PetscBool)!reset;
+    reset = (PetscBool)(reset == PETSC_FALSE);
   }
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &reset, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)pc)));
-  if (reset) {
+  if (reset == PETSC_TRUE) {
     PetscCall(PCReset_H2OPUS(pc));
     PetscCall(PetscMalloc1(sdim * nlocc, &pch2opus->coords));
     PetscCall(PetscArraycpy(pch2opus->coords, coords, sdim * nlocc));
@@ -174,7 +174,7 @@ static PetscErrorCode MatMult_AAt(Mat A, Vec x, Vec y)
 static PetscErrorCode PCH2OpusSetUpInit(PC pc)
 {
   PC_H2OPUS *pch2opus = (PC_H2OPUS *)pc->data;
-  Mat        A        = pc->useAmat ? pc->mat : pc->pmat, AAt;
+  Mat        A        = pc->useAmat == PETSC_TRUE ? pc->mat : pc->pmat, AAt;
   PetscInt   M, m;
   VecType    vtype;
   PetscReal  n;
@@ -205,7 +205,7 @@ static PetscErrorCode PCApplyKernel_H2OPUS(PC pc, Vec x, Vec y, PetscBool t)
   PC_H2OPUS *pch2opus = (PC_H2OPUS *)pc->data;
 
   PetscFunctionBegin;
-  if (t) PetscCall(MatMultTranspose(pch2opus->M, x, y));
+  if (t == PETSC_TRUE) PetscCall(MatMultTranspose(pch2opus->M, x, y));
   else PetscCall(MatMult(pch2opus->M, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -215,7 +215,7 @@ static PetscErrorCode PCApplyMatKernel_H2OPUS(PC pc, Mat X, Mat Y, PetscBool t)
   PC_H2OPUS *pch2opus = (PC_H2OPUS *)pc->data;
 
   PetscFunctionBegin;
-  if (t) PetscCall(MatTransposeMatMult(pch2opus->M, X, MAT_REUSE_MATRIX, PETSC_DETERMINE, &Y));
+  if (t == PETSC_TRUE) PetscCall(MatTransposeMatMult(pch2opus->M, X, MAT_REUSE_MATRIX, PETSC_DETERMINE, &Y));
   else PetscCall(MatMatMult(pch2opus->M, X, MAT_REUSE_MATRIX, PETSC_CURRENT, &Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -259,11 +259,11 @@ static PetscErrorCode MatMultKernel_MAmI(Mat M, Vec x, Vec y, PetscBool t)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(M, &pc));
   pch2opus = (PC_H2OPUS *)pc->data;
-  if (!pch2opus->w) PetscCall(MatCreateVecs(pch2opus->M, &pch2opus->w, NULL));
+  if (pch2opus->w == NULL) PetscCall(MatCreateVecs(pch2opus->M, &pch2opus->w, NULL));
   A = pch2opus->A;
   PetscCall(VecBindToCPU(pch2opus->w, pch2opus->boundtocpu));
-  if (t) {
-    if (sideleft) {
+  if (t == PETSC_TRUE) {
+    if (sideleft == PETSC_TRUE) {
       PetscCall(PCApplyTranspose_H2OPUS(pc, x, pch2opus->w));
       PetscCall(MatMultTranspose(A, pch2opus->w, y));
     } else {
@@ -271,7 +271,7 @@ static PetscErrorCode MatMultKernel_MAmI(Mat M, Vec x, Vec y, PetscBool t)
       PetscCall(PCApplyTranspose_H2OPUS(pc, pch2opus->w, y));
     }
   } else {
-    if (sideleft) {
+    if (sideleft == PETSC_TRUE) {
       PetscCall(MatMult(A, x, pch2opus->w));
       PetscCall(PCApply_H2OPUS(pc, pch2opus->w, y));
     } else {
@@ -314,15 +314,15 @@ static PetscErrorCode MatMultKernel_Hyper(Mat M, Vec x, Vec y, PetscBool t)
   PetscCall(MatShellGetContext(M, &pc));
   pch2opus = (PC_H2OPUS *)pc->data;
   A        = pch2opus->A;
-  PetscCall(MatCreateVecs(pch2opus->M, pch2opus->wns[0] ? NULL : &pch2opus->wns[0], pch2opus->wns[1] ? NULL : &pch2opus->wns[1]));
-  PetscCall(MatCreateVecs(pch2opus->M, pch2opus->wns[2] ? NULL : &pch2opus->wns[2], pch2opus->wns[3] ? NULL : &pch2opus->wns[3]));
+  PetscCall(MatCreateVecs(pch2opus->M, pch2opus->wns[0] != NULL ? NULL : &pch2opus->wns[0], pch2opus->wns[1] != NULL ? NULL : &pch2opus->wns[1]));
+  PetscCall(MatCreateVecs(pch2opus->M, pch2opus->wns[2] != NULL ? NULL : &pch2opus->wns[2], pch2opus->wns[3] != NULL ? NULL : &pch2opus->wns[3]));
   PetscCall(VecBindToCPU(pch2opus->wns[0], pch2opus->boundtocpu));
   PetscCall(VecBindToCPU(pch2opus->wns[1], pch2opus->boundtocpu));
   PetscCall(VecBindToCPU(pch2opus->wns[2], pch2opus->boundtocpu));
   PetscCall(VecBindToCPU(pch2opus->wns[3], pch2opus->boundtocpu));
   PetscCall(VecCopy(x, pch2opus->wns[0]));
   PetscCall(VecCopy(x, pch2opus->wns[3]));
-  if (t) {
+  if (t == PETSC_TRUE) {
     for (PetscInt i = 0; i < pch2opus->hyperorder - 1; i++) {
       PetscCall(MatMultTranspose(A, pch2opus->wns[0], pch2opus->wns[1]));
       PetscCall(PCApplyTranspose_H2OPUS(pc, pch2opus->wns[1], pch2opus->wns[2]));
@@ -367,25 +367,25 @@ static PetscErrorCode MatMatMultKernel_Hyper(Mat M, Mat X, Mat Y, PetscBool t)
   PetscCall(MatShellGetContext(M, &pc));
   pch2opus = (PC_H2OPUS *)pc->data;
   A        = pch2opus->A;
-  if (pch2opus->wnsmat[0] && pch2opus->wnsmat[0]->cmap->N != X->cmap->N) {
+  if (pch2opus->wnsmat[0] != NULL && pch2opus->wnsmat[0]->cmap->N != X->cmap->N) {
     PetscCall(MatDestroy(&pch2opus->wnsmat[0]));
     PetscCall(MatDestroy(&pch2opus->wnsmat[1]));
   }
-  if (!pch2opus->wnsmat[0]) {
+  if (pch2opus->wnsmat[0] == NULL) {
     PetscCall(MatDuplicate(X, MAT_SHARE_NONZERO_PATTERN, &pch2opus->wnsmat[0]));
     PetscCall(MatDuplicate(Y, MAT_SHARE_NONZERO_PATTERN, &pch2opus->wnsmat[1]));
   }
-  if (pch2opus->wnsmat[2] && pch2opus->wnsmat[2]->cmap->N != X->cmap->N) {
+  if (pch2opus->wnsmat[2] != NULL && pch2opus->wnsmat[2]->cmap->N != X->cmap->N) {
     PetscCall(MatDestroy(&pch2opus->wnsmat[2]));
     PetscCall(MatDestroy(&pch2opus->wnsmat[3]));
   }
-  if (!pch2opus->wnsmat[2]) {
+  if (pch2opus->wnsmat[2] == NULL) {
     PetscCall(MatDuplicate(X, MAT_SHARE_NONZERO_PATTERN, &pch2opus->wnsmat[2]));
     PetscCall(MatDuplicate(Y, MAT_SHARE_NONZERO_PATTERN, &pch2opus->wnsmat[3]));
   }
   PetscCall(MatCopy(X, pch2opus->wnsmat[0], SAME_NONZERO_PATTERN));
   PetscCall(MatCopy(X, pch2opus->wnsmat[3], SAME_NONZERO_PATTERN));
-  if (t) {
+  if (t == PETSC_TRUE) {
     for (PetscInt i = 0; i < pch2opus->hyperorder - 1; i++) {
       PetscCall(MatTransposeMatMult(A, pch2opus->wnsmat[0], MAT_REUSE_MATRIX, PETSC_CURRENT, &pch2opus->wnsmat[1]));
       PetscCall(PCApplyTransposeMat_H2OPUS(pc, pch2opus->wnsmat[1], pch2opus->wnsmat[2]));
@@ -423,10 +423,10 @@ static PetscErrorCode MatMultKernel_NS(Mat M, Vec x, Vec y, PetscBool t)
   PetscCall(MatShellGetContext(M, &pc));
   pch2opus = (PC_H2OPUS *)pc->data;
   A        = pch2opus->A;
-  PetscCall(MatCreateVecs(pch2opus->M, pch2opus->wns[0] ? NULL : &pch2opus->wns[0], pch2opus->wns[1] ? NULL : &pch2opus->wns[1]));
+  PetscCall(MatCreateVecs(pch2opus->M, pch2opus->wns[0] != NULL ? NULL : &pch2opus->wns[0], pch2opus->wns[1] != NULL ? NULL : &pch2opus->wns[1]));
   PetscCall(VecBindToCPU(pch2opus->wns[0], pch2opus->boundtocpu));
   PetscCall(VecBindToCPU(pch2opus->wns[1], pch2opus->boundtocpu));
-  if (t) {
+  if (t == PETSC_TRUE) {
     PetscCall(PCApplyTranspose_H2OPUS(pc, x, y));
     PetscCall(MatMultTranspose(A, y, pch2opus->wns[1]));
     PetscCall(PCApplyTranspose_H2OPUS(pc, pch2opus->wns[1], pch2opus->wns[0]));
@@ -465,15 +465,15 @@ static PetscErrorCode MatMatMultKernel_NS(Mat M, Mat X, Mat Y, PetscBool t)
   PetscCall(MatShellGetContext(M, &pc));
   pch2opus = (PC_H2OPUS *)pc->data;
   A        = pch2opus->A;
-  if (pch2opus->wnsmat[0] && pch2opus->wnsmat[0]->cmap->N != X->cmap->N) {
+  if (pch2opus->wnsmat[0] != NULL && pch2opus->wnsmat[0]->cmap->N != X->cmap->N) {
     PetscCall(MatDestroy(&pch2opus->wnsmat[0]));
     PetscCall(MatDestroy(&pch2opus->wnsmat[1]));
   }
-  if (!pch2opus->wnsmat[0]) {
+  if (pch2opus->wnsmat[0] == NULL) {
     PetscCall(MatDuplicate(X, MAT_SHARE_NONZERO_PATTERN, &pch2opus->wnsmat[0]));
     PetscCall(MatDuplicate(Y, MAT_SHARE_NONZERO_PATTERN, &pch2opus->wnsmat[1]));
   }
-  if (t) {
+  if (t == PETSC_TRUE) {
     PetscCall(PCApplyTransposeMat_H2OPUS(pc, X, Y));
     PetscCall(MatTransposeMatMult(A, Y, MAT_REUSE_MATRIX, PETSC_CURRENT, &pch2opus->wnsmat[1]));
     PetscCall(PCApplyTransposeMat_H2OPUS(pc, pch2opus->wnsmat[1], pch2opus->wnsmat[0]));
@@ -499,10 +499,10 @@ static PetscErrorCode MatMatMultNumeric_NS(Mat M, Mat X, Mat Y, PetscCtx ctx)
 static PetscErrorCode PCH2OpusSetUpSampler_Private(PC pc)
 {
   PC_H2OPUS *pch2opus = (PC_H2OPUS *)pc->data;
-  Mat        A        = pc->useAmat ? pc->mat : pc->pmat;
+  Mat        A        = pc->useAmat == PETSC_TRUE ? pc->mat : pc->pmat;
 
   PetscFunctionBegin;
-  if (!pch2opus->S) {
+  if (pch2opus->S == NULL) {
     PetscInt M, N, m, n;
 
     PetscCall(MatGetSize(A, &M, &N));
@@ -534,13 +534,13 @@ static PetscErrorCode PCH2OpusSetUpSampler_Private(PC pc)
 static PetscErrorCode PCSetUp_H2OPUS(PC pc)
 {
   PC_H2OPUS *pch2opus = (PC_H2OPUS *)pc->data;
-  Mat        A        = pc->useAmat ? pc->mat : pc->pmat;
+  Mat        A        = pc->useAmat == PETSC_TRUE ? pc->mat : pc->pmat;
   NormType   norm     = pch2opus->normtype;
   PetscReal  initerr  = 0.0, err;
   PetscBool  ish2opus;
 
   PetscFunctionBegin;
-  if (!pch2opus->T) {
+  if (pch2opus->T == NULL) {
     PetscInt    M, N, m, n;
     const char *prefix;
 
@@ -560,7 +560,7 @@ static PetscErrorCode PCSetUp_H2OPUS(PC pc)
   }
   PetscCall(MatDestroy(&pch2opus->A));
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATH2OPUS, &ish2opus));
-  if (ish2opus) {
+  if (ish2opus == PETSC_TRUE) {
     PetscCall(PetscObjectReference((PetscObject)A));
     pch2opus->A = A;
   } else {
@@ -584,17 +584,17 @@ static PetscErrorCode PCSetUp_H2OPUS(PC pc)
     PetscCall(MatBindToCPU(pch2opus->A, pch2opus->forcecpu));
   }
 #if PetscDefined(H2OPUS_USE_GPU)
-  pch2opus->boundtocpu = pch2opus->forcecpu ? PETSC_TRUE : pch2opus->A->boundtocpu;
+  pch2opus->boundtocpu = pch2opus->forcecpu == PETSC_TRUE ? PETSC_TRUE : pch2opus->A->boundtocpu;
 #endif
   PetscCall(MatBindToCPU(pch2opus->T, pch2opus->boundtocpu));
-  if (pch2opus->M) { /* see if we can reuse M as initial guess */
+  if (pch2opus->M != NULL) { /* see if we can reuse M as initial guess */
     PetscReal reuse;
 
     PetscCall(MatBindToCPU(pch2opus->M, pch2opus->boundtocpu));
     PetscCall(MatNorm(pch2opus->T, norm, &reuse));
     if (reuse >= 1.0) PetscCall(MatDestroy(&pch2opus->M));
   }
-  if (!pch2opus->M) {
+  if (pch2opus->M == NULL) {
     const char *prefix;
     PetscCall(MatDuplicate(pch2opus->A, MAT_COPY_VALUES, &pch2opus->M));
     PetscCall(PCGetOptionsPrefix(pc, &prefix));
@@ -608,9 +608,9 @@ static PetscErrorCode PCSetUp_H2OPUS(PC pc)
   PetscCall(MatH2OpusSetNativeMult(pch2opus->A, PETSC_TRUE));
   PetscCall(MatH2OpusSetNativeMult(pch2opus->M, PETSC_TRUE));
   if (norm == NORM_1 || norm == NORM_2 || norm == NORM_INFINITY) PetscCall(MatNorm(pch2opus->T, norm, &initerr));
-  if (PetscIsInfOrNanReal(initerr)) pc->failedreason = PC_SETUP_ERROR;
+  if (PetscIsInfOrNanReal(initerr) == PETSC_TRUE) pc->failedreason = PC_SETUP_ERROR;
   err = initerr;
-  if (pch2opus->monitor) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)pc), "%" PetscInt_FMT ": ||M*A - I|| NORM%s abs %g rel %g\n", 0, NormTypes[norm], (double)err, (double)(err / initerr)));
+  if (pch2opus->monitor == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)pc), "%" PetscInt_FMT ": ||M*A - I|| NORM%s abs %g rel %g\n", 0, NormTypes[norm], (double)err, (double)(err / initerr)));
   if (initerr > pch2opus->atol && !pc->failedreason) {
     PetscCall(PCH2OpusSetUpSampler_Private(pc));
     for (PetscInt i = 0; i < pch2opus->maxits; i++) {
@@ -628,8 +628,8 @@ static PetscErrorCode PCSetUp_H2OPUS(PC pc)
       PetscCall(MatDestroy(&pch2opus->M));
       pch2opus->M = M;
       if (norm == NORM_1 || norm == NORM_2 || norm == NORM_INFINITY) PetscCall(MatNorm(pch2opus->T, norm, &err));
-      if (pch2opus->monitor) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)pc), "%" PetscInt_FMT ": ||M*A - I|| NORM%s abs %g rel %g\n", i + 1, NormTypes[norm], (double)err, (double)(err / initerr)));
-      if (PetscIsInfOrNanReal(err)) pc->failedreason = PC_SETUP_ERROR;
+      if (pch2opus->monitor == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)pc), "%" PetscInt_FMT ": ||M*A - I|| NORM%s abs %g rel %g\n", i + 1, NormTypes[norm], (double)err, (double)(err / initerr)));
+      if (PetscIsInfOrNanReal(err) == PETSC_TRUE) pc->failedreason = PC_SETUP_ERROR;
       if (err < pch2opus->atol || err < pch2opus->rtol * initerr || pc->failedreason) break;
     }
   }
@@ -654,8 +654,8 @@ static PetscErrorCode PCView_H2OPUS(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    if (pch2opus->A && pch2opus->A != pc->mat && pch2opus->A != pc->pmat) {
+  if (isascii == PETSC_TRUE) {
+    if (pch2opus->A != NULL && pch2opus->A != pc->mat && pch2opus->A != pc->pmat) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "Initial approximation matrix\n"));
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_INFO_DETAIL));
@@ -663,7 +663,7 @@ static PetscErrorCode PCView_H2OPUS(PC pc, PetscViewer viewer)
       PetscCall(PetscViewerPopFormat(viewer));
       PetscCall(PetscViewerASCIIPopTab(viewer));
     }
-    if (pch2opus->M) {
+    if (pch2opus->M != NULL) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "Inner matrix constructed\n"));
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_INFO_DETAIL));

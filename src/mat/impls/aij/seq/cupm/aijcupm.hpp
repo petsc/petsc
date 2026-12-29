@@ -63,10 +63,10 @@ struct PetscIntToCInt {
   PETSC_HOSTDEVICE_INLINE_DECL int operator()(PetscInt i) const { return static_cast<int>(i); }
 };
 
-/* --------------------------------------------------------------------------
+/*
    Shared device functor: left-scale CSR rows.
    cprow[i] gives the logical row index for compressed row i; NULL = identity.
-   -------------------------------------------------------------------------- */
+*/
 struct DiagonalScaleLeft_CSR_Functor {
   const PetscInt    *row_ptr;
   PetscScalar       *val_ptr;
@@ -75,16 +75,16 @@ struct DiagonalScaleLeft_CSR_Functor {
 
   PETSC_HOSTDEVICE_INLINE_DECL void operator()(PetscInt i) const
   {
-    const PetscInt    row = cprow ? cprow[i] : i;
+    const PetscInt    row = cprow != nullptr ? cprow[i] : i;
     const PetscScalar s   = lv_ptr[row];
     for (PetscInt j = row_ptr[i]; j < row_ptr[i + 1]; j++) val_ptr[j] *= s;
   }
 };
 
-/* --------------------------------------------------------------------------
+/*
    Shared __global__ kernel: accumulate COO values into a CSR array.
    __global__ is valid for both nvcc and hipcc; the body is identical.
-   -------------------------------------------------------------------------- */
+*/
 __global__ static void MatAddCOOValues(const PetscScalar kv[], PetscCount nnz, const PetscCount jmap[], const PetscCount perm[], InsertMode imode, PetscScalar a[])
 {
   PetscCount       i         = blockIdx.x * blockDim.x + threadIdx.x;
@@ -96,10 +96,8 @@ __global__ static void MatAddCOOValues(const PetscScalar kv[], PetscCount nnz, c
   }
 }
 
-/* --------------------------------------------------------------------------
-   Shared __global__ kernel: extract the CSR diagonal.
-   -------------------------------------------------------------------------- */
-__global__ void GetDiagonal_CSR(const PetscInt *row, const PetscInt *col, const PetscScalar *val, const PetscInt len, PetscScalar *diag)
+// Shared __global__ kernel: extract the CSR diagonal.
+__global__ void GetDiagonal_CSR(const PetscInt *row, const PetscInt *col, const PetscScalar *val, PetscInt len, PetscScalar *diag)
 {
   const size_t x = blockIdx.x * blockDim.x + threadIdx.x;
 
@@ -117,11 +115,11 @@ __global__ void GetDiagonal_CSR(const PetscInt *row, const PetscInt *col, const 
   }
 }
 
-/* --------------------------------------------------------------------------
+/*
    Shared __global__ kernel: sum the absolute values of each CSR row.
    With compressed rows, cprow maps CSR row i to its row in the matrix.
-   -------------------------------------------------------------------------- */
-__global__ void GetRowSumAbs_CSR(const PetscInt *rowptr, const PetscScalar *val, const PetscInt *cprow, const PetscInt m, PetscScalar *sum)
+*/
+__global__ void GetRowSumAbs_CSR(const PetscInt *rowptr, const PetscScalar *val, const PetscInt *cprow, PetscInt m, PetscScalar *sum)
 {
   const size_t i = blockIdx.x * blockDim.x + threadIdx.x;
 
@@ -129,11 +127,11 @@ __global__ void GetRowSumAbs_CSR(const PetscInt *rowptr, const PetscScalar *val,
     PetscReal s = 0.0;
 
     for (PetscInt k = rowptr[i]; k < rowptr[i + 1]; k++) s += PetscAbsScalar(val[k]);
-    sum[cprow ? cprow[i] : (PetscInt)i] = s;
+    sum[cprow != nullptr ? cprow[i] : (PetscInt)i] = s;
   }
 }
 
-/* ==========================================================================
+/*
    MatSeqAIJCUSPARSE_CUPM<T, Policy>
 
    Policy (C++11 traits class) requirements - all static methods:
@@ -171,7 +169,7 @@ __global__ void GetRowSumAbs_CSR(const PetscInt *rowptr, const PetscScalar *val,
      static PetscErrorCode VecRestoreArrayRead(Vec, const PetscScalar **);
      static PetscErrorCode VecGetArrayWrite (Vec, PetscScalar **);
      static PetscErrorCode VecRestoreArrayWrite(Vec, PetscScalar **);
-   ========================================================================== */
+*/
 
 template <device::cupm::DeviceType T, typename Policy>
 struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
@@ -180,9 +178,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
   typedef typename Policy::mat_struct_type  MatStructType;
   typedef typename Policy::mult_struct_type MultStructType;
 
-  /* -------------------------------------------------------------------
-     Tier 1 - Trivial
-     ------------------------------------------------------------------- */
+  // Tier 1 - Trivial
 
   /* MatAssemblyEnd: delegation to SeqAIJ */
   static PetscErrorCode AssemblyEnd(Mat A, MatAssemblyType mode) noexcept
@@ -221,9 +217,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  /* -------------------------------------------------------------------
-     Tier 2 - Straightforward
-     ------------------------------------------------------------------- */
+  // Tier 2 - Straightforward
 
   /* MatZeroEntries: fill device CSR values with zero */
   static PetscErrorCode ZeroEntries(Mat A) noexcept
@@ -238,19 +232,19 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscCall(GetHandles_(&dctx, &stream));
     if (A->factortype == MAT_FACTOR_NONE) {
       spptr = (MatStructType *)A->spptr;
-      if (spptr->mat) {
+      if (spptr->mat != nullptr) {
         CsrMatrix *matrix = (CsrMatrix *)spptr->mat->mat;
-        if (matrix->values) {
+        if (matrix->values != nullptr) {
           gpu = PETSC_TRUE;
           PetscCallThrust(THRUST_CALL(thrust::fill, stream, matrix->values->begin(), matrix->values->end(), (PetscScalar)0.));
         }
       }
-      if (spptr->matTranspose) {
+      if (spptr->matTranspose != nullptr) {
         CsrMatrix *matrix = (CsrMatrix *)spptr->matTranspose->mat;
-        if (matrix->values) PetscCallThrust(THRUST_CALL(thrust::fill, stream, matrix->values->begin(), matrix->values->end(), (PetscScalar)0.));
+        if (matrix->values != nullptr) PetscCallThrust(THRUST_CALL(thrust::fill, stream, matrix->values->begin(), matrix->values->end(), (PetscScalar)0.));
       }
     }
-    if (gpu) A->offloadmask = PETSC_OFFLOAD_GPU;
+    if (gpu == PETSC_TRUE) A->offloadmask = PETSC_OFFLOAD_GPU;
     else {
       PetscCall(PetscArrayzero(a->a, a->i[A->rmap->n]));
       A->offloadmask = PETSC_OFFLOAD_CPU;
@@ -298,20 +292,20 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscCall(GetArray(A, &av));
     devstruct = (MatStructType *)A->spptr;
     csr       = (CsrMatrix *)devstruct->mat->mat;
-    if (ll) {
+    if (ll != nullptr) {
       const PetscScalar *lv;
       PetscCall(VecGetLocalSize(ll, &m));
       PetscCheck(m == A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Left scaling vector wrong length");
       PetscCall(Policy::VecGetArrayRead(ll, &lv));
       {
-        const PetscInt               *cprow   = devstruct->mat->cprowIndices ? devstruct->mat->cprowIndices->data().get() : NULL;
+        const PetscInt               *cprow   = devstruct->mat->cprowIndices != nullptr ? devstruct->mat->cprowIndices->data().get() : NULL;
         DiagonalScaleLeft_CSR_Functor functor = {csr->row_offsets->data().get(), av, lv, cprow};
         PetscCallThrust(THRUST_CALL(thrust::for_each, stream, thrust::counting_iterator<PetscInt>(0), thrust::counting_iterator<PetscInt>(csr->num_rows), functor));
       }
       PetscCall(Policy::VecRestoreArrayRead(ll, &lv));
       PetscCall(PetscLogGpuFlops(nz));
     }
-    if (rr) {
+    if (rr != nullptr) {
       const PetscScalar *rv;
       PetscCall(VecGetLocalSize(rr, &n));
       PetscCheck(n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Right scaling vector wrong length");
@@ -342,15 +336,15 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscFunctionBegin;
     PetscCall(GetHandles_(&dctx, &stream));
     PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
-    if (!i || !j) PetscFunctionReturn(PETSC_SUCCESS);
+    if (i == nullptr || j == nullptr) PetscFunctionReturn(PETSC_SUCCESS);
     PetscCheckTypeName(A, Policy::mat_type_name);
     PetscCheck(cusp->format != (decltype(cusp->format))Policy::storage_format_ell() && cusp->format != (decltype(cusp->format))Policy::storage_format_hyb(), PETSC_COMM_SELF, PETSC_ERR_SUP, "Not implemented");
     PetscCall(Policy::CopyToGPU(A));
-    PetscCheck(cusp->mat, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing MultStruct");
+    PetscCheck(cusp->mat != nullptr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing MultStruct");
     csr = (CsrMatrix *)cusp->mat->mat;
-    if (i) {
-      if (!compressed && a->compressedrow.use) { /* need full row offset */
-        if (!cusp->rowoffsets_gpu) {
+    if (i != nullptr) {
+      if (compressed == PETSC_FALSE && a->compressedrow.use == PETSC_TRUE) { /* need full row offset */
+        if (cusp->rowoffsets_gpu == nullptr) {
 #if THRUST_VERSION >= 300100
           cusp->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1, thrust::default_init);
 #else
@@ -363,7 +357,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
         *i = cusp->rowoffsets_gpu->data().get();
       } else *i = csr->row_offsets->data().get();
     }
-    if (j) *j = csr->column_indices->data().get();
+    if (j != nullptr) *j = csr->column_indices->data().get();
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -373,8 +367,8 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscFunctionBegin;
     PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
     PetscCheckTypeName(A, Policy::mat_type_name);
-    if (i) *i = NULL;
-    if (j) *j = NULL;
+    if (i != nullptr) *i = NULL;
+    if (j != nullptr) *j = NULL;
     (void)compressed;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -393,7 +387,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscFunctionBegin;
     PetscCall(GetHandles_(&dctx, &stream));
     PetscCall(PetscGetMemType(coo_i, &mtype));
-    if (PetscMemTypeDevice(mtype)) {
+    if (PetscMemTypeDevice(mtype) == PETSC_TRUE) {
       dev_ij = PETSC_TRUE;
       PetscCall(PetscMalloc2(coo_n, &i, coo_n, &j));
       PetscCallCUPM(cupmMemcpyAsync(i, coo_i, coo_n * sizeof(PetscInt), cupmMemcpyDeviceToHost, stream));
@@ -404,7 +398,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
       j = coo_j;
     }
     PetscCall(MatSetPreallocationCOO_SeqAIJ(mat, coo_n, i, j));
-    if (dev_ij) PetscCall(PetscFree2(i, j));
+    if (dev_ij == PETSC_TRUE) PetscCall(PetscFree2(i, j));
     mat->offloadmask = PETSC_OFFLOAD_CPU;
     /* Create the GPU memory */
     PetscCall(Policy::CopyToGPU(mat));
@@ -441,13 +435,13 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscFunctionBegin;
     PetscCall(MatSeqAIJCheckCOONonzeroState(A));
     PetscCall(GetHandles_(&dctx, &stream));
-    if (!dev->mat) PetscCall(Policy::CopyToGPU(A));
+    if (dev->mat == nullptr) PetscCall(Policy::CopyToGPU(A));
 
     PetscCall(PetscObjectQuery((PetscObject)A, "__PETSc_MatCOOStruct_Device", (PetscObject *)&container));
     PetscCall(PetscContainerGetPointer(container, (void **)&coo));
 
     PetscCall(PetscGetMemType(v, &memtype));
-    if (PetscMemTypeHost(memtype)) { /* copy host values to device */
+    if (PetscMemTypeHost(memtype) == PETSC_TRUE) { /* copy host values to device */
       PetscCallCUPM(cupmMalloc((void **)&v1, coo->n * sizeof(PetscScalar)));
       PetscCallCUPM(cupmMemcpyAsync((void *)v1, v, coo->n * sizeof(PetscScalar), cupmMemcpyHostToDevice, stream));
       // The caller may reuse the host values after this call returns.
@@ -468,7 +462,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     if (imode == INSERT_VALUES) PetscCall(RestoreArrayWrite(A, &Aa));
     else PetscCall(RestoreArray(A, &Aa));
 
-    if (PetscMemTypeHost(memtype)) {
+    if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
       void *v1_device = (void *)v1;
 
       PetscCall(PetscCUPMFreeAsync(&v1_device, stream));
@@ -491,7 +485,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscCall(PetscCUPMGetMemType(v, &mtype));
     dmem = PetscMemTypeDevice(mtype);
     PetscCall(GetArrayRead(A, &av));
-    if (n && idx) {
+    if (n && idx != nullptr) {
 #if THRUST_VERSION >= 300100
       THRUSTINTARRAY widx(n, thrust::default_init);
       THRUSTARRAY    w(dmem == PETSC_TRUE ? 0 : n, thrust::default_init);
@@ -507,19 +501,19 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
       // Complete the gather before its temporary device indices are destroyed.
       PetscCall(PetscDeviceContextSynchronize(dctx));
     } else {
-      PetscCallCUPM(cupmMemcpyAsync(v, av, n * sizeof(PetscScalar), dmem ? cupmMemcpyDeviceToDevice : cupmMemcpyDeviceToHost, stream));
-      if (dmem) PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
+      PetscCallCUPM(cupmMemcpyAsync(v, av, n * sizeof(PetscScalar), dmem == PETSC_TRUE ? cupmMemcpyDeviceToDevice : cupmMemcpyDeviceToHost, stream));
+      if (dmem == PETSC_TRUE) PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
       else PetscCall(PetscDeviceContextSynchronize(dctx));
     }
-    if (!dmem) PetscCall(PetscLogCpuToGpu(n * sizeof(PetscScalar)));
+    if (dmem == PETSC_FALSE) PetscCall(PetscLogCpuToGpu(n * sizeof(PetscScalar)));
     PetscCall(RestoreArrayRead(A, &av));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  /* -------------------------------------------------------------------
+  /*
      Tier 3 - AXPY shared branches (SAME_NZ and DIFFERENT_NZ only).
      The SUBSET_NZ branch calls cuSPARSE/hipSPARSE and stays in the caller.
-     ------------------------------------------------------------------- */
+  */
 
   /* AXPY SAME_NONZERO_PATTERN branch: cupmBlasXaxpy */
   static PetscErrorCode AXPY_SameNZ(Mat Y, PetscScalar a, Mat X) noexcept
@@ -570,9 +564,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
         PetscCall(Policy::VecRestoreArrayWrite(diag, &darray));
         PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
       }
-    } else {
-      PetscCall(MatGetDiagonal_SeqAIJ(A, diag));
-    }
+    } else PetscCall(MatGetDiagonal_SeqAIJ(A, diag));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -590,7 +582,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
       MultStructType *matstruct = (MultStructType *)devstruct->mat;
       CsrMatrix      *mat       = (CsrMatrix *)matstruct->mat;
       const PetscInt  m         = mat->num_rows;
-      const PetscInt *cprow     = matstruct->cprowIndices ? matstruct->cprowIndices->data().get() : nullptr;
+      const PetscInt *cprow     = matstruct->cprowIndices != nullptr ? matstruct->cprowIndices->data().get() : nullptr;
       PetscScalar    *varray;
       cupmStream_t    stream;
 
@@ -601,7 +593,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
         PetscCall(Policy::VecGetArrayWrite(v, &varray));
         PetscCall(GetHandles_(&dctx, &stream));
         // compressed rows leave the empty rows unwritten by the kernel
-        if (matstruct->cprowIndices) PetscCallCUPM(cupmMemsetAsync(varray, 0, n * sizeof(*varray), stream));
+        if (matstruct->cprowIndices != nullptr) PetscCallCUPM(cupmMemsetAsync(varray, 0, n * sizeof(*varray), stream));
         if (m > 0) {
           PetscCallCUPM(cupmLaunchKernel(GetRowSumAbs_CSR, (unsigned int)((m + 255) / 256), 256u, (size_t)0, stream, mat->row_offsets->data().get(), mat->values->data().get(), cprow, m, varray));
           PetscCallCUPM(cupmGetLastError());
@@ -614,10 +606,10 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  /* -------------------------------------------------------------------
+  /*
      Tier 4 - Device array access (moved here from vendor files so both
      SeqAIJCUSPARSE and SeqAIJHIPSPARSE share one implementation).
-     ------------------------------------------------------------------- */
+  */
 
   /* GetArrayRead: read-only access to device CSR value array */
   static PetscErrorCode GetArrayRead(Mat A, const PetscScalar **a) noexcept
@@ -631,9 +623,9 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscCheckTypeName(A, Policy::mat_type_name);
     PetscCheck(cusp->format != (decltype(cusp->format))Policy::storage_format_ell() && cusp->format != (decltype(cusp->format))Policy::storage_format_hyb(), PETSC_COMM_SELF, PETSC_ERR_SUP, "Not implemented");
     PetscCall(Policy::CopyToGPU(A));
-    PetscCheck(cusp->mat, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing MultStruct");
+    PetscCheck(cusp->mat != nullptr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing MultStruct");
     csr = (CsrMatrix *)cusp->mat->mat;
-    PetscCheck(csr->values, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing device memory");
+    PetscCheck(csr->values != nullptr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing device memory");
     *a = csr->values->data().get();
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -661,9 +653,9 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscCheckTypeName(A, Policy::mat_type_name);
     PetscCheck(cusp->format != (decltype(cusp->format))Policy::storage_format_ell() && cusp->format != (decltype(cusp->format))Policy::storage_format_hyb(), PETSC_COMM_SELF, PETSC_ERR_SUP, "Not implemented");
     PetscCall(Policy::CopyToGPU(A));
-    PetscCheck(cusp->mat, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing MultStruct");
+    PetscCheck(cusp->mat != nullptr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing MultStruct");
     csr = (CsrMatrix *)cusp->mat->mat;
-    PetscCheck(csr->values, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing device memory");
+    PetscCheck(csr->values != nullptr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing device memory");
     *a             = csr->values->data().get();
     A->offloadmask = PETSC_OFFLOAD_GPU;
     PetscCall(Policy::InvalidateTranspose(A, PETSC_FALSE));
@@ -693,9 +685,9 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscAssertPointer(a, 2);
     PetscCheckTypeName(A, Policy::mat_type_name);
     PetscCheck(cusp->format != (decltype(cusp->format))Policy::storage_format_ell() && cusp->format != (decltype(cusp->format))Policy::storage_format_hyb(), PETSC_COMM_SELF, PETSC_ERR_SUP, "Not implemented");
-    PetscCheck(cusp->mat, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing MultStruct");
+    PetscCheck(cusp->mat != nullptr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing MultStruct");
     csr = (CsrMatrix *)cusp->mat->mat;
-    PetscCheck(csr->values, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing device memory");
+    PetscCheck(csr->values != nullptr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing device memory");
     *a             = csr->values->data().get();
     A->offloadmask = PETSC_OFFLOAD_GPU;
     PetscCall(Policy::InvalidateTranspose(A, PETSC_FALSE));

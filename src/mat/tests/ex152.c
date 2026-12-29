@@ -19,8 +19,8 @@ int main(int argc, char *argv[])
 {
   PetscBool   flg;
   PetscMPIInt rank, size;
-  idx_t       ni, isize, *vtxdist, *xadj, *adjncy, *vwgt, *part;
-  idx_t       wgtflag = 0, numflag = 0, ncon = 1, ndims = 3, edgecut = 0;
+  idx_t       ni, isize, wgtflag = 0, numflag = 0, ncon = 1, ndims = 3, edgecut = 0;
+  idx_t      *vtxdist, *xadj, *adjncy, *vwgt, *part;
   idx_t       options[5];
   PetscReal  *xyz;
   real_t     *sxyz, *tpwgts, ubvec[1];
@@ -41,7 +41,7 @@ int main(int argc, char *argv[])
 
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "ParMETIS test options", "");
   PetscCall(PetscOptionsString("-prefix", "Path and prefix of test file", "", prefix, prefix, sizeof(prefix), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must specify -prefix");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must specify -prefix");
   PetscOptionsEnd();
 
   PetscCall(PetscMalloc1(size + 1, &vtxdist));

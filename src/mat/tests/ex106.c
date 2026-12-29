@@ -9,11 +9,9 @@ int main(int argc, char **args)
   Vec           x, u, b; /* approx solution, RHS, exact solution */
   PetscReal     norm;    /* norm of solution error */
   PetscScalar   v, none = -1.0;
-  PetscInt      I, J, ldim, low, high, iglobal, Istart, Iend;
-  PetscInt      i, j, m = 3, n = 2, its;
+  PetscInt      J, ldim, low, high, iglobal, Istart, Iend, i, j, m = 3, n = 2, its, its_max;
   PetscMPIInt   size, rank;
   PetscBool     mat_nonsymmetric;
-  PetscInt      its_max;
   MatFactorInfo factinfo;
   IS            perm, iperm;
 
@@ -47,40 +45,40 @@ int main(int argc, char **args)
         appropriate processor during matrix assembly).
       - Always specify global row and columns of matrix entries.
   */
-  for (I = Istart; I < Iend; I++) {
+  for (PetscInt row = Istart; row < Iend; row++) {
     v = -1.0;
-    i = I / n;
-    j = I - i * n;
+    i = row / n;
+    j = row - i * n;
     if (i > 0) {
-      J = I - n;
-      PetscCall(MatSetValues(C, 1, &I, 1, &J, &v, ADD_VALUES));
+      J = row - n;
+      PetscCall(MatSetValues(C, 1, &row, 1, &J, &v, ADD_VALUES));
     }
     if (i < m - 1) {
-      J = I + n;
-      PetscCall(MatSetValues(C, 1, &I, 1, &J, &v, ADD_VALUES));
+      J = row + n;
+      PetscCall(MatSetValues(C, 1, &row, 1, &J, &v, ADD_VALUES));
     }
     if (j > 0) {
-      J = I - 1;
-      PetscCall(MatSetValues(C, 1, &I, 1, &J, &v, ADD_VALUES));
+      J = row - 1;
+      PetscCall(MatSetValues(C, 1, &row, 1, &J, &v, ADD_VALUES));
     }
     if (j < n - 1) {
-      J = I + 1;
-      PetscCall(MatSetValues(C, 1, &I, 1, &J, &v, ADD_VALUES));
+      J = row + 1;
+      PetscCall(MatSetValues(C, 1, &row, 1, &J, &v, ADD_VALUES));
     }
     v = 4.0;
-    PetscCall(MatSetValues(C, 1, &I, 1, &I, &v, ADD_VALUES));
+    PetscCall(MatSetValues(C, 1, &row, 1, &row, &v, ADD_VALUES));
   }
 
   /*
      Make the matrix nonsymmetric if desired
   */
-  if (mat_nonsymmetric) {
-    for (I = Istart; I < Iend; I++) {
+  if (mat_nonsymmetric == PETSC_TRUE) {
+    for (PetscInt row = Istart; row < Iend; row++) {
       v = -1.5;
-      i = I / n;
+      i = row / n;
       if (i > 1) {
-        J = I - n - 1;
-        PetscCall(MatSetValues(C, 1, &I, 1, &J, &v, ADD_VALUES));
+        J = row - n - 1;
+        PetscCall(MatSetValues(C, 1, &row, 1, &J, &v, ADD_VALUES));
       }
     }
   } else {

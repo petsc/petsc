@@ -39,12 +39,12 @@ static PetscErrorCode DMDAGetNumElementsGhosted(DM da, PetscInt *nex, PetscInt *
 
   PetscFunctionBegin;
   /* Appease -Wmaybe-uninitialized */
-  if (nex) *nex = -1;
-  if (ney) *ney = -1;
-  if (nez) *nez = -1;
+  if (nex != NULL) *nex = -1;
+  if (ney != NULL) *ney = -1;
+  if (nez != NULL) *nez = -1;
   PetscCall(DMDAGetCorners(da, &sx, &sy, &sz, &ien, &jen, &ken));
   PetscCall(DMGetApplicationContext(da, &dactx));
-  if (dactx->ll) {
+  if (dactx->ll == PETSC_TRUE) {
     PetscInt dim;
 
     PetscCall(DMGetDimension(da, &dim));
@@ -59,17 +59,16 @@ static PetscErrorCode DMDAGetNumElementsGhosted(DM da, PetscInt *nex, PetscInt *
     if (sy + jen == N) jen--;
     if (sz + ken == P) ken--;
   }
-  if (nex) *nex = ien;
-  if (ney) *ney = jen;
-  if (nez) *nez = ken;
+  if (nex != NULL) *nex = ien;
+  if (ney != NULL) *ney = jen;
+  if (nez != NULL) *nez = ken;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /* inherits number of vertices from DMDAGetNumElementsGhosted */
 static PetscErrorCode DMDAGetNumVerticesGhosted(DM da, PetscInt *nvx, PetscInt *nvy, PetscInt *nvz)
 {
-  PetscInt ien = 0, jen = 0, ken = 0, dim;
-  PetscInt tote;
+  PetscInt ien = 0, jen = 0, ken = 0, dim, tote;
 
   PetscFunctionBegin;
   PetscCall(DMGetDimension(da, &dim));
@@ -80,9 +79,9 @@ static PetscErrorCode DMDAGetNumVerticesGhosted(DM da, PetscInt *nvx, PetscInt *
     jen = dim > 1 ? jen + 1 : 1;
     ken = dim > 2 ? ken + 1 : 1;
   }
-  if (nvx) *nvx = ien;
-  if (nvy) *nvy = jen;
-  if (nvz) *nvz = ken;
+  if (nvx != NULL) *nvx = ien;
+  if (nvy != NULL) *nvy = jen;
+  if (nvz != NULL) *nvz = ken;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -93,12 +92,12 @@ static PetscErrorCode DMDASampleGLVisFields_Private(PetscObject oX, PetscInt nf,
   DMDAGhostedGLVisViewerCtx *dactx;
   const PetscScalar         *array;
   PetscScalar              **arrayf;
-  PetscInt                   i, f, ii, ien, jen, ken, ie, je, ke, bs, *bss, *nfs;
-  PetscInt                   sx, sy, sz, gsx, gsy, gsz, ist, jst, kst, gm, gn, gp;
+  PetscInt                   i, ien, jen, ken, bs, sx, sy, sz, gsx, gsy, gsz, ist, jst, kst, gm, gn, gp;
+  PetscInt                  *bss, *nfs;
 
   PetscFunctionBegin;
   PetscCall(VecGetDM(ctx->xlocal, &da));
-  PetscCheck(da, PetscObjectComm(oX), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMDA");
+  PetscCheck(da != NULL, PetscObjectComm(oX), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMDA");
   PetscCall(DMGetApplicationContext(da, &dactx));
   PetscCall(VecGetBlockSize(ctx->xlocal, &bs));
   PetscCall(DMGlobalToLocalBegin(da, (Vec)oX, INSERT_VALUES, ctx->xlocal));
@@ -106,26 +105,24 @@ static PetscErrorCode DMDASampleGLVisFields_Private(PetscObject oX, PetscInt nf,
   PetscCall(DMDAGetNumVerticesGhosted(da, &ien, &jen, &ken));
   PetscCall(DMDAGetGhostCorners(da, &gsx, &gsy, &gsz, &gm, &gn, &gp));
   PetscCall(DMDAGetCorners(da, &sx, &sy, &sz, NULL, NULL, NULL));
-  if (dactx->ll) {
-    kst = jst = ist = 0;
-  } else {
+  if (dactx->ll == PETSC_TRUE) kst = jst = ist = 0;
+  else {
     kst = gsz != sz ? 1 : 0;
     jst = gsy != sy ? 1 : 0;
     ist = gsx != sx ? 1 : 0;
   }
   PetscCall(PetscMalloc3(nf, &arrayf, nf, &bss, nf, &nfs));
   PetscCall(VecGetArrayRead(ctx->xlocal, &array));
-  for (f = 0; f < nf; f++) {
+  for (PetscInt f = 0; f < nf; f++) {
     PetscCall(VecGetBlockSize((Vec)oXf[f], &bss[f]));
     PetscCall(VecGetArray((Vec)oXf[f], &arrayf[f]));
     PetscCall(VecGetLocalSize((Vec)oXf[f], &nfs[f]));
   }
-  for (ke = kst, ii = 0; ke < kst + ken; ke++) {
-    for (je = jst; je < jst + jen; je++) {
-      for (ie = ist; ie < ist + ien; ie++) {
-        PetscInt cf;
+  for (PetscInt ke = kst, ii = 0; ke < kst + ken; ke++) {
+    for (PetscInt je = jst; je < jst + jen; je++) {
+      for (PetscInt ie = ist; ie < ist + ien; ie++) {
         i = ke * gm * gn + je * gm + ie;
-        for (f = 0, cf = 0; f < nf; f++) {
+        for (PetscInt f = 0, cf = 0; f < nf; f++) {
           if (!nfs[f]) continue;
           for (PetscInt b = 0; b < bss[f]; b++) arrayf[f][bss[f] * ii + b] = array[i * bs + cf++];
         }
@@ -133,7 +130,7 @@ static PetscErrorCode DMDASampleGLVisFields_Private(PetscObject oX, PetscInt nf,
       }
     }
   }
-  for (f = 0; f < nf; f++) PetscCall(VecRestoreArray((Vec)oXf[f], &arrayf[f]));
+  for (PetscInt f = 0; f < nf; f++) PetscCall(VecRestoreArray((Vec)oXf[f], &arrayf[f]));
   PetscCall(VecRestoreArrayRead(ctx->xlocal, &array));
   PetscCall(PetscFree3(arrayf, bss, nfs));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -145,13 +142,13 @@ PetscErrorCode DMSetUpGLVisViewer_DMDA(PetscObject oda, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery(oda, "GLVisGraphicsDMDAGhosted", (PetscObject *)&daview));
-  if (!daview) {
+  if (daview == NULL) {
     DMDAGhostedGLVisViewerCtx *dactx;
     DM                         dacoord = NULL;
     Vec                        xcoor, xcoorl;
     PetscBool                  hashocoord = PETSC_FALSE;
     const PetscInt            *lx, *ly, *lz;
-    PetscInt                   dim, M, N, P, m, n, p, dof, s, i;
+    PetscInt                   dim, M, N, P, m, n, p, dof, s;
 
     PetscCall(PetscNew(&dactx));
     dactx->ll = PETSC_TRUE; /* default to match elements layout obtained by DMDAGetElements */
@@ -162,24 +159,21 @@ PetscErrorCode DMSetUpGLVisViewer_DMDA(PetscObject oda, PetscViewer viewer)
     PetscCall(DMDAGetInfo(da, &dim, &M, &N, &P, &m, &n, &p, &dof, &s, NULL, NULL, NULL, NULL));
     PetscCall(DMDAGetOwnershipRanges(da, &lx, &ly, &lz));
     PetscCall(PetscObjectQuery((PetscObject)da, "_glvis_mesh_coords", (PetscObject *)&xcoor));
-    if (!xcoor) {
-      PetscCall(DMGetCoordinates(da, &xcoor));
-    } else {
-      hashocoord = PETSC_TRUE;
-    }
+    if (xcoor == NULL) PetscCall(DMGetCoordinates(da, &xcoor));
+    else hashocoord = PETSC_TRUE;
     PetscCall(PetscInfo(da, "Creating auxiliary DMDA for managing GLVis graphics\n"));
     switch (dim) {
     case 1:
       PetscCall(DMDACreate1d(PetscObjectComm((PetscObject)da), DM_BOUNDARY_NONE, M, dof, 1, lx, &daview));
-      if (!hashocoord) PetscCall(DMDACreate1d(PetscObjectComm((PetscObject)da), DM_BOUNDARY_NONE, M, 1, 1, lx, &dacoord));
+      if (hashocoord == PETSC_FALSE) PetscCall(DMDACreate1d(PetscObjectComm((PetscObject)da), DM_BOUNDARY_NONE, M, 1, 1, lx, &dacoord));
       break;
     case 2:
       PetscCall(DMDACreate2d(PetscObjectComm((PetscObject)da), DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, M, N, m, n, dof, 1, lx, ly, &daview));
-      if (!hashocoord) PetscCall(DMDACreate2d(PetscObjectComm((PetscObject)da), DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, M, N, m, n, 2, 1, lx, ly, &dacoord));
+      if (hashocoord == PETSC_FALSE) PetscCall(DMDACreate2d(PetscObjectComm((PetscObject)da), DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, M, N, m, n, 2, 1, lx, ly, &dacoord));
       break;
     case 3:
       PetscCall(DMDACreate3d(PetscObjectComm((PetscObject)da), DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, M, N, P, m, n, p, dof, 1, lx, ly, lz, &daview));
-      if (!hashocoord) PetscCall(DMDACreate3d(PetscObjectComm((PetscObject)da), DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, M, N, P, m, n, p, 3, 1, lx, ly, lz, &dacoord));
+      if (hashocoord == PETSC_FALSE) PetscCall(DMDACreate3d(PetscObjectComm((PetscObject)da), DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, M, N, P, m, n, p, 3, 1, lx, ly, lz, &dacoord));
       break;
     default:
       SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, dim);
@@ -187,11 +181,11 @@ PetscErrorCode DMSetUpGLVisViewer_DMDA(PetscObject oda, PetscViewer viewer)
     PetscCall(DMSetApplicationContext(daview, dactx));
     PetscCall(DMSetApplicationContextDestroy(daview, DMDAGhostedDestroyGLVisViewerCtx_Private));
     PetscCall(DMSetUp(daview));
-    if (!xcoor) {
+    if (xcoor == NULL) {
       PetscCall(DMDASetUniformCoordinates(daview, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
       PetscCall(DMGetCoordinates(daview, &xcoor));
     }
-    if (dacoord) {
+    if (dacoord != NULL) {
       PetscCall(DMSetUp(dacoord));
       PetscCall(DMCreateLocalVector(dacoord, &xcoorl));
       PetscCall(DMGlobalToLocalBegin(dacoord, xcoor, INSERT_VALUES, xcoorl));
@@ -213,14 +207,14 @@ PetscErrorCode DMSetUpGLVisViewer_DMDA(PetscObject oda, PetscViewer viewer)
       PetscCall(VecSetDM(xcoorl, NULL));
       PetscCall(PetscObjectGetName((PetscObject)xcoor, &name));
       PetscCall(PetscStrbeginswith(name, "FiniteElementCollection:", &flg));
-      if (!flg) {
+      if (flg == PETSC_FALSE) {
         deg = 0;
         if (nc && nl) {
           cdof = nl / (nc * dim);
           deg  = 1;
           while (1) {
             PetscInt degd = 1;
-            for (i = 0; i < dim; i++) degd *= (deg + 1);
+            for (PetscInt i = 0; i < dim; i++) degd *= (deg + 1);
             PetscCheck(degd <= cdof, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cell dofs %" PetscInt_FMT, cdof);
             if (degd == cdof) break;
             deg++;
@@ -241,7 +235,7 @@ PetscErrorCode DMSetUpGLVisViewer_DMDA(PetscObject oda, PetscViewer viewer)
   }
 
   /* customize the viewer if present */
-  if (viewer) {
+  if (viewer != NULL) {
     DMDAFieldGLVisViewerCtx   *ctx;
     DMDAGhostedGLVisViewerCtx *dactx;
     char                       fec[64];
@@ -265,7 +259,7 @@ PetscErrorCode DMSetUpGLVisViewer_DMDA(PetscObject oda, PetscViewer viewer)
     PetscOptionsBegin(PetscObjectComm(oda), oda->prefix, "GLVis PetscViewer DMDA Field options", "PetscViewer");
     PetscCall(PetscOptionsIntArray("-viewer_glvis_dm_da_bs", "Block sizes for subfields; enable vector representation", NULL, bss, &nf, &bsset));
     PetscOptionsEnd();
-    if (bsset) {
+    if (bsset == PETSC_TRUE) {
       PetscInt t;
       for (i = 0, t = 0; i < nf; i++) t += bss[i];
       PetscCheck(t == dof, PetscObjectComm(oda), PETSC_ERR_USER, "Sum of block sizes %" PetscInt_FMT " should equal %" PetscInt_FMT, t, dof);
@@ -273,9 +267,8 @@ PetscErrorCode DMSetUpGLVisViewer_DMDA(PetscObject oda, PetscViewer viewer)
 
     for (i = 0, s = 0; i < nf; i++) {
       PetscCall(PetscStrallocpy(fec, &fec_type[i]));
-      if (bss[i] == 1) {
-        PetscCall(PetscStrallocpy(dafieldname[s], &fieldname[i]));
-      } else {
+      if (bss[i] == 1) PetscCall(PetscStrallocpy(dafieldname[s], &fieldname[i]));
+      else {
         const char     prefix[]   = "Vector-";
         const size_t   prefix_len = PETSC_STATIC_ARRAY_LENGTH(prefix);
         const PetscInt bss_i      = bss[i];
@@ -339,9 +332,8 @@ static PetscErrorCode DMDAView_GLVis_ASCII(DM dm, PetscViewer viewer)
   PetscMPIInt        size;
   const PetscScalar *array;
   PetscContainer     glvis_container;
-  PetscInt           dim, sdim, i, vid[8], mid, cid, cdof;
-  PetscInt           sx, sy, sz, ie, je, ke, ien, jen, ken, nel;
-  PetscInt           gsx, gsy, gsz, gm, gn, gp, kst, jst, ist;
+  PetscInt           dim, sdim, i, mid, cid, cdof, sx, sy, sz, ien, jen, ken, nel, gsx, gsy, gsz, gm, gn, gp, kst, jst, ist;
+  PetscInt           vid[8];
   PetscBool          enabled = PETSC_TRUE, isascii;
   const char        *fmt;
 
@@ -349,14 +341,14 @@ static PetscErrorCode DMDAView_GLVis_ASCII(DM dm, PetscViewer viewer)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  PetscCheck(isascii, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Viewer must be of type VIEWERASCII");
+  PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Viewer must be of type VIEWERASCII");
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)viewer), &size));
   PetscCheck(size <= 1, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Use single sequential viewers for parallel visualization");
   PetscCall(DMGetDimension(dm, &dim));
 
   /* get container: determines if a process visualizes is portion of the data or not */
   PetscCall(PetscObjectQuery((PetscObject)viewer, "_glvis_info_container", (PetscObject *)&glvis_container));
-  PetscCheck(glvis_container, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing GLVis container");
+  PetscCheck(glvis_container != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing GLVis container");
   {
     PetscViewerGLVisInfo glvis_info;
     PetscCall(PetscContainerGetPointer(glvis_container, &glvis_info));
@@ -365,16 +357,16 @@ static PetscErrorCode DMDAView_GLVis_ASCII(DM dm, PetscViewer viewer)
   }
   /* this can happen if we are calling DMView outside of VecView_GLVis */
   PetscCall(PetscObjectQuery((PetscObject)dm, "GLVisGraphicsDMDAGhosted", (PetscObject *)&da));
-  if (!da) PetscCall(DMSetUpGLVisViewer_DMDA((PetscObject)dm, NULL));
+  if (da == NULL) PetscCall(DMSetUpGLVisViewer_DMDA((PetscObject)dm, NULL));
   PetscCall(PetscObjectQuery((PetscObject)dm, "GLVisGraphicsDMDAGhosted", (PetscObject *)&da));
-  PetscCheck(da, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing GLVis ghosted DMDA");
+  PetscCheck(da != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing GLVis ghosted DMDA");
   PetscCall(DMGetCoordinateDim(da, &sdim));
 
   PetscCall(PetscViewerASCIIPrintf(viewer, "MFEM mesh v1.0\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "\ndimension\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT "\n", dim));
 
-  if (!enabled) {
+  if (enabled == PETSC_FALSE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "\nelements\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "0\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "\nboundary\n"));
@@ -393,7 +385,7 @@ static PetscErrorCode DMDAView_GLVis_ASCII(DM dm, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT "\n", nel));
   switch (dim) {
   case 1:
-    for (ie = 0; ie < ien; ie++) {
+    for (PetscInt ie = 0; ie < ien; ie++) {
       vid[0] = ie;
       vid[1] = ie + 1;
       mid    = 1; /* material id */
@@ -402,8 +394,8 @@ static PetscErrorCode DMDAView_GLVis_ASCII(DM dm, PetscViewer viewer)
     }
     break;
   case 2:
-    for (je = 0; je < jen; je++) {
-      for (ie = 0; ie < ien; ie++) {
+    for (PetscInt je = 0; je < jen; je++) {
+      for (PetscInt ie = 0; ie < ien; ie++) {
         vid[0] = je * (ien + 1) + ie;
         vid[1] = je * (ien + 1) + ie + 1;
         vid[2] = (je + 1) * (ien + 1) + ie + 1;
@@ -415,9 +407,9 @@ static PetscErrorCode DMDAView_GLVis_ASCII(DM dm, PetscViewer viewer)
     }
     break;
   case 3:
-    for (ke = 0; ke < ken; ke++) {
-      for (je = 0; je < jen; je++) {
-        for (ie = 0; ie < ien; ie++) {
+    for (PetscInt ke = 0; ke < ken; ke++) {
+      for (PetscInt je = 0; je < jen; je++) {
+        for (PetscInt ie = 0; ie < ien; ie++) {
           vid[0] = ke * (jen + 1) * (ien + 1) + je * (ien + 1) + ie;
           vid[1] = ke * (jen + 1) * (ien + 1) + je * (ien + 1) + ie + 1;
           vid[2] = ke * (jen + 1) * (ien + 1) + (je + 1) * (ien + 1) + ie + 1;
@@ -441,14 +433,14 @@ static PetscErrorCode DMDAView_GLVis_ASCII(DM dm, PetscViewer viewer)
 
   /* vertex coordinates */
   PetscCall(PetscObjectQuery((PetscObject)da, "GLVisGraphicsCoordsGhosted", (PetscObject *)&xcoorl));
-  PetscCheck(xcoorl, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing GLVis ghosted coords");
+  PetscCheck(xcoorl != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing GLVis ghosted coords");
   PetscCall(DMDAGetNumVerticesGhosted(da, &ien, &jen, &ken));
   PetscCall(PetscViewerASCIIPrintf(viewer, "\nvertices\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT "\n", ien * jen * ken));
   if (nel) {
     PetscCall(VecGetDM(xcoorl, &cda));
     PetscCall(VecGetArrayRead(xcoorl, &array));
-    if (!cda) { /* HO viz */
+    if (cda == NULL) { /* HO viz */
       const char *fecname;
       PetscInt    nc, nl;
 
@@ -478,17 +470,16 @@ static PetscErrorCode DMDAView_GLVis_ASCII(DM dm, PetscViewer viewer)
       cdof = sdim;
       PetscCall(DMDAGetCorners(da, &sx, &sy, &sz, NULL, NULL, NULL));
       PetscCall(DMDAGetGhostCorners(da, &gsx, &gsy, &gsz, &gm, &gn, &gp));
-      if (dactx->ll) {
-        kst = jst = ist = 0;
-      } else {
+      if (dactx->ll == PETSC_TRUE) kst = jst = ist = 0;
+      else {
         kst = gsz != sz ? 1 : 0;
         jst = gsy != sy ? 1 : 0;
         ist = gsx != sx ? 1 : 0;
       }
     }
-    for (ke = kst; ke < kst + ken; ke++) {
-      for (je = jst; je < jst + jen; je++) {
-        for (ie = ist; ie < ist + ien; ie++) {
+    for (PetscInt ke = kst; ke < kst + ken; ke++) {
+      for (PetscInt je = jst; je < jst + jen; je++) {
+        for (PetscInt ie = ist; ie < ist + ien; ie++) {
           i = ke * gm * gn + je * gm + ie;
           for (PetscInt c = 0; c < cdof / sdim; c++) {
             for (PetscInt d = 0; d < sdim; d++) PetscCall(PetscViewerASCIIPrintf(viewer, fmt, PetscRealPart(array[cdof * i + c * sdim + d])));

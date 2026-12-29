@@ -51,7 +51,7 @@ PetscErrorCode PFSet(PF pf, PetscErrorCode (*apply)(PetscCtx, PetscInt, const Pe
 PetscErrorCode PFDestroy(PF *pf)
 {
   PetscFunctionBegin;
-  if (!*pf) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*pf == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*pf, PF_CLASSID, 1);
   if (--((PetscObject)*pf)->refct > 0) PetscFunctionReturn(PETSC_SUCCESS);
 
@@ -59,7 +59,7 @@ PetscErrorCode PFDestroy(PF *pf)
   /* if memory was published with SAWs then destroy it */
   PetscCall(PetscObjectSAWsViewOff((PetscObject)*pf));
 
-  if ((*pf)->ops->destroy) PetscCall((*(*pf)->ops->destroy)((*pf)->data));
+  if ((*pf)->ops->destroy != NULL) PetscCall((*(*pf)->ops->destroy)((*pf)->data));
   PetscCall(PetscHeaderDestroy(pf));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -117,13 +117,13 @@ PetscErrorCode PFCreate(MPI_Comm comm, PetscInt dimin, PetscInt dimout, PF *pf)
 @*/
 PetscErrorCode PFApplyVec(PF pf, Vec x, Vec y)
 {
-  PetscInt  i, rstart, rend, n, p;
+  PetscInt  rstart, rend, n, p;
   PetscBool nox = PETSC_FALSE;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pf, PF_CLASSID, 1);
   PetscValidHeaderSpecific(y, VEC_CLASSID, 3);
-  if (x) {
+  if (x != NULL) {
     PetscValidHeaderSpecific(x, VEC_CLASSID, 2);
     PetscCheck(x != y, PETSC_COMM_SELF, PETSC_ERR_ARG_IDN, "x and y must be different vectors");
   } else {
@@ -136,7 +136,7 @@ PetscErrorCode PFApplyVec(PF pf, Vec x, Vec y)
     nox = PETSC_TRUE;
     PetscCall(VecGetOwnershipRange(x, &rstart, &rend));
     PetscCall(VecGetArray(x, &xx));
-    for (i = rstart; i < rend; i++) xx[i - rstart] = (PetscScalar)i;
+    for (PetscInt i = rstart; i < rend; i++) xx[i - rstart] = (PetscScalar)i;
     PetscCall(VecRestoreArray(x, &xx));
   }
 
@@ -146,7 +146,7 @@ PetscErrorCode PFApplyVec(PF pf, Vec x, Vec y)
   PetscCheck((pf->dimout * (p / pf->dimout)) == p, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local output vector length %" PetscInt_FMT " not divisible by dimout %" PetscInt_FMT " of function", p, pf->dimout);
   PetscCheck((n / pf->dimin) == (p / pf->dimout), PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local vector lengths %" PetscInt_FMT " %" PetscInt_FMT " are wrong for dimin and dimout %" PetscInt_FMT " %" PetscInt_FMT " of function", n, p, pf->dimin, pf->dimout);
 
-  if (pf->ops->applyvec) PetscCallBack("PF callback apply to vector", (*pf->ops->applyvec)(pf->data, x, y));
+  if (pf->ops->applyvec != NULL) PetscCallBack("PF callback apply to vector", (*pf->ops->applyvec)(pf->data, x, y));
   else {
     const PetscScalar *xx;
     PetscScalar       *yy;
@@ -159,7 +159,7 @@ PetscErrorCode PFApplyVec(PF pf, Vec x, Vec y)
     PetscCall(VecRestoreArrayRead(x, &xx));
     PetscCall(VecRestoreArray(y, &yy));
   }
-  if (nox) PetscCall(VecDestroy(&x));
+  if (nox == PETSC_TRUE) PetscCall(VecDestroy(&x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -254,15 +254,15 @@ PetscErrorCode PFView(PF pf, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pf, PF_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)pf), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)pf), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(pf, 1, viewer, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)pf, viewer));
-    if (pf->ops->view) {
+    if (pf->ops->view != NULL) {
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCallBack("PF callback view", (*pf->ops->view)(pf->data, viewer));
       PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -364,14 +364,14 @@ PetscErrorCode PFSetType(PF pf, PFType type, PetscCtx ctx)
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)pf, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscTryTypeMethod(pf, destroy);
   pf->data = NULL;
 
   /* Determine the PFCreateXXX routine for a particular function */
   PetscCall(PetscFunctionListFind(PFList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)pf), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PF type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)pf), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PF type %s", type);
   pf->ops->destroy  = NULL;
   pf->ops->view     = NULL;
   pf->ops->apply    = NULL;
@@ -410,7 +410,7 @@ PetscErrorCode PFSetFromOptions(PF pf)
 
   PetscObjectOptionsBegin((PetscObject)pf);
   PetscCall(PetscOptionsFList("-pf_type", "Type of function", "PFSetType", PFList, NULL, type, sizeof(type), &flg));
-  if (flg) PetscCall(PFSetType(pf, type, NULL));
+  if (flg == PETSC_TRUE) PetscCall(PFSetType(pf, type, NULL));
   PetscTryTypeMethod(pf, setfromoptions, PetscOptionsObject);
 
   /* process any options handlers added with PetscObjectAddOptionsHandler() */
@@ -453,7 +453,7 @@ PetscErrorCode PFInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (PFPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PFPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PFPackageInitialized = PETSC_TRUE;
   /* Register Classes */
   PetscCall(PetscClassIdRegister("PointFunction", &PF_CLASSID));
@@ -468,9 +468,9 @@ PetscErrorCode PFInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("pf", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(PF_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PF_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(PFFinalizePackage));

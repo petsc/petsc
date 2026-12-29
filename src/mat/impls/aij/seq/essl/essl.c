@@ -29,7 +29,7 @@ static PetscErrorCode MatDestroy_Essl(Mat A)
   Mat_Essl *essl = (Mat_Essl *)A->data;
 
   PetscFunctionBegin;
-  if (essl->CleanUpESSL) PetscCall(PetscFree4(essl->a, essl->aux, essl->ia, essl->ja));
+  if (essl->CleanUpESSL == PETSC_TRUE) PetscCall(PetscFree4(essl->a, essl->aux, essl->ia, essl->ja));
   PetscCall(PetscFree(A->data));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -53,13 +53,13 @@ static PetscErrorCode MatLUFactorNumeric_Essl(Mat F, Mat A, const MatFactorInfo 
 {
   Mat_SeqAIJ *aa   = (Mat_SeqAIJ *)A->data;
   Mat_Essl   *essl = (Mat_Essl *)F->data;
-  int         nessl, i, one = 1;
+  int         nessl, one = 1;
 
   PetscFunctionBegin;
   PetscCall(PetscBLASIntCast(A->rmap->n, &nessl));
   /* copy matrix data into silly ESSL data structure (1-based Fortran style) */
-  for (i = 0; i < A->rmap->n + 1; i++) essl->ia[i] = aa->i[i] + 1;
-  for (i = 0; i < aa->nz; i++) essl->ja[i] = aa->j[i] + 1;
+  for (int i = 0; i < A->rmap->n + 1; i++) essl->ia[i] = aa->i[i] + 1;
+  for (int i = 0; i < aa->nz; i++) essl->ja[i] = aa->j[i] + 1;
 
   PetscCall(PetscArraycpy(essl->a, aa->a, aa->nz));
 

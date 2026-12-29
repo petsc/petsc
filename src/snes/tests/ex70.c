@@ -69,7 +69,7 @@ int main(int argc, char **argv)
 
   /* Use SNESSetNPC with a freshly created SNES so no automatic context copy occurs */
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &npc));
-  if (test_preserve) PetscCall(SNESSetApplicationContext(npc, &npc_ctx));
+  if (test_preserve == PETSC_TRUE) PetscCall(SNESSetApplicationContext(npc, &npc_ctx));
   PetscCall(SNESSetNPC(snes, npc));
   PetscCall(SNESDestroy(&npc));
 
@@ -78,7 +78,7 @@ int main(int argc, char **argv)
 
   PetscCall(SNESGetNPC(snes, &npc));
   PetscCall(SNESGetApplicationContext(npc, &retrieved_ctx));
-  if (test_preserve) {
+  if (test_preserve == PETSC_TRUE) {
     PetscCheck(retrieved_ctx == (void *)&npc_ctx, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "NPC context was overwritten by parent context");
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "NPC kept its own context (tag=%" PetscInt_FMT ")\n", ((AppCtx *)retrieved_ctx)->tag));
   } else {

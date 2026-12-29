@@ -16,19 +16,17 @@ static PetscErrorCode KSPSetUp_FBCGSR(KSP ksp)
 
 static PetscErrorCode KSPSolve_FBCGSR(KSP ksp)
 {
-  PetscInt                    i, j, N;
-  PetscScalar                 tau, sigma, alpha, omega, beta;
+  PetscInt                    i, N;
+  PetscScalar                 tau, sigma, alpha, omega, beta, xi1, xi2, xi3, xi4;
   PetscReal                   rho;
-  PetscScalar                 xi1, xi2, xi3, xi4;
   Vec                         X, B, P, P2, RP, R, V, S, T, S2;
-  PetscScalar *PETSC_RESTRICT rp, *PETSC_RESTRICT r, *PETSC_RESTRICT p;
-  PetscScalar *PETSC_RESTRICT v, *PETSC_RESTRICT s, *PETSC_RESTRICT t, *PETSC_RESTRICT s2;
+  PetscScalar *PETSC_RESTRICT rp, *PETSC_RESTRICT r, *PETSC_RESTRICT p, *PETSC_RESTRICT v, *PETSC_RESTRICT s, *PETSC_RESTRICT t, *PETSC_RESTRICT s2;
   PetscScalar outsums[4];
   PC          pc;
   Mat         mat;
 
   PetscFunctionBegin;
-  PetscCheck(ksp->vec_rhs->petscnative, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Only coded for PETSc vectors");
+  PetscCheck(ksp->vec_rhs->petscnative == PETSC_TRUE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Only coded for PETSc vectors");
   PetscCall(VecGetLocalSize(ksp->vec_sol, &N));
 
   X  = ksp->vec_sol;
@@ -64,13 +62,11 @@ static PetscErrorCode KSPSolve_FBCGSR(KSP ksp)
   /* Compute initial residual */
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCGetOperators(pc, &mat, NULL));
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, mat, X, P2)); /* P2 is used as temporary storage */
     PetscCall(VecCopy(B, R));
     PetscCall(VecAXPY(R, -1.0, P2));
-  } else {
-    PetscCall(VecCopy(B, R));
-  }
+  } else PetscCall(VecCopy(B, R));
 
   /* Test for nothing to do */
   PetscCall(VecNorm(R, NORM_2, &rho));
@@ -101,7 +97,7 @@ static PetscErrorCode KSPSolve_FBCGSR(KSP ksp)
     } else {
       PetscCall(PetscLogEventBegin(VEC_ReduceArithmetic, 0, 0, 0, 0));
       tau = sigma = 0.0;
-      for (j = 0; j < N; j++) {
+      for (PetscInt j = 0; j < N; j++) {
         tau += r[j] * PetscConj(rp[j]);   /* tau <- (r,rp) */
         sigma += v[j] * PetscConj(rp[j]); /* sigma <- (v,rp) */
       }
@@ -129,7 +125,7 @@ static PetscErrorCode KSPSolve_FBCGSR(KSP ksp)
     /* inner products */
     PetscCall(PetscLogEventBegin(VEC_ReduceArithmetic, 0, 0, 0, 0));
     xi1 = xi2 = xi3 = xi4 = 0.0;
-    for (j = 0; j < N; j++) {
+    for (PetscInt j = 0; j < N; j++) {
       xi1 += s[j] * PetscConj(s[j]);  /* xi1 <- (s,s) */
       xi2 += s[j] * PetscConj(t[j]);  /* xi2 <- (s,t) */
       xi3 += t[j] * PetscConj(t[j]);  /* xi3 <- (t,t) */
@@ -153,7 +149,7 @@ static PetscErrorCode KSPSolve_FBCGSR(KSP ksp)
 
     /* test denominator */
     if (xi3 == 0.0 || sigma == 0.0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has failed due to zero inner product");
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has failed due to zero inner product");
       ksp->reason = KSP_DIVERGED_BREAKDOWN;
       PetscCall(PetscInfo(ksp, "KSPSolve has failed due to zero inner product\n"));
       break;
@@ -180,7 +176,7 @@ static PetscErrorCode KSPSolve_FBCGSR(KSP ksp)
 
     /* vector updates */
     PetscCall(PetscLogEventBegin(VEC_Ops, 0, 0, 0, 0));
-    for (j = 0; j < N; j++) {
+    for (PetscInt j = 0; j < N; j++) {
       r[j] = s[j] - omega * t[j];                 /* r <- s - omega t */
       p[j] = r[j] + beta * (p[j] - omega * v[j]); /* p <- r + beta * (p - omega v) */
     }

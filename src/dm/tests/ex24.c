@@ -5,7 +5,7 @@ static char help[] = "Tests DMLocalToGlobal() for dof > 1\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt       M = 6, N = 5, m = PETSC_DECIDE, n = PETSC_DECIDE, i, j, is, js, in, jen;
+  PetscInt       M = 6, N = 5, m = PETSC_DECIDE, n = PETSC_DECIDE, is, js, in, jen;
   DM             da;
   Vec            local, global;
   PetscScalar ***l;
@@ -21,8 +21,8 @@ int main(int argc, char **argv)
 
   PetscCall(DMDAGetCorners(da, &is, &js, NULL, &in, &jen, NULL));
   PetscCall(DMDAVecGetArrayDOF(da, local, &l));
-  for (i = is; i < is + in; i++) {
-    for (j = js; j < js + jen; j++) {
+  for (PetscInt i = is; i < is + in; i++) {
+    for (PetscInt j = js; j < js + jen; j++) {
       l[j][i][0] = 3 * (i + j * M);
       l[j][i][1] = 3 * (i + j * M) + 1;
       l[j][i][2] = 3 * (i + j * M) + 2;

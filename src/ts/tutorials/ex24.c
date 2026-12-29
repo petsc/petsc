@@ -17,7 +17,7 @@ int main(int argc, char **argv)
   Mat          J;  /* Jacobian matrix */
   PetscScalar *x;
   PetscReal    ftime;
-  PetscInt     i, steps, nits, lits;
+  PetscInt     steps, nits, lits;
   PetscBool    view_final;
   Ctx          ctx;
 
@@ -49,24 +49,20 @@ int main(int argc, char **argv)
   PetscCall(TSSetTimeStep(ts, 1e-3));
   PetscCall(TSMonitorSet(ts, MonitorObjective, &ctx, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize time integrator; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize time integrator; set runtime options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Evaluate initial guess; then solve nonlinear system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Evaluate initial guess; then solve nonlinear system
   PetscCall(VecSet(X, 0.0));
   PetscCall(VecGetArray(X, &x));
 #if 1
   x[0] = 5.;
   x[1] = -5.;
-  for (i = 2; i < ctx.n; i++) x[i] = 5.;
+  for (PetscInt i = 2; i < ctx.n; i++) x[i] = 5.;
 #else
   x[0] = 1.0;
   x[1] = 15.0;
-  for (i = 2; i < ctx.n; i++) x[i] = 10.0;
+  for (PetscInt i = 2; i < ctx.n; i++) x[i] = 10.0;
 #endif
   PetscCall(VecRestoreArray(X, &x));
 
@@ -76,12 +72,12 @@ int main(int argc, char **argv)
   PetscCall(TSGetSNESIterations(ts, &nits));
   PetscCall(TSGetKSPIterations(ts, &lits));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Time integrator took (%" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT ") iterations to reach final time %g\n", steps, nits, lits, (double)ftime));
-  if (view_final) PetscCall(VecView(X, PETSC_VIEWER_STDOUT_WORLD));
+  if (view_final == PETSC_TRUE) PetscCall(VecView(X, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(VecDestroy(&X));
   PetscCall(MatDestroy(&J));
@@ -96,7 +92,7 @@ static PetscErrorCode MonitorObjective(TS ts, PetscInt step, PetscReal t, Vec X,
   const PetscScalar *x;
   PetscScalar        f;
   PetscReal          dt, gnorm;
-  PetscInt           i, snesit, linit;
+  PetscInt           snesit, linit;
   SNES               snes;
   Vec                Xdot, F;
 
@@ -104,7 +100,7 @@ static PetscErrorCode MonitorObjective(TS ts, PetscInt step, PetscReal t, Vec X,
   /* Compute objective functional */
   PetscCall(VecGetArrayRead(X, &x));
   f = 0;
-  for (i = 0; i < ctx->n - 1; i++) f += PetscSqr(1. - x[i]) + 100. * PetscSqr(x[i + 1] - PetscSqr(x[i]));
+  for (PetscInt i = 0; i < ctx->n - 1; i++) f += PetscSqr(1. - x[i]) + 100. * PetscSqr(x[i + 1] - PetscSqr(x[i]));
   PetscCall(VecRestoreArrayRead(X, &x));
 
   /* Compute norm of gradient */
@@ -123,7 +119,6 @@ static PetscErrorCode MonitorObjective(TS ts, PetscInt step, PetscReal t, Vec X,
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormIFunction - Evaluates nonlinear function, F(X,Xdot) = Xdot + grad(objective(X))
 
@@ -170,7 +165,7 @@ static PetscErrorCode FormIFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, 
   PetscCall(VecAXPY(F, 1.0, Xdot));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 /*
    FormIJacobian - Evaluates Jacobian matrix.
 

@@ -41,7 +41,7 @@ PetscErrorCode MatMFFDInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (MatMFFDPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (MatMFFDPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   MatMFFDPackageInitialized = PETSC_TRUE;
   /* Register Classes */
   PetscCall(PetscClassIdRegister("MatMFFD", &MATMFFD_CLASSID));
@@ -58,9 +58,9 @@ PetscErrorCode MatMFFDInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("matmffd", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(MATMFFD_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(MATMFFD_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(MatMFFDFinalizePackage));
@@ -80,10 +80,10 @@ static PetscErrorCode MatMFFDSetType_MFFD(Mat mat, MatMFFDType ftype)
 
   /* already set, so just return */
   PetscCall(PetscObjectTypeCompare((PetscObject)ctx, ftype, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(MatMFFDList, ftype, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown MatMFFD type %s given", ftype);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown MatMFFD type %s given", ftype);
 
   PetscTryTypeMethod(ctx, destroy);
   PetscCall(PetscMemzero(ctx->ops, sizeof(struct _MFOps)));
@@ -258,25 +258,22 @@ static PetscErrorCode MatView_MFFD(Mat J, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(J, &ctx));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Matrix-free approximation:\n"));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Differencing stencil: %s\n", MatMFFDStencils[ctx->stencil]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "err=%g (relative error in function evaluation)\n", (double)ctx->error_rel));
-    if (!((PetscObject)ctx)->type_name) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "The compute h routine has not yet been set\n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "Using %s compute h routine\n", ((PetscObject)ctx)->type_name));
-    }
+    if (((PetscObject)ctx)->type_name == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "The compute h routine has not yet been set\n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "Using %s compute h routine\n", ((PetscObject)ctx)->type_name));
     if (ctx->weights != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Variable scaling: %s\n", ctx->ops->compute == MatMFFDCompute_DS ? "active" : "inactive (requires DS)"));
 #if PetscDefined(USE_COMPLEX)
-    if (ctx->usecomplex) PetscCall(PetscViewerASCIIPrintf(viewer, "Using Lyness complex number trick to compute the matrix-vector product\n"));
+    if (ctx->usecomplex == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Using Lyness complex number trick to compute the matrix-vector product\n"));
 #endif
     PetscTryTypeMethod(ctx, view, viewer);
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)J, &prefix));
 
     PetscCall(PetscOptionsHasName(((PetscObject)J)->options, prefix, "-mat_mffd_view_base", &viewbase));
-    if (viewbase) {
+    if (viewbase == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "Base:\n"));
       PetscCall(VecView(ctx->current_u, viewer));
     }
@@ -355,7 +352,7 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
   PetscCheck(ctx->func != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Requires calling MatMFFDSetFunction() first");
-  PetscCheck(ctx->current_u, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "MatMFFDSetBase() has not been called, this is often caused by forgetting to call MatAssemblyBegin/End on the first Mat in the SNES compute function");
+  PetscCheck(ctx->current_u != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "MatMFFDSetBase() has not been called, this is often caused by forgetting to call MatAssemblyBegin/End on the first Mat in the SNES compute function");
   if (((PetscObject)ctx)->type_name == NULL) PetscCall(MatSetFromOptions_MFFD(mat, NULL));
   centered = (PetscBool)(ctx->stencil == MATMFFD_STENCIL_CENTERED);
   if (centered == PETSC_TRUE) {
@@ -435,12 +432,10 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
   }
 
 #if PetscDefined(USE_COMPLEX)
-  if (ctx->usecomplex) {
+  if (ctx->usecomplex == PETSC_TRUE) {
     PetscCall(VecImaginaryPart(y));
     h = PetscImaginaryPart(h);
-  } else {
-    PetscCall(VecAXPY(y, -1.0, F));
-  }
+  } else PetscCall(VecAXPY(y, -1.0, F));
 #else
   PetscCall(VecAXPY(y, -1.0, F));
 #endif
@@ -467,14 +462,14 @@ static PetscErrorCode MatGetDiagonal_MFFD(Mat mat, Vec a)
   PetscScalar h, *aa, *ww, v;
   PetscReal   epsilon = PETSC_SQRT_MACHINE_EPSILON, umin = 100.0 * PETSC_SQRT_MACHINE_EPSILON;
   Vec         w, U;
-  PetscInt    i, rstart, rend;
+  PetscInt    rstart, rend;
   PetscLayout layout;
   PetscBool   congruent;
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
-  PetscCheck(ctx->func, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Requires calling MatMFFDSetFunction() first");
-  PetscCheck(ctx->funci, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Requires calling MatMFFDSetFunctioni() first");
+  PetscCheck(ctx->func != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Requires calling MatMFFDSetFunction() first");
+  PetscCheck(ctx->funci != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Requires calling MatMFFDSetFunctioni() first");
   PetscCheck(ctx->current_u != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Requires calling MatMFFDSetBase() first");
   w = ctx->w;
   U = ctx->current_u;
@@ -482,12 +477,12 @@ static PetscErrorCode MatGetDiagonal_MFFD(Mat mat, Vec a)
   PetscCall(PetscLayoutCompare(mat->rmap, layout, &congruent));
   PetscCheck(congruent == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_INCOMP, "The diagonal vector must have the matrix row layout");
   PetscCall((*ctx->func)(ctx->funcctx, U, a));
-  if (ctx->funcisetbase) PetscCall((*ctx->funcisetbase)(ctx->funcctx, U));
+  if (ctx->funcisetbase != NULL) PetscCall((*ctx->funcisetbase)(ctx->funcctx, U));
   PetscCall(VecCopy(U, w));
 
   PetscCall(VecGetOwnershipRange(a, &rstart, &rend));
   PetscCall(VecGetArray(a, &aa));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     PetscCall(VecGetArray(w, &ww));
     h = ww[i - rstart];
     if (h == 0.0) h = 1.0;
@@ -527,7 +522,7 @@ PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatMFFDSetBase_MFFD(Mat 
   PetscCall(MatShellGetContext(J, &ctx));
   PetscCall(MatMFFDResetHHistory(J));
   ctx->count = 0;
-  if (!ctx->current_u) {
+  if (ctx->current_u == NULL) {
     PetscCall(VecDuplicate(U, &ctx->current_u));
     PetscCall(VecLockReadPush(ctx->current_u));
   }
@@ -541,7 +536,7 @@ PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatMFFDSetBase_MFFD(Mat 
     ctx->current_f = F;
   } else if (ctx->current_f_state == MATMFFD_F_AUTOMATIC || ctx->current_f_state == MATMFFD_F_PROVIDED) PetscCall(VecDestroy(&ctx->current_f));
   ctx->current_f_state = F != NULL ? MATMFFD_F_PROVIDED : MATMFFD_F_INVALID;
-  if (!ctx->w) PetscCall(VecDuplicate(ctx->current_u, &ctx->w));
+  if (ctx->w == NULL) PetscCall(VecDuplicate(ctx->current_u, &ctx->w));
   J->assembled = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1161,7 +1156,7 @@ PetscErrorCode MatMFFDSetHHistory(Mat J, PetscScalar history[], PetscInt nhistor
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(J, MAT_CLASSID, 1);
-  if (history) PetscAssertPointer(history, 2);
+  if (history != NULL) PetscAssertPointer(history, 2);
   PetscValidLogicalCollectiveInt(J, nhistory, 3);
   PetscCheck(nhistory >= 0, PetscObjectComm((PetscObject)J), PETSC_ERR_ARG_OUTOFRANGE, "The number of differencing steps to record must be nonnegative, not %" PetscInt_FMT, nhistory);
   PetscUseMethod(J, "MatMFFDSetHHistory_C", (Mat, PetscScalar[], PetscInt), (J, history, nhistory));
@@ -1265,7 +1260,7 @@ PetscErrorCode MatMFFDSetBase(Mat J, Vec U, Vec F)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(J, MAT_CLASSID, 1);
   PetscValidHeaderSpecific(U, VEC_CLASSID, 2);
-  if (F) PetscValidHeaderSpecific(F, VEC_CLASSID, 3);
+  if (F != NULL) PetscValidHeaderSpecific(F, VEC_CLASSID, 3);
   PetscTryMethod(J, "MatMFFDSetBase_C", (Mat, Vec, Vec), (J, U, F));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -65,24 +65,20 @@ static PetscErrorCode SR1Kernel_Recursive_Inner(Mat B, MatLMVMMode mode, PetscIn
 
 static PetscErrorCode SR1RecursiveBasisUpdate(Mat B, MatLMVMMode mode)
 {
-  Mat_LMVM        *lmvm              = (Mat_LMVM *)B->data;
-  Mat_LSR1        *lsr1              = (Mat_LSR1 *)lmvm->ctx;
-  MatLMVMBasisType B0S_t             = LMVMModeMap(LMBASIS_B0S, mode);
-  MatLMVMBasisType S_t               = LMVMModeMap(LMBASIS_S, mode);
-  MatLMVMBasisType Y_t               = LMVMModeMap(LMBASIS_Y, mode);
+  Mat_LMVM        *lmvm  = (Mat_LMVM *)B->data;
+  Mat_LSR1        *lsr1  = (Mat_LSR1 *)lmvm->ctx;
+  MatLMVMBasisType B0S_t = LMVMModeMap(LMBASIS_B0S, mode), S_t = LMVMModeMap(LMBASIS_S, mode), Y_t = LMVMModeMap(LMBASIS_Y, mode);
   SR1BasisType     Y_minus_BkS_t     = LMVMModeMap(SR1_BASIS_Y_MINUS_BKS, mode);
   SR1ProductsType  YtS_minus_StBkS_t = LMVMModeMap(SR1_PRODUCTS_STY_MINUS_YTHKY, mode);
   LMBasis          Y_minus_BkS;
   LMProducts       YtS_minus_StBkS;
-  PetscInt         oldest, next;
-  PetscInt         products_oldest;
+  PetscInt         oldest, next, products_oldest, start;
   LMBasis          S, Y;
-  PetscInt         start;
 
   PetscFunctionBegin;
-  if (!lsr1->basis[Y_minus_BkS_t]) PetscCall(LMBasisCreate(mode == MATLMVM_MODE_PRIMAL ? lmvm->Fprev : lmvm->Xprev, lmvm->m, &lsr1->basis[Y_minus_BkS_t]));
+  if (lsr1->basis[Y_minus_BkS_t] == NULL) PetscCall(LMBasisCreate(mode == MATLMVM_MODE_PRIMAL ? lmvm->Fprev : lmvm->Xprev, lmvm->m, &lsr1->basis[Y_minus_BkS_t]));
   Y_minus_BkS = lsr1->basis[Y_minus_BkS_t];
-  if (!lsr1->products[YtS_minus_StBkS_t]) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lsr1->products[YtS_minus_StBkS_t]));
+  if (lsr1->products[YtS_minus_StBkS_t] == NULL) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lsr1->products[YtS_minus_StBkS_t]));
   YtS_minus_StBkS = lsr1->products[YtS_minus_StBkS_t];
   PetscCall(MatLMVMGetUpdatedBasis(B, S_t, &S, NULL, NULL));
   PetscCall(MatLMVMGetUpdatedBasis(B, Y_t, &Y, NULL, NULL));
@@ -151,10 +147,9 @@ static PetscErrorCode SR1Kernel_Recursive(Mat B, MatLMVMMode mode, Vec X, Vec BX
 
 static PetscErrorCode SR1CompactProductsUpdate(Mat B, MatLMVMMode mode)
 {
-  Mat_LMVM        *lmvm              = (Mat_LMVM *)B->data;
-  Mat_LSR1        *lsr1              = (Mat_LSR1 *)lmvm->ctx;
-  MatLMVMBasisType S_t               = LMVMModeMap(LMBASIS_S, mode);
-  MatLMVMBasisType YmB0S_t           = LMVMModeMap(LMBASIS_Y_MINUS_B0S, mode);
+  Mat_LMVM        *lmvm = (Mat_LMVM *)B->data;
+  Mat_LSR1        *lsr1 = (Mat_LSR1 *)lmvm->ctx;
+  MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode), YmB0S_t = LMVMModeMap(LMBASIS_Y_MINUS_B0S, mode);
   SR1ProductsType  YtS_minus_StB0S_t = LMVMModeMap(SR1_PRODUCTS_YTS_MINUS_STB0S, mode);
   LMProducts       YtS_minus_StB0S;
   Mat              local;
@@ -162,7 +157,7 @@ static PetscErrorCode SR1CompactProductsUpdate(Mat B, MatLMVMMode mode)
   PetscBool        local_is_nonempty;
 
   PetscFunctionBegin;
-  if (!lsr1->products[YtS_minus_StB0S_t]) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_FULL, &lsr1->products[YtS_minus_StB0S_t]));
+  if (lsr1->products[YtS_minus_StB0S_t] == NULL) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_FULL, &lsr1->products[YtS_minus_StB0S_t]));
   YtS_minus_StB0S = lsr1->products[YtS_minus_StB0S_t];
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
   PetscCall(LMProductsPrepare(YtS_minus_StB0S, lmvm->J0, oldest, next));
@@ -176,7 +171,7 @@ static PetscErrorCode SR1CompactProductsUpdate(Mat B, MatLMVMMode mode)
     YtS_minus_StB0S->k = next;
     PetscCall(MatLMVMGetUpdatedProducts(B, YmB0S_t, S_t, LMBLOCK_UPPER_TRIANGLE, &YmB0StS));
     PetscCall(LMProductsGetLocalMatrix(YmB0StS, &ymb0sts_local, NULL, NULL));
-    if (local_is_nonempty) {
+    if (local_is_nonempty == PETSC_TRUE) {
       PetscErrorCode ierr;
 
       PetscCall(MatSetUnfactored(local));
@@ -219,11 +214,10 @@ static PetscErrorCode SR1Kernel_CompactDense(Mat B, MatLMVMMode mode, Vec X, Vec
     YtS_minus_StB0S = lsr1->products[YtS_minus_StB0S_t];
     PetscCall(MatLMVMGetWorkRow(B, &YmB0StX));
     PetscCall(MatLMVMGetWorkRow(B, &v));
-    if (lmvm->do_not_cache_J0_products) {
+    if (lmvm->do_not_cache_J0_products == PETSC_TRUE) {
       /* the initial (Y - B_0 S)^T x inner product can be computed as Y^T x - S^T (B_0 x)
          if we are not caching B_0 S products */
-      MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode);
-      MatLMVMBasisType Y_t = LMVMModeMap(LMBASIS_Y, mode);
+      MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode), Y_t = LMVMModeMap(LMBASIS_Y, mode);
       LMBasis          S, Y;
 
       PetscCall(MatLMVMGetUpdatedBasis(B, S_t, &S, NULL, NULL));
@@ -271,38 +265,32 @@ static PetscErrorCode MatUpdate_LMVMSR1(Mat B, Vec X, Vec F)
 {
   Mat_LMVM *lmvm          = (Mat_LMVM *)B->data;
   Mat_LSR1 *sr1           = (Mat_LSR1 *)lmvm->ctx;
-  PetscBool cache_SmH0YtF = (lmvm->mult_alg != MAT_LMVM_MULT_RECURSIVE && !lmvm->do_not_cache_J0_products) ? lmvm->cache_gradient_products : PETSC_FALSE;
+  PetscBool cache_SmH0YtF = (lmvm->mult_alg != MAT_LMVM_MULT_RECURSIVE && lmvm->do_not_cache_J0_products == PETSC_FALSE) ? lmvm->cache_gradient_products : PETSC_FALSE;
 
   PetscFunctionBegin;
   if (!lmvm->m) PetscFunctionReturn(PETSC_SUCCESS);
-  if (lmvm->prev_set) {
+  if (lmvm->prev_set == PETSC_TRUE) {
     PetscReal   snorm, pnorm;
     PetscScalar sktw;
-    Vec         work;
-    Vec         Fprev_old       = NULL;
-    Vec         SmH0YtFprev_old = NULL;
-    LMProducts  SmH0YtY         = NULL;
+    Vec         work, Fprev_old = NULL, SmH0YtFprev_old = NULL;
+    LMProducts  SmH0YtY = NULL;
     PetscInt    oldest, next;
-    LMBasis     SmH0Y = NULL;
-    LMBasis     Y;
+    LMBasis     SmH0Y = NULL, Y;
 
     PetscCall(MatLMVMGetRange(B, &oldest, &next));
-    if (cache_SmH0YtF) {
+    if (cache_SmH0YtF == PETSC_TRUE) {
       PetscCall(MatLMVMGetUpdatedBasis(B, LMBASIS_S_MINUS_H0Y, &SmH0Y, NULL, NULL));
-      if (!sr1->SmH0YtFprev) PetscCall(LMBasisCreateRow(SmH0Y, &sr1->SmH0YtFprev));
+      if (sr1->SmH0YtFprev == NULL) PetscCall(LMBasisCreateRow(SmH0Y, &sr1->SmH0YtFprev));
       PetscCall(LMBasisGetWorkVec(SmH0Y, &Fprev_old));
       PetscCall(MatLMVMGetUpdatedProducts(B, LMBASIS_S_MINUS_H0Y, LMBASIS_Y, LMBLOCK_UPPER_TRIANGLE, &SmH0YtY));
       PetscCall(LMProductsGetNextColumn(SmH0YtY, &SmH0YtFprev_old));
       PetscCall(VecCopy(lmvm->Fprev, Fprev_old));
-      if (sr1->SmH0YtFprev == SmH0Y->cached_product) {
-        PetscCall(VecCopy(sr1->SmH0YtFprev, SmH0YtFprev_old));
-      } else {
+      if (sr1->SmH0YtFprev == SmH0Y->cached_product) PetscCall(VecCopy(sr1->SmH0YtFprev, SmH0YtFprev_old));
+      else {
         if (next > oldest) {
           // need to recalculate
           PetscCall(LMBasisGEMVH(SmH0Y, oldest, next, 1.0, Fprev_old, 0.0, SmH0YtFprev_old));
-        } else {
-          PetscCall(VecZeroEntries(SmH0YtFprev_old));
-        }
+        } else PetscCall(VecZeroEntries(SmH0YtFprev_old));
       }
     }
 
@@ -336,7 +324,7 @@ static PetscErrorCode MatUpdate_LMVMSR1(Mat B, Vec X, Vec F)
     if (PetscAbsReal(PetscRealPart(sktw)) >= lmvm->eps * snorm * pnorm) {
       /* Update is good, accept it */
       PetscCall(MatUpdateKernel_LMVM(B, lmvm->Xprev, lmvm->Fprev));
-      if (cache_SmH0YtF) {
+      if (cache_SmH0YtF == PETSC_TRUE) {
         PetscInt oldest_new, next_new;
 
         PetscCall(MatLMVMGetUpdatedBasis(B, LMBASIS_S_MINUS_H0Y, &SmH0Y, NULL, NULL));
@@ -350,13 +338,13 @@ static PetscErrorCode MatUpdate_LMVMSR1(Mat B, Vec X, Vec F)
     } else {
       /* Update is bad, skip it */
       lmvm->nrejects++;
-      if (cache_SmH0YtF) {
+      if (cache_SmH0YtF == PETSC_TRUE) {
         // we still need to update the cached product
         PetscCall(LMBasisGEMVH(SmH0Y, oldest, next, 1.0, F, 0.0, sr1->SmH0YtFprev));
         PetscCall(LMBasisSetCachedProduct(SmH0Y, F, sr1->SmH0YtFprev));
       }
     }
-    if (cache_SmH0YtF) PetscCall(LMBasisRestoreWorkVec(SmH0Y, &Fprev_old));
+    if (cache_SmH0YtF == PETSC_TRUE) PetscCall(LMBasisRestoreWorkVec(SmH0Y, &Fprev_old));
   }
   /* Save the solution and function to be used in the next update */
   PetscCall(VecCopy(X, lmvm->Xprev));
@@ -379,8 +367,8 @@ static PetscErrorCode MatReset_LMVMSR1(Mat B, MatLMVMResetMode mode)
   } else {
     for (PetscInt i = 0; i < SR1_BASIS_COUNT; i++) PetscCall(LMBasisReset(lsr1->basis[i]));
     for (PetscInt i = 0; i < SR1_PRODUCTS_COUNT; i++) PetscCall(LMProductsReset(lsr1->products[i]));
-    if (lsr1->StFprev) PetscCall(VecZeroEntries(lsr1->StFprev));
-    if (lsr1->SmH0YtFprev) PetscCall(VecZeroEntries(lsr1->SmH0YtFprev));
+    if (lsr1->StFprev != NULL) PetscCall(VecZeroEntries(lsr1->StFprev));
+    if (lsr1->SmH0YtFprev != NULL) PetscCall(VecZeroEntries(lsr1->SmH0YtFprev));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

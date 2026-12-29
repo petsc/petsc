@@ -11,7 +11,7 @@ static PetscErrorCode MatMultEqual_Private(Mat A, Mat B, PetscInt n, PetscBool *
   Vec         Ax = NULL, Bx = NULL, s1 = NULL, s2 = NULL, Ay = NULL, By = NULL;
   PetscRandom rctx;
   PetscReal   r1, r2, tol = PETSC_SQRT_MACHINE_EPSILON;
-  PetscInt    am, an, bm, bn, k;
+  PetscInt    am, an, bm, bn;
 #if PetscDefined(USE_INFO)
   const char *sops[] = {"MatMult", "MatMultAdd", "MatMultAdd (update)", "MatMultTranspose", "MatMultTransposeAdd", "MatMultTransposeAdd (update)", "MatMultHermitianTranspose", "MatMultHermitianTransposeAdd", "MatMultHermitianTransposeAdd (update)"};
   const char *sop;
@@ -46,7 +46,7 @@ static PetscErrorCode MatMultEqual_Private(Mat A, Mat B, PetscInt n, PetscBool *
   }
 
   *flg = PETSC_TRUE;
-  for (k = 0; k < n; k++) {
+  for (PetscInt k = 0; k < n; k++) {
     Vec Aadd = NULL, Badd = NULL;
 
     PetscCall(VecSetRandom(Ax, rctx));
@@ -89,9 +89,8 @@ static PetscErrorCode MatMultEqual_Private(Mat A, Mat B, PetscInt n, PetscBool *
       }
     }
     PetscCall(VecNorm(s2, NORM_INFINITY, &r2));
-    if (r2 < tol) {
-      PetscCall(VecNorm(s1, NORM_INFINITY, &r1));
-    } else {
+    if (r2 < tol) PetscCall(VecNorm(s1, NORM_INFINITY, &r1));
+    else {
       PetscCall(VecAXPY(s2, -1.0, s1));
       PetscCall(VecNorm(s2, NORM_INFINITY, &r1));
       r1 /= r2;
@@ -117,7 +116,7 @@ static PetscErrorCode MatMatMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, P
   Vec         Ax, Bx, Cx, s1, s2, s3;
   PetscRandom rctx;
   PetscReal   r1, r2, tol = PETSC_SQRT_MACHINE_EPSILON;
-  PetscInt    am, an, bm, bn, cm, cn, k;
+  PetscInt    am, an, bm, bn, cm, cn;
 #if PetscDefined(USE_INFO)
   const char *sops[] = {"MatMatMult", "MatTransposeMatMult", "MatMatTransposeMult", "MatTransposeMatTransposeMult"};
   const char *sop;
@@ -136,12 +135,12 @@ static PetscErrorCode MatMatMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, P
   PetscCall(MatGetLocalSize(A, &am, &an));
   PetscCall(MatGetLocalSize(B, &bm, &bn));
   PetscCall(MatGetLocalSize(C, &cm, &cn));
-  if (At) {
+  if (At == PETSC_TRUE) {
     PetscInt tt = an;
     an          = am;
     am          = tt;
   }
-  if (Bt) {
+  if (Bt == PETSC_TRUE) {
     PetscInt tt = bn;
     bn          = bm;
     bm          = tt;
@@ -149,43 +148,30 @@ static PetscErrorCode MatMatMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, P
   PetscCheck(an == bm && am == cm && bn == cn, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Mat A, B, C local dim %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT, am, an, bm, bn, cm, cn);
 
 #if PetscDefined(USE_INFO)
-  sop = sops[(At ? 1 : 0) + 2 * (Bt ? 1 : 0)];
+  sop = sops[(At == PETSC_TRUE ? 1 : 0) + 2 * (Bt == PETSC_TRUE ? 1 : 0)];
 #endif
   PetscCall(PetscRandomCreate(PetscObjectComm((PetscObject)C), &rctx));
   PetscCall(PetscRandomSetFromOptions(rctx));
-  if (Bt) {
-    PetscCall(MatCreateVecs(B, &s1, &Bx));
-  } else {
-    PetscCall(MatCreateVecs(B, &Bx, &s1));
-  }
-  if (At) {
-    PetscCall(MatCreateVecs(A, &s2, &Ax));
-  } else {
-    PetscCall(MatCreateVecs(A, &Ax, &s2));
-  }
+  if (Bt == PETSC_TRUE) PetscCall(MatCreateVecs(B, &s1, &Bx));
+  else PetscCall(MatCreateVecs(B, &Bx, &s1));
+  if (At == PETSC_TRUE) PetscCall(MatCreateVecs(A, &s2, &Ax));
+  else PetscCall(MatCreateVecs(A, &Ax, &s2));
   PetscCall(MatCreateVecs(C, &Cx, &s3));
 
   *flg = PETSC_TRUE;
-  for (k = 0; k < n; k++) {
+  for (PetscInt k = 0; k < n; k++) {
     PetscCall(VecSetRandom(Bx, rctx));
-    if (Bt) {
-      PetscCall(MatMultTranspose(B, Bx, s1));
-    } else {
-      PetscCall(MatMult(B, Bx, s1));
-    }
+    if (Bt == PETSC_TRUE) PetscCall(MatMultTranspose(B, Bx, s1));
+    else PetscCall(MatMult(B, Bx, s1));
     PetscCall(VecCopy(s1, Ax));
-    if (At) {
-      PetscCall(MatMultTranspose(A, Ax, s2));
-    } else {
-      PetscCall(MatMult(A, Ax, s2));
-    }
+    if (At == PETSC_TRUE) PetscCall(MatMultTranspose(A, Ax, s2));
+    else PetscCall(MatMult(A, Ax, s2));
     PetscCall(VecCopy(Bx, Cx));
     PetscCall(MatMult(C, Cx, s3));
 
     PetscCall(VecNorm(s2, NORM_INFINITY, &r2));
-    if (r2 < tol) {
-      PetscCall(VecNorm(s3, NORM_INFINITY, &r1));
-    } else {
+    if (r2 < tol) PetscCall(VecNorm(s3, NORM_INFINITY, &r1));
+    else {
       PetscCall(VecAXPY(s2, -1.0, s3));
       PetscCall(VecNorm(s2, NORM_INFINITY, &r1));
       r1 /= r2;
@@ -437,13 +423,13 @@ static PetscErrorCode MatProjMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, 
 {
   Vec         x, v1, v2, v3, v4, Cx, Bx;
   PetscReal   norm_abs, norm_rel, tol = PETSC_SQRT_MACHINE_EPSILON;
-  PetscInt    i, am, an, bm, bn, cm, cn;
+  PetscInt    am, an, bm, bn, cm, cn;
   PetscRandom rdm;
 
   PetscFunctionBegin;
   PetscCall(MatGetLocalSize(A, &am, &an));
   PetscCall(MatGetLocalSize(B, &bm, &bn));
-  if (rart) {
+  if (rart == PETSC_TRUE) {
     PetscInt t = bm;
     bm         = bn;
     bn         = t;
@@ -455,11 +441,8 @@ static PetscErrorCode MatProjMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, 
   PetscCall(MatCreateVecs(A, &Bx, &v2));
 
   /* Create right vectors of B: x, v3, v4 */
-  if (rart) {
-    PetscCall(MatCreateVecs(B, &v1, &x));
-  } else {
-    PetscCall(MatCreateVecs(B, &x, &v1));
-  }
+  if (rart == PETSC_TRUE) PetscCall(MatCreateVecs(B, &v1, &x));
+  else PetscCall(MatCreateVecs(B, &x, &v1));
   PetscCall(VecDuplicate(x, &v3));
 
   PetscCall(MatCreateVecs(C, &Cx, &v4));
@@ -467,31 +450,25 @@ static PetscErrorCode MatProjMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, 
   PetscCall(PetscRandomSetFromOptions(rdm));
 
   *flg = PETSC_TRUE;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscCall(VecSetRandom(x, rdm));
     PetscCall(VecCopy(x, Cx));
     PetscCall(MatMult(C, Cx, v4)); /* v4 = C*x   */
-    if (rart) {
-      PetscCall(MatMultTranspose(B, x, v1));
-    } else {
-      PetscCall(MatMult(B, x, v1));
-    }
+    if (rart == PETSC_TRUE) PetscCall(MatMultTranspose(B, x, v1));
+    else PetscCall(MatMult(B, x, v1));
     PetscCall(VecCopy(v1, Bx));
     PetscCall(MatMult(A, Bx, v2)); /* v2 = A*B*x */
     PetscCall(VecCopy(v2, v1));
-    if (rart) {
-      PetscCall(MatMult(B, v1, v3)); /* v3 = R*A*R^t*x */
-    } else {
-      PetscCall(MatMultTranspose(B, v1, v3)); /* v3 = Bt*A*B*x */
-    }
+    if (rart == PETSC_TRUE) PetscCall(MatMult(B, v1, v3)); /* v3 = R*A*R^t*x */
+    else PetscCall(MatMultTranspose(B, v1, v3));           /* v3 = Bt*A*B*x */
     PetscCall(VecNorm(v4, NORM_2, &norm_abs));
     PetscCall(VecAXPY(v4, -1.0, v3));
     PetscCall(VecNorm(v4, NORM_2, &norm_rel));
 
     if (norm_abs > tol) norm_rel /= norm_abs;
-    if (norm_rel > tol || PetscIsInfOrNanReal(norm_rel)) {
+    if (norm_rel > tol || PetscIsInfOrNanReal(norm_rel) == PETSC_TRUE) {
       *flg = PETSC_FALSE;
-      PetscCall(PetscInfo(A, "Error: %" PetscInt_FMT "-th Mat%sMult() %g\n", i, rart ? "RARt" : "PtAP", (double)norm_rel));
+      PetscCall(PetscInfo(A, "Error: %" PetscInt_FMT "-th Mat%sMult() %g\n", i, rart == PETSC_TRUE ? "RARt" : "PtAP", (double)norm_rel));
       break;
     }
   }

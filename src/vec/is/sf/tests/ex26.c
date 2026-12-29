@@ -147,7 +147,7 @@ int main(int argc, char **argv)
         PetscBool idle;
 
         PetscCall(PetscDeviceContextQueryIdle(current, &idle));
-        PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF operation %" PetscInt_FMT " returned with work pending on a barrier context", op);
+        PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF operation %" PetscInt_FMT " returned with work pending on a barrier context", op);
       }
       if (op != 1) {
         PetscCall(PetscDeviceMemcpy(current, output, op == 0 ? leaf : update, 4 * sizeof(*output)));
@@ -171,7 +171,7 @@ int main(int argc, char **argv)
     }
   }
 
-  if (cleanup) {
+  if (cleanup == PETSC_TRUE) {
     for (PetscInt contiguous = 0; contiguous < 2; ++contiguous) {
       PetscMPIInt prev = (rank + size - 1) % size;
 
@@ -210,7 +210,7 @@ int main(int argc, char **argv)
     }
   }
 
-  if (kokkos) PetscCall(TestKokkosScatter(saved, dctx));
+  if (kokkos == PETSC_TRUE) PetscCall(TestKokkosScatter(saved, dctx));
   PetscCall(PetscSFDestroy(&sf));
   PetscCall(PetscDeviceFree(dctx[0], root));
   PetscCall(PetscDeviceFree(dctx[0], leaf));

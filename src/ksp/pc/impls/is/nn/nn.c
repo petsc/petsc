@@ -16,7 +16,7 @@
 static PetscErrorCode PCSetUp_NN(PC pc)
 {
   PetscFunctionBegin;
-  if (!pc->setupcalled) {
+  if (pc->setupcalled == PETSC_FALSE) {
     /* Set up all the "iterative substructuring" common block */
     PetscCall(PCISSetUp(pc, PETSC_TRUE, PETSC_TRUE));
     /* Create the coarse matrix. */
@@ -110,7 +110,7 @@ static PetscErrorCode PCDestroy_NN(PC pc)
   PetscCall(VecDestroy(&pcnn->coarse_x));
   PetscCall(VecDestroy(&pcnn->coarse_b));
   PetscCall(KSPDestroy(&pcnn->ksp_coarse));
-  if (pcnn->DZ_IN) {
+  if (pcnn->DZ_IN != NULL) {
     PetscCall(PetscFree(pcnn->DZ_IN[0]));
     PetscCall(PetscFree(pcnn->DZ_IN));
   }
@@ -201,15 +201,13 @@ PETSC_EXTERN PetscErrorCode PCCreate_NN(PC pc)
 PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
 {
   MPI_Request  *send_request, *recv_request;
-  PetscInt      i, j, k;
   PetscScalar  *mat;    /* Sub-matrix with this subdomain's contribution to the coarse matrix             */
   PetscScalar **DZ_OUT; /* proc[k].DZ_OUT[i][] = bit of vector to be sent from processor k to processor i */
 
-  PC_IS        *pcis     = (PC_IS *)pc->data;
-  PC_NN        *pcnn     = (PC_NN *)pc->data;
-  PetscInt     *neigh    = pcis->neigh;
-  PetscInt     *n_shared = pcis->n_shared;
-  PetscInt    **shared   = pcis->shared;
+  PC_IS        *pcis  = (PC_IS *)pc->data;
+  PC_NN        *pcnn  = (PC_NN *)pc->data;
+  PetscInt     *neigh = pcis->neigh, *n_shared = pcis->n_shared;
+  PetscInt    **shared = pcis->shared;
   PetscMPIInt   n_neigh;
   PetscScalar **DZ_IN; /* Must be initialized after memory allocation. */
 
@@ -226,11 +224,11 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
     PetscCall(PetscMalloc((n_neigh + 1) * sizeof(PetscScalar *), &pcnn->DZ_IN));
     DZ_IN = pcnn->DZ_IN;
     PetscCall(PetscMalloc((n_neigh + 1) * sizeof(PetscScalar *), &DZ_OUT));
-    for (i = 0; i < n_neigh; i++) size_of_Z += n_shared[i];
+    for (PetscInt i = 0; i < n_neigh; i++) size_of_Z += n_shared[i];
     PetscCall(PetscMalloc((size_of_Z + 1) * sizeof(PetscScalar), &DZ_IN[0]));
     PetscCall(PetscMalloc((size_of_Z + 1) * sizeof(PetscScalar), &DZ_OUT[0]));
   }
-  for (i = 1; i < n_neigh; i++) {
+  for (PetscInt i = 1; i < n_neigh; i++) {
     DZ_IN[i]  = DZ_IN[i - 1] + n_shared[i - 1];
     DZ_OUT[i] = DZ_OUT[i - 1] + n_shared[i - 1];
   }
@@ -238,8 +236,8 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
   /* Set the values of DZ_OUT, in order to send this info to the neighbours */
   /* First, set the auxiliary array pcis->work_N. */
   PetscCall(PCISScatterArrayNToVecB(pc, pcis->work_N, pcis->D, INSERT_VALUES, SCATTER_REVERSE));
-  for (i = 1; i < n_neigh; i++) {
-    for (j = 0; j < n_shared[i]; j++) DZ_OUT[i][j] = pcis->work_N[shared[i][j]];
+  for (PetscInt i = 1; i < n_neigh; i++) {
+    for (PetscInt j = 0; j < n_shared[i]; j++) DZ_OUT[i][j] = pcis->work_N[shared[i][j]];
   }
 
   /* Non-blocking send/receive the common-interface chunks of scaled nullspaces */
@@ -249,7 +247,7 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
     PetscMPIInt tag;
     PetscCall(PetscObjectGetNewTag((PetscObject)pc, &tag));
     PetscCall(PetscMalloc2(n_neigh + 1, &send_request, n_neigh + 1, &recv_request));
-    for (i = 1; i < n_neigh; i++) {
+    for (PetscInt i = 1; i < n_neigh; i++) {
       PetscMPIInt nn;
 
       PetscCall(PetscMPIIntCast(neigh[i], &nn));
@@ -259,7 +257,7 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
   }
 
   /* Set DZ_IN[0][] (recall that neigh[0]==rank, always) */
-  for (j = 0; j < n_shared[0]; j++) DZ_IN[0][j] = pcis->work_N[shared[0][j]];
+  for (PetscInt j = 0; j < n_shared[0]; j++) DZ_IN[0][j] = pcis->work_N[shared[0][j]];
 
   /* Start computing with local D*Z while communication goes on.    */
   /* Apply Schur complement. The result is "stored" in vec (more    */
@@ -268,7 +266,7 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
   PetscCall(PCNNApplySchurToChunk(pc, n_shared[0], shared[0], DZ_IN[0], pcis->work_N, pcis->vec1_B, pcis->vec2_B, pcis->vec1_D, pcis->vec2_D));
 
   /* Compute the first column, while completing the receiving. */
-  for (i = 0; i < n_neigh; i++) {
+  for (PetscInt i = 0; i < n_neigh; i++) {
     MPI_Status  stat;
     PetscMPIInt ind = 0;
     if (i > 0) {
@@ -276,15 +274,15 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
       ind++;
     }
     mat[ind * n_neigh + 0] = 0.0;
-    for (k = 0; k < n_shared[ind]; k++) mat[ind * n_neigh + 0] += DZ_IN[ind][k] * pcis->work_N[shared[ind][k]];
+    for (PetscInt k = 0; k < n_shared[ind]; k++) mat[ind * n_neigh + 0] += DZ_IN[ind][k] * pcis->work_N[shared[ind][k]];
   }
 
   /* Compute the remaining of the columns */
-  for (j = 1; j < n_neigh; j++) {
+  for (PetscInt j = 1; j < n_neigh; j++) {
     PetscCall(PCNNApplySchurToChunk(pc, n_shared[j], shared[j], DZ_IN[j], pcis->work_N, pcis->vec1_B, pcis->vec2_B, pcis->vec1_D, pcis->vec2_D));
-    for (i = 0; i < n_neigh; i++) {
+    for (PetscInt i = 0; i < n_neigh; i++) {
       mat[i * n_neigh + j] = 0.0;
-      for (k = 0; k < n_shared[i]; k++) mat[i * n_neigh + j] += DZ_IN[i][k] * pcis->work_N[shared[i][k]];
+      for (PetscInt k = 0; k < n_shared[i]; k++) mat[i * n_neigh + j] += DZ_IN[i][k] * pcis->work_N[shared[i][k]];
     }
   }
 
@@ -300,7 +298,7 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
   PetscCall(PetscFree2(send_request, recv_request));
 
   /* Free the memory for DZ_OUT */
-  if (DZ_OUT) {
+  if (DZ_OUT != NULL) {
     PetscCall(PetscFree(DZ_OUT[0]));
     PetscCall(PetscFree(DZ_OUT));
   }
@@ -329,7 +327,7 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
     PetscScalar one = 1.0;
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)pc), &rank));
     /* "Zero out" rows of not-purely-Neumann subdomains */
-    if (pcis->pure_neumann) { /* does NOT zero the row; create an empty index set. The reason is that MatZeroRows() is collective. */
+    if (pcis->pure_neumann == PETSC_TRUE) { /* does NOT zero the row; create an empty index set. The reason is that MatZeroRows() is collective. */
       PetscCall(MatZeroRows(pcnn->coarse_mat, 0, NULL, one, NULL, NULL));
     } else { /* here it DOES zero the row, since it's not a floating subdomain. */
       PetscInt row = rank;
@@ -365,7 +363,7 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
   {
     PetscBool flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-pc_nn_save_coarse_matrix", &flg, NULL));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscViewer viewer;
       PetscCall(PetscViewerASCIIOpen(PETSC_COMM_WORLD, "coarse.m", &viewer));
       PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_MATLAB));
@@ -376,7 +374,7 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
   }
 
   /*  Set the variable pcnn->factor_coarse_rhs. */
-  pcnn->factor_coarse_rhs = pcis->pure_neumann ? 1.0 : 0.0;
+  pcnn->factor_coarse_rhs = pcis->pure_neumann == PETSC_TRUE ? 1.0 : 0.0;
 
   /* See historical note 02, at the bottom of this file. */
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -444,11 +442,8 @@ PetscErrorCode PCNNApplyInterfacePreconditioner(PC pc, Vec r, Vec z, PetscScalar
   {
     PetscBool flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-pc_nn_turn_off_first_balancing", &flg, NULL));
-    if (!flg) {
-      PetscCall(PCNNBalancing(pc, r, (Vec)0, z, vec1_B, vec2_B, (Vec)0, vec1_D, vec2_D, work_N));
-    } else {
-      PetscCall(VecCopy(r, z));
-    }
+    if (flg == PETSC_FALSE) PetscCall(PCNNBalancing(pc, r, (Vec)0, z, vec1_B, vec2_B, (Vec)0, vec1_D, vec2_D, work_N));
+    else PetscCall(VecCopy(r, z));
   }
 
   /*
@@ -469,9 +464,8 @@ PetscErrorCode PCNNApplyInterfacePreconditioner(PC pc, Vec r, Vec z, PetscScalar
 
     PetscCall(PetscOptionsDeprecatedNoObject(PetscObjectComm((PetscObject)pc), NULL, "-pc_turn_off_second_balancing", "-pc_nn_turn_off_second_balancing", "3.27", NULL));
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-pc_nn_turn_off_second_balancing", &flg, NULL));
-    if (!flg) {
-      PetscCall(PCNNBalancing(pc, r, vec1_B, z, vec2_B, vec3_B, (Vec)0, vec1_D, vec2_D, work_N));
-    } else {
+    if (flg == PETSC_FALSE) PetscCall(PCNNBalancing(pc, r, vec1_B, z, vec2_B, vec3_B, (Vec)0, vec1_D, vec2_D, work_N));
+    else {
       PetscCall(VecPointwiseMult(vec2_B, pcis->D, vec1_B));
       PetscCall(VecSet(z, 0.0));
       PetscCall(VecScatterBegin(pcis->global_to_B, vec2_B, z, ADD_VALUES, SCATTER_REVERSE));
@@ -513,8 +507,8 @@ PetscErrorCode PCNNBalancing(PC pc, Vec r, Vec u, Vec z, Vec vec1_B, Vec vec2_B,
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(PC_ApplyCoarse, pc, 0, 0, 0));
-  if (u) {
-    if (!vec3_B) vec3_B = u;
+  if (u != NULL) {
+    if (vec3_B == NULL) vec3_B = u;
     PetscCall(VecPointwiseMult(vec1_B, pcis->D, u));
     PetscCall(VecSet(z, 0.0));
     PetscCall(VecScatterBegin(pcis->global_to_B, vec1_B, z, ADD_VALUES, SCATTER_REVERSE));
@@ -526,9 +520,7 @@ PetscErrorCode PCNNBalancing(PC pc, Vec r, Vec u, Vec z, Vec vec1_B, Vec vec2_B,
     PetscCall(VecCopy(r, z));
     PetscCall(VecScatterBegin(pcis->global_to_B, vec3_B, z, ADD_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(pcis->global_to_B, vec3_B, z, ADD_VALUES, SCATTER_REVERSE));
-  } else {
-    PetscCall(VecCopy(r, z));
-  }
+  } else PetscCall(VecCopy(r, z));
   PetscCall(VecScatterBegin(pcis->global_to_B, z, vec2_B, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterEnd(pcis->global_to_B, z, vec2_B, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(PCISScatterArrayNToVecB(pc, work_N, vec2_B, INSERT_VALUES, SCATTER_REVERSE));
@@ -546,7 +538,7 @@ PetscErrorCode PCNNBalancing(PC pc, Vec r, Vec u, Vec z, Vec vec1_B, Vec vec2_B,
     */
   }
   PetscCall(KSPSolve(pcnn->ksp_coarse, pcnn->coarse_b, pcnn->coarse_x));
-  if (!u) PetscCall(VecScale(pcnn->coarse_x, -1.0));
+  if (u == NULL) PetscCall(VecScale(pcnn->coarse_x, -1.0));
   PetscCall(VecGetArray(pcnn->coarse_x, &lambda));
   for (k = 0; k < pcis->n_shared[0]; k++) work_N[pcis->shared[0][k]] = *lambda * pcnn->DZ_IN[0][k];
   PetscCall(VecRestoreArray(pcnn->coarse_x, &lambda));
@@ -554,7 +546,7 @@ PetscErrorCode PCNNBalancing(PC pc, Vec r, Vec u, Vec z, Vec vec1_B, Vec vec2_B,
   PetscCall(VecSet(z, 0.0));
   PetscCall(VecScatterBegin(pcis->global_to_B, vec2_B, z, ADD_VALUES, SCATTER_REVERSE));
   PetscCall(VecScatterEnd(pcis->global_to_B, vec2_B, z, ADD_VALUES, SCATTER_REVERSE));
-  if (!u) {
+  if (u == NULL) {
     PetscCall(VecScatterBegin(pcis->global_to_B, z, vec2_B, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(pcis->global_to_B, z, vec2_B, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(PCISApplySchur(pc, vec2_B, vec1_B, (Vec)0, vec1_D, vec2_D));

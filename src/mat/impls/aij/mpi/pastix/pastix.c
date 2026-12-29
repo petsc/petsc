@@ -57,8 +57,7 @@ static PetscErrorCode MatConvertToSPM(Mat A, MatReuse reuse, Mat_Pastix *pastix)
   const PetscInt    *row, *col;
   PetscInt           n;
   const PetscScalar *val;
-  PetscBool          ismpiaij, isseqaij, ismpisbaij, isseqsbaij;
-  PetscBool          flag;
+  PetscBool          ismpiaij, isseqaij, ismpisbaij, isseqsbaij, flag;
   spmatrix_t         spm2, *spm = NULL;
   int                spm_err;
 
@@ -70,16 +69,18 @@ static PetscErrorCode MatConvertToSPM(Mat A, MatReuse reuse, Mat_Pastix *pastix)
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQSBAIJ, &isseqsbaij));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPISBAIJ, &ismpisbaij));
 
-  if (isseqsbaij || ismpisbaij) PetscCall(MatConvert(A, MATAIJ, reuse, &A_aij));
+  if (isseqsbaij == PETSC_TRUE || ismpisbaij == PETSC_TRUE) PetscCall(MatConvert(A, MATAIJ, reuse, &A_aij));
   else A_aij = A;
 
-  if (ismpiaij || ismpisbaij) PetscCall(MatMPIAIJGetLocalMat(A_aij, MAT_INITIAL_MATRIX, &A_loc));
-  else if (isseqaij || isseqsbaij) A_loc = A_aij;
-  else SETERRQ(PetscObjectComm((PetscObject)A_aij), PETSC_ERR_SUP, "Not for type %s", ((PetscObject)A)->type_name);
+  if (ismpiaij == PETSC_TRUE || ismpisbaij == PETSC_TRUE) PetscCall(MatMPIAIJGetLocalMat(A_aij, MAT_INITIAL_MATRIX, &A_loc));
+  else {
+    PetscCheck(isseqaij == PETSC_TRUE || isseqsbaij == PETSC_TRUE, PetscObjectComm((PetscObject)A_aij), PETSC_ERR_SUP, "Not for type %s", ((PetscObject)A)->type_name);
+    A_loc = A_aij;
+  }
 
   /* Use getRowIJ and the trick CSC/CSR instead of GetColumnIJ for performance */
   PetscCall(MatGetRowIJ(A_loc, 0, PETSC_FALSE, PETSC_FALSE, &n, &row, &col, &flag));
-  PetscCheck(flag, PETSC_COMM_SELF, PETSC_ERR_SUP, "GetRowIJ failed");
+  PetscCheck(flag == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "GetRowIJ failed");
   PetscCall(MatSeqAIJGetArrayRead(A_loc, &val));
 
   PetscCall(PetscMalloc1(1, &spm));
@@ -104,9 +105,9 @@ static PetscErrorCode MatConvertToSPM(Mat A, MatReuse reuse, Mat_Pastix *pastix)
   PetscCall(PetscArraycpy(spm->rowptr, row, spm->n + 1));
   PetscCall(PetscArraycpy((PetscScalar *)spm->values, val, spm->nnzexp));
   PetscCall(MatRestoreRowIJ(A_loc, 0, PETSC_FALSE, PETSC_FALSE, &n, &row, &col, &flag));
-  PetscCheck(flag, PETSC_COMM_SELF, PETSC_ERR_SUP, "RestoreRowIJ failed");
+  PetscCheck(flag == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "RestoreRowIJ failed");
   PetscCall(MatSeqAIJRestoreArrayRead(A_loc, &val));
-  if (ismpiaij || ismpisbaij) PetscCall(MatDestroy(&A_loc));
+  if (ismpiaij == PETSC_TRUE || ismpisbaij == PETSC_TRUE) PetscCall(MatDestroy(&A_loc));
 
   /*
     PaStiX works only with CSC matrices for now, so let's lure him by telling him
@@ -129,7 +130,7 @@ static PetscErrorCode MatConvertToSPM(Mat A, MatReuse reuse, Mat_Pastix *pastix)
     *spm = spm2;
   }
 
-  if (isseqsbaij || ismpisbaij) PetscCall(MatDestroy(&A_aij));
+  if (isseqsbaij == PETSC_TRUE || ismpisbaij == PETSC_TRUE) PetscCall(MatDestroy(&A_aij));
 
   pastix->spm = spm;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -145,7 +146,7 @@ static PetscErrorCode MatDestroy_PaStiX(Mat A)
 
   PetscFunctionBegin;
   /* Finalize SPM (matrix handler of PaStiX) */
-  if (pastix->spm) {
+  if (pastix->spm != NULL) {
     PetscCallExternalVoid("spmExit", spmExit(pastix->spm));
     PetscCall(PetscFree(pastix->spm));
   }
@@ -154,7 +155,7 @@ static PetscErrorCode MatDestroy_PaStiX(Mat A)
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatFactorGetSolverType_C", NULL));
 
   /* Finalize PaStiX */
-  if (pastix->pastix_data) pastixFinalize(&pastix->pastix_data);
+  if (pastix->pastix_data != NULL) pastixFinalize(&pastix->pastix_data);
 
   /* Deallocate PaStiX structure */
   PetscCall(PetscFree(A->data));
@@ -181,8 +182,7 @@ static PetscErrorCode MatSolve_PaStiX(Mat A, Vec b, Vec x)
   PetscCall(VecGetArrayRead(b, &bptr));
 
   /* solve phase */
-  /*-------------*/
-  PetscCheck(pastix->pastix_data, PETSC_COMM_SELF, PETSC_ERR_SUP, "PaStiX hasn't been initialized");
+  PetscCheck(pastix->pastix_data != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "PaStiX hasn't been initialized");
   PetscCallExternal(pastix_task_solve, pastix->pastix_data, ldrhs, pastix->rhsnbr, pastix->rhs, ldrhs);
   PetscCallExternal(pastix_task_refine, pastix->pastix_data, ldrhs, pastix->rhsnbr, (PetscScalar *)bptr, ldrhs, pastix->rhs, ldrhs);
 
@@ -206,7 +206,7 @@ static PetscErrorCode MatFactorNumeric_PaStiX(Mat F, Mat A, const MatFactorInfo 
   F->ops->solve = MatSolve_PaStiX;
 
   /* Perform Numerical Factorization */
-  PetscCheck(pastix->pastix_data, PETSC_COMM_SELF, PETSC_ERR_SUP, "PaStiX hasn't been initialized");
+  PetscCheck(pastix->pastix_data != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "PaStiX hasn't been initialized");
   PetscCallExternal(pastix_task_numfact, pastix->pastix_data, pastix->spm);
 
   F->assembled = PETSC_TRUE;
@@ -259,7 +259,7 @@ static PetscErrorCode MatFactorSymbolic_PaStiX(Mat F, Mat A, IS r, IS c, const M
   PetscCall(MatConvertToSPM(A, MAT_INITIAL_MATRIX, pastix));
 
   /* Ordering - Symbolic factorization - Build SolverMatrix  */
-  PetscCheck(pastix->pastix_data, PETSC_COMM_SELF, PETSC_ERR_SUP, "PaStiX hasn't been initialized");
+  PetscCheck(pastix->pastix_data != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "PaStiX hasn't been initialized");
   PetscCallExternal(pastix_task_analyze, pastix->pastix_data, pastix->spm);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -296,12 +296,12 @@ static PetscErrorCode MatView_PaStiX(Mat A, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO) {
       Mat_Pastix *pastix = (Mat_Pastix *)A->data;
       spmatrix_t *spm    = pastix->spm;
-      PetscCheck(!spm, PETSC_COMM_SELF, PETSC_ERR_SUP, "Sparse matrix isn't initialized");
+      PetscCheck(spm == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Sparse matrix isn't initialized");
 
       PetscCall(PetscViewerASCIIPrintf(viewer, "PaStiX run parameters:\n"));
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Matrix type :                      %s \n", spm->mtxtype == SpmSymmetric ? "Symmetric" : "Unsymmetric"));
@@ -386,34 +386,34 @@ static PetscErrorCode MatSetFromOptions_PaStiX(Mat A)
   iparm[IPARM_ITERMAX] = 20;
 
   PetscCall(PetscOptionsRangeInt("-mat_pastix_verbose", "iparm[IPARM_VERBOSE] : level of printing (0 to 2)", "None", iparm[IPARM_VERBOSE], &icntl, &set, 0, 2));
-  if (set) iparm[IPARM_VERBOSE] = (pastix_int_t)icntl;
+  if (set == PETSC_TRUE) iparm[IPARM_VERBOSE] = (pastix_int_t)icntl;
 
   PetscCall(PetscOptionsRangeInt("-mat_pastix_factorization", "iparm[IPARM_FACTORIZATION]: Factorization algorithm", "None", iparm[IPARM_FACTORIZATION], &icntl, &set, 0, 4));
-  if (set) iparm[IPARM_FACTORIZATION] = (pastix_int_t)icntl;
+  if (set == PETSC_TRUE) iparm[IPARM_FACTORIZATION] = (pastix_int_t)icntl;
 
   PetscCall(PetscOptionsBoundedInt("-mat_pastix_itermax", "iparm[IPARM_ITERMAX]: Max iterations", "None", iparm[IPARM_ITERMAX], &icntl, &set, 1));
-  if (set) iparm[IPARM_ITERMAX] = (pastix_int_t)icntl;
+  if (set == PETSC_TRUE) iparm[IPARM_ITERMAX] = (pastix_int_t)icntl;
 
   PetscCall(PetscOptionsBoundedReal("-mat_pastix_epsilon_refinement", "dparm[DPARM_EPSILON_REFINEMENT]: Epsilon refinement", "None", dparm[DPARM_EPSILON_REFINEMENT], &dcntl, &set, -1.));
-  if (set) dparm[DPARM_EPSILON_REFINEMENT] = (double)dcntl;
+  if (set == PETSC_TRUE) dparm[DPARM_EPSILON_REFINEMENT] = (double)dcntl;
 
   PetscCall(PetscOptionsReal("-mat_pastix_epsilon_magn_ctrl", "dparm[DPARM_EPSILON_MAGN_CTRL]: Epsilon magnitude control", "None", dparm[DPARM_EPSILON_MAGN_CTRL], &dcntl, &set));
-  if (set) dparm[DPARM_EPSILON_MAGN_CTRL] = (double)dcntl;
+  if (set == PETSC_TRUE) dparm[DPARM_EPSILON_MAGN_CTRL] = (double)dcntl;
 
   PetscCall(PetscOptionsRangeInt("-mat_pastix_ordering", "iparm[IPARM_ORDERING]: Ordering algorithm", "None", iparm[IPARM_ORDERING], &icntl, &set, 0, 2));
-  if (set) iparm[IPARM_ORDERING] = (pastix_int_t)icntl;
+  if (set == PETSC_TRUE) iparm[IPARM_ORDERING] = (pastix_int_t)icntl;
 
   PetscCall(PetscOptionsBoundedInt("-mat_pastix_thread_nbr", "iparm[IPARM_THREAD_NBR]: Number of thread by MPI node", "None", iparm[IPARM_THREAD_NBR], &icntl, &set, -1));
-  if (set) iparm[IPARM_THREAD_NBR] = (pastix_int_t)icntl;
+  if (set == PETSC_TRUE) iparm[IPARM_THREAD_NBR] = (pastix_int_t)icntl;
 
   PetscCall(PetscOptionsRangeInt("-mat_pastix_scheduler", "iparm[IPARM_SCHEDULER]: Scheduler", "None", iparm[IPARM_SCHEDULER], &icntl, &set, 0, 4));
-  if (set) iparm[IPARM_SCHEDULER] = (pastix_int_t)icntl;
+  if (set == PETSC_TRUE) iparm[IPARM_SCHEDULER] = (pastix_int_t)icntl;
 
   PetscCall(PetscOptionsRangeInt("-mat_pastix_compress_when", "iparm[IPARM_COMPRESS_WHEN]: When to compress", "None", iparm[IPARM_COMPRESS_WHEN], &icntl, &set, 0, 3));
-  if (set) iparm[IPARM_COMPRESS_WHEN] = (pastix_int_t)icntl;
+  if (set == PETSC_TRUE) iparm[IPARM_COMPRESS_WHEN] = (pastix_int_t)icntl;
 
   PetscCall(PetscOptionsBoundedReal("-mat_pastix_compress_tolerance", "dparm[DPARM_COMPRESS_TOLERANCE]: Tolerance for low-rank kernels", "None", dparm[DPARM_COMPRESS_TOLERANCE], &dcntl, &set, 0.));
-  if (set) dparm[DPARM_COMPRESS_TOLERANCE] = (double)dcntl;
+  if (set == PETSC_TRUE) dparm[DPARM_COMPRESS_TOLERANCE] = (double)dcntl;
 
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);

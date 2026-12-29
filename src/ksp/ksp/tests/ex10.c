@@ -20,7 +20,7 @@ extern PetscErrorCode paulintegrate20(PetscReal K[60][60]);
 int main(int argc, char **args)
 {
   Mat         mat;
-  PetscInt    i, its, m = 3, rdim, cdim, rstart, rend;
+  PetscInt    its, m = 3, rdim, cdim, rstart, rend;
   PetscMPIInt rank, size;
   PetscScalar v, neg1 = -1.0;
   Vec         u, x, b;
@@ -44,7 +44,7 @@ int main(int argc, char **args)
   PetscCall(VecSetFromOptions(u));
   PetscCall(VecDuplicate(u, &b));
   PetscCall(VecDuplicate(b, &x));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     v = (PetscScalar)(i - rstart + 100 * rank);
     PetscCall(VecSetValues(u, 1, &i, &v, INSERT_VALUES));
   }
@@ -76,14 +76,14 @@ int main(int argc, char **args)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* -------------------------------------------------------------------- */
+
 /*
   GetElasticityMatrix - Forms 3D linear elasticity matrix.
  */
 PetscErrorCode GetElasticityMatrix(PetscInt m, Mat *newmat)
 {
-  PetscInt    i, j, k, i1, i2, j_1, j2, k1, k2, h1, h2, shiftx, shifty, shiftz;
-  PetscInt    ict, nz, base, r1, r2, N, *rowkeep, nstart;
+  PetscInt    h1, h2, shiftx, shifty, shiftz, ict, nz, base, r1, r2, N, nstart;
+  PetscInt   *rowkeep;
   IS          iskeep;
   PetscReal **K, norm;
   Mat         mat, submat = NULL, *submatb;
@@ -96,26 +96,26 @@ PetscErrorCode GetElasticityMatrix(PetscInt m, Mat *newmat)
 
   /* Form stiffness for element */
   PetscCall(PetscMalloc1(81, &K));
-  for (i = 0; i < 81; i++) PetscCall(PetscMalloc1(81, &K[i]));
+  for (PetscInt i = 0; i < 81; i++) PetscCall(PetscMalloc1(81, &K[i]));
   PetscCall(Elastic20Stiff(K));
 
   /* Loop over elements and add contribution to stiffness */
   shiftx = 3;
   shifty = 3 * (2 * m + 1);
   shiftz = 3 * (2 * m + 1) * (2 * m + 1);
-  for (k = 0; k < m; k++) {
-    for (j = 0; j < m; j++) {
-      for (i = 0; i < m; i++) {
+  for (PetscInt k = 0; k < m; k++) {
+    for (PetscInt j = 0; j < m; j++) {
+      for (PetscInt i = 0; i < m; i++) {
         h1   = 0;
         base = 2 * k * shiftz + 2 * j * shifty + 2 * i * shiftx;
-        for (k1 = 0; k1 < 3; k1++) {
-          for (j_1 = 0; j_1 < 3; j_1++) {
-            for (i1 = 0; i1 < 3; i1++) {
+        for (PetscInt k1 = 0; k1 < 3; k1++) {
+          for (PetscInt j_1 = 0; j_1 < 3; j_1++) {
+            for (PetscInt i1 = 0; i1 < 3; i1++) {
               h2 = 0;
               r1 = base + i1 * shiftx + j_1 * shifty + k1 * shiftz;
-              for (k2 = 0; k2 < 3; k2++) {
-                for (j2 = 0; j2 < 3; j2++) {
-                  for (i2 = 0; i2 < 3; i2++) {
+              for (PetscInt k2 = 0; k2 < 3; k2++) {
+                for (PetscInt j2 = 0; j2 < 3; j2++) {
+                  for (PetscInt i2 = 0; i2 < 3; i2++) {
                     r2 = base + i2 * shiftx + j2 * shifty + k2 * shiftz;
                     PetscCall(AddElement(mat, r1, r2, K, h1, h2));
                     h2 += 3;
@@ -130,7 +130,7 @@ PetscErrorCode GetElasticityMatrix(PetscInt m, Mat *newmat)
     }
   }
 
-  for (i = 0; i < 81; i++) PetscCall(PetscFree(K[i]));
+  for (PetscInt i = 0; i < 81; i++) PetscCall(PetscFree(K[i]));
   PetscCall(PetscFree(K));
 
   PetscCall(MatAssemblyBegin(mat, MAT_FINAL_ASSEMBLY));
@@ -140,7 +140,7 @@ PetscErrorCode GetElasticityMatrix(PetscInt m, Mat *newmat)
   nstart = 3 * (2 * m + 1) * (2 * m + 1);
   ict    = 0;
   PetscCall(PetscMalloc1(N - nstart, &rowkeep));
-  for (i = nstart; i < N; i++) {
+  for (PetscInt i = nstart; i < N; i++) {
     PetscCall(MatGetRow(mat, i, &nz, NULL, NULL));
     if (nz) rowkeep[ict++] = i;
     PetscCall(MatRestoreRow(mat, i, &nz, NULL, NULL));
@@ -164,14 +164,14 @@ PetscErrorCode GetElasticityMatrix(PetscInt m, Mat *newmat)
 
   return PETSC_SUCCESS;
 }
-/* -------------------------------------------------------------------- */
+
 PetscErrorCode AddElement(Mat mat, PetscInt r1, PetscInt r2, PetscReal **K, PetscInt h1, PetscInt h2)
 {
   PetscScalar val;
-  PetscInt    l1, l2, row, col;
+  PetscInt    row, col;
 
-  for (l1 = 0; l1 < 3; l1++) {
-    for (l2 = 0; l2 < 3; l2++) {
+  for (PetscInt l1 = 0; l1 < 3; l1++) {
+    for (PetscInt l2 = 0; l2 < 3; l2++) {
       /*
    NOTE you should never do this! Inserting values 1 at a time is
    just too expensive!
@@ -189,7 +189,7 @@ PetscErrorCode AddElement(Mat mat, PetscInt r1, PetscInt r2, PetscReal **K, Pets
   }
   return PETSC_SUCCESS;
 }
-/* -------------------------------------------------------------------- */
+
 PetscReal N[20][64];         /* Interpolation function. */
 PetscReal part_N[3][20][64]; /* Partials of interpolation function. */
 PetscReal rst[3][64];        /* Location of integration pts in (r,s,t) */
@@ -202,14 +202,14 @@ PetscReal r2[20]   = {-1.0, 0.0, 1.0, -1.0, 1.0, -1.0, 0.0, 1.0, -1.0, 1.0, -1.0
 PetscReal s2[20]   = {-1.0, -1.0, -1.0, 0.0, 0.0, 1.0, 1.0, 1.0, -1.0, -1.0, 1.0, 1.0, -1.0, -1.0, -1.0, 0.0, 0.0, 1.0, 1.0, 1.0};
 PetscReal t2[20]   = {-1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0};
 PetscInt  rmap[20] = {0, 1, 2, 3, 5, 6, 7, 8, 9, 11, 15, 17, 18, 19, 20, 21, 23, 24, 25, 26};
-/* -------------------------------------------------------------------- */
+
 /*
   Elastic20Stiff - Forms 20 node elastic stiffness for element.
  */
 PetscErrorCode Elastic20Stiff(PetscReal **Ke)
 {
   PetscReal K[60][60], x, y, z, dx, dy, dz;
-  PetscInt  i, j, k, l, Ii, J;
+  PetscInt  Ii, J;
 
   PetscCall(paulsetup20());
 
@@ -282,15 +282,15 @@ PetscErrorCode Elastic20Stiff(PetscReal **Ke)
   PetscCall(paulintegrate20(K));
 
   /* copy the stiffness from K into format used by Ke */
-  for (i = 0; i < 81; i++) {
-    for (j = 0; j < 81; j++) Ke[i][j] = 0.0;
+  for (PetscInt i = 0; i < 81; i++) {
+    for (PetscInt j = 0; j < 81; j++) Ke[i][j] = 0.0;
   }
   Ii = 0;
-  for (i = 0; i < 20; i++) {
+  for (PetscInt i = 0; i < 20; i++) {
     J = 0;
-    for (j = 0; j < 20; j++) {
-      for (k = 0; k < 3; k++) {
-        for (l = 0; l < 3; l++) Ke[3 * rmap[i] + k][3 * rmap[j] + l] = K[Ii + k][J + l];
+    for (PetscInt j = 0; j < 20; j++) {
+      for (PetscInt k = 0; k < 3; k++) {
+        for (PetscInt l = 0; l < 3; l++) Ke[3 * rmap[i] + k][3 * rmap[j] + l] = K[Ii + k][J + l];
       }
       J += 3;
     }
@@ -298,18 +298,18 @@ PetscErrorCode Elastic20Stiff(PetscReal **Ke)
   }
 
   /* force the matrix to be exactly symmetric */
-  for (i = 0; i < 81; i++) {
-    for (j = 0; j < i; j++) Ke[i][j] = (Ke[i][j] + Ke[j][i]) / 2.0;
+  for (PetscInt i = 0; i < 81; i++) {
+    for (PetscInt j = 0; j < i; j++) Ke[i][j] = (Ke[i][j] + Ke[j][i]) / 2.0;
   }
   return PETSC_SUCCESS;
 }
-/* -------------------------------------------------------------------- */
+
 /*
   paulsetup20 - Sets up data structure for forming local elastic stiffness.
  */
 PetscErrorCode paulsetup20(void)
 {
-  PetscInt  i, j, k, cnt;
+  PetscInt  cnt;
   PetscReal x[4], w[4];
   PetscReal c;
 
@@ -331,7 +331,8 @@ PetscErrorCode paulsetup20(void)
     w[0] = 0.555555555555555;
     w[1] = 0.888888888888888;
     w[2] = 0.555555555555555;
-  } else if (n_int == 4) {
+  } else {
+    PetscCheck(n_int == 4, PETSC_COMM_SELF, PETSC_ERR_SUP, "Value for n_int not supported");
     x[0] = (-0.861136311594053);
     x[1] = (-0.339981043584856);
     x[2] = 0.339981043584856;
@@ -340,16 +341,16 @@ PetscErrorCode paulsetup20(void)
     w[1] = 0.652145154862546;
     w[2] = 0.652145154862546;
     w[3] = 0.347854845137454;
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Value for n_int not supported");
+  }
 
   /* rst[][i] contains the location of the i-th integration point
       in the canonical (r,s,t) coordinate system.  weight[i] contains
       the Gaussian weighting factor. */
 
   cnt = 0;
-  for (i = 0; i < n_int; i++) {
-    for (j = 0; j < n_int; j++) {
-      for (k = 0; k < n_int; k++) {
+  for (PetscInt i = 0; i < n_int; i++) {
+    for (PetscInt j = 0; j < n_int; j++) {
+      for (PetscInt k = 0; k < n_int; k++) {
         rst[0][cnt] = x[i];
         rst[1][cnt] = x[j];
         rst[2][cnt] = x[k];
@@ -366,8 +367,8 @@ PetscErrorCode paulsetup20(void)
   /*  w.r.t. (r,s,t). */
 
   c = 1.0 / 8.0;
-  for (j = 0; j < N_int; j++) {
-    for (i = 0; i < 20; i++) {
+  for (PetscInt j = 0; j < N_int; j++) {
+    for (PetscInt i = 0; i < 20; i++) {
       if (i == 0 || i == 2 || i == 5 || i == 7 || i == 12 || i == 14 || i == 17 || i == 19) {
         N[i][j]         = c * (1.0 + r2[i] * rst[0][j]) * (1.0 + s2[i] * rst[1][j]) * (1.0 + t2[i] * rst[2][j]) * (-2.0 + r2[i] * rst[0][j] + s2[i] * rst[1][j] + t2[i] * rst[2][j]);
         part_N[0][i][j] = c * r2[i] * (1 + s2[i] * rst[1][j]) * (1 + t2[i] * rst[2][j]) * (-1.0 + 2.0 * r2[i] * rst[0][j] + s2[i] * rst[1][j] + t2[i] * rst[2][j]);
@@ -393,7 +394,7 @@ PetscErrorCode paulsetup20(void)
   }
   return PETSC_SUCCESS;
 }
-/* -------------------------------------------------------------------- */
+
 /*
    paulintegrate20 - Does actual numerical integration on 20 node element.
  */
@@ -402,20 +403,19 @@ PetscErrorCode paulintegrate20(PetscReal K[60][60])
   PetscReal det_jac, jac[3][3], inv_jac[3][3];
   PetscReal B[6][60], B_temp[6][60], C[6][6];
   PetscReal temp;
-  PetscInt  i, j, k, step;
 
   /* Zero out K, since we will accumulate the result here */
-  for (i = 0; i < 60; i++) {
-    for (j = 0; j < 60; j++) K[i][j] = 0.0;
+  for (PetscInt i = 0; i < 60; i++) {
+    for (PetscInt j = 0; j < 60; j++) K[i][j] = 0.0;
   }
 
   /* Loop over integration points ... */
-  for (step = 0; step < N_int; step++) {
+  for (PetscInt step = 0; step < N_int; step++) {
     /* Compute the Jacobian, its determinant, and inverse. */
-    for (i = 0; i < 3; i++) {
-      for (j = 0; j < 3; j++) {
+    for (PetscInt i = 0; i < 3; i++) {
+      for (PetscInt j = 0; j < 3; j++) {
         jac[i][j] = 0;
-        for (k = 0; k < 20; k++) jac[i][j] += part_N[i][k][step] * xyz[k][j];
+        for (PetscInt k = 0; k < 20; k++) jac[i][j] += part_N[i][k][step] * xyz[k][j];
       }
     }
     det_jac       = jac[0][0] * (jac[1][1] * jac[2][2] - jac[1][2] * jac[2][1]) + jac[0][1] * (jac[1][2] * jac[2][0] - jac[1][0] * jac[2][2]) + jac[0][2] * (jac[1][0] * jac[2][1] - jac[1][1] * jac[2][0]);
@@ -430,18 +430,18 @@ PetscErrorCode paulintegrate20(PetscReal K[60][60])
     inv_jac[2][2] = (jac[0][0] * jac[1][1] - jac[1][0] * jac[0][1]) / det_jac;
 
     /* Compute the B matrix. */
-    for (i = 0; i < 3; i++) {
-      for (j = 0; j < 20; j++) {
+    for (PetscInt i = 0; i < 3; i++) {
+      for (PetscInt j = 0; j < 20; j++) {
         B_temp[i][j] = 0.0;
-        for (k = 0; k < 3; k++) B_temp[i][j] += inv_jac[i][k] * part_N[k][j][step];
+        for (PetscInt k = 0; k < 3; k++) B_temp[i][j] += inv_jac[i][k] * part_N[k][j][step];
       }
     }
-    for (i = 0; i < 6; i++) {
-      for (j = 0; j < 60; j++) B[i][j] = 0.0;
+    for (PetscInt i = 0; i < 6; i++) {
+      for (PetscInt j = 0; j < 60; j++) B[i][j] = 0.0;
     }
 
     /* Put values in correct places in B. */
-    for (k = 0; k < 20; k++) {
+    for (PetscInt k = 0; k < 20; k++) {
       B[0][3 * k]     = B_temp[0][k];
       B[1][3 * k + 1] = B_temp[1][k];
       B[2][3 * k + 2] = B_temp[2][k];
@@ -454,8 +454,8 @@ PetscErrorCode paulintegrate20(PetscReal K[60][60])
     }
 
     /* Construct the C matrix, uses the constants "nu" and "E". */
-    for (i = 0; i < 6; i++) {
-      for (j = 0; j < 6; j++) C[i][j] = 0.0;
+    for (PetscInt i = 0; i < 6; i++) {
+      for (PetscInt j = 0; j < 6; j++) C[i][j] = 0.0;
     }
     temp    = (1.0 + nu) * (1.0 - 2.0 * nu);
     temp    = E / temp;
@@ -472,19 +472,19 @@ PetscErrorCode paulintegrate20(PetscReal K[60][60])
     C[2][0] = C[0][1];
     C[2][1] = C[0][1];
 
-    for (i = 0; i < 6; i++) {
-      for (j = 0; j < 60; j++) {
+    for (PetscInt i = 0; i < 6; i++) {
+      for (PetscInt j = 0; j < 60; j++) {
         B_temp[i][j] = 0.0;
-        for (k = 0; k < 6; k++) B_temp[i][j] += C[i][k] * B[k][j];
+        for (PetscInt k = 0; k < 6; k++) B_temp[i][j] += C[i][k] * B[k][j];
         B_temp[i][j] *= det_jac;
       }
     }
 
     /* Accumulate B'*C*B*det(J)*weight, as a function of (r,s,t), in K. */
-    for (i = 0; i < 60; i++) {
-      for (j = 0; j < 60; j++) {
+    for (PetscInt i = 0; i < 60; i++) {
+      for (PetscInt j = 0; j < 60; j++) {
         temp = 0.0;
-        for (k = 0; k < 6; k++) temp += B[k][i] * B_temp[k][j];
+        for (PetscInt k = 0; k < 6; k++) temp += B[k][i] * B_temp[k][j];
         K[i][j] += temp * weight[step];
       }
     }

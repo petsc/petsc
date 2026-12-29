@@ -72,16 +72,15 @@ PETSC_EXTERN void MPIAPI PetscSplitReduction_Local(void *in, void *out, PetscMPI
     PetscScalar v;
     PetscInt    i;
   };
-  struct PetscScalarInt *xin  = (struct PetscScalarInt *)in;
-  struct PetscScalarInt *xout = (struct PetscScalarInt *)out;
-  PetscInt               i, count = *cnt;
+  struct PetscScalarInt *xin = (struct PetscScalarInt *)in, *xout = (struct PetscScalarInt *)out;
+  PetscInt               count = *cnt;
 
   PetscFunctionBegin;
   if (*datatype != MPIU_SCALAR_INT) {
     PetscCallAbort(MPI_COMM_SELF, (*PetscErrorPrintf)("Can only handle MPIU_SCALAR_INT data types"));
     PETSCABORT(MPI_COMM_SELF, PETSC_ERR_ARG_WRONG);
   }
-  for (i = 0; i < count; i++) {
+  for (PetscInt i = 0; i < count; i++) {
     if (xin[i].i == PETSC_SR_REDUCE_SUM) xout[i].v += xin[i].v;
     else if (xin[i].i == PETSC_SR_REDUCE_MAX) xout[i].v = PetscMax(PetscRealPart(xout[i].v), PetscRealPart(xin[i].v));
     else if (xin[i].i == PETSC_SR_REDUCE_MIN) xout[i].v = PetscMin(PetscRealPart(xout[i].v), PetscRealPart(xin[i].v));
@@ -118,7 +117,7 @@ PetscErrorCode PetscCommSplitReductionBegin(MPI_Comm comm)
   if (PetscDefined(HAVE_THREADSAFETY)) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscSplitReductionGet(comm, &sr));
   PetscCheck(sr->numopsend <= 0, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Cannot call this after VecxxxEnd() has been called");
-  if (sr->async) { /* Bad reuse, setup code copied from PetscSplitReductionApply(). */
+  if (sr->async == PETSC_TRUE) { /* Bad reuse, setup code copied from PetscSplitReductionApply(). */
     PetscMPIInt           numops     = sr->numopsbegin;
     PetscSRReductionType *reducetype = sr->reducetype;
     PetscScalar          *lvalues = sr->lvalues, *gvalues = sr->gvalues;
@@ -128,17 +127,18 @@ PetscErrorCode PetscCommSplitReductionBegin(MPI_Comm comm)
 
     PetscCall(PetscLogEventBegin(VEC_ReduceBegin, 0, 0, 0, 0));
     PetscCallMPI(MPI_Comm_size(sr->comm, &size));
-    if (size == 1) {
-      PetscCall(PetscArraycpy(gvalues, lvalues, numops));
-    } else {
+    if (size == 1) PetscCall(PetscArraycpy(gvalues, lvalues, numops));
+    else {
       /* determine if all reductions are sum, max, or min */
       for (PetscMPIInt i = 0; i < numops; i++) {
         if (reducetype[i] == PETSC_SR_REDUCE_MAX) max_flg = 1;
         else if (reducetype[i] == PETSC_SR_REDUCE_SUM) sum_flg = 1;
-        else if (reducetype[i] == PETSC_SR_REDUCE_MIN) min_flg = 1;
-        else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in PetscSplitReduction() data structure, probably memory corruption");
+        else {
+          PetscCheck(reducetype[i] == PETSC_SR_REDUCE_MIN, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in PetscSplitReduction() data structure, probably memory corruption");
+          min_flg = 1;
+        }
       }
-      PetscCheck(sum_flg + max_flg + min_flg <= 1 || !sr->mix, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in PetscSplitReduction() data structure, probably memory corruption");
+      PetscCheck(sum_flg + max_flg + min_flg <= 1 || sr->mix == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in PetscSplitReduction() data structure, probably memory corruption");
       if (sum_flg + max_flg + min_flg > 1) {
         sr->mix = PETSC_TRUE;
         for (PetscMPIInt i = 0; i < numops; i++) {
@@ -148,18 +148,13 @@ PetscErrorCode PetscCommSplitReductionBegin(MPI_Comm comm)
         PetscCallMPI(MPIU_Iallreduce(sr->lvalues_mix, sr->gvalues_mix, numops, MPIU_SCALAR_INT, PetscSplitReduction_Op, comm, &sr->request));
       } else if (max_flg) { /* Compute max of real and imag parts separately, presumably only the real part is used */
         PetscCallMPI(MPIU_Iallreduce(lvalues, gvalues, cmul * numops, MPIU_REAL, MPIU_MAX, comm, &sr->request));
-      } else if (min_flg) {
-        PetscCallMPI(MPIU_Iallreduce(lvalues, gvalues, cmul * numops, MPIU_REAL, MPIU_MIN, comm, &sr->request));
-      } else {
-        PetscCallMPI(MPIU_Iallreduce(lvalues, gvalues, numops, MPIU_SCALAR, MPIU_SUM, comm, &sr->request));
-      }
+      } else if (min_flg) PetscCallMPI(MPIU_Iallreduce(lvalues, gvalues, cmul * numops, MPIU_REAL, MPIU_MIN, comm, &sr->request));
+      else PetscCallMPI(MPIU_Iallreduce(lvalues, gvalues, numops, MPIU_SCALAR, MPIU_SUM, comm, &sr->request));
     }
     sr->state     = STATE_PENDING;
     sr->numopsend = 0;
     PetscCall(PetscLogEventEnd(VEC_ReduceBegin, 0, 0, 0, 0));
-  } else {
-    PetscCall(PetscSplitReductionApply(sr));
-  }
+  } else PetscCall(PetscSplitReductionApply(sr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -175,7 +170,7 @@ PetscErrorCode PetscSplitReductionEnd(PetscSplitReduction *sr)
     PetscCall(PetscLogEventBegin(VEC_ReduceEnd, 0, 0, 0, 0));
     if (sr->request != MPI_REQUEST_NULL) PetscCallMPI(MPI_Wait(&sr->request, MPI_STATUS_IGNORE));
     sr->state = STATE_END;
-    if (sr->mix) {
+    if (sr->mix == PETSC_TRUE) {
       for (PetscMPIInt i = 0; i < sr->numopsbegin; i++) sr->gvalues[i] = sr->gvalues_mix[i].v;
       sr->mix = PETSC_FALSE;
     }
@@ -203,18 +198,19 @@ static PetscErrorCode PetscSplitReductionApply(PetscSplitReduction *sr)
   PetscCheck(sr->numopsend <= 0, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Cannot call this after VecxxxEnd() has been called");
   PetscCall(PetscLogEventBegin(VEC_ReduceCommunication, 0, 0, 0, 0));
   PetscCallMPI(MPI_Comm_size(sr->comm, &size));
-  if (size == 1) {
-    PetscCall(PetscArraycpy(gvalues, lvalues, numops));
-  } else {
+  if (size == 1) PetscCall(PetscArraycpy(gvalues, lvalues, numops));
+  else {
     /* determine if all reductions are sum, max, or min */
     for (PetscMPIInt i = 0; i < numops; i++) {
       if (reducetype[i] == PETSC_SR_REDUCE_MAX) max_flg = 1;
       else if (reducetype[i] == PETSC_SR_REDUCE_SUM) sum_flg = 1;
-      else if (reducetype[i] == PETSC_SR_REDUCE_MIN) min_flg = 1;
-      else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in PetscSplitReduction() data structure, probably memory corruption");
+      else {
+        PetscCheck(reducetype[i] == PETSC_SR_REDUCE_MIN, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in PetscSplitReduction() data structure, probably memory corruption");
+        min_flg = 1;
+      }
     }
     if (sum_flg + max_flg + min_flg > 1) {
-      PetscCheck(!sr->mix, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in PetscSplitReduction() data structure, probably memory corruption");
+      PetscCheck(sr->mix == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in PetscSplitReduction() data structure, probably memory corruption");
       for (PetscMPIInt i = 0; i < numops; i++) {
         sr->lvalues_mix[i].v = lvalues[i];
         sr->lvalues_mix[i].i = reducetype[i];
@@ -223,11 +219,8 @@ static PetscErrorCode PetscSplitReductionApply(PetscSplitReduction *sr)
       for (PetscMPIInt i = 0; i < numops; i++) sr->gvalues[i] = sr->gvalues_mix[i].v;
     } else if (max_flg) { /* Compute max of real and imag parts separately, presumably only the real part is used */
       PetscCallMPI(MPIU_Allreduce(lvalues, gvalues, cmul * numops, MPIU_REAL, MPIU_MAX, comm));
-    } else if (min_flg) {
-      PetscCallMPI(MPIU_Allreduce(lvalues, gvalues, cmul * numops, MPIU_REAL, MPIU_MIN, comm));
-    } else {
-      PetscCallMPI(MPIU_Allreduce(lvalues, gvalues, numops, MPIU_SCALAR, MPIU_SUM, comm));
-    }
+    } else if (min_flg) PetscCallMPI(MPIU_Allreduce(lvalues, gvalues, cmul * numops, MPIU_REAL, MPIU_MIN, comm));
+    else PetscCallMPI(MPIU_Allreduce(lvalues, gvalues, numops, MPIU_SCALAR, MPIU_SUM, comm));
   }
   sr->state     = STATE_END;
   sr->numopsend = 0;
@@ -247,9 +240,8 @@ PetscErrorCode PetscSplitReductionExtend(PetscSplitReduction *sr)
   PetscMPIInt            maxops     = sr->maxops;
   PetscSRReductionType  *reducetype = sr->reducetype;
   PetscScalar           *lvalues = sr->lvalues, *gvalues = sr->gvalues;
-  struct PetscScalarInt *lvalues_mix = (struct PetscScalarInt *)sr->lvalues_mix;
-  struct PetscScalarInt *gvalues_mix = (struct PetscScalarInt *)sr->gvalues_mix;
-  void                 **invecs      = sr->invecs;
+  struct PetscScalarInt *lvalues_mix = (struct PetscScalarInt *)sr->lvalues_mix, *gvalues_mix = (struct PetscScalarInt *)sr->gvalues_mix;
+  void                 **invecs = sr->invecs;
 
   PetscFunctionBegin;
   sr->maxops = 2 * maxops;
@@ -345,7 +337,7 @@ PetscErrorCode VecDotBegin(Vec x, Vec y, PetscScalar *result)
   PetscValidHeaderSpecific(y, VEC_CLASSID, 2);
   PetscCall(PetscObjectGetComm((PetscObject)x, &comm));
   if (PetscDefined(HAVE_THREADSAFETY)) {
-    PetscCheck(result, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
+    PetscCheck(result != NULL, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
     PetscCall(VecDot(x, y, result));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -388,7 +380,7 @@ PetscErrorCode VecDotEnd(Vec x, Vec y, PetscScalar *result)
   PetscCall(PetscSplitReductionEnd(sr));
 
   PetscCheck(sr->numopsend < sr->numopsbegin, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecxxxEnd() more times then VecxxxBegin()");
-  PetscCheck(!x || (void *)x == sr->invecs[sr->numopsend], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecxxxEnd() in a different order or with a different vector than VecxxxBegin()");
+  PetscCheck(x == NULL || (void *)x == sr->invecs[sr->numopsend], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecxxxEnd() in a different order or with a different vector than VecxxxBegin()");
   PetscCheck(sr->reducetype[sr->numopsend] == PETSC_SR_REDUCE_SUM, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecDotEnd() on a reduction started with VecNormBegin()");
   *result = sr->gvalues[sr->numopsend++];
 
@@ -428,7 +420,7 @@ PetscErrorCode VecTDotBegin(Vec x, Vec y, PetscScalar *result)
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)x, &comm));
   if (PetscDefined(HAVE_THREADSAFETY)) {
-    PetscCheck(result, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
+    PetscCheck(result != NULL, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
     PetscCall(VecTDot(x, y, result));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -494,7 +486,7 @@ PetscErrorCode VecNormBegin(Vec x, NormType ntype, PetscReal *result)
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscCall(PetscObjectGetComm((PetscObject)x, &comm));
   if (PetscDefined(HAVE_THREADSAFETY)) {
-    PetscCheck(result, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
+    PetscCheck(result != NULL, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
     PetscCall(PetscObjectStateIncrease((PetscObject)x)); // increase PetscObjectState to invalidate cached norms
     PetscCall(VecNorm(x, ntype, result));
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -602,7 +594,7 @@ PetscErrorCode VecMDotBegin(Vec x, PetscInt nv, const Vec y[], PetscScalar resul
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)x, &comm));
   if (PetscDefined(HAVE_THREADSAFETY)) {
-    PetscCheck(result, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
+    PetscCheck(result != NULL, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
     PetscCall(VecMDot(x, nv, y, result));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -651,7 +643,7 @@ PetscErrorCode VecMDotEnd(Vec x, PetscInt nv, const Vec y[], PetscScalar result[
   PetscCall(PetscSplitReductionEnd(sr));
 
   PetscCheck(sr->numopsend < sr->numopsbegin, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecxxxEnd() more times then VecxxxBegin()");
-  PetscCheck(!x || (void *)x == sr->invecs[sr->numopsend], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecxxxEnd() in a different order or with a different vector than VecxxxBegin()");
+  PetscCheck(x == NULL || (void *)x == sr->invecs[sr->numopsend], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecxxxEnd() in a different order or with a different vector than VecxxxBegin()");
   PetscCheck(sr->reducetype[sr->numopsend] == PETSC_SR_REDUCE_SUM, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecDotEnd() on a reduction started with VecNormBegin()");
   for (PetscInt i = 0; i < nv; i++) result[i] = sr->gvalues[sr->numopsend++];
 
@@ -691,7 +683,7 @@ PetscErrorCode VecMTDotBegin(Vec x, PetscInt nv, const Vec y[], PetscScalar resu
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)x, &comm));
   if (PetscDefined(HAVE_THREADSAFETY)) {
-    PetscCheck(result, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
+    PetscCheck(result != NULL, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
     PetscCall(VecMTDot(x, nv, y, result));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

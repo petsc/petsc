@@ -9,7 +9,7 @@ int main(int argc, char **argv)
   char        file[PETSC_MAX_PATH_LEN];
   PetscReal  *tetar, *tetai;
   Vec         b, x, *S;
-  PetscInt    i, N = 10, Na = N;
+  PetscInt    N = 10, Na = N;
   PetscViewer fd;
   PC          pc;
   PetscBool   harmonic = PETSC_FALSE;
@@ -39,10 +39,10 @@ int main(int argc, char **argv)
   PetscCall(KSPSetFromOptions(ksp));
   PetscCall(KSPSolve(ksp, b, x));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-harmonic", &harmonic));
-  PetscCall(KSPComputeRitz(ksp, harmonic ? PETSC_FALSE : PETSC_TRUE, PETSC_TRUE, &Na, S, tetar, tetai));
+  PetscCall(KSPComputeRitz(ksp, harmonic == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE, PETSC_TRUE, &Na, S, tetar, tetai));
 
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%% Number of Ritz pairs %" PetscInt_FMT "\n", Na));
-  for (i = 0; i < Na; i++) {
+  for (PetscInt i = 0; i < Na; i++) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%% Eigenvalue(s)  %g ", (double)tetar[i]));
     if (tetai[i]) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%+gi", (double)tetai[i]));

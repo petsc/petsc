@@ -49,7 +49,7 @@ M*/
   { \
     PetscFunctionBegin; \
     PetscAssertPointer(ht, 1); \
-    if (!*ht) PetscFunctionReturn(PETSC_SUCCESS); \
+    if (*ht == NULL) PetscFunctionReturn(PETSC_SUCCESS); \
     kh_destroy(HashT, *ht); \
     *ht = NULL; \
     PetscFunctionReturn(PETSC_SUCCESS); \
@@ -185,9 +185,7 @@ M*/
     if (iter != kh_end(ht)) { \
       kh_del(HashT, ht, iter); \
       *present = PETSC_TRUE; \
-    } else { \
-      *present = PETSC_FALSE; \
-    } \
+    } else *present = PETSC_FALSE; \
     PetscFunctionReturn(PETSC_SUCCESS); \
   } \
 \

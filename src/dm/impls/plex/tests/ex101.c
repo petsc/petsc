@@ -28,9 +28,8 @@ PetscErrorCode CreateFEField(DM dm, PetscBool use_natural_fe, PetscInt num_comps
     PetscFE    fe;
     PetscSpace basis_space;
 
-    if (use_natural_fe) {
-      PetscCall(DMGetField(dm, 0, NULL, (PetscObject *)&fe));
-    } else {
+    if (use_natural_fe == PETSC_TRUE) PetscCall(DMGetField(dm, 0, NULL, (PetscObject *)&fe));
+    else {
       DM cdm;
       PetscCall(DMGetCoordinateDM(dm, &cdm));
       PetscCall(DMGetField(cdm, 0, NULL, (PetscObject *)&fe));
@@ -97,7 +96,7 @@ int main(int argc, char **argv)
   PetscReal tol = PetscDefined(USE_REAL___FLOAT128) ? 1e-12 : 1e4 * PETSC_MACHINE_EPSILON;
   if (norm > tol) PetscCall(PetscPrintf(comm, "Error! GlobalToLocal result does not match Local projection by norm %g\n", (double)norm));
 
-  if (test_cgns_load) {
+  if (test_cgns_load == PETSC_TRUE) {
 #if !PetscDefined(HAVE_CGNS)
     SETERRQ(comm, PETSC_ERR_SUP, "PETSc not compiled with CGNS support");
 #else

@@ -5,7 +5,7 @@ static char help[] = "Tests DMLocalToLocalxxx() for DMDA.\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt     rank;
-  PetscInt        M = 8, dof = 1, stencil_width = 1, i, start, end, P = 5, N = 6, m = PETSC_DECIDE, n = PETSC_DECIDE, p = PETSC_DECIDE, pt = 0, st = 0;
+  PetscInt        M = 8, dof = 1, stencil_width = 1, start, end, P = 5, N = 6, m = PETSC_DECIDE, n = PETSC_DECIDE, p = PETSC_DECIDE, pt = 0, st = 0;
   PetscBool       flg = PETSC_FALSE, flg2, flg3;
   DMBoundaryType  periodic;
   DMDAStencilType stencil_type;
@@ -33,13 +33,9 @@ int main(int argc, char **argv)
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-grid2d", &flg2));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-grid3d", &flg3));
-  if (flg2) {
-    PetscCall(DMDACreate2d(PETSC_COMM_WORLD, periodic, periodic, stencil_type, M, N, m, n, dof, stencil_width, NULL, NULL, &da));
-  } else if (flg3) {
-    PetscCall(DMDACreate3d(PETSC_COMM_WORLD, periodic, periodic, periodic, stencil_type, M, N, P, m, n, p, dof, stencil_width, NULL, NULL, NULL, &da));
-  } else {
-    PetscCall(DMDACreate1d(PETSC_COMM_WORLD, periodic, M, dof, stencil_width, NULL, &da));
-  }
+  if (flg2 == PETSC_TRUE) PetscCall(DMDACreate2d(PETSC_COMM_WORLD, periodic, periodic, stencil_type, M, N, m, n, dof, stencil_width, NULL, NULL, &da));
+  else if (flg3 == PETSC_TRUE) PetscCall(DMDACreate3d(PETSC_COMM_WORLD, periodic, periodic, periodic, stencil_type, M, N, P, m, n, p, dof, stencil_width, NULL, NULL, NULL, &da));
+  else PetscCall(DMDACreate1d(PETSC_COMM_WORLD, periodic, M, dof, stencil_width, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
 
@@ -53,7 +49,7 @@ int main(int argc, char **argv)
   PetscCall(VecSet(local_copy, value));
 
   PetscCall(VecGetOwnershipRange(global, &start, &end));
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     value = i + 1;
     PetscCall(VecSetValues(global, 1, &i, &value, INSERT_VALUES));
   }
@@ -67,7 +63,7 @@ int main(int argc, char **argv)
   PetscCall(DMLocalToLocalEnd(da, local, INSERT_VALUES, local_copy));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-save", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
     PetscCall(PetscSNPrintf(filename, PETSC_STATIC_ARRAY_LENGTH(filename), "local.%d", rank));
     PetscCall(PetscViewerASCIIOpen(PETSC_COMM_SELF, filename, &viewer));

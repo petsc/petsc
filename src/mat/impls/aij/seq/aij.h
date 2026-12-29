@@ -186,7 +186,7 @@ typedef struct {
     const PetscBool oldvalues = (PetscBool)(A != PETSC_NULLPTR); \
     PetscInt        nonew = 0, nounused = 0; \
     PetscBool       roworiented = PETSC_FALSE; \
-    if (oldvalues) { \
+    if (oldvalues == PETSC_TRUE) { \
       nonew       = ((Mat_SeqAIJ *)(A)->data)->nonew; \
       nounused    = ((Mat_SeqAIJ *)(A)->data)->nounused; \
       roworiented = ((Mat_SeqAIJ *)(A)->data)->roworiented; \
@@ -197,14 +197,14 @@ typedef struct {
   { \
     PetscBool ignore_ltriangular = PETSC_FALSE, getrow_utriangular = PETSC_FALSE; \
     MatSeqXAIJGetOptions_Private(A); \
-    if (oldvalues) { \
+    if (oldvalues == PETSC_TRUE) { \
       ignore_ltriangular = ((Mat_SeqSBAIJ *)(A)->data)->ignore_ltriangular; \
       getrow_utriangular = ((Mat_SeqSBAIJ *)(A)->data)->getrow_utriangular; \
     } \
     (void)0
 
 #define MatSeqXAIJRestoreOptions_Private(A) \
-  if (oldvalues) { \
+  if (oldvalues == PETSC_TRUE) { \
     ((Mat_SeqAIJ *)(A)->data)->nonew       = nonew; \
     ((Mat_SeqAIJ *)(A)->data)->nounused    = nounused; \
     ((Mat_SeqAIJ *)(A)->data)->roworiented = roworiented; \
@@ -213,7 +213,7 @@ typedef struct {
   (void)0
 
 #define MatSeqSBAIJRestoreOptions_Private(A) \
-  if (oldvalues) { \
+  if (oldvalues == PETSC_TRUE) { \
     ((Mat_SeqSBAIJ *)(A)->data)->ignore_ltriangular = ignore_ltriangular; \
     ((Mat_SeqSBAIJ *)(A)->data)->getrow_utriangular = getrow_utriangular; \
   } \
@@ -236,7 +236,7 @@ static inline PetscErrorCode MatXAIJDeallocatea(Mat A, PetscScalar **array)
   Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data;
 
   PetscFunctionBegin;
-  if (a->free_a) PetscCall(PetscShmgetDeallocateArray((void **)array));
+  if (a->free_a == PETSC_TRUE) PetscCall(PetscShmgetDeallocateArray((void **)array));
   a->free_a = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -249,9 +249,9 @@ static inline PetscErrorCode MatSeqXAIJFreeAIJ(Mat AA, MatScalar **a, PetscInt *
   Mat_SeqAIJ *A = (Mat_SeqAIJ *)AA->data;
 
   PetscFunctionBegin;
-  if (A->free_a) PetscCall(PetscShmgetDeallocateArray((void **)a));
-  if (A->free_ij) PetscCall(PetscShmgetDeallocateArray((void **)j));
-  if (A->free_ij) PetscCall(PetscShmgetDeallocateArray((void **)i));
+  if (A->free_a == PETSC_TRUE) PetscCall(PetscShmgetDeallocateArray((void **)a));
+  if (A->free_ij == PETSC_TRUE) PetscCall(PetscShmgetDeallocateArray((void **)j));
+  if (A->free_ij == PETSC_TRUE) PetscCall(PetscShmgetDeallocateArray((void **)i));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 /*
@@ -273,8 +273,8 @@ static inline PetscErrorCode MatSeqXAIJFreeAIJ(Mat AA, MatScalar **a, PetscInt *
       Ain->free_a  = PETSC_TRUE; \
       Ain->free_ij = PETSC_TRUE; \
       /* copy over old data into new slots */ \
-      for (ii = 0; ii < (ROW) + 1; ii++) new_i[ii] = (AI)[ii]; \
-      for (ii = (ROW) + 1; ii < (AM) + 1; ii++) new_i[ii] = (AI)[ii] + CHUNKSIZE; \
+      for (PetscInt ii = 0; ii < (ROW) + 1; ii++) new_i[ii] = (AI)[ii]; \
+      for (PetscInt ii = (ROW) + 1; ii < (AM) + 1; ii++) new_i[ii] = (AI)[ii] + CHUNKSIZE; \
       PetscCall(PetscArraycpy(new_j, AJ, (AI)[ROW] + (NROW))); \
       len = (new_nz - CHUNKSIZE - (AI)[ROW] - (NROW)); \
       PetscCall(PetscArraycpy(new_j + (AI)[ROW] + (NROW) + CHUNKSIZE, PetscSafePointerPlusOffset(AJ, (AI)[ROW] + (NROW)), len)); \
@@ -312,8 +312,8 @@ static inline PetscErrorCode MatSeqXAIJFreeAIJ(Mat AA, MatScalar **a, PetscInt *
       Ain->free_ij = PETSC_TRUE; \
 \
       /* copy over old data into new slots */ \
-      for (ii = 0; ii < (ROW) + 1; ii++) new_i[ii] = (AI)[ii]; \
-      for (ii = (ROW) + 1; ii < (AM) + 1; ii++) new_i[ii] = (AI)[ii] + CHUNKSIZE; \
+      for (PetscInt ii = 0; ii < (ROW) + 1; ii++) new_i[ii] = (AI)[ii]; \
+      for (PetscInt ii = (ROW) + 1; ii < (AM) + 1; ii++) new_i[ii] = (AI)[ii] + CHUNKSIZE; \
       PetscCall(PetscArraycpy(new_j, AJ, (AI)[ROW] + (NROW))); \
       len = (new_nz - CHUNKSIZE - (AI)[ROW] - (NROW)); \
       PetscCall(PetscArraycpy(new_j + (AI)[ROW] + (NROW) + CHUNKSIZE, (AJ) + (AI)[ROW] + (NROW), len)); \
@@ -564,8 +564,7 @@ PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode MatSeqAIJCompactOutExtraColumns_SeqAI
 #else
   #define PetscSparseDenseMinusDot(sum, r, xv, xi, nnz) \
     do { \
-      PetscInt __i; \
-      for (__i = 0; __i < (nnz); __i++) (sum) -= (xv)[__i] * (r)[(xi)[__i]]; \
+      for (PetscInt __i = 0; __i < (nnz); __i++) (sum) -= (xv)[__i] * (r)[(xi)[__i]]; \
     } while (0)
 #endif
 
@@ -633,8 +632,7 @@ PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode MatSeqAIJCompactOutExtraColumns_SeqAI
 #else
   #define PetscSparseDensePlusDot(sum, r, xv, xi, nnz) \
     do { \
-      PetscInt __i; \
-      for (__i = 0; __i < (nnz); __i++) (sum) += (xv)[__i] * (r)[(xi)[__i]]; \
+      for (PetscInt __i = 0; __i < (nnz); __i++) (sum) += (xv)[__i] * (r)[(xi)[__i]]; \
     } while (0)
 #endif
 
@@ -646,12 +644,11 @@ PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode MatSeqAIJCompactOutExtraColumns_SeqAI
 
 static inline void PetscSparseDensePlusDot_AVX512_Private(PetscScalar *sum, const PetscScalar *x, const MatScalar *aa, const PetscInt *aj, PetscInt n)
 {
-  __m512d  vec_x, vec_y, vec_vals;
-  __m256i  vec_idx;
-  PetscInt j;
+  __m512d vec_x, vec_y, vec_vals;
+  __m256i vec_idx;
 
   vec_y = _mm512_setzero_pd();
-  for (j = 0; j < (n >> 3); j++) {
+  for (PetscInt j = 0; j < (n >> 3); j++) {
     vec_idx  = _mm256_loadu_si256((__m256i const *)aj);
     vec_vals = _mm512_loadu_pd(aa);
     vec_x    = _mm512_i32gather_pd(vec_idx, x, _MM_SCALE_8);
@@ -672,7 +669,7 @@ static inline void PetscSparseDensePlusDot_AVX512_Private(PetscScalar *sum, cons
   *sum += _mm512_reduce_add_pd(vec_y);
   #else
   *sum += _mm512_reduce_add_pd(vec_y);
-  for (j = 0; j < (n & 0x07); j++) *sum += aa[j] * x[aj[j]];
+  for (PetscInt j = 0; j < (n & 0x07); j++) *sum += aa[j] * x[aj[j]];
   #endif
 }
 #endif
@@ -701,7 +698,7 @@ static inline void PetscSparseDensePlusDot_AVX512_Private(PetscScalar *sum, cons
  */
 #define MatRowMergeMax_SeqAIJ(mat, nrows, ta) \
   do { \
-    if (mat) { \
+    if (mat != NULL) { \
       for (PetscInt _row = 0; _row < (nrows); _row++) { \
         const PetscInt _nz = (mat)->i[_row + 1] - (mat)->i[_row]; \
         for (PetscInt _j = 0; _j < _nz; _j++) { \
@@ -718,8 +715,7 @@ static inline void PetscSparseDensePlusDot_AVX512_Private(PetscScalar *sum, cons
 #define MatMergeRows_SeqAIJ(mat, nrows, rows, ta) \
   do { \
     for (PetscInt _i = 0; _i < (nrows); _i++) { \
-      const PetscInt _row = (rows)[_i]; \
-      const PetscInt _nz  = (mat)->i[_row + 1] - (mat)->i[_row]; \
+      const PetscInt _row = (rows)[_i], _nz = (mat)->i[_row + 1] - (mat)->i[_row]; \
       for (PetscInt _j = 0; _j < _nz; _j++) { \
         PetscInt *_col = _j + (mat)->j + (mat)->i[_row]; \
         PetscCall(PetscHMapISetWithMode((ta), *_col + 1, 1, INSERT_VALUES)); \

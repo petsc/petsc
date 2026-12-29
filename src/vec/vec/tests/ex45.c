@@ -134,7 +134,7 @@ static PetscErrorCode TestStrideNonfinite(void)
 int main(int argc, char **argv)
 {
   Vec            v, s;
-  PetscInt       i, start, end, n = 8;
+  PetscInt       start, end, n = 8;
   PetscScalar    value;
   const PetscInt vidx[] = {1, 2}, sidx[] = {1, 0};
   PetscInt       miidx[2];
@@ -164,7 +164,7 @@ int main(int argc, char **argv)
      Set the vector values
   */
   PetscCall(VecGetOwnershipRange(v, &start, &end));
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     value = i;
     PetscCall(VecSetValues(v, 1, &i, &value, INSERT_VALUES));
   }

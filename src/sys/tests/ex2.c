@@ -4,9 +4,8 @@ static char help[] = "Tests the signal handler.\n";
 
 PetscErrorCode CreateError(int n)
 {
-  if (n) {
-    PetscCall(CreateError(n - 1));
-  } else {
+  if (n) PetscCall(CreateError(n - 1));
+  else {
     volatile PetscReal *x = 0;
     x[0]                  = 100.;
   }

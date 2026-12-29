@@ -37,9 +37,8 @@ KOKKOS_INLINE_FUNCTION PetscErrorCode MMSForcing1(PetscReal user_param, const DM
 
 PetscErrorCode FormFunctionLocalVec(DMDALocalInfo *info, Vec x, Vec f, AppCtx *user)
 {
-  PetscReal lambda, hx, hy, hxdhy, hydhx;
   PetscInt  xs = info->xs, ys = info->ys, xm = info->xm, ym = info->ym, mx = info->mx, my = info->my;
-  PetscReal user_param = user->param;
+  PetscReal lambda, hx, hy, hxdhy, hydhx, user_param                                      = user->param;
 
   ConstPetscScalarKokkosOffsetView2D xv;
   PetscScalarKokkosOffsetView2D      fv;
@@ -140,9 +139,8 @@ PetscErrorCode FormObjectiveLocalVec(DMDALocalInfo *info, Vec x, PetscReal *obj,
     "FormObjectiveLocalVec", MDRangePolicy<Rank<2, Iterate::Right, Iterate::Right>>(exec, {ys, xs}, {ys + ym, xs + xm}),
     KOKKOS_LAMBDA(PetscInt j, PetscInt i, PetscReal &update) {
       PetscScalar u, ue, uw, un, us, uxux, uyuy;
-      if (i == 0 || j == 0 || i == mx - 1 || j == my - 1) {
-        update += PetscRealPart((hydhx + hxdhy) * xv(j, i) * xv(j, i));
-      } else {
+      if (i == 0 || j == 0 || i == mx - 1 || j == my - 1) update += PetscRealPart((hydhx + hxdhy) * xv(j, i) * xv(j, i));
+      else {
         u  = xv(j, i);
         uw = xv(j, i - 1);
         ue = xv(j, i + 1);
@@ -172,7 +170,6 @@ PetscErrorCode FormObjectiveLocalVec(DMDALocalInfo *info, Vec x, PetscReal *obj,
 
 PetscErrorCode FormJacobianLocalVec(DMDALocalInfo *info, Vec x, Mat jac, Mat jacpre, AppCtx *user)
 {
-  PetscInt     i, j;
   PetscInt     xs = info->xs, ys = info->ys, xm = info->xm, ym = info->ym, mx = info->mx, my = info->my;
   MatStencil   col[5], row;
   PetscScalar  lambda, hx, hy, hxdhy, hydhx, sc;
@@ -195,9 +192,7 @@ PetscErrorCode FormJacobianLocalVec(DMDALocalInfo *info, Vec x, Mat jac, Mat jac
   hydhx = hy / hx;
   sc    = hx * hy * lambda;
 
-  /* ----------------------------------------- */
-  /*  MatSetPreallocationCOO()                 */
-  /* ----------------------------------------- */
+  // MatSetPreallocationCOO()
   if (!user->ncoo) {
     PetscCount ncoo = ((PetscCount)xm) * ((PetscCount)ym) * 5;
     PetscInt  *coo_i, *coo_j, *ip, *jp;
@@ -205,8 +200,8 @@ PetscErrorCode FormJacobianLocalVec(DMDALocalInfo *info, Vec x, Mat jac, Mat jac
 
     ip = coo_i;
     jp = coo_j;
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         row.j = j;
         row.i = i;
         /* Initialize neighbors with negative indices */
@@ -251,9 +246,7 @@ PetscErrorCode FormJacobianLocalVec(DMDALocalInfo *info, Vec x, Mat jac, Mat jac
     user->ncoo = ncoo;
   }
 
-  /* ----------------------------------------- */
-  /*  MatSetValuesCOO()                        */
-  /* ----------------------------------------- */
+  // MatSetValuesCOO()
   PetscScalarKokkosView              coo_v("coo_v", user->ncoo);
   ConstPetscScalarKokkosOffsetView2D xv;
   Kokkos::DefaultExecutionSpace      exec = PetscGetKokkosExecutionSpace();
@@ -264,9 +257,8 @@ PetscErrorCode FormJacobianLocalVec(DMDALocalInfo *info, Vec x, Mat jac, Mat jac
     "FormJacobianLocalVec", MDRangePolicy<Rank<2, Iterate::Right, Iterate::Right>>(exec, {ys, xs}, {ys + ym, xs + xm}), KOKKOS_LAMBDA(PetscCount j, PetscCount i) {
       PetscInt p = ((j - ys) * xm + (i - xs)) * 5;
       /* boundary points */
-      if (i == 0 || j == 0 || i == mx - 1 || j == my - 1) {
-        coo_v(p + 2) = 2.0 * (hydhx + hxdhy);
-      } else {
+      if (i == 0 || j == 0 || i == mx - 1 || j == my - 1) coo_v(p + 2) = 2.0 * (hydhx + hxdhy);
+      else {
         /* interior grid points */
         if (j - 1 != 0) coo_v(p + 0) = -hxdhy;
         if (i - 1 != 0) coo_v(p + 1) = -hydhx;

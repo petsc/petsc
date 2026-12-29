@@ -49,26 +49,16 @@ static PetscErrorCode spbas_cholesky_garbage_collect(spbas_matrix *result,      
   3. Reallocate and correct administration
   4. Move all arrays so that they are in proper order */
 
-  PetscInt        i, j;
-  PetscInt        nrows          = result->nrows;
-  PetscInt        n_alloc_ok     = 0;
-  PetscInt        n_alloc_ok_max = 0;
-  PetscInt        need_already   = 0;
-  PetscInt        max_need_extra = 0;
-  PetscInt        n_alloc_max, n_alloc_est, n_alloc;
-  PetscInt        n_alloc_now    = result->n_alloc_icol;
-  PetscInt       *alloc_icol_old = result->alloc_icol;
-  PetscScalar    *alloc_val_old  = result->alloc_val;
-  PetscInt       *icol_rescue;
-  PetscScalar    *val_rescue;
-  PetscInt        n_rescue;
-  PetscInt        i_here, i_last, n_copy;
-  const PetscReal xtra_perc = 20;
+  PetscInt        i, nrows = result->nrows, n_alloc_ok = 0, n_alloc_ok_max = 0, need_already = 0, max_need_extra = 0, n_alloc_max, n_alloc_est, n_alloc, n_alloc_now = result->n_alloc_icol, n_rescue, i_here, i_last, n_copy;
+  PetscInt       *alloc_icol_old = result->alloc_icol, *icol_rescue;
+  PetscScalar    *alloc_val_old  = result->alloc_val, *val_rescue;
+  const PetscReal xtra_perc      = 20;
 
   PetscFunctionBegin;
-  /*********************************************************
-  1. Choose appropriate array size
-  Count number of rows and memory usage which is already final */
+  /*
+     1. Choose appropriate array size
+     Count number of rows and memory usage which is already final
+  */
   for (i = 0; i < i_row; i++) {
     n_alloc_ok += result->row_nnz[i];
     n_alloc_ok_max += max_row_nnz[i];
@@ -77,11 +67,8 @@ static PetscErrorCode spbas_cholesky_garbage_collect(spbas_matrix *result,      
   /* Count currently needed memory usage and future memory requirements
     (max, predicted)*/
   for (i = i_row; i < nrows; i++) {
-    if (!result->row_nnz[i]) {
-      max_need_extra += max_row_nnz[i];
-    } else {
-      need_already += max_row_nnz[i];
-    }
+    if (!result->row_nnz[i]) max_need_extra += max_row_nnz[i];
+    else need_already += max_row_nnz[i];
   }
 
   /* Make maximal and realistic memory requirement estimates */
@@ -100,20 +87,16 @@ static PetscErrorCode spbas_cholesky_garbage_collect(spbas_matrix *result,      
 
   /* Motivate dimension choice */
   PetscCall(PetscInfo(NULL, "   Allocating %" PetscInt_FMT " nonzeros: ", n_alloc)); /* checkbadSource \n */
-  if (n_alloc_max == n_alloc_est) {
-    PetscCall(PetscInfo(NULL, "this is the correct size\n"));
-  } else if (n_alloc_now >= n_alloc_est) {
-    PetscCall(PetscInfo(NULL, "the current size, which seems enough\n"));
-  } else if (n_alloc_max < n_alloc_est * (1 + xtra_perc / 100.0)) {
-    PetscCall(PetscInfo(NULL, "the maximum estimate\n"));
-  } else {
-    PetscCall(PetscInfo(NULL, "%6.2f %% more than the estimate\n", (double)xtra_perc));
-  }
+  if (n_alloc_max == n_alloc_est) PetscCall(PetscInfo(NULL, "this is the correct size\n"));
+  else if (n_alloc_now >= n_alloc_est) PetscCall(PetscInfo(NULL, "the current size, which seems enough\n"));
+  else if (n_alloc_max < n_alloc_est * (1 + xtra_perc / 100.0)) PetscCall(PetscInfo(NULL, "the maximum estimate\n"));
+  else PetscCall(PetscInfo(NULL, "%6.2f %% more than the estimate\n", (double)xtra_perc));
 
-  /**********************************************************
-  2. Rescue arrays which would be lost
-  Count how many rows and nonzeros will have to be rescued
-  when moving all arrays in place */
+  /*
+     2. Rescue arrays which would be lost
+     Count how many rows and nonzeros will have to be rescued
+     when moving all arrays in place
+  */
   n_rescue = 0;
   if (*n_row_alloc_ok == 0) *n_alloc_used = 0;
   else {
@@ -160,8 +143,7 @@ static PetscErrorCode spbas_cholesky_garbage_collect(spbas_matrix *result,      
     }
   }
 
-  /**********************************************************
-  3. Reallocate and correct administration */
+  // 3. Reallocate and correct administration
 
   if (n_alloc != result->n_alloc_icol) {
     n_copy = PetscMin(n_alloc, result->n_alloc_icol);
@@ -194,8 +176,7 @@ static PetscErrorCode spbas_cholesky_garbage_collect(spbas_matrix *result,      
     PetscCall(PetscFree(alloc_val_old));
   }
 
-  /*********************************************************
-  4. Copy all the arrays to their proper places */
+  // 4. Copy all the arrays to their proper places
   n_rescue = 0;
   if (*n_row_alloc_ok == 0) *n_alloc_used = 0;
   else {
@@ -218,7 +199,7 @@ static PetscErrorCode spbas_cholesky_garbage_collect(spbas_matrix *result,      
 
         n_rescue += result->row_nnz[i];
       } else {
-        for (j = 0; j < result->row_nnz[i]; j++) {
+        for (PetscInt j = 0; j < result->row_nnz[i]; j++) {
           result->icols[i][j]  = result->alloc_icol[i_here + j];
           result->values[i][j] = result->alloc_val[i_here + j];
         }
@@ -248,29 +229,14 @@ static PetscErrorCode spbas_cholesky_garbage_collect(spbas_matrix *result,      
 */
 PetscErrorCode spbas_incomplete_cholesky(Mat A, const PetscInt *rip, const PetscInt *riip, spbas_matrix pattern, PetscReal droptol, PetscReal epsdiag_in, spbas_matrix *matrix_L, PetscBool *success)
 {
-  PetscInt        jL;
   Mat_SeqAIJ     *a  = (Mat_SeqAIJ *)A->data;
-  PetscInt       *ai = a->i, *aj = a->j;
+  PetscInt       *ai = a->i, *aj = a->j, *max_row_nnz, *r1_icol, *r_icol, *A_icol, *p_icol;
   MatScalar      *aa = a->a;
-  PetscInt        nrows, ncols;
-  PetscInt       *max_row_nnz;
+  PetscInt        nrows, ncols, k, r_nnz, A_nnz, p_nnz;
   spbas_matrix    retval;
-  PetscScalar    *diag;
-  PetscScalar    *val;
-  PetscScalar    *lvec;
+  PetscScalar    *diag, *val, *lvec, *r1_val, *r_val, *A_val;
   PetscScalar     epsdiag;
-  PetscInt        i, j, k;
-  const PetscBool do_values = PETSC_TRUE;
-  PetscInt       *r1_icol;
-  PetscScalar    *r1_val;
-  PetscInt       *r_icol;
-  PetscInt        r_nnz;
-  PetscScalar    *r_val;
-  PetscInt       *A_icol;
-  PetscInt        A_nnz;
-  PetscScalar    *A_val;
-  PetscInt       *p_icol;
-  PetscInt        p_nnz;
+  const PetscBool do_values      = PETSC_TRUE;
   PetscInt        n_row_alloc_ok = 0; /* number of rows which have been stored   correctly in the matrix */
   PetscInt        n_alloc_used   = 0; /* part of result->icols and result->values   which is currently being used */
 
@@ -302,14 +268,14 @@ PetscErrorCode spbas_incomplete_cholesky(Mat A, const PetscInt *rip, const Petsc
   PetscCall(PetscCalloc1(nrows, &max_row_nnz));
 
   /* Count the nonzeros on transpose of pattern */
-  for (i = 0; i < nrows; i++) {
+  for (PetscInt i = 0; i < nrows; i++) {
     p_nnz  = pattern.row_nnz[i];
     p_icol = pattern.icols[i];
-    for (j = 0; j < p_nnz; j++) max_row_nnz[i + p_icol[j]]++;
+    for (PetscInt j = 0; j < p_nnz; j++) max_row_nnz[i + p_icol[j]]++;
   }
 
   /* Calculate rows of L */
-  for (i = 0; i < nrows; i++) {
+  for (PetscInt i = 0; i < nrows; i++) {
     p_nnz  = pattern.row_nnz[i];
     p_icol = pattern.icols[i];
 
@@ -321,7 +287,7 @@ PetscErrorCode spbas_incomplete_cholesky(Mat A, const PetscInt *rip, const Petsc
     A_val  = &aa[ai[rip[i]]];
 
     /* Calculate  val += A(i,i:n)'; */
-    for (j = 0; j < A_nnz; j++) {
+    for (PetscInt j = 0; j < A_nnz; j++) {
       k = riip[A_icol[j]];
       if (k >= i) val[k] = A_val[j];
     }
@@ -331,7 +297,7 @@ PetscErrorCode spbas_incomplete_cholesky(Mat A, const PetscInt *rip, const Petsc
 
     /* Calculate lvec   = diag(D(0:i-1)) * L(0:i-1,i);
         val(i) = A(i,i) - L(0:i-1,i)' * lvec */
-    for (j = 0; j < r_nnz; j++) {
+    for (PetscInt j = 0; j < r_nnz; j++) {
       k       = r_icol[j];
       lvec[k] = diag[k] * r_val[j];
       val[i] -= r_val[j] * lvec[k];
@@ -352,7 +318,7 @@ PetscErrorCode spbas_incomplete_cholesky(Mat A, const PetscInt *rip, const Petsc
     /* If necessary, allocate arrays */
     if (r_nnz == 0) {
       PetscBool success = spbas_cholesky_row_alloc(retval, i, 1, &n_alloc_used);
-      PetscCheck(success, PETSC_COMM_SELF, PETSC_ERR_MEM, "spbas_cholesky_row_alloc() failed");
+      PetscCheck(success == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_MEM, "spbas_cholesky_row_alloc() failed");
       r_icol = retval.icols[i];
       r_val  = retval.values[i];
     }
@@ -367,21 +333,21 @@ PetscErrorCode spbas_incomplete_cholesky(Mat A, const PetscInt *rip, const Petsc
 
     /* Calculate
         val(i+1:n) = (A(i,i+1:n)- L(0:i-1,i+1:n)' * lvec)/diag(i) */
-    for (j = 1; j < p_nnz; j++) {
+    for (PetscInt j = 1; j < p_nnz; j++) {
       k       = i + p_icol[j];
       r1_icol = retval.icols[k];
       r1_val  = retval.values[k];
-      for (jL = 0; jL < retval.row_nnz[k]; jL++) val[k] -= r1_val[jL] * lvec[r1_icol[jL]];
+      for (PetscInt jL = 0; jL < retval.row_nnz[k]; jL++) val[k] -= r1_val[jL] * lvec[r1_icol[jL]];
       val[k] /= diag[i];
 
       if (PetscAbsScalar(val[k]) > droptol || PetscAbsScalar(val[k]) < -droptol) {
         /* If necessary, allocate arrays */
         if (!retval.row_nnz[k]) {
           PetscBool flag, success = spbas_cholesky_row_alloc(retval, k, max_row_nnz[k], &n_alloc_used);
-          if (!success) {
+          if (success == PETSC_FALSE) {
             PetscCall(spbas_cholesky_garbage_collect(&retval, i, &n_row_alloc_ok, &n_alloc_used, max_row_nnz));
             flag = spbas_cholesky_row_alloc(retval, k, max_row_nnz[k], &n_alloc_used);
-            PetscCheck(flag, PETSC_COMM_SELF, PETSC_ERR_MEM, "Allocation in spbas_cholesky_row_alloc() failed");
+            PetscCheck(flag == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_MEM, "Allocation in spbas_cholesky_row_alloc() failed");
             r_icol = retval.icols[i];
           }
         }
@@ -394,7 +360,7 @@ PetscErrorCode spbas_incomplete_cholesky(Mat A, const PetscInt *rip, const Petsc
     }
 
     /* Erase the values used in the work arrays */
-    for (j = 0; j < r_nnz; j++) lvec[r_icol[j]] = 0;
+    for (PetscInt j = 0; j < r_nnz; j++) lvec[r_icol[j]] = 0;
   }
 
   PetscCall(PetscFree(lvec));
@@ -404,11 +370,11 @@ PetscErrorCode spbas_incomplete_cholesky(Mat A, const PetscInt *rip, const Petsc
   PetscCall(PetscFree(max_row_nnz));
 
   /* Place the inverse of the diagonals in the matrix */
-  for (i = 0; i < nrows; i++) {
+  for (PetscInt i = 0; i < nrows; i++) {
     r_nnz = retval.row_nnz[i];
 
     retval.values[i][r_nnz - 1] = 1.0 / diag[i];
-    for (j = 0; j < r_nnz - 1; j++) retval.values[i][j] *= -1;
+    for (PetscInt j = 0; j < r_nnz - 1; j++) retval.values[i][j] *= -1;
   }
   PetscCall(PetscFree(diag));
   *matrix_L = retval;

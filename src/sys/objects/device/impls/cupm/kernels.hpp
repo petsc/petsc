@@ -42,7 +42,7 @@ struct Coefficients {
 };
 
 template <typename SizeType, typename T>
-PETSC_DEVICE_INLINE_DECL static void grid_stride_1D(const SizeType size, T &&func) noexcept
+PETSC_DEVICE_INLINE_DECL static void grid_stride_1D(SizeType size, T &&func) noexcept
 {
   const auto threads = static_cast<SizeType>(blockDim.x);
 

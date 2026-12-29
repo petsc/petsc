@@ -9,18 +9,15 @@ int main(int argc, char **argv)
   size_t      sz, fullLength;
   char       *newformatstr, buffer[128], longstr[256], superlongstr[10000];
   const char *formatstr = "Greetings %D %3.2f %g\n";
-  PetscInt    i, twentytwo = 22;
+  PetscInt    twentytwo = 22;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
   /* test that PetscFormatConvertGetSize() correctly counts needed amount of space */
   PetscCall(PetscFormatConvertGetSize(formatstr, &sz));
-  if (PetscDefined(USE_64BIT_INDICES)) {
-    PetscCheck(sz == 29, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Format size %zu should be 29", sz);
-  } else {
-    PetscCheck(sz == 27, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Format size %zu should be 27", sz);
-  }
+  if (PetscDefined(USE_64BIT_INDICES)) PetscCheck(sz == 29, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Format size %zu should be 29", sz);
+  else PetscCheck(sz == 27, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Format size %zu should be 27", sz);
   PetscCall(PetscMalloc1(sz, &newformatstr));
   PetscCall(PetscFormatConvert(formatstr, newformatstr));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, newformatstr, twentytwo, 3.47, 3.0));
@@ -36,13 +33,13 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "buffer :%s: fullLength %d\n", buffer, (int)fullLength));
 
   /* test that TestPetscVSNPrintf() fullLength argument returns required space for the string when buffer is not long enough */
-  for (i = 0; i < 255; i++) longstr[i] = 's';
+  for (PetscInt i = 0; i < 255; i++) longstr[i] = 's';
   longstr[255] = 0;
   PetscCall(TestPetscVSNPrintf(buffer, sizeof(buffer), &fullLength, "Greetings %s", longstr));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "longstr fullLength %d\n", (int)fullLength));
 
   /* test that PetscPrintf() works for strings longer than the default buffer size */
-  for (i = 0; i < 9998; i++) superlongstr[i] = 's';
+  for (PetscInt i = 0; i < 9998; i++) superlongstr[i] = 's';
   superlongstr[9998] = 't';
   superlongstr[9999] = 0;
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Greetings %s", superlongstr));

@@ -45,7 +45,7 @@ static PetscErrorCode MatMultTranspose_S(Mat S, Vec x, Vec y)
 
   /* alternate transgen true and false to test code logic */
   PetscCall(MatSetOption(A, MAT_FORM_EXPLICIT_TRANSPOSE, test_cusparse_transgen));
-  test_cusparse_transgen = (PetscBool)!test_cusparse_transgen;
+  test_cusparse_transgen = (PetscBool)(test_cusparse_transgen == PETSC_FALSE);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -62,7 +62,7 @@ int main(int argc, char **argv)
 #else
   PetscInt n = 30;
 #endif
-  PetscInt     k = 6, l = 0, i, Istart, Iend, nloc, bs, test = 1;
+  PetscInt     k = 6, l = 0, Istart, Iend, nloc, bs, test = 1;
   PetscBool    flg, use_shell = PETSC_FALSE;
   VecType      vtype;
   PetscMemType mtype;
@@ -90,7 +90,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetOption(A, MAT_FORM_EXPLICIT_TRANSPOSE, PETSC_TRUE));
 
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
-  for (i = Istart; i < Iend; i++) {
+  for (PetscInt i = Istart; i < Iend; i++) {
     if (i > 0) PetscCall(MatSetValue(A, i, i - 1, -1.0, INSERT_VALUES));
     if (i < n - 1) PetscCall(MatSetValue(A, i, i + 1, -1.0, INSERT_VALUES));
     PetscCall(MatSetValue(A, i, i, 2.0, INSERT_VALUES));
@@ -132,7 +132,7 @@ int main(int argc, char **argv)
   }
 
   /* test MatMatMult() */
-  if (use_shell) {
+  if (use_shell == PETSC_TRUE) {
     /* we could have called the general converter below, but we explicitly set the operations
        ourselves to test MatProductSymbolic_X_Dense, MatProductNumeric_X_Dense code */
     /* PetscCall(MatConvert(A, MATSHELL, MAT_INITIAL_MATRIX, &S)); */
@@ -154,7 +154,7 @@ int main(int argc, char **argv)
   PetscCall(MatProductSymbolic(C));
   PetscCall(MatProductNumeric(C));
   PetscCall(MatMatMultEqual(S, B, C, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatMatMult()\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatMatMult()\n"));
 
   /* test MatTransposeMatMult() */
   PetscCall(MatProductCreateWithMat(S, B, NULL, C));
@@ -163,7 +163,7 @@ int main(int argc, char **argv)
   PetscCall(MatProductSymbolic(C));
   PetscCall(MatProductNumeric(C));
   PetscCall(MatTransposeMatMultEqual(S, B, C, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatTransposeMatMult()\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatTransposeMatMult()\n"));
 
   PetscCall(MatDestroy(&C));
   PetscCall(MatDestroy(&S));
@@ -177,7 +177,7 @@ int main(int argc, char **argv)
   PetscCall(MatDiagonalScale(C, ll, rr));
   PetscCall(MatDiagonalScale(B, ll, rr));
   PetscCall(MatMultEqual(B, C, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatDiagonalScale()\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatDiagonalScale()\n"));
 
   PetscCall(VecDestroy(&ll));
   PetscCall(VecDestroy(&rr));
@@ -193,7 +193,7 @@ int main(int argc, char **argv)
 
   if (test == 1) {
     PetscCall(MatDenseGetArrayAndMemType(B, &aa, NULL));
-    PetscCheck(!aa, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected a null pointer");
+    PetscCheck(aa == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected a null pointer");
     PetscCall(MatDenseRestoreArrayAndMemType(B, &aa));
   }
 

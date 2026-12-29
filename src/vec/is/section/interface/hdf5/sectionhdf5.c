@@ -7,20 +7,20 @@
 static PetscErrorCode PetscSectionView_HDF5_SingleField(PetscSection s, PetscViewer viewer)
 {
   MPI_Comm  comm;
-  PetscInt  pStart, pEnd, p, n;
+  PetscInt  pStart, pEnd, p, n, dof, cdof, m, moff;
   PetscBool hasConstraints, includesConstraints;
   IS        dofIS, offIS, cdofIS, coffIS, cindIS;
-  PetscInt *dofs, *offs, *cdofs, *coffs, *cinds, dof, cdof, m, moff, i;
+  PetscInt *dofs, *offs, *cdofs, *coffs, *cinds;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)s, &comm));
   PetscCall(PetscSectionGetChart(s, &pStart, &pEnd));
-  hasConstraints = (s->bc) ? PETSC_TRUE : PETSC_FALSE;
+  hasConstraints = (s->bc != NULL) ? PETSC_TRUE : PETSC_FALSE;
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &hasConstraints, 1, MPI_C_BOOL, MPI_LOR, comm));
   for (p = pStart, n = 0, m = 0; p < pEnd; ++p) {
     PetscCall(PetscSectionGetDof(s, p, &dof));
     if (dof >= 0) {
-      if (hasConstraints) {
+      if (hasConstraints == PETSC_TRUE) {
         PetscCall(PetscSectionGetConstraintDof(s, p, &cdof));
         m += cdof;
       }
@@ -29,7 +29,7 @@ static PetscErrorCode PetscSectionView_HDF5_SingleField(PetscSection s, PetscVie
   }
   PetscCall(PetscMalloc1(n, &dofs));
   PetscCall(PetscMalloc1(n, &offs));
-  if (hasConstraints) {
+  if (hasConstraints == PETSC_TRUE) {
     PetscCall(PetscMalloc1(n, &cdofs));
     PetscCall(PetscMalloc1(n, &coffs));
     PetscCall(PetscMalloc1(m, &cinds));
@@ -39,19 +39,19 @@ static PetscErrorCode PetscSectionView_HDF5_SingleField(PetscSection s, PetscVie
     if (dof >= 0) {
       dofs[n] = dof;
       PetscCall(PetscSectionGetOffset(s, p, &offs[n]));
-      if (hasConstraints) {
+      if (hasConstraints == PETSC_TRUE) {
         const PetscInt *cpinds;
 
         PetscCall(PetscSectionGetConstraintDof(s, p, &cdof));
         PetscCall(PetscSectionGetConstraintIndices(s, p, &cpinds));
         cdofs[n] = cdof;
         coffs[n] = m;
-        for (i = 0; i < cdof; ++i) cinds[m++] = cpinds[i];
+        for (PetscInt i = 0; i < cdof; ++i) cinds[m++] = cpinds[i];
       }
       n++;
     }
   }
-  if (hasConstraints) {
+  if (hasConstraints == PETSC_TRUE) {
     PetscCallMPI(MPI_Scan(&m, &moff, 1, MPIU_INT, MPI_SUM, comm));
     moff -= m;
     for (p = 0; p < n; ++p) coffs[p] += moff;
@@ -67,7 +67,7 @@ static PetscErrorCode PetscSectionView_HDF5_SingleField(PetscSection s, PetscVie
   PetscCall(PetscObjectSetName((PetscObject)offIS, "atlasOff"));
   PetscCall(ISView(offIS, viewer));
   PetscCall(ISDestroy(&offIS));
-  if (hasConstraints) {
+  if (hasConstraints == PETSC_TRUE) {
     PetscCall(PetscViewerHDF5PushGroup(viewer, "bc"));
     PetscCall(ISCreateGeneral(comm, n, cdofs, PETSC_OWN_POINTER, &cdofIS));
     PetscCall(PetscObjectSetName((PetscObject)cdofIS, "atlasDof"));
@@ -88,14 +88,14 @@ static PetscErrorCode PetscSectionView_HDF5_SingleField(PetscSection s, PetscVie
 
 PetscErrorCode PetscSectionView_HDF5_Internal(PetscSection s, PetscViewer viewer)
 {
-  PetscInt numFields, f;
+  PetscInt numFields;
 
   PetscFunctionBegin;
   PetscCall(PetscViewerHDF5PushGroup(viewer, "section"));
   PetscCall(PetscSectionGetNumFields(s, &numFields));
   PetscCall(PetscViewerHDF5WriteAttribute(viewer, NULL, "numFields", PETSC_INT, (void *)&numFields));
   PetscCall(PetscSectionView_HDF5_SingleField(s, viewer));
-  for (f = 0; f < numFields; ++f) {
+  for (PetscInt f = 0; f < numFields; ++f) {
     char        fname[PETSC_MAX_PATH_LEN];
     const char *fieldName;
     PetscInt    fieldComponents;
@@ -126,11 +126,9 @@ PetscErrorCode PetscSectionView_HDF5_Internal(PetscSection s, PetscViewer viewer
 static PetscErrorCode PetscSectionLoad_HDF5_SingleField_SetConstraintIndices(PetscSection s, IS cindIS, IS coffIS)
 {
   MPI_Comm        comm;
-  PetscInt        pStart, pEnd, p, M, m, i, cdof;
-  const PetscInt *data;
-  PetscInt       *cinds;
-  const PetscInt *coffs;
-  PetscInt       *coffsets;
+  PetscInt        pStart, pEnd, p, M, m, cdof;
+  const PetscInt *data, *coffs;
+  PetscInt       *cinds, *coffsets;
   PetscSF         sf;
   PetscLayout     layout;
 
@@ -143,7 +141,7 @@ static PetscErrorCode PetscSectionLoad_HDF5_SingleField_SetConstraintIndices(Pet
   PetscCall(ISGetIndices(coffIS, &coffs));
   for (p = pStart, m = 0; p < pEnd; ++p) {
     PetscCall(PetscSectionGetConstraintDof(s, p, &cdof));
-    for (i = 0; i < cdof; ++i) coffsets[m++] = coffs[p - pStart] + i;
+    for (PetscInt i = 0; i < cdof; ++i) coffsets[m++] = coffs[p - pStart] + i;
   }
   PetscCall(ISRestoreIndices(coffIS, &coffs));
   PetscCall(PetscSFCreate(comm, &sf));
@@ -214,7 +212,7 @@ static PetscErrorCode PetscSectionLoad_HDF5_SingleField(PetscSection s, PetscVie
   PetscCall(ISDestroy(&dofIS));
   PetscCall(ISDestroy(&offIS));
   PetscCall(PetscViewerHDF5ReadAttribute(viewer, NULL, "hasConstraints", PETSC_BOOL, NULL, (void *)&hasConstraints));
-  if (hasConstraints) {
+  if (hasConstraints == PETSC_TRUE) {
     PetscCall(PetscViewerHDF5PushGroup(viewer, "bc"));
     PetscCall(ISCreate(comm, &cdofIS));
     PetscCall(PetscObjectSetName((PetscObject)cdofIS, "atlasDof"));
@@ -240,7 +238,7 @@ static PetscErrorCode PetscSectionLoad_HDF5_SingleField(PetscSection s, PetscVie
     PetscCall(ISCreate(comm, &cindIS));
     PetscCall(PetscObjectSetName((PetscObject)cindIS, "bcIndices"));
     PetscCall(PetscViewerHDF5ReadSizes(viewer, "bcIndices", NULL, &M));
-    if (!s->bc) m = 0;
+    if (s->bc == NULL) m = 0;
     else PetscCall(PetscSectionGetStorageSize(s->bc, &m));
     if (PetscDefined(USE_DEBUG)) {
       PetscCallMPI(MPIU_Allreduce(&m, &M1, 1, MPIU_INT, MPI_SUM, comm));
@@ -260,7 +258,7 @@ static PetscErrorCode PetscSectionLoad_HDF5_SingleField(PetscSection s, PetscVie
 PetscErrorCode PetscSectionLoad_HDF5_Internal(PetscSection s, PetscViewer viewer)
 {
   MPI_Comm comm;
-  PetscInt N, n, numFields, f;
+  PetscInt N, n, numFields;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)s, &comm));
@@ -277,7 +275,7 @@ PetscErrorCode PetscSectionLoad_HDF5_Internal(PetscSection s, PetscViewer viewer
   if (n == PETSC_DECIDE) PetscCall(PetscSplitOwnership(comm, &n, &N));
   PetscCall(PetscSectionSetChart(s, 0, n));
   PetscCall(PetscSectionLoad_HDF5_SingleField(s, viewer));
-  for (f = 0; f < numFields; ++f) {
+  for (PetscInt f = 0; f < numFields; ++f) {
     char     fname[PETSC_MAX_PATH_LEN];
     char    *fieldName;
     PetscInt fieldComponents;

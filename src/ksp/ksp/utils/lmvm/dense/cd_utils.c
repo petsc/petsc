@@ -9,16 +9,14 @@ const char *const MatLMVMDenseTypes[] = {"reorder", "inplace", "MatLMVMDenseType
 PETSC_INTERN PetscErrorCode VecCyclicShift(Mat B, Vec X, PetscInt d, Vec cyclic_work_vec)
 {
   Mat_LMVM          *lmvm = (Mat_LMVM *)B->data;
-  PetscInt           m    = lmvm->m;
-  PetscInt           n;
+  PetscInt           m    = lmvm->m, n;
   const PetscScalar *src;
   PetscScalar       *dest;
-  PetscMemType       src_memtype;
-  PetscMemType       dest_memtype;
+  PetscMemType       src_memtype, dest_memtype;
 
   PetscFunctionBegin;
   PetscCall(VecGetLocalSize(X, &n));
-  if (!cyclic_work_vec) PetscCall(VecDuplicate(X, &cyclic_work_vec));
+  if (cyclic_work_vec == NULL) PetscCall(VecDuplicate(X, &cyclic_work_vec));
   PetscCall(VecCopy(X, cyclic_work_vec));
   PetscCall(VecGetArrayReadAndMemType(cyclic_work_vec, &src, &src_memtype));
   PetscCall(VecGetArrayWriteAndMemType(X, &dest, &dest_memtype));
@@ -28,7 +26,7 @@ PETSC_INTERN PetscErrorCode VecCyclicShift(Mat B, Vec X, PetscInt d, Vec cyclic_
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscAssert(src_memtype == dest_memtype, PETSC_COMM_SELF, PETSC_ERR_PLIB, "memtype of duplicate does not match");
-  if (PetscMemTypeHost(src_memtype)) {
+  if (PetscMemTypeHost(src_memtype) == PETSC_TRUE) {
     PetscCall(PetscArraycpy(dest, &src[d], m - d));
     PetscCall(PetscArraycpy(&dest[m - d], src, d));
   } else {
@@ -58,8 +56,7 @@ static inline PetscInt oldest_update(PetscInt m, PetscInt idx)
 PETSC_INTERN PetscErrorCode VecRecycleOrderToHistoryOrder(Mat B, Vec X, PetscInt num_updates, Vec cyclic_work_vec)
 {
   Mat_LMVM *lmvm = (Mat_LMVM *)B->data;
-  PetscInt  m    = lmvm->m;
-  PetscInt  oldest_index;
+  PetscInt  m    = lmvm->m, oldest_index;
 
   PetscFunctionBegin;
   oldest_index = recycle_index(m, oldest_update(m, num_updates));
@@ -71,8 +68,7 @@ PETSC_INTERN PetscErrorCode VecRecycleOrderToHistoryOrder(Mat B, Vec X, PetscInt
 PETSC_INTERN PetscErrorCode VecHistoryOrderToRecycleOrder(Mat B, Vec X, PetscInt num_updates, Vec cyclic_work_vec)
 {
   Mat_LMVM *lmvm = (Mat_LMVM *)B->data;
-  PetscInt  m    = lmvm->m;
-  PetscInt  oldest_index;
+  PetscInt  m    = lmvm->m, oldest_index;
 
   PetscFunctionBegin;
   oldest_index = recycle_index(m, oldest_update(m, num_updates));
@@ -83,36 +79,34 @@ PETSC_INTERN PetscErrorCode VecHistoryOrderToRecycleOrder(Mat B, Vec X, PetscInt
 
 PETSC_INTERN PetscErrorCode MatUpperTriangularSolveInPlace_Internal(MatLMVMDenseType type, PetscMemType memtype, PetscBool hermitian_transpose, PetscInt m, PetscInt oldest, PetscInt next, const PetscScalar A[], PetscInt lda, PetscScalar x[], PetscInt stride)
 {
-  PetscInt oldest_index = oldest % m;
-  PetscInt next_index   = (next - 1) % m + 1;
-  PetscInt N            = next - oldest;
+  PetscInt oldest_index = oldest % m, next_index = (next - 1) % m + 1, N = next - oldest;
 
   PetscFunctionBegin;
   /* if oldest_index == 0, the two strategies are equivalent, redirect to the simpler one */
   if (oldest_index == 0) type = MAT_LMVM_DENSE_REORDER;
   switch (type) {
   case MAT_LMVM_DENSE_REORDER:
-    if (PetscMemTypeHost(memtype)) {
+    if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
       PetscBLASInt n, lda_blas, one = 1;
       PetscCall(PetscBLASIntCast(N, &n));
       PetscCall(PetscBLASIntCast(lda, &lda_blas));
-      PetscCallBLAS("BLAStrsv", BLAStrsv_("U", hermitian_transpose ? "C" : "N", "NotUnitTriangular", &n, A, &lda_blas, x, &one));
+      PetscCallBLAS("BLAStrsv", BLAStrsv_("U", hermitian_transpose == PETSC_TRUE ? "C" : "N", "NotUnitTriangular", &n, A, &lda_blas, x, &one));
       PetscCall(PetscLogFlops(1.0 * n * n));
+    } else {
+      PetscCheck(PetscDefined(HAVE_CUPM) && PetscMemTypeDevice(memtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Unsupported memtype");
 #if PetscDefined(HAVE_CUPM)
-    } else if (PetscMemTypeDevice(memtype)) {
       PetscCall(MatUpperTriangularSolveInPlace_CUPM(hermitian_transpose, N, A, lda, x, 1));
 #endif
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Unsupported memtype");
+    }
     break;
   case MAT_LMVM_DENSE_INPLACE:
-    if (PetscMemTypeHost(memtype)) {
+    if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
       PetscBLASInt n_old, n_new, lda_blas, one = 1;
-      PetscScalar  minus_one = -1.0;
-      PetscScalar  sone      = 1.0;
+      PetscScalar  minus_one = -1.0, sone = 1.0;
       PetscCall(PetscBLASIntCast(m - oldest_index, &n_old));
       PetscCall(PetscBLASIntCast(next_index, &n_new));
       PetscCall(PetscBLASIntCast(lda, &lda_blas));
-      if (!hermitian_transpose) {
+      if (hermitian_transpose == PETSC_FALSE) {
         if (n_new > 0) PetscCallBLAS("BLAStrsv", BLAStrsv_("U", "N", "NotUnitTriangular", &n_new, A, &lda_blas, x, &one));
         if (n_new > 0 && n_old > 0) PetscCallBLAS("BLASgemv", BLASgemv_("N", &n_old, &n_new, &minus_one, &A[oldest_index], &lda_blas, x, &one, &sone, &x[oldest_index], &one));
         if (n_old > 0) PetscCallBLAS("BLAStrsv", BLAStrsv_("U", "N", "NotUnitTriangular", &n_old, &A[oldest_index * (lda + 1)], &lda_blas, &x[oldest_index], &one));
@@ -124,11 +118,12 @@ PETSC_INTERN PetscErrorCode MatUpperTriangularSolveInPlace_Internal(MatLMVMDense
         if (n_new > 0) PetscCallBLAS("BLAStrsv", BLAStrsv_("U", "C", "NotUnitTriangular", &n_new, A, &lda_blas, x, &one));
       }
       PetscCall(PetscLogFlops(1.0 * N * N));
+    } else {
+      PetscCheck(PetscDefined(HAVE_CUPM) && PetscMemTypeDevice(memtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Unsupported memtype");
 #if PetscDefined(HAVE_CUPM)
-    } else if (PetscMemTypeDevice(memtype)) {
       PetscCall(MatUpperTriangularSolveInPlaceCyclic_CUPM(hermitian_transpose, m, oldest, next, A, lda, x, stride));
 #endif
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Unsupported memtype");
+    }
     break;
   default:
     PetscUnreachable();
@@ -139,9 +134,7 @@ PETSC_INTERN PetscErrorCode MatUpperTriangularSolveInPlace_Internal(MatLMVMDense
 PETSC_INTERN PetscErrorCode MatUpperTriangularSolveInPlace(Mat B, Mat Amat, Vec X, PetscBool hermitian_transpose, PetscInt num_updates, MatLMVMDenseType strategy)
 {
   Mat_LMVM          *lmvm = (Mat_LMVM *)B->data;
-  PetscInt           m    = lmvm->m;
-  PetscInt           h, local_n;
-  PetscInt           lda;
+  PetscInt           m    = lmvm->m, h, local_n, lda;
   PetscScalar       *x;
   PetscMemType       memtype_r, memtype_x;
   const PetscScalar *A;
@@ -175,7 +168,7 @@ PETSC_INTERN PetscErrorCode MatMove_LR3(Mat B, Mat R, PetscInt m_keep)
   Mat       mat_local, local_sub, local_temp, temp_sub;
 
   PetscFunctionBegin;
-  if (!lqn->temp_mat) PetscCall(MatDuplicate(R, MAT_SHARE_NONZERO_PATTERN, &lqn->temp_mat));
+  if (lqn->temp_mat == NULL) PetscCall(MatDuplicate(R, MAT_SHARE_NONZERO_PATTERN, &lqn->temp_mat));
   PetscCall(MatGetLocalSize(R, &M, NULL));
   if (M == 0) PetscFunctionReturn(PETSC_SUCCESS);
 

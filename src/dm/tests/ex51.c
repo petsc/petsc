@@ -5,7 +5,7 @@ static char help[] = "Tests DMDAGlobalToNaturalAllCreate() using contour plottin
 
 int main(int argc, char **argv)
 {
-  PetscInt        i, j, M = 10, N = 8, m = PETSC_DECIDE, n = PETSC_DECIDE;
+  PetscInt        M = 10, N = 8, m = PETSC_DECIDE, n = PETSC_DECIDE;
   PetscMPIInt     rank;
   PetscBool       flg = PETSC_FALSE;
   DM              da;
@@ -27,7 +27,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-star_stencil", &flg, NULL));
-  if (flg) stype = DMDA_STENCIL_STAR;
+  if (flg == PETSC_TRUE) stype = DMDA_STENCIL_STAR;
 
   /* Create distributed array and get vectors */
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, bx, by, stype, M, N, m, n, 1, 1, NULL, NULL, &da));
@@ -39,7 +39,7 @@ int main(int argc, char **argv)
 
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCall(VecGetOwnershipRange(global, &start, &end));
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     value = 5.0 * rank;
     PetscCall(VecSetValues(global, 1, &i, &value, INSERT_VALUES));
   }
@@ -58,8 +58,8 @@ int main(int argc, char **argv)
   PetscCall(VecScatterEnd(tolocalall, global, localall, INSERT_VALUES, SCATTER_FORWARD));
 
   PetscCall(VecGetArray(localall, &vlocal));
-  for (j = 0; j < N; j++) {
-    for (i = 0; i < M; i++) *vlocal++ += i + j * M;
+  for (PetscInt j = 0; j < N; j++) {
+    for (PetscInt i = 0; i < M; i++) *vlocal++ += i + j * M;
   }
   PetscCall(VecRestoreArray(localall, &vlocal));
 

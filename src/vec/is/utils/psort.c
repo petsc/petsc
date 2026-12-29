@@ -11,37 +11,25 @@ static PetscErrorCode PetscParallelSortInt_Bitonic_Merge(MPI_Comm comm, PetscMPI
   diff = rankEnd - rankStart;
   if (diff <= 0) PetscFunctionReturn(PETSC_SUCCESS);
   if (diff == 1) {
-    if (forward) {
-      PetscCall(PetscSortInt(n, keys));
-    } else {
-      PetscCall(PetscSortReverseInt(n, keys));
-    }
+    if (forward == PETSC_TRUE) PetscCall(PetscSortInt(n, keys));
+    else PetscCall(PetscSortReverseInt(n, keys));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   split = 1;
   while (2 * split < diff) split *= 2;
   mid = rankStart + split;
-  if (rank < mid) {
-    partner = rank + split;
-  } else {
-    partner = rank - split;
-  }
+  if (rank < mid) partner = rank + split;
+  else partner = rank - split;
   if (partner < rankEnd) {
-    PetscMPIInt i;
-
     PetscCallMPI(MPI_Sendrecv(keys, n, MPIU_INT, partner, tag, buffer, n, MPIU_INT, partner, tag, comm, MPI_STATUS_IGNORE));
-    if ((rank < partner) == (forward == PETSC_TRUE)) {
-      for (i = 0; i < n; i++) keys[i] = (keys[i] <= buffer[i]) ? keys[i] : buffer[i];
-    } else {
-      for (i = 0; i < n; i++) keys[i] = (keys[i] > buffer[i]) ? keys[i] : buffer[i];
-    }
+    if ((rank < partner) == (forward == PETSC_TRUE))
+      for (PetscMPIInt i = 0; i < n; i++) keys[i] = (keys[i] <= buffer[i]) ? keys[i] : buffer[i];
+    else
+      for (PetscMPIInt i = 0; i < n; i++) keys[i] = (keys[i] > buffer[i]) ? keys[i] : buffer[i];
   }
   /* divide and conquer */
-  if (rank < mid) {
-    PetscCall(PetscParallelSortInt_Bitonic_Merge(comm, tag, rankStart, mid, rank, n, keys, buffer, forward));
-  } else {
-    PetscCall(PetscParallelSortInt_Bitonic_Merge(comm, tag, mid, rankEnd, rank, n, keys, buffer, forward));
-  }
+  if (rank < mid) PetscCall(PetscParallelSortInt_Bitonic_Merge(comm, tag, rankStart, mid, rank, n, keys, buffer, forward));
+  else PetscCall(PetscParallelSortInt_Bitonic_Merge(comm, tag, mid, rankEnd, rank, n, keys, buffer, forward));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -54,20 +42,14 @@ static PetscErrorCode PetscParallelSortInt_Bitonic_Recursive(MPI_Comm comm, Pets
   diff = rankEnd - rankStart;
   if (diff <= 0) PetscFunctionReturn(PETSC_SUCCESS);
   if (diff == 1) {
-    if (forward) {
-      PetscCall(PetscSortInt(n, keys));
-    } else {
-      PetscCall(PetscSortReverseInt(n, keys));
-    }
+    if (forward == PETSC_TRUE) PetscCall(PetscSortInt(n, keys));
+    else PetscCall(PetscSortReverseInt(n, keys));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   mid = rankStart + diff / 2;
   /* divide and conquer */
-  if (rank < mid) {
-    PetscCall(PetscParallelSortInt_Bitonic_Recursive(comm, tag, rankStart, mid, rank, n, keys, buffer, (PetscBool)!forward));
-  } else {
-    PetscCall(PetscParallelSortInt_Bitonic_Recursive(comm, tag, mid, rankEnd, rank, n, keys, buffer, forward));
-  }
+  if (rank < mid) PetscCall(PetscParallelSortInt_Bitonic_Recursive(comm, tag, rankStart, mid, rank, n, keys, buffer, (PetscBool)(forward == PETSC_FALSE)));
+  else PetscCall(PetscParallelSortInt_Bitonic_Recursive(comm, tag, mid, rankEnd, rank, n, keys, buffer, forward));
   /* bitonic merge */
   PetscCall(PetscParallelSortInt_Bitonic_Merge(comm, tag, rankStart, rankEnd, rank, n, keys, buffer, forward));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -92,10 +74,10 @@ static PetscErrorCode PetscParallelSortInt_Bitonic(MPI_Comm comm, PetscInt n, Pe
 
 static PetscErrorCode PetscParallelSampleSelect(PetscLayout mapin, PetscLayout mapout, PetscInt keysin[], PetscInt *outpivots[])
 {
-  PetscMPIInt  size, rank;
-  PetscInt    *pivots, *finalpivots, i;
-  PetscInt     non_empty, my_first, count;
-  PetscMPIInt *keys_per, max_keys_per;
+  PetscMPIInt  size, rank, max_keys_per;
+  PetscInt    *pivots, *finalpivots;
+  PetscInt     i, non_empty, my_first, count;
+  PetscMPIInt *keys_per;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(mapin->comm, &size));
@@ -126,7 +108,7 @@ static PetscErrorCode PetscParallelSampleSelect(PetscLayout mapin, PetscLayout m
     PetscBool sorted;
 
     PetscCall(PetscParallelSortedInt(mapin->comm, size - 1, pivots, &sorted));
-    PetscCheck(sorted, mapin->comm, PETSC_ERR_PLIB, "bitonic sort failed");
+    PetscCheck(sorted == PETSC_TRUE, mapin->comm, PETSC_ERR_PLIB, "bitonic sort failed");
   }
 
   /* if there are Z nonempty processes, we have (P - 1) * Z real pivots, and we want to select
@@ -138,8 +120,7 @@ static PetscErrorCode PetscParallelSampleSelect(PetscLayout mapin, PetscLayout m
   my_first = -1;
   if (non_empty) {
     for (i = 0; i < size - 1; i++) {
-      size_t sample      = (i + 1) * non_empty - 1;
-      size_t sample_rank = sample / (size - 1);
+      size_t sample = (i + 1) * non_empty - 1, sample_rank = sample / (size - 1);
 
       keys_per[sample_rank]++;
       if (my_first < 0 && (PetscMPIInt)sample_rank == rank) my_first = (PetscInt)(sample - sample_rank * (size - 1));
@@ -165,14 +146,11 @@ static PetscErrorCode PetscParallelSampleSelect(PetscLayout mapin, PetscLayout m
 
 static PetscErrorCode PetscParallelRedistribute(PetscLayout map, PetscInt n, PetscInt arrayin[], PetscInt arrayout[])
 {
-  PetscMPIInt  size, rank;
+  PetscMPIInt  size, rank, nfirst, nsecond, firsttag, secondtag;
   PetscInt     myOffset, nextOffset;
   PetscCount   total;
-  PetscMPIInt  nfirst, nsecond;
-  PetscMPIInt  firsttag, secondtag;
   MPI_Request  firstreqrcv;
-  MPI_Request *firstreqs;
-  MPI_Request *secondreqs;
+  MPI_Request *firstreqs, *secondreqs;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(map->comm, &size));
@@ -187,8 +165,7 @@ static PetscErrorCode PetscParallelRedistribute(PetscLayout map, PetscInt n, Pet
   nsecond = 0;
   nfirst  = 0;
   for (PetscMPIInt i = 0; i < size; i++) {
-    PetscInt itotal;
-    PetscInt overlap, oStart, oEnd;
+    PetscInt itotal, overlap, oStart, oEnd;
 
     itotal = map->range[i + 1] - map->range[i];
     if (itotal <= 0) continue;
@@ -231,10 +208,10 @@ static PetscErrorCode PetscParallelRedistribute(PetscLayout map, PetscInt n, Pet
 
 static PetscErrorCode PetscParallelSortInt_Samplesort(PetscLayout mapin, PetscLayout mapout, PetscInt keysin[], PetscInt keysout[])
 {
-  PetscMPIInt  size, rank;
+  PetscMPIInt  size, rank, nrecv;
   PetscInt    *pivots = NULL, *buffer;
   PetscInt     j;
-  PetscMPIInt *keys_per_snd, *keys_per_rcv, *offsets_snd, *offsets_rcv, nrecv;
+  PetscMPIInt *keys_per_snd, *keys_per_rcv, *offsets_snd, *offsets_rcv;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(mapin->comm, &size));
@@ -273,7 +250,7 @@ static PetscErrorCode PetscParallelSortInt_Samplesort(PetscLayout mapin, PetscLa
     PetscBool sorted;
 
     PetscCall(PetscParallelSortedInt(mapin->comm, nrecv, buffer, &sorted));
-    PetscCheck(sorted, mapin->comm, PETSC_ERR_PLIB, "samplesort (pre-redistribute) sort failed");
+    PetscCheck(sorted == PETSC_TRUE, mapin->comm, PETSC_ERR_PLIB, "samplesort (pre-redistribute) sort failed");
   }
 
   /* redistribute to the desired order */
@@ -315,8 +292,7 @@ static PetscErrorCode PetscParallelSortInt_Samplesort(PetscLayout mapin, PetscLa
 @*/
 PetscErrorCode PetscParallelSortInt(PetscLayout mapin, PetscLayout mapout, PetscInt keysin[], PetscInt keysout[])
 {
-  PetscMPIInt size;
-  PetscMPIInt result;
+  PetscMPIInt size, result;
   PetscInt   *keysincopy = NULL;
 
   PetscFunctionBegin;
@@ -345,7 +321,7 @@ PetscErrorCode PetscParallelSortInt(PetscLayout mapin, PetscLayout mapout, Petsc
     PetscBool sorted;
 
     PetscCall(PetscParallelSortedInt(mapout->comm, mapout->n, keysout, &sorted));
-    PetscCheck(sorted, mapout->comm, PETSC_ERR_PLIB, "samplesort sort failed");
+    PetscCheck(sorted == PETSC_TRUE, mapout->comm, PETSC_ERR_PLIB, "samplesort sort failed");
   }
   PetscCall(PetscFree(keysincopy));
   PetscFunctionReturn(PETSC_SUCCESS);

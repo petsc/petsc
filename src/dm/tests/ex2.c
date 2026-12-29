@@ -57,7 +57,7 @@ int main(int argc, char **argv)
   PetscCall(DMGlobalToLocalEnd(da, global, INSERT_VALUES, local));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-local_print", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscViewer sviewer;
 
     PetscCall(PetscViewerASCIIPushSynchronized(PETSC_VIEWER_STDOUT_WORLD));

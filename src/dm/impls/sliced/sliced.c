@@ -15,7 +15,7 @@ typedef struct {
 
 static PetscErrorCode DMCreateMatrix_Sliced(DM dm, Mat *J)
 {
-  PetscInt              *globals, *sd_nnz, *so_nnz, rstart, bs, i;
+  PetscInt              *globals, *sd_nnz, *so_nnz, rstart, bs;
   ISLocalToGlobalMapping lmap;
   PetscBool              aij   = PETSC_FALSE;
   DM_Sliced             *slice = (DM_Sliced *)dm->data;
@@ -31,20 +31,20 @@ static PetscErrorCode DMCreateMatrix_Sliced(DM dm, Mat *J)
   /* In general, we have to do extra work to preallocate for scalar (AIJ) matrices so we check whether it will do any
   * good before going on with it. */
   PetscCall(PetscObjectHasFunction((PetscObject)*J, "MatMPIAIJSetPreallocation_C", &aij));
-  if (!aij) PetscCall(PetscObjectHasFunction((PetscObject)*J, "MatSeqAIJSetPreallocation_C", &aij));
-  if (aij) {
+  if (aij == PETSC_FALSE) PetscCall(PetscObjectHasFunction((PetscObject)*J, "MatSeqAIJSetPreallocation_C", &aij));
+  if (aij == PETSC_TRUE) {
     if (bs == 1) {
       PetscCall(MatSeqAIJSetPreallocation(*J, slice->d_nz, slice->d_nnz));
       PetscCall(MatMPIAIJSetPreallocation(*J, slice->d_nz, slice->d_nnz, slice->o_nz, slice->o_nnz));
-    } else if (!slice->d_nnz) {
+    } else if (slice->d_nnz == NULL) {
       PetscCall(MatSeqAIJSetPreallocation(*J, slice->d_nz * bs, NULL));
       PetscCall(MatMPIAIJSetPreallocation(*J, slice->d_nz * bs, NULL, slice->o_nz * bs, NULL));
     } else {
       /* The user has provided preallocation per block-row, convert it to per scalar-row respecting DMSlicedSetBlockFills() if applicable */
-      PetscCall(PetscMalloc2(slice->n * bs, &sd_nnz, (!!slice->o_nnz) * slice->n * bs, &so_nnz));
-      for (i = 0; i < slice->n * bs; i++) {
-        sd_nnz[i] = (slice->d_nnz[i / bs] - 1) * (slice->ofill ? slice->ofill->i[i % bs + 1] - slice->ofill->i[i % bs] : bs) + (slice->dfill ? slice->dfill->i[i % bs + 1] - slice->dfill->i[i % bs] : bs);
-        if (so_nnz) so_nnz[i] = slice->o_nnz[i / bs] * (slice->ofill ? slice->ofill->i[i % bs + 1] - slice->ofill->i[i % bs] : bs);
+      PetscCall(PetscMalloc2(slice->n * bs, &sd_nnz, (slice->o_nnz != NULL) * slice->n * bs, &so_nnz));
+      for (PetscInt i = 0; i < slice->n * bs; i++) {
+        sd_nnz[i] = (slice->d_nnz[i / bs] - 1) * (slice->ofill != NULL ? slice->ofill->i[i % bs + 1] - slice->ofill->i[i % bs] : bs) + (slice->dfill != NULL ? slice->dfill->i[i % bs + 1] - slice->dfill->i[i % bs] : bs);
+        if (so_nnz != NULL) so_nnz[i] = slice->o_nnz[i / bs] * (slice->ofill != NULL ? slice->ofill->i[i % bs + 1] - slice->ofill->i[i % bs] : bs);
       }
       PetscCall(MatSeqAIJSetPreallocation(*J, slice->d_nz * bs, sd_nnz));
       PetscCall(MatMPIAIJSetPreallocation(*J, slice->d_nz * bs, sd_nnz, slice->o_nz * bs, so_nnz));
@@ -55,9 +55,9 @@ static PetscErrorCode DMCreateMatrix_Sliced(DM dm, Mat *J)
   /* Set up the local to global map.  For the scalar map, we have to translate to entry-wise indexing instead of block-wise. */
   PetscCall(PetscMalloc1(slice->n + slice->Nghosts, &globals));
   PetscCall(MatGetOwnershipRange(*J, &rstart, NULL));
-  for (i = 0; i < slice->n; i++) globals[i] = rstart / bs + i;
+  for (PetscInt i = 0; i < slice->n; i++) globals[i] = rstart / bs + i;
 
-  for (i = 0; i < slice->Nghosts; i++) globals[slice->n + i] = slice->ghosts[i];
+  for (PetscInt i = 0; i < slice->Nghosts; i++) globals[slice->n + i] = slice->ghosts[i];
   PetscCall(ISLocalToGlobalMappingCreate(PETSC_COMM_SELF, bs, slice->n + slice->Nghosts, globals, PETSC_OWN_POINTER, &lmap));
   PetscCall(MatSetLocalToGlobalMapping(*J, lmap, lmap));
   PetscCall(ISLocalToGlobalMappingDestroy(&lmap));
@@ -139,13 +139,13 @@ PetscErrorCode DMSlicedSetPreallocation(DM dm, PetscInt d_nz, const PetscInt d_n
 
 static PetscErrorCode DMSlicedSetBlockFills_Private(PetscInt bs, const PetscInt *fill, DMSlicedBlockFills **inf)
 {
-  PetscInt            i, j, nz, *fi, *fj;
+  PetscInt            i, nz, *fi, *fj;
   DMSlicedBlockFills *f;
 
   PetscFunctionBegin;
   PetscAssertPointer(inf, 3);
-  if (*inf) PetscCall(PetscFree3(*inf, (*inf)->i, (*inf)->j));
-  if (!fill) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*inf != NULL) PetscCall(PetscFree3(*inf, (*inf)->i, (*inf)->j));
+  if (fill == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   for (i = 0, nz = 0; i < bs * bs; i++)
     if (fill[i]) nz++;
   PetscCall(PetscMalloc3(1, &f, bs + 1, &fi, nz, &fj));
@@ -155,7 +155,7 @@ static PetscErrorCode DMSlicedSetBlockFills_Private(PetscInt bs, const PetscInt 
   f->j  = fj;
   for (i = 0, nz = 0; i < bs; i++) {
     fi[i] = nz;
-    for (j = 0; j < bs; j++)
+    for (PetscInt j = 0; j < bs; j++)
       if (fill[i * bs + j]) fj[nz++] = j;
   }
   fi[i] = nz;
@@ -199,8 +199,8 @@ static PetscErrorCode DMDestroy_Sliced(DM dm)
 
   PetscFunctionBegin;
   PetscCall(PetscFree(slice->ghosts));
-  if (slice->dfill) PetscCall(PetscFree3(slice->dfill, slice->dfill->i, slice->dfill->j));
-  if (slice->ofill) PetscCall(PetscFree3(slice->ofill, slice->ofill->i, slice->ofill->j));
+  if (slice->dfill != NULL) PetscCall(PetscFree3(slice->dfill, slice->dfill->i, slice->dfill->j));
+  if (slice->ofill != NULL) PetscCall(PetscFree3(slice->ofill, slice->ofill->i, slice->ofill->j));
   /* This was originally freed in DMDestroy(), but that prevents reference counting of backend objects */
   PetscCall(PetscFree(slice));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -225,7 +225,7 @@ static PetscErrorCode DMGlobalToLocalBegin_Sliced(DM da, Vec g, InsertMode mode,
 
   PetscFunctionBegin;
   PetscCall(VecGhostIsLocalForm(g, l, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Local vector is not local form of global vector");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Local vector is not local form of global vector");
   PetscCall(VecGhostUpdateEnd(g, mode, SCATTER_FORWARD));
   PetscCall(VecGhostUpdateBegin(g, mode, SCATTER_FORWARD));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -237,7 +237,7 @@ static PetscErrorCode DMGlobalToLocalEnd_Sliced(DM da, Vec g, InsertMode mode, V
 
   PetscFunctionBegin;
   PetscCall(VecGhostIsLocalForm(g, l, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Local vector is not local form of global vector");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Local vector is not local form of global vector");
   PetscCall(VecGhostUpdateEnd(g, mode, SCATTER_FORWARD));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -305,6 +305,6 @@ PetscErrorCode DMSlicedCreate(MPI_Comm comm, PetscInt bs, PetscInt nlocal, Petsc
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMSLICED));
   PetscCall(DMSlicedSetGhosts(*dm, bs, nlocal, Nghosts, ghosts));
-  if (d_nnz) PetscCall(DMSlicedSetPreallocation(*dm, 0, d_nnz, 0, o_nnz));
+  if (d_nnz != NULL) PetscCall(DMSlicedSetPreallocation(*dm, 0, d_nnz, 0, o_nnz));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

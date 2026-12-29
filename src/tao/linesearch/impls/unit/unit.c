@@ -6,7 +6,7 @@ static PetscErrorCode TaoLineSearchView_Unit(TaoLineSearch ls, PetscViewer viewe
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "  Line Search: Unit Step %g.\n", (double)ls->initstep));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Line Search: Unit Step %g.\n", (double)ls->initstep));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

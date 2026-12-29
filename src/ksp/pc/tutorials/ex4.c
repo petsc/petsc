@@ -63,7 +63,7 @@ PetscErrorCode CreateAndLoadMat(const char *mat_name, Mat *mat)
 
   PetscFunctionBeginUser;
   PetscCall(PetscOptionsGetString(NULL, NULL, strcat(flag_name, mat_name), file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate file with the -f<mat_name> option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate file with the -f<mat_name> option");
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &viewer));
   PetscCall(MatCreate(PETSC_COMM_WORLD, mat));
   PetscCall(MatSetType(*mat, MATAIJ));
@@ -89,7 +89,7 @@ PetscErrorCode SmwSetup(PC pc)
   PetscFunctionBeginUser;
   PetscCall(PCShellGetContext(pc, &ctx));
 
-  if (ctx->setup_called) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ctx->setup_called == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   // Create aD
   PetscCall(MatDuplicate(ctx->D, MAT_COPY_VALUES, &ctx->aD));
@@ -182,7 +182,7 @@ int main(int argc, char **args)
   PetscCall(CreateAndLoadMat("Q", &Q));
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-fbound", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate file with the -fbound option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate file with the -fbound option");
 
   if (rank == 0) {
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_SELF, file, FILE_MODE_READ, &viewer));

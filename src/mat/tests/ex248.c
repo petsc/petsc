@@ -27,7 +27,7 @@ int main(int argc, char **argv)
   PetscCall(MatCreateKAIJ(A, p, q, NULL, Bv, &K));
   PetscCall(MatDenseRestoreArrayRead(Bd, &Bv));
   PetscCall(MatMultEqual(C, K, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "K*x != C*x");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "K*x != C*x");
   PetscCall(MatScale(A, 1.3));
   PetscCall(MatScale(B, 0.3));
   PetscCall(MatScale(Bd, 0.3));
@@ -36,7 +36,7 @@ int main(int argc, char **argv)
   PetscCall(MatKAIJSetT(K, p, q, Bv));
   PetscCall(MatDenseRestoreArrayRead(Bd, &Bv));
   PetscCall(MatMultEqual(C, K, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "K*x != C*x");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "K*x != C*x");
   PetscCall(MatDestroy(&K));
   PetscCall(MatDestroy(&C));
   PetscCall(MatDestroy(&B));

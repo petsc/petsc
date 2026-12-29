@@ -29,17 +29,17 @@ int main(int argc, char **argv)
   // check that it works at all
   PetscCall(VecSet(y, 1.0));
   PetscCall(VecMaxPointwiseDivide(x, y, &max));
-  PetscCheck(PetscIsCloseAtTol(max, expected, 1e-12, 0.0), PETSC_COMM_SELF, PETSC_ERR_PLIB, "VecMaxPointwiseDivide() returned %g != expected %g for y = 1.0", (double)max, (double)expected);
+  PetscCheck(PetscIsCloseAtTol(max, expected, 1e-12, 0.0) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "VecMaxPointwiseDivide() returned %g != expected %g for y = 1.0", (double)max, (double)expected);
 
   // check that it takes the absolute value
   PetscCall(VecSet(y, -1.0));
   PetscCall(VecMaxPointwiseDivide(x, y, &max));
-  PetscCheck(PetscIsCloseAtTol(max, expected, 1e-12, 0.0), PETSC_COMM_SELF, PETSC_ERR_PLIB, "VecMaxPointwiseDivide() returned %g != expected %g for y = -1.0", (double)max, (double)expected);
+  PetscCheck(PetscIsCloseAtTol(max, expected, 1e-12, 0.0) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "VecMaxPointwiseDivide() returned %g != expected %g for y = -1.0", (double)max, (double)expected);
 
   // check that it ignores zero entries in y (treats them as 1.0)
   PetscCall(VecZeroEntries(y));
   PetscCall(VecMaxPointwiseDivide(x, y, &max));
-  PetscCheck(PetscIsCloseAtTol(max, expected, 1e-12, 0.0), PETSC_COMM_SELF, PETSC_ERR_PLIB, "VecMaxPointwiseDivide() returned %g != expected %g for y = 0.0", (double)max, (double)expected);
+  PetscCheck(PetscIsCloseAtTol(max, expected, 1e-12, 0.0) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "VecMaxPointwiseDivide() returned %g != expected %g for y = 0.0", (double)max, (double)expected);
 
   PetscCall(VecDestroy(&y));
   PetscCall(VecDestroy(&x));

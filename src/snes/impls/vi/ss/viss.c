@@ -56,7 +56,7 @@ PetscErrorCode SNESVIComputeFunction(SNES snes, Vec X, Vec phi, void *functx)
   Vec                Xl = snes->xl, Xu = snes->xu, F = snes->vec_func;
   PetscScalar       *phi_arr, *f_arr, *l, *u;
   const PetscScalar *x_arr;
-  PetscInt           i, nlocal;
+  PetscInt           nlocal;
 
   PetscFunctionBegin;
   PetscCall((*vi->computeuserfunction)(snes, X, F, functx));
@@ -67,18 +67,15 @@ PetscErrorCode SNESVIComputeFunction(SNES snes, Vec X, Vec phi, void *functx)
   PetscCall(VecGetArray(Xu, &u));
   PetscCall(VecGetArray(phi, &phi_arr));
 
-  for (i = 0; i < nlocal; i++) {
+  for (PetscInt i = 0; i < nlocal; i++) {
     if ((PetscRealPart(l[i]) <= PETSC_NINFINITY) && (PetscRealPart(u[i]) >= PETSC_INFINITY)) { /* no constraints on variable */
       phi_arr[i] = f_arr[i];
     } else if (PetscRealPart(l[i]) <= PETSC_NINFINITY) { /* upper bound on variable only */
       phi_arr[i] = -Phi(u[i] - x_arr[i], -f_arr[i]);
     } else if (PetscRealPart(u[i]) >= PETSC_INFINITY) { /* lower bound on variable only */
       phi_arr[i] = Phi(x_arr[i] - l[i], f_arr[i]);
-    } else if (l[i] == u[i]) {
-      phi_arr[i] = l[i] - x_arr[i];
-    } else { /* both bounds on variable */
-      phi_arr[i] = Phi(x_arr[i] - l[i], -Phi(u[i] - x_arr[i], -f_arr[i]));
-    }
+    } else if (l[i] == u[i]) phi_arr[i] = l[i] - x_arr[i];
+    else phi_arr[i] = Phi(x_arr[i] - l[i], -Phi(u[i] - x_arr[i], -f_arr[i])); // both bounds on variable
   }
 
   PetscCall(VecRestoreArrayRead(X, &x_arr));
@@ -96,7 +93,7 @@ PetscErrorCode SNESVIComputeFunction(SNES snes, Vec X, Vec phi, void *functx)
 static PetscErrorCode SNESVIComputeBsubdifferentialVectors(SNES snes, Vec X, Vec F, Mat jac, Vec Da, Vec Db)
 {
   PetscScalar *l, *u, *x, *f, *da, *db, da1, da2, db1, db2;
-  PetscInt     i, nlocal;
+  PetscInt     nlocal;
 
   PetscFunctionBegin;
   PetscCall(VecGetArray(X, &x));
@@ -107,7 +104,7 @@ static PetscErrorCode SNESVIComputeBsubdifferentialVectors(SNES snes, Vec X, Vec
   PetscCall(VecGetArray(Db, &db));
   PetscCall(VecGetLocalSize(X, &nlocal));
 
-  for (i = 0; i < nlocal; i++) {
+  for (PetscInt i = 0; i < nlocal; i++) {
     if ((PetscRealPart(l[i]) <= PETSC_NINFINITY) && (PetscRealPart(u[i]) >= PETSC_INFINITY)) { /* no constraints on variable */
       da[i] = 0;
       db[i] = 1;
@@ -195,7 +192,7 @@ static PetscErrorCode SNESVIComputeMeritFunctionGradient(Mat H, Vec phi, Vec dps
 static PetscErrorCode SNESSolve_VINEWTONSSLS(SNES snes)
 {
   SNES_VINEWTONSSLS   *vi = (SNES_VINEWTONSSLS *)snes->data;
-  PetscInt             maxits, i, lits;
+  PetscInt             maxits, lits;
   SNESLineSearchReason lssucceed;
   PetscReal            gnorm, xnorm = 0, ynorm;
   Vec                  Y, X, F;
@@ -226,7 +223,7 @@ static PetscErrorCode SNESSolve_VINEWTONSSLS(SNES snes)
 
   PetscCall(SNESVIProjectOntoBounds(snes, X));
   PetscCall(SNESComputeFunction(snes, X, vi->phi));
-  if (snes->functiondomainerror) { /* this is wrong because functiondomainerror is not collective */
+  if (snes->functiondomainerror == PETSC_TRUE) { /* this is wrong because functiondomainerror is not collective */
     snes->reason              = SNES_DIVERGED_FUNCTION_DOMAIN;
     snes->functiondomainerror = PETSC_FALSE;
     sdm->ops->computefunction = vi->computeuserfunction;
@@ -252,7 +249,7 @@ static PetscErrorCode SNESSolve_VINEWTONSSLS(SNES snes)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  for (i = 0; i < maxits; i++) {
+  for (PetscInt i = 0; i < maxits; i++) {
     /* Call general purpose update function */
     PetscTryTypeMethod(snes, update, snes->iter);
 
@@ -304,7 +301,7 @@ static PetscErrorCode SNESSolve_VINEWTONSSLS(SNES snes)
     PetscCall(SNESLineSearchGetNorms(snes->linesearch, &xnorm, &gnorm, &ynorm));
     PetscCall(PetscInfo(snes, "fnorm=%18.16e, gnorm=%18.16e, ynorm=%18.16e, lssucceed=%d\n", (double)vi->phinorm, (double)gnorm, (double)ynorm, (int)lssucceed));
     if (snes->reason == SNES_DIVERGED_FUNCTION_COUNT) break;
-    if (snes->functiondomainerror) {
+    if (snes->functiondomainerror == PETSC_TRUE) {
       snes->reason              = SNES_DIVERGED_FUNCTION_DOMAIN;
       snes->functiondomainerror = PETSC_FALSE;
       sdm->ops->computefunction = vi->computeuserfunction;
@@ -315,7 +312,7 @@ static PetscErrorCode SNESSolve_VINEWTONSSLS(SNES snes)
         PetscBool ismin;
         snes->reason = SNES_DIVERGED_LINE_SEARCH;
         PetscCall(SNESVICheckLocalMin_Private(snes, snes->jacobian, vi->phi, X, gnorm, &ismin));
-        if (ismin) snes->reason = SNES_DIVERGED_LOCAL_MIN;
+        if (ismin == PETSC_TRUE) snes->reason = SNES_DIVERGED_LOCAL_MIN;
         break;
       }
     }
@@ -413,7 +410,7 @@ PETSC_EXTERN PetscErrorCode SNESCreate_VINEWTONSSLS(SNES snes)
   snes->usesnpc = PETSC_FALSE;
 
   PetscCall(SNESGetLineSearch(snes, &linesearch));
-  if (!((PetscObject)linesearch)->type_name) {
+  if (((PetscObject)linesearch)->type_name == NULL) {
     PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHBT));
     PetscCall(SNESLineSearchBTSetAlpha(linesearch, 0.0));
   }

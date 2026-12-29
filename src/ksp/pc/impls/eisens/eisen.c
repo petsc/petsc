@@ -44,9 +44,9 @@ static PetscErrorCode PCApply_Eisenstat(PC pc, Vec x, Vec y)
   PetscBool     hasop;
 
   PetscFunctionBegin;
-  if (eis->usediag) {
+  if (eis->usediag == PETSC_TRUE) {
     PetscCall(MatHasOperation(pc->pmat, MATOP_MULT_DIAGONAL_BLOCK, &hasop));
-    if (hasop) PetscCall(MatMultDiagonalBlock(pc->pmat, x, y));
+    if (hasop == PETSC_TRUE) PetscCall(MatMultDiagonalBlock(pc->pmat, x, y));
     else PetscCall(VecPointwiseMult(y, x, eis->diag));
   } else PetscCall(VecCopy(x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -59,10 +59,10 @@ static PetscErrorCode PCApplyTranspose_Eisenstat(PC pc, Vec x, Vec y)
 
   PetscFunctionBegin;
   PetscCall(MatIsSymmetricKnown(eis->A, &set, &sym));
-  PetscCheck(set && sym, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Can only apply transpose of Eisenstat if matrix is symmetric");
-  if (eis->usediag) {
+  PetscCheck(set == PETSC_TRUE && sym == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Can only apply transpose of Eisenstat if matrix is symmetric");
+  if (eis->usediag == PETSC_TRUE) {
     PetscCall(MatHasOperation(pc->pmat, MATOP_MULT_DIAGONAL_BLOCK, &hasop));
-    if (hasop) PetscCall(MatMultDiagonalBlock(pc->pmat, x, y));
+    if (hasop == PETSC_TRUE) PetscCall(MatMultDiagonalBlock(pc->pmat, x, y));
     else PetscCall(VecPointwiseMult(y, x, eis->diag));
   } else PetscCall(VecCopy(x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -81,11 +81,11 @@ static PetscErrorCode PCPreSolve_Eisenstat(PC pc, KSP ksp, Vec b, Vec x)
     pc->mat = eis->shell;
   }
 
-  if (!eis->b[pc->presolvedone - 1]) PetscCall(VecDuplicate(b, &eis->b[pc->presolvedone - 1]));
+  if (eis->b[pc->presolvedone - 1] == NULL) PetscCall(VecDuplicate(b, &eis->b[pc->presolvedone - 1]));
 
   /* if nonzero initial guess, modify x */
   PetscCall(KSPGetInitialGuessNonzero(ksp, &nonzero));
-  if (nonzero) {
+  if (nonzero == PETSC_TRUE) {
     PetscCall(VecCopy(x, eis->b[pc->presolvedone - 1]));
     PetscCall(MatSOR(eis->A, eis->b[pc->presolvedone - 1], eis->omega, SOR_APPLY_UPPER, 0.0, 1, 1, x));
     PetscCall(MatFactorGetError(eis->A, (MatFactorError *)&pc->failedreason));
@@ -150,9 +150,9 @@ static PetscErrorCode PCSetFromOptions_Eisenstat(PC pc, PetscOptionItems PetscOp
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Eisenstat SSOR options");
   PetscCall(PetscOptionsReal("-pc_eisenstat_omega", "Relaxation factor 0 < omega < 2", "PCEisenstatSetOmega", eis->omega, &omega, &flg));
-  if (flg) PetscCall(PCEisenstatSetOmega(pc, omega));
-  PetscCall(PetscOptionsBool("-pc_eisenstat_no_diagonal_scaling", "Do not use standard diagonal scaling", "PCEisenstatSetNoDiagonalScaling", eis->usediag ? PETSC_FALSE : PETSC_TRUE, &flg, &set));
-  if (set) PetscCall(PCEisenstatSetNoDiagonalScaling(pc, flg));
+  if (flg == PETSC_TRUE) PetscCall(PCEisenstatSetOmega(pc, omega));
+  PetscCall(PetscOptionsBool("-pc_eisenstat_no_diagonal_scaling", "Do not use standard diagonal scaling", "PCEisenstatSetNoDiagonalScaling", eis->usediag == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE, &flg, &set));
+  if (set == PETSC_TRUE) PetscCall(PCEisenstatSetNoDiagonalScaling(pc, flg));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -164,13 +164,10 @@ static PetscErrorCode PCView_Eisenstat(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  omega = %g\n", (double)eis->omega));
-    if (eis->usediag) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Using diagonal scaling (default)\n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Not using diagonal scaling\n"));
-    }
+    if (eis->usediag == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using diagonal scaling (default)\n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  Not using diagonal scaling\n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -182,7 +179,7 @@ static PetscErrorCode PCSetUp_Eisenstat(PC pc)
   PC_Eisenstat *eis = (PC_Eisenstat *)pc->data;
 
   PetscFunctionBegin;
-  if (!pc->setupcalled) {
+  if (pc->setupcalled == PETSC_FALSE) {
     PetscCall(MatGetSize(pc->mat, &M, &N));
     PetscCall(MatGetLocalSize(pc->mat, &m, &n));
     PetscCall(MatIsSymmetricKnown(pc->mat, &set, &sym));
@@ -192,11 +189,11 @@ static PetscErrorCode PCSetUp_Eisenstat(PC pc)
     PetscCall(MatSetUp(eis->shell));
     PetscCall(MatShellSetContext(eis->shell, pc));
     PetscCall(MatShellSetOperation(eis->shell, MATOP_MULT, (PetscErrorCodeFn *)PCMult_Eisenstat));
-    if (set && sym) PetscCall(MatShellSetOperation(eis->shell, MATOP_MULT_TRANSPOSE, (PetscErrorCodeFn *)PCMult_Eisenstat));
+    if (set == PETSC_TRUE && sym == PETSC_TRUE) PetscCall(MatShellSetOperation(eis->shell, MATOP_MULT_TRANSPOSE, (PetscErrorCodeFn *)PCMult_Eisenstat));
     PetscCall(MatShellSetOperation(eis->shell, MATOP_NORM, (PetscErrorCodeFn *)PCNorm_Eisenstat));
   }
-  if (!eis->usediag) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!pc->setupcalled) PetscCall(MatCreateVecs(pc->pmat, &eis->diag, NULL));
+  if (eis->usediag == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
+  if (pc->setupcalled == PETSC_FALSE) PetscCall(MatCreateVecs(pc->pmat, &eis->diag, NULL));
   PetscCall(MatGetDiagonal(pc->pmat, eis->diag));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

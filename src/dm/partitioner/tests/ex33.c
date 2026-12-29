@@ -8,13 +8,10 @@ int main(int argc, char **argv)
   PetscSection     partSection, vertexSection = NULL, targetSection = NULL;
   IS               partition, is;
   PetscMPIInt      size, rank;
-  PetscInt         nparts, i;
-  PetscInt         nv      = 4;
+  PetscInt         nparts, nv = 4;
   PetscInt         vv[5]   = {0, 2, 4, 6, 8};
   PetscInt         vadj[8] = {3, 1, 0, 2, 1, 3, 2, 0};
-  PetscBool        sequential;
-  PetscBool        vwgts = PETSC_FALSE;
-  PetscBool        pwgts = PETSC_FALSE;
+  PetscBool        sequential, vwgts = PETSC_FALSE, pwgts = PETSC_FALSE;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -33,17 +30,17 @@ int main(int argc, char **argv)
   /* create partition section */
   PetscCall(PetscSectionCreate(PETSC_COMM_WORLD, &partSection));
 
-  if (vwgts) { /* create vertex weights section */
+  if (vwgts == PETSC_TRUE) { /* create vertex weights section */
     PetscCall(PetscSectionCreate(PETSC_COMM_WORLD, &vertexSection));
     PetscCall(PetscSectionSetChart(vertexSection, 0, nv));
-    for (i = 0; i < nv; i++) PetscCall(PetscSectionSetDof(vertexSection, i, 1));
+    for (PetscInt i = 0; i < nv; i++) PetscCall(PetscSectionSetDof(vertexSection, i, 1));
     PetscCall(PetscSectionSetUp(vertexSection));
   }
 
-  if (pwgts) { /* create partition weights section */
+  if (pwgts == PETSC_TRUE) { /* create partition weights section */
     PetscCall(PetscSectionCreate(PETSC_COMM_WORLD, &targetSection));
     PetscCall(PetscSectionSetChart(targetSection, 0, nparts));
-    for (i = 0; i < nparts; i++) PetscCall(PetscSectionSetDof(targetSection, i, 1));
+    for (PetscInt i = 0; i < nparts; i++) PetscCall(PetscSectionSetDof(targetSection, i, 1));
     PetscCall(PetscSectionSetUp(targetSection));
   }
 
@@ -56,9 +53,9 @@ int main(int argc, char **argv)
       PetscBool opt, pkg;
 
       PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-      if (opt) {
+      if (opt == PETSC_TRUE) {
         PetscCall(PetscStrInList("partitioner", logList, ',', &pkg));
-        if (pkg) PetscCall(PetscLogEventExcludeClass(PETSCPARTITIONER_CLASSID));
+        if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PETSCPARTITIONER_CLASSID));
       }
     }
     PetscCall(PetscLogEventBegin(event, p, NULL, NULL, NULL));
@@ -83,11 +80,8 @@ int main(int argc, char **argv)
   PetscCall(PetscPartitionerViewFromOptions(p, NULL, "-part_view"));
 
   /* test partitioning a graph on one process only (not main) */
-  if (rank == size - 1) {
-    PetscCall(PetscPartitionerPartition(p, nparts, nv, vv, vadj, vertexSection, NULL, targetSection, partSection, &partition));
-  } else {
-    PetscCall(PetscPartitionerPartition(p, nparts, 0, NULL, NULL, vertexSection, NULL, targetSection, partSection, &partition));
-  }
+  if (rank == size - 1) PetscCall(PetscPartitionerPartition(p, nparts, nv, vv, vadj, vertexSection, NULL, targetSection, partSection, &partition));
+  else PetscCall(PetscPartitionerPartition(p, nparts, 0, NULL, NULL, vertexSection, NULL, targetSection, partSection, &partition));
   PetscCall(PetscObjectSetName((PetscObject)partSection, "SEQ SECTION"));
   PetscCall(PetscSectionView(partSection, NULL));
   PetscCall(ISOnComm(partition, PETSC_COMM_WORLD, PETSC_USE_POINTER, &is));
@@ -97,16 +91,15 @@ int main(int argc, char **argv)
   PetscCall(ISDestroy(&partition));
 
   PetscCall(PetscObjectTypeCompareAny((PetscObject)p, &sequential, PETSCPARTITIONERCHACO, NULL));
-  if (sequential) goto finally;
+  if (sequential == PETSC_TRUE) goto finally;
 
   /* test partitioning a graph on a subset of the processes only */
-  if (rank % 2) {
-    PetscCall(PetscPartitionerPartition(p, nparts, 0, NULL, NULL, NULL, NULL, targetSection, partSection, &partition));
-  } else {
-    PetscInt i, totv = nv * ((size + 1) / 2), *pvadj;
+  if (rank % 2) PetscCall(PetscPartitionerPartition(p, nparts, 0, NULL, NULL, NULL, NULL, targetSection, partSection, &partition));
+  else {
+    PetscInt totv = nv * ((size + 1) / 2), *pvadj;
 
     PetscCall(PetscMalloc1(2 * nv, &pvadj));
-    for (i = 0; i < nv; i++) {
+    for (PetscInt i = 0; i < nv; i++) {
       pvadj[2 * i]     = (nv * (rank / 2) + totv + i - 1) % totv;
       pvadj[2 * i + 1] = (nv * (rank / 2) + totv + i + 1) % totv;
     }

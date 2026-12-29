@@ -45,15 +45,13 @@ static PetscErrorCode MatMult_SeqFFTW(Mat A, Vec x, Vec y)
   PetscInt ndim = fft->ndim, *dim = fft->dim;
 
   PetscFunctionBegin;
-  if (!fftw->p_forward && fftw->p_flag != FFTW_ESTIMATE) {
+  if (fftw->p_forward == NULL && fftw->p_flag != FFTW_ESTIMATE) {
     /* The data in the in/out arrays is overwritten so need a dummy array for computation, see FFTW manual sec2.1 or sec4 */
     PetscCall(VecDuplicate(x, &xx));
     PetscCall(VecGetArrayRead(xx, &x_array));
-  } else {
-    PetscCall(VecGetArrayRead(x, &x_array));
-  }
+  } else PetscCall(VecGetArrayRead(x, &x_array));
   PetscCall(VecGetArray(y, &y_array));
-  if (!fftw->p_forward) { /* create a plan, then execute it */
+  if (fftw->p_forward == NULL) { /* create a plan, then execute it */
     switch (ndim) {
     case 1:
 #if PetscDefined(USE_COMPLEX)
@@ -123,9 +121,7 @@ static PetscErrorCode MatMult_SeqFFTW(Mat A, Vec x, Vec y)
 #else
     fftw_execute_dft_r2c(fftw->p_forward, (double *)x_array, (fftw_complex *)y_array);
 #endif
-  } else {
-    fftw_execute(fftw->p_forward);
-  }
+  } else fftw_execute(fftw->p_forward);
   PetscCall(VecRestoreArray(y, &y_array));
   PetscCall(VecRestoreArrayRead(x, &x_array));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -148,15 +144,13 @@ static PetscErrorCode MatMultTranspose_SeqFFTW(Mat A, Vec x, Vec y)
 #endif
 
   PetscFunctionBegin;
-  if (!fftw->p_backward && fftw->p_flag != FFTW_ESTIMATE) {
+  if (fftw->p_backward == NULL && fftw->p_flag != FFTW_ESTIMATE) {
     /* The data in the in/out arrays is overwritten so need a dummy array for computation, see FFTW manual sec2.1 or sec4 */
     PetscCall(VecDuplicate(x, &xx));
     PetscCall(VecGetArrayRead(xx, &x_array));
-  } else {
-    PetscCall(VecGetArrayRead(x, &x_array));
-  }
+  } else PetscCall(VecGetArrayRead(x, &x_array));
   PetscCall(VecGetArray(y, &y_array));
-  if (!fftw->p_backward) { /* create a plan, then execute it */
+  if (fftw->p_backward == NULL) { /* create a plan, then execute it */
     switch (ndim) {
     case 1:
 #if PetscDefined(USE_COMPLEX)
@@ -207,9 +201,7 @@ static PetscErrorCode MatMultTranspose_SeqFFTW(Mat A, Vec x, Vec y)
 #else
     fftw_execute_dft_c2r(fftw->p_backward, (fftw_complex *)x_array, (double *)y_array);
 #endif
-  } else {
-    fftw_execute(fftw->p_backward);
-  }
+  } else fftw_execute(fftw->p_backward);
   PetscCall(VecRestoreArray(y, &y_array));
   PetscCall(VecRestoreArrayRead(x, &x_array));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -228,15 +220,13 @@ static PetscErrorCode MatMult_MPIFFTW(Mat A, Vec x, Vec y)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
-  if (!fftw->p_forward && fftw->p_flag != FFTW_ESTIMATE) {
+  if (fftw->p_forward == NULL && fftw->p_flag != FFTW_ESTIMATE) {
     /* The data in the in/out arrays is overwritten so need a dummy array for computation, see FFTW manual sec2.1 or sec4 */
     PetscCall(VecDuplicate(x, &xx));
     PetscCall(VecGetArrayRead(xx, &x_array));
-  } else {
-    PetscCall(VecGetArrayRead(x, &x_array));
-  }
+  } else PetscCall(VecGetArrayRead(x, &x_array));
   PetscCall(VecGetArray(y, &y_array));
-  if (!fftw->p_forward) { /* create a plan, then execute it */
+  if (fftw->p_forward == NULL) { /* create a plan, then execute it */
     switch (ndim) {
     case 1:
   #if PetscDefined(USE_COMPLEX)
@@ -279,9 +269,7 @@ static PetscErrorCode MatMult_MPIFFTW(Mat A, Vec x, Vec y)
   }
   if (fftw->finarray != x_array || fftw->foutarray != y_array) { /* use existing plan on new arrays */
     fftw_execute_dft(fftw->p_forward, (fftw_complex *)x_array, (fftw_complex *)y_array);
-  } else {
-    fftw_execute(fftw->p_forward);
-  }
+  } else fftw_execute(fftw->p_forward);
   PetscCall(VecRestoreArray(y, &y_array));
   PetscCall(VecRestoreArrayRead(x, &x_array));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -299,15 +287,13 @@ static PetscErrorCode MatMultTranspose_MPIFFTW(Mat A, Vec x, Vec y)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
-  if (!fftw->p_backward && fftw->p_flag != FFTW_ESTIMATE) {
+  if (fftw->p_backward == NULL && fftw->p_flag != FFTW_ESTIMATE) {
     /* The data in the in/out arrays is overwritten so need a dummy array for computation, see FFTW manual sec2.1 or sec4 */
     PetscCall(VecDuplicate(x, &xx));
     PetscCall(VecGetArrayRead(xx, &x_array));
-  } else {
-    PetscCall(VecGetArrayRead(x, &x_array));
-  }
+  } else PetscCall(VecGetArrayRead(x, &x_array));
   PetscCall(VecGetArray(y, &y_array));
-  if (!fftw->p_backward) { /* create a plan, then execute it */
+  if (fftw->p_backward == NULL) { /* create a plan, then execute it */
     switch (ndim) {
     case 1:
   #if PetscDefined(USE_COMPLEX)
@@ -350,9 +336,7 @@ static PetscErrorCode MatMultTranspose_MPIFFTW(Mat A, Vec x, Vec y)
   }
   if (fftw->binarray != x_array || fftw->boutarray != y_array) { /* use existing plan on new arrays */
     fftw_execute_dft(fftw->p_backward, (fftw_complex *)x_array, (fftw_complex *)y_array);
-  } else {
-    fftw_execute(fftw->p_backward);
-  }
+  } else fftw_execute(fftw->p_backward);
   PetscCall(VecRestoreArray(y, &y_array));
   PetscCall(VecRestoreArrayRead(x, &x_array));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -367,7 +351,7 @@ static PetscErrorCode MatDestroy_FFTW(Mat A)
   PetscFunctionBegin;
   fftw_destroy_plan(fftw->p_forward);
   fftw_destroy_plan(fftw->p_backward);
-  if (fftw->iodims) free(fftw->iodims);
+  if (fftw->iodims != NULL) free(fftw->iodims);
   PetscCall(PetscFree(fftw->dim_fftw));
   PetscCall(PetscFree(fft->data));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatCreateVecsFFTW_C", NULL));
@@ -488,23 +472,21 @@ PetscErrorCode MatCreateVecsFFTW_FFTW(Mat A, Vec *fin, Vec *fout, Vec *bout)
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (size == 1) { /* sequential case */
 #if PetscDefined(USE_COMPLEX)
-    if (fin) PetscCall(VecCreateSeq(PETSC_COMM_SELF, fft->N, fin));
-    if (fout) PetscCall(VecCreateSeq(PETSC_COMM_SELF, fft->N, fout));
-    if (bout) PetscCall(VecCreateSeq(PETSC_COMM_SELF, fft->N, bout));
+    if (fin != NULL) PetscCall(VecCreateSeq(PETSC_COMM_SELF, fft->N, fin));
+    if (fout != NULL) PetscCall(VecCreateSeq(PETSC_COMM_SELF, fft->N, fout));
+    if (bout != NULL) PetscCall(VecCreateSeq(PETSC_COMM_SELF, fft->N, bout));
 #else
-    if (fin) PetscCall(VecCreateSeq(PETSC_COMM_SELF, fft->n, fin));
-    if (fout) PetscCall(VecCreateSeq(PETSC_COMM_SELF, fft->n, fout));
-    if (bout) PetscCall(VecCreateSeq(PETSC_COMM_SELF, fft->n, bout));
+    if (fin != NULL) PetscCall(VecCreateSeq(PETSC_COMM_SELF, fft->n, fin));
+    if (fout != NULL) PetscCall(VecCreateSeq(PETSC_COMM_SELF, fft->n, fout));
+    if (bout != NULL) PetscCall(VecCreateSeq(PETSC_COMM_SELF, fft->n, bout));
 #endif
 #if !PetscDefined(HAVE_MPIUNI)
   } else { /* parallel cases */
     Mat_FFTW     *fftw = (Mat_FFTW *)fft->data;
-    PetscInt      ndim = fft->ndim, *dim = fft->dim;
-    ptrdiff_t     alloc_local, local_n0, local_0_start;
-    ptrdiff_t     local_n1;
+    PetscInt      ndim = fft->ndim, n1, N1;
+    PetscInt     *dim  = fft->dim;
+    ptrdiff_t     alloc_local, local_n0, local_0_start, local_n1, local_1_start;
     fftw_complex *data_fout;
-    ptrdiff_t     local_1_start;
-    PetscInt      n1, N1;
   #if PetscDefined(USE_COMPLEX)
     fftw_complex *data_fin, *data_bout;
   #else
@@ -518,7 +500,7 @@ PetscErrorCode MatCreateVecsFFTW_FFTW(Mat A, Vec *fin, Vec *fout, Vec *bout)
       SETERRQ(comm, PETSC_ERR_SUP, "FFTW does not allow parallel real 1D transform");
   #else
       alloc_local = fftw_mpi_local_size_1d(dim[0], comm, FFTW_FORWARD, FFTW_ESTIMATE, &local_n0, &local_0_start, &local_n1, &local_1_start);
-      if (fin) {
+      if (fin != NULL) {
         data_fin = (fftw_complex *)fftw_malloc(sizeof(fftw_complex) * alloc_local);
         PetscCall(PetscIntCast(local_n0, &n1));
         PetscCall(PetscIntCast(fft->N, &N1));
@@ -527,7 +509,7 @@ PetscErrorCode MatCreateVecsFFTW_FFTW(Mat A, Vec *fin, Vec *fout, Vec *bout)
         (*fin)->ops->duplicate = VecDuplicate_FFTW_fin;
         (*fin)->ops->destroy   = VecDestroy_MPIFFTW;
       }
-      if (fout) {
+      if (fout != NULL) {
         data_fout = (fftw_complex *)fftw_malloc(sizeof(fftw_complex) * alloc_local);
         PetscCall(PetscIntCast(local_n1, &n1));
         PetscCall(PetscIntCast(fft->N, &N1));
@@ -537,7 +519,7 @@ PetscErrorCode MatCreateVecsFFTW_FFTW(Mat A, Vec *fin, Vec *fout, Vec *bout)
         (*fout)->ops->destroy   = VecDestroy_MPIFFTW;
       }
       alloc_local = fftw_mpi_local_size_1d(dim[0], comm, FFTW_BACKWARD, FFTW_ESTIMATE, &local_n0, &local_0_start, &local_n1, &local_1_start);
-      if (bout) {
+      if (bout != NULL) {
         data_bout = (fftw_complex *)fftw_malloc(sizeof(fftw_complex) * alloc_local);
         PetscCall(PetscIntCast(local_n1, &n1));
         PetscCall(PetscIntCast(fft->N, &N1));
@@ -553,21 +535,21 @@ PetscErrorCode MatCreateVecsFFTW_FFTW(Mat A, Vec *fin, Vec *fout, Vec *bout)
       alloc_local = fftw_mpi_local_size_2d_transposed(dim[0], dim[1] / 2 + 1, comm, &local_n0, &local_0_start, &local_n1, &local_1_start);
       PetscCall(PetscIntCast(2 * dim[0] * (dim[1] / 2 + 1), &N1));
       PetscCall(PetscIntCast(2 * local_n0 * (dim[1] / 2 + 1), &n1));
-      if (fin) {
+      if (fin != NULL) {
         data_finr = (double *)fftw_malloc(sizeof(double) * alloc_local * 2);
         PetscCall(VecCreateMPIWithArray(comm, 1, (PetscInt)n1, N1, (PetscScalar *)data_finr, fin));
         PetscCall(PetscObjectCompose((PetscObject)*fin, "FFTmatrix", (PetscObject)A));
         (*fin)->ops->duplicate = VecDuplicate_FFTW_fin;
         (*fin)->ops->destroy   = VecDestroy_MPIFFTW;
       }
-      if (fout) {
+      if (fout != NULL) {
         data_fout = (fftw_complex *)fftw_malloc(sizeof(fftw_complex) * alloc_local);
         PetscCall(VecCreateMPIWithArray(comm, 1, (PetscInt)n1, N1, (PetscScalar *)data_fout, fout));
         PetscCall(PetscObjectCompose((PetscObject)*fout, "FFTmatrix", (PetscObject)A));
         (*fout)->ops->duplicate = VecDuplicate_FFTW_fout;
         (*fout)->ops->destroy   = VecDestroy_MPIFFTW;
       }
-      if (bout) {
+      if (bout != NULL) {
         data_boutr = (double *)fftw_malloc(sizeof(double) * alloc_local * 2);
         PetscCall(VecCreateMPIWithArray(comm, 1, (PetscInt)n1, N1, (PetscScalar *)data_boutr, bout));
         PetscCall(PetscObjectCompose((PetscObject)*bout, "FFTmatrix", (PetscObject)A));
@@ -577,21 +559,21 @@ PetscErrorCode MatCreateVecsFFTW_FFTW(Mat A, Vec *fin, Vec *fout, Vec *bout)
   #else
       /* Get local size */
       alloc_local = fftw_mpi_local_size_2d(dim[0], dim[1], comm, &local_n0, &local_0_start);
-      if (fin) {
+      if (fin != NULL) {
         data_fin = (fftw_complex *)fftw_malloc(sizeof(fftw_complex) * alloc_local);
         PetscCall(VecCreateMPIWithArray(comm, 1, fft->n, fft->N, (const PetscScalar *)data_fin, fin));
         PetscCall(PetscObjectCompose((PetscObject)*fin, "FFTmatrix", (PetscObject)A));
         (*fin)->ops->duplicate = VecDuplicate_FFTW_fin;
         (*fin)->ops->destroy   = VecDestroy_MPIFFTW;
       }
-      if (fout) {
+      if (fout != NULL) {
         data_fout = (fftw_complex *)fftw_malloc(sizeof(fftw_complex) * alloc_local);
         PetscCall(VecCreateMPIWithArray(comm, 1, fft->n, fft->N, (const PetscScalar *)data_fout, fout));
         PetscCall(PetscObjectCompose((PetscObject)*fout, "FFTmatrix", (PetscObject)A));
         (*fout)->ops->duplicate = VecDuplicate_FFTW_fout;
         (*fout)->ops->destroy   = VecDestroy_MPIFFTW;
       }
-      if (bout) {
+      if (bout != NULL) {
         data_bout = (fftw_complex *)fftw_malloc(sizeof(fftw_complex) * alloc_local);
         PetscCall(VecCreateMPIWithArray(comm, 1, fft->n, fft->N, (const PetscScalar *)data_bout, bout));
         PetscCall(PetscObjectCompose((PetscObject)*bout, "FFTmatrix", (PetscObject)A));
@@ -605,21 +587,21 @@ PetscErrorCode MatCreateVecsFFTW_FFTW(Mat A, Vec *fin, Vec *fout, Vec *bout)
       alloc_local = fftw_mpi_local_size_3d_transposed(dim[0], dim[1], dim[2] / 2 + 1, comm, &local_n0, &local_0_start, &local_n1, &local_1_start);
       PetscCall(PetscIntCast(2 * dim[0] * dim[1] * (dim[2] / 2 + 1), &N1));
       PetscCall(PetscIntCast(2 * local_n0 * dim[1] * (dim[2] / 2 + 1), &n1));
-      if (fin) {
+      if (fin != NULL) {
         data_finr = (double *)fftw_malloc(sizeof(double) * alloc_local * 2);
         PetscCall(VecCreateMPIWithArray(comm, 1, (PetscInt)n1, N1, (PetscScalar *)data_finr, fin));
         PetscCall(PetscObjectCompose((PetscObject)*fin, "FFTmatrix", (PetscObject)A));
         (*fin)->ops->duplicate = VecDuplicate_FFTW_fin;
         (*fin)->ops->destroy   = VecDestroy_MPIFFTW;
       }
-      if (fout) {
+      if (fout != NULL) {
         data_fout = (fftw_complex *)fftw_malloc(sizeof(fftw_complex) * alloc_local);
         PetscCall(VecCreateMPIWithArray(comm, 1, n1, N1, (PetscScalar *)data_fout, fout));
         PetscCall(PetscObjectCompose((PetscObject)*fout, "FFTmatrix", (PetscObject)A));
         (*fout)->ops->duplicate = VecDuplicate_FFTW_fout;
         (*fout)->ops->destroy   = VecDestroy_MPIFFTW;
       }
-      if (bout) {
+      if (bout != NULL) {
         data_boutr = (double *)fftw_malloc(sizeof(double) * alloc_local * 2);
         PetscCall(VecCreateMPIWithArray(comm, 1, (PetscInt)n1, N1, (PetscScalar *)data_boutr, bout));
         PetscCall(PetscObjectCompose((PetscObject)*bout, "FFTmatrix", (PetscObject)A));
@@ -628,21 +610,21 @@ PetscErrorCode MatCreateVecsFFTW_FFTW(Mat A, Vec *fin, Vec *fout, Vec *bout)
       }
   #else
       alloc_local = fftw_mpi_local_size_3d(dim[0], dim[1], dim[2], comm, &local_n0, &local_0_start);
-      if (fin) {
+      if (fin != NULL) {
         data_fin = (fftw_complex *)fftw_malloc(sizeof(fftw_complex) * alloc_local);
         PetscCall(VecCreateMPIWithArray(comm, 1, fft->n, fft->N, (const PetscScalar *)data_fin, fin));
         PetscCall(PetscObjectCompose((PetscObject)*fin, "FFTmatrix", (PetscObject)A));
         (*fin)->ops->duplicate = VecDuplicate_FFTW_fin;
         (*fin)->ops->destroy   = VecDestroy_MPIFFTW;
       }
-      if (fout) {
+      if (fout != NULL) {
         data_fout = (fftw_complex *)fftw_malloc(sizeof(fftw_complex) * alloc_local);
         PetscCall(VecCreateMPIWithArray(comm, 1, fft->n, fft->N, (const PetscScalar *)data_fout, fout));
         PetscCall(PetscObjectCompose((PetscObject)*fout, "FFTmatrix", (PetscObject)A));
         (*fout)->ops->duplicate = VecDuplicate_FFTW_fout;
         (*fout)->ops->destroy   = VecDestroy_MPIFFTW;
       }
-      if (bout) {
+      if (bout != NULL) {
         data_bout = (fftw_complex *)fftw_malloc(sizeof(fftw_complex) * alloc_local);
         PetscCall(VecCreateMPIWithArray(comm, 1, fft->n, fft->N, (const PetscScalar *)data_bout, bout));
         PetscCall(PetscObjectCompose((PetscObject)*bout, "FFTmatrix", (PetscObject)A));
@@ -659,21 +641,21 @@ PetscErrorCode MatCreateVecsFFTW_FFTW(Mat A, Vec *fin, Vec *fout, Vec *bout)
       N1                                    = 2 * fft->N * (PetscInt)(fftw->dim_fftw[fftw->ndim_fftw - 1]) / ((PetscInt)temp);
       (fftw->dim_fftw)[fftw->ndim_fftw - 1] = temp;
 
-      if (fin) {
+      if (fin != NULL) {
         data_finr = (double *)fftw_malloc(sizeof(double) * alloc_local * 2);
         PetscCall(VecCreateMPIWithArray(comm, 1, fft->n, N1, (PetscScalar *)data_finr, fin));
         PetscCall(PetscObjectCompose((PetscObject)*fin, "FFTmatrix", (PetscObject)A));
         (*fin)->ops->duplicate = VecDuplicate_FFTW_fin;
         (*fin)->ops->destroy   = VecDestroy_MPIFFTW;
       }
-      if (fout) {
+      if (fout != NULL) {
         data_fout = (fftw_complex *)fftw_malloc(sizeof(fftw_complex) * alloc_local);
         PetscCall(VecCreateMPIWithArray(comm, 1, fft->n, N1, (PetscScalar *)data_fout, fout));
         PetscCall(PetscObjectCompose((PetscObject)*fout, "FFTmatrix", (PetscObject)A));
         (*fout)->ops->duplicate = VecDuplicate_FFTW_fout;
         (*fout)->ops->destroy   = VecDestroy_MPIFFTW;
       }
-      if (bout) {
+      if (bout != NULL) {
         data_boutr = (double *)fftw_malloc(sizeof(double) * alloc_local * 2);
         PetscCall(VecCreateMPIWithArray(comm, 1, fft->n, N1, (PetscScalar *)data_boutr, bout));
         PetscCall(PetscObjectCompose((PetscObject)*bout, "FFTmatrix", (PetscObject)A));
@@ -682,21 +664,21 @@ PetscErrorCode MatCreateVecsFFTW_FFTW(Mat A, Vec *fin, Vec *fout, Vec *bout)
       }
   #else
       alloc_local = fftw_mpi_local_size(fftw->ndim_fftw, fftw->dim_fftw, comm, &local_n0, &local_0_start);
-      if (fin) {
+      if (fin != NULL) {
         data_fin = (fftw_complex *)fftw_malloc(sizeof(fftw_complex) * alloc_local);
         PetscCall(VecCreateMPIWithArray(comm, 1, fft->n, fft->N, (const PetscScalar *)data_fin, fin));
         PetscCall(PetscObjectCompose((PetscObject)*fin, "FFTmatrix", (PetscObject)A));
         (*fin)->ops->duplicate = VecDuplicate_FFTW_fin;
         (*fin)->ops->destroy   = VecDestroy_MPIFFTW;
       }
-      if (fout) {
+      if (fout != NULL) {
         data_fout = (fftw_complex *)fftw_malloc(sizeof(fftw_complex) * alloc_local);
         PetscCall(VecCreateMPIWithArray(comm, 1, fft->n, fft->N, (const PetscScalar *)data_fout, fout));
         PetscCall(PetscObjectCompose((PetscObject)*fout, "FFTmatrix", (PetscObject)A));
         (*fout)->ops->duplicate = VecDuplicate_FFTW_fout;
         (*fout)->ops->destroy   = VecDestroy_MPIFFTW;
       }
-      if (bout) {
+      if (bout != NULL) {
         data_bout = (fftw_complex *)fftw_malloc(sizeof(fftw_complex) * alloc_local);
         PetscCall(VecCreateMPIWithArray(comm, 1, fft->n, fft->N, (const PetscScalar *)data_bout, bout));
         PetscCall(PetscObjectCompose((PetscObject)*bout, "FFTmatrix", (PetscObject)A));
@@ -710,9 +692,9 @@ PetscErrorCode MatCreateVecsFFTW_FFTW(Mat A, Vec *fin, Vec *fout, Vec *bout)
        v->array_allocated=NULL. A regular replacearray call won't free the memory and only causes
        memory leaks. We void these pointers here to avoid accident uses.
     */
-    if (fin) (*fin)->ops->replacearray = NULL;
-    if (fout) (*fout)->ops->replacearray = NULL;
-    if (bout) (*bout)->ops->replacearray = NULL;
+    if (fin != NULL) (*fin)->ops->replacearray = NULL;
+    if (fout != NULL) (*fout)->ops->replacearray = NULL;
+    if (bout != NULL) (*bout)->ops->replacearray = NULL;
 #endif
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -750,9 +732,8 @@ static PetscErrorCode VecScatterPetscToFFTW_FFTW(Mat A, Vec x, Vec y)
 {
   MPI_Comm    comm;
   Mat_FFT    *fft = (Mat_FFT *)A->data;
-  PetscInt    low;
+  PetscInt    low, vsize, vsize1;
   PetscMPIInt rank, size;
-  PetscInt    vsize, vsize1;
   VecScatter  vecscat;
   IS          list1;
 
@@ -775,13 +756,11 @@ static PetscErrorCode VecScatterPetscToFFTW_FFTW(Mat A, Vec x, Vec y)
   } else {
     Mat_FFTW *fftw = (Mat_FFTW *)fft->data;
     PetscInt  ndim = fft->ndim, *dim = fft->dim, n1;
-    ptrdiff_t local_n0, local_0_start;
-    ptrdiff_t local_n1, local_1_start;
+    ptrdiff_t local_n0, local_0_start, local_n1, local_1_start;
     IS        list2;
   #if !PetscDefined(USE_COMPLEX)
-    PetscInt  i, j, k, partial_dim;
-    PetscInt *indx1, *indx2, tempindx, tempindx1;
-    PetscInt  NM;
+    PetscInt  j, partial_dim, tempindx, tempindx1, NM;
+    PetscInt *indx1, *indx2;
     ptrdiff_t temp;
   #else
     PetscInt nstart, nlow;
@@ -828,12 +807,9 @@ static PetscErrorCode VecScatterPetscToFFTW_FFTW(Mat A, Vec x, Vec y)
       PetscCall(PetscMalloc1((PetscInt)local_n0 * dim[1], &indx1));
       PetscCall(PetscMalloc1((PetscInt)local_n0 * dim[1], &indx2));
 
-      if (dim[1] % 2 == 0) {
-        NM = dim[1] + 2;
-      } else {
-        NM = dim[1] + 1;
-      }
-      for (i = 0; i < local_n0; i++) {
+      if (dim[1] % 2 == 0) NM = dim[1] + 2;
+      else NM = dim[1] + 1;
+      for (PetscInt i = 0; i < local_n0; i++) {
         for (j = 0; j < dim[1]; j++) {
           tempindx  = i * dim[1] + j;
           tempindx1 = i * NM + j;
@@ -884,9 +860,9 @@ static PetscErrorCode VecScatterPetscToFFTW_FFTW(Mat A, Vec x, Vec y)
       if (dim[2] % 2 == 0) NM = dim[2] + 2;
       else NM = dim[2] + 1;
 
-      for (i = 0; i < local_n0; i++) {
+      for (PetscInt i = 0; i < local_n0; i++) {
         for (j = 0; j < dim[1]; j++) {
-          for (k = 0; k < dim[2]; k++) {
+          for (PetscInt k = 0; k < dim[2]; k++) {
             tempindx  = i * dim[1] * dim[2] + j * dim[2] + k;
             tempindx1 = i * dim[1] * NM + j * NM + k;
 
@@ -944,7 +920,7 @@ static PetscErrorCode VecScatterPetscToFFTW_FFTW(Mat A, Vec x, Vec y)
       else NM = 1;
 
       j = low;
-      for (i = 0, k = 1; i < (PetscInt)local_n0 * partial_dim; i++, k++) {
+      for (PetscInt i = 0, k = 1; i < (PetscInt)local_n0 * partial_dim; i++, k++) {
         indx1[i] = local_0_start * partial_dim + i;
         indx2[i] = j;
         if (k % dim[ndim - 1] == 0) j += NM;
@@ -1022,13 +998,11 @@ static PetscErrorCode VecScatterFFTWToPetsc_FFTW(Mat A, Vec x, Vec y)
   } else {
     Mat_FFTW *fftw = (Mat_FFTW *)fft->data;
     PetscInt  ndim = fft->ndim, *dim = fft->dim;
-    ptrdiff_t local_n0, local_0_start;
-    ptrdiff_t local_n1, local_1_start;
+    ptrdiff_t local_n0, local_0_start, local_n1, local_1_start;
     IS        list2;
   #if !PetscDefined(USE_COMPLEX)
-    PetscInt  i, j, k, partial_dim;
-    PetscInt *indx1, *indx2, tempindx, tempindx1;
-    PetscInt  NM;
+    PetscInt  j, partial_dim, tempindx, tempindx1, NM;
+    PetscInt *indx1, *indx2;
     ptrdiff_t temp;
   #else
     PetscInt nlow, nstart;
@@ -1078,7 +1052,7 @@ static PetscErrorCode VecScatterFFTWToPetsc_FFTW(Mat A, Vec x, Vec y)
       if (dim[1] % 2 == 0) NM = dim[1] + 2;
       else NM = dim[1] + 1;
 
-      for (i = 0; i < local_n0; i++) {
+      for (PetscInt i = 0; i < local_n0; i++) {
         for (j = 0; j < dim[1]; j++) {
           tempindx  = i * dim[1] + j;
           tempindx1 = i * NM + j;
@@ -1126,9 +1100,9 @@ static PetscErrorCode VecScatterFFTWToPetsc_FFTW(Mat A, Vec x, Vec y)
       if (dim[2] % 2 == 0) NM = dim[2] + 2;
       else NM = dim[2] + 1;
 
-      for (i = 0; i < local_n0; i++) {
+      for (PetscInt i = 0; i < local_n0; i++) {
         for (j = 0; j < dim[1]; j++) {
-          for (k = 0; k < dim[2]; k++) {
+          for (PetscInt k = 0; k < dim[2]; k++) {
             tempindx  = i * dim[1] * dim[2] + j * dim[2] + k;
             tempindx1 = i * dim[1] * NM + j * NM + k;
 
@@ -1185,7 +1159,7 @@ static PetscErrorCode VecScatterFFTWToPetsc_FFTW(Mat A, Vec x, Vec y)
       else NM = 1;
 
       j = low;
-      for (i = 0, k = 1; i < (PetscInt)local_n0 * partial_dim; i++, k++) {
+      for (PetscInt i = 0, k = 1; i < (PetscInt)local_n0 * partial_dim; i++, k++) {
         PetscCall(PetscIntCast(local_0_start * partial_dim + i, &indx1[i]));
         indx2[i] = j;
         if (k % dim[ndim - 1] == 0) j += NM;
@@ -1227,7 +1201,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_FFTW(Mat A)
   const char *plans[]  = {"FFTW_ESTIMATE", "FFTW_MEASURE", "FFTW_PATIENT", "FFTW_EXHAUSTIVE"};
   unsigned    iplans[] = {FFTW_ESTIMATE, FFTW_MEASURE, FFTW_PATIENT, FFTW_EXHAUSTIVE};
   PetscBool   flg;
-  PetscInt    p_flag, partial_dim = 1, ctr;
+  PetscInt    p_flag, partial_dim = 1;
   PetscMPIInt size, rank;
   ptrdiff_t  *pdim;
 #if !PetscDefined(USE_COMPLEX)
@@ -1247,7 +1221,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_FFTW(Mat A)
 #if !PetscDefined(USE_COMPLEX)
   tot_dim = 2 * dim[0];
 #endif
-  for (ctr = 1; ctr < ndim; ctr++) {
+  for (PetscInt ctr = 1; ctr < ndim; ctr++) {
     partial_dim *= dim[ctr];
     pdim[ctr] = dim[ctr];
 #if !PetscDefined(USE_COMPLEX)
@@ -1351,7 +1325,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_FFTW(Mat A)
 #endif
   }
 
-  for (ctr = 0; ctr < ndim; ctr++) (fftw->dim_fftw)[ctr] = dim[ctr];
+  for (PetscInt ctr = 0; ctr < ndim; ctr++) (fftw->dim_fftw)[ctr] = dim[ctr];
 
   fftw->p_forward  = NULL;
   fftw->p_backward = NULL;
@@ -1377,7 +1351,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_FFTW(Mat A)
   /* get runtime options */
   PetscOptionsBegin(PetscObjectComm((PetscObject)A), ((PetscObject)A)->prefix, "FFTW Options", "Mat");
   PetscCall(PetscOptionsEList("-mat_fftw_plannerflags", "Planner Flags", "None", plans, 4, plans[0], &p_flag, &flg));
-  if (flg) fftw->p_flag = iplans[p_flag];
+  if (flg == PETSC_TRUE) fftw->p_flag = iplans[p_flag];
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }

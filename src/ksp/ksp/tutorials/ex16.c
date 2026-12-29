@@ -23,8 +23,7 @@ int main(int argc, char **args)
   Mat         A;       /* linear system matrix */
   KSP         ksp;     /* linear solver context */
   PetscReal   norm;    /* norm of solution error */
-  PetscInt    ntimes, i, j, k, Ii, J, Istart, Iend;
-  PetscInt    m = 8, n = 7, its;
+  PetscInt    ntimes, i, j, J, Istart, Iend, m = 8, n = 7, its;
   PetscBool   flg = PETSC_FALSE;
   PetscScalar v, one = 1.0, rhs;
 
@@ -33,10 +32,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix for use in solving a series of
-         linear systems of the form, A x_i = b_i, for i=1,2,...
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Compute the matrix for use in solving a series of
+     linear systems of the form, A x_i = b_i, for i=1,2,...
+  */
   /*
      Create parallel matrix, specifying only its global dimensions.
      When using MatCreate(), the matrix format can be specified at
@@ -62,7 +61,7 @@ int main(int argc, char **args)
         appropriate processor during matrix assembly).
       - Always specify global rows and columns of matrix entries.
    */
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -112,9 +111,7 @@ int main(int argc, char **args)
   PetscCall(VecDuplicate(u, &b));
   PetscCall(VecDuplicate(b, &x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
 
   /*
      Create linear solver context
@@ -136,7 +133,7 @@ int main(int argc, char **args)
   */
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
        Solve several linear systems of the form  A x_i = b_i
        I.e., we retain the same matrix (A) for all systems, but
        change the right-hand-side vector (b_i) at each step.
@@ -145,11 +142,11 @@ int main(int argc, char **args)
        preconditioner setup operations (e.g., factorization for ILU)
        be done during the first call to KSPSolve() only; such operations
        will NOT be repeated for successive solves.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   ntimes = 2;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-ntimes", &ntimes, NULL));
-  for (k = 1; k < ntimes + 1; k++) {
+  for (PetscInt k = 1; k < ntimes + 1; k++) {
     /*
        Set exact solution; then compute right-hand-side vector.  We use
        an exact solution of a vector with all elements equal to 1.0*k.
@@ -162,7 +159,7 @@ int main(int argc, char **args)
        View the exact solution vector if desired
     */
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_exact_sol", &flg, NULL));
-    if (flg) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
+    if (flg == PETSC_TRUE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
     PetscCall(KSPSolve(ksp, b, x));
 
@@ -179,9 +176,7 @@ int main(int argc, char **args)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Norm of error %g System %" PetscInt_FMT ": iterations %" PetscInt_FMT "\n", (double)norm, k, its));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Clean up
   /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.

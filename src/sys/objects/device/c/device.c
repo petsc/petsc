@@ -24,7 +24,7 @@ PetscErrorCode PetscDeviceDestroy(PetscDevice *device)
 {
   PetscFunctionBegin;
   PetscAssertPointer(device, 1);
-  if (*device) *device = NULL;
+  if (*device != NULL) *device = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -37,7 +37,7 @@ PetscErrorCode PetscDeviceConfigure(PETSC_UNUSED PetscDevice device)
 PetscErrorCode PetscDeviceView(PETSC_UNUSED PetscDevice device, PetscViewer viewer)
 {
   PetscFunctionBegin;
-  if (viewer) PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
+  if (viewer != NULL) PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -93,7 +93,7 @@ PetscErrorCode PetscDeviceContextDestroy(PetscDeviceContext *dctx)
   PetscFunctionBegin;
   PetscAssertPointer(dctx, 1);
   PetscAssert(*dctx != PetscDeviceContextDefault, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot modify or destroy PetscDeviceContextDefault");
-  if (*dctx) *dctx = NULL;
+  if (*dctx != NULL) *dctx = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -197,7 +197,7 @@ PetscErrorCode PetscDeviceContextSynchronize(PETSC_UNUSED PetscDeviceContext dct
 PetscErrorCode PetscDeviceContextDelay(PETSC_UNUSED PetscDeviceContext dctx, PetscReal seconds)
 {
   PetscFunctionBegin;
-  PetscCheck(seconds >= 0 && !PetscIsInfOrNanReal(seconds), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Delay must be finite and nonnegative, got %g", (double)seconds);
+  PetscCheck(seconds >= 0 && PetscIsInfOrNanReal(seconds) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Delay must be finite and nonnegative, got %g", (double)seconds);
   if (seconds) PetscCall(PetscSleep(seconds));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -218,7 +218,7 @@ PetscErrorCode PetscDeviceContextView(PETSC_UNUSED PetscDeviceContext dctx, PETS
 PetscErrorCode PetscDeviceContextViewFromOptions(PETSC_UNUSED PetscDeviceContext dctx, PetscObject obj, const char name[])
 {
   PetscFunctionBegin;
-  if (obj) PetscValidHeader(obj, 2);
+  if (obj != NULL) PetscValidHeader(obj, 2);
   PetscAssertPointer(name, 3);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -298,7 +298,7 @@ PetscErrorCode PetscDeviceGetDefaultForType_Internal(PETSC_UNUSED PetscDeviceTyp
 PetscErrorCode PetscDeviceRegisterMemory(const void *PETSC_RESTRICT ptr, PetscMemType mtype, PETSC_UNUSED size_t size)
 {
   PetscFunctionBegin;
-  if (PetscMemTypeHost(mtype)) PetscAssertPointer(ptr, 1);
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) PetscAssertPointer(ptr, 1);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -333,9 +333,9 @@ PetscErrorCode PetscRestoreMarkedObjectMap_Internal(size_t nkeys, PETSC_UNUSED P
   PetscAssertPointer(modes, 3);
   PetscAssertPointer(ndeps, 4);
   PetscAssertPointer(dependencies, 5);
-  if (*keys) *keys = NULL;
-  if (*modes) *modes = NULL;
-  if (*ndeps) *ndeps = NULL;
-  if (*dependencies) *dependencies = NULL;
+  if (*keys != NULL) *keys = NULL;
+  if (*modes != NULL) *modes = NULL;
+  if (*ndeps != NULL) *ndeps = NULL;
+  if (*dependencies != NULL) *dependencies = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

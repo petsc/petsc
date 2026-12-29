@@ -24,7 +24,7 @@ int main(int argc, char *argv[])
 {
   MPI_Comm               comm;
   Mat                    J, B;
-  PetscInt               i, j, k, l, rstart, rend, m, n, top_bs, row_bs, col_bs, nlocblocks, *idx, nrowblocks, ncolblocks, *ridx, *cidx, *icol, *irow;
+  PetscInt               rstart, rend, m, n, top_bs, row_bs, col_bs, nlocblocks, *idx, nrowblocks, ncolblocks, *ridx, *cidx, *icol, *irow;
   PetscScalar           *vals;
   ISLocalToGlobalMapping brmap;
   IS                     is0, is1;
@@ -61,7 +61,7 @@ int main(int argc, char *argv[])
 
   nlocblocks = (rend - rstart) / top_bs + 2;
   PetscCall(PetscMalloc1(nlocblocks, &idx));
-  for (i = 0; i < nlocblocks; i++) idx[i] = (rstart / top_bs + i - 1 + m / top_bs) % (m / top_bs);
+  for (PetscInt i = 0; i < nlocblocks; i++) idx[i] = (rstart / top_bs + i - 1 + m / top_bs) % (m / top_bs);
   PetscCall(ISLocalToGlobalMappingCreate(comm, top_bs, nlocblocks, idx, PETSC_OWN_POINTER, &brmap));
   PetscCall(PetscPrintf(comm, "Block ISLocalToGlobalMapping:\n"));
   PetscCall(ISLocalToGlobalMappingView(brmap, PETSC_VIEWER_STDOUT_WORLD));
@@ -73,13 +73,13 @@ int main(int argc, char *argv[])
   nrowblocks = (rend - rstart) / row_bs;
   ncolblocks = (rend - rstart) / col_bs;
   PetscCall(PetscMalloc2(nrowblocks, &ridx, ncolblocks, &cidx));
-  for (i = 0; i < nrowblocks; i++) ridx[i] = i + ((i > nrowblocks / 2) ^ !rstart);
-  for (i = 0; i < ncolblocks; i++) cidx[i] = i + ((i < ncolblocks / 2) ^ !!rstart);
+  for (PetscInt i = 0; i < nrowblocks; i++) ridx[i] = i + ((i > nrowblocks / 2) ^ !rstart);
+  for (PetscInt i = 0; i < ncolblocks; i++) cidx[i] = i + ((i < ncolblocks / 2) ^ !!rstart);
   PetscCall(ISCreateBlock(PETSC_COMM_SELF, row_bs, nrowblocks, ridx, PETSC_COPY_VALUES, &is0));
   PetscCall(ISCreateBlock(PETSC_COMM_SELF, col_bs, ncolblocks, cidx, PETSC_COPY_VALUES, &is1));
   PetscCall(PetscFree2(ridx, cidx));
 
-  if (diag) {
+  if (diag == PETSC_TRUE) {
     PetscCall(ISDestroy(&is1));
     PetscCall(PetscObjectReference((PetscObject)is0));
     is1        = is0;
@@ -91,14 +91,14 @@ int main(int argc, char *argv[])
   PetscCall(MatZeroEntries(J));
 
   PetscCall(PetscMalloc3(row_bs, &irow, col_bs, &icol, row_bs * col_bs, &vals));
-  for (i = 0; i < nrowblocks; i++) {
-    for (j = 0; j < ncolblocks; j++) {
-      for (k = 0; k < row_bs; k++) {
-        for (l = 0; l < col_bs; l++) vals[k * col_bs + l] = i * 100000 + j * 1000 + k * 10 + l;
+  for (PetscInt i = 0; i < nrowblocks; i++) {
+    for (PetscInt j = 0; j < ncolblocks; j++) {
+      for (PetscInt k = 0; k < row_bs; k++) {
+        for (PetscInt l = 0; l < col_bs; l++) vals[k * col_bs + l] = i * 100000 + j * 1000 + k * 10 + l;
         irow[k] = i * row_bs + k;
       }
-      for (l = 0; l < col_bs; l++) icol[l] = j * col_bs + l;
-      if (blocked) PetscCall(MatSetValuesBlockedLocal(B, 1, &i, 1, &j, vals, ADD_VALUES));
+      for (PetscInt l = 0; l < col_bs; l++) icol[l] = j * col_bs + l;
+      if (blocked == PETSC_TRUE) PetscCall(MatSetValuesBlockedLocal(B, 1, &i, 1, &j, vals, ADD_VALUES));
       else PetscCall(MatSetValuesLocal(B, row_bs, irow, col_bs, icol, vals, ADD_VALUES));
     }
   }

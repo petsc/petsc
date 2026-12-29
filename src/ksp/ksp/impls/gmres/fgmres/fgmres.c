@@ -54,8 +54,7 @@ static PetscErrorCode KSPFGMRESResidual(KSP ksp)
 static PetscErrorCode KSPFGMRESCycle(PetscInt *itcount, KSP ksp)
 {
   KSP_FGMRES *fgmres = (KSP_FGMRES *)ksp->data;
-  PetscReal   res_norm;
-  PetscReal   hapbnd, tt;
+  PetscReal   res_norm, hapbnd, tt;
   PetscBool   hapend = PETSC_FALSE;                /* indicates happy breakdown ending */
   PetscInt    loc_it;                              /* local count of # of dir. in Krylov space */
   PetscInt    restart_size = fgmres->restart_size; /* max # of directions Krylov space */
@@ -87,7 +86,7 @@ static PetscErrorCode KSPFGMRESCycle(PetscInt *itcount, KSP ksp)
   /* check for the convergence - maybe the current guess is good enough */
   PetscCall((*ksp->converged)(ksp, ksp->its, res_norm, &ksp->reason, ksp->cnvP));
   if (ksp->reason) {
-    if (itcount) *itcount = 0;
+    if (itcount != NULL) *itcount = 0;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -172,9 +171,9 @@ static PetscErrorCode KSPFGMRESCycle(PetscInt *itcount, KSP ksp)
     PetscCall((*ksp->converged)(ksp, ksp->its, res_norm, &ksp->reason, ksp->cnvP));
 
     /* Catch error in happy breakdown and signal convergence and break from loop */
-    if (hapend) {
+    if (hapend == PETSC_TRUE) {
       if (!ksp->reason) {
-        PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy break down, but convergence was not indicated. Residual norm = %g", (double)res_norm);
+        PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy break down, but convergence was not indicated. Residual norm = %g", (double)res_norm);
         ksp->reason = KSP_DIVERGED_BREAKDOWN;
         break;
       }
@@ -182,7 +181,7 @@ static PetscErrorCode KSPFGMRESCycle(PetscInt *itcount, KSP ksp)
   }
   /* END OF ITERATION LOOP */
 
-  if (itcount) *itcount = loc_it;
+  if (itcount != NULL) *itcount = loc_it;
 
   /*
     Down here we have to solve for the "best" coefficients of the Krylov
@@ -216,11 +215,8 @@ static PetscErrorCode KSPSolve_FGMRES(KSP ksp)
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)ksp));
 
   /* Compute the initial (NOT preconditioned) residual */
-  if (!ksp->guess_zero) {
-    PetscCall(KSPFGMRESResidual(ksp));
-  } else { /* guess is 0 so residual is F (which is in ksp->vec_rhs) */
-    PetscCall(VecCopy(ksp->vec_rhs, VEC_VV(0)));
-  }
+  if (ksp->guess_zero == PETSC_FALSE) PetscCall(KSPFGMRESResidual(ksp));
+  else PetscCall(VecCopy(ksp->vec_rhs, VEC_VV(0))); // guess is 0 so residual is F (which is in ksp->vec_rhs)
   /* This may be true only on a subset of MPI processes; setting it here so it will be detected by the first norm computation in the Krylov method */
   PetscCall(VecFlag(VEC_VV(0), ksp->reason == KSP_DIVERGED_PC_FAILED));
 
@@ -252,7 +248,7 @@ static PetscErrorCode KSPDestroy_FGMRES(KSP ksp)
 static PetscErrorCode KSPFGMRESBuildSoln(PetscScalar *nrs, Vec vguess, Vec vdest, KSP ksp, PetscInt it)
 {
   PetscScalar tt;
-  PetscInt    ii, k, j;
+  PetscInt    k;
   KSP_FGMRES *fgmres = (KSP_FGMRES *)ksp->data;
 
   PetscFunctionBegin;
@@ -268,15 +264,12 @@ static PetscErrorCode KSPFGMRESBuildSoln(PetscScalar *nrs, Vec vguess, Vec vdest
 
   /* solve the upper triangular system - RS is the right side and HH is
      the upper triangular matrix  - put soln in nrs */
-  if (*HH(it, it) != 0.0) {
-    nrs[it] = *RS(it) / *HH(it, it);
-  } else {
-    nrs[it] = 0.0;
-  }
-  for (ii = 1; ii <= it; ii++) {
+  if (*HH(it, it) != 0.0) nrs[it] = *RS(it) / *HH(it, it);
+  else nrs[it] = 0.0;
+  for (PetscInt ii = 1; ii <= it; ii++) {
     k  = it - ii;
     tt = *RS(k);
-    for (j = k + 1; j <= it; j++) tt = tt - *HH(k, j) * nrs[j];
+    for (PetscInt j = k + 1; j <= it; j++) tt = tt - *HH(k, j) * nrs[j];
     nrs[k] = tt / *HH(k, k);
   }
 
@@ -330,7 +323,7 @@ static PetscErrorCode KSPFGMRESUpdateHessenberg(KSP ksp, PetscInt it, PetscBool 
 
   /* compute new plane rotation */
 
-  if (!hapend) {
+  if (hapend == PETSC_FALSE) {
     tt = PetscSqrtScalar(PetscConj(*hh) * *hh + PetscConj(*(hh + 1)) * *(hh + 1));
     if (tt == 0.0) {
       ksp->reason = KSP_DIVERGED_NULL;
@@ -396,17 +389,17 @@ static PetscErrorCode KSPBuildSolution_FGMRES(KSP ksp, Vec ptr, Vec *result)
   KSP_FGMRES *fgmres = (KSP_FGMRES *)ksp->data;
 
   PetscFunctionBegin;
-  if (!ptr) {
-    if (!fgmres->sol_temp) PetscCall(VecDuplicate(ksp->vec_sol, &fgmres->sol_temp));
+  if (ptr == NULL) {
+    if (fgmres->sol_temp == NULL) PetscCall(VecDuplicate(ksp->vec_sol, &fgmres->sol_temp));
     ptr = fgmres->sol_temp;
   }
-  if (!fgmres->nrs) {
+  if (fgmres->nrs == NULL) {
     /* allocate the work area */
     PetscCall(PetscMalloc1(fgmres->restart_size, &fgmres->nrs));
   }
 
   PetscCall(KSPFGMRESBuildSoln(fgmres->nrs, ksp->vec_sol, ptr, ksp, fgmres->it));
-  if (result) *result = ptr;
+  if (result != NULL) *result = ptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -418,9 +411,9 @@ static PetscErrorCode KSPSetFromOptions_FGMRES(KSP ksp, PetscOptionItems PetscOp
   PetscCall(KSPSetFromOptions_GMRES(ksp, PetscOptionsObject));
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP flexible GMRES Options");
   PetscCall(PetscOptionsBoolGroupBegin("-ksp_fgmres_modifypcnochange", "do not vary the preconditioner", "KSPFlexibleSetModifyPC", &flg));
-  if (flg) PetscCall(KSPFlexibleSetModifyPC(ksp, KSPFlexibleModifyPCNoChange, NULL, NULL));
+  if (flg == PETSC_TRUE) PetscCall(KSPFlexibleSetModifyPC(ksp, KSPFlexibleModifyPCNoChange, NULL, NULL));
   PetscCall(PetscOptionsBoolGroupEnd("-ksp_fgmres_modifypcksp", "vary the KSP based preconditioner", "KSPFlexibleSetModifyPC", &flg));
-  if (flg) PetscCall(KSPFlexibleSetModifyPC(ksp, KSPFlexibleModifyPCKSP, NULL, NULL));
+  if (flg == PETSC_TRUE) PetscCall(KSPFlexibleSetModifyPC(ksp, KSPFlexibleModifyPCKSP, NULL, NULL));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -449,7 +442,7 @@ PetscErrorCode KSPReset_FGMRES(KSP ksp)
     for (i = 1; i < fgmres->nwork_alloc; i++) PetscCall(VecDestroyVecs(fgmres->mwork_alloc[i], &fgmres->prevecs_user_work[i]));
   }
   PetscCall(PetscFree(fgmres->prevecs_user_work));
-  if (fgmres->modifydestroy) PetscCall((*fgmres->modifydestroy)(&fgmres->modifyctx));
+  if (fgmres->modifydestroy != NULL) PetscCall((*fgmres->modifydestroy)(&fgmres->modifyctx));
   PetscCall(KSPReset_GMRES(ksp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -460,9 +453,8 @@ static PetscErrorCode KSPGMRESSetRestart_FGMRES(KSP ksp, PetscInt restart_size)
 
   PetscFunctionBegin;
   PetscCheck(restart_size >= 1, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_OUTOFRANGE, "Restart must be positive");
-  if (!ksp->setupstage) {
-    gmres->restart_size = restart_size;
-  } else if (gmres->restart_size != restart_size) {
+  if (!ksp->setupstage) gmres->restart_size = restart_size;
+  else if (gmres->restart_size != restart_size) {
     gmres->restart_size = restart_size;
     ksp->setupstage     = KSP_SETUP_NEW;
     /* free the data structures, then create them again */

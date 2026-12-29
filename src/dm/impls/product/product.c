@@ -16,7 +16,7 @@ static PetscErrorCode DMView_Product(DM dm, PetscViewer viewer)
 
   PetscFunctionBegin;
   for (PetscInt d = 0; d < DMPRODUCT_MAX_DIM; ++d) {
-    if (product->dm[d]) {
+    if (product->dm[d] != NULL) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  DM that defines dimension %" PetscInt_FMT "\n", d));
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(PetscViewerASCIIPushTab(viewer));

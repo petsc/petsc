@@ -10,7 +10,7 @@ PetscErrorCode MINPACKdsm(PetscInt *m, PetscInt *n, PetscInt *npairs, PetscInt *
   PetscInt i__1, i__2, i__3;
 
   /* Local variables */
-  PetscInt i, j, maxclq, numgrp;
+  PetscInt maxclq, numgrp;
 
   /*     Given the sparsity pattern of an m by n matrix A, this */
   /*     subroutine determines a partition of the columns of A */
@@ -98,7 +98,7 @@ PetscErrorCode MINPACKdsm(PetscInt *m, PetscInt *n, PetscInt *npairs, PetscInt *
 
   *mingrp = 0;
   i__1    = *m;
-  for (i = 1; i <= i__1; ++i) {
+  for (PetscInt i = 1; i <= i__1; ++i) {
     /* Computing MAX */
     i__2    = *mingrp;
     i__3    = ipntr[i + 1] - ipntr[i];
@@ -133,7 +133,7 @@ PetscErrorCode MINPACKdsm(PetscInt *m, PetscInt *n, PetscInt *npairs, PetscInt *
   if (numgrp < *maxgrp) {
     *maxgrp = numgrp;
     i__1    = *n;
-    for (j = 1; j <= i__1; ++j) ngrp[j] = iwa[j];
+    for (PetscInt j = 1; j <= i__1; ++j) ngrp[j] = iwa[j];
 
     /*        Exit if the incidence-degree ordering is optimal. */
 
@@ -152,7 +152,7 @@ PetscErrorCode MINPACKdsm(PetscInt *m, PetscInt *n, PetscInt *npairs, PetscInt *
   if (numgrp < *maxgrp) {
     *maxgrp = numgrp;
     i__1    = *n;
-    for (j = 1; j <= i__1; ++j) ngrp[j] = iwa[j];
+    for (PetscInt j = 1; j <= i__1; ++j) ngrp[j] = iwa[j];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

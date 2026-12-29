@@ -45,14 +45,12 @@ int main(int argc, char **args)
   PetscInt        overlap; /* width of subdomain overlap */
   PetscInt        m, n;    /* mesh dimensions in x- and y- directions */
   PetscInt        M, N;    /* number of subdomains in x- and y- directions */
-  PetscInt        i, j, Ii, J, Istart, Iend;
+  PetscInt        i, j, J, Istart, Iend;
   PetscMPIInt     size;
-  PetscBool       flg;
-  PetscBool       user_set_subdomains;
+  PetscBool       flg, user_set_subdomains;
   PetscScalar     v, one = 1.0;
   MatPartitioning part;
-  IS              coarseparts, fineparts;
-  IS              is, isn, isrows;
+  IS              coarseparts, fineparts, is, isn, isrows;
   MPI_Comm        comm;
   PetscReal       e;
 
@@ -75,10 +73,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsInt("-overlap", "Size of tile overlap.", "PCGASMSetSubdomains2D", overlap, &overlap, NULL));
   PetscOptionsEnd();
 
-  /* -------------------------------------------------------------------
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     ------------------------------------------------------------------- */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
 
   /*
      Assemble the matrix for the five point stencil, YET AGAIN
@@ -88,7 +86,7 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatSetUp(A));
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -152,20 +150,16 @@ int main(int argc, char **args)
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCSetType(pc, PCGASM));
   PetscCall(KSPSetFromOptions(ksp));
-  /* -------------------------------------------------------------------
-                      Solve the linear system
-     ------------------------------------------------------------------- */
+  // Solve the linear system
 
   PetscCall(KSPSolve(ksp, b, x));
-  /* -------------------------------------------------------------------
-                      Compare result to the exact solution
-     ------------------------------------------------------------------- */
+  // Compare result to the exact solution
   PetscCall(VecAXPY(x, -1.0, u));
   PetscCall(VecNorm(x, NORM_INFINITY, &e));
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-print_error", &flg, NULL));
-  if (flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Infinity norm of the error: %g\n", (double)e));
+  if (flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Infinity norm of the error: %g\n", (double)e));
   /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.

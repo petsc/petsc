@@ -38,10 +38,7 @@ typedef struct {
 
 static inline void ManufacturedSolution2D(PetscReal Lx, PetscReal Ly, PetscReal x, PetscReal y, PetscReal t, PetscReal h0, PetscReal A, PetscReal *h, PetscReal *hu, PetscReal *hv)
 {
-  PetscReal sx = PetscSinReal(2.0 * PETSC_PI * x / Lx);
-  PetscReal sy = PetscSinReal(2.0 * PETSC_PI * y / Ly);
-  PetscReal cx = PetscCosReal(2.0 * PETSC_PI * x / Lx);
-  PetscReal cy = PetscCosReal(2.0 * PETSC_PI * y / Ly);
+  PetscReal sx = PetscSinReal(2.0 * PETSC_PI * x / Lx), sy = PetscSinReal(2.0 * PETSC_PI * y / Ly), cx = PetscCosReal(2.0 * PETSC_PI * x / Lx), cy = PetscCosReal(2.0 * PETSC_PI * y / Ly);
 
   *h  = h0 + A * PetscSinReal(t) * sx * sy;
   *hu = A * PetscCosReal(t) * cx * sy;
@@ -54,23 +51,9 @@ static inline void ManufacturedSolution2D(PetscReal Lx, PetscReal Ly, PetscReal 
    ranges in [h0-A, h0+A] and the source divides by h*h), so this hot path skips the per-cell guard. */
 static inline void ManufacturedSource2D(PetscReal Lx, PetscReal Ly, PetscReal x, PetscReal y, PetscReal t, PetscReal g, PetscReal h0, PetscReal A, PetscReal *S_h, PetscReal *S_hu, PetscReal *S_hv)
 {
-  PetscReal h, hu, hv;
-  PetscReal kx  = 2.0 * PETSC_PI / Lx;
-  PetscReal ky  = 2.0 * PETSC_PI / Ly;
-  PetscReal sx  = PetscSinReal(kx * x);
-  PetscReal sy  = PetscSinReal(ky * y);
-  PetscReal cx  = PetscCosReal(kx * x);
-  PetscReal cy  = PetscCosReal(ky * y);
-  PetscReal ht  = A * PetscCosReal(t) * sx * sy;
-  PetscReal hut = -A * PetscSinReal(t) * cx * sy;
-  PetscReal hvt = A * PetscCosReal(t) * sx * cy;
-  PetscReal hx  = A * PetscSinReal(t) * kx * cx * sy;
-  PetscReal hy  = A * PetscSinReal(t) * ky * sx * cy;
-  PetscReal hux = -A * PetscCosReal(t) * kx * sx * sy;
-  PetscReal huy = A * PetscCosReal(t) * ky * cx * cy;
-  PetscReal hvx = A * PetscSinReal(t) * kx * cx * cy;
-  PetscReal hvy = -A * PetscSinReal(t) * ky * sx * sy;
-  PetscReal hu2_over_h_x, huhv_over_h_y, huhv_over_h_x, hv2_over_h_y;
+  PetscReal h, hu, hv, kx = 2.0 * PETSC_PI / Lx, ky = 2.0 * PETSC_PI / Ly, sx = PetscSinReal(kx * x), sy = PetscSinReal(ky * y), cx = PetscCosReal(kx * x), cy = PetscCosReal(ky * y), ht = A * PetscCosReal(t) * sx * sy;
+  PetscReal hut = -A * PetscSinReal(t) * cx * sy, hvt = A * PetscCosReal(t) * sx * cy, hx = A * PetscSinReal(t) * kx * cx * sy, hy = A * PetscSinReal(t) * ky * sx * cy, hux = -A * PetscCosReal(t) * kx * sx * sy;
+  PetscReal huy = A * PetscCosReal(t) * ky * cx * cy, hvx = A * PetscSinReal(t) * kx * cx * cy, hvy = -A * PetscSinReal(t) * ky * sx * sy, hu2_over_h_x, huhv_over_h_y, huhv_over_h_x, hv2_over_h_y;
 
   ManufacturedSolution2D(Lx, Ly, x, y, t, h0, A, &h, &hu, &hv);
   hu2_over_h_x  = (2.0 * hu * hux * h - hu * hu * hx) / (h * h);
@@ -136,32 +119,11 @@ static PetscErrorCode ShallowWaterRHS2D(TS ts, PetscReal t, Vec X, Vec F_vec, Pe
   /* Only the Rusanov flux is implemented. */
   for (PetscInt j = ys; j < ys + ym; j++) {
     for (PetscInt i = xs; i < xs + xm; i++) {
-      PetscReal h      = PetscRealPart(x[j][i][0]);
-      PetscReal hu     = PetscRealPart(x[j][i][1]);
-      PetscReal hv     = PetscRealPart(x[j][i][2]);
-      PetscReal h_im1  = PetscRealPart(x[j][i - 1][0]);
-      PetscReal hu_im1 = PetscRealPart(x[j][i - 1][1]);
-      PetscReal hv_im1 = PetscRealPart(x[j][i - 1][2]);
-      PetscReal h_ip1  = PetscRealPart(x[j][i + 1][0]);
-      PetscReal hu_ip1 = PetscRealPart(x[j][i + 1][1]);
-      PetscReal hv_ip1 = PetscRealPart(x[j][i + 1][2]);
-      PetscReal h_jm1  = PetscRealPart(x[j - 1][i][0]);
-      PetscReal hu_jm1 = PetscRealPart(x[j - 1][i][1]);
-      PetscReal hv_jm1 = PetscRealPart(x[j - 1][i][2]);
-      PetscReal h_jp1  = PetscRealPart(x[j + 1][i][0]);
-      PetscReal hu_jp1 = PetscRealPart(x[j + 1][i][1]);
-      PetscReal hv_jp1 = PetscRealPart(x[j + 1][i][2]);
-      PetscReal F_h_i, F_hu_i, F_hv_i, u, c;
-      PetscReal F_h_im1, F_hu_im1, F_hv_im1, u_im1, c_im1;
-      PetscReal F_h_ip1, F_hu_ip1, F_hv_ip1, u_ip1, c_ip1;
-      PetscReal G_h_j, G_hu_j, G_hv_j, v, c_y;
-      PetscReal G_h_jm1, G_hu_jm1, G_hv_jm1, v_jm1, c_jm1;
-      PetscReal G_h_jp1, G_hu_jp1, G_hv_jp1, v_jp1, c_jp1;
-      PetscReal alpha_left, alpha_right, beta_bottom, beta_top;
-      PetscReal flux_h_left, flux_hu_left, flux_hv_left;
-      PetscReal flux_h_right, flux_hu_right, flux_hv_right;
-      PetscReal flux_h_bottom, flux_hu_bottom, flux_hv_bottom;
-      PetscReal flux_h_top, flux_hu_top, flux_hv_top;
+      PetscReal h = PetscRealPart(x[j][i][0]), hu = PetscRealPart(x[j][i][1]), hv = PetscRealPart(x[j][i][2]), h_im1 = PetscRealPart(x[j][i - 1][0]), hu_im1 = PetscRealPart(x[j][i - 1][1]), hv_im1 = PetscRealPart(x[j][i - 1][2]);
+      PetscReal h_ip1 = PetscRealPart(x[j][i + 1][0]), hu_ip1 = PetscRealPart(x[j][i + 1][1]), hv_ip1 = PetscRealPart(x[j][i + 1][2]), h_jm1 = PetscRealPart(x[j - 1][i][0]), hu_jm1 = PetscRealPart(x[j - 1][i][1]);
+      PetscReal hv_jm1 = PetscRealPart(x[j - 1][i][2]), h_jp1 = PetscRealPart(x[j + 1][i][0]), hu_jp1 = PetscRealPart(x[j + 1][i][1]), hv_jp1 = PetscRealPart(x[j + 1][i][2]), F_h_i, F_hu_i, F_hv_i, u, c, F_h_im1, F_hu_im1, F_hv_im1, u_im1, c_im1;
+      PetscReal F_h_ip1, F_hu_ip1, F_hv_ip1, u_ip1, c_ip1, G_h_j, G_hu_j, G_hv_j, v, c_y, G_h_jm1, G_hu_jm1, G_hv_jm1, v_jm1, c_jm1, G_h_jp1, G_hu_jp1, G_hv_jp1, v_jp1, c_jp1, alpha_left, alpha_right, beta_bottom, beta_top;
+      PetscReal flux_h_left, flux_hu_left, flux_hv_left, flux_h_right, flux_hu_right, flux_hv_right, flux_h_bottom, flux_hu_bottom, flux_hv_bottom, flux_h_top, flux_hu_top, flux_hv_top;
 
       ComputeFluxX(sw->g, h, hu, hv, &F_h_i, &F_hu_i, &F_hv_i, &u, &c);
       ComputeFluxX(sw->g, h_im1, hu_im1, hv_im1, &F_h_im1, &F_hu_im1, &F_hv_im1, &u_im1, &c_im1);
@@ -192,10 +154,8 @@ static PetscErrorCode ShallowWaterRHS2D(TS ts, PetscReal t, Vec X, Vec F_vec, Pe
       f[j][i][1] = -(flux_hu_right - flux_hu_left) / sw->dx - (flux_hu_top - flux_hu_bottom) / sw->dy;
       f[j][i][2] = -(flux_hv_right - flux_hv_left) / sw->dx - (flux_hv_top - flux_hv_bottom) / sw->dy;
 
-      if (sw->verify_mms) {
-        PetscReal x_coord = ((PetscReal)i + 0.5) * sw->dx;
-        PetscReal y_coord = ((PetscReal)j + 0.5) * sw->dy;
-        PetscReal S_h = 0.0, S_hu = 0.0, S_hv = 0.0;
+      if (sw->verify_mms == PETSC_TRUE) {
+        PetscReal x_coord = ((PetscReal)i + 0.5) * sw->dx, y_coord = ((PetscReal)j + 0.5) * sw->dy, S_h = 0.0, S_hu = 0.0, S_hv = 0.0;
 
         ManufacturedSource2D(sw->Lx, sw->Ly, x_coord, y_coord, t, sw->g, sw->h0, sw->Ax, &S_h, &S_hu, &S_hv);
         f[j][i][0] += S_h;
@@ -219,7 +179,7 @@ static PetscErrorCode ShallowWater2DContextCreate(DM da, const ShallowWater2DCon
   /* ManufacturedSource2D divides by h*h, where h = h0 + A*sin(t)*sx*sy ranges in [h0-A, h0+A].
      Enforce h0 - Ax > EX4_DRY_TOL once on the DA's comm so misuse fails collectively at setup
      instead of deadlocking on a per-cell SETERRQ from one rank during the RHS evaluation. */
-  PetscCheck(!cfg->verify_mms || cfg->h0 - cfg->Ax > EX4_DRY_TOL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_OUTOFRANGE, "MMS amplitude Ax (%g) must leave h0 (%g) > EX4_DRY_TOL (%g)", (double)cfg->Ax, (double)cfg->h0, (double)EX4_DRY_TOL);
+  PetscCheck(cfg->verify_mms == PETSC_FALSE || cfg->h0 - cfg->Ax > EX4_DRY_TOL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_OUTOFRANGE, "MMS amplitude Ax (%g) must leave h0 (%g) > EX4_DRY_TOL (%g)", (double)cfg->Ax, (double)cfg->h0, (double)EX4_DRY_TOL);
   PetscCall(PetscNew(&sw));
   /* Borrowed reference; caller owns the DM and ShallowWater2DContextDestroy() does not free it. */
   sw->da         = da;
@@ -254,7 +214,7 @@ static PetscErrorCode ShallowWater2DContextCreate(DM da, const ShallowWater2DCon
 static inline PetscErrorCode ShallowWater2DContextDestroy(ShallowWater2DCtx **ctx)
 {
   PetscFunctionBeginUser;
-  if (!*ctx) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*ctx == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(TSDestroy(&(*ctx)->ts));
   PetscCall(PetscFree(*ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -282,11 +242,7 @@ static PetscErrorCode ShallowWaterStep2DVec(ShallowWater2DCtx *sw, PetscReal t_s
 
 static inline void ShallowWaterSolution_Wave2D(PetscReal Lx, PetscReal Ly, PetscReal x, PetscReal y, PetscReal t, PetscReal g, PetscReal h0, PetscReal Ax, PetscReal Ay, PetscReal *h, PetscReal *hu, PetscReal *hv)
 {
-  PetscReal c       = PetscSqrtReal(g * h0);
-  PetscReal kx      = 2.0 * PETSC_PI / Lx;
-  PetscReal ky      = 2.0 * PETSC_PI / Ly;
-  PetscReal omega_x = c * kx;
-  PetscReal omega_y = c * ky;
+  PetscReal c = PetscSqrtReal(g * h0), kx = 2.0 * PETSC_PI / Lx, ky = 2.0 * PETSC_PI / Ly, omega_x = c * kx, omega_y = c * ky;
 
   *h  = h0 + Ax * PetscSinReal(kx * x - omega_x * t) + Ay * PetscSinReal(ky * y - omega_y * t);
   *hu = (*h) * (c / h0) * Ax * PetscCosReal(kx * x - omega_x * t);
@@ -316,17 +272,15 @@ static PetscErrorCode SetInitialCondition(DM da_state, Vec x, ShallowWater2DCtx 
   PetscInt       xs, ys, xm, ym;
 
   PetscFunctionBeginUser;
-  PetscCheck(!use_mms || PetscAbsReal(sw->Ax - sw->Ay) <= 100 * PETSC_MACHINE_EPSILON * PetscMax(PetscAbsReal(sw->Ax), PetscAbsReal(sw->Ay)), PetscObjectComm((PetscObject)da_state), PETSC_ERR_ARG_INCOMP, "MMS requires isotropic amplitude (Ax == Ay); got Ax=%g, Ay=%g",
+  PetscCheck(use_mms == PETSC_FALSE || PetscAbsReal(sw->Ax - sw->Ay) <= 100 * PETSC_MACHINE_EPSILON * PetscMax(PetscAbsReal(sw->Ax), PetscAbsReal(sw->Ay)), PetscObjectComm((PetscObject)da_state), PETSC_ERR_ARG_INCOMP, "MMS requires isotropic amplitude (Ax == Ay); got Ax=%g, Ay=%g",
              (double)sw->Ax, (double)sw->Ay);
   PetscCall(DMDAGetCorners(da_state, &xs, &ys, NULL, &xm, &ym, NULL));
   PetscCall(DMDAVecGetArrayDOFWrite(da_state, x, &x_array));
   for (PetscInt j = ys; j < ys + ym; j++) {
     for (PetscInt i = xs; i < xs + xm; i++) {
-      PetscReal xc = ((PetscReal)i + 0.5) * sw->dx;
-      PetscReal yc = ((PetscReal)j + 0.5) * sw->dy;
-      PetscReal h, hu, hv;
+      PetscReal xc = ((PetscReal)i + 0.5) * sw->dx, yc = ((PetscReal)j + 0.5) * sw->dy, h, hu, hv;
 
-      if (use_mms) ManufacturedSolution2D(sw->Lx, sw->Ly, xc, yc, 0.0, sw->h0, sw->Ax, &h, &hu, &hv);
+      if (use_mms == PETSC_TRUE) ManufacturedSolution2D(sw->Lx, sw->Ly, xc, yc, 0.0, sw->h0, sw->Ax, &h, &hu, &hv);
       else ShallowWaterSolution_Wave2D(sw->Lx, sw->Ly, xc, yc, 0.0, sw->g, sw->h0, sw->Ax, sw->Ay, &h, &hu, &hv);
       x_array[j][i][0] = h;
       x_array[j][i][1] = hu;

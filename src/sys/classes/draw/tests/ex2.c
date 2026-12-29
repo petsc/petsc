@@ -7,7 +7,7 @@ int main(int argc, char **argv)
 {
   PetscDraw   draw;
   PetscMPIInt size, rank;
-  int         x = 0, y = 0, width = 256, height = 256, i;
+  int         x = 0, y = 0, width = 256, height = 256;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -15,7 +15,7 @@ int main(int argc, char **argv)
   PetscCall(PetscDrawSetFromOptions(draw));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
-  for (i = rank; i < height; i += size) {
+  for (int i = rank; i < height; i += size) {
     PetscReal y = ((PetscReal)i) / (height - 1);
     PetscCall(PetscDrawLine(draw, 0.0, y, 1.0, y, i % 256));
   }

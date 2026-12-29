@@ -21,14 +21,14 @@
 @*/
 PetscErrorCode PetscDrawIndicatorFunction(PetscDraw draw, PetscReal xmin, PetscReal xmax, PetscReal ymin, PetscReal ymax, int c, PetscErrorCode (*indicator)(PetscCtx, PetscReal, PetscReal, PetscBool *), PetscCtx ctx)
 {
-  int       i, j, xstart, ystart, xend, yend;
+  int       xstart, ystart, xend, yend;
   PetscReal x, y;
   PetscBool isnull, flg;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(draw, PETSC_DRAW_CLASSID, 1);
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscDrawCoordinateToPixel(draw, xmin, ymin, &xstart, &ystart));
   PetscCall(PetscDrawCoordinateToPixel(draw, xmax, ymax, &xend, &yend));
@@ -38,11 +38,11 @@ PetscErrorCode PetscDrawIndicatorFunction(PetscDraw draw, PetscReal xmin, PetscR
     yend    = tmp;
   }
 
-  for (i = xstart; i <= xend; i++) {
-    for (j = ystart; j <= yend; j++) {
+  for (int i = xstart; i <= xend; i++) {
+    for (int j = ystart; j <= yend; j++) {
       PetscCall(PetscDrawPixelToCoordinate(draw, i, j, &x, &y));
       PetscCall(indicator(ctx, x, y, &flg));
-      if (flg) PetscCall(PetscDrawPointPixel(draw, i, j, c));
+      if (flg == PETSC_TRUE) PetscCall(PetscDrawPointPixel(draw, i, j, c));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);

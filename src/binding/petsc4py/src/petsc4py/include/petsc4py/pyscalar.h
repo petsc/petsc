@@ -8,8 +8,7 @@ static inline
 PyObject *PyPetscScalar_FromPetscScalar(PetscScalar s)
 {
 #if PetscDefined(USE_COMPLEX)
-  double a = (double)PetscRealPart(s);
-  double b = (double)PetscImaginaryPart(s);
+  double a = (double)PetscRealPart(s), b = (double)PetscImaginaryPart(s);
   return PyComplex_FromDoubles(a, b);
 #else
   return PyFloat_FromDouble((double)s);
@@ -21,12 +20,10 @@ PetscScalar PyPetscScalar_AsPetscScalar(PyObject *o)
 {
 #if PetscDefined(USE_COMPLEX)
 #if defined(Py_LIMITED_API)
-  PetscReal a = (PetscReal)PyComplex_RealAsDouble(o);
-  PetscReal b = (PetscReal)PyComplex_ImagAsDouble(o);
+  PetscReal a = (PetscReal)PyComplex_RealAsDouble(o), b = (PetscReal)PyComplex_ImagAsDouble(o);
 #else
   Py_complex cval = PyComplex_AsCComplex(o);
-  PetscReal a = (PetscReal)cval.real;
-  PetscReal b = (PetscReal)cval.imag;
+  PetscReal a = (PetscReal)cval.real, b = (PetscReal)cval.imag;
 #endif
   return a + b * PETSC_i;
 #else

@@ -85,7 +85,7 @@
 > 91: [33m[1mPetscErrorCode testNoDuplicatesIfElse(PetscInt *a, PetscScalar *b, PetscBool cond)[0m
       [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
   92: {
-  93:   if (cond) {
+  93:   if (cond == PETSC_TRUE) {
 [31m[1m./src/sys/tests/linter/testDuplicates.c:105:1: error:[0m Function 'testDuplicatesIfElse()' does not appear to be used anywhere outside of testDuplicates.c, and can be made static [-fstatic-function-candidate]:
   103: }
   104: 
@@ -99,7 +99,7 @@
 > 122: [33m[1mPetscErrorCode testNoDuplicatesIfElseIfElse(PetscInt *a, PetscScalar *b, PetscBool cond)[0m
        [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
   123: {
-  124:   if (cond) {
+  124:   if (cond == PETSC_TRUE) {
 [31m[1m./src/sys/tests/linter/testDuplicates.c:8:3: error:[0m Duplicate function found previous identical usage [-fduplicate-function]:
   4: {
   5:   /* no remove */
@@ -277,7 +277,7 @@
 > 108:   [33m[1mPetscAssertPointer(a, 1)[0m;
          [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^[0m
   109:   PetscAssertPointer(b, 2);
-  110:   if (cond) {
+  110:   if (cond == PETSC_TRUE) {
   111:     /* remove */
   112:     PetscAssertPointer(a, 1);
 [31m[1m./src/sys/tests/linter/testDuplicates.c:113:5: error:[0m Duplicate function found previous identical usage [-fduplicate-function]:
@@ -285,7 +285,7 @@
   108: PetscAssertPointer(a, 1);
 > 109: [33m[1mPetscAssertPointer(b, 2)[0m;
        [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^[0m
-  110: if (cond) {
+  110: if (cond == PETSC_TRUE) {
   111:   /* remove */
   112:   PetscAssertPointer(a, 1);
   113:   PetscAssertPointer(b, 2);
@@ -295,7 +295,7 @@
 > 108:   [33m[1mPetscAssertPointer(a, 1)[0m;
          [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^[0m
   109:   PetscAssertPointer(b, 2);
-  110:   if (cond) {
+  110:   if (cond == PETSC_TRUE) {
   111:     /* remove */
   112:     PetscAssertPointer(a, 1);
   113:     PetscAssertPointer(b, 2);
@@ -307,7 +307,7 @@
   108: PetscAssertPointer(a, 1);
 > 109: [33m[1mPetscAssertPointer(b, 2)[0m;
        [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^[0m
-  110: if (cond) {
+  110: if (cond == PETSC_TRUE) {
   111:   /* remove */
   112:   PetscAssertPointer(a, 1);
   113:   PetscAssertPointer(b, 2);

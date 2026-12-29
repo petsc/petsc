@@ -121,7 +121,7 @@ PetscErrorCode PetscLogStateStagePop(PetscLogState state)
   PetscFunctionBegin;
   PetscCall(PetscIntStackPop(state->stage_stack, &curStage));
   PetscCall(PetscIntStackEmpty(state->stage_stack, &empty));
-  if (!empty) PetscCall(PetscIntStackTop(state->stage_stack, &state->current_stage));
+  if (empty == PETSC_FALSE) PetscCall(PetscIntStackTop(state->stage_stack, &state->current_stage));
   else state->current_stage = -1;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -154,8 +154,7 @@ PetscErrorCode PetscLogStateGetCurrentStage(PetscLogState state, PetscLogStage *
 static PetscErrorCode PetscLogStateResize(PetscLogState state)
 {
   PetscBT  active_new;
-  PetscInt new_num_events;
-  PetscInt new_num_stages;
+  PetscInt new_num_events, new_num_stages;
 
   PetscFunctionBegin;
   PetscCall(PetscLogRegistryGetNumEvents(state->registry, NULL, &new_num_events));
@@ -171,8 +170,7 @@ static PetscErrorCode PetscLogStateResize(PetscLogState state)
 
     PetscCall(PetscMemcpy(active_new, state->active, num_chars));
   } else {
-    size_t num_chars_old = state->bt_num_stages / PETSC_BITS_PER_BYTE;
-    size_t num_chars_new = new_num_stages / PETSC_BITS_PER_BYTE;
+    size_t num_chars_old = state->bt_num_stages / PETSC_BITS_PER_BYTE, num_chars_new = new_num_stages / PETSC_BITS_PER_BYTE;
 
     for (PetscInt i = 0; i < state->bt_num_events; i++) PetscCall(PetscMemcpy(&active_new[i * num_chars_new], &state->active[i * num_chars_old], num_chars_old));
   }
@@ -299,9 +297,9 @@ PetscErrorCode PetscLogStateStageSetActive(PetscLogState state, PetscLogStage st
 {
   PetscFunctionBegin;
   PetscCheck(stage >= 0 && stage < state->bt_num_stages, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid stage %d should be in [0,%d)", stage, state->bt_num_stages);
-  if (isActive) {
+  if (isActive == PETSC_TRUE)
     for (PetscInt e = 0; e < state->bt_num_events; e++) PetscCall(PetscBTSet(state->active, stage + e * state->bt_num_stages));
-  } else {
+  else {
     for (PetscInt e = 0; e < state->bt_num_events; e++) PetscCall(PetscBTClear(state->active, stage + e * state->bt_num_stages));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -357,7 +355,7 @@ PetscErrorCode PetscLogStateEventSetActive(PetscLogState state, PetscLogStage st
   stage = (stage < 0) ? state->current_stage : stage;
   PetscCheck(event >= 0 && event < state->bt_num_events, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid event %d should be in [0,%d)", event, state->bt_num_events);
   PetscCheck(stage >= 0 && stage < state->bt_num_stages, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid stage %d should be in [0,%d)", stage, state->bt_num_stages);
-  PetscCall((isActive ? PetscBTSet : PetscBTClear)(state->active, state->current_stage + (event + 1) * state->bt_num_stages));
+  PetscCall((isActive == PETSC_TRUE ? PetscBTSet : PetscBTClear)(state->active, state->current_stage + (event + 1) * state->bt_num_stages));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -382,7 +380,7 @@ PetscErrorCode PetscLogStateEventSetActiveAll(PetscLogState state, PetscLogEvent
 {
   PetscFunctionBegin;
   PetscCheck(event >= 0 && event < state->bt_num_events, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid event %d should be in [0,%d)", event, state->bt_num_events);
-  for (int stage = 0; stage < state->bt_num_stages; stage++) PetscCall((isActive ? PetscBTSet : PetscBTClear)(state->active, state->current_stage + (event + 1) * state->bt_num_stages));
+  for (int stage = 0; stage < state->bt_num_stages; stage++) PetscCall((isActive == PETSC_TRUE ? PetscBTSet : PetscBTClear)(state->active, state->current_stage + (event + 1) * state->bt_num_stages));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -418,7 +416,7 @@ PetscErrorCode PetscLogStateClassSetActive(PetscLogState state, PetscLogStage st
   for (PetscLogEvent e = 0; e < num_events; e++) {
     PetscLogEventInfo event_info;
     PetscCall(PetscLogRegistryEventGetInfo(state->registry, e, &event_info));
-    if (event_info.classid == classid) PetscCall((isActive ? PetscBTSet : PetscBTClear)(state->active, stage + (e + 1) * state->bt_num_stages));
+    if (event_info.classid == classid) PetscCall((isActive == PETSC_TRUE ? PetscBTSet : PetscBTClear)(state->active, stage + (e + 1) * state->bt_num_stages));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -452,9 +450,8 @@ PetscErrorCode PetscLogStateClassSetActiveAll(PetscLogState state, PetscClassId 
   for (PetscLogEvent e = 0; e < num_events; e++) {
     PetscLogEventInfo event_info;
     PetscCall(PetscLogRegistryEventGetInfo(state->registry, e, &event_info));
-    if (event_info.classid == classid) {
-      for (PetscLogStage s = 0; s < num_stages; s++) PetscCall((isActive ? PetscBTSet : PetscBTClear)(state->active, s + (e + 1) * state->bt_num_stages));
-    }
+    if (event_info.classid == classid)
+      for (PetscLogStage s = 0; s < num_stages; s++) PetscCall((isActive == PETSC_TRUE ? PetscBTSet : PetscBTClear)(state->active, s + (e + 1) * state->bt_num_stages));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -486,7 +483,7 @@ PetscErrorCode PetscLogStateEventGetActive(PetscLogState state, PetscLogStage st
   stage = (stage < 0) ? state->current_stage : stage;
   PetscCheck(event >= 0 && event < state->bt_num_events, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid event %d should be in [0,%d)", event, state->bt_num_events);
   PetscCheck(stage >= 0 && stage < state->bt_num_stages, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid stage %d should be in [0,%d)", event, state->bt_num_stages);
-  *isActive = PetscLogStateStageEventIsActive(state, stage, event) ? PETSC_TRUE : PETSC_FALSE;
+  *isActive = PetscLogStateStageEventIsActive(state, stage, event) == PETSC_TRUE ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

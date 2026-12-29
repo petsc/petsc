@@ -101,28 +101,22 @@ int main(int argc, char **argv)
   PetscScalar tmp;
   PetscInt    prob_id = 0;
   PetscBool   flg, testall = PETSC_FALSE;
-  int         i, i0, imax;
+  int         i0, imax;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_all", &testall, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-prob_id", &prob_id, &flg));
-  if (!testall) {
-    if (!flg) {
-      SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Problem number must be specified with -prob_id");
-    } else if (prob_id < 1 || prob_id > 53) {
-      SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Problem number must be between 1 and 53!");
-    } else {
-      PetscCall(PetscPrintf(PETSC_COMM_SELF, "Running problem %d\n", prob_id));
-    }
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_SELF, "Running all problems\n"));
-  }
+  if (testall == PETSC_FALSE) {
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Problem number must be specified with -prob_id");
+    PetscCheck(prob_id >= 1 && prob_id <= 53, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Problem number must be between 1 and 53!");
+    PetscCall(PetscPrintf(PETSC_COMM_SELF, "Running problem %d\n", prob_id));
+  } else PetscCall(PetscPrintf(PETSC_COMM_SELF, "Running all problems\n"));
 
   PetscCall(PetscMatlabEngineCreate(PETSC_COMM_SELF, NULL, &user.mengine));
   PetscCall(PetscMatlabEngineEvaluate(user.mengine, "TestingInitialize"));
 
-  if (testall) {
+  if (testall == PETSC_TRUE) {
     i0   = 1;
     imax = 53;
   } else {
@@ -130,7 +124,7 @@ int main(int argc, char **argv)
     imax = (int)prob_id;
   }
 
-  for (i = i0; i <= imax; ++i) {
+  for (int i = i0; i <= imax; ++i) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "%d\n", i));
     PetscCall(PetscMatlabEngineEvaluate(user.mengine, "np = %d; ProblemInitialize", i));
     PetscCall(PetscMatlabEngineGetArray(user.mengine, 1, 1, &tmp, "n"));

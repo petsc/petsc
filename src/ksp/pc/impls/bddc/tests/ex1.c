@@ -72,7 +72,7 @@ static PetscErrorCode ComputeNumDof(DM dm, DofType dofsType, PetscInt p, PetscIn
       continue;
     }
     PetscCall(PetscDTBinomialInt(d, formDegree, &forms));
-    if (simplex) {
+    if (simplex == PETSC_TRUE) {
       if (d > p + formDegree - 1) {
         numDof[d] = 0;
         continue;
@@ -107,16 +107,16 @@ static PetscErrorCode ProcessOptions(TestOptions *options)
   }
   n = options->nfields;
   PetscCall(PetscOptionsEnumArray("-dofs_type", "Finite element de Rham spaces", "ex1.c", DofTypes, (PetscEnum *)options->dofsTypes, &n, &set));
-  PetscCheck(!set || n == options->nfields, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "-dofs_type requires exactly %" PetscInt_FMT " values, got %" PetscInt_FMT, options->nfields, n);
+  PetscCheck(set == PETSC_FALSE || n == options->nfields, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "-dofs_type requires exactly %" PetscInt_FMT " values, got %" PetscInt_FMT, options->nfields, n);
   n = options->nfields;
   PetscCall(PetscOptionsIntArray("-p", "Polynomial orders", "ex1.c", options->p, &n, &set));
-  PetscCheck(!set || n == options->nfields, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "-p requires exactly %" PetscInt_FMT " values, got %" PetscInt_FMT, options->nfields, n);
+  PetscCheck(set == PETSC_FALSE || n == options->nfields, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "-p requires exactly %" PetscInt_FMT " values, got %" PetscInt_FMT, options->nfields, n);
   n = options->nfields;
   PetscCall(PetscOptionsIntArray("-bc_dir_dofs", "Dirichlet boundary label values for each field (-1 for the entire boundary)", "ex1.c", options->bcDirDofs, &n, &options->bcDirSet));
-  PetscCheck(!options->bcDirSet || n == options->nfields, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "-bc_dir_dofs requires exactly %" PetscInt_FMT " values, got %" PetscInt_FMT, options->nfields, n);
+  PetscCheck(options->bcDirSet == PETSC_FALSE || n == options->nfields, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "-bc_dir_dofs requires exactly %" PetscInt_FMT " values, got %" PetscInt_FMT, options->nfields, n);
   n = options->nfields;
   PetscCall(PetscOptionsIntArray("-bc_neu_dofs", "Neumann boundary label values for each field (-1 for the entire boundary)", "ex1.c", options->bcNeuDofs, &n, &options->bcNeuSet));
-  PetscCheck(!options->bcNeuSet || n == options->nfields, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "-bc_neu_dofs requires exactly %" PetscInt_FMT " values, got %" PetscInt_FMT, options->nfields, n);
+  PetscCheck(options->bcNeuSet == PETSC_FALSE || n == options->nfields, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "-bc_neu_dofs requires exactly %" PetscInt_FMT " values, got %" PetscInt_FMT, options->nfields, n);
   PetscCall(PetscStrncpy(options->bcLabel, "Face Sets", sizeof(options->bcLabel)));
   PetscCall(PetscOptionsString("-bc_label", "Boundary label for nonnegative Dirichlet and Neumann values", "ex1.c", options->bcLabel, options->bcLabel, sizeof(options->bcLabel), NULL));
   options->view_plex_graph = PETSC_FALSE;
@@ -127,8 +127,8 @@ static PetscErrorCode ProcessOptions(TestOptions *options)
 
   for (PetscInt f = 0; f < options->nfields; f++) {
     PetscCheck(options->p[f] >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Polynomial order for field %" PetscInt_FMT " must be positive, got %" PetscInt_FMT, f, options->p[f]);
-    PetscCheck(!options->bcDirSet || options->bcDirDofs[f] >= -1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Dirichlet boundary value for field %" PetscInt_FMT " must be at least -1, got %" PetscInt_FMT, f, options->bcDirDofs[f]);
-    PetscCheck(!options->bcNeuSet || options->bcNeuDofs[f] >= -1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Neumann boundary value for field %" PetscInt_FMT " must be at least -1, got %" PetscInt_FMT, f, options->bcNeuDofs[f]);
+    PetscCheck(options->bcDirSet == PETSC_FALSE || options->bcDirDofs[f] >= -1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Dirichlet boundary value for field %" PetscInt_FMT " must be at least -1, got %" PetscInt_FMT, f, options->bcDirDofs[f]);
+    PetscCheck(options->bcNeuSet == PETSC_FALSE || options->bcNeuDofs[f] >= -1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Neumann boundary value for field %" PetscInt_FMT " must be at least -1, got %" PetscInt_FMT, f, options->bcNeuDofs[f]);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -152,11 +152,11 @@ static PetscErrorCode CreateElementMapping(DM dm, PetscSection section, PetscInt
 {
   PetscInt  *indices, *l2gIndices, *subs, *globalField, *fieldCounts, *fieldCursor;
   PetscInt **fieldIndices;
-  PetscInt   cStart, cEnd, pStart, pEnd, c, n, nlocal = 0, off = 0;
+  PetscInt   cStart, cEnd, pStart, pEnd, n, nlocal = 0, off = 0;
 
   PetscFunctionBeginUser;
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-  for (c = cStart; c < cEnd; c++) {
+  for (PetscInt c = cStart; c < cEnd; c++) {
     PetscCall(DMPlexGetClosureIndices(dm, section, section, c, PETSC_TRUE, &n, &indices, NULL, NULL));
     nlocal += n;
     PetscCall(DMPlexRestoreClosureIndices(dm, section, section, c, PETSC_TRUE, &n, &indices, NULL, NULL));
@@ -179,7 +179,7 @@ static PetscErrorCode CreateElementMapping(DM dm, PetscSection section, PetscInt
       }
     }
   }
-  for (c = cStart; c < cEnd; c++) {
+  for (PetscInt c = cStart; c < cEnd; c++) {
     PetscCall(DMPlexGetClosureIndices(dm, section, section, c, PETSC_TRUE, &n, &indices, NULL, NULL));
     for (PetscInt i = 0; i < n; i++) {
       PetscCheck(indices[i] >= 0 && indices[i] < *numDofs, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid section index %" PetscInt_FMT " not in [0,%" PetscInt_FMT ")", indices[i], *numDofs);
@@ -220,7 +220,7 @@ static PetscErrorCode CreateBoundaryIS(DM dm, PetscSection section, PetscInt nfi
 
   PetscFunctionBeginUser;
   PetscCall(DMGetLabel(dm, boundaryLabelName, &boundaryLabel));
-  PetscCheck(boundaryLabel, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "%s requires the mesh label '%s'", optionName, boundaryLabelName);
+  PetscCheck(boundaryLabel != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "%s requires the mesh label '%s'", optionName, boundaryLabelName);
   PetscCall(DMPlexLabelComplete(dm, boundaryLabel));
   for (PetscInt f = 0; f < nfields; f++) {
     if (boundaryValues[f] >= 0) {
@@ -241,7 +241,7 @@ static PetscErrorCode CreateBoundaryIS(DM dm, PetscSection section, PetscInt nfi
 
       if (boundaryValues[f] == -1) PetscCall(DMLabelHasPoint(boundaryLabel, p, &hasPoint));
       else PetscCall(DMLabelStratumHasPoint(boundaryLabel, boundaryValues[f], p, &hasPoint));
-      if (!hasPoint) continue;
+      if (hasPoint == PETSC_FALSE) continue;
       PetscCall(PetscSectionGetFieldDof(section, p, f, &fdof));
       PetscCall(PetscSectionGetFieldOffset(section, p, f, &foff));
       for (PetscInt i = 0; i < fdof; i++) marked[foff + i] = PETSC_TRUE;
@@ -251,10 +251,10 @@ static PetscErrorCode CreateBoundaryIS(DM dm, PetscSection section, PetscInt nfi
   PetscCall(ISLocalToGlobalMappingGetSize(l2g, &nlocal));
   PetscCall(ISLocalToGlobalMappingGetIndices(l2g, &l2gIndices));
   for (PetscInt i = 0; i < nlocal; i++)
-    if (marked[l2gIndices[i]]) n++;
+    if (marked[l2gIndices[i]] == PETSC_TRUE) n++;
   PetscCall(PetscMalloc1(n, &indices));
   for (PetscInt i = 0, j = 0; i < nlocal; i++)
-    if (marked[l2gIndices[i]]) indices[j++] = i;
+    if (marked[l2gIndices[i]] == PETSC_TRUE) indices[j++] = i;
   PetscCall(ISLocalToGlobalMappingRestoreIndices(l2g, &l2gIndices));
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, indices, PETSC_OWN_POINTER, boundaryIS));
   PetscCall(PetscFree(marked));
@@ -273,8 +273,7 @@ static PetscErrorCode CompareGraphs(PetscInt numCells, const PetscInt plexXadj[]
 {
   PetscFunctionBeginUser;
   for (PetscInt c = 0; c < numCells; c++) {
-    const PetscInt plexDegree = plexXadj[c + 1] - plexXadj[c];
-    const PetscInt bddcDegree = bddcXadj[c + 1] - bddcXadj[c];
+    const PetscInt plexDegree = plexXadj[c + 1] - plexXadj[c], bddcDegree = bddcXadj[c + 1] - bddcXadj[c];
 
     PetscCheck(plexDegree == bddcDegree, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cell %" PetscInt_FMT " has DMPlex degree %" PetscInt_FMT " and PCBDDCGraph degree %" PetscInt_FMT, c, plexDegree, bddcDegree);
     for (PetscInt i = 0; i < plexDegree; i++)
@@ -308,8 +307,8 @@ int main(int argc, char **argv)
   PetscCall(ProcessOptions(&options));
   PetscCall(CreateSection(dm, &options, &section));
   PetscCall(CreateElementMapping(dm, section, options.nfields, &numCells, &numDofs, &l2g, &localSubs, &fieldIS));
-  if (options.bcDirSet) PetscCall(CreateBoundaryIS(dm, section, options.nfields, options.bcDirDofs, options.bcLabel, l2g, "-bc_dir_dofs", &dirichletIS));
-  if (options.bcNeuSet) PetscCall(CreateBoundaryIS(dm, section, options.nfields, options.bcNeuDofs, options.bcLabel, l2g, "-bc_neu_dofs", &neumannIS));
+  if (options.bcDirSet == PETSC_TRUE) PetscCall(CreateBoundaryIS(dm, section, options.nfields, options.bcDirDofs, options.bcLabel, l2g, "-bc_dir_dofs", &dirichletIS));
+  if (options.bcNeuSet == PETSC_TRUE) PetscCall(CreateBoundaryIS(dm, section, options.nfields, options.bcNeuDofs, options.bcLabel, l2g, "-bc_neu_dofs", &neumannIS));
   PetscCall(CreateReferenceGraph(dm, &graphCells, &plexXadj, &plexAdjncy));
   PetscCheck(graphCells == numCells, PETSC_COMM_SELF, PETSC_ERR_PLIB, "DMPlex graph has %" PetscInt_FMT " cells, element map has %" PetscInt_FMT, graphCells, numCells);
 
@@ -321,8 +320,8 @@ int main(int argc, char **argv)
   PetscCall(PCBDDCGraphComputeConnectedComponents(graph));
   PetscCall(PCBDDCGraphCreateLocalSubdomainAdjacency(graph, &bddcCells, &bddcXadj, &bddcAdjncy));
   PetscCheck(bddcCells == numCells, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCBDDC graph has %" PetscInt_FMT " cells, element map has %" PetscInt_FMT, bddcCells, numCells);
-  if (options.view_plex_graph) PetscCall(PetscIntCSRView(numCells, plexXadj, plexAdjncy, NULL));
-  if (options.view_bddc_graph) PetscCall(PetscIntCSRView(bddcCells, bddcXadj, bddcAdjncy, NULL));
+  if (options.view_plex_graph == PETSC_TRUE) PetscCall(PetscIntCSRView(numCells, plexXadj, plexAdjncy, NULL));
+  if (options.view_bddc_graph == PETSC_TRUE) PetscCall(PetscIntCSRView(bddcCells, bddcXadj, bddcAdjncy, NULL));
   PetscCall(CompareGraphs(numCells, plexXadj, plexAdjncy, bddcXadj, bddcAdjncy));
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "Graphs match\n"));
 

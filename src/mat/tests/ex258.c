@@ -5,7 +5,7 @@ Modified from the code contributed by Pierre Jolivet \n\n";
 
 int main(int argc, char **args)
 {
-  PetscInt  n = 2, convert;
+  PetscInt  n = 2;
   Mat       A, B, Bdense, Conjugate;
   PetscBool conjugate = PETSC_FALSE, equal, flg;
 
@@ -22,7 +22,7 @@ int main(int argc, char **args)
   PetscCall(MatViewFromOptions(A, NULL, "-A_view"));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-conjugate", &conjugate, NULL));
 
-  for (convert = 0; convert < 2; convert++) {
+  for (PetscInt convert = 0; convert < 2; convert++) {
     /* convert dense matrix A to aij format */
     if (convert) PetscCall(MatConvert(A, MATAIJ, MAT_INPLACE_MATRIX, &A));
 
@@ -31,26 +31,21 @@ int main(int argc, char **args)
 
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-atb", &flg, NULL));
-    if (flg) {
-      PetscCall(MatProductSetType(B, MATPRODUCT_AtB));
-    } else {
+    if (flg == PETSC_TRUE) PetscCall(MatProductSetType(B, MATPRODUCT_AtB));
+    else {
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-ptap", &flg, NULL));
-      if (flg) {
-        PetscCall(MatProductSetType(B, MATPRODUCT_PtAP));
-      } else {
+      if (flg == PETSC_TRUE) PetscCall(MatProductSetType(B, MATPRODUCT_PtAP));
+      else {
         PetscCall(PetscOptionsGetBool(NULL, NULL, "-abt", &flg, NULL));
-        if (flg) {
-          PetscCall(MatProductSetType(B, MATPRODUCT_ABt));
-        } else {
-          PetscCall(MatProductSetType(B, MATPRODUCT_AB));
-        }
+        if (flg == PETSC_TRUE) PetscCall(MatProductSetType(B, MATPRODUCT_ABt));
+        else PetscCall(MatProductSetType(B, MATPRODUCT_AB));
       }
     }
     PetscCall(MatProductSetFromOptions(B));
     PetscCall(MatProductSymbolic(B));
 
     PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &Conjugate));
-    if (conjugate) PetscCall(MatConjugate(Conjugate));
+    if (conjugate == PETSC_TRUE) PetscCall(MatConjugate(Conjugate));
 
     /* replace input A by Conjugate */
     PetscCall(MatProductReplaceMats(Conjugate, NULL, NULL, B));
@@ -67,7 +62,7 @@ int main(int argc, char **args)
 
   /* Compare Bdense and B */
   PetscCall(MatMultEqual(Bdense, B, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Bdense != B");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Bdense != B");
 
   PetscCall(MatDestroy(&Bdense));
   PetscCall(MatDestroy(&B));

@@ -93,7 +93,7 @@ static PetscErrorCode MatSolve_SuperLU_Private(Mat A, Vec b, Vec x)
   Mat_SuperLU       *lu = (Mat_SuperLU *)A->data;
   const PetscScalar *barray;
   PetscScalar       *xarray;
-  PetscInt           info, i, n;
+  PetscInt           info, n;
   PetscReal          ferr, berr;
   static PetscBool   cite = PETSC_FALSE;
 
@@ -105,7 +105,7 @@ static PetscErrorCode MatSolve_SuperLU_Private(Mat A, Vec b, Vec x)
 
   PetscCall(VecGetLocalSize(x, &n));
   lu->B.ncol = 1; /* Set the number of right-hand side */
-  if (lu->options.Equil && !lu->rhs_dup) {
+  if (lu->options.Equil && lu->rhs_dup == NULL) {
     /* superlu overwrites b when Equil is used, thus create rhs_dup to keep user's b unchanged */
     PetscCall(PetscMalloc1(n, &lu->rhs_dup));
   }
@@ -115,9 +115,7 @@ static PetscErrorCode MatSolve_SuperLU_Private(Mat A, Vec b, Vec x)
     PetscCall(PetscArraycpy(lu->rhs_dup, barray, n));
     PetscCall(VecRestoreArrayRead(b, &barray));
     barray = lu->rhs_dup;
-  } else {
-    PetscCall(VecGetArrayRead(b, &barray));
-  }
+  } else PetscCall(VecGetArrayRead(b, &barray));
   PetscCall(VecGetArray(x, &xarray));
 
 #if PetscDefined(USE_COMPLEX)
@@ -148,7 +146,8 @@ static PetscErrorCode MatSolve_SuperLU_Private(Mat A, Vec b, Vec x)
     PetscCallExternalVoid("SuperLU:dgssvx", dgssvx(&lu->options, &lu->A, lu->perm_c, lu->perm_r, lu->etree, lu->equed, lu->R, lu->C, &lu->L, &lu->U, lu->work, lu->lwork, &lu->B, &lu->X, &lu->rpg, &lu->rcond, &ferr, &berr, &lu->Glu, &lu->mem_usage, &lu->stat, &info));
   #endif
 #endif
-  } else if (A->factortype == MAT_FACTOR_ILU) {
+  } else {
+    PetscCheck(A->factortype == MAT_FACTOR_ILU, PETSC_COMM_SELF, PETSC_ERR_SUP, "Factor type not supported");
 #if PetscDefined(USE_COMPLEX)
   #if PetscDefined(USE_REAL_SINGLE)
     PetscCallExternalVoid("SuperLU:cgsisx", cgsisx(&lu->options, &lu->A, lu->perm_c, lu->perm_r, lu->etree, lu->equed, lu->R, lu->C, &lu->L, &lu->U, lu->work, lu->lwork, &lu->B, &lu->X, &lu->rpg, &lu->rcond, &lu->Glu, &lu->mem_usage, &lu->stat, &info));
@@ -162,7 +161,7 @@ static PetscErrorCode MatSolve_SuperLU_Private(Mat A, Vec b, Vec x)
     PetscCallExternalVoid("SuperLU:dgsisx", dgsisx(&lu->options, &lu->A, lu->perm_c, lu->perm_r, lu->etree, lu->equed, lu->R, lu->C, &lu->L, &lu->U, lu->work, lu->lwork, &lu->B, &lu->X, &lu->rpg, &lu->rcond, &lu->Glu, &lu->mem_usage, &lu->stat, &info));
   #endif
 #endif
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Factor type not supported");
+  }
   if (!lu->options.Equil) PetscCall(VecRestoreArrayRead(b, &barray));
   PetscCall(VecRestoreArray(x, &xarray));
 
@@ -170,14 +169,11 @@ static PetscErrorCode MatSolve_SuperLU_Private(Mat A, Vec b, Vec x)
     if (lu->options.IterRefine) {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "Iterative Refinement:\n"));
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "  %8s%8s%16s%16s\n", "rhs", "Steps", "FERR", "BERR"));
-      for (i = 0; i < 1; ++i) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  %8d%8d%16e%16e\n", i + 1, lu->stat.RefineSteps, ferr, berr));
+      for (PetscInt i = 0; i < 1; ++i) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  %8d%8d%16e%16e\n", i + 1, lu->stat.RefineSteps, ferr, berr));
     }
   } else if (info > 0) {
-    if (lu->lwork == -1) {
-      PetscCall(PetscPrintf(PETSC_COMM_SELF, "  ** Estimated memory: %" PetscInt_FMT " bytes\n", info - lu->A.ncol));
-    } else {
-      PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Warning: gssvx() returns info %" PetscInt_FMT "\n", info));
-    }
+    if (lu->lwork == -1) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  ** Estimated memory: %" PetscInt_FMT " bytes\n", info - lu->A.ncol));
+    else PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Warning: gssvx() returns info %" PetscInt_FMT "\n", info));
   } else PetscCheck(info >= 0, PETSC_COMM_SELF, PETSC_ERR_LIB, "info = %" PetscInt_FMT ", the %" PetscInt_FMT "-th argument in gssvx() had an illegal value", info, -info);
 
   if (lu->options.PrintStat) {
@@ -239,7 +235,7 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU(Mat F, Mat A, const MatFactorIn
     lu->options.Fact = SamePattern;
     /* Ref: ~SuperLU_3.0/EXAMPLE/dlinsolx2.c */
     Destroy_SuperMatrix_Store(&lu->A);
-    if (lu->A_dup) PetscCall(MatCopy_SeqAIJ(A, lu->A_dup, SAME_NONZERO_PATTERN));
+    if (lu->A_dup != NULL) PetscCall(MatCopy_SeqAIJ(A, lu->A_dup, SAME_NONZERO_PATTERN));
 
     if (lu->lwork >= 0) {
       PetscCallExternalVoid("SuperLU:Destroy_SuperNode_Matrix", Destroy_SuperNode_Matrix(&lu->L));
@@ -251,11 +247,8 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU(Mat F, Mat A, const MatFactorIn
   /* Create the SuperMatrix for lu->A=A^T:
        Since SuperLU likes column-oriented matrices,we pass it the transpose,
        and then solve A^T X = B in MatSolve(). */
-  if (lu->A_dup) {
-    aa = (Mat_SeqAIJ *)lu->A_dup->data;
-  } else {
-    aa = (Mat_SeqAIJ *)A->data;
-  }
+  if (lu->A_dup != NULL) aa = (Mat_SeqAIJ *)lu->A_dup->data;
+  else aa = (Mat_SeqAIJ *)A->data;
 #if PetscDefined(USE_COMPLEX)
   #if PetscDefined(USE_REAL_SINGLE)
   PetscCallExternalVoid("SuperLU:cCreate_CompCol_Matrix", cCreate_CompCol_Matrix(&lu->A, A->cmap->n, A->rmap->n, aa->nz, (singlecomplex *)aa->a, aa->j, aa->i, SLU_NC, SLU_C, SLU_GE));
@@ -286,8 +279,9 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU(Mat F, Mat A, const MatFactorIn
     PetscCallExternalVoid("SuperLU:dgssvx", dgssvx(&lu->options, &lu->A, lu->perm_c, lu->perm_r, lu->etree, lu->equed, lu->R, lu->C, &lu->L, &lu->U, lu->work, lu->lwork, &lu->B, &lu->X, &lu->rpg, &lu->rcond, &ferr, &berr, &lu->Glu, &lu->mem_usage, &lu->stat, &sinfo));
   #endif
 #endif
-  } else if (F->factortype == MAT_FACTOR_ILU) {
-    /* Compute the incomplete factorization, condition number and pivot growth */
+  } else {
+    PetscCheck(F->factortype == MAT_FACTOR_ILU, PETSC_COMM_SELF, PETSC_ERR_SUP, "Factor type not supported");
+/* Compute the incomplete factorization, condition number and pivot growth */
 #if PetscDefined(USE_COMPLEX)
   #if PetscDefined(USE_REAL_SINGLE)
     PetscCallExternalVoid("SuperLU:cgsisx", cgsisx(&lu->options, &lu->A, lu->perm_c, lu->perm_r, lu->etree, lu->equed, lu->R, lu->C, &lu->L, &lu->U, lu->work, lu->lwork, &lu->B, &lu->X, &lu->rpg, &lu->rcond, &lu->Glu, &lu->mem_usage, &lu->stat, &sinfo));
@@ -301,19 +295,18 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU(Mat F, Mat A, const MatFactorIn
     PetscCallExternalVoid("SuperLU:dgsisx", dgsisx(&lu->options, &lu->A, lu->perm_c, lu->perm_r, lu->etree, lu->equed, lu->R, lu->C, &lu->L, &lu->U, lu->work, lu->lwork, &lu->B, &lu->X, &lu->rpg, &lu->rcond, &lu->Glu, &lu->mem_usage, &lu->stat, &sinfo));
   #endif
 #endif
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Factor type not supported");
+  }
   if (!sinfo || sinfo == lu->A.ncol + 1) {
     if (lu->options.PivotGrowth) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Recip. pivot growth = %e\n", lu->rpg));
     if (lu->options.ConditionNumber) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Recip. condition number = %e\n", lu->rcond));
-  } else if (sinfo > 0) {
-    if (A->erroriffailure) {
-      SETERRQ(PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot in row %" PetscInt_FMT, sinfo);
-    } else {
-      if (sinfo <= lu->A.ncol) {
-        if (lu->options.ILU_FillTol == 0.0) F->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
-        PetscCall(PetscInfo(F, "Number of zero pivots %" PetscInt_FMT ", ILU_FillTol %g\n", sinfo, lu->options.ILU_FillTol));
-      } else if (sinfo == lu->A.ncol + 1) {
-        /*
+  } else {
+    PetscCheck(sinfo > 0, PETSC_COMM_SELF, PETSC_ERR_LIB, "info = %" PetscInt_FMT ", the %" PetscInt_FMT "-th argument in gssvx() had an illegal value", sinfo, -sinfo);
+    PetscCheck(A->erroriffailure == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot in row %" PetscInt_FMT, sinfo);
+    if (sinfo <= lu->A.ncol) {
+      if (lu->options.ILU_FillTol == 0.0) F->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+      PetscCall(PetscInfo(F, "Number of zero pivots %" PetscInt_FMT ", ILU_FillTol %g\n", sinfo, lu->options.ILU_FillTol));
+    } else if (sinfo == lu->A.ncol + 1) {
+      /*
          U is nonsingular, but RCOND is less than machine
                       precision, meaning that the matrix is singular to
                       working precision. Nevertheless, the solution and
@@ -321,13 +314,12 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU(Mat F, Mat A, const MatFactorIn
                       of situations where the computed solution can be more
                       accurate than the value of RCOND would suggest.
          */
-        PetscCall(PetscInfo(F, "Matrix factor U is nonsingular, but is singular to working precision. The solution is computed. info %" PetscInt_FMT "\n", sinfo));
-      } else { /* sinfo > lu->A.ncol + 1 */
-        F->factorerrortype = MAT_FACTOR_OUTMEMORY;
-        PetscCall(PetscInfo(F, "Number of bytes allocated when memory allocation fails %" PetscInt_FMT "\n", sinfo));
-      }
+      PetscCall(PetscInfo(F, "Matrix factor U is nonsingular, but is singular to working precision. The solution is computed. info %" PetscInt_FMT "\n", sinfo));
+    } else { /* sinfo > lu->A.ncol + 1 */
+      F->factorerrortype = MAT_FACTOR_OUTMEMORY;
+      PetscCall(PetscInfo(F, "Number of bytes allocated when memory allocation fails %" PetscInt_FMT "\n", sinfo));
     }
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "info = %" PetscInt_FMT ", the %" PetscInt_FMT "-th argument in gssvx() had an illegal value", sinfo, -sinfo);
+  }
 
   if (lu->options.PrintStat) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "MatLUFactorNumeric_SuperLU():\n"));
@@ -352,7 +344,7 @@ static PetscErrorCode MatDestroy_SuperLU(Mat A)
   Mat_SuperLU *lu = (Mat_SuperLU *)A->data;
 
   PetscFunctionBegin;
-  if (lu->CleanUpSuperLU) { /* Free the SuperLU datastructures */
+  if (lu->CleanUpSuperLU == PETSC_TRUE) { /* Free the SuperLU datastructures */
     PetscCallExternalVoid("SuperLU:Destroy_SuperMatrix_Store", Destroy_SuperMatrix_Store(&lu->A));
     if (lu->lwork >= 0) {
       PetscCallExternalVoid("SuperLU:Destroy_SuperNode_Matrix", Destroy_SuperNode_Matrix(&lu->L));
@@ -384,7 +376,7 @@ static PetscErrorCode MatView_SuperLU(Mat A, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO) PetscCall(MatView_Info_SuperLU(A, viewer));
   }
@@ -405,25 +397,25 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU(Mat F, Mat A, IS r, IS c, cons
   /* Set options to F */
   PetscOptionsBegin(PetscObjectComm((PetscObject)F), ((PetscObject)F)->prefix, "SuperLU Options", "Mat");
   PetscCall(PetscOptionsBool("-mat_superlu_equil", "Equil", "None", lu->options.Equil != NO ? PETSC_TRUE : PETSC_FALSE, &flg, &set));
-  if (set) lu->options.Equil = flg ? YES : NO;
+  if (set == PETSC_TRUE) lu->options.Equil = flg == PETSC_TRUE ? YES : NO;
   PetscCall(PetscOptionsEList("-mat_superlu_colperm", "ColPerm", "None", colperm, 4, colperm[3], &indx, &flg));
-  if (flg) lu->options.ColPerm = (colperm_t)indx;
+  if (flg == PETSC_TRUE) lu->options.ColPerm = (colperm_t)indx;
   PetscCall(PetscOptionsEList("-mat_superlu_iterrefine", "IterRefine", "None", iterrefine, 4, iterrefine[0], &indx, &flg));
-  if (flg) lu->options.IterRefine = (IterRefine_t)indx;
+  if (flg == PETSC_TRUE) lu->options.IterRefine = (IterRefine_t)indx;
   PetscCall(PetscOptionsBool("-mat_superlu_symmetricmode", "SymmetricMode", "None", (PetscBool)lu->options.SymmetricMode, &flg, &set));
-  if (set && flg) lu->options.SymmetricMode = YES;
+  if (set == PETSC_TRUE && flg == PETSC_TRUE) lu->options.SymmetricMode = YES;
   PetscCall(PetscOptionsReal("-mat_superlu_diagpivotthresh", "DiagPivotThresh", "None", lu->options.DiagPivotThresh, &real_input, &flg));
-  if (flg) lu->options.DiagPivotThresh = (double)real_input;
+  if (flg == PETSC_TRUE) lu->options.DiagPivotThresh = (double)real_input;
   PetscCall(PetscOptionsBool("-mat_superlu_pivotgrowth", "PivotGrowth", "None", (PetscBool)lu->options.PivotGrowth, &flg, &set));
-  if (set && flg) lu->options.PivotGrowth = YES;
+  if (set == PETSC_TRUE && flg == PETSC_TRUE) lu->options.PivotGrowth = YES;
   PetscCall(PetscOptionsBool("-mat_superlu_conditionnumber", "ConditionNumber", "None", (PetscBool)lu->options.ConditionNumber, &flg, &set));
-  if (set && flg) lu->options.ConditionNumber = YES;
+  if (set == PETSC_TRUE && flg == PETSC_TRUE) lu->options.ConditionNumber = YES;
   PetscCall(PetscOptionsEList("-mat_superlu_rowperm", "rowperm", "None", rowperm, 2, rowperm[lu->options.RowPerm], &indx, &flg));
-  if (flg) lu->options.RowPerm = (rowperm_t)indx;
+  if (flg == PETSC_TRUE) lu->options.RowPerm = (rowperm_t)indx;
   PetscCall(PetscOptionsBool("-mat_superlu_replacetinypivot", "ReplaceTinyPivot", "None", (PetscBool)lu->options.ReplaceTinyPivot, &flg, &set));
-  if (set && flg) lu->options.ReplaceTinyPivot = YES;
+  if (set == PETSC_TRUE && flg == PETSC_TRUE) lu->options.ReplaceTinyPivot = YES;
   PetscCall(PetscOptionsBool("-mat_superlu_printstat", "PrintStat", "None", (PetscBool)lu->options.PrintStat, &flg, &set));
-  if (set && flg) lu->options.PrintStat = YES;
+  if (set == PETSC_TRUE && flg == PETSC_TRUE) lu->options.PrintStat = YES;
   PetscCall(PetscOptionsInt("-mat_superlu_lwork", "size of work array in bytes used by factorization", "None", lu->lwork, &lu->lwork, NULL));
   if (lu->lwork > 0) {
     /* lwork is in bytes, hence PetscMalloc() is used here, not PetscMalloc1()*/
@@ -434,17 +426,17 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU(Mat F, Mat A, IS r, IS c, cons
   }
   /* ilu options */
   PetscCall(PetscOptionsReal("-mat_superlu_ilu_droptol", "ILU_DropTol", "None", lu->options.ILU_DropTol, &real_input, &flg));
-  if (flg) lu->options.ILU_DropTol = (double)real_input;
+  if (flg == PETSC_TRUE) lu->options.ILU_DropTol = (double)real_input;
   PetscCall(PetscOptionsReal("-mat_superlu_ilu_filltol", "ILU_FillTol", "None", lu->options.ILU_FillTol, &real_input, &flg));
-  if (flg) lu->options.ILU_FillTol = (double)real_input;
+  if (flg == PETSC_TRUE) lu->options.ILU_FillTol = (double)real_input;
   PetscCall(PetscOptionsReal("-mat_superlu_ilu_fillfactor", "ILU_FillFactor", "None", lu->options.ILU_FillFactor, &real_input, &flg));
-  if (flg) lu->options.ILU_FillFactor = (double)real_input;
+  if (flg == PETSC_TRUE) lu->options.ILU_FillFactor = (double)real_input;
   PetscCall(PetscOptionsDeprecated("-mat_superlu_ilu_droprull", "-mat_superlu_ilu_droprule", "3.27", NULL));
   PetscCall(PetscOptionsInt("-mat_superlu_ilu_droprule", "ILU_DropRule", "None", lu->options.ILU_DropRule, &lu->options.ILU_DropRule, NULL));
   PetscCall(PetscOptionsInt("-mat_superlu_ilu_norm", "ILU_Norm", "None", lu->options.ILU_Norm, &indx, &flg));
-  if (flg) lu->options.ILU_Norm = (norm_t)indx;
+  if (flg == PETSC_TRUE) lu->options.ILU_Norm = (norm_t)indx;
   PetscCall(PetscOptionsInt("-mat_superlu_ilu_milu", "ILU_MILU", "None", lu->options.ILU_MILU, &indx, &flg));
-  if (flg) lu->options.ILU_MILU = (milu_t)indx;
+  if (flg == PETSC_TRUE) lu->options.ILU_MILU = (milu_t)indx;
   PetscOptionsEnd();
 
   lu->flg                 = DIFFERENT_NONZERO_PATTERN;
@@ -453,8 +445,8 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU(Mat F, Mat A, IS r, IS c, cons
 
   /* if we are here, the nonzero pattern has changed unless the user explicitly called MatLUFactorSymbolic */
   PetscCall(MatDestroy(&lu->A_dup));
-  if (lu->needconversion) PetscCall(MatConvert(A, MATSEQAIJ, MAT_INITIAL_MATRIX, &lu->A_dup));
-  if (lu->options.Equil == YES && !lu->A_dup) { /* superlu overwrites input matrix and rhs when Equil is used, thus create A_dup to keep user's A unchanged */
+  if (lu->needconversion == PETSC_TRUE) PetscCall(MatConvert(A, MATSEQAIJ, MAT_INITIAL_MATRIX, &lu->A_dup));
+  if (lu->options.Equil == YES && lu->A_dup == NULL) { /* superlu overwrites input matrix and rhs when Equil is used, thus create A_dup to keep user's A unchanged */
     PetscCall(MatDuplicate_SeqAIJ(A, MAT_COPY_VALUES, &lu->A_dup));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

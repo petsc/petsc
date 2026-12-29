@@ -6,12 +6,13 @@ static char help[] = "Tests various DMComposite routines.\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscMPIInt rank;
-  DM          da1, da2, packer;
-  Vec         local, global, globals[2], buffer;
-  PetscScalar value, *array;
-  PetscInt    n;
-  PetscViewer viewer;
+  PetscMPIInt  rank;
+  DM           da1, da2, packer;
+  Vec          local, global, globals[2], buffer;
+  PetscScalar  value;
+  PetscScalar *array;
+  PetscInt     n;
+  PetscViewer  viewer;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

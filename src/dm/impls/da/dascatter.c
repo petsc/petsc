@@ -31,9 +31,9 @@ PetscErrorCode DMDAGetScatter(DM da, PeOp VecScatter *gtol, PeOp VecScatter *lto
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (gtol) *gtol = dd->gtol;
-  if (ltol) {
-    if (!dd->ltol) PetscCall(DMLocalToLocalCreate_DA(da));
+  if (gtol != NULL) *gtol = dd->gtol;
+  if (ltol != NULL) {
+    if (dd->ltol == NULL) PetscCall(DMLocalToLocalCreate_DA(da));
     *ltol = dd->ltol;
   }
   PetscFunctionReturn(PETSC_SUCCESS);

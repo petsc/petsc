@@ -65,9 +65,8 @@ int main(int argc, char **argv)
 
   {
     PetscSection coord_section;
-    PetscInt     cStart, cEnd;
+    PetscInt     cStart, cEnd, cdim;
     Vec          coords;
-    PetscInt     cdim;
     PetscReal    ref_cell_bounding_box_size[3];
 
     PetscCall(DMPlexCreateFromFile(comm, file, "ex100_plex", PETSC_TRUE, &dm_read));
@@ -79,9 +78,8 @@ int main(int argc, char **argv)
     for (PetscInt cell = cStart; cell < cEnd; cell++) {
       PetscInt     num_closure = 0;
       PetscScalar *cell_coords = NULL;
-      PetscReal    cell_bounding_box_size[3], difference;
-      PetscReal    min[3] = {PETSC_MAX_REAL, PETSC_MAX_REAL, PETSC_MAX_REAL};
-      PetscReal    max[3] = {PETSC_MIN_REAL, PETSC_MIN_REAL, PETSC_MIN_REAL};
+      PetscReal    cell_bounding_box_size[3], min[3] = {PETSC_MAX_REAL, PETSC_MAX_REAL, PETSC_MAX_REAL}, max[3] = {PETSC_MIN_REAL, PETSC_MIN_REAL, PETSC_MIN_REAL};
+      PetscReal    difference;
 
       PetscCall(DMPlexVecGetClosure(dm_read, coord_section, coords, cell, &num_closure, &cell_coords));
       for (PetscInt n = 0; n < num_closure / cdim; n++) {

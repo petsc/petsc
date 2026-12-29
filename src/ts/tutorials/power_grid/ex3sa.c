@@ -26,14 +26,12 @@ int main(int argc, char **argv)
   TS           ts, quadts; /* ODE integrator */
   Vec          U;          /* solution will be stored here */
   PetscMPIInt  size;
-  PetscInt     n = 2;
+  PetscInt     n = 2, steps;
   AppCtx       ctx;
-  PetscScalar *u;
+  PetscScalar *u, *x_ptr, *y_ptr, *s_ptr;
   PetscReal    du[2]    = {0.0, 0.0};
   PetscBool    ensemble = PETSC_FALSE, flg1, flg2;
   PetscReal    ftime;
-  PetscInt     steps;
-  PetscScalar *x_ptr, *y_ptr, *s_ptr;
   Vec          lambda[1], q, mu[1];
   PetscInt     direction[2];
   PetscBool    terminate[2];
@@ -41,17 +39,13 @@ int main(int argc, char **argv)
   Mat          sp; /* Forward sensitivity matrix */
   SAMethod     sa;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "Only for sequential runs");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors
   PetscCall(MatCreate(PETSC_COMM_WORLD, &ctx.Jac));
   PetscCall(MatSetSizes(ctx.Jac, n, n, PETSC_DETERMINE, PETSC_DETERMINE));
   PetscCall(MatSetType(ctx.Jac, MATDENSE));
@@ -67,9 +61,7 @@ int main(int argc, char **argv)
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, 2, 1, NULL, &ctx.DRDU));
   PetscCall(MatSetUp(ctx.DRDU));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Set runtime options
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "Swing equation options", "");
   {
     ctx.beta    = 2;
@@ -94,7 +86,7 @@ int main(int argc, char **argv)
     PetscCall(PetscOptionsReal("-tf", "Time to start fault", "", ctx.tf, &ctx.tf, NULL));
     PetscCall(PetscOptionsReal("-tcl", "Time to end fault", "", ctx.tcl, &ctx.tcl, NULL));
     PetscCall(PetscOptionsBool("-ensemble", "Run ensemble of different initial conditions", "", ensemble, &ensemble, NULL));
-    if (ensemble) {
+    if (ensemble == PETSC_TRUE) {
       ctx.tf  = -1;
       ctx.tcl = -1;
     }
@@ -108,7 +100,7 @@ int main(int argc, char **argv)
     u[0] += du[0];
     u[1] += du[1];
     PetscCall(VecRestoreArray(U, &u));
-    if (flg1 || flg2) {
+    if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) {
       ctx.tf  = -1;
       ctx.tcl = -1;
     }
@@ -117,18 +109,14 @@ int main(int argc, char **argv)
   }
   PetscOptionsEnd();
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetType(ts, TSBEULER));
   PetscCall(TSSetRHSFunction(ts, NULL, (TSRHSFunctionFn *)RHSFunction, &ctx));
   PetscCall(TSSetRHSJacobian(ts, ctx.Jac, ctx.Jac, (TSRHSJacobianFn *)RHSJacobian, &ctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(TSSetSolution(ts, U));
 
   /*   Set RHS JacobianP */
@@ -139,9 +127,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetRHSJacobian(quadts, ctx.DRDU, ctx.DRDU, (TSRHSJacobianFn *)DRDUJacobianTranspose, &ctx));
   PetscCall(TSSetRHSJacobianP(quadts, ctx.DRDP, DRDPJacobianTranspose, &ctx));
   if (sa == SA_ADJ) {
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-      Save trajectory of solution so that TSAdjointSolve() may be used
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    // Save trajectory of solution so that TSAdjointSolve() may be used
     PetscCall(TSSetSaveTrajectory(ts));
     PetscCall(MatCreateVecs(ctx.Jac, &lambda[0], NULL));
     PetscCall(MatCreateVecs(ctx.Jacp, &mu[0], NULL));
@@ -163,9 +149,7 @@ int main(int argc, char **argv)
     PetscCall(MatAssemblyEnd(sp, MAT_FINAL_ASSEMBLY));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetMaxTime(ts, 1.0));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
   PetscCall(TSSetTimeStep(ts, 0.03125));
@@ -176,10 +160,8 @@ int main(int argc, char **argv)
 
   PetscCall(TSSetEventHandler(ts, 2, direction, terminate, EventFunction, PostEventFunction, (void *)&ctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (ensemble) {
+  // Solve nonlinear system
+  if (ensemble == PETSC_TRUE) {
     for (du[1] = -2.5; du[1] <= .01; du[1] += .1) {
       PetscCall(VecGetArray(U, &u));
       u[0] = PetscAsinScalar(ctx.Pm / ctx.Pmax);
@@ -190,16 +172,12 @@ int main(int argc, char **argv)
       PetscCall(TSSetTimeStep(ts, 0.03125));
       PetscCall(TSSolve(ts, U));
     }
-  } else {
-    PetscCall(TSSolve(ts, U));
-  }
+  } else PetscCall(TSSolve(ts, U));
   PetscCall(TSGetSolveTime(ts, &ftime));
   PetscCall(TSGetStepNumber(ts, &steps));
 
   if (sa == SA_ADJ) {
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       Adjoint model starts here
-       - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    // Adjoint model starts here
     /*   Set initial conditions for the adjoint integration */
     PetscCall(VecGetArray(lambda[0], &y_ptr));
     y_ptr[0] = 0.0;
@@ -240,9 +218,7 @@ int main(int argc, char **argv)
     PetscCall(MatDestroy(&qgrad));
     PetscCall(MatDestroy(&sp));
   }
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.  All PETSc objects should be destroyed when they are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.  All PETSc objects should be destroyed when they are no longer needed.
   PetscCall(MatDestroy(&ctx.Jac));
   PetscCall(MatDestroy(&ctx.Jacp));
   PetscCall(MatDestroy(&ctx.DRDU));

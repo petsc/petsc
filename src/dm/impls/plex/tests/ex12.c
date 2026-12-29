@@ -71,13 +71,10 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscInt    triSizes_n3[3]  = {3, 2, 3};
   PetscInt    triPoints_n3[8] = {3, 5, 6, 1, 7, 0, 2, 4};
   PetscInt    triSizes_n4[4]  = {2, 2, 2, 2};
-  PetscInt    triPoints_n4[8] = {0, 7, 1, 5, 2, 3, 4, 6};
-  PetscInt    triSizes_n8[8]  = {1, 1, 1, 1, 1, 1, 1, 1};
-  PetscInt    triPoints_n8[8] = {0, 1, 2, 3, 4, 5, 6, 7};
-  PetscInt    quadSizes[2]    = {2, 2};
-  PetscInt    quadPoints[4]   = {2, 3, 0, 1};
-  PetscInt    overlap         = user->overlap >= 0 ? user->overlap : 0;
-  PetscInt    dim;
+  PetscInt    triPoints_n4[8] = {0, 7, 1, 5, 2, 3, 4, 6}, triSizes_n8[8] = {1, 1, 1, 1, 1, 1, 1, 1}, triPoints_n8[8] = {0, 1, 2, 3, 4, 5, 6, 7};
+  PetscInt    quadSizes[2]  = {2, 2};
+  PetscInt    quadPoints[4] = {2, 3, 0, 1};
+  PetscInt    overlap       = user->overlap >= 0 ? user->overlap : 0, dim;
   PetscBool   simplex;
   PetscMPIInt rank, size;
 
@@ -90,9 +87,8 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscCall(DMPlexDistributeSetDefault(*dm, PETSC_FALSE));
   PetscCall(DMSetFromOptions(*dm));
   PetscCall(DMGetDimension(*dm, &dim));
-  if (user->testSection) {
-    PetscInt     numComp[] = {1};
-    PetscInt     numDof[]  = {0, 0, 0, 1};
+  if (user->testSection == PETSC_TRUE) {
+    PetscInt     numComp[] = {1}, numDof[] = {0, 0, 0, 1};
     PetscSection section;
 
     PetscCall(DMSetNumFields(*dm, 1));
@@ -105,31 +101,30 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscCall(PetscLogStagePop());
   PetscCall(DMPlexIsSimplex(*dm, &simplex));
   PetscCall(PetscLogStagePush(user->stages[STAGE_DISTRIBUTE]));
-  if (!user->testRedundant) {
+  if (user->testRedundant == PETSC_FALSE) {
     PetscPartitioner part;
 
     PetscCall(DMPlexGetPartitioner(*dm, &part));
     PetscCall(PetscPartitionerSetFromOptions(part));
     PetscCall(PetscPartitionerViewFromOptions(part, NULL, "-view_partitioner_pre"));
     PetscCall(DMPlexSetPartitionBalance(*dm, user->partitionBalance));
-    if (user->testPartition) {
-      const PetscInt *sizes  = NULL;
-      const PetscInt *points = NULL;
+    if (user->testPartition == PETSC_TRUE) {
+      const PetscInt *sizes = NULL, *points = NULL;
 
       if (rank == 0) {
-        if (dim == 2 && simplex && size == 2) {
+        if (dim == 2 && simplex == PETSC_TRUE && size == 2) {
           sizes  = triSizes_n2;
           points = triPoints_n2;
-        } else if (dim == 2 && simplex && size == 3) {
+        } else if (dim == 2 && simplex == PETSC_TRUE && size == 3) {
           sizes  = triSizes_n3;
           points = triPoints_n3;
-        } else if (dim == 2 && simplex && size == 4) {
+        } else if (dim == 2 && simplex == PETSC_TRUE && size == 4) {
           sizes  = triSizes_n4;
           points = triPoints_n4;
-        } else if (dim == 2 && simplex && size == 8) {
+        } else if (dim == 2 && simplex == PETSC_TRUE && size == 8) {
           sizes  = triSizes_n8;
           points = triPoints_n8;
-        } else if (dim == 2 && !simplex && size == 2) {
+        } else if (dim == 2 && simplex == PETSC_FALSE && size == 2) {
           sizes  = quadSizes;
           points = quadPoints;
         }
@@ -143,7 +138,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscSF sf;
 
     PetscCall(DMPlexGetRedundantDM(*dm, &sf, &pdm));
-    if (sf) {
+    if (sf != NULL) {
       DM test;
 
       PetscCall(DMPlexCreate(comm, &test));
@@ -154,13 +149,13 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     }
     PetscCall(PetscSFDestroy(&sf));
   }
-  if (pdm) {
+  if (pdm != NULL) {
     PetscCall(DMDestroy(dm));
     *dm = pdm;
   }
   PetscCall(PetscLogStagePop());
   PetscCall(DMSetFromOptions(*dm));
-  if (user->loadBalance) {
+  if (user->loadBalance == PETSC_TRUE) {
     PetscPartitioner part;
 
     PetscCall(DMViewFromOptions(*dm, NULL, "-prelb_dm_view"));
@@ -170,7 +165,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(PetscPartitionerViewFromOptions(part, NULL, "-view_partitioner_pre"));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)part, "lb_"));
     PetscCall(PetscPartitionerSetFromOptions(part));
-    if (user->testPartition) {
+    if (user->testPartition == PETSC_TRUE) {
       PetscInt reSizes_n2[2]  = {2, 2};
       PetscInt rePoints_n2[4] = {2, 3, 0, 1};
       if (rank) {
@@ -184,7 +179,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(DMPlexSetPartitionBalance(*dm, user->partitionBalance));
     PetscCall(DMPlexDistribute(*dm, overlap, NULL, &pdm));
     PetscCall(PetscPartitionerViewFromOptions(part, NULL, "-view_partitioner"));
-    if (pdm) {
+    if (pdm != NULL) {
       PetscCall(DMDestroy(dm));
       *dm = pdm;
     }

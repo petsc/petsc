@@ -24,7 +24,7 @@ static PetscErrorCode MatUpdate_DiagBrdn(Mat B, Vec X, Vec F)
 
   PetscFunctionBegin;
   if (!lmvm->m) PetscFunctionReturn(PETSC_SUCCESS);
-  if (lmvm->prev_set) {
+  if (lmvm->prev_set == PETSC_TRUE) {
     SymBroydenRescale ldb = (SymBroydenRescale)lmvm->ctx;
     PetscScalar       curvature;
     PetscReal         curvtol, ststmp;

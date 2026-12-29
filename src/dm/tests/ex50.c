@@ -26,11 +26,11 @@ static PetscErrorCode test_3d(PetscInt cells[], PetscBool plex, PetscBool ho)
   DM           dm;
   Vec          v;
   PetscScalar *c;
-  PetscInt     nl, i;
+  PetscInt     nl;
   PetscReal    u[3] = {1.0, 1.0, 1.0}, l[3] = {-1.0, -1.0, -1.0};
 
   PetscFunctionBeginUser;
-  if (ho) {
+  if (ho == PETSC_TRUE) {
     u[0] = 2. * cells[0];
     u[1] = 2. * cells[1];
     u[2] = 2. * cells[2];
@@ -38,23 +38,20 @@ static PetscErrorCode test_3d(PetscInt cells[], PetscBool plex, PetscBool ho)
     l[1] = 0.;
     l[2] = 0.;
   }
-  if (plex) {
+  if (plex == PETSC_TRUE) {
     PetscCall(DMCreate(PETSC_COMM_WORLD, &dm));
     PetscCall(DMSetType(dm, DMPLEX));
     PetscCall(DMSetFromOptions(dm));
-  } else {
-    PetscCall(DMDACreate3d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, cells[0] + 1, cells[1] + 1, cells[2] + 1, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, NULL, &dm));
-  }
+  } else PetscCall(DMDACreate3d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, cells[0] + 1, cells[1] + 1, cells[2] + 1, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, NULL, &dm));
   PetscCall(DMSetUp(dm));
-  if (!plex) PetscCall(DMDASetUniformCoordinates(dm, l[0], u[0], l[1], u[1], l[2], u[2]));
-  if (ho) { /* each element mapped to a sphere */
+  if (plex == PETSC_FALSE) PetscCall(DMDASetUniformCoordinates(dm, l[0], u[0], l[1], u[1], l[2], u[2]));
+  if (ho == PETSC_TRUE) { /* each element mapped to a sphere */
     DM            cdm;
     Vec           cv;
     PetscSection  cSec;
     DMDACoor3d ***_coords;
     PetscScalar   shift[3], *cptr;
     PetscInt      nel, dof = 3, nex, ney, nez, gx = 0, gy = 0, gz = 0;
-    PetscInt      i, j, k, pi, pj, pk;
     PetscReal    *nodes, *weights;
     char          name[256];
 
@@ -66,7 +63,7 @@ static PetscErrorCode test_3d(PetscInt cells[], PetscBool plex, PetscBool ho)
     PetscCall(PetscDTGaussLobattoLegendreQuadrature(dof, PETSCGAUSSLOBATTOLEGENDRE_VIA_LINEAR_ALGEBRA, nodes, weights));
     PetscCall(DMGetCoordinatesLocal(dm, &cv));
     PetscCall(DMGetCoordinateDM(dm, &cdm));
-    if (plex) {
+    if (plex == PETSC_TRUE) {
       PetscInt cEnd, cStart;
 
       PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
@@ -86,10 +83,10 @@ static PetscErrorCode test_3d(PetscInt cells[], PetscBool plex, PetscBool ho)
     PetscCall(VecSetType(v, VECSTANDARD));
     PetscCall(VecGetArray(v, &c));
     cptr = c;
-    for (k = gz; k < gz + nez; k++) {
-      for (j = gy; j < gy + ney; j++) {
-        for (i = gx; i < gx + nex; i++) {
-          if (plex) {
+    for (PetscInt k = gz; k < gz + nez; k++) {
+      for (PetscInt j = gy; j < gy + ney; j++) {
+        for (PetscInt i = gx; i < gx + nex; i++) {
+          if (plex == PETSC_TRUE) {
             PetscScalar *t = NULL;
 
             PetscCall(DMPlexVecGetClosure(dm, cSec, cv, i, NULL, &t));
@@ -102,13 +99,13 @@ static PetscErrorCode test_3d(PetscInt cells[], PetscBool plex, PetscBool ho)
             shift[1] = _coords[k][j][i].y;
             shift[2] = _coords[k][j][i].z;
           }
-          for (pk = 0; pk < dof; pk++) {
+          for (PetscInt pk = 0; pk < dof; pk++) {
             PetscScalar xyz[3];
 
             xyz[2] = nodes[pk];
-            for (pj = 0; pj < dof; pj++) {
+            for (PetscInt pj = 0; pj < dof; pj++) {
               xyz[1] = nodes[pj];
-              for (pi = 0; pi < dof; pi++) {
+              for (PetscInt pi = 0; pi < dof; pi++) {
                 xyz[0] = nodes[pi];
                 PetscCall(MapPoint(xyz, cptr));
                 cptr[0] += shift[0];
@@ -121,7 +118,7 @@ static PetscErrorCode test_3d(PetscInt cells[], PetscBool plex, PetscBool ho)
         }
       }
     }
-    if (!plex) PetscCall(DMDAVecRestoreArray(cdm, cv, &_coords));
+    if (plex == PETSC_FALSE) PetscCall(DMDAVecRestoreArray(cdm, cv, &_coords));
     PetscCall(VecRestoreArray(v, &c));
     PetscCall(PetscSNPrintf(name, sizeof(name), "FiniteElementCollection: L2_T1_3D_P%" PetscInt_FMT, dof - 1));
     PetscCall(PetscObjectSetName((PetscObject)v, name));
@@ -134,7 +131,7 @@ static PetscErrorCode test_3d(PetscInt cells[], PetscBool plex, PetscBool ho)
     PetscCall(DMGetCoordinates(dm, &v));
     PetscCall(VecGetLocalSize(v, &nl));
     PetscCall(VecGetArray(v, &c));
-    for (i = 0; i < nl / 3; i++) PetscCall(MapPoint(c + 3 * i, c + 3 * i));
+    for (PetscInt i = 0; i < nl / 3; i++) PetscCall(MapPoint(c + 3 * i, c + 3 * i));
     PetscCall(VecRestoreArray(v, &c));
     PetscCall(DMSetCoordinates(dm, v));
     PetscCall(DMViewFromOptions(dm, NULL, "-view"));
@@ -145,8 +142,7 @@ static PetscErrorCode test_3d(PetscInt cells[], PetscBool plex, PetscBool ho)
 
 int main(int argc, char *argv[])
 {
-  PetscBool ho       = PETSC_TRUE;
-  PetscBool plex     = PETSC_FALSE;
+  PetscBool ho = PETSC_TRUE, plex = PETSC_FALSE;
   PetscInt  cells[3] = {2, 2, 2};
 
   PetscFunctionBeginUser;

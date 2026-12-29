@@ -26,10 +26,10 @@ PetscErrorCode PetscSectionVecView(PetscSection s, Vec v, PetscViewer viewer)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(s, PETSC_SECTION_CLASSID, 1);
   PetscValidHeaderSpecific(v, VEC_CLASSID, 2);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)v), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)v), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)v, &name));
@@ -114,73 +114,68 @@ PetscErrorCode VecSetValuesSection(Vec v, PetscSection s, PetscInt point, const 
   PetscCall(PetscSectionGetConstraintDof(s, point, &cDim));
   PetscCall(VecGetArray(v, &baseArray));
   array = &baseArray[s->atlasOff[p]];
-  if (!cDim && doInterior) {
+  if (!cDim && doInterior == PETSC_TRUE) {
     if (orientation >= 0) {
       const PetscInt dim = s->atlasDof[p];
-      PetscInt       i;
 
-      if (doInsert) {
-        for (i = 0; i < dim; ++i) array[i] = values[i];
-      } else {
-        for (i = 0; i < dim; ++i) array[i] += values[i];
-      }
+      if (doInsert == PETSC_TRUE)
+        for (PetscInt i = 0; i < dim; ++i) array[i] = values[i];
+      else
+        for (PetscInt i = 0; i < dim; ++i) array[i] += values[i];
     } else {
-      PetscInt offset = 0;
-      PetscInt j      = -1, field, i;
+      PetscInt offset = 0, j = -1;
 
-      for (field = 0; field < s->numFields; ++field) {
+      for (PetscInt field = 0; field < s->numFields; ++field) {
         const PetscInt dim = s->field[field]->atlasDof[p]; /* PetscSectionGetFieldDof() */
 
-        for (i = dim - 1; i >= 0; --i) array[++j] = values[i + offset];
+        for (PetscInt i = dim - 1; i >= 0; --i) array[++j] = values[i + offset];
         offset += dim;
       }
     }
   } else if (cDim) {
     if (orientation >= 0) {
       const PetscInt  dim  = s->atlasDof[p];
-      PetscInt        cInd = 0, i;
+      PetscInt        cInd = 0;
       const PetscInt *cDof;
 
       PetscCall(PetscSectionGetConstraintIndices(s, point, &cDof));
-      if (doInsert) {
-        for (i = 0; i < dim; ++i) {
+      if (doInsert == PETSC_TRUE) {
+        for (PetscInt i = 0; i < dim; ++i) {
           if (cInd < cDim && i == cDof[cInd]) {
-            if (doBC) array[i] = values[i]; /* Constrained update */
+            if (doBC == PETSC_TRUE) array[i] = values[i]; /* Constrained update */
             ++cInd;
             continue;
           }
-          if (doInterior) array[i] = values[i]; /* Unconstrained update */
+          if (doInterior == PETSC_TRUE) array[i] = values[i]; /* Unconstrained update */
         }
       } else {
-        for (i = 0; i < dim; ++i) {
+        for (PetscInt i = 0; i < dim; ++i) {
           if (cInd < cDim && i == cDof[cInd]) {
-            if (doBC) array[i] += values[i]; /* Constrained update */
+            if (doBC == PETSC_TRUE) array[i] += values[i]; /* Constrained update */
             ++cInd;
             continue;
           }
-          if (doInterior) array[i] += values[i]; /* Unconstrained update */
+          if (doInterior == PETSC_TRUE) array[i] += values[i]; /* Unconstrained update */
         }
       }
     } else {
       /* TODO This is broken for add and constrained update */
       const PetscInt *cDof;
-      PetscInt        offset  = 0;
-      PetscInt        cOffset = 0;
-      PetscInt        j       = 0, field;
+      PetscInt        offset = 0, cOffset = 0, j = 0;
 
       PetscCall(PetscSectionGetConstraintIndices(s, point, &cDof));
-      for (field = 0; field < s->numFields; ++field) {
+      for (PetscInt field = 0; field < s->numFields; ++field) {
         const PetscInt dim  = s->field[field]->atlasDof[p];     /* PetscSectionGetFieldDof() */
         const PetscInt tDim = s->field[field]->bc->atlasDof[p]; /* PetscSectionGetFieldConstraintDof() */
         const PetscInt sDim = dim - tDim;
-        PetscInt       cInd = 0, i, k;
+        PetscInt       cInd = 0;
 
-        for (i = 0, k = dim + offset - 1; i < dim; ++i, ++j, --k) {
+        for (PetscInt i = 0, k = dim + offset - 1; i < dim; ++i, ++j, --k) {
           if (cInd < sDim && j == cDof[cInd + cOffset]) {
             ++cInd;
             continue;
           }
-          if (doInterior) array[j] = values[k]; /* Unconstrained update */
+          if (doInterior == PETSC_TRUE) array[j] = values[k]; /* Unconstrained update */
         }
         offset += dim;
         cOffset += dim - tDim;
@@ -211,16 +206,16 @@ PetscErrorCode PetscSectionGetField_Internal(PetscSection section, PetscSection 
 
     PetscCall(PetscSectionGetDof(sectionGlobal, p, &gdof));
     if (gdof > 0) {
-      PetscInt fdof, fc, f2, poff = 0;
+      PetscInt fdof, poff = 0;
 
       PetscCall(PetscSectionGetOffset(sectionGlobal, p, &goff));
       /* Can get rid of this loop by storing field information in the global section */
-      for (f2 = 0; f2 < field; ++f2) {
+      for (PetscInt f2 = 0; f2 < field; ++f2) {
         PetscCall(PetscSectionGetFieldDof(section, p, f2, &fdof));
         poff += fdof;
       }
       PetscCall(PetscSectionGetFieldDof(section, p, field, &fdof));
-      for (fc = 0; fc < fdof; ++fc, ++subOff) subIndices[subOff] = goff + poff + fc;
+      for (PetscInt fc = 0; fc < fdof; ++fc, ++subOff) subIndices[subOff] = goff + poff + fc;
     }
   }
   PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)v), subSize, subIndices, PETSC_OWN_POINTER, is));
@@ -255,7 +250,7 @@ PetscErrorCode PetscSectionRestoreField_Internal(PetscSection section, PetscSect
 @*/
 PetscErrorCode PetscSectionVecNorm(PetscSection s, PetscSection gs, Vec x, NormType type, PetscReal val[])
 {
-  PetscInt Nf, f, pStart, pEnd;
+  PetscInt Nf, pStart, pEnd;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(s, PETSC_SECTION_CLASSID, 1);
@@ -266,7 +261,7 @@ PetscErrorCode PetscSectionVecNorm(PetscSection s, PetscSection gs, Vec x, NormT
   if (Nf < 2) PetscCall(VecNorm(x, type, val));
   else {
     PetscCall(PetscSectionGetChart(s, &pStart, &pEnd));
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       Vec subv;
       IS  is;
 

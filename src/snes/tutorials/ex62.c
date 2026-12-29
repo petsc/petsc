@@ -138,7 +138,7 @@ static PetscErrorCode TestPatchFacetResidual(PetscBool nullRhs)
   const PetscInt    nodesPerCellValue = 4;
   DM                dm;
   PetscSection      section;
-  PetscInt          cStart, cEnd, pStart, pEnd, vStart, vEnd, cell, closureSize, numDofs, numCells;
+  PetscInt          cStart, cEnd, pStart, pEnd, vStart, vEnd, closureSize, numDofs, numCells;
   PetscInt         *cellNodeMap = NULL, *closure = NULL;
   const PetscInt   *cellNodeMaps[1];
   PetscInt          nodesPerCell[1] = {nodesPerCellValue};
@@ -169,7 +169,7 @@ static PetscErrorCode TestPatchFacetResidual(PetscBool nullRhs)
   PetscCall(ISCreateStride(PETSC_COMM_SELF, numDofs, 0, 1, &isets[0]));
 
   PetscCall(PetscMalloc1(numCells * nodesPerCellValue, &cellNodeMap));
-  for (cell = cStart; cell < cEnd; ++cell) {
+  for (PetscInt cell = cStart; cell < cEnd; ++cell) {
     PetscInt numVertices = 0;
 
     PetscCall(DMPlexGetTransitiveClosure(dm, cell, PETSC_TRUE, &closureSize, &closure));
@@ -205,7 +205,7 @@ static PetscErrorCode TestPatchFacetResidual(PetscBool nullRhs)
   PetscCall(SNESSetTolerances(snes, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT, 1, PETSC_CURRENT));
   PetscCall(PetscOptionsSetValue(NULL, "-sub_snes_max_it", "1"));
   PetscCall(SNESSetFromOptions(snes));
-  PetscCall(SNESSolve(snes, nullRhs ? NULL : rhs, x));
+  PetscCall(SNESSolve(snes, nullRhs == PETSC_TRUE ? NULL : rhs, x));
   PetscCheck(test.numInteriorFacetCalls > 0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Interior facet callback was not called");
   PetscCheck(test.numExteriorFacetCalls > 0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Exterior facet callback was not called");
   PetscCall(SNESDestroy(&snes));
@@ -224,10 +224,9 @@ static void f1_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
 {
   const PetscReal mu = PetscRealPart(constants[0]);
   const PetscInt  Nc = uOff[1] - uOff[0];
-  PetscInt        c, d;
 
-  for (c = 0; c < Nc; ++c) {
-    for (d = 0; d < dim; ++d) f1[c * dim + d] = mu * (u_x[c * dim + d] + u_x[d * dim + c]);
+  for (PetscInt c = 0; c < Nc; ++c) {
+    for (PetscInt d = 0; d < dim; ++d) f1[c * dim + d] = mu * (u_x[c * dim + d] + u_x[d * dim + c]);
     f1[c * dim + c] -= u[uOff[1]];
   }
 }
@@ -240,24 +239,21 @@ static void f0_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
 
 static void g1_pu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g1[d * dim + d] = -1.0; /* < q, -\nabla\cdot u > */
+  for (PetscInt d = 0; d < dim; ++d) g1[d * dim + d] = -1.0; /* < q, -\nabla\cdot u > */
 }
 
 static void g2_up(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g2[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g2[d * dim + d] = -1.0; /* -< \nabla\cdot v, p > */
+  for (PetscInt d = 0; d < dim; ++d) g2[d * dim + d] = -1.0; /* -< \nabla\cdot v, p > */
 }
 
 static void g3_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
 {
   const PetscReal mu = PetscRealPart(constants[0]);
   const PetscInt  Nc = uOff[1] - uOff[0];
-  PetscInt        c, d;
 
-  for (c = 0; c < Nc; ++c) {
-    for (d = 0; d < dim; ++d) {
+  for (PetscInt c = 0; c < Nc; ++c) {
+    for (PetscInt d = 0; d < dim; ++d) {
       g3[((c * Nc + c) * dim + d) * dim + d] += mu; /* < \nabla v, \nabla u > */
       g3[((c * Nc + d) * dim + d) * dim + c] += mu; /* < \nabla v, {\nabla u}^T > */
     }
@@ -304,10 +300,8 @@ static void g0_pp(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff
 */
 static PetscErrorCode quadratic_u(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt c;
-
   u[0] = (dim - 1) * PetscSqr(x[0]);
-  for (c = 1; c < Nc; ++c) {
+  for (PetscInt c = 1; c < Nc; ++c) {
     u[0] += PetscSqr(x[c]);
     u[c] = 2.0 * PetscSqr(x[0]) - 2.0 * x[0] * x[c];
   }
@@ -316,20 +310,17 @@ static PetscErrorCode quadratic_u(PetscInt dim, PetscReal time, const PetscReal 
 
 static PetscErrorCode quadratic_p(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-
   u[0] = -0.5 * dim;
-  for (d = 0; d < dim; ++d) u[0] += x[d];
+  for (PetscInt d = 0; d < dim; ++d) u[0] += x[d];
   return PETSC_SUCCESS;
 }
 
 static void f0_quadratic_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
   const PetscReal mu = PetscRealPart(constants[0]);
-  PetscInt        d;
 
   f0[0] = (dim - 1) * 4.0 * mu - 1.0;
-  for (d = 1; d < dim; ++d) f0[d] = 4.0 * mu - 1.0;
+  for (PetscInt d = 1; d < dim; ++d) f0[d] = 4.0 * mu - 1.0;
 }
 
 /* Trigonometric MMS Solution
@@ -365,10 +356,8 @@ static void f0_quadratic_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Pets
 */
 static PetscErrorCode trig_u(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt c;
-
   u[0] = (dim - 1) * PetscSinReal(PETSC_PI * x[0]);
-  for (c = 1; c < Nc; ++c) {
+  for (PetscInt c = 1; c < Nc; ++c) {
     u[0] += PetscSinReal(PETSC_PI * x[c]);
     u[c] = -PETSC_PI * PetscCosReal(PETSC_PI * x[0]) * x[c];
   }
@@ -386,10 +375,9 @@ static PetscErrorCode trig_p(PetscInt dim, PetscReal time, const PetscReal x[], 
 static void f0_trig_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
   const PetscReal mu = PetscRealPart(constants[0]);
-  PetscInt        d;
 
   f0[0] = -2.0 * PETSC_PI * PetscCosReal(2.0 * PETSC_PI * x[0]) - (dim - 1) * mu * PetscSqr(PETSC_PI) * PetscSinReal(PETSC_PI * x[0]);
-  for (d = 1; d < dim; ++d) {
+  for (PetscInt d = 1; d < dim; ++d) {
     f0[0] -= mu * PetscSqr(PETSC_PI) * PetscSinReal(PETSC_PI * x[d]);
     f0[d] = -2.0 * PETSC_PI * PetscCosReal(2.0 * PETSC_PI * x[d]) + mu * PetscPowRealInt(PETSC_PI, 3) * PetscCosReal(PETSC_PI * x[0]) * x[d];
   }
@@ -398,10 +386,8 @@ static void f0_trig_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt 
 /* Inline helpers for computing exact velocity in void boundary kernels */
 static inline void ExactVelocityQuadratic(PetscInt dim, const PetscReal x[], PetscScalar g[])
 {
-  PetscInt c;
-
   g[0] = (dim - 1) * x[0] * x[0];
-  for (c = 1; c < dim; ++c) {
+  for (PetscInt c = 1; c < dim; ++c) {
     g[0] += x[c] * x[c];
     g[c] = 2.0 * x[0] * x[0] - 2.0 * x[0] * x[c];
   }
@@ -409,10 +395,8 @@ static inline void ExactVelocityQuadratic(PetscInt dim, const PetscReal x[], Pet
 
 static inline void ExactVelocityTrig(PetscInt dim, const PetscReal x[], PetscScalar g[])
 {
-  PetscInt c;
-
   g[0] = (dim - 1) * PetscSinReal(PETSC_PI * x[0]);
-  for (c = 1; c < dim; ++c) {
+  for (PetscInt c = 1; c < dim; ++c) {
     g[0] += PetscSinReal(PETSC_PI * x[c]);
     g[c] = -PETSC_PI * PetscCosReal(PETSC_PI * x[0]) * x[c];
   }
@@ -424,29 +408,25 @@ static inline void ExactVelocityTrig(PetscInt dim, const PetscReal x[], PetscSca
               + penalty * (u[c] - g[c])                                (penalty) */
 static void f0_bd_nitsche_quadratic_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal mu      = PetscRealPart(constants[0]);
-  const PetscReal penalty = PetscRealPart(constants[1]);
+  const PetscReal mu = PetscRealPart(constants[0]), penalty = PetscRealPart(constants[1]);
   PetscScalar     g[3];
-  PetscInt        c, d;
 
   ExactVelocityQuadratic(dim, x, g);
-  for (c = 0; c < dim; ++c) {
+  for (PetscInt c = 0; c < dim; ++c) {
     f0[c] = penalty * (u[c] - g[c]) + u[uOff[1]] * n[c];
-    for (d = 0; d < dim; ++d) f0[c] -= mu * (u_x[c * dim + d] + u_x[d * dim + c]) * n[d];
+    for (PetscInt d = 0; d < dim; ++d) f0[c] -= mu * (u_x[c * dim + d] + u_x[d * dim + c]) * n[d];
   }
 }
 
 static void f0_bd_nitsche_trig_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal mu      = PetscRealPart(constants[0]);
-  const PetscReal penalty = PetscRealPart(constants[1]);
+  const PetscReal mu = PetscRealPart(constants[0]), penalty = PetscRealPart(constants[1]);
   PetscScalar     g[3];
-  PetscInt        c, d;
 
   ExactVelocityTrig(dim, x, g);
-  for (c = 0; c < dim; ++c) {
+  for (PetscInt c = 0; c < dim; ++c) {
     f0[c] = penalty * (u[c] - g[c]) + u[uOff[1]] * n[c];
-    for (d = 0; d < dim; ++d) f0[c] -= mu * (u_x[c * dim + d] + u_x[d * dim + c]) * n[d];
+    for (PetscInt d = 0; d < dim; ++d) f0[c] -= mu * (u_x[c * dim + d] + u_x[d * dim + c]) * n[d];
   }
 }
 
@@ -455,22 +435,20 @@ static void f1_bd_nitsche_quadratic_u(PetscInt dim, PetscInt Nf, PetscInt NfAux,
 {
   const PetscReal mu = PetscRealPart(constants[0]);
   PetscScalar     g[3];
-  PetscInt        c, d;
 
   ExactVelocityQuadratic(dim, x, g);
-  for (c = 0; c < dim; ++c)
-    for (d = 0; d < dim; ++d) f1[c * dim + d] = -mu * (n[d] * (u[c] - g[c]) + n[c] * (u[d] - g[d]));
+  for (PetscInt c = 0; c < dim; ++c)
+    for (PetscInt d = 0; d < dim; ++d) f1[c * dim + d] = -mu * (n[d] * (u[c] - g[c]) + n[c] * (u[d] - g[d]));
 }
 
 static void f1_bd_nitsche_trig_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
   const PetscReal mu = PetscRealPart(constants[0]);
   PetscScalar     g[3];
-  PetscInt        c, d;
 
   ExactVelocityTrig(dim, x, g);
-  for (c = 0; c < dim; ++c)
-    for (d = 0; d < dim; ++d) f1[c * dim + d] = -mu * (n[d] * (u[c] - g[c]) + n[c] * (u[d] - g[d]));
+  for (PetscInt c = 0; c < dim; ++c)
+    for (PetscInt d = 0; d < dim; ++d) f1[c * dim + d] = -mu * (n[d] * (u[c] - g[c]) + n[c] * (u[d] - g[d]));
 }
 
 /* Nitsche boundary residual kernels for pressure (field 1)
@@ -478,21 +456,19 @@ static void f1_bd_nitsche_trig_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, cons
 static void f0_bd_nitsche_quadratic_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
   PetscScalar g[3];
-  PetscInt    d;
 
   ExactVelocityQuadratic(dim, x, g);
   f0[0] = 0.0;
-  for (d = 0; d < dim; ++d) f0[0] += n[d] * (u[d] - g[d]);
+  for (PetscInt d = 0; d < dim; ++d) f0[0] += n[d] * (u[d] - g[d]);
 }
 
 static void f0_bd_nitsche_trig_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
   PetscScalar g[3];
-  PetscInt    d;
 
   ExactVelocityTrig(dim, x, g);
   f0[0] = 0.0;
-  for (d = 0; d < dim; ++d) f0[0] += n[d] * (u[d] - g[d]);
+  for (PetscInt d = 0; d < dim; ++d) f0[0] += n[d] * (u[d] - g[d]);
 }
 
 /* Nitsche boundary Jacobian kernels (solution-independent)
@@ -501,9 +477,8 @@ static void g0_bd_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt u
 {
   const PetscReal penalty = PetscRealPart(constants[1]);
   const PetscInt  Nc      = uOff[1] - uOff[0];
-  PetscInt        c;
 
-  for (c = 0; c < Nc; ++c) g0[c * Nc + c] = penalty;
+  for (PetscInt c = 0; c < Nc; ++c) g0[c * Nc + c] = penalty;
 }
 
 /* g1_bd_uu[(c*Nc+d)*dim+e] = -mu * (delta(c,d)*n[e] + delta(c,e)*n[d])  (consistency Jacobian: df0/du_x) */
@@ -511,11 +486,10 @@ static void g1_bd_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt u
 {
   const PetscReal mu = PetscRealPart(constants[0]);
   const PetscInt  Nc = uOff[1] - uOff[0];
-  PetscInt        c, d, e;
 
-  for (c = 0; c < Nc; ++c)
-    for (d = 0; d < Nc; ++d)
-      for (e = 0; e < dim; ++e) g1[(c * Nc + d) * dim + e] = -mu * ((c == d ? 1.0 : 0.0) * n[e] + (c == e ? 1.0 : 0.0) * n[d]);
+  for (PetscInt c = 0; c < Nc; ++c)
+    for (PetscInt d = 0; d < Nc; ++d)
+      for (PetscInt e = 0; e < dim; ++e) g1[(c * Nc + d) * dim + e] = -mu * ((c == d ? 1.0 : 0.0) * n[e] + (c == e ? 1.0 : 0.0) * n[d]);
 }
 
 /* g2_bd_uu[(c*Nc+d)*dim+e] = -mu * (n[e]*delta(c,d) + n[c]*delta(e,d))  (symmetry Jacobian: df1/du) */
@@ -523,11 +497,10 @@ static void g2_bd_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt u
 {
   const PetscReal mu = PetscRealPart(constants[0]);
   const PetscInt  Nc = uOff[1] - uOff[0];
-  PetscInt        c, d, e;
 
-  for (c = 0; c < Nc; ++c)
-    for (d = 0; d < Nc; ++d)
-      for (e = 0; e < dim; ++e) g2[(c * Nc + d) * dim + e] = -mu * (n[e] * (c == d ? 1.0 : 0.0) + n[c] * (e == d ? 1.0 : 0.0));
+  for (PetscInt c = 0; c < Nc; ++c)
+    for (PetscInt d = 0; d < Nc; ++d)
+      for (PetscInt e = 0; e < dim; ++e) g2[(c * Nc + d) * dim + e] = -mu * (n[e] * (c == d ? 1.0 : 0.0) + n[c] * (e == d ? 1.0 : 0.0));
 }
 
 /* g0_bd_up[c*1+0] = n[c]  (velocity-pressure coupling: df0_u/dp) */
@@ -588,7 +561,7 @@ static PetscErrorCode SetupParameters(MPI_Comm comm, AppCtx *ctx)
     PetscBool         flg;
 
     PetscCall(PetscOptionsCreateViewer(comm, NULL, NULL, "-param_view", &viewer, &format, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscViewerPushFormat(viewer, format));
       PetscCall(PetscBagView(ctx->bag, viewer));
       PetscCall(PetscViewerFlush(viewer));
@@ -651,7 +624,7 @@ static PetscErrorCode SetupEqn(DM dm, AppCtx *user)
     DMLabel         faceSetsLabel;
     IS              valueIS;
     const PetscInt *faceSetValues;
-    PetscInt        numValues, bd, i;
+    PetscInt        numValues, bd;
 
     PetscCall(DMGetLabel(dm, "Face Sets", &faceSetsLabel));
     PetscCall(DMLabelGetNumValues(faceSetsLabel, &numValues));
@@ -661,7 +634,7 @@ static PetscErrorCode SetupEqn(DM dm, AppCtx *user)
     /* Velocity boundary: natural BC with Nitsche terms on all boundary faces */
     PetscCall(DMAddBoundary(dm, DM_BC_NATURAL, "wall", faceSetsLabel, numValues, faceSetValues, 0, 0, NULL, NULL, NULL, user, &bd));
     PetscCall(PetscDSGetBoundary(ds, bd, &wf, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
-    for (i = 0; i < numValues; ++i) {
+    for (PetscInt i = 0; i < numValues; ++i) {
       /* Velocity residual (field 0): f0 and f1 */
       PetscCall(PetscWeakFormSetIndexBdResidual(wf, faceSetsLabel, faceSetValues[i], 0, 0, 0, f0_bd_u, 0, f1_bd_u));
       /* Velocity-velocity Jacobian (field 0, field 0): g0 (penalty), g1 (consistency), g2 (symmetry) */
@@ -673,7 +646,7 @@ static PetscErrorCode SetupEqn(DM dm, AppCtx *user)
     /* Pressure boundary: natural BC for continuity equation correction */
     PetscCall(DMAddBoundary(dm, DM_BC_NATURAL, "wall_pres", faceSetsLabel, numValues, faceSetValues, 1, 0, NULL, NULL, NULL, user, &bd));
     PetscCall(PetscDSGetBoundary(ds, bd, &wf, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
-    for (i = 0; i < numValues; ++i) {
+    for (PetscInt i = 0; i < numValues; ++i) {
       /* Pressure residual (field 1): f0 */
       PetscCall(PetscWeakFormSetIndexBdResidual(wf, faceSetsLabel, faceSetValues[i], 1, 0, 0, f0_bd_p, 0, NULL));
       /* Pressure-velocity Jacobian (field 1, field 0): g0 */
@@ -757,28 +730,27 @@ static PetscErrorCode SetupProblem(DM dm, PetscErrorCode (*setupEqn)(DM, AppCtx 
   DM              cdm = dm;
   PetscQuadrature q   = NULL;
   PetscBool       simplex;
-  PetscInt        dim, Nf = 2, f, Nc[2];
-  const char     *name[2]   = {"velocity", "pressure"};
-  const char     *prefix[2] = {"vel_", "pres_"};
+  PetscInt        dim, Nf = 2, Nc[2];
+  const char     *name[2] = {"velocity", "pressure"}, *prefix[2] = {"vel_", "pres_"};
 
   PetscFunctionBegin;
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   Nc[0] = dim;
   Nc[1] = 1;
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscFE fe;
 
     PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, Nc[f], simplex, prefix[f], -1, &fe));
     PetscCall(PetscObjectSetName((PetscObject)fe, name[f]));
-    if (!q) PetscCall(PetscFEGetQuadrature(fe, &q));
+    if (q == NULL) PetscCall(PetscFEGetQuadrature(fe, &q));
     PetscCall(PetscFESetQuadrature(fe, q));
     PetscCall(DMSetField(dm, f, NULL, (PetscObject)fe));
     PetscCall(PetscFEDestroy(&fe));
   }
   PetscCall(DMCreateDS(dm));
   PetscCall((*setupEqn)(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMSetNullSpaceConstructor(cdm, 1, CreatePressureNullSpace));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
@@ -798,7 +770,7 @@ int main(int argc, char **argv)
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_patch_facet_residual", &testPatchFacetResidual, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_patch_null_rhs", &testPatchNullRhs, NULL));
-  if (testPatchFacetResidual) PetscCall(TestPatchFacetResidual(testPatchNullRhs));
+  if (testPatchFacetResidual == PETSC_TRUE) PetscCall(TestPatchFacetResidual(testPatchNullRhs));
   else {
     PetscCall(ProcessOptions(PETSC_COMM_WORLD, &user));
     PetscCall(CreateMesh(PETSC_COMM_WORLD, &user, &dm));

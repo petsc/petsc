@@ -22,22 +22,18 @@ extern PetscErrorCode DMClone_Network(DM, DM *);
 
 static PetscErrorCode VecArrayPrint_private(PetscViewer viewer, PetscInt n, const PetscScalar *xv)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
-  for (i = 0; i < n; i++) {
-    if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) > 0.0) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    %g + %g i\n", (double)PetscRealPart(xv[i]), (double)PetscImaginaryPart(xv[i])));
-    } else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) < 0.0) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    %g - %g i\n", (double)PetscRealPart(xv[i]), -(double)PetscImaginaryPart(xv[i])));
-    } else PetscCall(PetscViewerASCIIPrintf(viewer, "    %g\n", (double)PetscRealPart(xv[i])));
+  for (PetscInt i = 0; i < n; i++) {
+    if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) > 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "    %g + %g i\n", (double)PetscRealPart(xv[i]), (double)PetscImaginaryPart(xv[i])));
+    else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) < 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "    %g - %g i\n", (double)PetscRealPart(xv[i]), -(double)PetscImaginaryPart(xv[i])));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "    %g\n", (double)PetscRealPart(xv[i])));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecView_Network_Seq(DM networkdm, Vec X, PetscViewer viewer)
 {
-  PetscInt           e, v, Start, End, offset, nvar, id;
+  PetscInt           Start, End, offset, nvar, id;
   const PetscScalar *xv;
 
   PetscFunctionBegin;
@@ -45,7 +41,7 @@ static PetscErrorCode VecView_Network_Seq(DM networkdm, Vec X, PetscViewer viewe
 
   /* iterate over edges */
   PetscCall(DMNetworkGetEdgeRange(networkdm, &Start, &End));
-  for (e = Start; e < End; e++) {
+  for (PetscInt e = Start; e < End; e++) {
     PetscCall(DMNetworkGetComponent(networkdm, e, ALL_COMPONENTS, NULL, NULL, &nvar));
     if (!nvar) continue;
 
@@ -58,7 +54,7 @@ static PetscErrorCode VecView_Network_Seq(DM networkdm, Vec X, PetscViewer viewe
 
   /* iterate over vertices */
   PetscCall(DMNetworkGetVertexRange(networkdm, &Start, &End));
-  for (v = Start; v < End; v++) {
+  for (PetscInt v = Start; v < End; v++) {
     PetscCall(DMNetworkGetComponent(networkdm, v, ALL_COMPONENTS, NULL, NULL, &nvar));
     if (!nvar) continue;
 
@@ -75,14 +71,13 @@ static PetscErrorCode VecView_Network_Seq(DM networkdm, Vec X, PetscViewer viewe
 
 static PetscErrorCode VecView_Network_MPI(DM networkdm, Vec X, PetscViewer viewer)
 {
-  PetscInt           i, e, v, eStart, eEnd, vStart, vEnd, offset, nvar, len_loc, k;
+  PetscInt           eStart, eEnd, vStart, vEnd, offset, nvar, len_loc, k, ne, nv, id;
   const PetscScalar *xv;
   MPI_Comm           comm;
   PetscMPIInt        size, rank, tag = ((PetscObject)viewer)->tag, len;
   Vec                localX;
   PetscBool          ghostvtex;
   PetscScalar       *values;
-  PetscInt           ne, nv, id;
   MPI_Status         status;
 
   PetscFunctionBegin;
@@ -110,7 +105,7 @@ static PetscErrorCode VecView_Network_MPI(DM networkdm, Vec X, PetscViewer viewe
 
   /* iterate over edges */
   k = 2;
-  for (e = eStart; e < eEnd; e++) {
+  for (PetscInt e = eStart; e < eEnd; e++) {
     PetscCall(DMNetworkGetComponent(networkdm, e, ALL_COMPONENTS, NULL, NULL, &nvar));
     if (!nvar) continue;
 
@@ -124,14 +119,14 @@ static PetscErrorCode VecView_Network_MPI(DM networkdm, Vec X, PetscViewer viewe
       values[0] += 1; /* number of edges */
       values[k++] = id;
       values[k++] = nvar;
-      for (i = offset; i < offset + nvar; i++) values[k++] = xv[i];
+      for (PetscInt i = offset; i < offset + nvar; i++) values[k++] = xv[i];
     }
   }
 
   /* iterate over vertices */
-  for (v = vStart; v < vEnd; v++) {
+  for (PetscInt v = vStart; v < vEnd; v++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, v, &ghostvtex));
-    if (ghostvtex) continue;
+    if (ghostvtex == PETSC_TRUE) continue;
     PetscCall(DMNetworkGetComponent(networkdm, v, ALL_COMPONENTS, NULL, NULL, &nvar));
     if (!nvar) continue;
 
@@ -145,7 +140,7 @@ static PetscErrorCode VecView_Network_MPI(DM networkdm, Vec X, PetscViewer viewe
       values[1] += 1; /* number of vertices */
       values[k++] = id;
       values[k++] = nvar;
-      for (i = offset; i < offset + nvar; i++) values[k++] = xv[i];
+      for (PetscInt i = offset; i < offset + nvar; i++) values[k++] = xv[i];
     }
   }
 
@@ -161,7 +156,7 @@ static PetscErrorCode VecView_Network_MPI(DM networkdm, Vec X, PetscViewer viewe
 
       /* print received edges */
       k = 2;
-      for (i = 0; i < ne; i++) {
+      for (PetscInt i = 0; i < ne; i++) {
         id   = (PetscInt)PetscAbsScalar(values[k++]);
         nvar = (PetscInt)PetscAbsScalar(values[k++]);
         PetscCall(PetscViewerASCIIPrintf(viewer, "  Edge %" PetscInt_FMT ":\n", id));
@@ -170,7 +165,7 @@ static PetscErrorCode VecView_Network_MPI(DM networkdm, Vec X, PetscViewer viewe
       }
 
       /* print received vertices */
-      for (i = 0; i < nv; i++) {
+      for (PetscInt i = 0; i < nv; i++) {
         id   = (PetscInt)PetscAbsScalar(values[k++]);
         nvar = (PetscInt)PetscAbsScalar(values[k++]);
         PetscCall(PetscViewerASCIIPrintf(viewer, "  Vertex %" PetscInt_FMT ":\n", id));
@@ -194,21 +189,20 @@ PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode VecView_MPI(Vec, PetscViewer);
 static PetscErrorCode VecView_Network(Vec v, PetscViewer viewer)
 {
   DM        dm;
-  PetscBool isseq;
-  PetscBool isascii;
+  PetscBool isseq, isascii;
 
   PetscFunctionBegin;
   PetscCall(VecGetDM(v, &dm));
-  PetscCheck(dm, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_WRONG, "Vector not generated from a DM");
+  PetscCheck(dm != NULL, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_WRONG, "Vector not generated from a DM");
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)v, VECSEQ, &isseq));
 
   /* Use VecView_Network if the viewer is ASCII; use VecView_Seq/MPI for other viewer formats */
-  if (isascii) {
-    if (isseq) PetscCall(VecView_Network_Seq(dm, v, viewer));
+  if (isascii == PETSC_TRUE) {
+    if (isseq == PETSC_TRUE) PetscCall(VecView_Network_Seq(dm, v, viewer));
     else PetscCall(VecView_Network_MPI(dm, v, viewer));
   } else {
-    if (isseq) PetscCall(VecView_Seq(v, viewer));
+    if (isseq == PETSC_TRUE) PetscCall(VecView_Seq(v, viewer));
     else PetscCall(VecView_MPI(v, viewer));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -334,12 +328,12 @@ static PetscErrorCode DMInitialize_Network(DM dm)
 static PetscErrorCode DMNetworkCopyHeaderTopological(DM dm, DM newdm)
 {
   DM_Network *network = (DM_Network *)dm->data, *newnetwork = (DM_Network *)newdm->data;
-  PetscInt    p, i, np, index, subnetid;
+  PetscInt    p, np, index, subnetid;
 
   PetscFunctionBegin;
   np = network->cloneshared->pEnd - network->cloneshared->pStart;
   PetscCall(PetscCalloc2(np, &newnetwork->header, np, &newnetwork->cvalue));
-  for (i = 0; i < np; i++) {
+  for (PetscInt i = 0; i < np; i++) {
     p = i + network->cloneshared->pStart;
     PetscCall(DMNetworkGetSubnetID(dm, p, &subnetid));
     PetscCall(DMNetworkGetIndex(dm, p, &index));
@@ -367,7 +361,7 @@ PetscErrorCode DMClone_Network(DM dm, DM *newdm)
   PetscCall(DMNetworkInitializeToDefault_NonShared(*newdm));
   newnetwork->cloneshared = network->cloneshared; /* Share all data that can be cloneshared */
 
-  PetscCheck(network->plex, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_NULL, "Must call DMNetworkLayoutSetUp() first");
+  PetscCheck(network->plex != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_NULL, "Must call DMNetworkLayoutSetUp() first");
   PetscCall(DMClone(network->plex, &newnetwork->plex));
   PetscCall(DMNetworkCopyHeaderTopological(dm, *newdm));
   PetscCall(DMNetworkInitializeNonTopological(*newdm)); /* initialize all non-topological data to the state after DMNetworkLayoutSetUp as been called */

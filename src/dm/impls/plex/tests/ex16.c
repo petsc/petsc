@@ -22,7 +22,7 @@ static PetscErrorCode CreateHalfCellsLabel(DM dm, PetscBool lower, DMLabel *labe
   PetscCall(DMGetLabel(dm, "cells", label));
   PetscCall(DMLabelClearStratum(*label, 1));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-  if (lower) {
+  if (lower == PETSC_TRUE) {
     cStartSub = cStart;
     cEndSub   = cEnd / 2;
   } else {
@@ -50,11 +50,9 @@ static PetscErrorCode CreateHalfDomainLabel(DM dm, PetscBool lower, PetscReal he
   for (PetscInt c = cStart; c < cEnd; ++c) {
     PetscCall(DMPlexComputeCellGeometryFVM(dm, c, NULL, centroid, NULL));
     if (height > 0.0 && PetscAbsReal(centroid[1] - height) > PETSC_SMALL) continue;
-    if (lower) {
+    if (lower == PETSC_TRUE) {
       if (centroid[0] < 0.5) PetscCall(DMLabelSetValue(*label, c, 1));
-    } else {
-      if (centroid[0] > 0.5) PetscCall(DMLabelSetValue(*label, c, 1));
-    }
+    } else if (centroid[0] > 0.5) PetscCall(DMLabelSetValue(*label, c, 1));
   }
   PetscCall(DMPlexLabelComplete(dm, *label));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -84,7 +82,7 @@ static PetscErrorCode CreateVolumeSubmesh(DM dm, PetscBool domain, PetscBool low
   DMLabel label, map;
 
   PetscFunctionBegin;
-  if (domain) PetscCall(CreateHalfDomainLabel(dm, lower, height, &label));
+  if (domain == PETSC_TRUE) PetscCall(CreateHalfDomainLabel(dm, lower, height, &label));
   else PetscCall(CreateHalfCellsLabel(dm, lower, &label));
   PetscCall(DMPlexFilter(dm, label, 1, PETSC_FALSE, PETSC_FALSE, PetscObjectComm((PetscObject)dm), NULL, subdm));
   PetscCall(PetscObjectSetName((PetscObject)*subdm, "Submesh"));
@@ -145,16 +143,14 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-domain", &domain, NULL));
 
   PetscCall(CreateMesh(PETSC_COMM_WORLD, &dm));
-  if (volume) {
+  if (volume == PETSC_TRUE) {
     PetscCall(CreateVolumeSubmesh(dm, domain, PETSC_TRUE, height, &subdm));
     PetscCall(DMSetFromOptions(subdm));
     PetscCall(DMDestroy(&subdm));
     PetscCall(CreateVolumeSubmesh(dm, domain, PETSC_FALSE, height, &subdm));
     PetscCall(DMSetFromOptions(subdm));
     PetscCall(DMDestroy(&subdm));
-  } else {
-    PetscCall(TestBoundaryField(dm));
-  }
+  } else PetscCall(TestBoundaryField(dm));
   PetscCall(DMDestroy(&dm));
   PetscCall(PetscFinalize());
   return 0;

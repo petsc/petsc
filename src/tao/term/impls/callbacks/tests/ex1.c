@@ -45,12 +45,12 @@ static PetscErrorCode hessian(Tao tao, Vec x, Mat H, Mat Hpre, void *ctx)
   AppCtx *app = (AppCtx *)ctx;
 
   PetscFunctionBeginUser;
-  if (H) {
+  if (H != NULL) {
     PetscCall(MatZeroEntries(H));
     PetscCall(MatAssemblyBegin(H, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(H, MAT_FINAL_ASSEMBLY));
   }
-  if (Hpre && Hpre != H) {
+  if (Hpre != NULL && Hpre != H) {
     PetscCall(MatZeroEntries(Hpre));
     PetscCall(MatAssemblyBegin(Hpre, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(Hpre, MAT_FINAL_ASSEMBLY));
@@ -86,9 +86,9 @@ static PetscErrorCode testCallbacks(PetscBool separate)
   PetscCall(TaoGetTerm(tao, NULL, &term, NULL, NULL));
   PetscCall(TaoTermGetType(term, &type));
   PetscCall(PetscStrcmp(type, TAOTERMCALLBACKS, &same));
-  PetscCheck(same, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "wrong TaoTermType");
+  PetscCheck(same == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "wrong TaoTermType");
 
-  if (separate) {
+  if (separate == PETSC_TRUE) {
     PetscCall(TaoSetObjective(tao, objective, (void *)&app));
     PetscCall(TaoSetGradient(tao, grad, gradient, (void *)&app));
   } else PetscCall(TaoSetObjectiveAndGradient(tao, grad, objective_and_gradient, (void *)&app));
@@ -101,7 +101,7 @@ static PetscErrorCode testCallbacks(PetscBool separate)
     PetscCheck(is_defined == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Hessian should be defined after setting it");
   }
 
-  if (separate) {
+  if (separate == PETSC_TRUE) {
     PetscErrorCode (*_objective)(Tao, Vec, PetscReal *, void *);
     PetscErrorCode (*_gradient)(Tao, Vec, Vec, void *);
 
@@ -125,7 +125,7 @@ static PetscErrorCode testCallbacks(PetscBool separate)
   (void)value;
   PetscCall(TaoComputeHessian(tao, sol, H, Hpre));
 
-  if (separate) {
+  if (separate == PETSC_TRUE) {
     PetscCheck(app.obj_count == 2, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect number of objective evaluations");
     PetscCheck(app.grad_count == 2, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect number of gradient evaluations");
     PetscCheck(app.obj_and_grad_count == 0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect number of objective+gradient evaluations");

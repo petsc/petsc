@@ -15,8 +15,7 @@ int main(int argc, char **args)
   PetscMPIInt     rank, size;
   PetscInt       *ia, *ja;
   MatPartitioning part;
-  IS              is, isn, isrows;
-  IS              coarseparts, fineparts;
+  IS              is, isn, isrows, coarseparts, fineparts;
   MPI_Comm        comm;
 
   PetscFunctionBeginUser;

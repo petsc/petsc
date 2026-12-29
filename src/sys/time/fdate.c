@@ -47,6 +47,6 @@ PetscErrorCode PetscGetDate(char date[], size_t len)
 #endif
   /* now strip out the new-line chars at the end of the string */
   PetscCall(PetscStrstr(date, "\n", &str));
-  if (str) str[0] = 0;
+  if (str != NULL) str[0] = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -95,9 +95,7 @@ int main(int argc, char **argv)
   if (PetscDefined(USE_COMPLEX)) {
     PetscScalar i = PetscSqrtScalar(-1.0);
     PetscCall(PetscRandomSetInterval(rand, -1.0 - i, 1.0 + i));
-  } else {
-    PetscCall(PetscRandomSetInterval(rand, -1.0, 1.0));
-  }
+  } else PetscCall(PetscRandomSetInterval(rand, -1.0, 1.0));
 
   PetscCall(MatCreateSeqDense(comm, n, n, NULL, &A));
   PetscCall(MatSetRandom(A, rand));

@@ -165,7 +165,7 @@ PetscInt PCTFS_ivec_sum(PetscInt *arg1, PetscInt n)
 /***********************************ivec.c*************************************/
 PetscErrorCode PCTFS_ivec_non_uniform(PetscInt *arg1, PetscInt *arg2, PetscInt n, ...)
 {
-  PetscInt  i, j, type;
+  PetscInt  j, type;
   PetscInt *arg3;
   va_list   ap;
 
@@ -175,7 +175,7 @@ PetscErrorCode PCTFS_ivec_non_uniform(PetscInt *arg1, PetscInt *arg2, PetscInt n
   va_end(ap);
 
   /* LATER: if we're really motivated we can sort and then unsort */
-  for (i = 0; i < n;) {
+  for (PetscInt i = 0; i < n;) {
     /* clump 'em for now */
     j    = i + 1;
     type = arg3[i];
@@ -194,8 +194,10 @@ PetscErrorCode PCTFS_ivec_non_uniform(PetscInt *arg1, PetscInt *arg2, PetscInt n
     else if (type == GL_B_AND) PetscCall(PCTFS_ivec_and(arg1, arg2, j));
     else if (type == GL_L_XOR) PetscCall(PCTFS_ivec_lxor(arg1, arg2, j));
     else if (type == GL_L_OR) PetscCall(PCTFS_ivec_lor(arg1, arg2, j));
-    else if (type == GL_L_AND) PetscCall(PCTFS_ivec_land(arg1, arg2, j));
-    else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "unrecognized type passed to PCTFS_ivec_non_uniform()!");
+    else {
+      PetscCheck(type == GL_L_AND, PETSC_COMM_SELF, PETSC_ERR_PLIB, "unrecognized type passed to PCTFS_ivec_non_uniform()!");
+      PetscCall(PCTFS_ivec_land(arg1, arg2, j));
+    }
 
     arg1 += j;
     arg2 += j;
@@ -226,9 +228,9 @@ vfp PCTFS_ivec_fct_addr(PetscInt type)
 /******************************************************************************/
 PetscErrorCode PCTFS_ivec_sort(PetscInt *ar, PetscInt size)
 {
-  PetscInt  *pi, *pj, temp;
+  PetscInt   temp;
   PetscInt **top_a = (PetscInt **)offset_stack;
-  PetscInt  *top_s = size_stack, *bottom_s = size_stack;
+  PetscInt  *pi, *pj, *top_s = size_stack, *bottom_s = size_stack;
 
   PetscFunctionBegin;
   /* we're really interested in the offset of the last element */
@@ -309,11 +311,9 @@ PetscErrorCode PCTFS_ivec_sort(PetscInt *ar, PetscInt size)
 /******************************************************************************/
 PetscErrorCode PCTFS_ivec_sort_companion(PetscInt *ar, PetscInt *ar2, PetscInt size)
 {
-  PetscInt  *pi, *pj, temp, temp2;
+  PetscInt   temp, temp2, mid;
   PetscInt **top_a = (PetscInt **)offset_stack;
-  PetscInt  *top_s = size_stack, *bottom_s = size_stack;
-  PetscInt  *pi2, *pj2;
-  PetscInt   mid;
+  PetscInt  *pi, *pj, *top_s = size_stack, *bottom_s = size_stack, *pi2, *pj2;
 
   PetscFunctionBegin;
   /* we're really interested in the offset of the last element */
@@ -420,11 +420,9 @@ PetscErrorCode PCTFS_ivec_sort_companion(PetscInt *ar, PetscInt *ar2, PetscInt s
 /******************************************************************************/
 PetscErrorCode PCTFS_ivec_sort_companion_hack(PetscInt *ar, PetscInt **ar2, PetscInt size)
 {
-  PetscInt  *pi, *pj, temp, *ptr;
-  PetscInt **top_a = (PetscInt **)offset_stack;
-  PetscInt  *top_s = size_stack, *bottom_s = size_stack;
-  PetscInt **pi2, **pj2;
-  PetscInt   mid;
+  PetscInt   temp, mid;
+  PetscInt **top_a = (PetscInt **)offset_stack, **pi2, **pj2;
+  PetscInt  *pi, *pj, *ptr, *top_s = size_stack, *bottom_s = size_stack;
 
   PetscFunctionBegin;
   /* we're really interested in the offset of the last element */
@@ -532,12 +530,13 @@ PetscErrorCode PCTFS_SMI_sort(void *ar1, void *ar2, PetscInt size, PetscInt type
 {
   PetscFunctionBegin;
   if (type == SORT_INTEGER) {
-    if (ar2) PetscCall(PCTFS_ivec_sort_companion((PetscInt *)ar1, (PetscInt *)ar2, size));
+    if (ar2 != NULL) PetscCall(PCTFS_ivec_sort_companion((PetscInt *)ar1, (PetscInt *)ar2, size));
     else PetscCall(PCTFS_ivec_sort((PetscInt *)ar1, size));
-  } else if (type == SORT_INT_PTR) {
-    if (ar2) PetscCall(PCTFS_ivec_sort_companion_hack((PetscInt *)ar1, (PetscInt **)ar2, size));
+  } else {
+    PetscCheck(type == SORT_INT_PTR, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCTFS_SMI_sort only does SORT_INTEGER!");
+    if (ar2 != NULL) PetscCall(PCTFS_ivec_sort_companion_hack((PetscInt *)ar1, (PetscInt **)ar2, size));
     else PetscCall(PCTFS_ivec_sort((PetscInt *)ar1, size));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCTFS_SMI_sort only does SORT_INTEGER!");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -686,11 +685,11 @@ static PetscErrorCode PCTFS_rvec_exists(PetscScalar *arg1, PetscScalar *arg2, Pe
 /***********************************ivec.c*************************************/
 static PetscErrorCode PCTFS_rvec_non_uniform(PetscScalar *arg1, PetscScalar *arg2, PetscInt n, PetscInt *arg3)
 {
-  PetscInt i, j, type;
+  PetscInt j, type;
 
   PetscFunctionBegin;
   /* LATER: if we're really motivated we can sort and then unsort */
-  for (i = 0; i < n;) {
+  for (PetscInt i = 0; i < n;) {
     /* clump 'em for now */
     j    = i + 1;
     type = arg3[i];
@@ -706,8 +705,10 @@ static PetscErrorCode PCTFS_rvec_non_uniform(PetscScalar *arg1, PetscScalar *arg
     else if (type == GL_ADD) PetscCall(PCTFS_rvec_add(arg1, arg2, j));
     else if (type == GL_MAX_ABS) PetscCall(PCTFS_rvec_max_abs(arg1, arg2, j));
     else if (type == GL_MIN_ABS) PetscCall(PCTFS_rvec_min_abs(arg1, arg2, j));
-    else if (type == GL_EXISTS) PetscCall(PCTFS_rvec_exists(arg1, arg2, j));
-    else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "unrecognized type passed to PCTFS_rvec_non_uniform()!");
+    else {
+      PetscCheck(type == GL_EXISTS, PETSC_COMM_SELF, PETSC_ERR_PLIB, "unrecognized type passed to PCTFS_rvec_non_uniform()!");
+      PetscCall(PCTFS_rvec_exists(arg1, arg2, j));
+    }
 
     arg1 += j;
     arg2 += j;

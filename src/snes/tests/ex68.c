@@ -33,12 +33,12 @@ PetscErrorCode ComputeJacobianLinear(SNES snes, Vec x, Mat A, Mat J, PetscCtx ct
 
 PetscErrorCode ConstructProblem1(Mat A, Vec b)
 {
-  PetscInt rStart, rEnd, row;
+  PetscInt rStart, rEnd;
 
   PetscFunctionBeginUser;
   PetscCall(VecSet(b, -3.0));
   PetscCall(MatGetOwnershipRange(A, &rStart, &rEnd));
-  for (row = rStart; row < rEnd; ++row) {
+  for (PetscInt row = rStart; row < rEnd; ++row) {
     PetscScalar val = 1.0;
 
     PetscCall(MatSetValues(A, 1, &row, 1, &row, &val, INSERT_VALUES));
@@ -95,7 +95,7 @@ PetscErrorCode ConstructProblem2(Mat A, Vec b)
 
 PetscErrorCode CheckProblem2(Mat A, Vec b, Vec u)
 {
-  PetscInt           N = 10, constraintSize = 4, r;
+  PetscInt           N = 10, constraintSize = 4;
   PetscReal          norm, error;
   const PetscScalar *uArray, *bArray;
 
@@ -104,15 +104,15 @@ PetscErrorCode CheckProblem2(Mat A, Vec b, Vec u)
   PetscCall(VecGetArrayRead(u, &uArray));
   PetscCall(VecGetArrayRead(b, &bArray));
   error = 0.0;
-  for (r = 0; r < constraintSize; ++r) error += PetscRealPart(PetscSqr(uArray[r] - bArray[r + N - constraintSize]));
+  for (PetscInt r = 0; r < constraintSize; ++r) error += PetscRealPart(PetscSqr(uArray[r] - bArray[r + N - constraintSize]));
 
   PetscCheck(error / norm <= 10000 * PETSC_MACHINE_EPSILON, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Relative error %g is too large", (double)(error / norm));
   error = 0.0;
-  for (r = constraintSize; r < N - constraintSize; ++r) error += PetscRealPart(PetscSqr(uArray[r] - bArray[r]));
+  for (PetscInt r = constraintSize; r < N - constraintSize; ++r) error += PetscRealPart(PetscSqr(uArray[r] - bArray[r]));
 
   PetscCheck(error / norm <= 10000 * PETSC_MACHINE_EPSILON, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Relative error %g is too large", (double)(error / norm));
   error = 0.0;
-  for (r = N - constraintSize; r < N; ++r) error += PetscRealPart(PetscSqr(uArray[r] - (bArray[r - (N - constraintSize)] - bArray[r])));
+  for (PetscInt r = N - constraintSize; r < N; ++r) error += PetscRealPart(PetscSqr(uArray[r] - (bArray[r - (N - constraintSize)] - bArray[r])));
 
   PetscCheck(error / norm <= 10000 * PETSC_MACHINE_EPSILON, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Relative error %g is too large", (double)(error / norm));
   PetscCall(VecRestoreArrayRead(u, &uArray));

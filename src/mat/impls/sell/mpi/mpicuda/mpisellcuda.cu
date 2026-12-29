@@ -10,7 +10,7 @@ static PetscErrorCode MatMPISELLSetPreallocation_MPISELLCUDA(Mat B, PetscInt d_r
   PetscCall(PetscLayoutSetUp(B->rmap));
   PetscCall(PetscLayoutSetUp(B->cmap));
 
-  if (!B->preallocated) {
+  if (B->preallocated == PETSC_FALSE) {
     /* Explicitly create 2 MATSEQSELLCUDA matrices. */
     PetscCall(MatCreate(PETSC_COMM_SELF, &b->A));
     PetscCall(MatBindToCPU(b->A, B->boundtocpu));
@@ -38,7 +38,7 @@ static PetscErrorCode MatAssemblyEnd_MPISELLCUDA(Mat A, MatAssemblyType mode)
 {
   PetscFunctionBegin;
   PetscCall(MatAssemblyEnd_MPISELL(A, mode));
-  if (!A->was_assembled && mode == MAT_FINAL_ASSEMBLY) PetscCall(VecSetType(((Mat_MPISELL *)A->data)->lvec, VECSEQCUDA));
+  if (A->was_assembled == PETSC_FALSE && mode == MAT_FINAL_ASSEMBLY) PetscCall(VecSetType(((Mat_MPISELL *)A->data)->lvec, VECSEQCUDA));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -65,9 +65,9 @@ PETSC_INTERN PetscErrorCode MatConvert_MPISELL_MPISELLCUDA(Mat B, MatType, MatRe
   PetscCall(PetscStrallocpy(VECCUDA, &A->defaultvectype));
 
   a = (Mat_MPISELL *)A->data;
-  if (a->A) PetscCall(MatSetType(a->A, MATSEQSELLCUDA));
-  if (a->B) PetscCall(MatSetType(a->B, MATSEQSELLCUDA));
-  if (a->lvec) PetscCall(VecSetType(a->lvec, VECSEQCUDA));
+  if (a->A != nullptr) PetscCall(MatSetType(a->A, MATSEQSELLCUDA));
+  if (a->B != nullptr) PetscCall(MatSetType(a->B, MATSEQSELLCUDA));
+  if (a->lvec != nullptr) PetscCall(VecSetType(a->lvec, VECSEQCUDA));
 
   A->ops->assemblyend    = MatAssemblyEnd_MPISELLCUDA;
   A->ops->setfromoptions = MatSetFromOptions_MPISELLCUDA;

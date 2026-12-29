@@ -130,23 +130,18 @@ int main(int argc, char **argv)
   PetscCall(DMDASetFieldName(da, 2, "Omega"));
   PetscCall(DMDASetFieldName(da, 3, "temperature"));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Create user context, set problem data, create vector data structures.
      Also, compute the initial guess.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
   PetscCall(DMSetApplicationContext(da, &user));
   PetscCall(DMDASNESSetFunctionLocal(da, INSERT_VALUES, (DMDASNESFunctionFn *)FormFunctionLocal, &user));
   PetscCall(SNESSetFromOptions(snes));
   PetscCall(PetscPrintf(comm, "lid velocity = %g, prandtl # = %g, grashof # = %g\n", (double)user.lidvelocity, (double)user.prandtl, (double)user.grashof));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve the nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the nonlinear system
   PetscCall(DMCreateGlobalVector(da, &x));
   PetscCall(FormInitialGuess(&user, da, x));
 
@@ -158,20 +153,18 @@ int main(int argc, char **argv)
   /*
      Visualize solution
   */
-  if (user.draw_contours) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
+  if (user.draw_contours == PETSC_TRUE) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(VecDestroy(&x));
   PetscCall(DMDestroy(&da));
   PetscCall(SNESDestroy(&snes));
   PetscCall(PetscFinalize());
   return 0;
 }
-
-/* ------------------------------------------------------------------- */
 
 /*
    FormInitialGuess - Forms initial approximation.
@@ -185,7 +178,7 @@ int main(int argc, char **argv)
 */
 PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
 {
-  PetscInt  i, j, mx, xs, ys, xm, ym;
+  PetscInt  mx, xs, ys, xm, ym;
   PetscReal grashof, dx;
   Field   **x;
 
@@ -215,8 +208,8 @@ PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
      Compute initial guess over the locally owned part of the grid
      Initial condition is motionless fluid and equilibrium temperature
   */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x[j][i].u     = 0.0;
       x[j][i].v     = 0.0;
       x[j][i].omega = 0.0;
@@ -235,8 +228,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
 {
   AppCtx     *user = (AppCtx *)ptr;
   PetscInt    xints, xinte, yints, yinte, i, j;
-  PetscReal   hx, hy, dhx, dhy, hxdhy, hydhx;
-  PetscReal   grashof, prandtl, lid;
+  PetscReal   hx, hy, dhx, dhy, hxdhy, hydhx, grashof, prandtl, lid;
   PetscScalar u, uxx, uyy, vx, vy, avx, avy, vxp, vxm, vyp, vym;
 
   PetscFunctionBeginUser;
@@ -372,22 +364,10 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
   Field       **x, **b;
   Vec           localX, localB;
   DM            da;
-  PetscInt      xints, xinte, yints, yinte, i, j, k, l;
-  PetscInt      max_its, tot_its;
-  PetscInt      sweeps;
-  PetscReal     rtol, atol, stol;
-  PetscReal     hx, hy, dhx, dhy, hxdhy, hydhx;
-  PetscReal     grashof, prandtl, lid;
-  PetscScalar   u, uxx, uyy, vx, vy, avx, avy, vxp, vxm, vyp, vym;
-  PetscScalar   fu, fv, fomega, ftemp;
-  PetscScalar   dfudu;
-  PetscScalar   dfvdv;
-  PetscScalar   dfodu, dfodv, dfodo;
-  PetscScalar   dftdu, dftdv, dftdt;
-  PetscScalar   yu = 0, yv = 0, yo = 0, yt = 0;
-  PetscScalar   bjiu, bjiv, bjiomega, bjitemp;
+  PetscInt      xints, xinte, yints, yinte, i, j, max_its, tot_its, sweeps;
+  PetscReal     rtol, atol, stol, hx, hy, dhx, dhy, hxdhy, hydhx, grashof, prandtl, lid, pfnorm, pfnorm0, pynorm, pxnorm;
+  PetscScalar   u, uxx, uyy, vx, vy, avx, avy, vxp, vxm, vyp, vym, fu, fv, fomega, ftemp, dfudu, dfvdv, dfodu, dfodv, dfodo, dftdu, dftdv, dftdt, yu = 0, yv = 0, yo = 0, yt = 0, bjiu, bjiv, bjiomega, bjitemp;
   PetscBool     ptconverged;
-  PetscReal     pfnorm, pfnorm0, pynorm, pxnorm;
   AppCtx       *user = (AppCtx *)ctx;
 
   PetscFunctionBeginUser;
@@ -399,20 +379,20 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
   PetscCall(SNESNGSGetSweeps(snes, &sweeps));
   PetscCall(SNESGetDM(snes, &da));
   PetscCall(DMGetLocalVector(da, &localX));
-  if (B) PetscCall(DMGetLocalVector(da, &localB));
+  if (B != NULL) PetscCall(DMGetLocalVector(da, &localB));
   /*
      Scatter ghost points to local vector, using the 2-step process
         DMGlobalToLocalBegin(), DMGlobalToLocalEnd().
   */
   PetscCall(DMGlobalToLocalBegin(da, X, INSERT_VALUES, localX));
   PetscCall(DMGlobalToLocalEnd(da, X, INSERT_VALUES, localX));
-  if (B) {
+  if (B != NULL) {
     PetscCall(DMGlobalToLocalBegin(da, B, INSERT_VALUES, localB));
     PetscCall(DMGlobalToLocalEnd(da, B, INSERT_VALUES, localB));
   }
   PetscCall(DMDAGetLocalInfo(da, &info));
   PetscCall(DMDAVecGetArrayWrite(da, localX, &x));
-  if (B) PetscCall(DMDAVecGetArrayRead(da, localB, &b));
+  if (B != NULL) PetscCall(DMDAVecGetArrayRead(da, localB, &b));
   /* looks like a combination of the formfunction / formjacobian routines */
   dhx   = (PetscReal)(info.mx - 1);
   dhy   = (PetscReal)(info.my - 1);
@@ -432,7 +412,7 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
     j = 0;
     /* bottom edge */
     for (i = info.xs; i < info.xs + info.xm; i++) {
-      if (B) {
+      if (B != NULL) {
         bjiu = b[j][i].u;
         bjiv = b[j][i].v;
       } else {
@@ -449,7 +429,7 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
     j = info.my - 1;
     /* top edge */
     for (i = info.xs; i < info.xs + info.xm; i++) {
-      if (B) {
+      if (B != NULL) {
         bjiu = b[j][i].u;
         bjiv = b[j][i].v;
       } else {
@@ -466,7 +446,7 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
     i = 0;
     /* left edge */
     for (j = info.ys; j < info.ys + info.ym; j++) {
-      if (B) {
+      if (B != NULL) {
         bjiu = b[j][i].u;
         bjiv = b[j][i].v;
       } else {
@@ -483,7 +463,7 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
     i = info.mx - 1;
     /* right edge */
     for (j = info.ys; j < info.ys + info.ym; j++) {
-      if (B) {
+      if (B != NULL) {
         bjiu = b[j][i].u;
         bjiv = b[j][i].v;
       } else {
@@ -495,7 +475,7 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
     }
   }
 
-  for (k = 0; k < sweeps; k++) {
+  for (PetscInt k = 0; k < sweeps; k++) {
     for (j = info.ys; j < info.ys + info.ym; j++) {
       for (i = info.xs; i < info.xs + info.xm; i++) {
         ptconverged = PETSC_FALSE;
@@ -505,8 +485,8 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
         fomega      = 0.0;
         ftemp       = 0.0;
         /*  Run Newton's method on a single grid point */
-        for (l = 0; l < max_its && !ptconverged; l++) {
-          if (B) {
+        for (PetscInt l = 0; l < max_its && ptconverged == PETSC_FALSE; l++) {
+          if (B != NULL) {
             bjiu     = b[j][i].u;
             bjiv     = b[j][i].v;
             bjiomega = b[j][i].omega;
@@ -630,12 +610,12 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
     }
   }
   PetscCall(DMDAVecRestoreArrayWrite(da, localX, &x));
-  if (B) PetscCall(DMDAVecRestoreArrayRead(da, localB, &b));
+  if (B != NULL) PetscCall(DMDAVecRestoreArrayRead(da, localB, &b));
   PetscCall(DMLocalToGlobalBegin(da, localX, INSERT_VALUES, X));
   PetscCall(DMLocalToGlobalEnd(da, localX, INSERT_VALUES, X));
   PetscCall(PetscLogFlops(tot_its * (84.0 + 41.0 + 26.0)));
   PetscCall(DMRestoreLocalVector(da, &localX));
-  if (B) PetscCall(DMRestoreLocalVector(da, &localB));
+  if (B != NULL) PetscCall(DMRestoreLocalVector(da, &localB));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -7,10 +7,9 @@ static char help[] = "Tests various 3-dimensional DMDA routines.\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt     rank;
-  PetscInt        M = 3, N = 5, P = 3, s = 1, w = 2, nloc, l, i, j, k, kk, m = PETSC_DECIDE, n = PETSC_DECIDE, p = PETSC_DECIDE;
-  PetscInt        Xs, Xm, Ys, Ym, Zs, Zm, iloc, *iglobal;
+  PetscInt        M = 3, N = 5, P = 3, s = 1, w = 2, nloc, kk, m = PETSC_DECIDE, n = PETSC_DECIDE, p = PETSC_DECIDE, Xs, Xm, Ys, Ym, Zs, Zm, iloc;
+  PetscInt       *iglobal, *lx = NULL, *ly = NULL, *lz = NULL;
   const PetscInt *ltog;
-  PetscInt       *lx = NULL, *ly = NULL, *lz = NULL;
   PetscBool       test_order = PETSC_FALSE;
   DM              da;
   PetscViewer     viewer;
@@ -36,35 +35,35 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-w", &w, NULL));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-star", &flg, NULL));
-  if (flg) stencil_type = DMDA_STENCIL_STAR;
+  if (flg == PETSC_TRUE) stencil_type = DMDA_STENCIL_STAR;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-box", &flg, NULL));
-  if (flg) stencil_type = DMDA_STENCIL_BOX;
+  if (flg == PETSC_TRUE) stencil_type = DMDA_STENCIL_BOX;
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-xperiodic", &flg, NULL));
-  if (flg) bx = DM_BOUNDARY_PERIODIC;
+  if (flg == PETSC_TRUE) bx = DM_BOUNDARY_PERIODIC;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-xghosted", &flg, NULL));
-  if (flg) bx = DM_BOUNDARY_GHOSTED;
+  if (flg == PETSC_TRUE) bx = DM_BOUNDARY_GHOSTED;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-xnonghosted", &flg, NULL));
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-yperiodic", &flg, NULL));
-  if (flg) by = DM_BOUNDARY_PERIODIC;
+  if (flg == PETSC_TRUE) by = DM_BOUNDARY_PERIODIC;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-yghosted", &flg, NULL));
-  if (flg) by = DM_BOUNDARY_GHOSTED;
+  if (flg == PETSC_TRUE) by = DM_BOUNDARY_GHOSTED;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-ynonghosted", &flg, NULL));
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-zperiodic", &flg, NULL));
-  if (flg) bz = DM_BOUNDARY_PERIODIC;
+  if (flg == PETSC_TRUE) bz = DM_BOUNDARY_PERIODIC;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-zghosted", &flg, NULL));
-  if (flg) bz = DM_BOUNDARY_GHOSTED;
+  if (flg == PETSC_TRUE) bz = DM_BOUNDARY_GHOSTED;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-znonghosted", &flg, NULL));
 
@@ -72,18 +71,18 @@ int main(int argc, char **argv)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-distribute", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCheck(m != PETSC_DECIDE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must set -m option with -distribute option");
     PetscCall(PetscMalloc1(m, &lx));
-    for (i = 0; i < m - 1; i++) lx[i] = 4;
+    for (PetscInt i = 0; i < m - 1; i++) lx[i] = 4;
     lx[m - 1] = M - 4 * (m - 1);
     PetscCheck(n != PETSC_DECIDE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must set -n option with -distribute option");
     PetscCall(PetscMalloc1(n, &ly));
-    for (i = 0; i < n - 1; i++) ly[i] = 2;
+    for (PetscInt i = 0; i < n - 1; i++) ly[i] = 2;
     ly[n - 1] = N - 2 * (n - 1);
     PetscCheck(p != PETSC_DECIDE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must set -p option with -distribute option");
     PetscCall(PetscMalloc1(p, &lz));
-    for (i = 0; i < p - 1; i++) lz[i] = 2;
+    for (PetscInt i = 0; i < p - 1; i++) lz[i] = 2;
     lz[p - 1] = P - 2 * (p - 1);
   }
 
@@ -111,7 +110,7 @@ int main(int argc, char **argv)
   PetscCall(DMLocalToGlobalBegin(da, local, INSERT_VALUES, global));
   PetscCall(DMLocalToGlobalEnd(da, local, INSERT_VALUES, global));
 
-  if (!test_order) { /* turn off printing when testing ordering mappings */
+  if (test_order == PETSC_FALSE) { /* turn off printing when testing ordering mappings */
     if (M * N * P < 40) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nGlobal Vector:\n"));
       PetscCall(VecView(global, PETSC_VIEWER_STDOUT_WORLD));
@@ -125,7 +124,7 @@ int main(int argc, char **argv)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-local_print", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscViewer sviewer;
     PetscCall(PetscViewerASCIIPushSynchronized(PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "\nLocal Vector: processor %d\n", rank));
@@ -136,7 +135,7 @@ int main(int argc, char **argv)
   }
 
   /* Tests mappings between application/PETSc orderings */
-  if (test_order) {
+  if (test_order == PETSC_TRUE) {
     ISLocalToGlobalMapping ltogm;
 
     PetscCall(DMGetLocalToGlobalMapping(da, &ltogm));
@@ -151,11 +150,11 @@ int main(int argc, char **argv)
     /* Set iglobal to be global indices for each processor's local and ghost nodes,
        using the DMDA ordering of grid points */
     kk = 0;
-    for (k = Zs; k < Zs + Zm; k++) {
-      for (j = Ys; j < Ys + Ym; j++) {
-        for (i = Xs; i < Xs + Xm; i++) {
+    for (PetscInt k = Zs; k < Zs + Zm; k++) {
+      for (PetscInt j = Ys; j < Ys + Ym; j++) {
+        for (PetscInt i = Xs; i < Xs + Xm; i++) {
           iloc = w * ((k - Zs) * Xm * Ym + (j - Ys) * Xm + i - Xs);
-          for (l = 0; l < w; l++) iglobal[kk++] = ltog[iloc + l];
+          for (PetscInt l = 0; l < w; l++) iglobal[kk++] = ltog[iloc + l];
         }
       }
     }
@@ -169,11 +168,11 @@ int main(int argc, char **argv)
 
     /* Verify the mappings */
     kk = 0;
-    for (k = Zs; k < Zs + Zm; k++) {
-      for (j = Ys; j < Ys + Ym; j++) {
-        for (i = Xs; i < Xs + Xm; i++) {
+    for (PetscInt k = Zs; k < Zs + Zm; k++) {
+      for (PetscInt j = Ys; j < Ys + Ym; j++) {
+        for (PetscInt i = Xs; i < Xs + Xm; i++) {
           iloc = w * ((k - Zs) * Xm * Ym + (j - Ys) * Xm + i - Xs);
-          for (l = 0; l < w; l++) {
+          for (PetscInt l = 0; l < w; l++) {
             if (iglobal[kk] != ltog[iloc + l]) {
               PetscCall(PetscPrintf(MPI_COMM_WORLD, "[%d] Problem with mapping: z=%" PetscInt_FMT ", j=%" PetscInt_FMT ", i=%" PetscInt_FMT ", l=%" PetscInt_FMT ", petsc1=%" PetscInt_FMT ", petsc2=%" PetscInt_FMT "\n", rank, k, j, i, l, ltog[iloc + l], iglobal[kk]));
             }

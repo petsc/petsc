@@ -32,10 +32,10 @@ PetscErrorCode MatCreateDenseFromVecType(MPI_Comm comm, VecType vtype, PetscInt 
   PetscCall(PetscStrcmpAny(vtype, &iscuda, VECCUDA, VECMPICUDA, VECSEQCUDA, ""));
   PetscCall(PetscStrcmpAny(vtype, &iship, VECHIP, VECMPIHIP, VECSEQHIP, ""));
   PetscCall(PetscStrcmpAny(vtype, &iskokkos, VECKOKKOS, VECMPIKOKKOS, VECSEQKOKKOS, ""));
-  PetscCheck(isstd || iscuda || iship || iskokkos, comm, PETSC_ERR_SUP, "Not for VecType %s", vtype);
-  if (iscuda) root_type = VECCUDA;
-  else if (iship) root_type = VECHIP;
-  else if (iskokkos) {
+  PetscCheck(isstd == PETSC_TRUE || iscuda == PETSC_TRUE || iship == PETSC_TRUE || iskokkos == PETSC_TRUE, comm, PETSC_ERR_SUP, "Not for VecType %s", vtype);
+  if (iscuda == PETSC_TRUE) root_type = VECCUDA;
+  else if (iship == PETSC_TRUE) root_type = VECHIP;
+  else if (iskokkos == PETSC_TRUE) {
     /* We support only one type of kokkos device */
     PetscCheck(!PetscDefined(HAVE_MACRO_KOKKOS_ENABLE_SYCL), comm, PETSC_ERR_SUP, "Not for SYCL backend");
     if (PetscDefined(HAVE_MACRO_KOKKOS_ENABLE_CUDA)) iscuda = PETSC_TRUE;
@@ -45,19 +45,19 @@ PetscErrorCode MatCreateDenseFromVecType(MPI_Comm comm, VecType vtype, PetscInt 
   }
   PetscCall(MatCreate(comm, A));
   PetscCall(MatSetSizes(*A, m, n, M, N));
-  if (isstd) {
+  if (isstd == PETSC_TRUE) {
     PetscCall(MatSetType(*A, MATDENSE));
     if (lda > 0) PetscCall(MatDenseSetLDA(*A, lda));
     PetscCall(MatSeqDenseSetPreallocation(*A, data));
     PetscCall(MatMPIDenseSetPreallocation(*A, data));
-  } else if (iscuda) {
+  } else if (iscuda == PETSC_TRUE) {
     PetscCheck(PetscDefined(HAVE_CUDA), comm, PETSC_ERR_SUP, "PETSc not compiled with CUDA support");
 #if PetscDefined(HAVE_CUDA)
     PetscCall(MatSetType(*A, MATDENSECUDA));
     if (lda > 0) PetscCall(MatDenseSetLDA(*A, lda));
     PetscCall(MatDenseCUDASetPreallocation(*A, data));
 #endif
-  } else if (iship) {
+  } else if (iship == PETSC_TRUE) {
     PetscCheck(PetscDefined(HAVE_HIP), comm, PETSC_ERR_SUP, "PETSc not compiled with HIP support");
 #if PetscDefined(HAVE_HIP)
     PetscCall(MatSetType(*A, MATDENSEHIP));
@@ -96,9 +96,9 @@ PetscErrorCode MatCreateDenseWithMemType(MPI_Comm comm, PetscMemType mtype, Pets
   VecType root_type = VECSTANDARD;
 
   PetscFunctionBegin;
-  if (PetscMemTypeCUDA(mtype)) root_type = VECCUDA;
-  else if (PetscMemTypeHIP(mtype)) root_type = VECHIP;
-  else PetscCheck(PetscMemTypeHost(mtype), comm, PETSC_ERR_SUP, "Not for PetscMemType %s", PetscMemTypeToString(mtype));
+  if (PetscMemTypeCUDA(mtype) == PETSC_TRUE) root_type = VECCUDA;
+  else if (PetscMemTypeHIP(mtype) == PETSC_TRUE) root_type = VECHIP;
+  else PetscCheck(PetscMemTypeHost(mtype) == PETSC_TRUE, comm, PETSC_ERR_SUP, "Not for PetscMemType %s", PetscMemTypeToString(mtype));
   PetscCall(MatCreateDenseFromVecType(comm, root_type, m, n, M, N, lda, data, A));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

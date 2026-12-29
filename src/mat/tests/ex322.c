@@ -17,7 +17,7 @@ int main(int argc, char **args)
   PetscCall(MatZeroEntries(B));
   PetscCall(MatCopy(A, B, SAME_NONZERO_PATTERN));
   PetscCall(MatMultEqual(A, B, 3, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatCopy() produced incorrect values");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatCopy() produced incorrect values");
   PetscCall(MatDestroy(&B));
   PetscCall(MatDestroy(&A));
   PetscCall(PetscFinalize());

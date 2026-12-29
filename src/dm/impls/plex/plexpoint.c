@@ -26,11 +26,11 @@ PetscErrorCode DMPlexGetPointLocal(DM dm, PetscInt point, PetscInt *start, Petsc
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (start) PetscAssertPointer(start, 3);
-  if (end) PetscAssertPointer(end, 4);
+  if (start != NULL) PetscAssertPointer(start, 3);
+  if (end != NULL) PetscAssertPointer(end, 4);
   PetscCall(DMGetLocalOffset_Private(dm, point, &s, &e));
-  if (start) *start = s;
-  if (end) *end = e;
+  if (start != NULL) *start = s;
+  if (end != NULL) *end = e;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -137,11 +137,11 @@ PetscErrorCode DMPlexGetPointLocalField(DM dm, PetscInt point, PetscInt field, P
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (start) PetscAssertPointer(start, 4);
-  if (end) PetscAssertPointer(end, 5);
+  if (start != NULL) PetscAssertPointer(start, 4);
+  if (end != NULL) PetscAssertPointer(end, 5);
   PetscCall(DMGetLocalFieldOffset_Private(dm, point, field, &s, &e));
-  if (start) *start = s;
-  if (end) *end = e;
+  if (start != NULL) *start = s;
+  if (end != NULL) *end = e;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -233,11 +233,11 @@ PetscErrorCode DMPlexGetPointGlobal(DM dm, PetscInt point, PetscInt *start, Pets
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (start) PetscAssertPointer(start, 3);
-  if (end) PetscAssertPointer(end, 4);
+  if (start != NULL) PetscAssertPointer(start, 3);
+  if (end != NULL) PetscAssertPointer(end, 4);
   PetscCall(DMGetGlobalOffset_Private(dm, point, &s, &e));
-  if (start) *start = s;
-  if (end) *end = e;
+  if (start != NULL) *start = s;
+  if (end != NULL) *end = e;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -344,11 +344,11 @@ PetscErrorCode DMPlexGetPointGlobalField(DM dm, PetscInt point, PetscInt field, 
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (start) PetscAssertPointer(start, 4);
-  if (end) PetscAssertPointer(end, 5);
+  if (start != NULL) PetscAssertPointer(start, 4);
+  if (end != NULL) PetscAssertPointer(end, 5);
   PetscCall(DMGetGlobalFieldOffset_Private(dm, point, field, &s, &e));
-  if (start) *start = s;
-  if (end) *end = e;
+  if (start != NULL) *start = s;
+  if (end != NULL) *end = e;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

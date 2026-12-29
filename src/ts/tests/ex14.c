@@ -37,11 +37,8 @@ static PetscErrorCode TestExplicitTS(TS ts, PetscInt order, const char subtype[]
   Vec                U, X, Y;
   TSType             type;
   PetscBool          done;
-  const PetscScalar *xx;
-  const PetscScalar *yy;
-  const PetscReal    Tf  = 1;
-  const PetscReal    dt  = Tf / 8;
-  const PetscReal    eps = 100 * PETSC_MACHINE_EPSILON;
+  const PetscScalar *xx, *yy;
+  const PetscReal    Tf = 1, dt = Tf / 8, eps = 100 * PETSC_MACHINE_EPSILON;
   TSAdapt            adapt;
   PetscInt           step;
   TSConvergedReason  reason;
@@ -75,7 +72,7 @@ static PetscErrorCode TestExplicitTS(TS ts, PetscInt order, const char subtype[]
   PetscCall(VecDuplicate(U, &Y));
   PetscCall(TSEvaluateStep(ts, order - 1, Y, &done));
   PetscCall(VecGetArrayRead(Y, &yy));
-  for (PetscInt i = 0; done && i < order - 1; i++) {
+  for (PetscInt i = 0; done == PETSC_TRUE && i < order - 1; i++) {
     PetscReal error = PetscAbsReal(PetscRealPart(yy[i]) - PetscPowReal(t, i + 1));
     PetscCheck(error <= eps, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Bad estimator, error %g, %s '%s'", (double)error, type, subtype);
   }
@@ -117,7 +114,7 @@ static PetscErrorCode TestTSRK(TS ts, TSRKType type)
   PetscCall(PetscStrcmp(type, TSRK1FE, &rk1));
   PetscCall(PetscStrcmp(type, TSRK3, &rk3));
   PetscCall(PetscStrcmp(type, TSRK4, &rk4));
-  if (rk1 || rk3 || rk4) PetscCall(TSAdaptSetType(adapt, TSADAPTNONE));
+  if (rk1 == PETSC_TRUE || rk3 == PETSC_TRUE || rk4 == PETSC_TRUE) PetscCall(TSAdaptSetType(adapt, TSADAPTNONE));
 
   PetscCall(TestExplicitTS(ts, order, type));
 

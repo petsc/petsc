@@ -74,7 +74,7 @@ PetscErrorCode PetscEmacsClientErrorHandler(MPI_Comm comm, int line, const char 
 #endif
   ierr = PetscPopErrorHandler();
   if (ierr) return ierr; /* remove this handler from the stack of handlers */
-  if (!eh) {
+  if (eh == NULL) {
     ierr = PetscTraceBackErrorHandler(comm, line, fun, file, n, p, mess, NULL);
     if (ierr) return ierr;
   } else {
@@ -126,7 +126,7 @@ PetscErrorCode PetscPushErrorHandler(PetscErrorCode (*handler)(MPI_Comm comm, in
 
   PetscFunctionBegin;
   PetscCall(PetscNew(&neweh));
-  if (eh) neweh->previous = eh;
+  if (eh != NULL) neweh->previous = eh;
   else neweh->previous = NULL;
   neweh->handler = handler;
   neweh->ctx     = ctx;
@@ -149,7 +149,7 @@ PetscErrorCode PetscPopErrorHandler(void)
   EH tmp;
 
   PetscFunctionBegin;
-  if (!eh) PetscFunctionReturn(PETSC_SUCCESS);
+  if (eh == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   tmp = eh;
   eh  = eh->previous;
   PetscCall(PetscFree(tmp));
@@ -272,7 +272,7 @@ static const char *PetscErrorStrings[] = {/*55 */ "Out of memory",
 PetscErrorCode PetscErrorMessage(PetscErrorCode errnum, const char *text[], const char *specific[])
 {
   PetscFunctionBegin;
-  if (text) {
+  if (text != NULL) {
     if (errnum > PETSC_ERR_MIN_VALUE && errnum < PETSC_ERR_MAX_VALUE) {
       size_t len;
 
@@ -290,11 +290,9 @@ PetscErrorCode PetscErrorMessage(PetscErrorCode errnum, const char *text[], cons
          this expression is boolean false, hence PETSC_ERR_UNNOWN
        */
       *text = "Error occurred in boolean short-circuit in macro";
-    } else {
-      *text = NULL;
-    }
+    } else *text = NULL;
   }
-  if (specific) *specific = PetscErrorBaseMessage;
+  if (specific != NULL) *specific = PetscErrorBaseMessage;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -315,7 +313,7 @@ PetscErrorCode PetscErrorMessage(PetscErrorCode errnum, const char *text[], cons
   #include <stdexcept>
 static void PetscCxxErrorThrow()
 {
-  if (eh && eh->ctx) {
+  if (eh != NULL && eh->ctx != NULL) {
     std::ostringstream *msg;
     msg = (std::ostringstream *)eh->ctx;
     throw std::runtime_error(msg->str());
@@ -387,11 +385,11 @@ PetscErrorCode PetscError(MPI_Comm comm, int line, const char *func, const char 
   PetscBool      ismain;
   PetscErrorCode ierr;
 
-  if (!PetscErrorHandlingInitialized) return n;
+  if (PetscErrorHandlingInitialized == PETSC_FALSE) return n;
   if (comm == MPI_COMM_NULL) comm = PETSC_COMM_SELF;
 
   /* Compose the message evaluating the print format */
-  if (mess) {
+  if (mess != NULL) {
     va_start(Argp, mess);
     (void)PetscVSNPrintf(buf, 2048, mess, &fullLength, Argp);
     va_end(Argp);
@@ -401,7 +399,7 @@ PetscErrorCode PetscError(MPI_Comm comm, int line, const char *func, const char 
 
   if (p == PETSC_ERROR_INITIAL && n != PETSC_ERR_MEMC) (void)PetscMallocValidate(__LINE__, PETSC_FUNCTION_NAME, __FILE__);
 
-  if (!eh) ierr = PetscTraceBackErrorHandler(comm, line, func, file, n, p, lbuf, NULL);
+  if (eh == NULL) ierr = PetscTraceBackErrorHandler(comm, line, func, file, n, p, lbuf, NULL);
   else ierr = (*eh->handler)(comm, line, func, file, n, p, lbuf, eh->ctx);
   PetscStackClearTop;
 
@@ -410,9 +408,9 @@ PetscErrorCode PetscError(MPI_Comm comm, int line, const char *func, const char 
       We cannot just return because them some MPI processes may continue to attempt to run
       while this process simply exits.
   */
-  if (func) {
+  if (func != NULL) {
     (void)PetscStrncmp(func, "main", 4, &ismain);
-    if (ismain) PETSCABORT(comm, ierr);
+    if (ismain == PETSC_TRUE) PETSCABORT(comm, ierr);
   }
 #if PetscDefined(CLANGUAGE_CXX)
   if (p == PETSC_ERROR_IN_CXX) PetscCxxErrorThrow();

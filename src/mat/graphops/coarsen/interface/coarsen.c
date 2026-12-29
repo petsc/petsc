@@ -88,7 +88,7 @@ PetscErrorCode MatCoarsenApply(MatCoarsen coarser)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(coarser, MAT_COARSEN_CLASSID, 1);
   PetscAssertPointer(coarser, 1);
-  PetscCheck(coarser->graph->assembled, PetscObjectComm((PetscObject)coarser), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(coarser->graph->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)coarser), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!coarser->graph->factortype, PetscObjectComm((PetscObject)coarser), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   PetscCall(PetscLogEventBegin(MAT_Coarsen, coarser, 0, 0, 0));
   PetscUseTypeMethod(coarser, apply);
@@ -154,7 +154,7 @@ PetscErrorCode MatCoarsenSetStrictAggs(MatCoarsen agg, PetscBool str)
 PetscErrorCode MatCoarsenDestroy(MatCoarsen *agg)
 {
   PetscFunctionBegin;
-  if (!*agg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*agg == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*agg, MAT_COARSEN_CLASSID, 1);
   if (--((PetscObject)*agg)->refct > 0) {
     *agg = NULL;
@@ -162,7 +162,7 @@ PetscErrorCode MatCoarsenDestroy(MatCoarsen *agg)
   }
 
   PetscTryTypeMethod(*agg, destroy);
-  if ((*agg)->agg_lists) PetscCall(PetscCDDestroy((*agg)->agg_lists));
+  if ((*agg)->agg_lists != NULL) PetscCall(PetscCDDestroy((*agg)->agg_lists));
   PetscCall(PetscObjectComposeFunction((PetscObject)*agg, "MatCoarsenSetMaximumIterations_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)*agg, "MatCoarsenSetThreshold_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)*agg, "MatCoarsenSetStrengthIndex_C", NULL));
@@ -221,13 +221,13 @@ PetscErrorCode MatCoarsenView(MatCoarsen agg, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(agg, MAT_COARSEN_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)agg), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)agg), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(agg, 1, viewer, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)agg, viewer));
-  if (agg->ops->view) {
+  if (agg->ops->view != NULL) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscUseTypeMethod(agg, view, viewer);
     PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -262,13 +262,13 @@ PetscErrorCode MatCoarsenSetType(MatCoarsen coarser, MatCoarsenType type)
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)coarser, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscTryTypeMethod(coarser, destroy);
   PetscCall(PetscMemzero(coarser->ops, sizeof(struct _MatCoarsenOps)));
 
   PetscCall(PetscFunctionListFind(MatCoarsenList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)coarser), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown coarsen type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)coarser), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown coarsen type %s", type);
   PetscCall((*r)(coarser));
 
   PetscCall(PetscFree(((PetscObject)coarser)->type_name));
@@ -322,7 +322,7 @@ PetscErrorCode MatCoarsenGetData(MatCoarsen coarser, PetscCoarsenData **llist)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(coarser, MAT_COARSEN_CLASSID, 1);
-  PetscCheck(coarser->agg_lists, PetscObjectComm((PetscObject)coarser), PETSC_ERR_ARG_WRONGSTATE, "No linked list - generate it or call ApplyCoarsen");
+  PetscCheck(coarser->agg_lists != NULL, PetscObjectComm((PetscObject)coarser), PETSC_ERR_ARG_WRONGSTATE, "No linked list - generate it or call ApplyCoarsen");
   *llist             = coarser->agg_lists;
   coarser->agg_lists = NULL; /* giving up ownership */
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -359,13 +359,10 @@ PetscErrorCode MatCoarsenSetFromOptions(MatCoarsen coarser)
 
   PetscFunctionBegin;
   PetscObjectOptionsBegin((PetscObject)coarser);
-  if (!((PetscObject)coarser)->type_name) {
-    def = MATCOARSENMISK;
-  } else {
-    def = ((PetscObject)coarser)->type_name;
-  }
+  if (((PetscObject)coarser)->type_name == NULL) def = MATCOARSENMISK;
+  else def = ((PetscObject)coarser)->type_name;
   PetscCall(PetscOptionsFList("-mat_coarsen_type", "Type of aggregator", "MatCoarsenSetType", MatCoarsenList, def, type, sizeof(type), &flag));
-  if (flag) PetscCall(MatCoarsenSetType(coarser, type));
+  if (flag == PETSC_TRUE) PetscCall(MatCoarsenSetType(coarser, type));
 
   PetscCall(PetscOptionsInt("-mat_coarsen_max_it", "Number of iterations (for HEM)", "MatCoarsenSetMaximumIterations", coarser->max_it, &coarser->max_it, NULL));
   PetscCall(PetscOptionsReal("-mat_coarsen_threshold", "Threshold (for HEM)", "MatCoarsenSetThreshold", coarser->threshold, &coarser->threshold, NULL));
@@ -374,7 +371,7 @@ PetscErrorCode MatCoarsenSetFromOptions(MatCoarsen coarser)
   /*
    Set the type if it was never set.
    */
-  if (!((PetscObject)coarser)->type_name) PetscCall(MatCoarsenSetType(coarser, def));
+  if (((PetscObject)coarser)->type_name == NULL) PetscCall(MatCoarsenSetType(coarser, def));
 
   PetscTryTypeMethod(coarser, setfromoptions, PetscOptionsObject);
   PetscOptionsEnd();

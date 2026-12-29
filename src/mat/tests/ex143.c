@@ -37,9 +37,8 @@ int main(int argc, char **args)
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rdm));
   PetscCall(PetscRandomSetFromOptions(rdm));
 
-  if (!use_interface) {
+  if (use_interface == PETSC_FALSE) {
     /* Use mpi FFTW without PETSc-FFTW interface, 2D case only */
-    /*---------------------------------------------------------*/
     fftw_plan     fplan, bplan;
     fftw_complex *data_in, *data_out, *data_out2;
     ptrdiff_t     alloc_local, local_n0, local_0_start;
@@ -65,17 +64,17 @@ int main(int argc, char **args)
     bplan = fftw_mpi_plan_dft_2d(N0, N1, data_out, data_out2, PETSC_COMM_WORLD, FFTW_BACKWARD, FFTW_ESTIMATE);
 
     PetscCall(VecSetRandom(x, rdm));
-    if (view) PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
 
     fftw_execute(fplan);
-    if (view) PetscCall(VecView(y, PETSC_VIEWER_STDOUT_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(y, PETSC_VIEWER_STDOUT_WORLD));
 
     fftw_execute(bplan);
 
     /* Compare x and z. FFTW computes an unnormalized DFT, thus z = N*x */
     a = 1.0 / (PetscReal)N;
     PetscCall(VecScale(z, a));
-    if (view) PetscCall(VecView(z, PETSC_VIEWER_STDOUT_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(z, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecAXPY(z, -1.0, x));
     PetscCall(VecNorm(z, NORM_1, &enorm));
     if (enorm > 1.e-11 && rank == 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Error norm of |x - z| %g\n", (double)enorm));
@@ -92,15 +91,14 @@ int main(int argc, char **args)
 
   } else {
     /* Use PETSc-FFTW interface                  */
-    /*-------------------------------------------*/
-    PetscInt i, *dim, k;
-    Mat      A;
+    PetscInt *dim;
+    Mat       A;
 
     N = 1;
-    for (i = 1; i < 5; i++) {
+    for (PetscInt i = 1; i < 5; i++) {
       DIM = i;
       PetscCall(PetscMalloc1(i, &dim));
-      for (k = 0; k < i; k++) dim[k] = 30;
+      for (PetscInt k = 0; k < i; k++) dim[k] = 30;
       N *= dim[i - 1];
 
       /* Create FFTW object */
@@ -118,18 +116,18 @@ int main(int argc, char **args)
       /* Set values of space vector x */
       PetscCall(VecSetRandom(x, rdm));
 
-      if (view) PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
+      if (view == PETSC_TRUE) PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
 
       /* Apply FFTW_FORWARD and FFTW_BACKWARD */
       PetscCall(MatMult(A, x, y));
-      if (view) PetscCall(VecView(y, PETSC_VIEWER_STDOUT_WORLD));
+      if (view == PETSC_TRUE) PetscCall(VecView(y, PETSC_VIEWER_STDOUT_WORLD));
 
       PetscCall(MatMultTranspose(A, y, z));
 
       /* Compare x and z. FFTW computes an unnormalized DFT, thus z = N*x */
       a = 1.0 / (PetscReal)N;
       PetscCall(VecScale(z, a));
-      if (view) PetscCall(VecView(z, PETSC_VIEWER_STDOUT_WORLD));
+      if (view == PETSC_TRUE) PetscCall(VecView(z, PETSC_VIEWER_STDOUT_WORLD));
       PetscCall(VecAXPY(z, -1.0, x));
       PetscCall(VecNorm(z, NORM_1, &enorm));
       if (enorm > 1.e-9 && rank == 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Error norm of |x - z| %e\n", enorm));

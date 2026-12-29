@@ -236,10 +236,10 @@ static inline PetscErrorCode TaoLogConvergenceHistory(Tao tao, PetscReal obj, Pe
 {
   PetscFunctionBegin;
   if (tao->hist_max > tao->hist_len) {
-    if (tao->hist_obj) tao->hist_obj[tao->hist_len] = obj;
-    if (tao->hist_resid) tao->hist_resid[tao->hist_len] = resid;
-    if (tao->hist_cnorm) tao->hist_cnorm[tao->hist_len] = cnorm;
-    if (tao->hist_lits) {
+    if (tao->hist_obj != NULL) tao->hist_obj[tao->hist_len] = obj;
+    if (tao->hist_resid != NULL) tao->hist_resid[tao->hist_len] = resid;
+    if (tao->hist_cnorm != NULL) tao->hist_cnorm[tao->hist_len] = cnorm;
+    if (tao->hist_lits != NULL) {
       PetscInt sits = totits;
       PetscCheck(tao->hist_len >= 0, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "History length cannot be negative");
       for (PetscInt i = 0; i < tao->hist_len; i++) sits -= tao->hist_lits[i];

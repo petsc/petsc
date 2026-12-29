@@ -29,9 +29,8 @@ const char *const DMStagStencilLocations[] = {"NONE", "BACK_DOWN_LEFT", "BACK_DO
 @*/
 PetscErrorCode DMStagCreateISFromStencils(DM dm, PetscInt n_stencil, DMStagStencil stencils[], IS *is)
 {
-  PetscInt              *stencil_active;
+  PetscInt              *stencil_active, *idx, *idxLocal;
   DMStagStencil         *stencils_ordered_unique;
-  PetscInt              *idx, *idxLocal;
   const PetscInt        *ltogidx;
   PetscInt               n_stencil_unique, dim, count, nidx, nc_max;
   ISLocalToGlobalMapping ltog;
@@ -398,25 +397,23 @@ PetscErrorCode DMStagStencilToIndexLocal(DM dm, PetscInt dim, PetscInt n, const 
     const PetscInt epr = stag->nGhost[0];
 
     for (PetscInt idx = 0; idx < n; ++idx) {
-      const PetscInt eLocalx = pos[idx].i - stag->startGhost[0];
-      const PetscInt eLocaly = pos[idx].j - stag->startGhost[1];
-      const PetscInt eLocal  = eLocalx + epr * eLocaly;
+      const PetscInt eLocalx = pos[idx].i - stag->startGhost[0], eLocaly = pos[idx].j - stag->startGhost[1], eLocal = eLocalx + epr * eLocaly;
 
       ix[idx] = eLocal * epe + stag->locationOffsets[pos[idx].loc] + pos[idx].c;
     }
-  } else if (dim == 3) {
-    const PetscInt epr = stag->nGhost[0];
-    const PetscInt epl = stag->nGhost[0] * stag->nGhost[1];
+  } else {
+    PetscInt epr, epl;
+
+    PetscCheck(dim == 3, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported dimension %" PetscInt_FMT, dim);
+    epr = stag->nGhost[0];
+    epl = stag->nGhost[0] * stag->nGhost[1];
 
     for (PetscInt idx = 0; idx < n; ++idx) {
-      const PetscInt eLocalx = pos[idx].i - stag->startGhost[0];
-      const PetscInt eLocaly = pos[idx].j - stag->startGhost[1];
-      const PetscInt eLocalz = pos[idx].k - stag->startGhost[2];
-      const PetscInt eLocal  = epl * eLocalz + epr * eLocaly + eLocalx;
+      const PetscInt eLocalx = pos[idx].i - stag->startGhost[0], eLocaly = pos[idx].j - stag->startGhost[1], eLocalz = pos[idx].k - stag->startGhost[2], eLocal = epl * eLocalz + epr * eLocaly + eLocalx;
 
       ix[idx] = eLocal * epe + stag->locationOffsets[pos[idx].loc] + pos[idx].c;
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported dimension %" PetscInt_FMT, dim);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

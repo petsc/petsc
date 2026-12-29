@@ -58,7 +58,7 @@ static PetscErrorCode DMSnapToGeomModelCylinder(DM dm, PetscInt p, PetscInt dE, 
 PetscErrorCode DMGeomModelRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (DMGeomModelRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (DMGeomModelRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   DMGeomModelRegisterAllCalled = PETSC_TRUE;
   PetscCall(DMGeomModelRegister("ball", DMSnapToGeomModelBall));
   PetscCall(DMGeomModelRegister("cylinder", DMSnapToGeomModelCylinder));
@@ -142,23 +142,23 @@ PetscErrorCode DMSetSnapToGeomModel(DM dm, const char name[])
   PetscBool flg;
 
   PetscFunctionBegin;
-  if (!name && dm->ops->snaptogeommodel) PetscFunctionReturn(PETSC_SUCCESS);
+  if (name == NULL && dm->ops->snaptogeommodel != NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscOptionsGetString(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_geom_model", geomname, sizeof(geomname), &flg));
-  if (flg) name = geomname;
-  if (!name) {
+  if (flg == PETSC_TRUE) name = geomname;
+  if (name == NULL) {
     PetscObject modelObj;
 
     PetscCall(PetscObjectQuery((PetscObject)dm, "EGADS Model", &modelObj));
-    if (modelObj) name = "egads";
+    if (modelObj != NULL) name = "egads";
     else {
       PetscCall(PetscObjectQuery((PetscObject)dm, "EGADSlite Model", &modelObj));
-      if (modelObj) name = "egads";
+      if (modelObj != NULL) name = "egads";
     }
   }
-  if (!name) PetscFunctionReturn(PETSC_SUCCESS);
+  if (name == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(DMGeomModelList, name, &dm->ops->snaptogeommodel));
-  PetscCheck(dm->ops->snaptogeommodel, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Geometry model %s not registered; you may need to add --download-%s to your ./configure options", name, name);
+  PetscCheck(dm->ops->snaptogeommodel != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Geometry model %s not registered; you may need to add --download-%s to your ./configure options", name, name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -188,7 +188,7 @@ PetscErrorCode DMSetSnapToGeomModel(DM dm, const char name[])
 PetscErrorCode DMSnapToGeomModel(DM dm, PetscInt p, PetscInt dE, const PetscScalar mcoords[], PetscScalar gcoords[])
 {
   PetscFunctionBegin;
-  if (!dm->ops->snaptogeommodel)
+  if (dm->ops->snaptogeommodel == NULL)
     for (PetscInt d = 0; d < dE; ++d) gcoords[d] = mcoords[d];
   else PetscUseTypeMethod(dm, snaptogeommodel, p, dE, mcoords, gcoords);
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -74,15 +74,13 @@ typedef struct {
 
 static PetscErrorCode zero(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-  for (d = 0; d < Nc; ++d) u[d] = 0.0;
+  for (PetscInt d = 0; d < Nc; ++d) u[d] = 0.0;
   return PETSC_SUCCESS;
 }
 
 static PetscErrorCode constant(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-  for (d = 0; d < Nc; ++d) u[d] = 1.0;
+  for (PetscInt d = 0; d < Nc; ++d) u[d] = 1.0;
   return PETSC_SUCCESS;
 }
 
@@ -115,11 +113,8 @@ static PetscErrorCode constant(PetscInt dim, PetscReal time, const PetscReal x[]
 */
 static PetscErrorCode trig_trig_x(PetscInt dim, PetscReal time, const PetscReal X[], PetscInt Nf, PetscScalar *x, PetscCtx ctx)
 {
-  const PetscReal x0     = X[0];
-  const PetscReal y0     = X[1];
-  const PetscReal R0     = PetscSqrtReal(x0 * x0 + y0 * y0);
-  const PetscReal theta0 = PetscAtan2Real(y0, x0);
-  Parameter      *p      = (Parameter *)ctx;
+  const PetscReal x0 = X[0], y0 = X[1], R0 = PetscSqrtReal(x0 * x0 + y0 * y0), theta0 = PetscAtan2Real(y0, x0);
+  Parameter      *p = (Parameter *)ctx;
 
   x[0] = R0 * PetscCosReal(p->omega * time + theta0);
   x[1] = R0 * PetscSinReal(p->omega * time + theta0);
@@ -161,12 +156,11 @@ static void f0_trig_trig_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Pets
 {
   const PetscReal omega = PetscRealPart(constants[3]);
   PetscInt        Nc    = dim;
-  PetscInt        c, d;
 
-  for (d = 0; d < dim; ++d) f0[d] = u_t[uOff[0] + d];
+  for (PetscInt d = 0; d < dim; ++d) f0[d] = u_t[uOff[0] + d];
 
-  for (c = 0; c < Nc; ++c) {
-    for (d = 0; d < dim; ++d) f0[c] += u[d] * u_x[c * dim + d];
+  for (PetscInt c = 0; c < Nc; ++c) {
+    for (PetscInt d = 0; d < dim; ++d) f0[c] += u[d] * u_x[c * dim + d];
   }
   f0[0] -= 1.0 - omega * omega * X[0];
   f0[1] -= 1.0 - omega * omega * X[1];
@@ -192,10 +186,9 @@ static void f1_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
 {
   const PetscReal nu = PetscRealPart(constants[0]);
   const PetscInt  Nc = dim;
-  PetscInt        c, d;
 
-  for (c = 0; c < Nc; ++c) {
-    for (d = 0; d < dim; ++d) f1[c * dim + d] = nu * (u_x[c * dim + d] + u_x[d * dim + c]);
+  for (PetscInt c = 0; c < Nc; ++c) {
+    for (PetscInt d = 0; d < dim; ++d) f1[c * dim + d] = nu * (u_x[c * dim + d] + u_x[d * dim + c]);
     f1[c * dim + c] -= u[uOff[1]];
   }
 }
@@ -203,38 +196,33 @@ static void f1_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
 static void f1_w(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
   const PetscReal alpha = PetscRealPart(constants[1]);
-  PetscInt        d;
-  for (d = 0; d < dim; ++d) f1[d] = alpha * u_x[uOff_x[2] + d];
+  for (PetscInt d = 0; d < dim; ++d) f1[d] = alpha * u_x[uOff_x[2] + d];
 }
 
 /* Jacobians */
 static void g1_qu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g1[d * dim + d] = 1.0;
+  for (PetscInt d = 0; d < dim; ++d) g1[d * dim + d] = 1.0;
 }
 
 static void g0_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g0[])
 {
-  PetscInt       c, d;
   const PetscInt Nc = dim;
 
-  for (d = 0; d < dim; ++d) g0[d * dim + d] = u_tShift;
+  for (PetscInt d = 0; d < dim; ++d) g0[d * dim + d] = u_tShift;
 
-  for (c = 0; c < Nc; ++c) {
-    for (d = 0; d < dim; ++d) g0[c * Nc + d] += u_x[c * Nc + d];
+  for (PetscInt c = 0; c < Nc; ++c) {
+    for (PetscInt d = 0; d < dim; ++d) g0[c * Nc + d] += u_x[c * Nc + d];
   }
 }
 
 static void g1_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  PetscInt NcI = dim;
-  PetscInt NcJ = dim;
-  PetscInt c, d, e;
+  PetscInt NcI = dim, NcJ = dim;
 
-  for (c = 0; c < NcI; ++c) {
-    for (d = 0; d < NcJ; ++d) {
-      for (e = 0; e < dim; ++e) {
+  for (PetscInt c = 0; c < NcI; ++c) {
+    for (PetscInt d = 0; d < NcJ; ++d) {
+      for (PetscInt e = 0; e < dim; ++e) {
         if (c == d) g1[(c * NcJ + d) * dim + e] += u[e];
       }
     }
@@ -243,8 +231,7 @@ static void g1_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff
 
 static void g2_vp(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g2[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g2[d * dim + d] = -1.0;
+  for (PetscInt d = 0; d < dim; ++d) g2[d * dim + d] = -1.0;
 }
 
 static void g3_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
@@ -423,9 +410,8 @@ static PetscErrorCode SetupProblem(DM dm, AppCtx *user)
 static PetscErrorCode FreeStreaming(TS ts, PetscReal t, Vec X, Vec F, PetscCtx ctx)
 {
   AdvCtx             *adv = (AdvCtx *)ctx;
-  Vec                 u   = adv->ui;
+  Vec                 u   = adv->ui, vel, locvel, pvel;
   DM                  sdm, dm, vdm;
-  Vec                 vel, locvel, pvel;
   IS                  vis;
   DMInterpolationInfo ictx;
   const PetscScalar  *coords, *v;
@@ -481,7 +467,7 @@ static PetscErrorCode SetInitialParticleConditions(TS ts, Vec u)
   PetscScalar *coords;
   PetscReal    x[3], dx[3];
   PetscInt     n[3];
-  PetscInt     dim, d, i, j, k;
+  PetscInt     dim;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetApplicationContext(ts, &ctx));
@@ -493,7 +479,7 @@ static PetscErrorCode SetInitialParticleConditions(TS ts, Vec u)
     PetscCall(DMSwarmSetPointCoordinatesRandom(dm, user->Npc));
     break;
   case PART_LAYOUT_BOX:
-    for (d = 0; d < dim; ++d) {
+    for (PetscInt d = 0; d < dim; ++d) {
       n[d]  = user->Npb;
       dx[d] = (user->partUpper[d] - user->partLower[d]) / PetscMax(1, n[d] - 1);
     }
@@ -501,23 +487,23 @@ static PetscErrorCode SetInitialParticleConditions(TS ts, Vec u)
     switch (dim) {
     case 2:
       x[0] = user->partLower[0];
-      for (i = 0; i < n[0]; ++i, x[0] += dx[0]) {
+      for (PetscInt i = 0; i < n[0]; ++i, x[0] += dx[0]) {
         x[1] = user->partLower[1];
-        for (j = 0; j < n[1]; ++j, x[1] += dx[1]) {
+        for (PetscInt j = 0; j < n[1]; ++j, x[1] += dx[1]) {
           const PetscInt p = j * n[0] + i;
-          for (d = 0; d < dim; ++d) coords[p * dim + d] = x[d];
+          for (PetscInt d = 0; d < dim; ++d) coords[p * dim + d] = x[d];
         }
       }
       break;
     case 3:
       x[0] = user->partLower[0];
-      for (i = 0; i < n[0]; ++i, x[0] += dx[0]) {
+      for (PetscInt i = 0; i < n[0]; ++i, x[0] += dx[0]) {
         x[1] = user->partLower[1];
-        for (j = 0; j < n[1]; ++j, x[1] += dx[1]) {
+        for (PetscInt j = 0; j < n[1]; ++j, x[1] += dx[1]) {
           x[2] = user->partLower[2];
-          for (k = 0; k < n[2]; ++k, x[2] += dx[2]) {
+          for (PetscInt k = 0; k < n[2]; ++k, x[2] += dx[2]) {
             const PetscInt p = (k * n[1] + j) * n[0] + i;
-            for (d = 0; d < dim; ++d) coords[p * dim + d] = x[d];
+            for (PetscInt d = 0; d < dim; ++d) coords[p * dim + d] = x[d];
           }
         }
       }
@@ -543,7 +529,7 @@ static PetscErrorCode SetupDiscretization(DM dm, DM sdm, AppCtx *user)
   PetscReal      x[3], dx[3];
   PetscScalar   *coords;
   DMPolytopeType ct;
-  PetscInt       dim, d, cStart, cEnd, c, Np, p, i, j, k;
+  PetscInt       dim, cStart, cEnd, Np;
   PetscBool      simplex;
   MPI_Comm       comm;
   const char    *cellid;
@@ -573,7 +559,7 @@ static PetscErrorCode SetupDiscretization(DM dm, DM sdm, AppCtx *user)
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm, user));
   PetscCall(PetscBagGetData(user->bag, &param));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
@@ -602,8 +588,8 @@ static PetscErrorCode SetupDiscretization(DM dm, DM sdm, AppCtx *user)
     PetscCall(DMSwarmSetLocalSizes(sdm, (cEnd - cStart) * user->Npc, 0));
     PetscCall(DMSetFromOptions(sdm));
     PetscCall(DMSwarmGetField(sdm, cellid, NULL, NULL, (void **)&swarm_cellid));
-    for (c = cStart; c < cEnd; ++c) {
-      for (p = 0; p < user->Npc; ++p) {
+    for (PetscInt c = cStart; c < cEnd; ++c) {
+      for (PetscInt p = 0; p < user->Npc; ++p) {
         const PetscInt n = c * user->Npc + p;
 
         swarm_cellid[n] = c;
@@ -614,7 +600,7 @@ static PetscErrorCode SetupDiscretization(DM dm, DM sdm, AppCtx *user)
     break;
   case PART_LAYOUT_BOX:
     Np = 1;
-    for (d = 0; d < dim; ++d) {
+    for (PetscInt d = 0; d < dim; ++d) {
       n[d]  = user->Npb;
       dx[d] = (user->partUpper[d] - user->partLower[d]) / PetscMax(1, n[d] - 1);
       Np *= n[d];
@@ -625,23 +611,23 @@ static PetscErrorCode SetupDiscretization(DM dm, DM sdm, AppCtx *user)
     switch (dim) {
     case 2:
       x[0] = user->partLower[0];
-      for (i = 0; i < n[0]; ++i, x[0] += dx[0]) {
+      for (PetscInt i = 0; i < n[0]; ++i, x[0] += dx[0]) {
         x[1] = user->partLower[1];
-        for (j = 0; j < n[1]; ++j, x[1] += dx[1]) {
+        for (PetscInt j = 0; j < n[1]; ++j, x[1] += dx[1]) {
           const PetscInt p = j * n[0] + i;
-          for (d = 0; d < dim; ++d) coords[p * dim + d] = x[d];
+          for (PetscInt d = 0; d < dim; ++d) coords[p * dim + d] = x[d];
         }
       }
       break;
     case 3:
       x[0] = user->partLower[0];
-      for (i = 0; i < n[0]; ++i, x[0] += dx[0]) {
+      for (PetscInt i = 0; i < n[0]; ++i, x[0] += dx[0]) {
         x[1] = user->partLower[1];
-        for (j = 0; j < n[1]; ++j, x[1] += dx[1]) {
+        for (PetscInt j = 0; j < n[1]; ++j, x[1] += dx[1]) {
           x[2] = user->partLower[2];
-          for (k = 0; k < n[2]; ++k, x[2] += dx[2]) {
+          for (PetscInt k = 0; k < n[2]; ++k, x[2] += dx[2]) {
             const PetscInt p = (k * n[1] + j) * n[0] + i;
-            for (d = 0; d < dim; ++d) coords[p * dim + d] = x[d];
+            for (PetscInt d = 0; d < dim; ++d) coords[p * dim + d] = x[d];
           }
         }
       }
@@ -651,7 +637,7 @@ static PetscErrorCode SetupDiscretization(DM dm, DM sdm, AppCtx *user)
     }
     PetscCall(DMSwarmRestoreField(sdm, DMSwarmPICField_coor, NULL, NULL, (void **)&coords));
     PetscCall(DMSwarmGetField(sdm, cellid, NULL, NULL, (void **)&swarm_cellid));
-    for (p = 0; p < Np; ++p) swarm_cellid[p] = 0;
+    for (PetscInt p = 0; p < Np; ++p) swarm_cellid[p] = 0;
     PetscCall(DMSwarmRestoreField(sdm, cellid, NULL, NULL, (void **)&swarm_cellid));
     PetscCall(DMSwarmMigrate(sdm, PETSC_TRUE));
     break;
@@ -726,16 +712,16 @@ static PetscErrorCode MonitorError(TS ts, PetscInt step, PetscReal crtime, Vec u
   PetscDS   ds;
   Vec       v;
   PetscReal ferrors[3];
-  PetscInt  tl, l, f;
+  PetscInt  tl;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(DMGetDS(dm, &ds));
 
-  for (f = 0; f < 3; ++f) PetscCall(PetscDSGetExactSolution(ds, f, &exactFuncs[f], &ctxs[f]));
+  for (PetscInt f = 0; f < 3; ++f) PetscCall(PetscDSGetExactSolution(ds, f, &exactFuncs[f], &ctxs[f]));
   PetscCall(DMComputeL2FieldDiff(dm, crtime, exactFuncs, ctxs, u, ferrors));
   PetscCall(PetscObjectGetTabLevel((PetscObject)ts, &tl));
-  for (l = 0; l < tl; ++l) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\t"));
+  for (PetscInt l = 0; l < tl; ++l) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\t"));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Timestep: %04d time = %-8.4g \t L_2 Error: [%2.3g, %2.3g, %2.3g]\n", (int)step, (double)crtime, (double)ferrors[0], (double)ferrors[1], (double)ferrors[2]));
 
   PetscCall(DMGetGlobalVector(dm, &u));
@@ -760,7 +746,7 @@ static PetscErrorCode ComputeParticleError(TS ts, Vec u, Vec e)
   const PetscScalar *xp0, *xp;
   PetscScalar       *ep;
   PetscReal          time;
-  PetscInt           dim, Np, p;
+  PetscInt           dim, Np;
   MPI_Comm           comm;
 
   PetscFunctionBeginUser;
@@ -774,7 +760,7 @@ static PetscErrorCode ComputeParticleError(TS ts, Vec u, Vec e)
   PetscCall(VecGetArrayRead(adv->x0, &xp0));
   PetscCall(VecGetArrayRead(u, &xp));
   PetscCall(VecGetArrayWrite(e, &ep));
-  for (p = 0; p < Np; ++p) {
+  for (PetscInt p = 0; p < Np; ++p) {
     PetscScalar x[3];
     PetscReal   x0[3];
 
@@ -795,7 +781,7 @@ static PetscErrorCode MonitorParticleError(TS ts, PetscInt step, PetscReal time,
   Parameter         *param;
   const PetscScalar *xp0, *xp;
   PetscReal          error = 0.0;
-  PetscInt           dim, tl, l, Np, p;
+  PetscInt           dim, tl, Np;
   MPI_Comm           comm;
 
   PetscFunctionBeginUser;
@@ -806,7 +792,7 @@ static PetscErrorCode MonitorParticleError(TS ts, PetscInt step, PetscReal time,
   PetscCall(DMSwarmGetLocalSize(sdm, &Np));
   PetscCall(VecGetArrayRead(adv->x0, &xp0));
   PetscCall(VecGetArrayRead(u, &xp));
-  for (p = 0; p < Np; ++p) {
+  for (PetscInt p = 0; p < Np; ++p) {
     PetscScalar x[3];
     PetscReal   x0[3];
     PetscReal   perror = 0.0;
@@ -819,7 +805,7 @@ static PetscErrorCode MonitorParticleError(TS ts, PetscInt step, PetscReal time,
   PetscCall(VecRestoreArrayRead(adv->x0, &xp0));
   PetscCall(VecRestoreArrayRead(u, &xp));
   PetscCall(PetscObjectGetTabLevel((PetscObject)ts, &tl));
-  for (l = 0; l < tl; ++l) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\t"));
+  for (PetscInt l = 0; l < tl; ++l) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\t"));
   PetscCall(PetscPrintf(comm, "Timestep: %04d time = %-8.4g \t L_2 Particle Error: [%2.3g]\n", (int)step, (double)time, (double)error));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -855,7 +841,7 @@ static PetscErrorCode AdvectParticles(TS ts)
   PetscCall(DMSwarmGetLocalSize(sdm, &newn));
   reset = (n != newn || N != newN) ? PETSC_TRUE : PETSC_FALSE;
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &reset, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)sts)));
-  if (reset) {
+  if (reset == PETSC_TRUE) {
     PetscCall(TSReset(sts));
     PetscCall(DMSwarmVectorDefineField(sdm, DMSwarmPICField_coor));
   }

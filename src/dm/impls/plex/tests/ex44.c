@@ -32,7 +32,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscOptionsBegin(comm, "", "Parallel Mesh Adaptation Options", "DMPLEX");
   PetscCall(PetscOptionsString("-label", "The boundary label name", "ex44.c", options->bdLabel, options->bdLabel, sizeof(options->bdLabel), NULL));
   PetscCall(PetscOptionsIntArray("-bd", "The boundaries to be extruded", "ex44.c", options->bd, &n, &flg));
-  options->Nbd        = flg ? n : 0;
+  options->Nbd        = flg == PETSC_TRUE ? n : 0;
   options->testForest = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-test_forest", "Create a DMForest and then convert to DMPlex before testing", "ex44.c", PETSC_FALSE, &options->testForest, NULL));
   PetscOptionsEnd();
@@ -45,7 +45,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *ctx, DM *dm)
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
   PetscCall(DMSetFromOptions(*dm));
-  if (ctx->testForest) {
+  if (ctx->testForest == PETSC_TRUE) {
     DM       dmForest;
     PetscInt dim;
     PetscCall(DMGetDimension(*dm, &dim));
@@ -79,7 +79,7 @@ static PetscErrorCode CreateAdaptLabel(DM dm, AppCtx *ctx, DMLabel *adaptLabel)
     PetscInt        n;
 
     PetscCall(DMLabelGetStratumIS(label, ctx->bd[b], &bdIS));
-    if (!bdIS) continue;
+    if (bdIS == NULL) continue;
     PetscCall(ISGetLocalSize(bdIS, &n));
     PetscCall(ISGetIndices(bdIS, &points));
     for (PetscInt i = 0; i < n; ++i) PetscCall(DMLabelSetValue(*adaptLabel, points[i], DM_ADAPT_REFINE));
@@ -100,7 +100,7 @@ int main(int argc, char **argv)
   PetscCall(ProcessOptions(PETSC_COMM_WORLD, &ctx));
   PetscCall(CreateMesh(PETSC_COMM_WORLD, &ctx, &dm));
   PetscCall(CreateAdaptLabel(dm, &ctx, &adaptLabel));
-  if (adaptLabel) PetscCall(DMAdaptLabel(dm, adaptLabel, &dma));
+  if (adaptLabel != NULL) PetscCall(DMAdaptLabel(dm, adaptLabel, &dma));
   else PetscCall(DMExtrude(dm, 3, &dma));
   PetscCall(PetscObjectSetName((PetscObject)dma, "Adapted Mesh"));
   PetscCall(DMLabelDestroy(&adaptLabel));

@@ -8,7 +8,7 @@ is similar to ex40.c; here the index sets used are random. Input arguments are:\
 
 int main(int argc, char **args)
 {
-  PetscInt    nd = 2, ov = 1, i, j, m, n, *idx, lsize;
+  PetscInt    nd = 2, ov = 1, m, n, *idx, lsize;
   PetscMPIInt rank;
   PetscBool   flg;
   Mat         A, B;
@@ -50,11 +50,11 @@ int main(int argc, char **args)
   PetscCall(PetscMalloc1(m, &idx));
 
   /* Create the random Index Sets */
-  for (i = 0; i < nd; i++) {
-    for (j = 0; j < rank; j++) PetscCall(PetscRandomGetValue(r, &rand));
+  for (PetscInt i = 0; i < nd; i++) {
+    for (PetscInt j = 0; j < rank; j++) PetscCall(PetscRandomGetValue(r, &rand));
     PetscCall(PetscRandomGetValue(r, &rand));
     lsize = (PetscInt)(rand * m);
-    for (j = 0; j < lsize; j++) {
+    for (PetscInt j = 0; j < lsize; j++) {
       PetscCall(PetscRandomGetValue(r, &rand));
       idx[j] = (PetscInt)(rand * m);
     }
@@ -66,16 +66,16 @@ int main(int argc, char **args)
   PetscCall(MatIncreaseOverlap(B, nd, is2, ov));
 
   /* Now see if the serial and parallel case have the same answers */
-  for (i = 0; i < nd; ++i) {
+  for (PetscInt i = 0; i < nd; ++i) {
     PetscInt sz1, sz2;
     PetscCall(ISEqual(is1[i], is2[i], &flg));
     PetscCall(ISGetSize(is1[i], &sz1));
     PetscCall(ISGetSize(is2[i], &sz2));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "proc:[%d], i=%" PetscInt_FMT ", flg =%d  sz1 = %" PetscInt_FMT " sz2 = %" PetscInt_FMT, rank, i, (int)flg, sz1, sz2);
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "proc:[%d], i=%" PetscInt_FMT ", flg =%d  sz1 = %" PetscInt_FMT " sz2 = %" PetscInt_FMT, rank, i, (int)flg, sz1, sz2);
   }
 
   /* Free Allocated Memory */
-  for (i = 0; i < nd; ++i) {
+  for (PetscInt i = 0; i < nd; ++i) {
     PetscCall(ISDestroy(&is1[i]));
     PetscCall(ISDestroy(&is2[i]));
   }

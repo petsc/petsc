@@ -61,12 +61,12 @@ int MPIUNI_Memcpy(void *dst, const void *src, MPI_Count n)
 
   /* GPU-aware MPIUNI. Use synchronous copy per MPI semantics */
 #if PetscDefined(HAVE_CUDA)
-  if (PetscDeviceInitialized(PETSC_DEVICE_CUDA)) {
+  if (PetscDeviceInitialized(PETSC_DEVICE_CUDA) == PETSC_TRUE) {
     cudaError_t cerr = cudaMemcpy(dst, src, n, cudaMemcpyDefault);
     if (cerr != cudaSuccess) return MPI_FAILURE;
   } else
 #elif PetscDefined(HAVE_HIP)
-  if (PetscDeviceInitialized(PETSC_DEVICE_HIP)) {
+  if (PetscDeviceInitialized(PETSC_DEVICE_HIP) == PETSC_TRUE) {
     hipError_t cerr = hipMemcpy(dst, src, n, hipMemcpyDefault);
     if (cerr != hipSuccess) return MPI_FAILURE;
   } else
@@ -157,11 +157,11 @@ static int Keyval_setup(void)
 
 int MPI_Comm_create_keyval(PETSC_UNUSED MPI_Copy_function *copy_fn, PETSC_UNUSED MPI_Delete_function *delete_fn, int *keyval, void *extra_state)
 {
-  int i, keyid;
+  int keyid;
 
   (void)copy_fn;
   (void)delete_fn;
-  for (i = 1; i < num_attr; i++) { /* the first attribute is always in use */
+  for (int i = 1; i < num_attr; i++) { /* the first attribute is always in use */
     if (!attr_keyval[i].active) {
       keyid = i;
       goto found;
@@ -246,7 +246,7 @@ int MPI_Comm_delete_attr(MPI_Comm comm, int keyval)
 
     attr[idx][keyval].active        = 0;
     attr[idx][keyval].attribute_val = 0;
-    if (attr_keyval[keyval].del) {
+    if (attr_keyval[keyval].del != NULL) {
       if ((ret = (*attr_keyval[keyval].del)(comm, keyval, save_attribute_val, attr_keyval[keyval].extra_state))) return ret;
     }
     if ((ret = MPI_Attr_dereference_keyval(keyval))) return ret;
@@ -269,7 +269,7 @@ static char all_comm_names[MAX_COMM][MPI_MAX_OBJECT_NAME] = {"MPI_COMM_SELF", "M
 int MPI_Comm_get_name(MPI_Comm comm, char *comm_name, int *resultlen)
 {
   if (comm < 1 || comm > MaxComm) return MPI_FAILURE;
-  if (!comm_name || !resultlen) return MPI_FAILURE;
+  if (comm_name == NULL || resultlen == NULL) return MPI_FAILURE;
   (void)strncpy(comm_name, all_comm_names[CommIdx(comm)], MPI_MAX_OBJECT_NAME - 1);
   *resultlen = (int)strlen(comm_name);
   return MPI_SUCCESS;
@@ -278,7 +278,7 @@ int MPI_Comm_get_name(MPI_Comm comm, char *comm_name, int *resultlen)
 int MPI_Comm_set_name(MPI_Comm comm, const char *comm_name)
 {
   if (comm < 1 || comm > MaxComm) return MPI_FAILURE;
-  if (!comm_name) return MPI_FAILURE;
+  if (comm_name == NULL) return MPI_FAILURE;
   if (strlen(comm_name) > MPI_MAX_OBJECT_NAME - 1) return MPI_FAILURE;
   (void)strncpy(all_comm_names[CommIdx(comm)], comm_name, MPI_MAX_OBJECT_NAME - 1);
   return MPI_SUCCESS;
@@ -286,9 +286,8 @@ int MPI_Comm_set_name(MPI_Comm comm, const char *comm_name)
 
 int MPI_Comm_create(MPI_Comm comm, MPI_Group group, MPI_Comm *newcomm)
 {
-  int j;
   if (comm < 1 || comm > MaxComm) return MPI_FAILURE;
-  for (j = 3; j <= MaxComm; j++) {
+  for (int j = 3; j <= MaxComm; j++) {
     if (!comm_active[CommIdx(j)]) {
       comm_active[CommIdx(j)] = 1;
       *newcomm                = j;
@@ -303,9 +302,8 @@ int MPI_Comm_create(MPI_Comm comm, MPI_Group group, MPI_Comm *newcomm)
 
 int MPI_Comm_dup(MPI_Comm comm, MPI_Comm *out)
 {
-  int j;
   if (comm < 1 || comm > MaxComm) return MPI_FAILURE;
-  for (j = 3; j <= MaxComm; j++) {
+  for (int j = 3; j <= MaxComm; j++) {
     if (!comm_active[CommIdx(j)]) {
       comm_active[CommIdx(j)] = 1;
       *out                    = j;
@@ -447,7 +445,7 @@ int MPI_Win_allocate_shared(size_t sz, size_t asz, MPI_Info info, MPI_Comm comm,
   return MPI_SUCCESS;
 }
 
-/* -------------------     Fortran versions of several routines ------------------ */
+// Fortran versions of several routines
 
 #if PetscDefined(HAVE_FORTRAN_CAPS)
   #define mpiunisetmoduleblock_         MPIUNISETMODULEBLOCK

@@ -59,7 +59,7 @@ int main(int argc, char **args)
 
   /* pull both submatrices onto the device */
   PetscCall(MatMultEqual(A, B, 4, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatMult() differs before insertion");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatMult() differs before insertion");
 
   /* new nonzero in the diagonal block */
   i     = rstart + 1;
@@ -72,7 +72,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatMultEqual(A, B, 4, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatMult() differs after inserting into the diagonal block");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatMult() differs after inserting into the diagonal block");
 
   /* new nonzero in the off-diagonal block, in a column garray already knows */
   i     = rstart + 1;
@@ -85,7 +85,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatMultEqual(A, B, 4, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatMult() differs after inserting into the off-diagonal block");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatMult() differs after inserting into the off-diagonal block");
 
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&B));

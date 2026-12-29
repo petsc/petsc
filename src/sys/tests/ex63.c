@@ -14,22 +14,22 @@ PetscErrorCode Prime(PetscInt64 **set, PetscInt64 n)
 {
   size_t      overestimate;
   PetscBool   is_prime;
-  PetscInt64  ii, jj, count = 0;
+  PetscInt64  count = 0;
   PetscInt64 *prime;
 
   PetscFunctionBeginUser;
   /* There will be fewer than ceil(1.26 * n/log(n)) primes <= n */
   overestimate = (size_t)PetscCeilReal(((PetscReal)n) * 1.26 / PetscLogReal((PetscReal)n));
   PetscCall(PetscMalloc1(overestimate, &prime));
-  for (ii = 2; ii < n + 1; ii++) {
+  for (PetscInt64 ii = 2; ii < n + 1; ii++) {
     is_prime = PETSC_TRUE;
-    for (jj = 2; jj <= PetscFloorReal(PetscSqrtReal(ii)); jj++) {
+    for (PetscInt64 jj = 2; jj <= PetscFloorReal(PetscSqrtReal(ii)); jj++) {
       if (ii % jj == 0) {
         is_prime = PETSC_FALSE;
         break;
       }
     }
-    if (is_prime) {
+    if (is_prime == PETSC_TRUE) {
       prime[count] = ii;
       count++;
     }
@@ -37,7 +37,7 @@ PetscErrorCode Prime(PetscInt64 **set, PetscInt64 n)
 
   PetscCall(PetscMalloc1((size_t)count + 1, set));
   (*set)[0] = count;
-  for (ii = 1; ii < count + 1; ii++) (*set)[ii] = prime[ii - 1];
+  for (PetscInt64 ii = 1; ii < count + 1; ii++) (*set)[ii] = prime[ii - 1];
   PetscCall(PetscFree(prime));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -45,12 +45,11 @@ PetscErrorCode Prime(PetscInt64 **set, PetscInt64 n)
 /* Print out the contents of a set */
 PetscErrorCode PrintSet(MPI_Comm comm, PetscInt64 *set)
 {
-  char     text[64];
-  PetscInt ii;
+  char text[64];
 
   PetscFunctionBeginUser;
   PetscCall(PetscSynchronizedPrintf(comm, "["));
-  for (ii = 1; ii <= (PetscInt)set[0]; ii++) {
+  for (PetscInt ii = 1; ii <= (PetscInt)set[0]; ii++) {
     PetscCall(PetscFormatConvert(" %" PetscInt64_FMT ",", text));
     PetscCall(PetscSynchronizedPrintf(comm, text, set[ii]));
   }
@@ -62,18 +61,16 @@ PetscErrorCode PrintSet(MPI_Comm comm, PetscInt64 *set)
 /* Check set equality */
 PetscErrorCode AssertSetsEqual(PetscInt64 *set, PetscInt64 *true_set)
 {
-  PetscInt ii;
-
   PetscFunctionBeginUser;
   PetscAssert(set[0] == true_set[0], PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "Sets of different sizes");
-  for (ii = 1; ii < set[0] + 1; ii++) PetscAssert(set[ii] == true_set[ii], PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "Sets are different");
+  for (PetscInt ii = 1; ii < set[0] + 1; ii++) PetscAssert(set[ii] == true_set[ii], PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "Sets are different");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /* Parallel implementation of the sieve of Eratosthenes */
 PetscErrorCode test_sieve(MPI_Comm comm)
 {
-  PetscInt64  ii, local_p, maximum, n;
+  PetscInt64  local_p, maximum, n;
   PetscInt64 *local_set, *cursor, *bootstrap_primes, *truth;
   PetscMPIInt size, rank;
   PetscReal   x;
@@ -105,11 +102,11 @@ PetscErrorCode test_sieve(MPI_Comm comm)
   */
   local_set[0] = n;
   cursor       = &local_set[1];
-  for (ii = 0; ii < rank + 1; ii++) {
+  for (PetscInt64 ii = 0; ii < rank + 1; ii++) {
     *cursor = bootstrap_primes[ii + 1];
     cursor++;
   }
-  for (ii = local_p + 1; ii <= maximum; ii++) {
+  for (PetscInt64 ii = local_p + 1; ii <= maximum; ii++) {
     if (ii % local_p != 0) {
       *cursor = ii;
       cursor++;

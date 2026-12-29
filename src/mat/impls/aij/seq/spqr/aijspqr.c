@@ -17,24 +17,23 @@ static PetscErrorCode MatWrapCholmod_SPQR_seqaij(Mat A, PetscBool values, cholmo
   const PetscScalar *aa, *L = NULL;
   PetscScalar       *ca, scale;
   const PetscInt    *ai, *aj;
-  PetscInt           n = A->cmap->n, i, j, k, nz;
+  PetscInt           n = A->cmap->n, j, k, nz;
   SuiteSparse_long  *ci, *cj; /* SuiteSparse_long is the only choice for SPQR */
   PetscBool          vain = PETSC_FALSE, flg;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATNORMALHERMITIAN, &flg));
-  if (flg) {
-    PetscCall(MatNormalHermitianGetMat(A, &AT));
-  } else if (!PetscDefined(USE_COMPLEX)) {
+  if (flg == PETSC_TRUE) PetscCall(MatNormalHermitianGetMat(A, &AT));
+  else if (!PetscDefined(USE_COMPLEX)) {
     PetscCall(PetscObjectTypeCompare((PetscObject)A, MATNORMAL, &flg));
-    if (flg) PetscCall(MatNormalGetMat(A, &AT));
+    if (flg == PETSC_TRUE) PetscCall(MatNormalGetMat(A, &AT));
   }
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     B = A;
     A = AT;
     PetscCall(MatShellGetScalingShifts(B, (PetscScalar *)MAT_SHELL_NOT_ALLOWED, &scale, (Vec *)MAT_SHELL_NOT_ALLOWED, &left, &right, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
     PetscCheck(left == right, PetscObjectComm((PetscObject)B), PETSC_ERR_SUP, "Cannot call SuiteSparseQR if MatDiagonalScale() has been called on the input Mat with L != R");
-    if (values && left) {
+    if (values == PETSC_TRUE && left != NULL) {
       PetscCall(VecGetArrayRead(left, &L));
 #if PetscDefined(USE_COMPLEX)
       for (j = 0; j < n; j++)
@@ -44,38 +43,36 @@ static PetscErrorCode MatWrapCholmod_SPQR_seqaij(Mat A, PetscBool values, cholmo
   }
   /* cholmod_sparse is compressed sparse column */
   PetscCall(MatIsSymmetric(A, 0.0, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscObjectReference((PetscObject)A));
     AT = A;
-  } else {
-    PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &AT));
-  }
+  } else PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &AT));
   aij = (Mat_SeqAIJ *)AT->data;
   ai  = aij->j;
   aj  = aij->i;
   for (j = 0, nz = 0; j < n; j++) nz += aj[j + 1] - aj[j];
   PetscCall(PetscMalloc2(n + 1, &cj, nz, &ci));
-  if (values) {
+  if (values == PETSC_TRUE) {
     vain = PETSC_TRUE;
     PetscCall(PetscMalloc1(nz, &ca));
     PetscCall(MatSeqAIJGetArrayRead(AT, &aa));
   }
   for (j = 0, k = 0; j < n; j++) {
     cj[j] = k;
-    for (i = aj[j]; i < aj[j + 1]; i++, k++) {
+    for (PetscInt i = aj[j]; i < aj[j + 1]; i++, k++) {
       ci[k] = ai[i];
-      if (values) {
+      if (values == PETSC_TRUE) {
         ca[k] = aa[i];
-        if (L) ca[k] *= L[j];
+        if (L != NULL) ca[k] *= L[j];
       }
     }
   }
   cj[j]     = k;
   *aijalloc = PETSC_TRUE;
   *valloc   = vain;
-  if (values) {
+  if (values == PETSC_TRUE) {
     PetscCall(MatSeqAIJRestoreArrayRead(AT, &aa));
-    if (L) PetscCall(VecRestoreArrayRead(left, &L));
+    if (L != NULL) PetscCall(VecRestoreArrayRead(left, &L));
   }
 
   PetscCall(PetscMemzero(C, sizeof(*C)));
@@ -85,10 +82,10 @@ static PetscErrorCode MatWrapCholmod_SPQR_seqaij(Mat A, PetscBool values, cholmo
   C->nzmax  = (size_t)nz;
   C->p      = cj;
   C->i      = ci;
-  C->x      = values ? ca : 0;
+  C->x      = values == PETSC_TRUE ? ca : 0;
   C->stype  = 0;
   C->itype  = CHOLMOD_LONG;
-  C->xtype  = values ? CHOLMOD_SCALAR_TYPE : CHOLMOD_PATTERN;
+  C->xtype  = values == PETSC_TRUE ? CHOLMOD_SCALAR_TYPE : CHOLMOD_PATTERN;
   C->dtype  = CHOLMOD_DOUBLE;
   C->sorted = 1;
   C->packed = 1;
@@ -113,16 +110,16 @@ static PetscErrorCode MatSolve_SPQR_Internal(Mat F, cholmod_dense *cholB, cholmo
   cholmod_dense *Y_handle = NULL, *QTB_handle = NULL, *Z_handle = NULL;
 
   PetscFunctionBegin;
-  if (!chol->normal) {
+  if (chol->normal == PETSC_FALSE) {
     QTB_handle = SuiteSparseQR_C_qmult(SPQR_QTX, chol->spqrfact, cholB, chol->common);
-    PetscCheck(QTB_handle, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "SuiteSparseQR_C_qmult failed");
+    PetscCheck(QTB_handle != NULL, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "SuiteSparseQR_C_qmult failed");
     Y_handle = SuiteSparseQR_C_solve(SPQR_RETX_EQUALS_B, chol->spqrfact, QTB_handle, chol->common);
-    PetscCheck(Y_handle, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "SuiteSparseQR_C_solve failed");
+    PetscCheck(Y_handle != NULL, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "SuiteSparseQR_C_solve failed");
   } else {
     Z_handle = SuiteSparseQR_C_solve(SPQR_RTX_EQUALS_ETB, chol->spqrfact, cholB, chol->common);
-    PetscCheck(Z_handle, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "SuiteSparseQR_C_solve failed");
+    PetscCheck(Z_handle != NULL, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "SuiteSparseQR_C_solve failed");
     Y_handle = SuiteSparseQR_C_solve(SPQR_RETX_EQUALS_B, chol->spqrfact, Z_handle, chol->common);
-    PetscCheck(Y_handle, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "SuiteSparseQR_C_solve failed");
+    PetscCheck(Y_handle != NULL, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "SuiteSparseQR_C_solve failed");
     PetscCallExternal(!cholmod_l_free_dense, &Z_handle, chol->common);
   }
   *_Y_handle = Y_handle;
@@ -163,11 +160,9 @@ static PetscErrorCode MatMatSolve_SPQR(Mat F, Mat B, Mat X)
   PetscCall(MatDenseUnWrapCholmod(B, GET_ARRAY_READ, &cholB));
   PetscCall(MatDenseGetArrayWrite(X, &v));
   PetscCall(MatDenseGetLDA(X, &lda));
-  if ((size_t)lda == Y_handle->d) {
-    PetscCall(PetscArraycpy(v, (PetscScalar *)Y_handle->x, lda * Y_handle->ncol));
-  } else {
+  if ((size_t)lda == Y_handle->d) PetscCall(PetscArraycpy(v, (PetscScalar *)Y_handle->x, lda * Y_handle->ncol));
+  else
     for (size_t j = 0; j < Y_handle->ncol; j++) PetscCall(PetscArraycpy(&v[j * lda], &(((PetscScalar *)Y_handle->x)[j * Y_handle->d]), Y_handle->nrow));
-  }
   PetscCall(MatDenseRestoreArrayWrite(X, &v));
   PetscCallExternal(!cholmod_l_free_dense, &Y_handle, chol->common);
   PetscCall(MatScale(X, chol->scale));
@@ -181,9 +176,9 @@ static PetscErrorCode MatSolveTranspose_SPQR_Internal(Mat F, cholmod_dense *chol
 
   PetscFunctionBegin;
   RTB_handle = SuiteSparseQR_C_solve(SPQR_RTX_EQUALS_ETB, chol->spqrfact, cholB, chol->common);
-  PetscCheck(RTB_handle, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "SuiteSparseQR_C_solve failed");
+  PetscCheck(RTB_handle != NULL, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "SuiteSparseQR_C_solve failed");
   Y_handle = SuiteSparseQR_C_qmult(SPQR_QX, chol->spqrfact, RTB_handle, chol->common);
-  PetscCheck(Y_handle, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "SuiteSparseQR_C_qmult failed");
+  PetscCheck(Y_handle != NULL, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "SuiteSparseQR_C_qmult failed");
   *_Y_handle = Y_handle;
   PetscCallExternal(!cholmod_l_free_dense, &RTB_handle, chol->common);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -221,11 +216,9 @@ static PetscErrorCode MatMatSolveTranspose_SPQR(Mat F, Mat B, Mat X)
   PetscCall(MatDenseUnWrapCholmod(B, GET_ARRAY_READ, &cholB));
   PetscCall(MatDenseGetArrayWrite(X, &v));
   PetscCall(MatDenseGetLDA(X, &lda));
-  if ((size_t)lda == Y_handle->d) {
-    PetscCall(PetscArraycpy(v, (PetscScalar *)Y_handle->x, lda * Y_handle->ncol));
-  } else {
+  if ((size_t)lda == Y_handle->d) PetscCall(PetscArraycpy(v, (PetscScalar *)Y_handle->x, lda * Y_handle->ncol));
+  else
     for (size_t j = 0; j < Y_handle->ncol; j++) PetscCall(PetscArraycpy(&v[j * lda], &(((PetscScalar *)Y_handle->x)[j * Y_handle->d]), Y_handle->nrow));
-  }
   PetscCall(MatDenseRestoreArrayWrite(X, &v));
   PetscCallExternal(!cholmod_l_free_dense, &Y_handle, chol->common);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -240,17 +233,17 @@ static PetscErrorCode MatQRFactorNumeric_SPQR(Mat F, Mat A, const MatFactorInfo 
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATNORMALHERMITIAN, &chol->normal));
-  if (!chol->normal && !PetscDefined(USE_COMPLEX)) PetscCall(PetscObjectTypeCompare((PetscObject)A, MATNORMAL, &chol->normal));
+  if (chol->normal == PETSC_FALSE && !PetscDefined(USE_COMPLEX)) PetscCall(PetscObjectTypeCompare((PetscObject)A, MATNORMAL, &chol->normal));
   PetscCall((*chol->Wrap)(A, PETSC_TRUE, &cholA, &aijalloc, &valloc));
   err = !SuiteSparseQR_C_numeric(PETSC_SMALL, &cholA, chol->spqrfact, chol->common);
   PetscCheck(!err, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "SPQR factorization failed with status %d", chol->common->status);
 
-  if (aijalloc) PetscCall(PetscFree2(cholA.p, cholA.i));
-  if (valloc) PetscCall(PetscFree(cholA.x));
+  if (aijalloc == PETSC_TRUE) PetscCall(PetscFree2(cholA.p, cholA.i));
+  if (valloc == PETSC_TRUE) PetscCall(PetscFree(cholA.x));
 
   F->ops->solve    = MatSolve_SPQR;
   F->ops->matsolve = MatMatSolve_SPQR;
-  if (chol->normal) {
+  if (chol->normal == PETSC_TRUE) {
     PetscScalar scale;
 
     PetscCall(MatShellGetScalingShifts(A, (PetscScalar *)MAT_SHELL_NOT_ALLOWED, &scale, (Vec *)MAT_SHELL_NOT_ALLOWED, NULL, NULL, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
@@ -273,15 +266,15 @@ PETSC_INTERN PetscErrorCode MatQRFactorSymbolic_SPQR(Mat F, Mat A, IS perm, cons
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATNORMALHERMITIAN, &chol->normal));
-  if (!chol->normal && !PetscDefined(USE_COMPLEX)) PetscCall(PetscObjectTypeCompare((PetscObject)A, MATNORMAL, &chol->normal));
+  if (chol->normal == PETSC_FALSE && !PetscDefined(USE_COMPLEX)) PetscCall(PetscObjectTypeCompare((PetscObject)A, MATNORMAL, &chol->normal));
   PetscCall((*chol->Wrap)(A, PETSC_TRUE, &cholA, &aijalloc, &valloc));
   if (PetscDefined(USE_DEBUG)) PetscCallExternal(!cholmod_l_check_sparse, &cholA, chol->common);
-  if (chol->spqrfact) PetscCallExternal(!SuiteSparseQR_C_free, &chol->spqrfact, chol->common);
+  if (chol->spqrfact != NULL) PetscCallExternal(!SuiteSparseQR_C_free, &chol->spqrfact, chol->common);
   chol->spqrfact = SuiteSparseQR_C_symbolic(SPQR_ORDERING_DEFAULT, 1, &cholA, chol->common);
-  PetscCheck(chol->spqrfact, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CHOLMOD analysis failed using internal ordering with status %d", chol->common->status);
+  PetscCheck(chol->spqrfact != NULL, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CHOLMOD analysis failed using internal ordering with status %d", chol->common->status);
 
-  if (aijalloc) PetscCall(PetscFree2(cholA.p, cholA.i));
-  if (valloc) PetscCall(PetscFree(cholA.x));
+  if (aijalloc == PETSC_TRUE) PetscCall(PetscFree2(cholA.p, cholA.i));
+  if (valloc == PETSC_TRUE) PetscCall(PetscFree(cholA.x));
 
   PetscCall(PetscObjectComposeFunction((PetscObject)F, "MatQRFactorNumeric_C", MatQRFactorNumeric_SPQR));
   PetscFunctionReturn(PETSC_SUCCESS);

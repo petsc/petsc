@@ -51,7 +51,7 @@ PetscErrorCode PCInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (PCPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PCPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PCPackageInitialized = PETSC_TRUE;
   /* Initialize subpackages */
   PetscCall(PCGAMGInitializePackage());
@@ -99,9 +99,9 @@ PetscErrorCode PCInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("pc", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(PC_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PC_CLASSID));
   }
   /* Register data */
   PetscCall(PetscObjectComposedDataRegister(&PetscMGLevelId));
@@ -161,7 +161,7 @@ PetscErrorCode KSPInitializePackage(void)
   PetscBool opt, pkg, cls;
 
   PetscFunctionBegin;
-  if (KSPPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (KSPPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   KSPPackageInitialized = PETSC_TRUE;
   /* Register Classes */
   PetscCall(PetscClassIdRegister("Krylov Solver", &KSP_CLASSID));
@@ -195,13 +195,13 @@ PetscErrorCode KSPInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("ksp", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(KSP_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(KSP_CLASSID));
     PetscCall(PetscStrInList("dm", logList, ',', &cls));
-    if (pkg || cls) PetscCall(PetscLogEventExcludeClass(DMKSP_CLASSID));
+    if (pkg == PETSC_TRUE || cls == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(DMKSP_CLASSID));
     PetscCall(PetscStrInList("kspguess", logList, ',', &cls));
-    if (pkg || cls) PetscCall(PetscLogEventExcludeClass(KSPGUESS_CLASSID));
+    if (pkg == PETSC_TRUE || cls == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(KSPGUESS_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(KSPFinalizePackage));

@@ -33,7 +33,7 @@ static PetscErrorCode CreateParticles(DM dm, DM *sw, AppCtx *user)
 {
   DMSwarmCellDM celldm;
   PetscInt     *swarm_cellid;
-  PetscInt      dim, cStart, cEnd, c, Np = user->particlesPerCell, p;
+  PetscInt      dim, cStart, cEnd, Np = user->particlesPerCell;
   const char   *cellid;
 
   PetscFunctionBeginUser;
@@ -51,8 +51,8 @@ static PetscErrorCode CreateParticles(DM dm, DM *sw, AppCtx *user)
   PetscCall(DMSwarmSetLocalSizes(*sw, (cEnd - cStart) * Np, 0));
   PetscCall(DMSetFromOptions(*sw));
   PetscCall(DMSwarmGetField(*sw, cellid, NULL, NULL, (void **)&swarm_cellid));
-  for (c = cStart; c < cEnd; ++c) {
-    for (p = 0; p < Np; ++p) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
+    for (PetscInt p = 0; p < Np; ++p) {
       const PetscInt n = c * Np + p;
 
       swarm_cellid[n] = c;

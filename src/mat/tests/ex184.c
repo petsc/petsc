@@ -7,7 +7,7 @@ int main(int argc, char **args)
 {
   Mat          A, A_inv;
   PetscMPIInt  rank, size;
-  PetscInt     M, m, bs, rstart, rend, j, x, y, pass, row;
+  PetscInt     M, m, bs, rstart, rend, row;
   PetscInt    *dnnz;
   PetscScalar *v;
   Vec          X, Y;
@@ -32,7 +32,7 @@ int main(int argc, char **args)
   PetscCall(MatSetUp(A)); /* called so that MatGetLocalSize() will work */
   PetscCall(MatGetLocalSize(A, &m, NULL));
   PetscCall(PetscMalloc1(m / bs, &dnnz));
-  for (j = 0; j < m / bs; j++) dnnz[j] = 1;
+  for (PetscInt j = 0; j < m / bs; j++) dnnz[j] = 1;
   PetscCall(MatXAIJSetPreallocation(A, bs, dnnz, NULL, NULL, NULL));
   PetscCall(PetscFree(dnnz));
 
@@ -41,11 +41,11 @@ int main(int argc, char **args)
   /* pass 2 re-assembles new values into the nonzero pattern of pass 1 and pass 3 changes values
      through MatZeroRows(); after each the check must run against an inverse that
      MatInvertBlockDiagonal() recomputed rather than took from its cache */
-  for (pass = 1; pass <= 3; pass++) {
+  for (PetscInt pass = 1; pass <= 3; pass++) {
     if (pass < 3) {
-      for (j = rstart / bs; j < rend / bs; j++) {
-        for (x = 0; x < bs; x++) {
-          for (y = 0; y < bs; y++) {
+      for (PetscInt j = rstart / bs; j < rend / bs; j++) {
+        for (PetscInt x = 0; x < bs; x++) {
+          for (PetscInt y = 0; y < bs; y++) {
             if (x == y) v[y + bs * x] = 2 * bs * pass;
             else v[y + bs * x] = (-1 * (x < y) - 2 * (x > y)) * pass;
           }

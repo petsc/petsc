@@ -5,7 +5,7 @@ PETSC_EXTERN PetscErrorCode PetscRegressorCreate_Linear(PetscRegressor);
 PetscErrorCode PetscRegressorRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (PetscRegressorRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscRegressorRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscRegressorRegisterAllCalled = PETSC_TRUE;
   // Register all of the types of PetscRegressor
 #if !PetscDefined(USE_COMPLEX)

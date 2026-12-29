@@ -26,7 +26,7 @@
 /* This is to fix the tetrahedron orientation from TetGen */
 static PetscErrorCode DMPlexInvertCells_Tetgen(PetscInt numCells, PetscInt numCorners, PetscInt cells[])
 {
-  PetscInt bound = numCells * numCorners, coff;
+  PetscInt bound = numCells * numCorners;
 
   PetscFunctionBegin;
 #define SWAP(a, b) \
@@ -35,7 +35,7 @@ static PetscErrorCode DMPlexInvertCells_Tetgen(PetscInt numCells, PetscInt numCo
     (a)          = (b); \
     (b)          = tmp; \
   } while (0)
-  for (coff = 0; coff < bound; coff += numCorners) SWAP(cells[coff], cells[coff + 1]);
+  for (PetscInt coff = 0; coff < bound; coff += numCorners) SWAP(cells[coff], cells[coff + 1]);
 #undef SWAP
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -44,11 +44,10 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
 {
   MPI_Comm               comm;
   const PetscInt         dim = 3;
-  ::tetgenio             in;
-  ::tetgenio             out;
+  ::tetgenio             in, out;
   PetscContainer         modelObj;
   DMUniversalLabel       universal;
-  PetscInt               vStart, vEnd, v, eStart, eEnd, e, fStart, fEnd, f, defVal;
+  PetscInt               vStart, vEnd, eStart, eEnd, fStart, fEnd, defVal;
   DMPlexInterpolatedFlag isInterpolated;
   PetscMPIInt            rank;
   PetscBool              flg;
@@ -61,7 +60,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
   PetscCall(DMUniversalLabelCreate(boundary, &universal));
   PetscCall(DMLabelGetDefaultValue(universal->label, &defVal));
   PetscCall(PetscOptionsGetString(((PetscObject)boundary)->options, ((PetscObject)boundary)->prefix, "-dm_plex_generate_tetgen_opts", opts, sizeof(opts), &flg));
-  if (flg) PetscCall(DMPlexTetgenSetOptions(boundary, opts));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexTetgenSetOptions(boundary, opts));
 
   PetscCall(DMPlexGetDepthStratum(boundary, 0, &vStart, &vEnd));
   in.numberofpoints = vEnd - vStart;
@@ -77,12 +76,12 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
     PetscCall(DMGetCoordinatesLocal(boundary, &coordinates));
     PetscCall(DMGetCoordinateSection(boundary, &coordSection));
     PetscCall(VecGetArrayRead(coordinates, &array));
-    for (v = vStart; v < vEnd; ++v) {
+    for (PetscInt v = vStart; v < vEnd; ++v) {
       const PetscInt idx = v - vStart;
-      PetscInt       off, d, val;
+      PetscInt       off, val;
 
       PetscCall(PetscSectionGetOffset(coordSection, v, &off));
-      for (d = 0; d < dim; ++d) in.pointlist[idx * dim + d] = PetscRealPart(array[off + d]);
+      for (PetscInt d = 0; d < dim; ++d) in.pointlist[idx * dim + d] = PetscRealPart(array[off + d]);
       PetscCall(DMLabelGetValue(universal->label, v, &val));
       if (val != defVal) in.pointmarkerlist[idx] = (int)val;
     }
@@ -94,7 +93,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
   if (isInterpolated == DMPLEX_INTERPOLATED_FULL && in.numberofedges > 0) {
     in.edgelist       = new int[in.numberofedges * 2];
     in.edgemarkerlist = new int[in.numberofedges];
-    for (e = eStart; e < eEnd; ++e) {
+    for (PetscInt e = eStart; e < eEnd; ++e) {
       const PetscInt  idx = e - eStart;
       const PetscInt *cone;
       PetscInt        coneSize, val;
@@ -114,9 +113,9 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
   if (in.numberoffacets > 0) {
     in.facetlist       = new tetgenio::facet[in.numberoffacets];
     in.facetmarkerlist = new int[in.numberoffacets];
-    for (f = fStart; f < fEnd; ++f) {
+    for (PetscInt f = fStart; f < fEnd; ++f) {
       const PetscInt idx    = f - fStart;
-      PetscInt      *points = nullptr, numPoints, p, numVertices = 0, v, val = -1;
+      PetscInt      *points = nullptr, numPoints, numVertices = 0, val = -1;
 
       in.facetlist[idx].numberofpolygons = 1;
       in.facetlist[idx].polygonlist      = new tetgenio::polygon[in.facetlist[idx].numberofpolygons];
@@ -124,7 +123,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
       in.facetlist[idx].holelist         = nullptr;
 
       PetscCall(DMPlexGetTransitiveClosure(boundary, f, PETSC_TRUE, &numPoints, &points));
-      for (p = 0; p < numPoints * 2; p += 2) {
+      for (PetscInt p = 0; p < numPoints * 2; p += 2) {
         const PetscInt point = points[p];
         if (point >= vStart && point < vEnd) points[numVertices++] = point;
       }
@@ -132,7 +131,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
       tetgenio::polygon *poly = in.facetlist[idx].polygonlist;
       poly->numberofvertices  = numVertices;
       poly->vertexlist        = new int[poly->numberofvertices];
-      for (v = 0; v < numVertices; ++v) {
+      for (PetscInt v = 0; v < numVertices; ++v) {
         const PetscInt vIdx = points[v] - vStart;
         poly->vertexlist[v] = vIdx;
       }
@@ -147,46 +146,29 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
 
     /* Take away 'Q' for verbose output */
 #if PetscDefined(HAVE_EGADS)
-    if (mesh->tetgenRadiusEdgeBound > 0.) {
-      PetscCall(PetscSNPrintf(args, sizeof(args), "pYq%.2f/%.0fezQY", (double)mesh->tetgenRadiusEdgeBound, (double)mesh->tetgenDihedralBound));
-    } else {
-      PetscCall(PetscStrncpy(args, "pYqezQY", sizeof(args)));
-    }
+    if (mesh->tetgenRadiusEdgeBound > 0.) PetscCall(PetscSNPrintf(args, sizeof(args), "pYq%.2f/%.0fezQY", (double)mesh->tetgenRadiusEdgeBound, (double)mesh->tetgenDihedralBound));
+    else PetscCall(PetscStrncpy(args, "pYqezQY", sizeof(args)));
 #else
-    if (mesh->tetgenRadiusEdgeBound > 0.) {
-      PetscCall(PetscSNPrintf(args, sizeof(args), "pq%.2f/%.0fezQ", (double)mesh->tetgenRadiusEdgeBound, (double)mesh->tetgenDihedralBound));
-    } else {
-      PetscCall(PetscStrncpy(args, "pqezQ", sizeof(args)));
-    }
+    if (mesh->tetgenRadiusEdgeBound > 0.) PetscCall(PetscSNPrintf(args, sizeof(args), "pq%.2f/%.0fezQ", (double)mesh->tetgenRadiusEdgeBound, (double)mesh->tetgenDihedralBound));
+    else PetscCall(PetscStrncpy(args, "pqezQ", sizeof(args)));
 #endif
-    if (mesh->tetgenOpts) {
-      ::tetrahedralize(mesh->tetgenOpts, &in, &out);
-    } else {
-      ::tetrahedralize(args, &in, &out);
-    }
+    if (mesh->tetgenOpts != nullptr) ::tetrahedralize(mesh->tetgenOpts, &in, &out);
+    else ::tetrahedralize(args, &in, &out);
   }
   {
-    const PetscInt numCorners  = 4;
-    const PetscInt numCells    = out.numberoftetrahedra;
-    const PetscInt numVertices = out.numberofpoints;
-    PetscReal     *meshCoords  = nullptr;
-    PetscInt      *cells       = nullptr;
+    const PetscInt numCorners = 4, numCells = out.numberoftetrahedra, numVertices = out.numberofpoints;
+    PetscReal     *meshCoords = nullptr;
+    PetscInt      *cells      = nullptr;
 
-    if (sizeof(PetscReal) == sizeof(out.pointlist[0])) {
-      meshCoords = (PetscReal *)out.pointlist;
-    } else {
-      PetscInt i;
-
+    if (sizeof(PetscReal) == sizeof(out.pointlist[0])) meshCoords = (PetscReal *)out.pointlist;
+    else {
       meshCoords = new PetscReal[dim * numVertices];
-      for (i = 0; i < dim * numVertices; ++i) meshCoords[i] = (PetscReal)out.pointlist[i];
+      for (PetscInt i = 0; i < dim * numVertices; ++i) meshCoords[i] = (PetscReal)out.pointlist[i];
     }
-    if (sizeof(PetscInt) == sizeof(out.tetrahedronlist[0])) {
-      cells = (PetscInt *)out.tetrahedronlist;
-    } else {
-      PetscInt i;
-
+    if (sizeof(PetscInt) == sizeof(out.tetrahedronlist[0])) cells = (PetscInt *)out.tetrahedronlist;
+    else {
       cells = new PetscInt[numCells * numCorners];
-      for (i = 0; i < numCells * numCorners; i++) cells[i] = (PetscInt)out.tetrahedronlist[i];
+      for (PetscInt i = 0; i < numCells * numCorners; i++) cells[i] = (PetscInt)out.tetrahedronlist[i];
     }
 
     PetscCall(DMPlexInvertCells_Tetgen(numCells, numCorners, cells));
@@ -194,13 +176,11 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
 
     /* Set labels */
     PetscCall(DMUniversalLabelCreateLabels(universal, PETSC_TRUE, *dm));
-    for (v = 0; v < numVertices; ++v) {
+    for (PetscInt v = 0; v < numVertices; ++v) {
       if (out.pointmarkerlist[v]) PetscCall(DMUniversalLabelSetLabelValue(universal, *dm, PETSC_TRUE, v + numCells, out.pointmarkerlist[v]));
     }
-    if (interpolate) {
-      PetscInt e;
-
-      for (e = 0; e < out.numberofedges; e++) {
+    if (interpolate == PETSC_TRUE) {
+      for (PetscInt e = 0; e < out.numberofedges; e++) {
         if (out.edgemarkerlist[e]) {
           const PetscInt  vertices[2] = {out.edgelist[e * 2 + 0] + numCells, out.edgelist[e * 2 + 1] + numCells};
           const PetscInt *edges;
@@ -212,7 +192,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
           PetscCall(DMPlexRestoreJoin(*dm, 2, vertices, &numEdges, &edges));
         }
       }
-      for (f = 0; f < out.numberoftrifaces; f++) {
+      for (PetscInt f = 0; f < out.numberoftrifaces; f++) {
         if (out.trifacemarkerlist[f]) {
           const PetscInt  vertices[3] = {out.trifacelist[f * 3 + 0] + numCells, out.trifacelist[f * 3 + 1] + numCells, out.trifacelist[f * 3 + 2] + numCells};
           const PetscInt *faces;
@@ -227,12 +207,12 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
     }
 
     PetscCall(PetscObjectQuery((PetscObject)boundary, "EGADS Model", (PetscObject *)&modelObj));
-    if (!modelObj) PetscCall(PetscObjectQuery((PetscObject)boundary, "EGADSlite Model", (PetscObject *)&modelObj));
+    if (modelObj == nullptr) PetscCall(PetscObjectQuery((PetscObject)boundary, "EGADSlite Model", (PetscObject *)&modelObj));
 
-    if (modelObj) {
+    if (modelObj != nullptr) {
 #if PetscDefined(HAVE_EGADS)
       DMLabel   bodyLabel;
-      PetscInt  cStart, cEnd, c, eStart, eEnd, fStart, fEnd;
+      PetscInt  cStart, cEnd, eStart, eEnd, fStart, fEnd;
       PetscBool islite = PETSC_FALSE;
       ego      *bodies;
       ego       model, geom;
@@ -242,18 +222,18 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
 
       // Get Attached EGADS Model from Original DMPlex
       PetscCall(PetscObjectQuery((PetscObject)boundary, "EGADS Model", (PetscObject *)&modelObj));
-      if (modelObj) {
+      if (modelObj != nullptr) {
         PetscCall(PetscContainerGetPointer(modelObj, &model));
         PetscCall(EG_getTopology(model, &geom, &oclass, &mtype, nullptr, &Nb, &bodies, &senses));
       } else {
         PetscCall(PetscObjectQuery((PetscObject)boundary, "EGADSlite Model", (PetscObject *)&modelObj));
-        if (modelObj) {
+        if (modelObj != nullptr) {
           PetscCall(PetscContainerGetPointer(modelObj, &model));
           PetscCall(EGlite_getTopology(model, &geom, &oclass, &mtype, nullptr, &Nb, &bodies, &senses));
           islite = PETSC_TRUE;
         }
       }
-      if (!modelObj) goto skip_egads;
+      if (modelObj == nullptr) goto skip_egads;
 
       /* Set Cell Labels */
       PetscCall(DMGetLabel(*dm, "EGADS Body ID", &bodyLabel));
@@ -261,38 +241,36 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
       PetscCall(DMPlexGetHeightStratum(*dm, 1, &fStart, &fEnd));
       PetscCall(DMPlexGetDepthStratum(*dm, 1, &eStart, &eEnd));
 
-      for (c = cStart; c < cEnd; ++c) {
+      for (PetscInt c = cStart; c < cEnd; ++c) {
         PetscReal centroid[3] = {0., 0., 0.};
         PetscInt  b;
 
         /* Determine what body the cell's centroid is located in */
-        if (!interpolate) {
+        if (interpolate == PETSC_FALSE) {
           PetscSection coordSection;
           Vec          coordinates;
           PetscScalar *coords = nullptr;
-          PetscInt     coordSize, s, d;
+          PetscInt     coordSize;
 
           PetscCall(DMGetCoordinatesLocal(*dm, &coordinates));
           PetscCall(DMGetCoordinateSection(*dm, &coordSection));
           PetscCall(DMPlexVecGetClosure(*dm, coordSection, coordinates, c, &coordSize, &coords));
-          for (s = 0; s < coordSize; ++s)
-            for (d = 0; d < dim; ++d) centroid[d] += coords[s * dim + d];
+          for (PetscInt s = 0; s < coordSize; ++s)
+            for (PetscInt d = 0; d < dim; ++d) centroid[d] += coords[s * dim + d];
           PetscCall(DMPlexVecRestoreClosure(*dm, coordSection, coordinates, c, &coordSize, &coords));
         } else PetscCall(DMPlexComputeCellGeometryFVM(*dm, c, nullptr, centroid, nullptr));
         for (b = 0; b < Nb; ++b) {
-          if (islite) {
+          if (islite == PETSC_TRUE) {
             if (EGlite_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;
-          } else {
-            if (EG_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;
-          }
+          } else if (EG_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;
         }
         if (b < Nb) {
-          PetscInt  cval    = b, eVal, fVal;
-          PetscInt *closure = nullptr, Ncl, cl;
+          PetscInt  cval    = b, eVal, fVal, Ncl;
+          PetscInt *closure = nullptr;
 
           PetscCall(DMLabelSetValue(bodyLabel, c, cval));
           PetscCall(DMPlexGetTransitiveClosure(*dm, c, PETSC_TRUE, &Ncl, &closure));
-          for (cl = 0; cl < Ncl; cl += 2) {
+          for (PetscInt cl = 0; cl < Ncl; cl += 2) {
             const PetscInt p = closure[cl];
 
             if (p >= eStart && p < eEnd) {
@@ -320,11 +298,10 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
 {
   MPI_Comm               comm;
   const PetscInt         dim = 3;
-  ::tetgenio             in;
-  ::tetgenio             out;
+  ::tetgenio             in, out;
   PetscContainer         modelObj;
   DMUniversalLabel       universal;
-  PetscInt               vStart, vEnd, v, eStart, eEnd, e, fStart, fEnd, f, cStart, cEnd, c, defVal;
+  PetscInt               vStart, vEnd, eStart, eEnd, fStart, fEnd, cStart, cEnd, defVal;
   DMPlexInterpolatedFlag isInterpolated;
   PetscMPIInt            rank;
 
@@ -349,12 +326,12 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
     PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
     PetscCall(DMGetCoordinateSection(dm, &coordSection));
     PetscCall(VecGetArray(coordinates, &array));
-    for (v = vStart; v < vEnd; ++v) {
+    for (PetscInt v = vStart; v < vEnd; ++v) {
       const PetscInt idx = v - vStart;
-      PetscInt       off, d, val;
+      PetscInt       off, val;
 
       PetscCall(PetscSectionGetOffset(coordSection, v, &off));
-      for (d = 0; d < dim; ++d) in.pointlist[idx * dim + d] = PetscRealPart(array[off + d]);
+      for (PetscInt d = 0; d < dim; ++d) in.pointlist[idx * dim + d] = PetscRealPart(array[off + d]);
       PetscCall(DMLabelGetValue(universal->label, v, &val));
       if (val != defVal) in.pointmarkerlist[idx] = (int)val;
     }
@@ -366,7 +343,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
   if (isInterpolated == DMPLEX_INTERPOLATED_FULL && in.numberofedges > 0) {
     in.edgelist       = new int[in.numberofedges * 2];
     in.edgemarkerlist = new int[in.numberofedges];
-    for (e = eStart; e < eEnd; ++e) {
+    for (PetscInt e = eStart; e < eEnd; ++e) {
       const PetscInt  idx = e - eStart;
       const PetscInt *cone;
       PetscInt        coneSize, val;
@@ -386,9 +363,9 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
   if (isInterpolated == DMPLEX_INTERPOLATED_FULL && in.numberoffacets > 0) {
     in.facetlist       = new tetgenio::facet[in.numberoffacets];
     in.facetmarkerlist = new int[in.numberoffacets];
-    for (f = fStart; f < fEnd; ++f) {
+    for (PetscInt f = fStart; f < fEnd; ++f) {
       const PetscInt idx    = f - fStart;
-      PetscInt      *points = nullptr, numPoints, p, numVertices = 0, v, val;
+      PetscInt      *points = nullptr, numPoints, numVertices = 0, val;
 
       in.facetlist[idx].numberofpolygons = 1;
       in.facetlist[idx].polygonlist      = new tetgenio::polygon[in.facetlist[idx].numberofpolygons];
@@ -396,7 +373,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
       in.facetlist[idx].holelist         = nullptr;
 
       PetscCall(DMPlexGetTransitiveClosure(dm, f, PETSC_TRUE, &numPoints, &points));
-      for (p = 0; p < numPoints * 2; p += 2) {
+      for (PetscInt p = 0; p < numPoints * 2; p += 2) {
         const PetscInt point = points[p];
         if (point >= vStart && point < vEnd) points[numVertices++] = point;
       }
@@ -404,7 +381,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
       tetgenio::polygon *poly = in.facetlist[idx].polygonlist;
       poly->numberofvertices  = numVertices;
       poly->vertexlist        = new int[poly->numberofvertices];
-      for (v = 0; v < numVertices; ++v) {
+      for (PetscInt v = 0; v < numVertices; ++v) {
         const PetscInt vIdx = points[v] - vStart;
         poly->vertexlist[v] = vIdx;
       }
@@ -422,14 +399,14 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
   in.tetrahedronvolumelist = (double *)maxVolumes;
   if (in.numberoftetrahedra > 0) {
     in.tetrahedronlist = new int[in.numberoftetrahedra * in.numberofcorners];
-    for (c = cStart; c < cEnd; ++c) {
+    for (PetscInt c = cStart; c < cEnd; ++c) {
       const PetscInt idx     = c - cStart;
       PetscInt      *closure = nullptr;
       PetscInt       closureSize;
 
       PetscCall(DMPlexGetTransitiveClosure(dm, c, PETSC_TRUE, &closureSize, &closure));
       PetscCheck(!(closureSize != 5) || !(closureSize != 15), comm, PETSC_ERR_ARG_WRONG, "Mesh has cell which is not a tetrahedron, %" PetscInt_FMT " vertices in closure", closureSize);
-      for (v = 0; v < 4; ++v) in.tetrahedronlist[idx * in.numberofcorners + v] = closure[(v + closureSize - 4) * 2] - vStart;
+      for (PetscInt v = 0; v < 4; ++v) in.tetrahedronlist[idx * in.numberofcorners + v] = closure[(v + closureSize - 4) * 2] - vStart;
       PetscCall(DMPlexRestoreTransitiveClosure(dm, c, PETSC_TRUE, &closureSize, &closure));
     }
   }
@@ -444,28 +421,20 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
 
   in.tetrahedronvolumelist = nullptr;
   {
-    const PetscInt numCorners  = 4;
-    const PetscInt numCells    = out.numberoftetrahedra;
-    const PetscInt numVertices = out.numberofpoints;
+    const PetscInt numCorners = 4, numCells = out.numberoftetrahedra, numVertices = out.numberofpoints;
     PetscReal     *meshCoords  = nullptr;
     PetscInt      *cells       = nullptr;
     PetscBool      interpolate = isInterpolated == DMPLEX_INTERPOLATED_FULL ? PETSC_TRUE : PETSC_FALSE;
 
-    if (sizeof(PetscReal) == sizeof(out.pointlist[0])) {
-      meshCoords = (PetscReal *)out.pointlist;
-    } else {
-      PetscInt i;
-
+    if (sizeof(PetscReal) == sizeof(out.pointlist[0])) meshCoords = (PetscReal *)out.pointlist;
+    else {
       meshCoords = new PetscReal[dim * numVertices];
-      for (i = 0; i < dim * numVertices; ++i) meshCoords[i] = (PetscReal)out.pointlist[i];
+      for (PetscInt i = 0; i < dim * numVertices; ++i) meshCoords[i] = (PetscReal)out.pointlist[i];
     }
-    if (sizeof(PetscInt) == sizeof(out.tetrahedronlist[0])) {
-      cells = (PetscInt *)out.tetrahedronlist;
-    } else {
-      PetscInt i;
-
+    if (sizeof(PetscInt) == sizeof(out.tetrahedronlist[0])) cells = (PetscInt *)out.tetrahedronlist;
+    else {
       cells = new PetscInt[numCells * numCorners];
-      for (i = 0; i < numCells * numCorners; ++i) cells[i] = (PetscInt)out.tetrahedronlist[i];
+      for (PetscInt i = 0; i < numCells * numCorners; ++i) cells[i] = (PetscInt)out.tetrahedronlist[i];
     }
 
     PetscCall(DMPlexInvertCells_Tetgen(numCells, numCorners, cells));
@@ -475,13 +444,11 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
 
     /* Set labels */
     PetscCall(DMUniversalLabelCreateLabels(universal, PETSC_TRUE, *dmRefined));
-    for (v = 0; v < numVertices; ++v) {
+    for (PetscInt v = 0; v < numVertices; ++v) {
       if (out.pointmarkerlist[v]) PetscCall(DMUniversalLabelSetLabelValue(universal, *dmRefined, PETSC_TRUE, v + numCells, out.pointmarkerlist[v]));
     }
-    if (interpolate) {
-      PetscInt e, f;
-
-      for (e = 0; e < out.numberofedges; ++e) {
+    if (interpolate == PETSC_TRUE) {
+      for (PetscInt e = 0; e < out.numberofedges; ++e) {
         if (out.edgemarkerlist[e]) {
           const PetscInt  vertices[2] = {out.edgelist[e * 2 + 0] + numCells, out.edgelist[e * 2 + 1] + numCells};
           const PetscInt *edges;
@@ -493,7 +460,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
           PetscCall(DMPlexRestoreJoin(*dmRefined, 2, vertices, &numEdges, &edges));
         }
       }
-      for (f = 0; f < out.numberoftrifaces; ++f) {
+      for (PetscInt f = 0; f < out.numberoftrifaces; ++f) {
         if (out.trifacemarkerlist[f]) {
           const PetscInt  vertices[3] = {out.trifacelist[f * 3 + 0] + numCells, out.trifacelist[f * 3 + 1] + numCells, out.trifacelist[f * 3 + 2] + numCells};
           const PetscInt *faces;
@@ -508,10 +475,10 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
     }
 
     PetscCall(PetscObjectQuery((PetscObject)dm, "EGADS Model", (PetscObject *)&modelObj));
-    if (modelObj) {
+    if (modelObj != nullptr) {
 #if PetscDefined(HAVE_EGADS)
       DMLabel   bodyLabel;
-      PetscInt  cStart, cEnd, c, eStart, eEnd, fStart, fEnd;
+      PetscInt  cStart, cEnd, eStart, eEnd, fStart, fEnd;
       PetscBool islite = PETSC_FALSE;
       ego      *bodies;
       ego       model, geom;
@@ -521,18 +488,18 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
 
       /* Get Attached EGADS Model from Original DMPlex */
       PetscCall(PetscObjectQuery((PetscObject)dm, "EGADS Model", (PetscObject *)&modelObj));
-      if (modelObj) {
+      if (modelObj != nullptr) {
         PetscCall(PetscContainerGetPointer(modelObj, &model));
         PetscCall(EG_getTopology(model, &geom, &oclass, &mtype, nullptr, &Nb, &bodies, &senses));
       } else {
         PetscCall(PetscObjectQuery((PetscObject)dm, "EGADSlite Model", (PetscObject *)&modelObj));
-        if (modelObj) {
+        if (modelObj != nullptr) {
           PetscCall(PetscContainerGetPointer(modelObj, &model));
           PetscCall(EGlite_getTopology(model, &geom, &oclass, &mtype, nullptr, &Nb, &bodies, &senses));
           islite = PETSC_TRUE;
         }
       }
-      if (!modelObj) goto skip_egads;
+      if (modelObj == nullptr) goto skip_egads;
 
       /* Set Cell Labels */
       PetscCall(DMGetLabel(*dmRefined, "EGADS Body ID", &bodyLabel));
@@ -540,38 +507,36 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
       PetscCall(DMPlexGetHeightStratum(*dmRefined, 1, &fStart, &fEnd));
       PetscCall(DMPlexGetDepthStratum(*dmRefined, 1, &eStart, &eEnd));
 
-      for (c = cStart; c < cEnd; ++c) {
+      for (PetscInt c = cStart; c < cEnd; ++c) {
         PetscReal centroid[3] = {0., 0., 0.};
         PetscInt  b;
 
         /* Determine what body the cell's centroid is located in */
-        if (!interpolate) {
+        if (interpolate == PETSC_FALSE) {
           PetscSection coordSection;
           Vec          coordinates;
           PetscScalar *coords = nullptr;
-          PetscInt     coordSize, s, d;
+          PetscInt     coordSize;
 
           PetscCall(DMGetCoordinatesLocal(*dmRefined, &coordinates));
           PetscCall(DMGetCoordinateSection(*dmRefined, &coordSection));
           PetscCall(DMPlexVecGetClosure(*dmRefined, coordSection, coordinates, c, &coordSize, &coords));
-          for (s = 0; s < coordSize; ++s)
-            for (d = 0; d < dim; ++d) centroid[d] += coords[s * dim + d];
+          for (PetscInt s = 0; s < coordSize; ++s)
+            for (PetscInt d = 0; d < dim; ++d) centroid[d] += coords[s * dim + d];
           PetscCall(DMPlexVecRestoreClosure(*dmRefined, coordSection, coordinates, c, &coordSize, &coords));
         } else PetscCall(DMPlexComputeCellGeometryFVM(*dmRefined, c, nullptr, centroid, nullptr));
         for (b = 0; b < Nb; ++b) {
-          if (islite) {
+          if (islite == PETSC_TRUE) {
             if (EGlite_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;
-          } else {
-            if (EG_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;
-          }
+          } else if (EG_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;
         }
         if (b < Nb) {
-          PetscInt  cval    = b, eVal, fVal;
-          PetscInt *closure = nullptr, Ncl, cl;
+          PetscInt  cval    = b, eVal, fVal, Ncl;
+          PetscInt *closure = nullptr;
 
           PetscCall(DMLabelSetValue(bodyLabel, c, cval));
           PetscCall(DMPlexGetTransitiveClosure(*dmRefined, c, PETSC_TRUE, &Ncl, &closure));
-          for (cl = 0; cl < Ncl; cl += 2) {
+          for (PetscInt cl = 0; cl < Ncl; cl += 2) {
             const PetscInt p = closure[cl];
 
             if (p >= eStart && p < eEnd) {

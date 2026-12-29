@@ -96,7 +96,7 @@ static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec G, PetscCtx ctx
   const PetscReal   *coords, *vel;
   const PetscScalar *u;
   PetscScalar       *g;
-  PetscInt           dim, d, Np, p;
+  PetscInt           dim, Np;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &sw));
@@ -107,12 +107,10 @@ static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec G, PetscCtx ctx
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArray(G, &g));
   Np /= 2 * dim;
-  for (p = 0; p < Np; ++p) {
-    const PetscReal x0    = coords[p * dim + 0];
-    const PetscReal vy0   = vel[p * dim + 1];
-    const PetscReal omega = vy0 / x0;
+  for (PetscInt p = 0; p < Np; ++p) {
+    const PetscReal x0 = coords[p * dim + 0], vy0 = vel[p * dim + 1], omega = vy0 / x0;
 
-    for (d = 0; d < dim; ++d) {
+    for (PetscInt d = 0; d < dim; ++d) {
       g[(p * 2 + 0) * dim + d] = u[(p * 2 + 1) * dim + d];
       g[(p * 2 + 1) * dim + d] = -PetscSqr(omega) * u[(p * 2 + 0) * dim + d];
     }
@@ -132,7 +130,7 @@ static PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec U, Mat J, Mat P, Petsc
 {
   DM               sw;
   const PetscReal *coords, *vel;
-  PetscInt         dim, d, Np, p, rStart;
+  PetscInt         dim, Np, rStart;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &sw));
@@ -142,13 +140,11 @@ static PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec U, Mat J, Mat P, Petsc
   PetscCall(DMSwarmGetField(sw, "initCoordinates", NULL, NULL, (void **)&coords));
   PetscCall(DMSwarmGetField(sw, "initVelocity", NULL, NULL, (void **)&vel));
   Np /= 2 * dim;
-  for (p = 0; p < Np; ++p) {
-    const PetscReal x0      = coords[p * dim + 0];
-    const PetscReal vy0     = vel[p * dim + 1];
-    const PetscReal omega   = vy0 / x0;
+  for (PetscInt p = 0; p < Np; ++p) {
+    const PetscReal x0 = coords[p * dim + 0], vy0 = vel[p * dim + 1], omega = vy0 / x0;
     PetscScalar     vals[4] = {0., 1., -PetscSqr(omega), 0.};
 
-    for (d = 0; d < dim; ++d) {
+    for (PetscInt d = 0; d < dim; ++d) {
       const PetscInt rows[2] = {(p * 2 + 0) * dim + d + rStart, (p * 2 + 1) * dim + d + rStart};
       PetscCall(MatSetValues(J, 2, rows, 2, rows, vals, INSERT_VALUES));
     }
@@ -165,7 +161,7 @@ static PetscErrorCode RHSFunctionX(TS ts, PetscReal t, Vec V, Vec Xres, PetscCtx
   DM                 sw;
   const PetscScalar *v;
   PetscScalar       *xres;
-  PetscInt           Np, p, dim, d;
+  PetscInt           Np, dim;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &sw));
@@ -174,8 +170,8 @@ static PetscErrorCode RHSFunctionX(TS ts, PetscReal t, Vec V, Vec Xres, PetscCtx
   PetscCall(VecGetArrayRead(V, &v));
   PetscCall(VecGetArray(Xres, &xres));
   Np /= dim;
-  for (p = 0; p < Np; ++p)
-    for (d = 0; d < dim; ++d) xres[p * dim + d] = v[p * dim + d];
+  for (PetscInt p = 0; p < Np; ++p)
+    for (PetscInt d = 0; d < dim; ++d) xres[p * dim + d] = v[p * dim + d];
   PetscCall(VecRestoreArrayRead(V, &v));
   PetscCall(VecRestoreArray(Xres, &xres));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -187,7 +183,7 @@ static PetscErrorCode RHSFunctionV(TS ts, PetscReal t, Vec X, Vec Vres, PetscCtx
   const PetscScalar *x;
   const PetscReal   *coords, *vel;
   PetscScalar       *vres;
-  PetscInt           Np, p, dim, d;
+  PetscInt           Np, dim;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &sw));
@@ -199,12 +195,10 @@ static PetscErrorCode RHSFunctionV(TS ts, PetscReal t, Vec X, Vec Vres, PetscCtx
   PetscCall(VecGetArray(Vres, &vres));
   PetscCheck(dim == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Dimension must be 2");
   Np /= dim;
-  for (p = 0; p < Np; ++p) {
-    const PetscReal x0    = coords[p * dim + 0];
-    const PetscReal vy0   = vel[p * dim + 1];
-    const PetscReal omega = vy0 / x0;
+  for (PetscInt p = 0; p < Np; ++p) {
+    const PetscReal x0 = coords[p * dim + 0], vy0 = vel[p * dim + 1], omega = vy0 / x0;
 
-    for (d = 0; d < dim; ++d) vres[p * dim + d] = -PetscSqr(omega) * x[p * dim + d];
+    for (PetscInt d = 0; d < dim; ++d) vres[p * dim + d] = -PetscSqr(omega) * x[p * dim + d];
   }
   PetscCall(VecRestoreArrayRead(X, &x));
   PetscCall(VecRestoreArray(Vres, &vres));
@@ -339,9 +333,8 @@ PetscErrorCode circleSingleV(PetscInt dim, PetscReal time, const PetscReal unuse
 /* Put 5 particles into each circle */
 PetscErrorCode circleMultipleX(PetscInt dim, PetscReal time, const PetscReal unused[], PetscInt p, PetscScalar x[], PetscCtx ctx)
 {
-  const PetscInt  n   = 5;
-  const PetscReal r0  = (p / n) + 1.;
-  const PetscReal th0 = (2. * PETSC_PI * (p % n)) / n;
+  const PetscInt  n  = 5;
+  const PetscReal r0 = (p / n) + 1., th0 = (2. * PETSC_PI * (p % n)) / n;
 
   x[0] = r0 * PetscCosReal(th0);
   x[1] = r0 * PetscSinReal(th0);
@@ -351,10 +344,8 @@ PetscErrorCode circleMultipleX(PetscInt dim, PetscReal time, const PetscReal unu
 /* Put 5 particles into each circle */
 PetscErrorCode circleMultipleV(PetscInt dim, PetscReal time, const PetscReal unused[], PetscInt p, PetscScalar v[], PetscCtx ctx)
 {
-  const PetscInt  n     = 5;
-  const PetscReal r0    = (p / n) + 1.;
-  const PetscReal th0   = (2. * PETSC_PI * (p % n)) / n;
-  const PetscReal omega = PetscSqrtReal(1000. / r0) / r0;
+  const PetscInt  n  = 5;
+  const PetscReal r0 = (p / n) + 1., th0 = (2. * PETSC_PI * (p % n)) / n, omega = PetscSqrtReal(1000. / r0) / r0;
 
   v[0] = -r0 * omega * PetscSinReal(th0);
   v[1] = r0 * omega * PetscCosReal(th0);
@@ -385,7 +376,7 @@ static PetscErrorCode InitializeSolveAndSwarm(TS ts, PetscBool useInitial)
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &sw));
   PetscCall(DMGetApplicationContext(sw, &user));
-  if (useInitial) {
+  if (useInitial == PETSC_TRUE) {
     PetscReal v0[1] = {1.};
 
     PetscCall(DMSwarmInitializeCoordinates(sw));
@@ -398,13 +389,13 @@ static PetscErrorCode InitializeSolveAndSwarm(TS ts, PetscBool useInitial)
   PetscCall(TSRHSSplitGetIS(ts, "momentum", &isv));
   PetscCall(DMSwarmCreateGlobalVectorFromField(sw, DMSwarmPICField_coor, &gc));
   PetscCall(DMSwarmCreateGlobalVectorFromField(sw, "initCoordinates", &gc0));
-  if (useInitial) PetscCall(VecCopy(gc, gc0));
+  if (useInitial == PETSC_TRUE) PetscCall(VecCopy(gc, gc0));
   PetscCall(VecISCopy(u, isx, SCATTER_FORWARD, gc));
   PetscCall(DMSwarmDestroyGlobalVectorFromField(sw, DMSwarmPICField_coor, &gc));
   PetscCall(DMSwarmDestroyGlobalVectorFromField(sw, "initCoordinates", &gc0));
   PetscCall(DMSwarmCreateGlobalVectorFromField(sw, "velocity", &gv));
   PetscCall(DMSwarmCreateGlobalVectorFromField(sw, "initVelocity", &gv0));
-  if (useInitial) PetscCall(VecCopy(gv, gv0));
+  if (useInitial == PETSC_TRUE) PetscCall(VecCopy(gv, gv0));
   PetscCall(VecISCopy(u, isv, SCATTER_FORWARD, gv));
   PetscCall(DMSwarmDestroyGlobalVectorFromField(sw, "velocity", &gv));
   PetscCall(DMSwarmDestroyGlobalVectorFromField(sw, "initVelocity", &gv0));
@@ -428,7 +419,7 @@ static PetscErrorCode ComputeError(TS ts, Vec U, Vec E)
   const PetscReal   *coords, *vel;
   PetscScalar       *e;
   PetscReal          t;
-  PetscInt           dim, Np, p;
+  PetscInt           dim, Np;
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectGetComm((PetscObject)ts, &comm));
@@ -442,26 +433,19 @@ static PetscErrorCode ComputeError(TS ts, Vec U, Vec E)
   PetscCall(DMSwarmGetField(sw, "initCoordinates", NULL, NULL, (void **)&coords));
   PetscCall(DMSwarmGetField(sw, "initVelocity", NULL, NULL, (void **)&vel));
   Np /= 2 * dim;
-  for (p = 0; p < Np; ++p) {
+  for (PetscInt p = 0; p < Np; ++p) {
     /* TODO generalize initial conditions and project into plane instead of assuming x-y */
-    const PetscReal    r0    = DMPlex_NormD_Internal(dim, &coords[p * dim]);
-    const PetscReal    th0   = PetscAtan2Real(coords[p * dim + 1], coords[p * dim + 0]);
-    const PetscReal    v0    = DMPlex_NormD_Internal(dim, &vel[p * dim]);
-    const PetscReal    omega = v0 / r0;
-    const PetscReal    ct    = PetscCosReal(omega * t + th0);
-    const PetscReal    st    = PetscSinReal(omega * t + th0);
-    const PetscScalar *x     = &u[(p * 2 + 0) * dim];
-    const PetscScalar *v     = &u[(p * 2 + 1) * dim];
-    const PetscReal    xe[3] = {r0 * ct, r0 * st, 0.0};
-    const PetscReal    ve[3] = {-v0 * st, v0 * ct, 0.0};
+    const PetscReal    r0 = DMPlex_NormD_Internal(dim, &coords[p * dim]), th0 = PetscAtan2Real(coords[p * dim + 1], coords[p * dim + 0]), v0 = DMPlex_NormD_Internal(dim, &vel[p * dim]), omega = v0 / r0, ct = PetscCosReal(omega * t + th0);
+    const PetscReal    st = PetscSinReal(omega * t + th0);
+    const PetscScalar *x = &u[(p * 2 + 0) * dim], *v = &u[(p * 2 + 1) * dim];
+    const PetscReal    xe[3] = {r0 * ct, r0 * st, 0.0}, ve[3] = {-v0 * st, v0 * ct, 0.0};
 
     for (PetscInt d = 0; d < dim; ++d) {
       e[(p * 2 + 0) * dim + d] = x[d] - xe[d];
       e[(p * 2 + 1) * dim + d] = v[d] - ve[d];
     }
-    if (user->error) {
-      const PetscReal en   = 0.5 * DMPlex_DotRealD_Internal(dim, v, v);
-      const PetscReal exen = 0.5 * PetscSqr(v0);
+    if (user->error == PETSC_TRUE) {
+      const PetscReal en = 0.5 * DMPlex_DotRealD_Internal(dim, v, v), exen = 0.5 * PetscSqr(v0);
       PetscCall(PetscPrintf(comm, "t %.4g: p%" PetscInt_FMT " error [%.2f %.2f] sol [(%.6lf %.6lf) (%.6lf %.6lf)] exact [(%.6lf %.6lf) (%.6lf %.6lf)] energy/exact energy %g / %g (%.10lf%%)\n", (double)t, p, (double)DMPlex_NormD_Internal(dim, &e[(p * 2 + 0) * dim]), (double)DMPlex_NormD_Internal(dim, &e[(p * 2 + 1) * dim]), (double)x[0], (double)x[1], (double)v[0], (double)v[1], (double)xe[0], (double)xe[1], (double)ve[0], (double)ve[1], (double)en, (double)exen, (double)(PetscAbsReal(exen - en) * 100. / exen)));
     }
   }
@@ -477,7 +461,7 @@ static PetscErrorCode EnergyMonitor(TS ts, PetscInt step, PetscReal t, Vec U, Pe
   const PetscInt     ostep = ((AppCtx *)ctx)->ostep;
   DM                 sw;
   const PetscScalar *u;
-  PetscInt           dim, Np, p;
+  PetscInt           dim, Np;
 
   PetscFunctionBeginUser;
   if (step % ostep == 0) {
@@ -487,7 +471,7 @@ static PetscErrorCode EnergyMonitor(TS ts, PetscInt step, PetscReal t, Vec U, Pe
     PetscCall(VecGetLocalSize(U, &Np));
     Np /= 2 * dim;
     if (!step) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "Time     Step Part     Energy\n"));
-    for (p = 0; p < Np; ++p) {
+    for (PetscInt p = 0; p < Np; ++p) {
       const PetscReal v2 = DMPlex_DotRealD_Internal(dim, &u[(p * 2 + 1) * dim], &u[(p * 2 + 1) * dim]);
 
       PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)ts), "%.6lf %4" PetscInt_FMT " %4" PetscInt_FMT " %10.4lf\n", (double)t, step, p, (double)(0.5 * v2)));

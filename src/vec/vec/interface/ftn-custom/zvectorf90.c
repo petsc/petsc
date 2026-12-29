@@ -49,7 +49,7 @@ PETSC_EXTERN void vecgetarraywrite_(Vec *x, F90Array1d *ptr, int *ierr PETSC_F90
 {
   PetscScalar *fa;
   PetscInt     len;
-  if (!ptr) {
+  if (ptr == NULL) {
     *ierr = PetscError(((PetscObject)*x)->comm, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_ARG_BADPTR, PETSC_ERROR_INITIAL, "ptr==NULL, maybe #include <petsc/finclude/petscvec.h> is missing?");
     return;
   }
@@ -74,7 +74,7 @@ PETSC_EXTERN void vecgetarray_(Vec *x, F90Array1d *ptr, int *ierr PETSC_F90_2PTR
 {
   PetscScalar *fa;
   PetscInt     len;
-  if (!ptr) {
+  if (ptr == NULL) {
     *ierr = PetscError(((PetscObject)*x)->comm, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_ARG_BADPTR, PETSC_ERROR_INITIAL, "ptr==NULL, maybe #include <petsc/finclude/petscvec.h> is missing?");
     return;
   }
@@ -99,7 +99,7 @@ PETSC_EXTERN void vecgetarrayread_(Vec *x, F90Array1d *ptr, int *ierr PETSC_F90_
 {
   const PetscScalar *fa;
   PetscInt           len;
-  if (!ptr) {
+  if (ptr == NULL) {
     *ierr = PetscError(((PetscObject)*x)->comm, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_ARG_BADPTR, PETSC_ERROR_INITIAL, "ptr==NULL, maybe #include <petsc/finclude/petscvec.h> is missing?");
     return;
   }
@@ -124,7 +124,7 @@ PETSC_EXTERN void veccudagetarray_(Vec *x, F90Array1d *ptr, int *ierr PETSC_F90_
 {
   PetscScalar *fa = NULL;
   PetscInt     len;
-  if (!ptr) {
+  if (ptr == NULL) {
     *ierr = PetscError(((PetscObject)*x)->comm, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_ARG_BADPTR, PETSC_ERROR_INITIAL, "ptr==NULL, maybe #include <petsc/finclude/petscvec.h> is missing?");
     return;
   }
@@ -149,7 +149,7 @@ PETSC_EXTERN void veccudagetarrayread_(Vec *x, F90Array1d *ptr, int *ierr PETSC_
 {
   const PetscScalar *fa = NULL;
   PetscInt           len;
-  if (!ptr) {
+  if (ptr == NULL) {
     *ierr = PetscError(((PetscObject)*x)->comm, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_ARG_BADPTR, PETSC_ERROR_INITIAL, "ptr==NULL, maybe #include <petsc/finclude/petscvec.h> is missing?");
     return;
   }
@@ -174,7 +174,7 @@ PETSC_EXTERN void veccudagetarraywrite_(Vec *x, F90Array1d *ptr, int *ierr PETSC
 {
   PetscScalar *fa = NULL;
   PetscInt     len;
-  if (!ptr) {
+  if (ptr == NULL) {
     *ierr = PetscError(((PetscObject)*x)->comm, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_ARG_BADPTR, PETSC_ERROR_INITIAL, "ptr==NULL, maybe #include <petsc/finclude/petscvec.h> is missing?");
     return;
   }
@@ -199,7 +199,7 @@ PETSC_EXTERN void vechipgetarray_(Vec *x, F90Array1d *ptr, int *ierr PETSC_F90_2
 {
   PetscScalar *fa = NULL;
   PetscInt     len;
-  if (!ptr) {
+  if (ptr == NULL) {
     *ierr = PetscError(((PetscObject)*x)->comm, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_ARG_BADPTR, PETSC_ERROR_INITIAL, "ptr==NULL, maybe #include <petsc/finclude/petscvec.h> is missing?");
     return;
   }
@@ -224,7 +224,7 @@ PETSC_EXTERN void vechipgetarrayread_(Vec *x, F90Array1d *ptr, int *ierr PETSC_F
 {
   const PetscScalar *fa = NULL;
   PetscInt           len;
-  if (!ptr) {
+  if (ptr == NULL) {
     *ierr = PetscError(((PetscObject)*x)->comm, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_ARG_BADPTR, PETSC_ERROR_INITIAL, "ptr==NULL, maybe #include <petsc/finclude/petscvec.h> is missing?");
     return;
   }
@@ -249,7 +249,7 @@ PETSC_EXTERN void vechipgetarraywrite_(Vec *x, F90Array1d *ptr, int *ierr PETSC_
 {
   PetscScalar *fa = NULL;
   PetscInt     len;
-  if (!ptr) {
+  if (ptr == NULL) {
     *ierr = PetscError(((PetscObject)*x)->comm, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_ARG_BADPTR, PETSC_ERROR_INITIAL, "ptr==NULL, maybe #include <petsc/finclude/petscvec.h> is missing?");
     return;
   }
@@ -274,13 +274,12 @@ PETSC_EXTERN void vecduplicatevecs_(Vec *v, int *m, F90Array1d *ptr, int *ierr P
 {
   Vec              *lV;
   PetscFortranAddr *newvint;
-  int               i;
   *ierr = VecDuplicateVecs(*v, *m, &lV);
   if (*ierr) return;
   *ierr = PetscMalloc1(*m, &newvint);
   if (*ierr) return;
 
-  for (i = 0; i < *m; i++) newvint[i] = (PetscFortranAddr)lV[i];
+  for (int i = 0; i < *m; i++) newvint[i] = (PetscFortranAddr)lV[i];
   *ierr = PetscFree(lV);
   if (*ierr) return;
   *ierr = F90Array1dCreate(newvint, MPIU_FORTRANADDR, 1, *m, ptr PETSC_F90_2PTR_PARAM(ptrd));
@@ -289,11 +288,10 @@ PETSC_EXTERN void vecduplicatevecs_(Vec *v, int *m, F90Array1d *ptr, int *ierr P
 PETSC_EXTERN void vecdestroyvecs_(int *m, F90Array1d *ptr, int *ierr PETSC_F90_2PTR_PROTO(ptrd))
 {
   Vec *vecs;
-  int  i;
 
   *ierr = F90Array1dAccess(ptr, MPIU_FORTRANADDR, (void **)&vecs PETSC_F90_2PTR_PARAM(ptrd));
   if (*ierr) return;
-  for (i = 0; i < *m; i++) {
+  for (int i = 0; i < *m; i++) {
     PETSC_FORTRAN_OBJECT_F_DESTROYED_TO_C_NULL(&vecs[i]);
     *ierr = VecDestroy(&vecs[i]);
     if (*ierr) return;

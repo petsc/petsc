@@ -75,7 +75,7 @@ PetscErrorCode SaveSolution(TS ts)
   PetscInt           idx;
   PetscReal          t;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(TSGetApplicationContext(ts, &user));
   PetscCall(TSGetTime(ts, &t));
   PetscCall(TSGetSolution(ts, &X));
@@ -93,9 +93,10 @@ PetscErrorCode SaveSolution(TS ts)
 /* Computes the wind speed using Weibull distribution */
 PetscErrorCode WindSpeeds(AppCtx *user)
 {
-  PetscScalar *x, *t, avg_dev, sum;
+  PetscScalar  avg_dev, sum;
+  PetscScalar *x, *t;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   user->cw       = 5;
   user->kw       = 2; /* Rayleigh distribution */
   user->nsamples = 2000;
@@ -135,7 +136,7 @@ PetscErrorCode WindSpeeds(AppCtx *user)
 /* Sets the parameters for wind turbine */
 PetscErrorCode SetWindTurbineParams(AppCtx *user)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   user->Rt  = 35;
   user->Ar  = PETSC_PI * user->Rt * user->Rt;
   user->nGB = 1.0 / 89.0;
@@ -147,7 +148,7 @@ PetscErrorCode SetWindTurbineParams(AppCtx *user)
 /* Sets the parameters for induction generator */
 PetscErrorCode SetInductionGeneratorParams(AppCtx *user)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   user->np = 4;
   user->Xm = 3.0;
   user->Xs = 0.1;
@@ -165,7 +166,7 @@ PetscErrorCode GetWindPower(PetscScalar wm, PetscScalar vw, PetscScalar *Pw, App
 {
   PetscScalar temp, lambda, lambda_i, cp;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   temp     = user->nGB * 2 * user->Rt * ws / user->np;
   lambda   = temp * wm / vw;
   lambda_i = 1 / (1 / lambda + 0.002);
@@ -179,11 +180,12 @@ PetscErrorCode GetWindPower(PetscScalar wm, PetscScalar vw, PetscScalar *Pw, App
 */
 static PetscErrorCode IFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, AppCtx *user)
 {
-  PetscScalar       *f, wm, Pw, *wd;
+  PetscScalar        wm, Pw;
+  PetscScalar       *f, *wd;
   const PetscScalar *u, *udot;
   PetscInt           stepnum;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(TSGetStepNumber(ts, &stepnum));
   /*  The next three lines allow us to access the entries of the vectors directly */
   PetscCall(VecGetArrayRead(U, &u));
@@ -211,25 +213,19 @@ int main(int argc, char **argv)
   PetscMPIInt        size;
   PetscInt           n = 2, idx;
   AppCtx             user;
-  PetscScalar       *u;
+  PetscScalar       *u, *mat, *amat;
   SNES               snes;
-  PetscScalar       *mat;
   const PetscScalar *x, *rmat;
   Mat                B;
-  PetscScalar       *amat;
   PetscViewer        viewer;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "Only for sequential runs");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, n, n, PETSC_DETERMINE, PETSC_DETERMINE));
   PetscCall(MatSetFromOptions(A));
@@ -253,9 +249,7 @@ int main(int argc, char **argv)
 
   PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, 3, 2010, NULL, &user.Sol));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetType(ts, TSBEULER));
@@ -266,9 +260,7 @@ int main(int argc, char **argv)
   /*  PetscCall(TSSetIJacobian(ts,A,A,(TSIJacobianFn *)IJacobian,&user)); */
   PetscCall(TSSetApplicationContext(ts, &user));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(TSSetSolution(ts, U));
 
   /* Save initial solution */
@@ -284,17 +276,13 @@ int main(int argc, char **argv)
   PetscCall(VecRestoreArrayRead(U, &x));
   user.stepnum++;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetMaxTime(ts, 20.0));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
   PetscCall(TSSetTimeStep(ts, .01));
   PetscCall(TSSetFromOptions(ts));
   PetscCall(TSSetPostStep(ts, SaveSolution));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, U));
 
   PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, 3, user.stepnum, NULL, &B));
@@ -309,9 +297,7 @@ int main(int argc, char **argv)
   PetscCall(PetscViewerDestroy(&viewer));
   PetscCall(MatDestroy(&user.Sol));
   PetscCall(MatDestroy(&B));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.  All PETSc objects should be destroyed when they are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.  All PETSc objects should be destroyed when they are no longer needed.
   PetscCall(VecDestroy(&user.wind_data));
   PetscCall(VecDestroy(&user.t_wind));
   PetscCall(MatDestroy(&A));

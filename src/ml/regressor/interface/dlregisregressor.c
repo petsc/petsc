@@ -14,7 +14,7 @@ static PetscBool PetscRegressorPackageInitialized = PETSC_FALSE;
 PetscErrorCode PetscRegressorInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (PetscRegressorPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscRegressorPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscRegressorPackageInitialized = PETSC_TRUE;
   /* Register Class */
   PetscCall(PetscClassIdRegister("Regressor", &PETSCREGRESSOR_CLASSID));

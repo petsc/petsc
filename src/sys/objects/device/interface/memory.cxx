@@ -38,11 +38,9 @@ struct PointerHash {
   }
 };
 
-// ==========================================================================================
 // PointerAttributes
 //
 // A set of attributes for a pointer
-// ==========================================================================================
 
 struct PointerAttributes {
   PetscMemType  mtype = PETSC_MEMTYPE_HOST; // memtype of allocation
@@ -59,9 +57,7 @@ struct PointerAttributes {
   PETSC_NODISCARD bool contains(const void *, const void *) const noexcept;
 };
 
-// ==========================================================================================
 // PointerAttributes - Public API
-// ==========================================================================================
 
 inline constexpr PointerAttributes::PointerAttributes(PetscMemType mtype_, PetscObjectId id_, std::size_t size_) noexcept : mtype(mtype_), id(id_), size(size_) { }
 
@@ -85,7 +81,6 @@ inline bool PointerAttributes::contains(const void *ptr_begin, const void *ptr) 
   return (ptr >= ptr_begin) && (ptr < (static_cast<const char *>(ptr_begin) + size));
 }
 
-// ==========================================================================================
 // MemoryMap
 //
 // Since the pointers allocated via PetscDeviceAllocate_Private() may be device pointers we
@@ -98,7 +93,6 @@ inline bool PointerAttributes::contains(const void *ptr_begin, const void *ptr) 
 //                   identify the pointer
 //   size          - The size (in bytes) of the allocation
 // }
-// ==========================================================================================
 
 class MemoryMap : public Petsc::RegisterFinalizeable<MemoryMap> {
 public:
@@ -114,9 +108,7 @@ private:
   PetscErrorCode finalize_() noexcept;
 };
 
-// ==========================================================================================
 // MemoryMap - Private API
-// ==========================================================================================
 
 PetscErrorCode MemoryMap::register_finalize_() noexcept
 {
@@ -136,9 +128,7 @@ PetscErrorCode MemoryMap::finalize_() noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // MemoryMap - Public API
-// ==========================================================================================
 
 /*
   MemoryMap::search_for - retrieve an iterator to the key-value pair for a pointer in the map
@@ -169,9 +159,7 @@ MemoryMap::map_type::const_iterator MemoryMap::search_for(const void *ptr, bool 
 
 static MemoryMap memory_map;
 
-// ==========================================================================================
 // Utility functions
-// ==========================================================================================
 
 // Memory and object IDs share the dependency map, so keep memory IDs negative.
 static PetscObjectId PetscMemoryNewId_Internal(void)
@@ -184,7 +172,8 @@ static PetscObjectId PetscMemoryNewId_Internal(void)
 static PetscErrorCode PetscDeviceCheckCapable_Private(PetscDeviceContext dctx, bool cond, const char descr[])
 {
   PetscFunctionBegin;
-  PetscCheck(cond, PETSC_COMM_SELF, PETSC_ERR_SUP, "Device context (id: %" PetscInt64_FMT ", name: %s, type: %s) can only handle %s host memory", PetscObjectCast(dctx)->id, PetscObjectCast(dctx)->name, dctx->device ? PetscDeviceTypes[dctx->device->type] : "unknown", descr);
+  PetscCheck(cond, PETSC_COMM_SELF, PETSC_ERR_SUP, "Device context (id: %" PetscInt64_FMT ", name: %s, type: %s) can only handle %s host memory", PetscObjectCast(dctx)->id, PetscObjectCast(dctx)->name,
+             dctx->device != nullptr ? PetscDeviceTypes[dctx->device->type] : "unknown", descr);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -213,7 +202,7 @@ static PetscErrorCode PetscDeviceRegisterMemory_Private(const void *PETSC_RESTRI
       }
     }
     // clang-format off
-    if (id) *id = newid;
+    if (id != nullptr) *id = newid;
     PetscCallCXX(map.emplace(
       std::piecewise_construct,
       std::forward_as_tuple(const_cast<MemoryMap::map_type::key_type>(ptr)),
@@ -228,7 +217,7 @@ static PetscErrorCode PetscDeviceRegisterMemory_Private(const void *PETSC_RESTRI
     PetscCheck(PointerAttributes(mtype, old.id, size) == old, PETSC_COMM_SELF, PETSC_ERR_LIB, "Pointer %p appears to have been previously allocated with memtype %s, size %zu and assigned id %" PetscInt64_FMT ", which does not match new values: (mtype %s, size %zu, id %" PetscInt64_FMT ")", it->first,
                PetscMemTypeToString(old.mtype), old.size, old.id, PetscMemTypeToString(mtype), size, old.id);
   }
-  if (id) *id = it->second.id;
+  if (id != nullptr) *id = it->second.id;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -259,7 +248,7 @@ static PetscErrorCode PetscDeviceRegisterMemory_Private(const void *PETSC_RESTRI
 PetscErrorCode PetscDeviceRegisterMemory(const void *PETSC_RESTRICT ptr, PetscMemType mtype, std::size_t size)
 {
   PetscFunctionBegin;
-  if (PetscMemTypeHost(mtype)) PetscAssertPointer(ptr, 1);
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) PetscAssertPointer(ptr, 1);
   if (PetscUnlikely(!size)) PetscFunctionReturn(PETSC_SUCCESS); // there is no point registering empty range
   PetscCall(PetscDeviceRegisterMemory_Private(ptr, mtype, size));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -317,12 +306,11 @@ PetscErrorCode PetscDeviceAllocate_Private(PetscDeviceContext dctx, PetscBool cl
   if (PetscUnlikely(!n)) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscDeviceContextResolveDefault_Private(&dctx));
   PetscCall(memory_map.register_finalize());
-  PetscCall(PetscDeviceGetAllocationAlignment_Private(requested_alignment, type_alignment, PetscBool(!dctx->ops->memalloc), &alignment));
+  PetscCall(PetscDeviceGetAllocationAlignment_Private(requested_alignment, type_alignment, PetscBool(dctx->ops->memalloc == nullptr), &alignment));
 
   // get our pointer here
-  if (dctx->ops->memalloc) {
-    PetscUseTypeMethod(dctx, memalloc, clear, mtype, n, alignment, ptr);
-  } else {
+  if (dctx->ops->memalloc != nullptr) PetscUseTypeMethod(dctx, memalloc, clear, mtype, n, alignment, ptr);
+  else {
     PetscCall(PetscDeviceCheckCapable_Private(dctx, PetscMemTypeHost(mtype), "allocating"));
     PetscCall(PetscMallocA(1, clear, __LINE__, PETSC_FUNCTION_NAME, __FILE__, n, ptr));
   }
@@ -373,7 +361,7 @@ PetscErrorCode PetscDeviceDeallocate_Private(PetscDeviceContext dctx, void *PETS
 {
   PetscFunctionBegin;
   PetscValidDeviceContextOrDefault(dctx, 1);
-  if (ptr) {
+  if (ptr != nullptr) {
     auto      &map      = memory_map.map;
     const auto found_it = map.find(const_cast<MemoryMap::map_type::key_type>(ptr));
 
@@ -398,7 +386,7 @@ PetscErrorCode PetscDeviceDeallocate_Private(PetscDeviceContext dctx, void *PETS
     // outstanding reads (don't want to kill the pointer before they are done)
     PetscCall(PetscDeviceContextMarkIntentFromID(dctx, attr.id, PETSC_MEMORY_ACCESS_WRITE, "memory deallocation"));
     // do free
-    if (dctx->ops->memfree) PetscUseTypeMethod(dctx, memfree, attr.mtype, (void **)&ptr);
+    if (dctx->ops->memfree != nullptr) PetscUseTypeMethod(dctx, memfree, attr.mtype, (void **)&ptr);
     else PetscCall(PetscDeviceCheckCapable_Private(dctx, PetscMemTypeHost(attr.mtype), "freeing"));
     // if ptr still exists, then the device context could not handle it
     PetscCall(PetscFree(ptr));
@@ -452,8 +440,8 @@ PetscErrorCode PetscDeviceMemcpy(PetscDeviceContext dctx, void *PETSC_RESTRICT d
   PetscFunctionBegin;
   PetscValidDeviceContextOrDefault(dctx, 1);
   if (!n) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCheck(dest, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Trying to copy to a NULL pointer");
-  PetscCheck(src, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Trying to copy from a NULL pointer");
+  PetscCheck(dest != nullptr, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Trying to copy to a NULL pointer");
+  PetscCheck(src != nullptr, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Trying to copy from a NULL pointer");
   if (dest == src) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscDeviceContextResolveDefault_Private(&dctx));
   {
@@ -464,7 +452,7 @@ PetscErrorCode PetscDeviceMemcpy(PetscDeviceContext dctx, void *PETSC_RESTRICT d
     PetscCall(PetscDeviceContextMarkIntentFromID(dctx, src_attr.id, PETSC_MEMORY_ACCESS_READ, "memory copy (src)"));
     PetscCall(PetscDeviceContextMarkIntentFromID(dctx, dest_attr.id, PETSC_MEMORY_ACCESS_WRITE, "memory copy (dest)"));
     // perform the copy
-    if (dctx->ops->memcopy) {
+    if (dctx->ops->memcopy != nullptr) {
       PetscUseTypeMethod(dctx, memcopy, dest, src, n, mode);
       if (mode == PETSC_DEVICE_COPY_HTOD) PetscCall(PetscLogCpuToGpu(n));
       else if (mode == PETSC_DEVICE_COPY_DTOH) PetscCall(PetscLogGpuToCpu(n));
@@ -526,15 +514,14 @@ PetscErrorCode PetscDeviceMemset(PetscDeviceContext dctx, void *ptr, PetscInt v,
   PetscFunctionBegin;
   PetscValidDeviceContextOrDefault(dctx, 1);
   if (PetscUnlikely(!n)) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCheck(ptr, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Trying to memset a NULL pointer");
+  PetscCheck(ptr != nullptr, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Trying to memset a NULL pointer");
   PetscCall(PetscDeviceContextResolveDefault_Private(&dctx));
   {
     const auto &attr = memory_map.search_for(ptr, true)->second;
 
     PetscCall(PetscDeviceContextMarkIntentFromID(dctx, attr.id, PETSC_MEMORY_ACCESS_WRITE, "memory set"));
-    if (dctx->ops->memset) {
-      PetscUseTypeMethod(dctx, memset, attr.mtype, ptr, v, n);
-    } else {
+    if (dctx->ops->memset != nullptr) PetscUseTypeMethod(dctx, memset, attr.mtype, ptr, v, n);
+    else {
       // REVIEW ME: we might potentially need to sync here if the memory is device-allocated
       // (pinned) but being memset by a host dctx
       PetscCall(PetscDeviceCheckCapable_Private(dctx, PetscMemTypeHost(attr.mtype), "memsetting"));

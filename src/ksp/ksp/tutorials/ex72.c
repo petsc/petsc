@@ -85,14 +85,12 @@ int main(int argc, char **args)
   Vec         x, b, u;                     /* approx solution, RHS, exact solution */
   PetscViewer viewer;                      /* viewer */
   char        file[4][PETSC_MAX_PATH_LEN]; /* input file name */
-  PetscBool   table = PETSC_FALSE, flg, trans = PETSC_FALSE, initialguess = PETSC_FALSE;
-  PetscBool   outputSoln = PETSC_FALSE, constantnullspace = PETSC_FALSE;
+  PetscBool   table = PETSC_FALSE, flg, trans = PETSC_FALSE, initialguess = PETSC_FALSE, outputSoln = PETSC_FALSE, constantnullspace = PETSC_FALSE;
   PetscInt    its, num_numfac, m, n, M, p, nearnulldim = 0;
   PetscReal   norm;
   PetscBool   preload = PETSC_TRUE, isSymmetric, cknorm = PETSC_FALSE, initialguessfile = PETSC_FALSE;
   PetscMPIInt rank;
-  char        initialguessfilename[PETSC_MAX_PATH_LEN];
-  char        mtype[PETSC_MAX_PATH_LEN];
+  char        initialguessfilename[PETSC_MAX_PATH_LEN], mtype[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -110,19 +108,17 @@ int main(int argc, char **args)
      (matrix and right-hand-side vector).
   */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file[0], sizeof(file[0]), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscStrncpy(file[1], file[0], sizeof(file[1])));
     preload = PETSC_FALSE;
   } else {
     PetscCall(PetscOptionsGetString(NULL, NULL, "-f0", file[0], sizeof(file[0]), &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f0 or -f option");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f0 or -f option");
     PetscCall(PetscOptionsGetString(NULL, NULL, "-f1", file[1], sizeof(file[1]), &flg));
-    if (!flg) preload = PETSC_FALSE; /* don't bother with second system */
+    if (flg == PETSC_FALSE) preload = PETSC_FALSE; /* don't bother with second system */
   }
 
-  /* -----------------------------------------------------------
-                  Beginning of linear solver loop
-     ----------------------------------------------------------- */
+  // Beginning of linear solver loop
   /*
      Loop through the linear solve 2 times.
       - The intention here is to preload and solve a small system;
@@ -134,9 +130,7 @@ int main(int argc, char **args)
   */
   PetscPreLoadBegin(preload, "Load system");
 
-  /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -
-                         Load system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // New Stage: Load system
 
   /*
      Open binary file.  Note that we use FILE_MODE_READ to indicate
@@ -152,10 +146,10 @@ int main(int argc, char **args)
   PetscCall(MatLoad(A, viewer));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-assemble_local", &flg, NULL));
-  if (flg) PetscCall(MatISSetAllowRepeated(A, PETSC_FALSE));
+  if (flg == PETSC_TRUE) PetscCall(MatISSetAllowRepeated(A, PETSC_FALSE));
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-mat_convert_type", mtype, sizeof(mtype), &flg));
-  if (flg) PetscCall(MatConvert(A, mtype, MAT_INPLACE_MATRIX, &A));
+  if (flg == PETSC_TRUE) PetscCall(MatConvert(A, mtype, MAT_INPLACE_MATRIX, &A));
 
   if (nearnulldim) {
     MatNullSpace nullsp;
@@ -171,7 +165,7 @@ int main(int argc, char **args)
     PetscCall(PetscFree(nullvecs));
     PetscCall(MatNullSpaceDestroy(&nullsp));
   }
-  if (constantnullspace) {
+  if (constantnullspace == PETSC_TRUE) {
     MatNullSpace constant;
     PetscCall(MatNullSpaceCreate(PETSC_COMM_WORLD, PETSC_TRUE, 0, NULL, &constant));
     PetscCall(MatSetNullSpace(A, constant));
@@ -180,7 +174,7 @@ int main(int argc, char **args)
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetString(NULL, NULL, "-rhs", file[2], sizeof(file[2]), &flg));
   PetscCall(VecCreate(PETSC_COMM_WORLD, &b));
-  if (flg) { /* rhs is stored in a separate file */
+  if (flg == PETSC_TRUE) { /* rhs is stored in a separate file */
     if (file[2][0] == '0' || file[2][0] == 0) {
       PetscInt    m;
       PetscScalar one = 1.0;
@@ -205,7 +199,7 @@ int main(int argc, char **args)
   /* Example: ./ex72 -f0 <datafile> -test_zeropivot -pc_factor_shift_type <shift_type> */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_zeropivot", &flg, NULL));
-  if (flg) { /* set a row as zeros */
+  if (flg == PETSC_TRUE) { /* set a row as zeros */
     PetscInt row = 0;
     PetscCall(MatSetOption(A, MAT_KEEP_NONZERO_PATTERN, PETSC_TRUE));
     PetscCall(MatZeroRows(A, 1, &row, 0.0, NULL, NULL));
@@ -214,9 +208,9 @@ int main(int argc, char **args)
   /* Check whether A is symmetric, then set A->symmetric option */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_symmetry", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatIsSymmetric(A, 0.0, &isSymmetric));
-    if (!isSymmetric) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Warning: A is non-symmetric \n"));
+    if (isSymmetric == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Warning: A is non-symmetric \n"));
   }
 
   /*
@@ -230,8 +224,8 @@ int main(int argc, char **args)
   PetscCall(VecGetLocalSize(b, &p));
   flg = (PetscBool)(M != m || p != n); /* Global or local dimension mismatch */
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &flg, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)A)));
-  if (flg) { /* Create a new vector b by padding the old one */
-    PetscInt     j, mvec, start, end, indx;
+  if (flg == PETSC_TRUE) { /* Create a new vector b by padding the old one */
+    PetscInt     mvec, start, end, indx;
     Vec          tmp;
     PetscScalar *bold;
 
@@ -241,7 +235,7 @@ int main(int argc, char **args)
     PetscCall(VecGetOwnershipRange(b, &start, &end));
     PetscCall(VecGetLocalSize(b, &mvec));
     PetscCall(VecGetArray(b, &bold));
-    for (j = 0; j < mvec; j++) {
+    for (PetscInt j = 0; j < mvec; j++) {
       indx = start + j;
       PetscCall(VecSetValues(tmp, 1, &indx, bold + j, INSERT_VALUES));
     }
@@ -254,18 +248,18 @@ int main(int argc, char **args)
 
   PetscCall(MatCreateVecs(A, &x, NULL));
   PetscCall(VecDuplicate(b, &u));
-  if (initialguessfile) {
+  if (initialguessfile == PETSC_TRUE) {
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, initialguessfilename, FILE_MODE_READ, &viewer));
     PetscCall(VecLoad(x, viewer));
     PetscCall(PetscViewerDestroy(&viewer));
     initialguess = PETSC_TRUE;
-  } else if (initialguess) PetscCall(VecSet(x, 1.0));
+  } else if (initialguess == PETSC_TRUE) PetscCall(VecSet(x, 1.0));
   else PetscCall(VecSet(x, 0.0));
 
   /* Check scaling in A */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_scaling", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Vec       max, min, l1;
     PetscInt  idx;
     PetscReal val;
@@ -311,9 +305,7 @@ int main(int argc, char **args)
   }
 
   /*  PetscCall(MatView(A,PETSC_VIEWER_STDOUT_WORLD)); */
-  /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -
-                    Setup solve for system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // New Stage: Setup solve for system
   /*
      Conclude profiling last stage; begin profiling next stage.
   */
@@ -332,8 +324,8 @@ int main(int argc, char **args)
     char      str[32];
 
     PetscCall(PetscOptionsGetString(NULL, NULL, "-ksp_type", str, sizeof(str), &lsqr));
-    if (lsqr) PetscCall(PetscStrcmp("lsqr", str, &lsqr));
-    if (lsqr) {
+    if (lsqr == PETSC_TRUE) PetscCall(PetscStrcmp("lsqr", str, &lsqr));
+    if (lsqr == PETSC_TRUE) {
       Mat BtB;
       PetscCall(MatTransposeMatMult(A, A, MAT_INITIAL_MATRIX, 4, &BtB));
       PetscCall(KSPSetOperators(ksp, A, BtB));
@@ -345,14 +337,14 @@ int main(int argc, char **args)
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBDDC, &isbddc));
     PetscCall(PetscObjectTypeCompare((PetscObject)A, MATIS, &ismatis));
-    if (isbddc && !ismatis) {
+    if (isbddc == PETSC_TRUE && ismatis == PETSC_FALSE) {
       Mat J;
 
       PetscCall(MatConvert(A, MATIS, MAT_INITIAL_MATRIX, &J));
       PetscCall(KSPSetOperators(ksp, A, J));
       PetscCall(MatDestroy(&J));
     }
-    if (isbddc) {
+    if (isbddc == PETSC_TRUE) {
       PetscInt nfields = 0;
 
       PetscCall(PetscOptionsGetInt(NULL, NULL, "-test_bddc_dofs_splitting", &nfields, NULL));
@@ -381,21 +373,19 @@ int main(int argc, char **args)
     */
     PetscCall(KSPSetUp(ksp));
     PetscCall(KSPSetUpOnBlocks(ksp));
-    if (isbddc) {
+    if (isbddc == PETSC_TRUE) {
       PetscBool test_save_load = PETSC_FALSE;
 
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_bddc_save_load", &test_save_load, NULL));
-      if (test_save_load) PetscCall(TestBDDCCustomization(pc, b));
+      if (test_save_load == PETSC_TRUE) PetscCall(TestBDDCCustomization(pc, b));
     }
 
-    /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -
-                         Solve system
-      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    // New Stage: Solve system
 
     /*
      Solve linear system;
     */
-    if (trans) {
+    if (trans == PETSC_TRUE) {
       PetscCall(KSPSolveTranspose(ksp, b, x));
       PetscCall(KSPGetIterationNumber(ksp, &its));
     } else {
@@ -408,24 +398,22 @@ int main(int argc, char **args)
         PetscCall(KSPSolve(ksp, b, x));
       }
       PetscCall(KSPGetIterationNumber(ksp, &its));
-      if (cknorm) { /* Check error for each rhs */
-        if (trans) PetscCall(MatMultTranspose(A, x, u));
+      if (cknorm == PETSC_TRUE) { /* Check error for each rhs */
+        if (trans == PETSC_TRUE) PetscCall(MatMultTranspose(A, x, u));
         else PetscCall(MatMult(A, x, u));
         PetscCall(VecAXPY(u, -1.0, b));
         PetscCall(VecNorm(u, NORM_2, &norm));
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Number of iterations = %3" PetscInt_FMT "\n", its));
-        if (!PetscIsNanScalar(norm)) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Residual norm %g\n", (double)norm));
+        if (PetscIsNanScalar(norm) == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Residual norm %g\n", (double)norm));
       }
     } /* while (num_rhs--) */
 
-    /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -
-          Check error, print output, free data structures.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    // New Stage: Check error, print output, free data structures.
 
     /*
        Check error
     */
-    if (trans) PetscCall(MatMultTranspose(A, x, u));
+    if (trans == PETSC_TRUE) PetscCall(MatMultTranspose(A, x, u));
     else PetscCall(MatMult(A, x, u));
     PetscCall(VecAXPY(u, -1.0, b));
     PetscCall(VecNorm(u, NORM_2, &norm));
@@ -435,7 +423,7 @@ int main(int argc, char **args)
         by printing from only one processor in the communicator.
       - KSPView() prints information about the linear solver.
     */
-    if (table) {
+    if (table == PETSC_TRUE) {
       char *matrixname = NULL, kspinfo[120];
 
       /*
@@ -452,10 +440,10 @@ int main(int argc, char **args)
       PetscCall(PetscViewerDestroy(&viewer));
     } else {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Number of iterations = %3" PetscInt_FMT "\n", its));
-      if (!PetscIsNanReal(norm)) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Residual norm %g\n", (double)norm));
+      if (PetscIsNanReal(norm) == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Residual norm %g\n", (double)norm));
     }
     PetscCall(PetscOptionsGetString(NULL, NULL, "-solution", file[3], sizeof(file[3]), &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       Vec       xstar;
       PetscReal norm;
 
@@ -468,7 +456,7 @@ int main(int argc, char **args)
       PetscCall(VecDestroy(&xstar));
       PetscCall(PetscViewerDestroy(&viewer));
     }
-    if (outputSoln) {
+    if (outputSoln == PETSC_TRUE) {
       PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "solution.petsc", FILE_MODE_WRITE, &viewer));
       PetscCall(VecView(x, viewer));
       PetscCall(PetscViewerDestroy(&viewer));
@@ -476,7 +464,7 @@ int main(int argc, char **args)
 
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-ksp_reason", &flg, NULL));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       KSPConvergedReason reason;
       PetscCall(KSPGetConvergedReason(ksp, &reason));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "KSPConvergedReason: %s\n", KSPConvergedReasons[reason]));
@@ -494,9 +482,7 @@ int main(int argc, char **args)
   PetscCall(VecDestroy(&x));
   PetscCall(KSPDestroy(&ksp));
   PetscPreLoadEnd();
-  /* -----------------------------------------------------------
-                      End of linear solver loop
-     ----------------------------------------------------------- */
+  // End of linear solver loop
 
   PetscCall(PetscFinalize());
   return 0;

@@ -7,7 +7,7 @@ int main(int argc, char **args)
   Mat             adj;
   MatPartitioning part;
   IS              is;
-  PetscInt        N, npath, start, n, nlocal, nz, v, i;
+  PetscInt        N, npath, start, n, nlocal, nz, v;
   PetscInt       *xadj, *adjncy, *vweights = NULL, *eweights = NULL;
   PetscMPIInt     rank, size;
   PetscBool       use_vertex_weights = PETSC_FALSE, use_edge_weights = PETSC_FALSE, isolated = PETSC_FALSE;
@@ -36,14 +36,14 @@ int main(int argc, char **args)
      vertices but no edges. Its edge weight array is then null from a zero-size allocation even
      though it owns vertices, which the processes that do own edges have to account for. */
   N     = 3 * (size - 1);
-  npath = isolated ? N - 3 : N;
+  npath = isolated == PETSC_TRUE ? N - 3 : N;
   n     = rank ? 3 : 0;
   start = rank ? 3 * (rank - 1) : 0;
 
   PetscCall(PetscMalloc1(n + 1, &xadj));
   nz      = 0;
   xadj[0] = 0;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v = start + i;
     if (v < npath) {
       if (v > 0) nz++;
@@ -53,29 +53,29 @@ int main(int argc, char **args)
   }
   PetscCall(PetscMalloc1(nz, &adjncy));
   nz = 0;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v = start + i;
     if (v < npath) {
       if (v > 0) adjncy[nz++] = v - 1;
       if (v < npath - 1) adjncy[nz++] = v + 1;
     }
   }
-  if (use_edge_weights && nz) {
+  if (use_edge_weights == PETSC_TRUE && nz) {
     PetscCall(PetscMalloc1(nz, &eweights));
-    for (i = 0; i < nz; i++) eweights[i] = 2;
+    for (PetscInt i = 0; i < nz; i++) eweights[i] = 2;
   }
-  if (use_vertex_weights && n) {
+  if (use_vertex_weights == PETSC_TRUE && n) {
     PetscCall(PetscMalloc1(n, &vweights));
-    for (i = 0; i < n; i++) vweights[i] = rank + 1;
+    for (PetscInt i = 0; i < n; i++) vweights[i] = rank + 1;
   }
 
   /* MatCreateMPIAdj() takes ownership of xadj, adjncy and eweights, and
      MatPartitioningSetVertexWeights() takes ownership of vweights */
   PetscCall(MatCreateMPIAdj(PETSC_COMM_WORLD, n, N, xadj, adjncy, eweights, &adj));
   PetscCall(MatPartitioningCreate(PETSC_COMM_WORLD, &part));
-  if (use_edge_weights) PetscCall(MatPartitioningSetUseEdgeWeights(part, PETSC_TRUE));
+  if (use_edge_weights == PETSC_TRUE) PetscCall(MatPartitioningSetUseEdgeWeights(part, PETSC_TRUE));
   PetscCall(MatPartitioningSetAdjacency(part, adj));
-  if (use_vertex_weights) PetscCall(MatPartitioningSetVertexWeights(part, vweights));
+  if (use_vertex_weights == PETSC_TRUE) PetscCall(MatPartitioningSetVertexWeights(part, vweights));
   PetscCall(MatPartitioningSetNParts(part, size));
   PetscCall(MatPartitioningSetFromOptions(part));
   PetscCall(MatPartitioningApply(part, &is));

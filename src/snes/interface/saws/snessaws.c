@@ -27,7 +27,7 @@ PetscErrorCode SNESMonitorSAWsCreate(SNES snes, void **ctx)
   PetscFunctionBegin;
   PetscCall(PetscNew(&mon));
   mon->viewer = PETSC_VIEWER_SAWS_(PetscObjectComm((PetscObject)snes));
-  PetscCheck(mon->viewer, PetscObjectComm((PetscObject)snes), PETSC_ERR_PLIB, "Cannot create SAWs default viewer");
+  PetscCheck(mon->viewer != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_PLIB, "Cannot create SAWs default viewer");
   *ctx = (void *)mon;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

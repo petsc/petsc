@@ -9,12 +9,10 @@ static char help[] = "Tests IS general routines.\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt     rank, size;
-  PetscInt        i, n, *indices;
+  PetscInt        n, *indices;
   const PetscInt *ii;
   IS              is, newis;
-  PetscBool       flg;
-  PetscBool       permanent = PETSC_FALSE;
-  PetscBool       compute   = PETSC_TRUE;
+  PetscBool       flg, permanent = PETSC_FALSE, compute = PETSC_TRUE;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -34,10 +32,10 @@ int main(int argc, char **argv)
   */
   n = 10000 + rank;
   PetscCall(PetscMalloc1(n, &indices));
-  for (i = 0; i < n; i++) indices[i] = rank + i;
+  for (PetscInt i = 0; i < n; i++) indices[i] = rank + i;
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, indices, PETSC_COPY_VALUES, &is));
   PetscCall(ISGetIndices(is, &ii));
-  for (i = 0; i < n; i++) PetscCheck(ii[i] == indices[i], PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetIndices");
+  for (PetscInt i = 0; i < n; i++) PetscCheck(ii[i] == indices[i], PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetIndices");
   PetscCall(ISRestoreIndices(is, &ii));
 
   /*
@@ -45,23 +43,23 @@ int main(int argc, char **argv)
   */
   /* ISPermutation doesn't check if not set */
   PetscCall(ISPermutation(is, &flg));
-  PetscCheck(!flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISPermutation");
+  PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISPermutation");
   PetscCall(ISGetInfo(is, IS_PERMUTATION, IS_LOCAL, compute, &flg));
-  PetscCheck(rank != 0 || flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_PERMUTATION,IS_LOCAL)");
-  PetscCheck(rank == 0 || !flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_PERMUTATION,IS_LOCAL)");
+  PetscCheck(rank != 0 || flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_PERMUTATION,IS_LOCAL)");
+  PetscCheck(rank == 0 || flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_PERMUTATION,IS_LOCAL)");
   PetscCall(ISIdentity(is, &flg));
-  PetscCheck(rank != 0 || flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISIdentity");
-  PetscCheck(rank == 0 || !flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISIdentity");
+  PetscCheck(rank != 0 || flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISIdentity");
+  PetscCheck(rank == 0 || flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISIdentity");
   PetscCall(ISGetInfo(is, IS_IDENTITY, IS_LOCAL, compute, &flg));
-  PetscCheck(rank != 0 || flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_IDENTITY,IS_LOCAL)");
-  PetscCheck(rank == 0 || !flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_IDENTITY,IS_LOCAL)");
+  PetscCheck(rank != 0 || flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_IDENTITY,IS_LOCAL)");
+  PetscCheck(rank == 0 || flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_IDENTITY,IS_LOCAL)");
   /* we can override the computed values with ISSetInfo() */
   PetscCall(ISSetInfo(is, IS_PERMUTATION, IS_LOCAL, permanent, PETSC_TRUE));
   PetscCall(ISSetInfo(is, IS_IDENTITY, IS_LOCAL, permanent, PETSC_TRUE));
   PetscCall(ISGetInfo(is, IS_PERMUTATION, IS_LOCAL, compute, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_PERMUTATION,IS_LOCAL)");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_PERMUTATION,IS_LOCAL)");
   PetscCall(ISGetInfo(is, IS_IDENTITY, IS_LOCAL, compute, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_IDENTITY,IS_LOCAL)");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_IDENTITY,IS_LOCAL)");
 
   PetscCall(ISClearInfoCache(is, PETSC_TRUE));
 
@@ -69,41 +67,41 @@ int main(int argc, char **argv)
      Check equality of index sets
   */
   PetscCall(ISEqual(is, is, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISEqual");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISEqual");
 
   /*
      Sorting
   */
   PetscCall(ISSort(is));
   PetscCall(ISSorted(is, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISSort");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISSort");
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, compute, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_SORTED,IS_LOCAL)");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_SORTED,IS_LOCAL)");
   PetscCall(ISSorted(is, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISSort");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISSort");
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, compute, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_SORTED,IS_LOCAL)");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_SORTED,IS_LOCAL)");
 
   /*
      Thinks it is a different type?
   */
   PetscCall(PetscObjectTypeCompare((PetscObject)is, ISSTRIDE, &flg));
-  PetscCheck(!flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISStride");
+  PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISStride");
   PetscCall(PetscObjectTypeCompare((PetscObject)is, ISBLOCK, &flg));
-  PetscCheck(!flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISBlock");
+  PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISBlock");
 
   PetscCall(ISDestroy(&is));
 
   /*
      Inverting permutation
   */
-  for (i = 0; i < n; i++) indices[i] = n - i - 1;
+  for (PetscInt i = 0; i < n; i++) indices[i] = n - i - 1;
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, indices, PETSC_COPY_VALUES, &is));
   PetscCall(PetscFree(indices));
   PetscCall(ISSetPermutation(is));
   PetscCall(ISInvertPermutation(is, PETSC_DECIDE, &newis));
   PetscCall(ISGetIndices(newis, &ii));
-  for (i = 0; i < n; i++) PetscCheck(ii[i] == n - i - 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISInvertPermutation");
+  for (PetscInt i = 0; i < n; i++) PetscCheck(ii[i] == n - i - 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISInvertPermutation");
   PetscCall(ISRestoreIndices(newis, &ii));
   PetscCall(ISDestroy(&newis));
   PetscCall(ISDestroy(&is));

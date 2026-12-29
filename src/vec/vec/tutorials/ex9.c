@@ -18,7 +18,7 @@ static char help[] = "Demonstrates use of VecCreateGhost().\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt            rank, size;
-  PetscInt               nlocal = 6, nghost = 2, ifrom[2], i, rstart, rend;
+  PetscInt               nlocal = 6, nghost = 2, ifrom[2], rstart, rend;
   PetscBool              flg, flg2, flg3, flg4, flg5, setbefore = PETSC_FALSE;
   PetscScalar            value, *array, *tarray = 0;
   Vec                    lx, gx, gxs;
@@ -68,18 +68,18 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsHasName(NULL, NULL, "-allocate", &flg));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-vecmpisetghost", &flg2));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-minvalues", &flg3));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscMalloc1(nlocal + nghost, &tarray));
     PetscCall(VecCreateGhostWithArray(PETSC_COMM_WORLD, nlocal, PETSC_DECIDE, nghost, ifrom, tarray, &gxs));
     PetscCall(VecSetFromOptions(gxs));
-  } else if (flg2) {
+  } else if (flg2 == PETSC_TRUE) {
     PetscCall(VecCreate(PETSC_COMM_WORLD, &gxs));
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-setbefore", &setbefore, NULL)); // Set a vector type before VecMPISetGhost()
-    if (setbefore) PetscCall(VecSetFromOptions(gxs));
+    if (setbefore == PETSC_TRUE) PetscCall(VecSetFromOptions(gxs));
     else PetscCall(VecSetType(gxs, VECMPI));
     PetscCall(VecSetSizes(gxs, nlocal, PETSC_DECIDE));
     PetscCall(VecMPISetGhost(gxs, nghost, ifrom));
-    if (!setbefore) PetscCall(VecSetFromOptions(gxs));
+    if (setbefore == PETSC_FALSE) PetscCall(VecSetFromOptions(gxs));
   } else {
     PetscCall(VecCreateGhost(PETSC_COMM_WORLD, nlocal, PETSC_DECIDE, nghost, ifrom, &gxs));
     PetscCall(VecSetFromOptions(gxs));
@@ -94,7 +94,7 @@ int main(int argc, char **argv)
       PetscCall(VecRestoreArray(gxs, &array));
     }
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &value, 1, MPIU_SCALAR, MPIU_SUM, PETSC_COMM_WORLD));
-    PetscCheck(PetscIsCloseAtTolScalar(value, 2.0, PETSC_SMALL, PETSC_SMALL), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "%g != 2.0", (double)PetscAbsScalar(value));
+    PetscCheck(PetscIsCloseAtTolScalar(value, 2.0, PETSC_SMALL, PETSC_SMALL) == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "%g != 2.0", (double)PetscAbsScalar(value));
   }
 
   /*
@@ -112,7 +112,7 @@ int main(int argc, char **argv)
      Set the values from 0 to 12 into the "global" vector
   */
   PetscCall(VecGetOwnershipRange(gx, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     value = (PetscScalar)i;
     PetscCall(VecSetValues(gx, 1, &i, &value, INSERT_VALUES));
   }
@@ -126,17 +126,17 @@ int main(int argc, char **argv)
      Print out each vector, including the ghost padding region.
   */
   PetscCall(VecGetArray(lx, &array));
-  for (i = 0; i < nlocal + nghost; i++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "%" PetscInt_FMT " %g\n", i, (double)PetscRealPart(array[i])));
+  for (PetscInt i = 0; i < nlocal + nghost; i++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "%" PetscInt_FMT " %g\n", i, (double)PetscRealPart(array[i])));
   PetscCall(VecRestoreArray(lx, &array));
   PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));
   PetscCall(VecGhostRestoreLocalForm(gx, &lx));
 
   /* Another test that sets ghost values and then accumulates onto the owning processors using MIN_VALUES */
-  if (flg3) {
+  if (flg3 == PETSC_TRUE) {
     if (rank == 0) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "\nTesting VecGhostUpdate with MIN_VALUES\n"));
     PetscCall(VecGhostGetLocalForm(gx, &lx));
     PetscCall(VecGetArray(lx, &array));
-    for (i = 0; i < nghost; i++) array[nlocal + i] = rank ? (PetscScalar)4 : (PetscScalar)8;
+    for (PetscInt i = 0; i < nghost; i++) array[nlocal + i] = rank ? (PetscScalar)4 : (PetscScalar)8;
     PetscCall(VecRestoreArray(lx, &array));
     PetscCall(VecGhostRestoreLocalForm(gx, &lx));
 
@@ -146,26 +146,26 @@ int main(int argc, char **argv)
     PetscCall(VecGhostGetLocalForm(gx, &lx));
     PetscCall(VecGetArray(lx, &array));
 
-    for (i = 0; i < nlocal + nghost; i++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "%" PetscInt_FMT " %g\n", i, (double)PetscRealPart(array[i])));
+    for (PetscInt i = 0; i < nlocal + nghost; i++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "%" PetscInt_FMT " %g\n", i, (double)PetscRealPart(array[i])));
     PetscCall(VecRestoreArray(lx, &array));
     PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));
     PetscCall(VecGhostRestoreLocalForm(gx, &lx));
   }
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-vecghostgetghostis", &flg4));
-  if (flg4) {
+  if (flg4 == PETSC_TRUE) {
     PetscCall(VecGhostGetGhostIS(gx, &ghost));
     PetscCall(ISView(ghost, PETSC_VIEWER_STDOUT_WORLD));
   }
   PetscCall(PetscOptionsHasName(NULL, NULL, "-getgtlmapping", &flg5));
-  if (flg5) {
+  if (flg5 == PETSC_TRUE) {
     PetscCall(VecGetLocalToGlobalMapping(gx, &mapping));
     if (rank == 0) PetscCall(ISLocalToGlobalMappingView(mapping, NULL));
   }
 
   PetscCall(VecDestroy(&gx));
 
-  if (flg) PetscCall(PetscFree(tarray));
+  if (flg == PETSC_TRUE) PetscCall(PetscFree(tarray));
   PetscCall(PetscFinalize());
   return 0;
 }

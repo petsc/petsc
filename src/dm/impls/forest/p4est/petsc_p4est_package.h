@@ -14,9 +14,8 @@ PETSC_INTERN jmp_buf PetscScJumpBuf;
 
   #define PetscCallP4est(func, ...) \
     do { \
-      if (setjmp(PetscScJumpBuf)) { \
-        return PetscError(PETSC_COMM_SELF, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_LIB, PETSC_ERROR_REPEAT, "Error in p4est/libsc call %s()", #func); \
-      } else { \
+      if (setjmp(PetscScJumpBuf)) return PetscError(PETSC_COMM_SELF, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_LIB, PETSC_ERROR_REPEAT, "Error in p4est/libsc call %s()", #func); \
+      else { \
         PetscStackPushExternal(#func); \
         func(__VA_ARGS__); \
         PetscStackPop; \
@@ -24,9 +23,8 @@ PETSC_INTERN jmp_buf PetscScJumpBuf;
     } while (0)
   #define PetscCallP4estReturn(ret, func, ...) \
     do { \
-      if (setjmp(PetscScJumpBuf)) { \
-        return PetscError(PETSC_COMM_SELF, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_LIB, PETSC_ERROR_REPEAT, "Error in p4est/libsc call %s()", #func); \
-      } else { \
+      if (setjmp(PetscScJumpBuf)) return PetscError(PETSC_COMM_SELF, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_LIB, PETSC_ERROR_REPEAT, "Error in p4est/libsc call %s()", #func); \
+      else { \
         PetscStackPushExternal(#func); \
         ret = func(__VA_ARGS__); \
         PetscStackPop; \

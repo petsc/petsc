@@ -61,7 +61,7 @@ static PetscErrorCode PetscKDTreeRegisterLogEvents(void)
   static PetscBool is_initialized = PETSC_FALSE;
 
   PetscFunctionBeginUser;
-  if (is_initialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (is_initialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogEventRegister("KDTreeBuild", IS_CLASSID, &PetscKDTree_Build));
   PetscCall(PetscLogEventRegister("KDTreeQuery", IS_CLASSID, &PetscKDTree_Query));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -141,7 +141,7 @@ static PetscErrorCode PetscKDTreeBuildStemAndLeaves(KDTreeBuild kd_build, PetscC
 
   PetscFunctionBeginUser;
   PetscCheck(start <= end, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Start %" PetscCount_FMT " must be less than or equal to end %" PetscCount_FMT, start, end);
-  if (kd_build->debug_build) PetscCall(PetscKDTreeVerifySortedIndices(tree, sorted_indices, temp, start, end));
+  if (kd_build->debug_build == PETSC_TRUE) PetscCall(PetscKDTreeVerifySortedIndices(tree, sorted_indices, temp, start, end));
   if (end - start <= tree->max_bucket_size) {
     KDLeaf     *leaf;
     PetscCount *bucket_indices;
@@ -155,7 +155,7 @@ static PetscErrorCode PetscKDTreeBuildStemAndLeaves(KDTreeBuild kd_build, PetscC
     PetscCall(PetscSegBufferGetSize(kd_build->bucket_indices, &leaf->indices_handle));
     PetscCall(PetscSegBufferGet(kd_build->bucket_indices, leaf->count, &bucket_indices));
     PetscCall(PetscArraycpy(bucket_indices, &sorted_indices[start], leaf->count));
-    if (kd_build->copy_coords) {
+    if (kd_build->copy_coords == PETSC_TRUE) {
       PetscReal *bucket_coords;
       PetscCall(PetscSegBufferGetSize(kd_build->bucket_coords, &leaf->coords_handle));
       PetscCall(PetscSegBufferGet(kd_build->bucket_coords, leaf->count * dim, &bucket_coords));
@@ -169,8 +169,7 @@ static PetscErrorCode PetscKDTreeBuildStemAndLeaves(KDTreeBuild kd_build, PetscC
     PetscCount num_coords = tree->num_coords;
     uint8_t    axis       = (uint8_t)(depth % dim);
     PetscBool  is_greater_leaf, is_less_equal_leaf;
-    PetscCount median     = start + PetscCeilInt64(end - start, 2) - 1, lower;
-    PetscCount median_idx = sorted_indices[median], medianp1_idx = sorted_indices[median + 1];
+    PetscCount median = start + PetscCeilInt64(end - start, 2) - 1, lower, median_idx = sorted_indices[median], medianp1_idx = sorted_indices[median + 1];
 
     PetscCall(PetscSegBufferGetSize(kd_build->stems, node_handle));
     PetscCall(PetscSegBufferGet(kd_build->stems, 1, &stem));
@@ -187,11 +186,8 @@ static PetscErrorCode PetscKDTreeBuildStemAndLeaves(KDTreeBuild kd_build, PetscC
       lower            = start - 1;
       for (PetscCount i = start; i < end; i++) {
         // In case of duplicate coord point equal to the median coord point, limit lower partition to median, ensuring balanced tree
-        if (lower < median && PetscKDTreeSortFunc(sorted_indices[d * num_coords + i], median_idx, tree, axis) <= 0) {
-          sorted_indices[(d - 1) * num_coords + (++lower)] = sorted_indices[d * num_coords + i];
-        } else {
-          sorted_indices[(d - 1) * num_coords + (++upper)] = sorted_indices[d * num_coords + i];
-        }
+        if (lower < median && PetscKDTreeSortFunc(sorted_indices[d * num_coords + i], median_idx, tree, axis) <= 0) sorted_indices[(d - 1) * num_coords + (++lower)] = sorted_indices[d * num_coords + i];
+        else sorted_indices[(d - 1) * num_coords + (++upper)] = sorted_indices[d * num_coords + i];
       }
       PetscCheck(lower == median, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Partitioning into less_equal bin failed. Range upper bound should be %" PetscCount_FMT " but partitioning resulted in %" PetscCount_FMT, median, lower);
       PetscCheck(upper == end - 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Partitioning into greater bin failed. Range upper bound should be %" PetscCount_FMT " but partitioning resulted in %" PetscCount_FMT, upper, end - 1);
@@ -199,9 +195,9 @@ static PetscErrorCode PetscKDTreeBuildStemAndLeaves(KDTreeBuild kd_build, PetscC
     PetscCall(PetscArraycpy(&sorted_indices[(tree->dim - 1) * num_coords + start], temp, end - start));
 
     PetscCall(PetscKDTreeBuildStemAndLeaves(kd_build, sorted_indices, temp, start, lower + 1, depth + 1, &is_less_equal_leaf, &stem->less_equal_handle));
-    if (is_less_equal_leaf) PetscCall(PetscBTSet(&stem->are_handles_leaves, LESS_EQUAL_BIT));
+    if (is_less_equal_leaf == PETSC_TRUE) PetscCall(PetscBTSet(&stem->are_handles_leaves, LESS_EQUAL_BIT));
     PetscCall(PetscKDTreeBuildStemAndLeaves(kd_build, sorted_indices, temp, lower + 1, end, depth + 1, &is_greater_leaf, &stem->greater_handle));
-    if (is_greater_leaf) PetscCall(PetscBTSet(&stem->are_handles_leaves, GREATER_BIT));
+    if (is_greater_leaf == PETSC_TRUE) PetscCall(PetscBTSet(&stem->are_handles_leaves, GREATER_BIT));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -277,8 +273,7 @@ PetscErrorCode PetscKDTreeCreate(PetscCount num_coords, PetscInt dim, const Pets
   }
   PetscCall(PetscFree(kd_ctx));
 
-  PetscInt    num_leaves = (PetscInt)PetscCeilInt64(num_coords, tree->max_bucket_size);
-  PetscInt    num_stems  = RoundToNextPowerOfTwo((uint32_t)num_leaves);
+  PetscInt    num_leaves = (PetscInt)PetscCeilInt64(num_coords, tree->max_bucket_size), num_stems = RoundToNextPowerOfTwo((uint32_t)num_leaves);
   KDTreeBuild kd_build;
   PetscCall(PetscNew(&kd_build));
   kd_build->tree        = tree;
@@ -287,7 +282,7 @@ PetscErrorCode PetscKDTreeCreate(PetscCount num_coords, PetscInt dim, const Pets
   PetscCall(PetscSegBufferCreate(sizeof(KDStem), num_stems, &kd_build->stems));
   PetscCall(PetscSegBufferCreate(sizeof(KDLeaf), num_leaves, &kd_build->leaves));
   PetscCall(PetscSegBufferCreate(sizeof(PetscCount), num_coords, &kd_build->bucket_indices));
-  if (kd_build->copy_coords) PetscCall(PetscSegBufferCreate(sizeof(PetscReal), num_coords * dim, &kd_build->bucket_coords));
+  if (kd_build->copy_coords == PETSC_TRUE) PetscCall(PetscSegBufferCreate(sizeof(PetscReal), num_coords * dim, &kd_build->bucket_coords));
 
   PetscCall(PetscKDTreeBuildStemAndLeaves(kd_build, sorted_indices, temp, 0, num_coords, 0, &tree->is_root_leaf, &tree->root_handle));
 
@@ -297,7 +292,7 @@ PetscErrorCode PetscKDTreeCreate(PetscCount num_coords, PetscInt dim, const Pets
   PetscCall(PetscSegBufferExtractAlloc(kd_build->stems, &tree->stems));
   PetscCall(PetscSegBufferExtractAlloc(kd_build->leaves, &tree->leaves));
   PetscCall(PetscSegBufferExtractAlloc(kd_build->bucket_indices, &tree->bucket_indices));
-  if (kd_build->copy_coords) {
+  if (kd_build->copy_coords == PETSC_TRUE) {
     PetscCall(PetscFree(tree->coords_owned));
     PetscCall(PetscSegBufferExtractAlloc(kd_build->bucket_coords, &tree->coords_owned));
     tree->coords = tree->coords_owned;
@@ -466,7 +461,7 @@ PetscErrorCode PetscKDTreeQueryPointsNearestNeighbor(PetscKDTree tree, PetscCoun
 PetscErrorCode PetscKDTreeView(PetscKDTree tree, PetscViewer viewer)
 {
   PetscFunctionBeginUser;
-  if (viewer) PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
+  if (viewer != NULL) PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   else PetscCall(PetscViewerASCIIGetStdout(PETSC_COMM_SELF, &viewer));
   if (tree == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 

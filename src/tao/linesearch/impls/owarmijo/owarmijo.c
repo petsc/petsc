@@ -12,7 +12,7 @@ static PetscErrorCode ProjWork_OWLQN(Vec w, Vec x, Vec gv, PetscReal *gdx)
 {
   const PetscReal *xptr, *gptr;
   PetscReal       *wptr;
-  PetscInt         low, high, low1, high1, low2, high2, i;
+  PetscInt         low, high, low1, high1, low2, high2;
 
   PetscFunctionBegin;
   PetscCall(VecGetOwnershipRange(w, &low, &high));
@@ -24,7 +24,7 @@ static PetscErrorCode ProjWork_OWLQN(Vec w, Vec x, Vec gv, PetscReal *gdx)
   PetscCall(VecGetArrayRead(x, &xptr));
   PetscCall(VecGetArrayRead(gv, &gptr));
 
-  for (i = 0; i < high - low; i++) {
+  for (PetscInt i = 0; i < high - low; i++) {
     if (xptr[i] * wptr[i] < 0.0) wptr[i] = 0.0;
     *gdx = *gdx + gptr[i] * (wptr[i] - xptr[i]);
   }
@@ -71,9 +71,9 @@ static PetscErrorCode TaoLineSearchView_OWArmijo(TaoLineSearch ls, PetscViewer p
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)pv, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(pv, "  OWArmijo linesearch"));
-    if (armP->nondescending) PetscCall(PetscViewerASCIIPrintf(pv, " (nondescending)"));
+    if (armP->nondescending == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(pv, " (nondescending)"));
     PetscCall(PetscViewerASCIIPrintf(pv, ": alpha=%g beta=%g ", (double)armP->alpha, (double)armP->beta));
     PetscCall(PetscViewerASCIIPrintf(pv, "sigma=%g ", (double)armP->sigma));
     PetscCall(PetscViewerASCIIPrintf(pv, "memsize=%" PetscInt_FMT "\n", armP->memorySize));
@@ -112,9 +112,8 @@ static PetscErrorCode TaoLineSearchView_OWArmijo(TaoLineSearch ls, PetscViewer p
 static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, PetscReal *f, Vec g, Vec s)
 {
   TaoLineSearch_OWARMIJO *armP = (TaoLineSearch_OWARMIJO *)ls->data;
-  PetscInt                i, its = 0;
+  PetscInt                its  = 0, idx;
   PetscReal               fact, ref, gdx;
-  PetscInt                idx;
   PetscBool               g_computed = PETSC_FALSE; /* to prevent extra gradient computation */
   Vec                     g_old;
   PetscReal               owlqn_minstep = 0.005;
@@ -125,7 +124,7 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
   fact       = 0.0;
   ls->nfeval = 0;
   ls->reason = TAOLINESEARCH_CONTINUE_ITERATING;
-  if (!armP->work) {
+  if (armP->work == NULL) {
     PetscCall(VecDuplicate(x, &armP->work));
     armP->x = x;
     PetscCall(PetscObjectReference((PetscObject)armP->x));
@@ -161,7 +160,7 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
   } else if (armP->replacementPolicy != REPLACE_FIFO && armP->replacementPolicy != REPLACE_MRU) {
     PetscCall(PetscInfo(ls, "OWArmijo line search error: replacement_policy invalid\n"));
     ls->reason = TAOLINESEARCH_FAILED_BADPARAMETER;
-  } else if (PetscIsInfOrNanReal(*f)) {
+  } else if (PetscIsInfOrNanReal(*f) == PETSC_TRUE) {
     PetscCall(PetscInfo(ls, "OWArmijo line search error: initial function inf or nan\n"));
     ls->reason = TAOLINESEARCH_FAILED_BADPARAMETER;
   }
@@ -171,10 +170,10 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
   /* Check to see of the memory has been allocated.  If not, allocate
      the historical array and populate it with the initial function
      values. */
-  if (!armP->memory) PetscCall(PetscMalloc1(armP->memorySize, &armP->memory));
+  if (armP->memory == NULL) PetscCall(PetscMalloc1(armP->memorySize, &armP->memory));
 
-  if (!armP->memorySetup) {
-    for (i = 0; i < armP->memorySize; i++) armP->memory[i] = armP->alpha * (*f);
+  if (armP->memorySetup == PETSC_FALSE) {
+    for (PetscInt i = 0; i < armP->memorySize; i++) armP->memory[i] = armP->alpha * (*f);
     armP->current       = 0;
     armP->lastReference = armP->memory[0];
     armP->memorySetup   = PETSC_TRUE;
@@ -184,7 +183,7 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
   ref = armP->memory[0];
   idx = 0;
 
-  for (i = 1; i < armP->memorySize; i++) {
+  for (PetscInt i = 1; i < armP->memorySize; i++) {
     if (armP->memory[i] > ref) {
       ref = armP->memory[i];
       idx = i;
@@ -193,14 +192,12 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
 
   if (armP->referencePolicy == REFERENCE_AVE) {
     ref = 0;
-    for (i = 0; i < armP->memorySize; i++) ref += armP->memory[i];
+    for (PetscInt i = 0; i < armP->memorySize; i++) ref += armP->memory[i];
     ref = ref / armP->memorySize;
     ref = PetscMax(ref, armP->memory[armP->current]);
-  } else if (armP->referencePolicy == REFERENCE_MEAN) {
-    ref = PetscMin(ref, 0.5 * (armP->lastReference + armP->memory[armP->current]));
-  }
+  } else if (armP->referencePolicy == REFERENCE_MEAN) ref = PetscMin(ref, 0.5 * (armP->lastReference + armP->memory[armP->current]));
 
-  if (armP->nondescending) fact = armP->sigma;
+  if (armP->nondescending == PETSC_TRUE) fact = armP->sigma;
 
   PetscCall(VecDuplicate(g, &g_old));
   PetscCall(VecCopy(g, g_old));
@@ -216,7 +213,7 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &gdx, 1, MPIU_REAL, MPIU_SUM, comm));
 
     /* Check the condition of gdx */
-    if (PetscIsInfOrNanReal(gdx)) {
+    if (PetscIsInfOrNanReal(gdx) == PETSC_TRUE) {
       PetscCall(PetscInfo(ls, "Initial Line Search step * g is infinity or NaN (%g)\n", (double)gdx));
       ls->reason = TAOLINESEARCH_FAILED_INFORNAN;
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -237,19 +234,18 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
 
     if (ls->step == ls->initstep) ls->f_fullstep = *f;
 
-    if (PetscIsInfOrNanReal(*f)) {
-      ls->step *= armP->beta_inf;
-    } else {
+    if (PetscIsInfOrNanReal(*f) == PETSC_TRUE) ls->step *= armP->beta_inf;
+    else {
       /* Check descent condition */
-      if (armP->nondescending && *f <= ref - ls->step * fact * ref) break;
-      if (!armP->nondescending && *f <= ref + armP->sigma * gdx) break;
+      if (armP->nondescending == PETSC_TRUE && *f <= ref - ls->step * fact * ref) break;
+      if (armP->nondescending == PETSC_FALSE && *f <= ref + armP->sigma * gdx) break;
       ls->step *= armP->beta;
     }
   }
   PetscCall(VecDestroy(&g_old));
 
   /* Check termination */
-  if (PetscIsInfOrNanReal(*f)) {
+  if (PetscIsInfOrNanReal(*f) == PETSC_TRUE) {
     PetscCall(PetscInfo(ls, "Function is inf or nan.\n"));
     ls->reason = TAOLINESEARCH_FAILED_BADPARAMETER;
   } else if (ls->step < owlqn_minstep) {
@@ -274,7 +270,7 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
 
   /* Update iterate and compute gradient */
   PetscCall(VecCopy(armP->work, x));
-  if (!g_computed) PetscCall(TaoLineSearchComputeGradient(ls, x, g));
+  if (g_computed == PETSC_FALSE) PetscCall(TaoLineSearchComputeGradient(ls, x, g));
   PetscCall(PetscInfo(ls, "%" PetscInt_FMT " function evals in line search, step = %10.4f\n", ls->nfeval, (double)ls->step));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

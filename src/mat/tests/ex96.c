@@ -38,9 +38,8 @@ typedef struct {
 int main(int argc, char **argv)
 {
   AppCtx          user;
-  PetscInt        Npx = PETSC_DECIDE, Npy = PETSC_DECIDE, Npz = PETSC_DECIDE;
+  PetscInt        Npx = PETSC_DECIDE, Npy = PETSC_DECIDE, Npz = PETSC_DECIDE, m, n, M, N, nrows;
   PetscMPIInt     size, rank;
-  PetscInt        m, n, M, N, i, nrows;
   PetscScalar     one  = 1.0;
   PetscReal       fill = 2.0;
   Mat             A, A_tmp, P, C, C1, C2;
@@ -74,11 +73,8 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-Npz", &Npz, NULL));
 
   /* Set up distributed array for fine grid */
-  if (!Test_3D) {
-    PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, user.coarse.mx, user.coarse.my, Npx, Npy, 1, 1, NULL, NULL, &user.coarse.da));
-  } else {
-    PetscCall(DMDACreate3d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, user.coarse.mx, user.coarse.my, user.coarse.mz, Npx, Npy, Npz, 1, 1, NULL, NULL, NULL, &user.coarse.da));
-  }
+  if (Test_3D == PETSC_FALSE) PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, user.coarse.mx, user.coarse.my, Npx, Npy, 1, 1, NULL, NULL, &user.coarse.da));
+  else PetscCall(DMDACreate3d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, user.coarse.mx, user.coarse.my, user.coarse.mz, Npx, Npy, Npz, 1, 1, NULL, NULL, NULL, &user.coarse.da));
   PetscCall(DMSetFromOptions(user.coarse.da));
   PetscCall(DMSetUp(user.coarse.da));
 
@@ -86,7 +82,6 @@ int main(int argc, char **argv)
   PetscCall(DMRefine(user.coarse.da, PetscObjectComm((PetscObject)user.coarse.da), &user.fine.da));
 
   /* Test DMCreateMatrix()                                         */
-  /*------------------------------------------------------------*/
   PetscCall(DMSetMatType(user.fine.da, MATAIJ));
   PetscCall(DMCreateMatrix(user.fine.da, &A));
   PetscCall(DMSetMatType(user.fine.da, MATBAIJ));
@@ -94,11 +89,9 @@ int main(int argc, char **argv)
 
   PetscCall(MatConvert(C, MATAIJ, MAT_INITIAL_MATRIX, &A_tmp)); /* not work for mpisbaij matrix! */
   PetscCall(MatEqual(A, A_tmp, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "A != C");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "A != C");
   PetscCall(MatDestroy(&C));
   PetscCall(MatDestroy(&A_tmp));
-
-  /*------------------------------------------------------------*/
 
   PetscCall(MatGetLocalSize(A, &m, &n));
   PetscCall(MatGetSize(A, &M, &N));
@@ -107,9 +100,9 @@ int main(int argc, char **argv)
   /* set val=one to A */
   if (size == 1) {
     PetscCall(MatGetRowIJ(A, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(MatSeqAIJGetArray(A, &array));
-      for (i = 0; i < ia[nrows]; i++) array[i] = one;
+      for (PetscInt i = 0; i < ia[nrows]; i++) array[i] = one;
       PetscCall(MatSeqAIJRestoreArray(A, &array));
     }
     PetscCall(MatRestoreRowIJ(A, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
@@ -117,16 +110,16 @@ int main(int argc, char **argv)
     Mat AA, AB;
     PetscCall(MatMPIAIJGetSeqAIJ(A, &AA, &AB, NULL));
     PetscCall(MatGetRowIJ(AA, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(MatSeqAIJGetArray(AA, &array));
-      for (i = 0; i < ia[nrows]; i++) array[i] = one;
+      for (PetscInt i = 0; i < ia[nrows]; i++) array[i] = one;
       PetscCall(MatSeqAIJRestoreArray(AA, &array));
     }
     PetscCall(MatRestoreRowIJ(AA, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
     PetscCall(MatGetRowIJ(AB, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(MatSeqAIJGetArray(AB, &array));
-      for (i = 0; i < ia[nrows]; i++) array[i] = one;
+      for (PetscInt i = 0; i < ia[nrows]; i++) array[i] = one;
       PetscCall(MatSeqAIJRestoreArray(AB, &array));
     }
     PetscCall(MatRestoreRowIJ(AB, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
@@ -149,14 +142,13 @@ int main(int argc, char **argv)
   PetscCall(PetscRandomSetFromOptions(rdm));
 
   /* Test MatMatMult(): C = A*P */
-  /*----------------------------*/
-  if (Test_MatMatMult) {
+  if (Test_MatMatMult == PETSC_TRUE) {
     PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &A_tmp));
     PetscCall(MatMatMult(A_tmp, P, MAT_INITIAL_MATRIX, fill, &C));
 
     /* Test MAT_REUSE_MATRIX - reuse symbolic C */
     alpha = 1.0;
-    for (i = 0; i < 2; i++) {
+    for (PetscInt i = 0; i < 2; i++) {
       alpha -= 0.1;
       PetscCall(MatScale(A_tmp, alpha));
       PetscCall(MatMatMult(A_tmp, P, MAT_REUSE_MATRIX, fill, &C));
@@ -165,7 +157,6 @@ int main(int argc, char **argv)
     PetscCall(MatProductClear(C));
 
     /* Test MatDuplicate()        */
-    /*----------------------------*/
     PetscCall(MatDuplicate(C, MAT_COPY_VALUES, &C1));
     PetscCall(MatDuplicate(C1, MAT_COPY_VALUES, &C2));
     PetscCall(MatDestroy(&C1));
@@ -178,7 +169,7 @@ int main(int argc, char **argv)
     PetscCall(VecSetFromOptions(x));
 
     norm = 0.0;
-    for (i = 0; i < 10; i++) {
+    for (PetscInt i = 0; i < 10; i++) {
       PetscCall(VecSetRandom(x, rdm));
       PetscCall(MatMult(P, x, v1));
       PetscCall(MatMult(A_tmp, v1, v2)); /* v2 = A*P*x */
@@ -197,14 +188,13 @@ int main(int argc, char **argv)
   }
 
   /* Test P^T * A * P - MatPtAP() */
-  /*------------------------------*/
-  if (Test_MatPtAP) {
+  if (Test_MatPtAP == PETSC_TRUE) {
     PetscCall(MatPtAP(A, P, MAT_INITIAL_MATRIX, fill, &C));
     PetscCall(MatGetLocalSize(C, &m, &n));
 
     /* Test MAT_REUSE_MATRIX - reuse symbolic C */
     alpha = 1.0;
-    for (i = 0; i < 1; i++) {
+    for (PetscInt i = 0; i < 1; i++) {
       alpha -= 0.1;
       PetscCall(MatScale(A, alpha));
       PetscCall(MatPtAP(A, P, MAT_REUSE_MATRIX, fill, &C));
@@ -214,7 +204,6 @@ int main(int argc, char **argv)
     PetscCall(MatProductClear(C));
 
     /* Test MatDuplicate()        */
-    /*----------------------------*/
     PetscCall(MatDuplicate(C, MAT_COPY_VALUES, &C1));
     PetscCall(MatDuplicate(C1, MAT_COPY_VALUES, &C2));
     PetscCall(MatDestroy(&C1));
@@ -232,7 +221,7 @@ int main(int argc, char **argv)
     PetscCall(VecDuplicate(v3, &v4));
 
     norm = 0.0;
-    for (i = 0; i < 10; i++) {
+    for (PetscInt i = 0; i < 10; i++) {
       PetscCall(VecSetRandom(x, rdm));
       PetscCall(MatMult(P, x, v1));
       PetscCall(MatMult(A, v1, v2)); /* v2 = A*P*x */

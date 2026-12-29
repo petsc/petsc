@@ -6,8 +6,7 @@ timestepping.  Runtime options include:\n\
   -ul   : lower bound\n\
   -uh  : upper bound\n\n";
 
-/* ------------------------------------------------------------------------
-
+/*
    This is a variation of ex2.c to solve the PDE
 
                u * u_xx
@@ -25,8 +24,7 @@ timestepping.  Runtime options include:\n\
          u(t,x) = (1 + x*x) * (1 + t)
 
     We use by default the backward Euler method.
-
-  ------------------------------------------------------------------------- */
+*/
 
 /*
    Include "petscts.h" to use the PETSc timestepping routines. Note that
@@ -81,9 +79,7 @@ int main(int argc, char **argv)
   PetscBool   mymonitor;
   PetscReal   bounds[] = {1.0, 3.3};
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program and set problem parameters
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program and set problem parameters
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -98,9 +94,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsHasName(NULL, NULL, "-mymonitor", &mymonitor));
   appctx.h = 1.0 / (appctx.m - 1.0);
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create vector data structures
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create vector data structures
 
   /*
      Create distributed array (DMDA) to manage parallel grid and vectors
@@ -133,27 +127,25 @@ int main(int argc, char **argv)
   PetscCall(VecDuplicate(u, &xu));
   PetscCall(SetBounds(xl, xu, ul, uh, &appctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Create timestepping solver context; set callback routine for
      right-hand-side function evaluation.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetRHSFunction(ts, r, RHSFunction, &appctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set optional user-defined monitoring routine
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set optional user-defined monitoring routine
 
-  if (mymonitor) PetscCall(TSMonitorSet(ts, Monitor, &appctx, NULL));
+  if (mymonitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, Monitor, &appctx, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      For nonlinear problems, the user can provide a Jacobian evaluation
      routine (or use a finite differencing approximation).
 
      Create matrix data structure; set Jacobian evaluation routine.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, appctx.m, appctx.m));
@@ -161,14 +153,12 @@ int main(int argc, char **argv)
   PetscCall(MatSetUp(A));
   PetscCall(TSSetRHSJacobian(ts, A, A, RHSJacobian, &appctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solution vector and initial timestep
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solution vector and initial timestep
 
   dt = appctx.h / 2.0;
   PetscCall(TSSetTimeStep(ts, dt));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Customize timestepping solver:
        - Set the solution method to be the Backward Euler method.
        - Set timestepping duration info
@@ -176,7 +166,7 @@ int main(int argc, char **argv)
      For example,
           -ts_max_steps <maxsteps> -ts_max_time <maxtime>
      to override the defaults set by TSSetMaxSteps()/TSSetMaxTime().
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(TSSetType(ts, TSBEULER));
   PetscCall(TSSetMaxSteps(ts, time_steps_max));
@@ -186,9 +176,7 @@ int main(int argc, char **argv)
   PetscCall(TSVISetVariableBounds(ts, xl, xu));
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve the problem
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the problem
 
   /*
      Evaluate initial conditions
@@ -200,10 +188,10 @@ int main(int argc, char **argv)
   */
   PetscCall(TSSolve(ts, u));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(VecDestroy(&r));
   PetscCall(VecDestroy(&xl));
@@ -225,7 +213,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* --------------------------------------------------------------------- */
+
 /*
    InitialConditions - Computes the solution at the initial time.
 
@@ -239,7 +227,7 @@ int main(int argc, char **argv)
 PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
 {
   PetscScalar *u_localptr, h = appctx->h, x;
-  PetscInt     i, mybase, myend;
+  PetscInt     mybase, myend;
 
   PetscFunctionBeginUser;
   /*
@@ -264,7 +252,7 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
      directly into the array locations.  Alternatively, we could use
      VecSetValues() or VecSetValuesLocal().
   */
-  for (i = mybase; i < myend; i++) {
+  for (PetscInt i = mybase; i < myend; i++) {
     x                      = h * (PetscReal)i; /* current location in global grid */
     u_localptr[i - mybase] = 1.0 + x * x;
   }
@@ -277,14 +265,13 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(appctx->comm, "initial guess vector\n"));
     PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
 /*
   SetBounds - Sets the lower and upper bounds on the interior points
 
@@ -323,7 +310,6 @@ PetscErrorCode SetBounds(Vec xl, Vec xu, PetscScalar ul, PetscScalar uh, AppCtx 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
 /*
    ExactSolution - Computes the exact solution at a given time.
 
@@ -338,7 +324,7 @@ PetscErrorCode SetBounds(Vec xl, Vec xu, PetscScalar ul, PetscScalar uh, AppCtx 
 PetscErrorCode ExactSolution(PetscReal t, Vec solution, AppCtx *appctx)
 {
   PetscScalar *s_localptr, h = appctx->h, x;
-  PetscInt     i, mybase, myend;
+  PetscInt     mybase, myend;
 
   PetscFunctionBeginUser;
   /*
@@ -356,7 +342,7 @@ PetscErrorCode ExactSolution(PetscReal t, Vec solution, AppCtx *appctx)
      Simply write the solution directly into the array locations.
      Alternatively, we could use VecSetValues() or VecSetValuesLocal().
   */
-  for (i = mybase; i < myend; i++) {
+  for (PetscInt i = mybase; i < myend; i++) {
     x                      = h * (PetscReal)i;
     s_localptr[i - mybase] = (t + 1.0) * (1.0 + x * x);
   }
@@ -367,7 +353,7 @@ PetscErrorCode ExactSolution(PetscReal t, Vec solution, AppCtx *appctx)
   PetscCall(VecRestoreArray(solution, &s_localptr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    Monitor - User-provided routine to monitor the solution computed at
    each timestep.  This example plots the solution and computes the
@@ -414,7 +400,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec u, PetscCtx ctx
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(appctx->comm, "Computed solution vector\n"));
     PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscPrintf(appctx->comm, "Exact solution vector\n"));
@@ -444,7 +430,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec u, PetscCtx ctx
    } */
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    RHSFunction - User-provided routine that evalues the right-hand-side
    function of the ODE.  This routine is set in the main program by
@@ -467,15 +453,13 @@ PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec global_in, Vec global_out, Pe
   DM                 da        = appctx->da;        /* distributed array */
   Vec                local_in  = appctx->u_local;   /* local ghosted input vector */
   Vec                localwork = appctx->localwork; /* local ghosted work vector */
-  PetscInt           i, localsize;
+  PetscInt           localsize;
   PetscMPIInt        rank, size;
   PetscScalar       *copyptr, sc;
   const PetscScalar *localptr;
 
   PetscFunctionBeginUser;
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Get ready for local function computations
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Get ready for local function computations
   /*
      Scatter ghost points to local vector, using the 2-step process
         DMGlobalToLocalBegin(), DMGlobalToLocalEnd().
@@ -502,9 +486,7 @@ PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec global_in, Vec global_out, Pe
   */
   PetscCall(VecGetLocalSize(local_in, &localsize));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Compute entries for the locally owned part
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Compute entries for the locally owned part
 
   /*
      Handle boundary conditions: This is done by using the boundary condition
@@ -524,7 +506,7 @@ PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec global_in, Vec global_out, Pe
      Handle the interior nodes where the PDE is replace by finite
      difference operators.
   */
-  for (i = 1; i < localsize - 1; i++) copyptr[i] = localptr[i] * sc * (localptr[i + 1] + localptr[i - 1] - 2.0 * localptr[i]);
+  for (PetscInt i = 1; i < localsize - 1; i++) copyptr[i] = localptr[i] * sc * (localptr[i + 1] + localptr[i - 1] - 2.0 * localptr[i]);
 
   /*
      Restore vectors
@@ -546,7 +528,7 @@ PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec global_in, Vec global_out, Pe
    } */
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    RHSJacobian - User-provided routine to compute the Jacobian of
    the nonlinear right-hand-side function of the ODE.
@@ -581,12 +563,10 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec global_in, Mat AA, Mat B, Pet
   DM                 da       = appctx->da;      /* distributed array */
   PetscScalar        v[3], sc;
   const PetscScalar *localptr;
-  PetscInt           i, mstart, mend, mstarts, mends, idx[3], is;
+  PetscInt           mstart, mend, mstarts, mends, idx[3], is;
 
   PetscFunctionBeginUser;
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Get ready for local Jacobian computations
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Get ready for local Jacobian computations
   /*
      Scatter ghost points to local vector, using the 2-step process
         DMGlobalToLocalBegin(), DMGlobalToLocalEnd().
@@ -608,7 +588,7 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec global_in, Mat AA, Mat B, Pet
   mstart = mstarts;
   mend   = mends;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Compute entries for the locally owned part of the Jacobian.
       - Currently, all PETSc parallel matrix formats are partitioned by
         contiguous chunks of rows across the processors.
@@ -618,7 +598,7 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec global_in, Mat AA, Mat B, Pet
       - Here, we set all entries for a particular row at once.
       - We can set matrix entries either using either
         MatSetValuesLocal() or MatSetValues().
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   /*
      Set matrix rows corresponding to boundary data
@@ -639,7 +619,7 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec global_in, Mat AA, Mat B, Pet
      matrix one row at a time.
   */
   sc = 1.0 / (appctx->h * appctx->h * 2.0 * (1.0 + t) * (1.0 + t));
-  for (i = mstart; i < mend; i++) {
+  for (PetscInt i = mstart; i < mend; i++) {
     idx[0] = i - 1;
     idx[1] = i;
     idx[2] = i + 1;
@@ -655,9 +635,7 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec global_in, Mat AA, Mat B, Pet
   */
   PetscCall(VecRestoreArrayRead(local_in, &localptr));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Complete the matrix assembly process and set some options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Complete the matrix assembly process and set some options
   /*
      Assemble matrix, using the 2-step process:
        MatAssemblyBegin(), MatAssemblyEnd()

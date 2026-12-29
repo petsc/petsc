@@ -10,16 +10,13 @@ static char help[] = "Tests I/O of vectors for different data formats (binary,HD
 int main(int argc, char **args)
 {
   PetscMPIInt rank, size;
-  PetscInt    i, m = 20, low, high, ldim, iglobal, lsize;
+  PetscInt    m = 20, low, high, ldim, iglobal, lsize;
   PetscScalar v;
   Vec         u;
   PetscViewer viewer;
-  PetscBool   vstage2, vstage3, mpiio_use, isbinary = PETSC_FALSE;
+  PetscBool   vstage2, vstage3, mpiio_use, isbinary = PETSC_FALSE, isadios = PETSC_FALSE;
 #if PetscDefined(HAVE_HDF5)
   PetscBool ishdf5 = PETSC_FALSE;
-#endif
-#if PetscDefined(HAVE_ADIOS)
-  PetscBool isadios = PETSC_FALSE;
 #endif
   PetscScalar const *values;
   PetscLogEvent      VECTOR_GENERATE, VECTOR_READ;
@@ -54,7 +51,7 @@ int main(int argc, char **args)
   PetscCall(VecSetFromOptions(u));
   PetscCall(VecGetOwnershipRange(u, &low, &high));
   PetscCall(VecGetLocalSize(u, &ldim));
-  for (i = 0; i < ldim; i++) {
+  for (PetscInt i = 0; i < ldim; i++) {
     iglobal = i + low;
     v       = (PetscScalar)(i + low);
     PetscCall(VecSetValues(u, 1, &iglobal, &v, INSERT_VALUES));
@@ -63,20 +60,21 @@ int main(int argc, char **args)
   PetscCall(VecAssemblyEnd(u));
   PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
-  if (isbinary) {
+  if (isbinary == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "writing vector in binary to vector.dat ...\n"));
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "vector.dat", FILE_MODE_WRITE, &viewer));
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "writing vector in hdf5 to vector.dat ...\n"));
     PetscCall(PetscViewerHDF5Open(PETSC_COMM_WORLD, "vector.dat", FILE_MODE_WRITE, &viewer));
 #endif
+  } else {
+    PetscCheck(PetscDefined(HAVE_ADIOS) && isadios == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_SUP, "No data format specified, run with one of -binary -hdf5 -adios options");
 #if PetscDefined(HAVE_ADIOS)
-  } else if (isadios) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "writing vector in adios to vector.dat ...\n"));
     PetscCall(PetscViewerADIOSOpen(PETSC_COMM_WORLD, "vector.dat", FILE_MODE_WRITE, &viewer));
 #endif
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "No data format specified, run with one of -binary -hdf5 -adios options");
+  }
   PetscCall(VecView(u, viewer));
   PetscCall(PetscViewerDestroy(&viewer));
   PetscCall(VecDestroy(&u));
@@ -91,21 +89,21 @@ int main(int argc, char **args)
   /* Read new vector in binary format */
   PetscCall(PetscLogEventRegister("Read Vector", VEC_CLASSID, &VECTOR_READ));
   PetscCall(PetscLogEventBegin(VECTOR_READ, 0, 0, 0, 0));
-  if (mpiio_use) {
+  if (mpiio_use == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Using MPI IO for reading the vector\n"));
     PetscCall(PetscOptionsSetValue(NULL, "-viewer_binary_mpiio", ""));
   }
-  if (isbinary) {
+  if (isbinary == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "reading vector in binary from %s ...\n", read_file));
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, read_file, FILE_MODE_READ, &viewer));
     PetscCall(PetscViewerBinarySetFlowControl(viewer, 2));
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "reading vector in hdf5 from %s ...\n", read_file));
     PetscCall(PetscViewerHDF5Open(PETSC_COMM_WORLD, read_file, FILE_MODE_READ, &viewer));
 #endif
 #if PetscDefined(HAVE_ADIOS)
-  } else if (isadios) {
+  } else if (isadios == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "reading vector in adios from %s ...\n", read_file));
     PetscCall(PetscViewerADIOSOpen(PETSC_COMM_WORLD, read_file, FILE_MODE_READ, &viewer));
 #endif
@@ -113,7 +111,7 @@ int main(int argc, char **args)
   PetscCall(VecCreate(PETSC_COMM_WORLD, &u));
   PetscCall(PetscObjectSetName((PetscObject)u, "Test_Vec"));
 
-  if (vstage2) {
+  if (vstage2 == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Setting vector sizes...\n"));
     if (size > 1) {
       if (rank == 0) {
@@ -126,12 +124,10 @@ int main(int argc, char **args)
         lsize = m / size;
         PetscCall(VecSetSizes(u, lsize, m));
       }
-    } else {
-      PetscCall(VecSetSizes(u, m, m));
-    }
+    } else PetscCall(VecSetSizes(u, m, m));
   }
 
-  if (vstage3) {
+  if (vstage3 == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Setting vector type...\n"));
     PetscCall(VecSetType(u, VECMPI));
   }
@@ -142,7 +138,7 @@ int main(int argc, char **args)
   PetscCall(VecGetArrayRead(u, &values));
   PetscCall(VecGetLocalSize(u, &ldim));
   PetscCall(VecGetOwnershipRange(u, &low, NULL));
-  for (i = 0; i < ldim; i++) PetscCheck(values[i] == (PetscScalar)(i + low), PETSC_COMM_WORLD, PETSC_ERR_SUP, "Data check failed!");
+  for (PetscInt i = 0; i < ldim; i++) PetscCheck(values[i] == (PetscScalar)(i + low), PETSC_COMM_WORLD, PETSC_ERR_SUP, "Data check failed!");
   PetscCall(VecRestoreArrayRead(u, &values));
 
   /* Free data structures */

@@ -167,32 +167,27 @@ PetscErrorCode ComputeSensiP(Vec lambda, Vec mu, AppCtx *ctx)
 
 int main(int argc, char **argv)
 {
-  Vec          p;
+  Vec          p, lowerb, upperb, U;
   PetscScalar *x_ptr;
   PetscMPIInt  size;
   AppCtx       ctx;
-  Vec          lowerb, upperb;
   Tao          tao;
   KSP          ksp;
   PC           pc;
-  Vec          U, lambda[1], mu[1];
+  Vec          lambda[1], mu[1];
   Mat          A;    /* Jacobian matrix */
   Mat          Jacp; /* Jacobian matrix */
   Mat          DRDU, DRDP;
   PetscInt     n = 2;
   TS           quadts;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This is a uniprocessor example only!");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Set runtime options
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "Swing equation options", "");
   {
     ctx.beta    = 2;
@@ -218,9 +213,7 @@ int main(int argc, char **argv)
   }
   PetscOptionsEnd();
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, n, n, PETSC_DETERMINE, PETSC_DETERMINE));
   PetscCall(MatSetType(A, MATDENSE));
@@ -238,9 +231,7 @@ int main(int argc, char **argv)
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, 1, 2, NULL, &DRDU));
   PetscCall(MatSetUp(DRDU));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ctx.ts));
   PetscCall(TSSetProblemType(ctx.ts, TS_NONLINEAR));
   PetscCall(TSSetEquationType(ctx.ts, TS_EQ_ODE_EXPLICIT)); /* less Jacobian evaluations when adjoint BEuler is used, otherwise no effect */
@@ -254,9 +245,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetCostGradients(ctx.ts, 1, lambda, mu));
   PetscCall(TSSetRHSJacobianP(ctx.ts, Jacp, RHSJacobianP, &ctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetMaxTime(ctx.ts, PetscRealConstant(1.0)));
   PetscCall(TSSetTimeStep(ctx.ts, PetscRealConstant(0.01)));
   PetscCall(TSSetFromOptions(ctx.ts));
@@ -301,7 +290,7 @@ int main(int argc, char **argv)
   /* Check for any TAO command line options */
   PetscCall(TaoSetFromOptions(tao));
   PetscCall(TaoGetKSP(tao, &ksp));
-  if (ksp) {
+  if (ksp != NULL) {
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCSetType(pc, PCNONE));
   }
@@ -328,7 +317,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* ------------------------------------------------------------------ */
 /*
    FormFunction - Evaluates the function
 
@@ -345,8 +333,7 @@ PetscErrorCode FormFunction(Tao tao, Vec P, PetscReal *f, PetscCtx ctx0)
   AppCtx      *ctx = (AppCtx *)ctx0;
   TS           ts  = ctx->ts;
   Vec          U; /* solution will be stored here */
-  PetscScalar *u;
-  PetscScalar *x_ptr;
+  PetscScalar *u, *x_ptr;
   Vec          q;
 
   PetscFunctionBeginUser;
@@ -364,18 +351,14 @@ PetscErrorCode FormFunction(Tao tao, Vec P, PetscReal *f, PetscCtx ctx0)
   PetscCall(TSGetCostIntegral(ts, &q));
   PetscCall(VecSet(q, 0.0));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(TSGetSolution(ts, &U));
   PetscCall(VecGetArray(U, &u));
   u[0] = PetscAsinScalar(ctx->Pm / ctx->Pmax);
   u[1] = PetscRealConstant(1.0);
   PetscCall(VecRestoreArray(U, &u));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, U));
   PetscCall(TSGetCostIntegral(ts, &q));
   PetscCall(VecGetArray(q, &x_ptr));
@@ -391,8 +374,7 @@ PetscErrorCode FormGradient(Tao tao, Vec P, Vec G, PetscCtx ctx0)
   Vec          U; /* solution will be stored here */
   PetscReal    ftime;
   PetscInt     steps;
-  PetscScalar *u;
-  PetscScalar *x_ptr, *y_ptr;
+  PetscScalar *u, *x_ptr, *y_ptr;
   Vec         *lambda, q, *mu;
 
   PetscFunctionBeginUser;
@@ -410,9 +392,7 @@ PetscErrorCode FormGradient(Tao tao, Vec P, Vec G, PetscCtx ctx0)
   PetscCall(TSGetCostIntegral(ts, &q));
   PetscCall(VecSet(q, 0.0));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(TSGetSolution(ts, &U));
   PetscCall(VecGetArray(U, &u));
   u[0] = PetscAsinScalar(ctx->Pm / ctx->Pmax);
@@ -423,17 +403,13 @@ PetscErrorCode FormGradient(Tao tao, Vec P, Vec G, PetscCtx ctx0)
   PetscCall(TSSetSaveTrajectory(ts));
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, U));
 
   PetscCall(TSGetSolveTime(ts, &ftime));
   PetscCall(TSGetStepNumber(ts, &steps));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Adjoint model starts here
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Adjoint model starts here
   PetscCall(TSGetCostGradients(ts, NULL, &lambda, &mu));
   /*   Set initial conditions for the adjoint integration */
   PetscCall(VecGetArray(lambda[0], &y_ptr));

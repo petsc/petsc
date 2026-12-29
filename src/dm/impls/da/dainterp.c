@@ -20,15 +20,14 @@
 */
 static PetscErrorCode ConvertToAIJ(MatType intype, MatType *outtype)
 {
-  PetscInt    i;
   char const *types[3] = {MATAIJ, MATSEQAIJ, MATMPIAIJ};
   PetscBool   flg;
 
   PetscFunctionBegin;
   *outtype = MATAIJ;
-  for (i = 0; i < 3; i++) {
+  for (PetscInt i = 0; i < 3; i++) {
     PetscCall(PetscStrbeginswith(intype, types[i], &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       *outtype = intype;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -38,11 +37,9 @@ static PetscErrorCode ConvertToAIJ(MatType intype, MatType *outtype)
 
 static PetscErrorCode DMCreateInterpolation_DA_1D_Q1(DM dac, DM daf, Mat *A)
 {
-  PetscInt               i, i_start, m_f, Mx;
+  PetscInt               i_start, m_f, Mx, m_ghost, m_ghost_c, row, col, i_start_ghost, mx, m_c, nc, ratio, i_c, i_start_c, i_start_ghost_c, dof;
   const PetscInt        *idx_f, *idx_c;
-  PetscInt               m_ghost, m_ghost_c;
-  PetscInt               row, col, i_start_ghost, mx, m_c, nc, ratio;
-  PetscInt               i_c, i_start_c, i_start_ghost_c, cols[2], dof;
+  PetscInt               cols[2];
   PetscScalar            v[2], x;
   Mat                    mat;
   DMBoundaryType         bx;
@@ -87,7 +84,7 @@ static PetscErrorCode DMCreateInterpolation_DA_1D_Q1(DM dac, DM daf, Mat *A)
 
   /* loop over local fine grid nodes setting interpolation for those*/
   if (!NEWVERSION) {
-    for (i = i_start; i < i_start + m_f; i++) {
+    for (PetscInt i = i_start; i < i_start + m_f; i++) {
       /* convert to local "natural" numbering and then to PETSc global numbering */
       row = idx_f[i - i_start_ghost];
 
@@ -115,7 +112,7 @@ static PetscErrorCode DMCreateInterpolation_DA_1D_Q1(DM dac, DM daf, Mat *A)
 
   } else {
     PetscScalar *xi;
-    PetscInt     li, nxi, n;
+    PetscInt     li, nxi;
     PetscScalar  Ni[2];
 
     /* compute local coordinate arrays */
@@ -123,7 +120,7 @@ static PetscErrorCode DMCreateInterpolation_DA_1D_Q1(DM dac, DM daf, Mat *A)
     PetscCall(PetscMalloc1(nxi, &xi));
     for (li = 0; li < nxi; li++) xi[li] = -1.0 + (PetscScalar)li * (2.0 / (PetscScalar)(nxi - 1));
 
-    for (i = i_start; i < i_start + m_f; i++) {
+    for (PetscInt i = i_start; i < i_start + m_f; i++) {
       /* convert to local "natural" numbering and then to PETSc global numbering */
       row = idx_f[i - i_start_ghost];
 
@@ -151,7 +148,7 @@ static PetscErrorCode DMCreateInterpolation_DA_1D_Q1(DM dac, DM daf, Mat *A)
 
       Ni[0] = 0.5 * (1.0 - xi[li]);
       Ni[1] = 0.5 * (1.0 + xi[li]);
-      for (n = 0; n < 2; n++) {
+      for (PetscInt n = 0; n < 2; n++) {
         if (PetscAbsScalar(Ni[n]) < 1.0e-32) cols[n] = -1;
       }
       PetscCall(MatSetValues(mat, 1, &row, 2, cols, Ni, INSERT_VALUES));
@@ -169,12 +166,10 @@ static PetscErrorCode DMCreateInterpolation_DA_1D_Q1(DM dac, DM daf, Mat *A)
 
 static PetscErrorCode DMCreateInterpolation_DA_1D_Q0(DM dac, DM daf, Mat *A)
 {
-  PetscInt               i, i_start, m_f, Mx;
+  PetscInt               i_start, m_f, Mx, m_ghost, m_ghost_c, row, col, i_start_ghost, mx, m_c, nc, ratio, i_c, i_start_c, i_start_ghost_c, dof;
   const PetscInt        *idx_f, *idx_c;
   ISLocalToGlobalMapping ltog_f, ltog_c;
-  PetscInt               m_ghost, m_ghost_c;
-  PetscInt               row, col, i_start_ghost, mx, m_c, nc, ratio;
-  PetscInt               i_c, i_start_c, i_start_ghost_c, cols[2], dof;
+  PetscInt               cols[2];
   PetscScalar            v[2], x;
   Mat                    mat;
   DMBoundaryType         bx;
@@ -219,7 +214,7 @@ static PetscErrorCode DMCreateInterpolation_DA_1D_Q0(DM dac, DM daf, Mat *A)
   PetscCall(MatMPIAIJSetPreallocation(mat, 2, NULL, 0, NULL));
 
   /* loop over local fine grid nodes setting interpolation for those*/
-  for (i = i_start; i < i_start + m_f; i++) {
+  for (PetscInt i = i_start; i < i_start + m_f; i++) {
     /* convert to local "natural" numbering and then to PETSc global numbering */
     row = idx_f[i - i_start_ghost];
 
@@ -255,11 +250,11 @@ static PetscErrorCode DMCreateInterpolation_DA_1D_Q0(DM dac, DM daf, Mat *A)
 
 static PetscErrorCode DMCreateInterpolation_DA_2D_Q1(DM dac, DM daf, Mat *A)
 {
-  PetscInt               i, j, i_start, j_start, m_f, n_f, Mx, My, dof;
+  PetscInt               i_start, j_start, m_f, n_f, Mx, My, dof, m_ghost, n_ghost, m_ghost_c, n_ghost_c, row, col, i_start_ghost, j_start_ghost, mx, m_c, my, nc, ratioi, ratioj;
   const PetscInt        *idx_c, *idx_f;
   ISLocalToGlobalMapping ltog_f, ltog_c;
-  PetscInt               m_ghost, n_ghost, m_ghost_c, n_ghost_c, *dnz, *onz;
-  PetscInt               row, col, i_start_ghost, j_start_ghost, cols[4], mx, m_c, my, nc, ratioi, ratioj;
+  PetscInt              *dnz, *onz;
+  PetscInt               cols[4];
   PetscInt               i_c, j_c, i_start_c, j_start_c, n_c, i_start_ghost_c, j_start_ghost_c, col_shift, col_scale;
   PetscMPIInt            size_c, size_f, rank_f;
   PetscScalar            v[4], x, y;
@@ -316,8 +311,8 @@ static PetscErrorCode DMCreateInterpolation_DA_2D_Q1(DM dac, DM daf, Mat *A)
   col_shift = Mx * My * (rank_f / size_c);
 
   MatPreallocateBegin(PetscObjectComm((PetscObject)daf), m_f * n_f, col_scale * m_c * n_c, dnz, onz);
-  for (j = j_start; j < j_start + n_f; j++) {
-    for (i = i_start; i < i_start + m_f; i++) {
+  for (PetscInt j = j_start; j < j_start + n_f; j++) {
+    for (PetscInt i = i_start; i < i_start + m_f; i++) {
       /* convert to local "natural" numbering and then to PETSc global numbering */
       row = idx_f[(m_ghost * (j - j_start_ghost) + (i - i_start_ghost))];
 
@@ -362,8 +357,8 @@ static PetscErrorCode DMCreateInterpolation_DA_2D_Q1(DM dac, DM daf, Mat *A)
 
   /* loop over local fine grid nodes setting interpolation for those*/
   if (!NEWVERSION) {
-    for (j = j_start; j < j_start + n_f; j++) {
-      for (i = i_start; i < i_start + m_f; i++) {
+    for (PetscInt j = j_start; j < j_start + n_f; j++) {
+      for (PetscInt i = i_start; i < i_start + m_f; i++) {
         /* convert to local "natural" numbering and then to PETSc global numbering */
         row = idx_f[(m_ghost * (j - j_start_ghost) + (i - i_start_ghost))];
 
@@ -416,8 +411,8 @@ static PetscErrorCode DMCreateInterpolation_DA_2D_Q1(DM dac, DM daf, Mat *A)
     for (lj = 0; lj < neta; lj++) eta[lj] = -1.0 + (PetscScalar)lj * (2.0 / (PetscScalar)(neta - 1));
 
     /* loop over local fine grid nodes setting interpolation for those*/
-    for (j = j_start; j < j_start + n_f; j++) {
-      for (i = i_start; i < i_start + m_f; i++) {
+    for (PetscInt j = j_start; j < j_start + n_f; j++) {
+      for (PetscInt i = i_start; i < i_start + m_f; i++) {
         /* convert to local "natural" numbering and then to PETSc global numbering */
         row = idx_f[(m_ghost * (j - j_start_ghost) + (i - i_start_ghost))];
 
@@ -483,11 +478,11 @@ static PetscErrorCode DMCreateInterpolation_DA_2D_Q1(DM dac, DM daf, Mat *A)
 */
 static PetscErrorCode DMCreateInterpolation_DA_2D_Q0(DM dac, DM daf, Mat *A)
 {
-  PetscInt               i, j, i_start, j_start, m_f, n_f, Mx, My, dof;
+  PetscInt               i_start, j_start, m_f, n_f, Mx, My, dof, m_ghost, n_ghost, m_ghost_c, n_ghost_c, row, col, i_start_ghost, j_start_ghost, mx, m_c, my, nc, ratioi, ratioj;
   const PetscInt        *idx_c, *idx_f;
   ISLocalToGlobalMapping ltog_f, ltog_c;
-  PetscInt               m_ghost, n_ghost, m_ghost_c, n_ghost_c, *dnz, *onz;
-  PetscInt               row, col, i_start_ghost, j_start_ghost, cols[4], mx, m_c, my, nc, ratioi, ratioj;
+  PetscInt              *dnz, *onz;
+  PetscInt               cols[4];
   PetscInt               i_c, j_c, i_start_c, j_start_c, n_c, i_start_ghost_c, j_start_ghost_c, col_shift, col_scale;
   PetscMPIInt            size_c, size_f, rank_f;
   PetscScalar            v[4];
@@ -534,8 +529,8 @@ static PetscErrorCode DMCreateInterpolation_DA_2D_Q0(DM dac, DM daf, Mat *A)
   col_shift = Mx * My * (rank_f / size_c);
 
   MatPreallocateBegin(PetscObjectComm((PetscObject)daf), m_f * n_f, col_scale * m_c * n_c, dnz, onz);
-  for (j = j_start; j < j_start + n_f; j++) {
-    for (i = i_start; i < i_start + m_f; i++) {
+  for (PetscInt j = j_start; j < j_start + n_f; j++) {
+    for (PetscInt i = i_start; i < i_start + m_f; i++) {
       /* convert to local "natural" numbering and then to PETSc global numbering */
       row = idx_f[(m_ghost * (j - j_start_ghost) + (i - i_start_ghost))];
 
@@ -573,8 +568,8 @@ static PetscErrorCode DMCreateInterpolation_DA_2D_Q0(DM dac, DM daf, Mat *A)
   MatPreallocateEnd(dnz, onz);
 
   /* loop over local fine grid nodes setting interpolation for those*/
-  for (j = j_start; j < j_start + n_f; j++) {
-    for (i = i_start; i < i_start + m_f; i++) {
+  for (PetscInt j = j_start; j < j_start + n_f; j++) {
+    for (PetscInt i = i_start; i < i_start + m_f; i++) {
       /* convert to local "natural" numbering and then to PETSc global numbering */
       row = idx_f[(m_ghost * (j - j_start_ghost) + (i - i_start_ghost))];
 
@@ -604,11 +599,11 @@ static PetscErrorCode DMCreateInterpolation_DA_2D_Q0(DM dac, DM daf, Mat *A)
 */
 static PetscErrorCode DMCreateInterpolation_DA_3D_Q0(DM dac, DM daf, Mat *A)
 {
-  PetscInt               i, j, l, i_start, j_start, l_start, m_f, n_f, p_f, Mx, My, Mz, dof;
-  const PetscInt        *idx_c, *idx_f;
+  PetscInt        i_start, j_start, l_start, m_f, n_f, p_f, Mx, My, Mz, dof, m_ghost, n_ghost, p_ghost, m_ghost_c, n_ghost_c, p_ghost_c, nc, row, col, i_start_ghost, j_start_ghost, l_start_ghost, mx, m_c, my, n_c, mz, p_c, ratioi, ratioj, ratiol;
+  const PetscInt *idx_c, *idx_f;
   ISLocalToGlobalMapping ltog_f, ltog_c;
-  PetscInt               m_ghost, n_ghost, p_ghost, m_ghost_c, n_ghost_c, p_ghost_c, nc, *dnz, *onz;
-  PetscInt               row, col, i_start_ghost, j_start_ghost, l_start_ghost, cols[8], mx, m_c, my, n_c, mz, p_c, ratioi, ratioj, ratiol;
+  PetscInt              *dnz, *onz;
+  PetscInt               cols[8];
   PetscInt               i_c, j_c, l_c, i_start_c, j_start_c, l_start_c, i_start_ghost_c, j_start_ghost_c, l_start_ghost_c, col_shift, col_scale;
   PetscMPIInt            size_c, size_f, rank_f;
   PetscScalar            v[8];
@@ -659,9 +654,9 @@ static PetscErrorCode DMCreateInterpolation_DA_3D_Q0(DM dac, DM daf, Mat *A)
   col_shift = Mx * My * Mz * (rank_f / size_c);
 
   MatPreallocateBegin(PetscObjectComm((PetscObject)daf), m_f * n_f * p_f, col_scale * m_c * n_c * p_c, dnz, onz);
-  for (l = l_start; l < l_start + p_f; l++) {
-    for (j = j_start; j < j_start + n_f; j++) {
-      for (i = i_start; i < i_start + m_f; i++) {
+  for (PetscInt l = l_start; l < l_start + p_f; l++) {
+    for (PetscInt j = j_start; j < j_start + n_f; j++) {
+      for (PetscInt i = i_start; i < i_start + m_f; i++) {
         /* convert to local "natural" numbering and then to PETSc global numbering */
         row = idx_f[(m_ghost * n_ghost * (l - l_start_ghost) + m_ghost * (j - j_start_ghost) + (i - i_start_ghost))];
 
@@ -702,9 +697,9 @@ static PetscErrorCode DMCreateInterpolation_DA_3D_Q0(DM dac, DM daf, Mat *A)
   MatPreallocateEnd(dnz, onz);
 
   /* loop over local fine grid nodes setting interpolation for those*/
-  for (l = l_start; l < l_start + p_f; l++) {
-    for (j = j_start; j < j_start + n_f; j++) {
-      for (i = i_start; i < i_start + m_f; i++) {
+  for (PetscInt l = l_start; l < l_start + p_f; l++) {
+    for (PetscInt j = j_start; j < j_start + n_f; j++) {
+      for (PetscInt i = i_start; i < i_start + m_f; i++) {
         /* convert to local "natural" numbering and then to PETSc global numbering */
         row = idx_f[(m_ghost * n_ghost * (l - l_start_ghost) + m_ghost * (j - j_start_ghost) + (i - i_start_ghost))];
 
@@ -733,14 +728,12 @@ static PetscErrorCode DMCreateInterpolation_DA_3D_Q0(DM dac, DM daf, Mat *A)
 
 static PetscErrorCode DMCreateInterpolation_DA_3D_Q1(DM dac, DM daf, Mat *A)
 {
-  PetscInt               i, j, i_start, j_start, m_f, n_f, Mx, My, dof, l;
+  PetscInt               i_start, j_start, m_f, n_f, Mx, My, dof, m_ghost, n_ghost, m_ghost_c, n_ghost_c, Mz, mz, row, col, i_start_ghost, j_start_ghost, mx, m_c, my, nc, ratioi, ratioj, ratiok;
   const PetscInt        *idx_c, *idx_f;
   ISLocalToGlobalMapping ltog_f, ltog_c;
-  PetscInt               m_ghost, n_ghost, m_ghost_c, n_ghost_c, Mz, mz;
-  PetscInt               row, col, i_start_ghost, j_start_ghost, cols[8], mx, m_c, my, nc, ratioi, ratioj, ratiok;
-  PetscInt               i_c, j_c, i_start_c, j_start_c, n_c, i_start_ghost_c, j_start_ghost_c;
-  PetscInt               l_start, p_f, l_start_ghost, p_ghost, l_start_c, p_c;
-  PetscInt               l_start_ghost_c, p_ghost_c, l_c, *dnz, *onz;
+  PetscInt               cols[8];
+  PetscInt               i_c, j_c, i_start_c, j_start_c, n_c, i_start_ghost_c, j_start_ghost_c, l_start, p_f, l_start_ghost, p_ghost, l_start_c, p_c, l_start_ghost_c, p_ghost_c, l_c;
+  PetscInt              *dnz, *onz;
   PetscScalar            v[8], x, y, z;
   Mat                    mat;
   DMBoundaryType         bx, by, bz;
@@ -749,9 +742,8 @@ static PetscErrorCode DMCreateInterpolation_DA_3D_Q1(DM dac, DM daf, Mat *A)
   PetscFunctionBegin;
   PetscCall(DMDAGetInfo(dac, NULL, &Mx, &My, &Mz, NULL, NULL, NULL, NULL, NULL, &bx, &by, &bz, NULL));
   PetscCall(DMDAGetInfo(daf, NULL, &mx, &my, &mz, NULL, NULL, NULL, &dof, NULL, NULL, NULL, NULL, NULL));
-  if (mx == Mx) {
-    ratioi = 1;
-  } else if (bx == DM_BOUNDARY_PERIODIC) {
+  if (mx == Mx) ratioi = 1;
+  else if (bx == DM_BOUNDARY_PERIODIC) {
     PetscCheck(Mx, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Number of x coarse grid points %" PetscInt_FMT " must be positive", Mx);
     ratioi = mx / Mx;
     PetscCheck(ratioi * Mx == mx, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Ratio between levels: mx/Mx  must be integer: mx %" PetscInt_FMT " Mx %" PetscInt_FMT, mx, Mx);
@@ -760,9 +752,8 @@ static PetscErrorCode DMCreateInterpolation_DA_3D_Q1(DM dac, DM daf, Mat *A)
     ratioi = (mx - 1) / (Mx - 1);
     PetscCheck(ratioi * (Mx - 1) == mx - 1, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Ratio between levels: (mx - 1)/(Mx - 1) must be integer: mx %" PetscInt_FMT " Mx %" PetscInt_FMT, mx, Mx);
   }
-  if (my == My) {
-    ratioj = 1;
-  } else if (by == DM_BOUNDARY_PERIODIC) {
+  if (my == My) ratioj = 1;
+  else if (by == DM_BOUNDARY_PERIODIC) {
     PetscCheck(My, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Number of y coarse grid points %" PetscInt_FMT " must be positive", My);
     ratioj = my / My;
     PetscCheck(ratioj * My == my, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Ratio between levels: my/My  must be integer: my %" PetscInt_FMT " My %" PetscInt_FMT, my, My);
@@ -771,9 +762,8 @@ static PetscErrorCode DMCreateInterpolation_DA_3D_Q1(DM dac, DM daf, Mat *A)
     ratioj = (my - 1) / (My - 1);
     PetscCheck(ratioj * (My - 1) == my - 1, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Ratio between levels: (my - 1)/(My - 1) must be integer: my %" PetscInt_FMT " My %" PetscInt_FMT, my, My);
   }
-  if (mz == Mz) {
-    ratiok = 1;
-  } else if (bz == DM_BOUNDARY_PERIODIC) {
+  if (mz == Mz) ratiok = 1;
+  else if (bz == DM_BOUNDARY_PERIODIC) {
     PetscCheck(Mz, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Number of z coarse grid points %" PetscInt_FMT " must be positive", Mz);
     ratiok = mz / Mz;
     PetscCheck(ratiok * Mz == mz, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Ratio between levels: mz/Mz  must be integer: mz %" PetscInt_FMT " Mz %" PetscInt_FMT, mz, Mz);
@@ -796,9 +786,9 @@ static PetscErrorCode DMCreateInterpolation_DA_3D_Q1(DM dac, DM daf, Mat *A)
   /* create interpolation matrix, determining exact preallocation */
   MatPreallocateBegin(PetscObjectComm((PetscObject)dac), m_f * n_f * p_f, m_c * n_c * p_c, dnz, onz);
   /* loop over local fine grid nodes counting interpolating points */
-  for (l = l_start; l < l_start + p_f; l++) {
-    for (j = j_start; j < j_start + n_f; j++) {
-      for (i = i_start; i < i_start + m_f; i++) {
+  for (PetscInt l = l_start; l < l_start + p_f; l++) {
+    for (PetscInt j = j_start; j < j_start + n_f; j++) {
+      for (PetscInt i = i_start; i < i_start + m_f; i++) {
         /* convert to local "natural" numbering and then to PETSc global numbering */
         row = idx_f[(m_ghost * n_ghost * (l - l_start_ghost) + m_ghost * (j - j_start_ghost) + (i - i_start_ghost))];
         i_c = (i / ratioi);
@@ -844,9 +834,9 @@ static PetscErrorCode DMCreateInterpolation_DA_3D_Q1(DM dac, DM daf, Mat *A)
 
   /* loop over local fine grid nodes setting interpolation for those*/
   if (!NEWVERSION) {
-    for (l = l_start; l < l_start + p_f; l++) {
-      for (j = j_start; j < j_start + n_f; j++) {
-        for (i = i_start; i < i_start + m_f; i++) {
+    for (PetscInt l = l_start; l < l_start + p_f; l++) {
+      for (PetscInt j = j_start; j < j_start + n_f; j++) {
+        for (PetscInt i = i_start; i < i_start + m_f; i++) {
           /* convert to local "natural" numbering and then to PETSc global numbering */
           row = idx_f[(m_ghost * n_ghost * (l - l_start_ghost) + m_ghost * (j - j_start_ghost) + (i - i_start_ghost))];
 
@@ -911,7 +901,7 @@ static PetscErrorCode DMCreateInterpolation_DA_3D_Q1(DM dac, DM daf, Mat *A)
 
   } else {
     PetscScalar *xi, *eta, *zeta;
-    PetscInt     li, nxi, lj, neta, lk, nzeta, n;
+    PetscInt     li, nxi, lj, neta, lk, nzeta;
     PetscScalar  Ni[8];
 
     /* compute local coordinate arrays */
@@ -925,9 +915,9 @@ static PetscErrorCode DMCreateInterpolation_DA_3D_Q1(DM dac, DM daf, Mat *A)
     for (lj = 0; lj < neta; lj++) eta[lj] = -1.0 + (PetscScalar)lj * (2.0 / (PetscScalar)(neta - 1));
     for (lk = 0; lk < nzeta; lk++) zeta[lk] = -1.0 + (PetscScalar)lk * (2.0 / (PetscScalar)(nzeta - 1));
 
-    for (l = l_start; l < l_start + p_f; l++) {
-      for (j = j_start; j < j_start + n_f; j++) {
-        for (i = i_start; i < i_start + m_f; i++) {
+    for (PetscInt l = l_start; l < l_start + p_f; l++) {
+      for (PetscInt j = j_start; j < j_start + n_f; j++) {
+        for (PetscInt i = i_start; i < i_start + m_f; i++) {
           /* convert to local "natural" numbering and then to PETSc global numbering */
           row = idx_f[(m_ghost * n_ghost * (l - l_start_ghost) + m_ghost * (j - j_start_ghost) + (i - i_start_ghost))];
 
@@ -983,7 +973,7 @@ static PetscErrorCode DMCreateInterpolation_DA_3D_Q1(DM dac, DM daf, Mat *A)
           Ni[6] = 0.125 * (1.0 - xi[li]) * (1.0 + eta[lj]) * (1.0 + zeta[lk]);
           Ni[7] = 0.125 * (1.0 + xi[li]) * (1.0 + eta[lj]) * (1.0 + zeta[lk]);
 
-          for (n = 0; n < 8; n++) {
+          for (PetscInt n = 0; n < 8; n++) {
             if (PetscAbsScalar(Ni[n]) < 1.0e-32) cols[n] = -1;
           }
           PetscCall(MatSetValues(mat, 1, &row, 8, cols, Ni, INSERT_VALUES));
@@ -1015,7 +1005,7 @@ PetscErrorCode DMCreateInterpolation_DA(DM dac, DM daf, Mat *A, Vec *scale)
   PetscValidHeaderSpecific(dac, DM_CLASSID, 1);
   PetscValidHeaderSpecific(daf, DM_CLASSID, 2);
   PetscAssertPointer(A, 3);
-  if (scale) PetscAssertPointer(scale, 4);
+  if (scale != NULL) PetscAssertPointer(scale, 4);
 
   PetscCall(DMDAGetInfo(dac, &dimc, &Mc, &Nc, &Pc, &mc, &nc, &pc, &dofc, &sc, &bxc, &byc, &bzc, &stc));
   PetscCall(DMDAGetInfo(daf, &dimf, &Mf, &Nf, &Pf, &mf, &nf, &pf, &doff, &sf, &bxf, &byf, &bzf, &stf));
@@ -1029,34 +1019,29 @@ PetscErrorCode DMCreateInterpolation_DA(DM dac, DM daf, Mat *A, Vec *scale)
   PetscCheck(dimc <= 2 || Pc >= 2 || Pf <= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Coarse grid requires at least 2 points in z direction");
 
   if (ddc->interptype == DMDA_Q1) {
-    if (dimc == 1) {
-      PetscCall(DMCreateInterpolation_DA_1D_Q1(dac, daf, A));
-    } else if (dimc == 2) {
-      PetscCall(DMCreateInterpolation_DA_2D_Q1(dac, daf, A));
-    } else if (dimc == 3) {
+    if (dimc == 1) PetscCall(DMCreateInterpolation_DA_1D_Q1(dac, daf, A));
+    else if (dimc == 2) PetscCall(DMCreateInterpolation_DA_2D_Q1(dac, daf, A));
+    else {
+      PetscCheck(dimc == 3, PetscObjectComm((PetscObject)daf), PETSC_ERR_SUP, "No support for this DMDA dimension %" PetscInt_FMT " for interpolation type %d", dimc, (int)ddc->interptype);
       PetscCall(DMCreateInterpolation_DA_3D_Q1(dac, daf, A));
-    } else SETERRQ(PetscObjectComm((PetscObject)daf), PETSC_ERR_SUP, "No support for this DMDA dimension %" PetscInt_FMT " for interpolation type %d", dimc, (int)ddc->interptype);
+    }
   } else if (ddc->interptype == DMDA_Q0) {
-    if (dimc == 1) {
-      PetscCall(DMCreateInterpolation_DA_1D_Q0(dac, daf, A));
-    } else if (dimc == 2) {
-      PetscCall(DMCreateInterpolation_DA_2D_Q0(dac, daf, A));
-    } else if (dimc == 3) {
+    if (dimc == 1) PetscCall(DMCreateInterpolation_DA_1D_Q0(dac, daf, A));
+    else if (dimc == 2) PetscCall(DMCreateInterpolation_DA_2D_Q0(dac, daf, A));
+    else {
+      PetscCheck(dimc == 3, PetscObjectComm((PetscObject)daf), PETSC_ERR_SUP, "No support for this DMDA dimension %" PetscInt_FMT " for interpolation type %d", dimc, (int)ddc->interptype);
       PetscCall(DMCreateInterpolation_DA_3D_Q0(dac, daf, A));
-    } else SETERRQ(PetscObjectComm((PetscObject)daf), PETSC_ERR_SUP, "No support for this DMDA dimension %" PetscInt_FMT " for interpolation type %d", dimc, (int)ddc->interptype);
+    }
   }
-  if (scale) PetscCall(DMCreateInterpolationScale(dac, daf, *A, scale));
+  if (scale != NULL) PetscCall(DMCreateInterpolationScale(dac, daf, *A, scale));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode DMCreateInjection_DA_1D(DM dac, DM daf, VecScatter *inject)
 {
-  PetscInt               i, i_start, m_f, Mx, dof;
+  PetscInt               i_start, m_f, Mx, dof, m_ghost, m_ghost_c, row, i_start_ghost, mx, m_c, nc, ratioi, i_start_c, i_start_ghost_c;
   const PetscInt        *idx_f;
   ISLocalToGlobalMapping ltog_f;
-  PetscInt               m_ghost, m_ghost_c;
-  PetscInt               row, i_start_ghost, mx, m_c, nc, ratioi;
-  PetscInt               i_start_c, i_start_ghost_c;
   PetscInt              *cols;
   DMBoundaryType         bx;
   Vec                    vecf, vecc;
@@ -1085,7 +1070,7 @@ static PetscErrorCode DMCreateInjection_DA_1D(DM dac, DM daf, VecScatter *inject
   nc = 0;
   PetscCall(PetscMalloc1(m_f, &cols));
 
-  for (i = i_start_c; i < i_start_c + m_c; i++) {
+  for (PetscInt i = i_start_c; i < i_start_c + m_c; i++) {
     PetscInt i_f = i * ratioi;
 
     PetscCheck(i_f >= i_start_ghost && i_f < i_start_ghost + m_ghost, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Processor's coarse DMDA must lie over fine DMDA, i_c %" PetscInt_FMT " i_f %" PetscInt_FMT " fine ghost range [%" PetscInt_FMT ",%" PetscInt_FMT "]", i, i_f, i_start_ghost, i_start_ghost + m_ghost);
@@ -1107,12 +1092,9 @@ static PetscErrorCode DMCreateInjection_DA_1D(DM dac, DM daf, VecScatter *inject
 
 static PetscErrorCode DMCreateInjection_DA_2D(DM dac, DM daf, VecScatter *inject)
 {
-  PetscInt               i, j, i_start, j_start, m_f, n_f, Mx, My, dof;
+  PetscInt               i_start, j_start, m_f, n_f, Mx, My, dof, m_ghost, n_ghost, m_ghost_c, n_ghost_c, row, i_start_ghost, j_start_ghost, mx, m_c, my, nc, ratioi, ratioj, i_start_c, j_start_c, n_c, i_start_ghost_c, j_start_ghost_c;
   const PetscInt        *idx_c, *idx_f;
   ISLocalToGlobalMapping ltog_f, ltog_c;
-  PetscInt               m_ghost, n_ghost, m_ghost_c, n_ghost_c;
-  PetscInt               row, i_start_ghost, j_start_ghost, mx, m_c, my, nc, ratioi, ratioj;
-  PetscInt               i_start_c, j_start_c, n_c, i_start_ghost_c, j_start_ghost_c;
   PetscInt              *cols;
   DMBoundaryType         bx, by;
   Vec                    vecf, vecc;
@@ -1149,8 +1131,8 @@ static PetscErrorCode DMCreateInjection_DA_2D(DM dac, DM daf, VecScatter *inject
   /* loop over local fine grid nodes setting interpolation for those*/
   nc = 0;
   PetscCall(PetscMalloc1(n_f * m_f, &cols));
-  for (j = j_start_c; j < j_start_c + n_c; j++) {
-    for (i = i_start_c; i < i_start_c + m_c; i++) {
+  for (PetscInt j = j_start_c; j < j_start_c + n_c; j++) {
+    for (PetscInt i = i_start_c; i < i_start_c + m_c; i++) {
       PetscInt i_f = i * ratioi, j_f = j * ratioj;
       PetscCheck(j_f >= j_start_ghost && j_f < j_start_ghost + n_ghost, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Processor's coarse DMDA must lie over fine DMDA, j_c %" PetscInt_FMT " j_f %" PetscInt_FMT " fine ghost range [%" PetscInt_FMT ",%" PetscInt_FMT "]", j, j_f, j_start_ghost, j_start_ghost + n_ghost);
       PetscCheck(i_f >= i_start_ghost && i_f < i_start_ghost + m_ghost, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Processor's coarse DMDA must lie over fine DMDA, i_c %" PetscInt_FMT " i_f %" PetscInt_FMT " fine ghost range [%" PetscInt_FMT ",%" PetscInt_FMT "]", i, i_f, i_start_ghost, i_start_ghost + m_ghost);
@@ -1173,15 +1155,9 @@ static PetscErrorCode DMCreateInjection_DA_2D(DM dac, DM daf, VecScatter *inject
 
 static PetscErrorCode DMCreateInjection_DA_3D(DM dac, DM daf, VecScatter *inject)
 {
-  PetscInt               i, j, k, i_start, j_start, k_start, m_f, n_f, p_f, Mx, My, Mz;
-  PetscInt               m_ghost, n_ghost, p_ghost, m_ghost_c, n_ghost_c, p_ghost_c;
-  PetscInt               i_start_ghost, j_start_ghost, k_start_ghost;
-  PetscInt               mx, my, mz, ratioi, ratioj, ratiok;
-  PetscInt               i_start_c, j_start_c, k_start_c;
-  PetscInt               m_c, n_c, p_c;
-  PetscInt               i_start_ghost_c, j_start_ghost_c, k_start_ghost_c;
-  PetscInt               row, nc, dof;
-  const PetscInt        *idx_c, *idx_f;
+  PetscInt        i_start, j_start, k_start, m_f, n_f, p_f, Mx, My, Mz, m_ghost, n_ghost, p_ghost, m_ghost_c, n_ghost_c, p_ghost_c, i_start_ghost, j_start_ghost, k_start_ghost, mx, my, mz, ratioi, ratioj, ratiok, i_start_c, j_start_c, k_start_c;
+  PetscInt        m_c, n_c, p_c, i_start_ghost_c, j_start_ghost_c, k_start_ghost_c, row, nc, dof;
+  const PetscInt *idx_c, *idx_f;
   ISLocalToGlobalMapping ltog_f, ltog_c;
   PetscInt              *cols;
   DMBoundaryType         bx, by, bz;
@@ -1227,9 +1203,9 @@ static PetscErrorCode DMCreateInjection_DA_3D(DM dac, DM daf, VecScatter *inject
   /* loop over local fine grid nodes setting interpolation for those*/
   nc = 0;
   PetscCall(PetscMalloc1(n_f * m_f * p_f, &cols));
-  for (k = k_start_c; k < k_start_c + p_c; k++) {
-    for (j = j_start_c; j < j_start_c + n_c; j++) {
-      for (i = i_start_c; i < i_start_c + m_c; i++) {
+  for (PetscInt k = k_start_c; k < k_start_c + p_c; k++) {
+    for (PetscInt j = j_start_c; j < j_start_c + n_c; j++) {
+      for (PetscInt i = i_start_c; i < i_start_c + m_c; i++) {
         PetscInt i_f = i * ratioi, j_f = j * ratioj, k_f = k * ratiok;
         PetscCheck(k_f >= k_start_ghost && k_f < k_start_ghost + p_ghost, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP,
                    "Processor's coarse DMDA must lie over fine DMDA  "
@@ -1284,13 +1260,9 @@ PetscErrorCode DMCreateInjection_DA(DM dac, DM daf, Mat *mat)
   PetscCheck(dimc <= 1 || Nc >= 2, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Coarse grid requires at least 2 points in y direction");
   PetscCheck(dimc <= 2 || Pc >= 2, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Coarse grid requires at least 2 points in z direction");
 
-  if (dimc == 1) {
-    PetscCall(DMCreateInjection_DA_1D(dac, daf, &inject));
-  } else if (dimc == 2) {
-    PetscCall(DMCreateInjection_DA_2D(dac, daf, &inject));
-  } else if (dimc == 3) {
-    PetscCall(DMCreateInjection_DA_3D(dac, daf, &inject));
-  }
+  if (dimc == 1) PetscCall(DMCreateInjection_DA_1D(dac, daf, &inject));
+  else if (dimc == 2) PetscCall(DMCreateInjection_DA_2D(dac, daf, &inject));
+  else if (dimc == 3) PetscCall(DMCreateInjection_DA_3D(dac, daf, &inject));
   PetscCall(MatCreateScatter(PetscObjectComm((PetscObject)inject), inject, mat));
   PetscCall(VecScatterDestroy(&inject));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1331,23 +1303,13 @@ PetscErrorCode DMCreateAggregates(DM dac, DM daf, Mat *mat)
 @*/
 PetscErrorCode DMDACreateAggregates(DM dac, DM daf, Mat *rest)
 {
-  PetscInt               dimc, Mc, Nc, Pc, mc, nc, pc, dofc, sc;
-  PetscInt               dimf, Mf, Nf, Pf, mf, nf, pf, doff, sf;
+  PetscInt               dimc, Mc, Nc, Pc, mc, nc, pc, dofc, sc, dimf, Mf, Nf, Pf, mf, nf, pf, doff, sf, i_start, j_start, l_start, m_f, n_f, p_f, i_start_ghost, j_start_ghost, l_start_ghost, m_ghost, n_ghost, p_ghost;
   DMBoundaryType         bxc, byc, bzc, bxf, byf, bzf;
   DMDAStencilType        stc, stf;
-  PetscInt               i, j, l;
-  PetscInt               i_start, j_start, l_start, m_f, n_f, p_f;
-  PetscInt               i_start_ghost, j_start_ghost, l_start_ghost, m_ghost, n_ghost, p_ghost;
-  const PetscInt        *idx_f;
-  PetscInt               i_c, j_c, l_c;
-  PetscInt               i_start_c, j_start_c, l_start_c, m_c, n_c, p_c;
-  PetscInt               i_start_ghost_c, j_start_ghost_c, l_start_ghost_c, m_ghost_c, n_ghost_c, p_ghost_c;
-  const PetscInt        *idx_c;
-  PetscInt               a;
-  PetscInt               max_agg_size;
+  const PetscInt        *idx_f, *idx_c;
+  PetscInt               i_start_c, j_start_c, l_start_c, m_c, n_c, p_c, i_start_ghost_c, j_start_ghost_c, l_start_ghost_c, m_ghost_c, n_ghost_c, p_ghost_c, a, max_agg_size, fn_idx;
   PetscInt              *fine_nodes;
   PetscScalar           *one_vec;
-  PetscInt               fn_idx;
   ISLocalToGlobalMapping ltogmf, ltogmc;
 
   PetscFunctionBegin;
@@ -1399,12 +1361,12 @@ PetscErrorCode DMDACreateAggregates(DM dac, DM daf, Mat *rest)
 
   /* store nodes in the fine grid here */
   PetscCall(PetscMalloc2(max_agg_size, &one_vec, max_agg_size, &fine_nodes));
-  for (i = 0; i < max_agg_size; i++) one_vec[i] = 1.0;
+  for (PetscInt i = 0; i < max_agg_size; i++) one_vec[i] = 1.0;
 
   /* loop over all coarse nodes */
-  for (l_c = l_start_c; l_c < l_start_c + p_c; l_c++) {
-    for (j_c = j_start_c; j_c < j_start_c + n_c; j_c++) {
-      for (i_c = i_start_c; i_c < i_start_c + m_c; i_c++) {
+  for (PetscInt l_c = l_start_c; l_c < l_start_c + p_c; l_c++) {
+    for (PetscInt j_c = j_start_c; j_c < j_start_c + n_c; j_c++) {
+      for (PetscInt i_c = i_start_c; i_c < i_start_c + m_c; i_c++) {
         for (PetscInt d = 0; d < dofc; d++) {
           /* convert to local "natural" numbering and then to PETSc global numbering */
           a = idx_c[dofc * (m_ghost_c * n_ghost_c * (l_c - l_start_ghost_c) + m_ghost_c * (j_c - j_start_ghost_c) + (i_c - i_start_ghost_c))] + d;
@@ -1414,9 +1376,9 @@ PetscErrorCode DMDACreateAggregates(DM dac, DM daf, Mat *rest)
              i_c*Mf/Mc <= i_f < (i_c+1)*Mf/Mc
              (same for other dimensions)
           */
-          for (l = l_c * Pf / Pc; l < PetscMin((l_c + 1) * Pf / Pc, Pf); l++) {
-            for (j = j_c * Nf / Nc; j < PetscMin((j_c + 1) * Nf / Nc, Nf); j++) {
-              for (i = i_c * Mf / Mc; i < PetscMin((i_c + 1) * Mf / Mc, Mf); i++) {
+          for (PetscInt l = l_c * Pf / Pc; l < PetscMin((l_c + 1) * Pf / Pc, Pf); l++) {
+            for (PetscInt j = j_c * Nf / Nc; j < PetscMin((j_c + 1) * Nf / Nc, Nf); j++) {
+              for (PetscInt i = i_c * Mf / Mc; i < PetscMin((i_c + 1) * Mf / Mc, Mf); i++) {
                 fine_nodes[fn_idx] = idx_f[doff * (m_ghost * n_ghost * (l - l_start_ghost) + m_ghost * (j - j_start_ghost) + (i - i_start_ghost))] + d;
                 fn_idx++;
               }

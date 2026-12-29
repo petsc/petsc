@@ -21,7 +21,7 @@ PETSC_EXTERN PetscErrorCode SNESLineSearchCreate_Bisection(SNESLineSearch);
 PetscErrorCode SNESLineSearchRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (SNESLineSearchRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (SNESLineSearchRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   SNESLineSearchRegisterAllCalled = PETSC_TRUE;
   PetscCall(SNESLineSearchRegister(SNESLINESEARCHSHELL, SNESLineSearchCreate_Shell));
   PetscCall(SNESLineSearchRegister(SNESLINESEARCHNONE, SNESLineSearchCreate_None));

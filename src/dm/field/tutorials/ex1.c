@@ -26,11 +26,10 @@ static PetscErrorCode ViewResults(PetscViewer viewer, PetscInt N, PetscInt dim, 
 static PetscErrorCode TestEvaluate(DMField field, PetscInt n, PetscRandom rand)
 {
   DM           dm;
-  PetscInt     dim, i, nc;
-  PetscScalar *B, *D, *H;
+  PetscInt     dim, nc;
+  PetscScalar *B, *D, *H, *array;
   PetscReal   *rB, *rD, *rH;
   Vec          points;
-  PetscScalar *array;
   PetscViewer  viewer;
   MPI_Comm     comm;
 
@@ -42,7 +41,7 @@ static PetscErrorCode TestEvaluate(DMField field, PetscInt n, PetscRandom rand)
   PetscCall(VecCreateFromOptions(PetscObjectComm((PetscObject)field), NULL, 1, n * dim, PETSC_DETERMINE, &points));
   PetscCall(VecSetBlockSize(points, dim));
   PetscCall(VecGetArray(points, &array));
-  for (i = 0; i < n * dim; i++) PetscCall(PetscRandomGetValue(rand, &array[i]));
+  for (PetscInt i = 0; i < n * dim; i++) PetscCall(PetscRandomGetValue(rand, &array[i]));
   PetscCall(VecRestoreArray(points, &array));
   PetscCall(PetscMalloc6(n * nc, &B, n * nc, &rB, n * nc * dim, &D, n * nc * dim, &rD, n * nc * dim * dim, &H, n * nc * dim * dim, &rH));
   PetscCall(DMFieldEvaluate(field, points, PETSC_SCALAR, B, D, H));
@@ -61,8 +60,7 @@ static PetscErrorCode TestEvaluate(DMField field, PetscInt n, PetscRandom rand)
 static PetscErrorCode TestEvaluateFE(DMField field, PetscInt n, PetscInt cStart, PetscInt cEnd, PetscQuadrature quad, PetscRandom rand)
 {
   DM           dm;
-  PetscInt     dim, i, nc, nq;
-  PetscInt     N;
+  PetscInt     dim, nc, nq, N;
   PetscScalar *B, *D, *H;
   PetscReal   *rB, *rD, *rH;
   PetscInt    *cells;
@@ -77,7 +75,7 @@ static PetscErrorCode TestEvaluateFE(DMField field, PetscInt n, PetscInt cStart,
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(PetscRandomSetInterval(rand, (PetscScalar)cStart, (PetscScalar)cEnd));
   PetscCall(PetscMalloc1(n, &cells));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscReal rc;
 
     PetscCall(PetscRandomGetValueReal(rand, &rc));
@@ -105,8 +103,7 @@ static PetscErrorCode TestEvaluateFE(DMField field, PetscInt n, PetscInt cStart,
 static PetscErrorCode TestEvaluateFV(DMField field, PetscInt n, PetscInt cStart, PetscInt cEnd, PetscRandom rand)
 {
   DM           dm;
-  PetscInt     dim, i, nc;
-  PetscInt     N;
+  PetscInt     dim, nc, N;
   PetscScalar *B, *D, *H;
   PetscReal   *rB, *rD, *rH;
   PetscInt    *cells;
@@ -121,7 +118,7 @@ static PetscErrorCode TestEvaluateFV(DMField field, PetscInt n, PetscInt cStart,
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(PetscRandomSetInterval(rand, (PetscScalar)cStart, (PetscScalar)cEnd));
   PetscCall(PetscMalloc1(n, &cells));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscReal rc;
 
     PetscCall(PetscRandomGetValueReal(rand, &rc));
@@ -145,22 +142,19 @@ static PetscErrorCode TestEvaluateFV(DMField field, PetscInt n, PetscInt cStart,
 
 static PetscErrorCode radiusSquared(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nf, PetscScalar u[], PetscCtx ctx)
 {
-  PetscInt  i;
   PetscReal r2 = 0.;
 
   PetscFunctionBegin;
-  for (i = 0; i < dim; i++) r2 += PetscSqr(x[i]);
-  for (i = 0; i < Nf; i++) u[i] = (i + 1) * r2;
+  for (PetscInt i = 0; i < dim; i++) r2 += PetscSqr(x[i]);
+  for (PetscInt i = 0; i < Nf; i++) u[i] = (i + 1) * r2;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode TestShellEvaluate(DMField field, Vec points, PetscDataType type, void *B, void *D, void *H)
 {
   Vec                ctxVec = NULL;
-  const PetscScalar *mult;
-  PetscInt           dim;
-  const PetscScalar *x;
-  PetscInt           Nc, n, i, j, k, l;
+  const PetscScalar *mult, *x;
+  PetscInt           dim, Nc, n;
 
   PetscFunctionBegin;
   PetscCall(DMFieldGetNumComponents(field, &Nc));
@@ -170,33 +164,29 @@ static PetscErrorCode TestShellEvaluate(DMField field, Vec points, PetscDataType
   n /= Nc;
   PetscCall(VecGetArrayRead(ctxVec, &mult));
   PetscCall(VecGetArrayRead(points, &x));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscReal r2 = 0.;
 
-    for (j = 0; j < dim; j++) r2 += PetscSqr(PetscRealPart(x[i * dim + j]));
-    for (j = 0; j < Nc; j++) {
+    for (PetscInt j = 0; j < dim; j++) r2 += PetscSqr(PetscRealPart(x[i * dim + j]));
+    for (PetscInt j = 0; j < Nc; j++) {
       PetscReal m = PetscRealPart(mult[j]);
-      if (B) {
-        if (type == PETSC_SCALAR) {
-          ((PetscScalar *)B)[i * Nc + j] = m * r2;
-        } else {
-          ((PetscReal *)B)[i * Nc + j] = m * r2;
-        }
+      if (B != NULL) {
+        if (type == PETSC_SCALAR) ((PetscScalar *)B)[i * Nc + j] = m * r2;
+        else ((PetscReal *)B)[i * Nc + j] = m * r2;
       }
-      if (D) {
-        if (type == PETSC_SCALAR) {
-          for (k = 0; k < dim; k++) ((PetscScalar *)D)[(i * Nc + j) * dim + k] = 2. * m * x[i * dim + k];
-        } else {
-          for (k = 0; k < dim; k++) ((PetscReal *)D)[(i * Nc + j) * dim + k] = 2. * m * PetscRealPart(x[i * dim + k]);
-        }
+      if (D != NULL) {
+        if (type == PETSC_SCALAR)
+          for (PetscInt k = 0; k < dim; k++) ((PetscScalar *)D)[(i * Nc + j) * dim + k] = 2. * m * x[i * dim + k];
+        else
+          for (PetscInt k = 0; k < dim; k++) ((PetscReal *)D)[(i * Nc + j) * dim + k] = 2. * m * PetscRealPart(x[i * dim + k]);
       }
-      if (H) {
+      if (H != NULL) {
         if (type == PETSC_SCALAR) {
-          for (k = 0; k < dim; k++)
-            for (l = 0; l < dim; l++) ((PetscScalar *)H)[((i * Nc + j) * dim + k) * dim + l] = (k == l) ? 2. * m : 0.;
+          for (PetscInt k = 0; k < dim; k++)
+            for (PetscInt l = 0; l < dim; l++) ((PetscScalar *)H)[((i * Nc + j) * dim + k) * dim + l] = (k == l) ? 2. * m : 0.;
         } else {
-          for (k = 0; k < dim; k++)
-            for (l = 0; l < dim; l++) ((PetscReal *)H)[((i * Nc + j) * dim + k) * dim + l] = (k == l) ? 2. * m : 0.;
+          for (PetscInt k = 0; k < dim; k++)
+            for (PetscInt l = 0; l < dim; l++) ((PetscReal *)H)[((i * Nc + j) * dim + k) * dim + l] = (k == l) ? 2. * m : 0.;
         }
       }
     }
@@ -221,16 +211,13 @@ int main(int argc, char **argv)
   DM              dm = NULL;
   MPI_Comm        comm;
   char            type[256] = DMPLEX;
-  PetscBool       isda, isplex;
-  PetscInt        dim    = 2;
-  DMField         field  = NULL;
-  PetscInt        nc     = 1;
-  PetscInt        cStart = -1, cEnd = -1;
+  PetscInt        dim       = 2;
+  DMField         field     = NULL;
+  PetscInt        nc = 1, cStart = -1, cEnd = -1;
   PetscRandom     rand;
   PetscQuadrature quad          = NULL;
-  PetscInt        pointsPerEdge = 2;
-  PetscInt        numPoint = 0, numFE = 0, numFV = 0;
-  PetscBool       testShell = PETSC_FALSE;
+  PetscInt        pointsPerEdge = 2, numPoint = 0, numFE = 0, numFV = 0;
+  PetscBool       isda, isplex, testShell = PETSC_FALSE;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -252,7 +239,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &rand));
   PetscCall(PetscRandomSetFromOptions(rand));
-  if (isplex) {
+  if (isplex == PETSC_TRUE) {
     PetscInt  overlap = 0;
     Vec       fieldvec;
     PetscInt  cells[3] = {3, 3, 3};
@@ -262,9 +249,8 @@ int main(int argc, char **argv)
     PetscOptionsBegin(comm, "", "DMField DMPlex Options", "DM");
     PetscCall(PetscOptionsBoundedInt("-overlap", "DMPlex parallel overlap", "ex1.c", overlap, &overlap, NULL, 0));
     PetscOptionsEnd();
-    if (0) {
-      PetscCall(DMPlexCreateBoxMesh(comm, 2, PETSC_TRUE, cells, NULL, NULL, NULL, PETSC_TRUE, 0, PETSC_TRUE, &dm));
-    } else {
+    if (0) PetscCall(DMPlexCreateBoxMesh(comm, 2, PETSC_TRUE, cells, NULL, NULL, NULL, PETSC_TRUE, 0, PETSC_TRUE, &dm));
+    else {
       PetscCall(DMCreate(comm, &dm));
       PetscCall(DMSetType(dm, DMPLEX));
       PetscCall(DMSetFromOptions(dm));
@@ -272,10 +258,10 @@ int main(int argc, char **argv)
     }
     PetscCall(DMGetDimension(dm, &dim));
     PetscCall(DMPlexIsSimplex(dm, &simplex));
-    if (simplex) PetscCall(PetscDTStroudConicalQuadrature(dim, 1, pointsPerEdge, -1.0, 1.0, &quad));
+    if (simplex == PETSC_TRUE) PetscCall(PetscDTStroudConicalQuadrature(dim, 1, pointsPerEdge, -1.0, 1.0, &quad));
     else PetscCall(PetscDTGaussTensorQuadrature(dim, 1, pointsPerEdge, -1.0, 1.0, &quad));
     PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-    if (testShell) {
+    if (testShell == PETSC_TRUE) {
       Vec          ctxVec;
       PetscScalar *array;
 
@@ -306,9 +292,10 @@ int main(int argc, char **argv)
       PetscCall(DMFieldCreateDS(dm, 0, fieldvec, &field));
       PetscCall(VecDestroy(&fieldvec));
     }
-  } else if (isda) {
+  } else {
     PetscScalar *cv;
 
+    PetscCheck(isda == PETSC_TRUE, comm, PETSC_ERR_SUP, "This test does not run for DM type %s", type);
     switch (dim) {
     case 1:
       PetscCall(DMDACreate1d(comm, DM_BOUNDARY_NONE, 3, 1, 1, NULL, &dm));
@@ -332,7 +319,7 @@ int main(int argc, char **argv)
     PetscCall(DMFieldCreateDA(dm, nc, cv, &field));
     PetscCall(PetscFree(cv));
     PetscCall(PetscDTGaussTensorQuadrature(dim, 1, pointsPerEdge, -1.0, 1.0, &quad));
-  } else SETERRQ(comm, PETSC_ERR_SUP, "This test does not run for DM type %s", type);
+  }
 
   PetscCall(PetscObjectSetName((PetscObject)dm, "mesh"));
   PetscCall(DMViewFromOptions(dm, NULL, "-dm_view"));

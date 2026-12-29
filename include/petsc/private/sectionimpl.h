@@ -90,7 +90,7 @@ PETSC_INTERN PetscErrorCode PetscSectionArrayView_ASCII_Internal(PetscSection, v
 static inline PetscErrorCode PetscSectionCheckConstraints_Private(PetscSection s)
 {
   PetscFunctionBegin;
-  if (!s->bc) {
+  if (s->bc == NULL) {
     PetscCall(PetscSectionCreate(PETSC_COMM_SELF, &s->bc));
     PetscCall(PetscSectionSetChart(s->bc, s->pStart, s->pEnd));
   }

@@ -66,7 +66,7 @@ static PetscErrorCode DuplicateWithLDA(Mat A, PetscInt shift, Mat *B)
 
 int main(int argc, char **argv)
 {
-  PetscInt    i, its, Nx = PETSC_DECIDE, Ny = PETSC_DECIDE, nlocal, nrhs = 1, lda_shift = 0;
+  PetscInt    its, Nx = PETSC_DECIDE, Ny = PETSC_DECIDE, nlocal, nrhs = 1, lda_shift = 0;
   PetscScalar one = 1.0;
   Mat         A, P = NULL, B, X;
   GridCtx     fine_ctx;
@@ -91,7 +91,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-new_interpolation", &new_interpolation, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_copies", &check_copies, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_references", &check_references, NULL));
-  if (check_copies) PetscCall(PetscLogDefaultBegin());
+  if (check_copies == PETSC_TRUE) PetscCall(PetscLogDefaultBegin());
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Fine grid size %" PetscInt_FMT " by %" PetscInt_FMT "\n", fine_ctx.mx, fine_ctx.my));
 
   /* Set up distributed array for fine grid */
@@ -117,8 +117,8 @@ int main(int argc, char **argv)
   /* set options, then solve system */
   PetscCall(KSPSetFromOptions(ksp)); /* calls PCSetFromOptions_ML if 'pc_type=ml' */
   /* with -new_pattern the nonzero pattern of A changes after the first solve, while the preconditioner is built from an unchanged copy, so that PCSetUp() is not run again */
-  if (new_pattern) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &P));
-  PetscCall(KSPSetOperators(ksp, A, new_pattern ? P : A));
+  if (new_pattern == PETSC_TRUE) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &P));
+  PetscCall(KSPSetOperators(ksp, A, new_pattern == PETSC_TRUE ? P : A));
   PetscCall(KSPSolve(ksp, fine_ctx.b, fine_ctx.x));
   PetscCall(VecViewFromOptions(fine_ctx.x, NULL, "-debug"));
   PetscCall(KSPGetIterationNumber(ksp, &its));
@@ -132,25 +132,24 @@ int main(int argc, char **argv)
   PetscCall(MatDuplicate(B, MAT_DO_NOT_COPY_VALUES, &X));
   /* start the -ksp_initial_guess_nonzero runs from a known state, MatDuplicate() zeroing is not guaranteed for all -rhs_mat_type values */
   PetscCall(MatZeroEntries(X));
-  if (Brand) {
-    PetscCall(MatSetRandom(B, NULL));
-  } else {
+  if (Brand == PETSC_TRUE) PetscCall(MatSetRandom(B, NULL));
+  else {
     PetscScalar *b;
 
     PetscCall(MatDenseGetArrayWrite(B, &b));
-    for (i = 0; i < nlocal * nrhs; i++) b[i] = 1.0;
+    for (PetscInt i = 0; i < nlocal * nrhs; i++) b[i] = 1.0;
     PetscCall(MatDenseRestoreArrayWrite(B, &b));
     PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
   }
-  if (transpose) PetscCall(KSPMatSolveTranspose(ksp, B, X));
+  if (transpose == PETSC_TRUE) PetscCall(KSPMatSolveTranspose(ksp, B, X));
   else PetscCall(KSPMatSolve(ksp, B, X));
-  if (check_copies) { /* the first solve sets the solver up, including the products it keeps, so a second solve with the same blocks runs on the device only */
+  if (check_copies == PETSC_TRUE) { /* the first solve sets the solver up, including the products it keeps, so a second solve with the same blocks runs on the device only */
     PetscLogEvent event;
 
     PetscCall(PetscLogEventRegister("SolveCheck", KSP_CLASSID, &event));
     PetscCall(PetscLogEventBegin(event, 0, 0, 0, 0));
-    if (transpose) PetscCall(KSPMatSolveTranspose(ksp, B, X));
+    if (transpose == PETSC_TRUE) PetscCall(KSPMatSolveTranspose(ksp, B, X));
     else PetscCall(KSPMatSolve(ksp, B, X));
     PetscCall(PetscLogEventEnd(event, 0, 0, 0, 0));
 #if PetscDefined(HAVE_DEVICE)
@@ -163,7 +162,7 @@ int main(int argc, char **argv)
     }
 #endif
   }
-  if (check_references) { /* the solver must not keep the blocks of the caller alive once the solve returns */
+  if (check_references == PETSC_TRUE) { /* the solver must not keep the blocks of the caller alive once the solve returns */
     PetscInt nb, nx;
 
     PetscCall(PetscObjectGetReference((PetscObject)B, &nb));
@@ -173,13 +172,13 @@ int main(int argc, char **argv)
   PetscCall(MatViewFromOptions(X, NULL, "-debug"));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp, KSPPREONLY, &flg));
-  if ((flg || nrhs == 1) && !Brand && !transpose) { /* the operator is not symmetric, so KSPMatSolveTranspose() does not return the solution of KSPSolve() */
+  if ((flg == PETSC_TRUE || nrhs == 1) && Brand == PETSC_FALSE && transpose == PETSC_FALSE) { /* the operator is not symmetric, so KSPMatSolveTranspose() does not return the solution of KSPSolve() */
     const PetscScalar *xx, *XX;
 
     PetscCall(VecGetArrayRead(fine_ctx.x, &xx));
     PetscCall(MatDenseGetArrayRead(X, &XX));
     for (PetscInt n = 0; n < nrhs; n++) {
-      for (i = 0; i < nlocal; i++) {
+      for (PetscInt i = 0; i < nlocal; i++) {
         if (PetscAbsScalar(xx[i] - XX[nlocal * n + i]) > PETSC_SMALL) {
           PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Error local solve %" PetscInt_FMT ", entry %" PetscInt_FMT " -> %g + i %g != %g + i %g\n", PetscGlobalRank, n, i, (double)PetscRealPart(xx[i]), (double)PetscImaginaryPart(xx[i]), (double)PetscRealPart(XX[i]), (double)PetscImaginaryPart(XX[i])));
         }
@@ -196,7 +195,7 @@ int main(int argc, char **argv)
     PetscCall(DuplicateWithLDA(B, lda_shift, &B2));
     PetscCall(DuplicateWithLDA(X, lda_shift, &X2));
     PetscCall(MatZeroEntries(X2));
-    if (transpose) PetscCall(KSPMatSolveTranspose(ksp, B2, X2));
+    if (transpose == PETSC_TRUE) PetscCall(KSPMatSolveTranspose(ksp, B2, X2));
     else PetscCall(KSPMatSolve(ksp, B2, X2));
     PetscCall(MatNorm(X, NORM_FROBENIUS, &norm));
     PetscCall(MatAXPY(X2, -1.0, X, SAME_NONZERO_PATTERN));
@@ -206,7 +205,7 @@ int main(int argc, char **argv)
     PetscCall(MatDestroy(&X2));
   }
 
-  if (new_pattern) { /* solve again after storing an explicit zero at a new location of A, which changes its nonzero pattern and the columns its rows couple to on other processes, but not the solution */
+  if (new_pattern == PETSC_TRUE) { /* solve again after storing an explicit zero at a new location of A, which changes its nonzero pattern and the columns its rows couple to on other processes, but not the solution */
     Mat       X2;
     PetscInt  rstart, M;
     PetscReal norm, err;
@@ -219,7 +218,7 @@ int main(int argc, char **argv)
     PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatDuplicate(X, MAT_DO_NOT_COPY_VALUES, &X2));
     PetscCall(MatZeroEntries(X2));
-    if (transpose) PetscCall(KSPMatSolveTranspose(ksp, B, X2));
+    if (transpose == PETSC_TRUE) PetscCall(KSPMatSolveTranspose(ksp, B, X2));
     else PetscCall(KSPMatSolve(ksp, B, X2));
     PetscCall(MatNorm(X, NORM_FROBENIUS, &norm));
     PetscCall(MatAXPY(X2, -1.0, X, SAME_NONZERO_PATTERN));
@@ -228,7 +227,7 @@ int main(int argc, char **argv)
     PetscCall(MatDestroy(&X2));
   }
 
-  if (new_interpolation) { /* solve again after replacing the finest interpolation and restriction by a copy with an explicit zero in a new off-process column */
+  if (new_interpolation == PETSC_TRUE) { /* solve again after replacing the finest interpolation and restriction by a copy with an explicit zero in a new off-process column */
     PC        pc;
     Mat       Pf, P2, X2;
     PetscInt  nlevels, rstart, cend, N;
@@ -250,7 +249,7 @@ int main(int argc, char **argv)
     PetscCall(MatDestroy(&P2));
     PetscCall(MatDuplicate(X, MAT_DO_NOT_COPY_VALUES, &X2));
     PetscCall(MatZeroEntries(X2));
-    if (transpose) PetscCall(KSPMatSolveTranspose(ksp, B, X2));
+    if (transpose == PETSC_TRUE) PetscCall(KSPMatSolveTranspose(ksp, B, X2));
     else PetscCall(KSPMatSolve(ksp, B, X2));
     PetscCall(MatNorm(X, NORM_FROBENIUS, &norm));
     PetscCall(MatAXPY(X2, -1.0, X, SAME_NONZERO_PATTERN));
@@ -259,7 +258,7 @@ int main(int argc, char **argv)
     PetscCall(MatDestroy(&X2));
   }
 
-  if (product) { /* a dense matrix created by the caller can be the result of MatMatMult() with MAT_REUSE_MATRIX, so the solve must not leave a MatProduct on the block of solutions */
+  if (product == PETSC_TRUE) { /* a dense matrix created by the caller can be the result of MatMatMult() with MAT_REUSE_MATRIX, so the solve must not leave a MatProduct on the block of solutions */
     Mat       C;
     PetscReal norm, err;
 
@@ -290,8 +289,8 @@ int main(int argc, char **argv)
 
 PetscErrorCode FormJacobian_Grid(GridCtx *grid, Mat jac)
 {
-  PetscInt               i, j, row, mx, my, xs, ys, xm, ym, Xs, Ys, Xm, Ym, col[5];
-  PetscInt               grow;
+  PetscInt               row, mx, my, xs, ys, xm, ym, Xs, Ys, Xm, Ym, grow;
+  PetscInt               col[5];
   const PetscInt        *ltog;
   PetscScalar            two = 2.0, one = 1.0, v[5], hx, hy, hxdhy, hydhx, value;
   ISLocalToGlobalMapping ltogm;
@@ -311,9 +310,9 @@ PetscErrorCode FormJacobian_Grid(GridCtx *grid, Mat jac)
   PetscCall(ISLocalToGlobalMappingGetIndices(ltogm, &ltog));
 
   /* Evaluate Jacobian of function */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     row = (j - Ys) * Xm + xs - Xs - 1;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       row++;
       grow = ltog[row];
       if (i > 0 && i < mx - 1 && j > 0 && j < my - 1) {

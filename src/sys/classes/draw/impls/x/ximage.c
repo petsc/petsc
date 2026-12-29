@@ -9,7 +9,7 @@ PETSC_INTERN PetscErrorCode PetscDrawGetImage_X(PetscDraw, unsigned char[PETSC_D
 static inline PetscErrorCode PetscArgSortPixVal(const PetscDrawXiPixVal v[PETSC_DRAW_MAXCOLOR], int idx[], int right)
 {
   PetscDrawXiPixVal vl;
-  int               i, last, tmp;
+  int               last, tmp;
 #define SWAP(a, b) \
   do { \
     tmp = a; \
@@ -26,7 +26,7 @@ static inline PetscErrorCode PetscArgSortPixVal(const PetscDrawXiPixVal v[PETSC_
   SWAP(idx[0], idx[right / 2]);
   vl   = v[idx[0]];
   last = 0;
-  for (i = 1; i <= right; i++)
+  for (int i = 1; i <= right; i++)
     if (v[idx[i]] < vl) {
       last++;
       SWAP(idx[last], idx[i]);
@@ -63,9 +63,9 @@ PetscErrorCode PetscDrawGetImage_X(PetscDraw draw, unsigned char palette[PETSC_D
   PetscMPIInt  rank;
 
   PetscFunctionBegin;
-  if (out_w) *out_w = 0;
-  if (out_h) *out_h = 0;
-  if (out_pixels) *out_pixels = NULL;
+  if (out_w != NULL) *out_w = 0;
+  if (out_h != NULL) *out_h = 0;
+  if (out_pixels != NULL) *out_pixels = NULL;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)draw), &rank));
 
   /* make sure the X server processed requests from all processes */
@@ -88,7 +88,7 @@ PetscErrorCode PetscDrawGetImage_X(PetscDraw draw, unsigned char palette[PETSC_D
     /* get image out of the drawable */
     XGetGeometry(Xwin->disp, PetscDrawXiDrawable(Xwin), &root, &x, &y, &w, &h, &dummy, &dummy);
     ximage = XGetImage(Xwin->disp, PetscDrawXiDrawable(Xwin), 0, 0, w, h, AllPlanes, ZPixmap);
-    PetscCheck(ximage, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cannot XGetImage()");
+    PetscCheck(ximage != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cannot XGetImage()");
     /* build indirect sort permutation (a.k.a argsort) of the color -> pixel mapping */
     for (p = 0; p < PETSC_DRAW_MAXCOLOR; p++) pmap[p] = p; /* identity permutation */
     PetscCall(PetscArgSortPixVal(Xwin->cmapping, pmap, 255));

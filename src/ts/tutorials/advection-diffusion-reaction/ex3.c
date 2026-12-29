@@ -56,9 +56,7 @@ int main(int argc, char **argv)
   DM        da;
   PetscInt  M;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program and set problem parameters
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program and set problem parameters
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -72,18 +70,14 @@ int main(int argc, char **argv)
   PetscCall(DMDACreate1d(PETSC_COMM_WORLD, DM_BOUNDARY_PERIODIC, 60, 1, 1, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create vector data structures
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create vector data structures
 
   /*
      Create vector data structures for approximate and exact solutions
   */
   PetscCall(DMCreateGlobalVector(da, &U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
 
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetDM(ts, da));
@@ -97,14 +91,14 @@ int main(int argc, char **argv)
   PetscCall(TSSetRHSJacobian(ts, NULL, NULL, RHSMatrixHeat, &appctx));
   PetscCall(TSSetSolutionFunction(ts, (PetscErrorCode (*)(TS, PetscReal, Vec, void *))Solution, &appctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Customize timestepping solver:
        - Set timestepping duration info
      Then set runtime options, which can override these defaults.
      For example,
           -ts_max_steps <maxsteps> -ts_max_time <maxtime>
      to override the defaults set by TSSetMaxSteps()/TSSetMaxTime().
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(DMDAGetInfo(da, PETSC_IGNORE, &M, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
   dt = .48 / (M * M);
@@ -125,10 +119,10 @@ int main(int argc, char **argv)
   */
   PetscCall(TSSolve(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(TSDestroy(&ts));
   PetscCall(VecDestroy(&U));
@@ -143,7 +137,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* --------------------------------------------------------------------- */
+
 /*
    InitialConditions - Computes the solution at the initial time.
 
@@ -157,7 +151,7 @@ int main(int argc, char **argv)
 PetscErrorCode InitialConditions(TS ts, Vec U, AppCtx *appctx)
 {
   PetscScalar *u, h;
-  PetscInt     i, mstart, mend, xm, M;
+  PetscInt     mstart, mend, xm, M;
   DM           da;
 
   PetscFunctionBeginUser;
@@ -182,7 +176,7 @@ PetscErrorCode InitialConditions(TS ts, Vec U, AppCtx *appctx)
      directly into the array locations.  Alternatively, we could use
      VecSetValues() or VecSetValuesLocal().
   */
-  for (i = mstart; i < mend; i++) u[i] = PetscSinScalar(PETSC_PI * i * 6. * h) + 3. * PetscSinScalar(PETSC_PI * i * 2. * h);
+  for (PetscInt i = mstart; i < mend; i++) u[i] = PetscSinScalar(PETSC_PI * i * 6. * h) + 3. * PetscSinScalar(PETSC_PI * i * 2. * h);
 
   /*
      Restore vector
@@ -190,7 +184,7 @@ PetscErrorCode InitialConditions(TS ts, Vec U, AppCtx *appctx)
   PetscCall(DMDAVecRestoreArray(da, U, &u));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    Solution - Computes the exact solution at a given time.
 
@@ -205,7 +199,7 @@ PetscErrorCode InitialConditions(TS ts, Vec U, AppCtx *appctx)
 PetscErrorCode Solution(TS ts, PetscReal t, Vec U, AppCtx *appctx)
 {
   PetscScalar *u, ex1, ex2, sc1, sc2, h;
-  PetscInt     i, mstart, mend, xm, M;
+  PetscInt     mstart, mend, xm, M;
   DM           da;
 
   PetscFunctionBeginUser;
@@ -227,7 +221,7 @@ PetscErrorCode Solution(TS ts, PetscReal t, Vec U, AppCtx *appctx)
   ex2 = PetscExpScalar(-4. * PETSC_PI * PETSC_PI * appctx->d * t);
   sc1 = PETSC_PI * 6. * h;
   sc2 = PETSC_PI * 2. * h;
-  for (i = mstart; i < mend; i++) u[i] = PetscSinScalar(sc1 * (PetscReal)i + appctx->a * PETSC_PI * 6. * t) * ex1 + 3. * PetscSinScalar(sc2 * (PetscReal)i + appctx->a * PETSC_PI * 2. * t) * ex2;
+  for (PetscInt i = mstart; i < mend; i++) u[i] = PetscSinScalar(sc1 * (PetscReal)i + appctx->a * PETSC_PI * 6. * t) * ex1 + 3. * PetscSinScalar(sc2 * (PetscReal)i + appctx->a * PETSC_PI * 2. * t) * ex2;
 
   /*
      Restore vector
@@ -236,7 +230,6 @@ PetscErrorCode Solution(TS ts, PetscReal t, Vec U, AppCtx *appctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
 /*
    RHSMatrixHeat - User-provided routine to compute the right-hand-side
    matrix for the heat equation.
@@ -259,8 +252,8 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec U, Mat AA, Mat BB, PetscCtx
 {
   Mat         A      = AA;            /* Jacobian matrix */
   AppCtx     *appctx = (AppCtx *)ctx; /* user-defined application context */
-  PetscInt    mstart, mend;
-  PetscInt    i, idx[3], M, xm;
+  PetscInt    mstart, mend, M, xm;
+  PetscInt    idx[3];
   PetscScalar v[3], h;
   DM          da;
 
@@ -270,9 +263,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec U, Mat AA, Mat BB, PetscCtx
   PetscCall(DMDAGetCorners(da, &mstart, NULL, NULL, &xm, NULL, NULL));
   h    = 1.0 / M;
   mend = mstart + xm;
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Compute entries for the locally owned part of the matrix
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Compute entries for the locally owned part of the matrix
   /*
      Set matrix rows corresponding to boundary data
   */
@@ -301,7 +292,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec U, Mat AA, Mat BB, PetscCtx
      Set matrix rows corresponding to interior data.  We construct the
      matrix one row at a time.
   */
-  for (i = mstart; i < mend; i++) {
+  for (PetscInt i = mstart; i < mend; i++) {
     idx[0] = i - 1;
     idx[1] = i;
     idx[2] = i + 1;
@@ -312,7 +303,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec U, Mat AA, Mat BB, PetscCtx
 
   PetscCall(DMDAGetCorners(da, &mstart, NULL, NULL, &xm, NULL, NULL));
   mend = mstart + xm;
-  if (!appctx->upwind) {
+  if (appctx->upwind == PETSC_FALSE) {
     /* advection -- centered differencing */
     v[0] = -.5 * appctx->a / (h);
     v[1] = .5 * appctx->a / (h);
@@ -330,7 +321,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec U, Mat AA, Mat BB, PetscCtx
       PetscCall(MatSetValues(A, 1, &mend, 2, idx, v, ADD_VALUES));
     }
 
-    for (i = mstart; i < mend; i++) {
+    for (PetscInt i = mstart; i < mend; i++) {
       idx[0] = i - 1;
       idx[1] = i + 1;
       PetscCall(MatSetValues(A, 1, &i, 2, idx, v, ADD_VALUES));
@@ -353,16 +344,14 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec U, Mat AA, Mat BB, PetscCtx
       PetscCall(MatSetValues(A, 1, &mend, 2, idx, v, ADD_VALUES));
     }
 
-    for (i = mstart; i < mend; i++) {
+    for (PetscInt i = mstart; i < mend; i++) {
       idx[0] = i;
       idx[1] = i + 1;
       PetscCall(MatSetValues(A, 1, &i, 2, idx, v, ADD_VALUES));
     }
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Complete the matrix assembly process and set some options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Complete the matrix assembly process and set some options
   /*
      Assemble matrix, using the 2-step process:
        MatAssemblyBegin(), MatAssemblyEnd()

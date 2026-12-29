@@ -7,6 +7,7 @@ differently from the way it is assembled.  Input arguments are:\n\
 
 PetscErrorCode FormElementStiffness(PetscReal H, PetscScalar *Ke)
 {
+  PetscFunctionBeginUser;
   Ke[0]  = H / 6.0;
   Ke[1]  = -.125 * H;
   Ke[2]  = H / 12.0;
@@ -23,14 +24,14 @@ PetscErrorCode FormElementStiffness(PetscReal H, PetscScalar *Ke)
   Ke[13] = H / 12.0;
   Ke[14] = -.125 * H;
   Ke[15] = H / 6.0;
-  return PETSC_SUCCESS;
+  PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 int main(int argc, char **args)
 {
   Mat          C;
   PetscMPIInt  rank, size;
-  PetscInt     i, m = 5, N, start, end, M;
+  PetscInt     m = 5, N, start, end, M;
   PetscInt     idx[4];
   PetscScalar  Ke[16];
   PetscReal    h;
@@ -57,7 +58,7 @@ int main(int argc, char **args)
 
   /* Assemble matrix */
   PetscCall(FormElementStiffness(h * h, Ke)); /* element stiffness for Laplacian */
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     /* location of lower left corner of element */
     /* node numbers for the four corners of element */
     idx[0] = (m + 1) * (i / m) + (i % m);

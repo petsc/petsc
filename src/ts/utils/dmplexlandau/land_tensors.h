@@ -16,17 +16,15 @@
 PETSC_DEVICE_FUNC_DECL static PetscReal polevl_10(PetscReal x, const PetscReal coef[])
 {
   PetscReal ans;
-  PetscInt  i;
   ans = coef[0];
-  for (i = 1; i < 11; i++) ans = ans * x + coef[i];
+  for (PetscInt i = 1; i < 11; i++) ans = ans * x + coef[i];
   return ans;
 }
 PETSC_DEVICE_FUNC_DECL static PetscReal polevl_9(PetscReal x, const PetscReal coef[])
 {
   PetscReal ans;
-  PetscInt  i;
   ans = coef[0];
-  for (i = 1; i < 10; i++) ans = ans * x + coef[i];
+  for (PetscInt i = 1; i < 10; i++) ans = ans * x + coef[i];
   return ans;
 }
 /*
@@ -68,7 +66,7 @@ PETSC_DEVICE_FUNC_DECL static void ellipticK(PetscReal x, PetscReal *ret)
   *ret = polevl_10(x, P1) - PetscLogReal(x) * polevl_10(x, Q1);
 }
 /* flip sign. papers use du/dt = C, PETSc uses form G(u) = du/dt - C(u) = 0 */
-PETSC_DEVICE_FUNC_DECL static void LandauTensor2D(const PetscReal x[], const PetscReal rp, const PetscReal zp, PetscReal Ud[][2], PetscReal Uk[][2], const PetscReal mask)
+PETSC_DEVICE_FUNC_DECL static void LandauTensor2D(const PetscReal x[], PetscReal rp, PetscReal zp, PetscReal Ud[][2], PetscReal Uk[][2], PetscReal mask)
 {
   PetscReal l, s, r = x[0], z = x[1], i1func, i2func, i3func, ks, es, pi4pow, sqrt_1s, r2, rp2, r2prp2, zmzp, zmzp2, tt;
   //PetscReal mask /* = !!(r!=rp || z!=zp) */;
@@ -108,7 +106,7 @@ PETSC_DEVICE_FUNC_DECL static void LandauTensor2D(const PetscReal x[], const Pet
 /* since the tensor diverges for x==y but when integrated */
 /* the divergent part is antisymmetric and vanishes. This is not  */
 /* trivial, but can be proven. */
-static PETSC_DEVICE_FUNC_DECL void LandauTensor3D(const PetscReal x1[], const PetscReal xp, const PetscReal yp, const PetscReal zp, PetscReal U[][3], PetscReal mask)
+static PETSC_DEVICE_FUNC_DECL void LandauTensor3D(const PetscReal x1[], PetscReal xp, PetscReal yp, PetscReal zp, PetscReal U[][3], PetscReal mask)
 {
   PetscReal dx[3], inorm3, inorm, inorm2, norm2, x2[] = {xp, yp, zp};
   PetscInt  d;
@@ -126,15 +124,15 @@ static PETSC_DEVICE_FUNC_DECL void LandauTensor3D(const PetscReal x1[], const Pe
 }
   /* Relativistic form */
   #define GAMMA3(_x, _c02) PetscSqrtReal(1.0 + (((_x)[0] * (_x)[0]) + ((_x)[1] * (_x)[1]) + ((_x)[2] * (_x)[2])) / (_c02))
-static PETSC_DEVICE_FUNC_DECL void LandauTensor3DRelativistic(const PetscReal a_x1[], const PetscReal xp, const PetscReal yp, const PetscReal zp, PetscReal U[][3], PetscReal mask, PetscReal c0)
+static PETSC_DEVICE_FUNC_DECL void LandauTensor3DRelativistic(const PetscReal a_x1[], PetscReal xp, PetscReal yp, PetscReal zp, PetscReal U[][3], PetscReal mask, PetscReal c0)
 {
   const PetscReal x2[3] = {xp, yp, zp}, x1[3] = {a_x1[0], a_x1[1], a_x1[2]}, c02 = c0 * c0, g1 = GAMMA3(x1, c02), g2 = GAMMA3(x2, c02);
   PetscReal       fact, u1u2, diff[3], udiff2, u12, u22, wsq, rsq, tt;
-  PetscInt        i, j;
+  PetscInt        i;
 
   if (mask == 0.0) {
     for (i = 0; i < 3; ++i) {
-      for (j = 0; j < 3; ++j) U[i][j] = 0;
+      for (PetscInt j = 0; j < 3; ++j) U[i][j] = 0;
     }
   } else {
     for (i = 0, u1u2 = u12 = u22 = udiff2 = 0; i < 3; ++i) {
@@ -150,7 +148,7 @@ static PETSC_DEVICE_FUNC_DECL void LandauTensor3DRelativistic(const PetscReal a_
     rsq  = 1. + wsq / c02;
     fact = -rsq / (g1 * g2 * PetscSqrtReal(wsq)); /* flip sign. papers use du/dt = C, PETSc uses form G(u) = du/dt - C(u) = 0 */
     for (i = 0; i < 3; ++i) {
-      for (j = 0; j < 3; ++j) U[i][j] = fact * (-diff[i] * diff[j] / wsq + (PetscSqrtReal(rsq) - 1.) * (x1[i] * x2[j] + x1[j] * x2[i]) / wsq);
+      for (PetscInt j = 0; j < 3; ++j) U[i][j] = fact * (-diff[i] * diff[j] / wsq + (PetscSqrtReal(rsq) - 1.) * (x1[i] * x2[j] + x1[j] * x2[i]) / wsq);
       U[i][i] += fact;
     }
   }

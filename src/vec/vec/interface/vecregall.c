@@ -29,7 +29,7 @@ PetscBool VecRegisterAllCalled = PETSC_FALSE;
 PetscErrorCode VecRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (VecRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (VecRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   VecRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(VecRegister(VECSEQ, VecCreate_Seq));

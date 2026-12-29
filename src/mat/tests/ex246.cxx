@@ -5,14 +5,13 @@ static char help[] = "Tests MATHTOOL with a derived htool::IMatrix<PetscScalar> 
 
 static PetscErrorCode GenEntries(PetscInt sdim, PetscInt M, PetscInt N, const PetscInt *J, const PetscInt *K, PetscScalar *ptr, PetscCtx ctx)
 {
-  PetscInt  d, j, k;
   PetscReal diff = 0.0, *coords = (PetscReal *)(ctx);
 
   PetscFunctionBeginUser;
-  for (j = 0; j < M; j++) {
-    for (k = 0; k < N; k++) {
+  for (PetscInt j = 0; j < M; j++) {
+    for (PetscInt k = 0; k < N; k++) {
       diff = 0.0;
-      for (d = 0; d < sdim; d++) diff += (coords[J[j] * sdim + d] - coords[K[k] * sdim + d]) * (coords[J[j] * sdim + d] - coords[K[k] * sdim + d]);
+      for (PetscInt d = 0; d < sdim; d++) diff += (coords[J[j] * sdim + d] - coords[K[k] * sdim + d]) * (coords[J[j] * sdim + d] - coords[K[k] * sdim + d]);
       ptr[j + M * k] = 1.0 / (1.0e-2 + PetscSqrtReal(diff));
     }
   }
@@ -82,7 +81,7 @@ int main(int argc, char **argv)
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatViewFromOptions(B, NULL, "-B_view"));
   PetscCall(MatMultEqual(A, B, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Ax != Bx");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Ax != Bx");
   PetscCall(MatConvert(A, MATDENSE, MAT_INITIAL_MATRIX, &P));
   PetscCall(MatNorm(P, NORM_FROBENIUS, &relative));
   PetscCall(MatConvert(B, MATDENSE, MAT_INITIAL_MATRIX, &R));

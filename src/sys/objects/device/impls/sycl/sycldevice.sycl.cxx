@@ -50,7 +50,7 @@ public:
   {
     PetscFunctionBegin;
     if (initialized()) PetscFunctionReturn(PETSC_SUCCESS);
-    if (syclDevice_.is_gpu() && use_gpu_aware_mpi) {
+    if (syclDevice_.is_gpu() && use_gpu_aware_mpi == PETSC_TRUE) {
       if (!isMPISyclAware_()) {
         PetscCall((*PetscErrorPrintf)("PETSc is configured with sycl support, but your MPI is not aware of sycl GPU devices. For better performance, please use a sycl GPU-aware MPI.\n"));
         PetscCall((*PetscErrorPrintf)("If you do not care, add option -use_gpu_aware_mpi 0. To not see the message again, add the option to your .petscrc, OR add it to the env var PETSC_OPTIONS.\n"));
@@ -71,7 +71,7 @@ public:
     PetscCheck(initialized(), PETSC_COMM_SELF, PETSC_ERR_COR, "Device %d being viewed before it was initialized or configured", id());
     PetscCall(PetscObjectTypeCompare(reinterpret_cast<PetscObject>(viewer), PETSCVIEWERASCII, &isascii));
     PetscCall(PetscObjectGetComm(reinterpret_cast<PetscObject>(viewer), &comm));
-    if (isascii) {
+    if (isascii == PETSC_TRUE) {
       PetscViewer sviewer;
 
       PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -100,11 +100,8 @@ public:
 private:
   static sycl::device chooseSYCLDevice_(int id)
   {
-    if (id == PETSC_SYCL_DEVICE_HOST) {
-      return sycl::device(sycl::cpu_selector_v);
-    } else {
-      return get_level_zero_gpus()[id];
-    }
+    if (id == PETSC_SYCL_DEVICE_HOST) return sycl::device(sycl::cpu_selector_v);
+    else return get_level_zero_gpus()[id];
   }
 
   // Is the underlying MPI aware of sycl (GPU) devices?
@@ -169,7 +166,7 @@ PetscErrorCode Device::initialize(MPI_Comm comm, PetscInt *defaultDeviceId, Pets
         id = rank % ngpus;
       } else id = PETSC_SYCL_DEVICE_HOST;
     }
-    if (view) initType = PETSC_DEVICE_INIT_EAGER;
+    if (view == PETSC_TRUE) initType = PETSC_DEVICE_INIT_EAGER;
   }
 
   if (id == -2) id = PETSC_SYCL_DEVICE_HOST; // user passed in '-device_select_sycl -2'. We transform it into canonical form
@@ -200,7 +197,7 @@ PetscErrorCode Device::init_device_id_(PetscInt *inid) const noexcept
   PetscFunctionBegin;
   PetscCheck(defaultDevice_ != PETSC_SYCL_DEVICE_NONE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Trying to retrieve a SYCL PetscDevice when it has been disabled");
   PetscCheck(!(id < PETSC_SYCL_DEVICE_HOST) && !(id - PETSC_SYCL_DEVICE_HOST >= PETSC_DEVICE_MAX_DEVICES), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Only supports %zu number of devices but trying to get device with id %d", devices_array_.size(), id);
-  if (!devices_[id]) devices_[id] = new DeviceInternal(id);
+  if (devices_[id] == nullptr) devices_[id] = new DeviceInternal(id);
   PetscCheck(id == devices_[id]->id(), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Entry %d contains device with mismatching id %d", id, devices_[id]->id());
   PetscCall(devices_[id]->initialize());
   *inid = id;

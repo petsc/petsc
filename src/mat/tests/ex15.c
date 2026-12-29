@@ -5,7 +5,7 @@ static char help[] = "Tests MatNorm(), MatLUFactor(), MatSolve() and MatSolveAdd
 int main(int argc, char **args)
 {
   Mat           C;
-  PetscInt      i, j, m = 3, n = 3, Ii, J;
+  PetscInt      m = 3, n = 3, Ii, J;
   PetscBool     flg;
   PetscScalar   v;
   IS            perm, iperm;
@@ -23,14 +23,14 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(C));
   PetscCall(MatSetUp(C));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-symmetric", &flg));
-  if (flg) { /* Treat matrix as symmetric only if we set this flag */
+  if (flg == PETSC_TRUE) { /* Treat matrix as symmetric only if we set this flag */
     PetscCall(MatSetOption(C, MAT_SYMMETRIC, PETSC_TRUE));
     PetscCall(MatSetOption(C, MAT_SYMMETRY_ETERNAL, PETSC_TRUE));
   }
 
   /* Create the matrix for the five point stencil, YET AGAIN */
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v  = -1.0;
       Ii = j + n * i;
       if (i > 0) {

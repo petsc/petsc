@@ -11,7 +11,7 @@ static char help[] = "Demonstrates VecStrideScatter() and VecStrideGather() with
 int main(int argc, char **argv)
 {
   Vec         v, s, r, vecs[2]; /* vectors */
-  PetscInt    i, start, end, n = 20;
+  PetscInt    start, end, n = 20;
   PetscScalar value;
 
   PetscFunctionBeginUser;
@@ -41,7 +41,7 @@ int main(int argc, char **argv)
      Set the vector values
   */
   PetscCall(VecGetOwnershipRange(v, &start, &end));
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     value = i;
     PetscCall(VecSetValues(v, 1, &i, &value, INSERT_VALUES));
   }

@@ -29,7 +29,7 @@ PETSC_INTERN PetscErrorCode MatProductSymbolic_ABC_Transpose_AIJ_AIJ(Mat RAP)
   /* local sizes of matrices will be checked by the calling subroutines */
   PetscCall(MatTransposeGetMat(R, &Rt));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)Rt, &flg, MATSEQAIJ, MATSEQAIJMKL, MATMPIAIJ, NULL));
-  PetscCheck(flg, PetscObjectComm((PetscObject)Rt), PETSC_ERR_SUP, "Not for matrix type %s", ((PetscObject)Rt)->type_name);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)Rt), PETSC_ERR_SUP, "Not for matrix type %s", ((PetscObject)Rt)->type_name);
   PetscCall(MatTransposeMatMatMultSymbolic_AIJ_AIJ_AIJ_wHYPRE(Rt, A, P, product->fill, RAP));
   RAP->ops->productnumeric = MatProductNumeric_ABC_Transpose_AIJ_AIJ;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -54,12 +54,12 @@ PetscErrorCode MatMatMatMultSymbolic_MPIAIJ_MPIAIJ_MPIAIJ(Mat A, Mat B, Mat C, P
 
   PetscFunctionBegin;
   MatCheckProduct(D, 5);
-  PetscCheck(!D->product->data, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(D->product->data == NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data not empty");
   product = D->product;
   PetscCall(MatProductCreate(B, C, NULL, &BC));
   PetscCall(MatProductSetType(BC, MATPRODUCT_AB));
   PetscCall(PetscStrcmp(product->alg, "scalable", &scalable));
-  if (scalable) {
+  if (scalable == PETSC_TRUE) {
     PetscCall(MatMatMultSymbolic_MPIAIJ_MPIAIJ(B, C, fill, BC));
     PetscCall(MatZeroEntries(BC)); /* initialize value entries of BC */
     PetscCall(MatMatMultSymbolic_MPIAIJ_MPIAIJ(A, BC, fill, D));
@@ -82,7 +82,7 @@ PetscErrorCode MatMatMatMultNumeric_MPIAIJ_MPIAIJ_MPIAIJ(Mat A, Mat B, Mat C, Ma
 
   PetscFunctionBegin;
   MatCheckProduct(D, 4);
-  PetscCheck(D->product->data, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data empty");
+  PetscCheck(D->product->data != NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data empty");
   product = D->product;
   BC      = product->Dwork;
   PetscCall((*BC->ops->matmultnumeric)(B, C, BC));
@@ -96,7 +96,7 @@ static PetscErrorCode MatProductCtxDestroy_MPIAIJ_RARt(PetscCtxRt data)
 
   PetscFunctionBegin;
   PetscCall(MatDestroy(&rart->Rt));
-  if (rart->destroy) PetscCall((*rart->destroy)(&rart->data));
+  if (rart->destroy != NULL) PetscCall((*rart->destroy)(&rart->data));
   PetscCall(PetscFree(rart));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -108,13 +108,13 @@ PetscErrorCode MatProductNumeric_RARt_MPIAIJ_MPIAIJ(Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
+  PetscCheck(C->product->data != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
   rart = (MatProductCtx_RARt *)C->product->data;
   A    = C->product->A;
   R    = C->product->B;
   Rt   = rart->Rt;
   PetscCall(MatTranspose(R, MAT_REUSE_MATRIX, &Rt));
-  if (rart->data) C->product->data = rart->data;
+  if (rart->data != NULL) C->product->data = rart->data;
   PetscCall((*C->ops->matmatmultnumeric)(R, A, Rt, C));
   C->product->data = rart;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -127,7 +127,7 @@ PetscErrorCode MatProductSymbolic_RARt_MPIAIJ_MPIAIJ(Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   A = C->product->A;
   R = C->product->B;
   PetscCall(MatTranspose(R, MAT_INITIAL_MATRIX, &Rt));

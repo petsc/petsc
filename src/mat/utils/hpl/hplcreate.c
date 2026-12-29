@@ -24,7 +24,7 @@ PetscErrorCode MatSetHPL(Mat A, int iseed)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQDENSE, &isDense));
-  PetscCheck(isDense, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Only supports sequential dense matrices");
+  PetscCheck(isDense == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Only supports sequential dense matrices");
   PetscCall(MatGetSize(A, &M, &N));
   PetscCall(PetscBLASIntCast(M, &bM));
   PetscCall(PetscBLASIntCast(N, &bN));

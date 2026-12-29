@@ -22,7 +22,7 @@ int main(int argc, char **argv)
   KSP           ksp;     /* linear solver context */
   PetscRandom   rctx;    /* random number generator context */
   PetscReal     norm;    /* norm of solution error */
-  PetscInt      i, j, its;
+  PetscInt      its;
   PetscBool     flg = PETSC_FALSE;
   PetscLogStage stage;
   DMDALocalInfo info;
@@ -38,10 +38,10 @@ int main(int argc, char **argv)
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
   /*
      Create parallel matrix preallocated according to the DMDA, format AIJ by default.
      To use symmetric storage, run with -dm_mat_type sbaij -mat_ignore_lower_triangular
@@ -59,8 +59,8 @@ int main(int argc, char **argv)
   PetscCall(PetscLogStageRegister("Assembly", &stage));
   PetscCall(PetscLogStagePush(stage));
   PetscCall(DMDAGetLocalInfo(da, &info));
-  for (j = info.ys; j < info.ys + info.ym; j++) {
-    for (i = info.xs; i < info.xs + info.xm; i++) {
+  for (PetscInt j = info.ys; j < info.ys + info.ym; j++) {
+    for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
       PetscReal   hx = 1. / info.mx, hy = 1. / info.my;
       MatStencil  row = {0}, col[5] = {{0}};
       PetscScalar v[5];
@@ -119,14 +119,12 @@ int main(int argc, char **argv)
      -random_sol forms a solution vector with random components.
   */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-random_exact_sol", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rctx));
     PetscCall(PetscRandomSetFromOptions(rctx));
     PetscCall(VecSetRandom(u, rctx));
     PetscCall(PetscRandomDestroy(&rctx));
-  } else {
-    PetscCall(VecSet(u, 1.));
-  }
+  } else PetscCall(VecSet(u, 1.));
   PetscCall(MatMult(A, u, b));
 
   /*
@@ -134,11 +132,9 @@ int main(int argc, char **argv)
   */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_exact_sol", &flg, NULL));
-  if (flg) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
+  if (flg == PETSC_TRUE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
 
   /*
      Create linear solver context
@@ -160,15 +156,11 @@ int main(int argc, char **argv)
   */
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
 
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Check solution and clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
 
   /*
      Check the error

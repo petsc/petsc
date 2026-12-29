@@ -16,11 +16,8 @@ static PetscErrorCode PetscViewerXMLStartSection(PetscViewer viewer, const char 
   PetscFunctionBegin;
   PetscCall(PetscViewerASCIIGetTab(viewer, &XMLSectionDepthPetsc));
   PetscCall(PetscCIntCast(XMLSectionDepthPetsc, &XMLSectionDepth));
-  if (!desc) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s>\n", 2 * XMLSectionDepth, "", name));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s desc=\"%s\">\n", 2 * XMLSectionDepth, "", name, desc));
-  }
+  if (desc == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s>\n", 2 * XMLSectionDepth, "", name));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s desc=\"%s\">\n", 2 * XMLSectionDepth, "", name, desc));
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -71,11 +68,8 @@ static PetscErrorCode PetscViewerXMLPutString(PetscViewer viewer, const char *na
   PetscFunctionBegin;
   PetscCall(PetscViewerASCIIGetTab(viewer, &XMLSectionDepthPetsc));
   PetscCall(PetscCIntCast(XMLSectionDepthPetsc, &XMLSectionDepth));
-  if (!desc) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s>%s</%s>\n", 2 * XMLSectionDepth, "", name, value, name));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s desc=\"%s\">%s</%s>\n", 2 * XMLSectionDepth, "", name, desc, value, name));
-  }
+  if (desc == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s>%s</%s>\n", 2 * XMLSectionDepth, "", name, value, name));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s desc=\"%s\">%s</%s>\n", 2 * XMLSectionDepth, "", name, desc, value, name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -87,11 +81,8 @@ static PetscErrorCode PetscViewerXMLPutInt(PetscViewer viewer, const char *name,
   PetscFunctionBegin;
   PetscCall(PetscViewerASCIIGetTab(viewer, &XMLSectionDepthPetsc));
   PetscCall(PetscCIntCast(XMLSectionDepthPetsc, &XMLSectionDepth));
-  if (!desc) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s>%d</%s>\n", 2 * XMLSectionDepth, "", name, value, name));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s desc=\"%s\">%d</%s>\n", 2 * XMLSectionDepth, "", name, desc, value, name));
-  }
+  if (desc == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s>%d</%s>\n", 2 * XMLSectionDepth, "", name, value, name));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s desc=\"%s\">%d</%s>\n", 2 * XMLSectionDepth, "", name, desc, value, name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -136,13 +127,9 @@ static PetscErrorCode PetscPrintExeSpecs(PetscViewer viewer)
 
   if (PetscDefined(USE_DEBUG)) PetscCall(PetscStrlcat(buildoptions, "Debug ", sizeof(buildoptions)));
   if (PetscDefined(USE_COMPLEX)) PetscCall(PetscStrlcat(buildoptions, "Complex ", sizeof(buildoptions)));
-  if (PetscDefined(USE_REAL_SINGLE)) {
-    PetscCall(PetscStrlcat(buildoptions, "Single ", sizeof(buildoptions)));
-  } else if (PetscDefined(USE_REAL___FLOAT128)) {
-    PetscCall(PetscStrlcat(buildoptions, "Quadruple ", sizeof(buildoptions)));
-  } else if (PetscDefined(USE_REAL___FP16)) {
-    PetscCall(PetscStrlcat(buildoptions, "Half ", sizeof(buildoptions)));
-  }
+  if (PetscDefined(USE_REAL_SINGLE)) PetscCall(PetscStrlcat(buildoptions, "Single ", sizeof(buildoptions)));
+  else if (PetscDefined(USE_REAL___FLOAT128)) PetscCall(PetscStrlcat(buildoptions, "Quadruple ", sizeof(buildoptions)));
+  else if (PetscDefined(USE_REAL___FP16)) PetscCall(PetscStrlcat(buildoptions, "Half ", sizeof(buildoptions)));
   if (PetscDefined(USE_64BIT_INDICES)) PetscCall(PetscStrlcat(buildoptions, "Int64 ", sizeof(buildoptions)));
 #if defined(__cplusplus)
   PetscCall(PetscStrlcat(buildoptions, "C++ ", sizeof(buildoptions)));
@@ -153,7 +140,7 @@ static PetscErrorCode PetscPrintExeSpecs(PetscViewer viewer)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode PetscPrintXMLGlobalPerformanceElement(PetscViewer viewer, const char *name, const char *desc, PetscLogDouble local_val, const PetscBool print_average, const PetscBool print_total)
+static PetscErrorCode PetscPrintXMLGlobalPerformanceElement(PetscViewer viewer, const char *name, const char *desc, PetscLogDouble local_val, PetscBool print_average, PetscBool print_total)
 {
   PetscLogDouble min, tot, ratio, avg;
   MPI_Comm       comm;
@@ -178,8 +165,8 @@ static PetscErrorCode PetscPrintXMLGlobalPerformanceElement(PetscViewer viewer, 
   PetscCall(PetscViewerXMLPutDouble(viewer, "max", max[0], "%e"));
   PetscCall(PetscViewerXMLPutInt(viewer, "maxrank", "rank at which max was found", (PetscMPIInt)max[1]));
   PetscCall(PetscViewerXMLPutDouble(viewer, "ratio", ratio, "%f"));
-  if (print_average) PetscCall(PetscViewerXMLPutDouble(viewer, "average", avg, "%e"));
-  if (print_total) PetscCall(PetscViewerXMLPutDouble(viewer, "total", tot, "%e"));
+  if (print_average == PETSC_TRUE) PetscCall(PetscViewerXMLPutDouble(viewer, "average", avg, "%e"));
+  if (print_total == PETSC_TRUE) PetscCall(PetscViewerXMLPutDouble(viewer, "total", tot, "%e"));
   PetscCall(PetscViewerXMLEndSection(viewer, name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -241,8 +228,7 @@ static PetscErrorCode PetscPrintXMLNestedLinePerfResults(PetscViewer viewer, con
   PetscMPIInt    rank; /* rank of this process */
   PetscLogDouble max[2], min[2];
   PetscLogDouble minvalue, maxvalue, tot;
-  PetscMPIInt    size;
-  PetscMPIInt    minLoc, maxLoc;
+  PetscMPIInt    size, minLoc, maxLoc;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)viewer, &comm));
@@ -268,9 +254,7 @@ static PetscErrorCode PetscPrintXMLNestedLinePerfResults(PetscViewer viewer, con
       PetscCall(PetscViewerXMLPutDouble(viewer, "maxvalue", maxvalue, "%g"));
       PetscCall(PetscViewerXMLPutInt(viewer, "minloc", NULL, minLoc));
       PetscCall(PetscViewerXMLPutInt(viewer, "maxloc", NULL, maxLoc));
-    } else {
-      PetscCall(PetscViewerXMLPutDouble(viewer, "value", tot / size, "%g"));
-    }
+    } else PetscCall(PetscViewerXMLPutDouble(viewer, "value", tot / size, "%g"));
     PetscCall(PetscViewerXMLEndSection(viewer, name));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -278,8 +262,7 @@ static PetscErrorCode PetscPrintXMLNestedLinePerfResults(PetscViewer viewer, con
 
 static PetscErrorCode PetscLogNestedTreePrintLine(PetscViewer viewer, const PetscEventPerfInfo *perfInfo, int childCount, int parentCount, const char *name, PetscLogDouble totalTime)
 {
-  PetscLogDouble time = perfInfo->time;
-  PetscLogDouble timeMx;
+  PetscLogDouble time = perfInfo->time, timeMx;
   MPI_Comm       comm;
 
   PetscFunctionBegin;
@@ -307,8 +290,7 @@ static PetscErrorCode PetscNestedNameGetBase(const char name[], const char *base
 
 static PetscErrorCode PetscLogNestedTreePrint(PetscViewer viewer, double total_time, double threshold_time, const PetscNestedEventNode *parent_node, PetscEventPerfInfo *parent_info, const PetscNestedEventNode tree[], PetscEventPerfInfo perf[], PetscLogNestedType type, PetscBool print_events)
 {
-  PetscInt           num_children = 0, num_printed;
-  PetscInt           num_nodes    = parent_node->num_descendants;
+  PetscInt           num_children = 0, num_printed, num_nodes = parent_node->num_descendants;
   PetscInt          *perm;
   PetscReal         *times; // Not PetscLogDouble, to reuse PetscSortRealWithArrayInt() below
   PetscEventPerfInfo other;
@@ -365,7 +347,7 @@ static PetscErrorCode PetscLogNestedTreePrint(PetscViewer viewer, double total_t
   }
   // sort descending by time
   PetscCall(PetscSortRealWithArrayInt(num_children + 2, times, perm));
-  if (type == PETSC_LOG_NESTED_XML && print_events) PetscCall(PetscViewerXMLStartSection(viewer, "events", NULL));
+  if (type == PETSC_LOG_NESTED_XML && print_events == PETSC_TRUE) PetscCall(PetscViewerXMLStartSection(viewer, "events", NULL));
   for (PetscInt i = 0; i < num_children + 2; i++) {
     PetscInt       node       = perm[i];
     PetscLogDouble child_time = -times[i];
@@ -373,35 +355,28 @@ static PetscErrorCode PetscLogNestedTreePrint(PetscViewer viewer, double total_t
     if (child_time >= threshold_time || (node < 0 && child_time > 0.0)) {
       if (type == PETSC_LOG_NESTED_XML) {
         PetscCall(PetscViewerXMLStartSection(viewer, "event", NULL));
-        if (node == -1) {
-          PetscCall(PetscLogNestedTreePrintLine(viewer, parent_info, 0, 0, "self", total_time));
-        } else if (node == -2) {
-          PetscCall(PetscLogNestedTreePrintLine(viewer, &other, other.count, parent_info->count, "other", total_time));
-        } else {
+        if (node == -1) PetscCall(PetscLogNestedTreePrintLine(viewer, parent_info, 0, 0, "self", total_time));
+        else if (node == -2) PetscCall(PetscLogNestedTreePrintLine(viewer, &other, other.count, parent_info->count, "other", total_time));
+        else {
           const char *base_name = NULL;
           PetscCall(PetscNestedNameGetBase(tree[node].name, &base_name));
           PetscCall(PetscLogNestedTreePrintLine(viewer, &perf[node], perf[node].count, parent_info->count, base_name, total_time));
           PetscCall(PetscLogNestedTreePrint(viewer, total_time, threshold_time, &tree[node], &perf[node], &tree[node + 1], &perf[node + 1], type, PETSC_TRUE));
         }
         PetscCall(PetscViewerXMLEndSection(viewer, "event"));
-      } else if (node >= 0) {
-        PetscCall(PetscLogNestedTreePrint(viewer, total_time, threshold_time, &tree[node], &perf[node], &tree[node + 1], &perf[node + 1], type, PETSC_FALSE));
-      }
+      } else if (node >= 0) PetscCall(PetscLogNestedTreePrint(viewer, total_time, threshold_time, &tree[node], &perf[node], &tree[node + 1], &perf[node + 1], type, PETSC_FALSE));
     }
   }
-  if (type == PETSC_LOG_NESTED_XML && print_events) PetscCall(PetscViewerXMLEndSection(viewer, "events"));
+  if (type == PETSC_LOG_NESTED_XML && print_events == PETSC_TRUE) PetscCall(PetscViewerXMLEndSection(viewer, "events"));
   PetscCall(PetscFree2(times, perm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode PetscLogNestedTreePrintTop(PetscViewer viewer, PetscNestedEventTree *tree, PetscLogDouble threshold, PetscLogNestedType type)
 {
-  PetscNestedEventNode *main_stage;
-  PetscNestedEventNode *tree_rem;
-  PetscEventPerfInfo   *main_stage_perf;
-  PetscEventPerfInfo   *perf_rem;
-  PetscLogDouble        time;
-  PetscLogDouble        threshold_time;
+  PetscNestedEventNode *main_stage, *tree_rem;
+  PetscEventPerfInfo   *main_stage_perf, *perf_rem;
+  PetscLogDouble        time, threshold_time;
 
   PetscFunctionBegin;
   main_stage      = &tree->nodes[0];

@@ -6,8 +6,7 @@ int main(int argc, char **args)
 {
   Mat         C, C1, C2, CU;
   PetscScalar v;
-  PetscInt    Ii, J, Istart, Iend;
-  PetscInt    i, j, m = 3, n;
+  PetscInt    J, Istart, Iend, i, j, m = 3, n;
   PetscMPIInt size;
   PetscBool   mat_nonsymmetric = PETSC_FALSE, flg;
   MatInfo     info;
@@ -28,7 +27,7 @@ int main(int argc, char **args)
   PetscCall(MatMPIAIJSetPreallocation(C, 5, NULL, 5, NULL));
 
   PetscCall(MatGetOwnershipRange(C, &Istart, &Iend));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -53,8 +52,8 @@ int main(int argc, char **args)
   }
 
   /* Make the matrix nonsymmetric if desired */
-  if (mat_nonsymmetric) {
-    for (Ii = Istart; Ii < Iend; Ii++) {
+  if (mat_nonsymmetric == PETSC_TRUE) {
+    for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
       v = -1.5;
       i = Ii / n;
       if (i > 1) {
@@ -77,7 +76,7 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(C1));
   PetscCall(MatSeqAIJSetPreallocation(C1, 1, NULL));
   PetscCall(MatMPIAIJSetPreallocation(C1, 1, NULL, 1, NULL));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = 1.0;
     i = m * n - Ii - 1;
     j = Ii;
@@ -96,7 +95,7 @@ int main(int argc, char **args)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, " C1: nz_allocated = %g; nz_used = %g; nz_unneeded = %g\n", info.nz_allocated, info.nz_used, info.nz_unneeded));
   PetscCall(MatViewFromOptions(C1, NULL, "-view"));
   PetscCall(MatMultEqual(CU, C1, 10, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error UNKNOWN_NONZERO_PATTERN (supposedly DIFFERENT_NONZERO_PATTERN)\n"));
     PetscCall(MatViewFromOptions(CU, NULL, "-view"));
   }
@@ -106,7 +105,7 @@ int main(int argc, char **args)
   PetscCall(MatDuplicate(C, MAT_DO_NOT_COPY_VALUES, &C2));
   PetscCall(MatDuplicate(C1, MAT_COPY_VALUES, &CU));
 
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = 1.0;
     PetscCall(MatSetValues(C2, 1, &Ii, 1, &Ii, &v, ADD_VALUES));
   }
@@ -121,7 +120,7 @@ int main(int argc, char **args)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, " C1: nz_allocated = %g; nz_used = %g; nz_unneeded = %g\n", info.nz_allocated, info.nz_used, info.nz_unneeded));
   PetscCall(MatViewFromOptions(C1, NULL, "-view"));
   PetscCall(MatMultEqual(CU, C1, 10, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error UNKNOWN_NONZERO_PATTERN (supposedly SUBSET_NONZERO_PATTERN)\n"));
     PetscCall(MatViewFromOptions(CU, NULL, "-view"));
   }
@@ -136,7 +135,7 @@ int main(int argc, char **args)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, " C2: nz_allocated = %g; nz_used = %g; nz_unneeded = %g\n", info.nz_allocated, info.nz_used, info.nz_unneeded));
   PetscCall(MatViewFromOptions(C2, NULL, "-view"));
   PetscCall(MatMultEqual(CU, C2, 10, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error UNKNOWN_NONZERO_PATTERN (supposedly SUBSET_NONZERO_PATTERN)\n"));
     PetscCall(MatViewFromOptions(CU, NULL, "-view"));
   }

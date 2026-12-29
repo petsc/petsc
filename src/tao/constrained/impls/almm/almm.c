@@ -18,13 +18,13 @@ static PetscErrorCode TaoSolve_ALMM(Tao tao)
 
   PetscFunctionBegin;
   /* reset initial multiplier/slack guess */
-  if (!tao->recycle) {
-    if (tao->ineq_constrained) {
+  if (tao->recycle == PETSC_FALSE) {
+    if (tao->ineq_constrained == PETSC_TRUE) {
       PetscCall(VecZeroEntries(auglag->Ps));
       PetscCall(TaoALMMCombinePrimal_Private(tao, auglag->Px, auglag->Ps, auglag->P));
       PetscCall(VecSet(auglag->Yi, 0.0));
     }
-    if (tao->eq_constrained) PetscCall(VecSet(auglag->Ye, 0.0));
+    if (tao->eq_constrained == PETSC_TRUE) PetscCall(VecSet(auglag->Ye, 0.0));
   }
 
   /* compute initial nonlinear Lagrangian and its derivatives */
@@ -42,9 +42,9 @@ static PetscErrorCode TaoSolve_ALMM(Tao tao)
     break;
   case TAO_ALMM_PHR:
     auglag->cenorm = 0.0;
-    if (tao->eq_constrained) PetscCall(VecDot(auglag->Ce, auglag->Ce, &auglag->cenorm));
+    if (tao->eq_constrained == PETSC_TRUE) PetscCall(VecDot(auglag->Ce, auglag->Ce, &auglag->cenorm));
     auglag->cinorm = 0.0;
-    if (tao->ineq_constrained) {
+    if (tao->ineq_constrained == PETSC_TRUE) {
       PetscCall(VecCopy(auglag->Ci, auglag->Ciwork));
       PetscCall(VecScale(auglag->Ciwork, -1.0));
       PetscCall(VecPointwiseMax(auglag->Ciwork, auglag->Cizero, auglag->Ciwork));
@@ -81,14 +81,14 @@ static PetscErrorCode TaoSolve_ALMM(Tao tao)
     if (auglag->cnorm <= auglag->ytol) {
       PetscCall(PetscInfo(tao, "Multipliers updated: ||C|| <= %e\n", (double)auglag->ytol));
       /* constraints are good, update multipliers and convergence tolerances */
-      if (tao->eq_constrained) {
+      if (tao->eq_constrained == PETSC_TRUE) {
         PetscCall(VecAXPY(auglag->Ye, auglag->mu, auglag->Ce));
         PetscCall(VecSet(auglag->Cework, auglag->ye_max));
         PetscCall(VecPointwiseMin(auglag->Ye, auglag->Cework, auglag->Ye));
         PetscCall(VecSet(auglag->Cework, auglag->ye_min));
         PetscCall(VecPointwiseMax(auglag->Ye, auglag->Cework, auglag->Ye));
       }
-      if (tao->ineq_constrained) {
+      if (tao->ineq_constrained == PETSC_TRUE) {
         PetscCall(VecAXPY(auglag->Yi, auglag->mu, auglag->Ci));
         PetscCall(VecSet(auglag->Ciwork, auglag->yi_max));
         PetscCall(VecPointwiseMin(auglag->Yi, auglag->Ciwork, auglag->Yi));
@@ -128,7 +128,7 @@ static PetscErrorCode TaoView_ALMM(Tao tao, PetscViewer viewer)
   PetscCall(TaoView(auglag->subsolver, viewer));
   PetscCall(PetscViewerASCIIPopTab(viewer));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "ALMM Formulation Type: %s\n", TaoALMMTypes[auglag->type]));
     PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -144,43 +144,43 @@ static PetscErrorCode TaoSetUp_ALMM(Tao tao)
   PetscBool is_cg = PETSC_FALSE, is_lmvm = PETSC_FALSE;
 
   PetscFunctionBegin;
-  PetscCheck(!tao->ineq_doublesided, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "TAOALMM does not support double-sided inequality constraint definition. Please restructure your inequality constraint to fit the form c(x) >= 0.");
-  PetscCheck(tao->eq_constrained || tao->ineq_constrained, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "Equality and/or inequality constraints must be defined before solver setup.");
+  PetscCheck(tao->ineq_doublesided == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "TAOALMM does not support double-sided inequality constraint definition. Please restructure your inequality constraint to fit the form c(x) >= 0.");
+  PetscCheck(tao->eq_constrained == PETSC_TRUE || tao->ineq_constrained == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "Equality and/or inequality constraints must be defined before solver setup.");
   PetscCall(TaoComputeVariableBounds(tao));
   /* alias base vectors and create extras */
   PetscCall(VecGetType(tao->solution, &vec_type));
   auglag->Px = tao->solution;
-  if (!tao->gradient) { /* base gradient */
+  if (tao->gradient == NULL) { /* base gradient */
     PetscCall(VecDuplicate(tao->solution, &tao->gradient));
   }
   auglag->LgradX = tao->gradient;
-  if (!auglag->Xwork) { /* opt var work vector */
+  if (auglag->Xwork == NULL) { /* opt var work vector */
     PetscCall(VecDuplicate(tao->solution, &auglag->Xwork));
   }
-  if (tao->eq_constrained) {
+  if (tao->eq_constrained == PETSC_TRUE) {
     auglag->Ce = tao->constraints_equality;
     auglag->Ae = tao->jacobian_equality;
-    if (!auglag->Ye) { /* equality multipliers */
+    if (auglag->Ye == NULL) { /* equality multipliers */
       PetscCall(VecDuplicate(auglag->Ce, &auglag->Ye));
     }
-    if (!auglag->Cework) PetscCall(VecDuplicate(auglag->Ce, &auglag->Cework));
+    if (auglag->Cework == NULL) PetscCall(VecDuplicate(auglag->Ce, &auglag->Cework));
   }
-  if (tao->ineq_constrained) {
+  if (tao->ineq_constrained == PETSC_TRUE) {
     auglag->Ci = tao->constraints_inequality;
     auglag->Ai = tao->jacobian_inequality;
-    if (!auglag->Yi) { /* inequality multipliers */
+    if (auglag->Yi == NULL) { /* inequality multipliers */
       PetscCall(VecDuplicate(auglag->Ci, &auglag->Yi));
     }
-    if (!auglag->Ciwork) PetscCall(VecDuplicate(auglag->Ci, &auglag->Ciwork));
-    if (!auglag->Cizero) PetscCall(VecDuplicate(auglag->Ci, &auglag->Cizero));
-    if (!auglag->Ps) { /* slack vars */
+    if (auglag->Ciwork == NULL) PetscCall(VecDuplicate(auglag->Ci, &auglag->Ciwork));
+    if (auglag->Cizero == NULL) PetscCall(VecDuplicate(auglag->Ci, &auglag->Cizero));
+    if (auglag->Ps == NULL) { /* slack vars */
       PetscCall(VecDuplicate(auglag->Ci, &auglag->Ps));
     }
-    if (!auglag->LgradS) { /* slack component of Lagrangian gradient */
+    if (auglag->LgradS == NULL) { /* slack component of Lagrangian gradient */
       PetscCall(VecDuplicate(auglag->Ci, &auglag->LgradS));
     }
     /* create vector for combined primal space and the associated communication objects */
-    if (!auglag->P) {
+    if (auglag->P == NULL) {
       PetscCall(PetscMalloc1(2, &auglag->Parr));
       auglag->Parr[0] = auglag->Px;
       auglag->Parr[1] = auglag->Ps;
@@ -189,9 +189,9 @@ static PetscErrorCode TaoSetUp_ALMM(Tao tao)
       PetscCall(VecScatterCreate(auglag->P, auglag->Pis[0], auglag->Px, NULL, &auglag->Pscatter[0]));
       PetscCall(VecScatterCreate(auglag->P, auglag->Pis[1], auglag->Ps, NULL, &auglag->Pscatter[1]));
     }
-    if (tao->eq_constrained) {
+    if (tao->eq_constrained == PETSC_TRUE) {
       /* create vector for combined dual space and the associated communication objects */
-      if (!auglag->Y) {
+      if (auglag->Y == NULL) {
         PetscCall(PetscMalloc1(2, &auglag->Yarr));
         auglag->Yarr[0] = auglag->Ye;
         auglag->Yarr[1] = auglag->Yi;
@@ -200,16 +200,16 @@ static PetscErrorCode TaoSetUp_ALMM(Tao tao)
         PetscCall(VecScatterCreate(auglag->Y, auglag->Yis[0], auglag->Ye, NULL, &auglag->Yscatter[0]));
         PetscCall(VecScatterCreate(auglag->Y, auglag->Yis[1], auglag->Yi, NULL, &auglag->Yscatter[1]));
       }
-      if (!auglag->C) PetscCall(VecDuplicate(auglag->Y, &auglag->C));
+      if (auglag->C == NULL) PetscCall(VecDuplicate(auglag->Y, &auglag->C));
     } else {
-      if (!auglag->C) auglag->C = auglag->Ci;
-      if (!auglag->Y) auglag->Y = auglag->Yi;
+      if (auglag->C == NULL) auglag->C = auglag->Ci;
+      if (auglag->Y == NULL) auglag->Y = auglag->Yi;
     }
   } else {
-    if (!auglag->P) auglag->P = auglag->Px;
-    if (!auglag->G) auglag->G = auglag->LgradX;
-    if (!auglag->C) auglag->C = auglag->Ce;
-    if (!auglag->Y) auglag->Y = auglag->Ye;
+    if (auglag->P == NULL) auglag->P = auglag->Px;
+    if (auglag->G == NULL) auglag->G = auglag->LgradX;
+    if (auglag->C == NULL) auglag->C = auglag->Ce;
+    if (auglag->Y == NULL) auglag->Y = auglag->Ye;
   }
   /* create tao primal solution and gradient to interface with subsolver */
   PetscCall(VecDuplicate(auglag->P, &auglag->Psub));
@@ -240,22 +240,22 @@ static PetscErrorCode TaoSetUp_ALMM(Tao tao)
   PetscCall(TaoSetSolution(auglag->subsolver, auglag->Psub));
   PetscCall(TaoSetObjective(auglag->subsolver, TaoALMMSubsolverObjective_Private, (void *)auglag));
   PetscCall(TaoSetObjectiveAndGradient(auglag->subsolver, NULL, TaoALMMSubsolverObjectiveAndGradient_Private, (void *)auglag));
-  if (tao->bounded) {
+  if (tao->bounded == PETSC_TRUE) {
     /* make sure that the subsolver is a bound-constrained method */
     PetscCall(PetscObjectTypeCompare((PetscObject)auglag->subsolver, TAOCG, &is_cg));
     PetscCall(PetscObjectTypeCompare((PetscObject)auglag->subsolver, TAOLMVM, &is_lmvm));
-    if (is_cg) {
+    if (is_cg == PETSC_TRUE) {
       PetscCall(TaoSetType(auglag->subsolver, TAOBNCG));
       PetscCall(PetscInfo(tao, "TAOCG detected for bound-constrained problem, switching to TAOBNCG.\n"));
     }
-    if (is_lmvm) {
+    if (is_lmvm == PETSC_TRUE) {
       PetscCall(TaoSetType(auglag->subsolver, TAOBQNLS));
       PetscCall(PetscInfo(tao, "TAOLMVM detected for bound-constrained problem, switching to TAOBQNLS.\n"));
     }
     /* create lower and upper bound clone vectors for subsolver */
-    if (!auglag->PL) PetscCall(VecDuplicate(auglag->P, &auglag->PL));
-    if (!auglag->PU) PetscCall(VecDuplicate(auglag->P, &auglag->PU));
-    if (tao->ineq_constrained) {
+    if (auglag->PL == NULL) PetscCall(VecDuplicate(auglag->P, &auglag->PL));
+    if (auglag->PU == NULL) PetscCall(VecDuplicate(auglag->P, &auglag->PU));
+    if (tao->ineq_constrained == PETSC_TRUE) {
       /* create lower and upper bounds for slack, set lower to 0 */
       PetscCall(VecDuplicate(auglag->Ci, &SL));
       PetscCall(VecDuplicate(auglag->Ci, &SU));
@@ -276,11 +276,11 @@ static PetscErrorCode TaoSetUp_ALMM(Tao tao)
     /* CLASSIC's slack variable is bounded, so need to set bounds */
     //TODO what happens for non-constrained ALMM CLASSIC?
     if (auglag->type == TAO_ALMM_CLASSIC) {
-      if (tao->ineq_constrained) {
+      if (tao->ineq_constrained == PETSC_TRUE) {
         /* create lower and upper bound clone vectors for subsolver
          * They should be NFINITY and INFINITY                       */
-        if (!auglag->PL) PetscCall(VecDuplicate(auglag->P, &auglag->PL));
-        if (!auglag->PU) PetscCall(VecDuplicate(auglag->P, &auglag->PU));
+        if (auglag->PL == NULL) PetscCall(VecDuplicate(auglag->P, &auglag->PL));
+        if (auglag->PU == NULL) PetscCall(VecDuplicate(auglag->P, &auglag->PU));
         PetscCall(VecSet(auglag->PL, PETSC_NINFINITY));
         PetscCall(VecSet(auglag->PU, PETSC_INFINITY));
         /* create lower and upper bounds for slack, set lower to 0 */
@@ -299,11 +299,11 @@ static PetscErrorCode TaoSetUp_ALMM(Tao tao)
          * Unfortunately duplicate code                                 */
         PetscCall(PetscObjectTypeCompare((PetscObject)auglag->subsolver, TAOCG, &is_cg));
         PetscCall(PetscObjectTypeCompare((PetscObject)auglag->subsolver, TAOLMVM, &is_lmvm));
-        if (is_cg) {
+        if (is_cg == PETSC_TRUE) {
           PetscCall(TaoSetType(auglag->subsolver, TAOBNCG));
           PetscCall(PetscInfo(tao, "TAOCG detected for TAO_ALMM_CLASSIC, switching to TAOBNCG.\n"));
         }
-        if (is_lmvm) {
+        if (is_lmvm == PETSC_TRUE) {
           PetscCall(TaoSetType(auglag->subsolver, TAOBQNLS));
           PetscCall(PetscInfo(tao, "TAOLMVM detected for TAO_ALMM_CLASSIC, switching to TAOBQNLS.\n"));
         }
@@ -323,13 +323,13 @@ static PetscErrorCode TaoDestroy_ALMM(Tao tao)
   PetscCall(TaoDestroy(&auglag->subsolver));
   PetscCall(VecDestroy(&auglag->Psub));
   PetscCall(VecDestroy(&auglag->G));
-  if (tao->setupcalled) {
+  if (tao->setupcalled == PETSC_TRUE) {
     PetscCall(VecDestroy(&auglag->Xwork));
-    if (tao->eq_constrained) {
+    if (tao->eq_constrained == PETSC_TRUE) {
       PetscCall(VecDestroy(&auglag->Ye));     /* equality multipliers */
       PetscCall(VecDestroy(&auglag->Cework)); /* equality work vector */
     }
-    if (tao->ineq_constrained) {
+    if (tao->ineq_constrained == PETSC_TRUE) {
       PetscCall(VecDestroy(&auglag->Ps));     /* slack vars */
       PetscCall(PetscFree(auglag->Parr));     /* array of primal vectors */
       PetscCall(VecDestroy(&auglag->LgradS)); /* slack grad */
@@ -343,7 +343,7 @@ static PetscErrorCode TaoDestroy_ALMM(Tao tao)
       PetscCall(VecScatterDestroy(&auglag->Pscatter[0]));
       PetscCall(VecScatterDestroy(&auglag->Pscatter[1]));
       PetscCall(PetscFree(auglag->Pscatter));
-      if (tao->eq_constrained) {
+      if (tao->eq_constrained == PETSC_TRUE) {
         PetscCall(VecDestroy(&auglag->Y));     /* combo multipliers */
         PetscCall(PetscFree(auglag->Yarr));    /* array of dual vectors */
         PetscCall(VecDestroy(&auglag->C));     /* combo constraints */
@@ -355,7 +355,7 @@ static PetscErrorCode TaoDestroy_ALMM(Tao tao)
         PetscCall(PetscFree(auglag->Yscatter));
       }
     }
-    if (tao->bounded) {
+    if (tao->bounded == PETSC_TRUE) {
       PetscCall(VecDestroy(&auglag->PL)); /* lower bounds for subsolver */
       PetscCall(VecDestroy(&auglag->PU)); /* upper bounds for subsolver */
     } else {
@@ -516,14 +516,12 @@ static PetscErrorCode TaoALMMCombinePrimal_Private(Tao tao, Vec X, Vec S, Vec P)
   TAO_ALMM *auglag = (TAO_ALMM *)tao->data;
 
   PetscFunctionBegin;
-  if (tao->ineq_constrained) {
+  if (tao->ineq_constrained == PETSC_TRUE) {
     PetscCall(VecScatterBegin(auglag->Pscatter[0], X, P, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(auglag->Pscatter[0], X, P, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterBegin(auglag->Pscatter[1], S, P, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(auglag->Pscatter[1], S, P, INSERT_VALUES, SCATTER_REVERSE));
-  } else {
-    PetscCall(VecCopy(X, P));
-  }
+  } else PetscCall(VecCopy(X, P));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -532,18 +530,14 @@ static PetscErrorCode TaoALMMCombineDual_Private(Tao tao, Vec EQ, Vec IN, Vec Y)
   TAO_ALMM *auglag = (TAO_ALMM *)tao->data;
 
   PetscFunctionBegin;
-  if (tao->eq_constrained) {
-    if (tao->ineq_constrained) {
+  if (tao->eq_constrained == PETSC_TRUE) {
+    if (tao->ineq_constrained == PETSC_TRUE) {
       PetscCall(VecScatterBegin(auglag->Yscatter[0], EQ, Y, INSERT_VALUES, SCATTER_REVERSE));
       PetscCall(VecScatterEnd(auglag->Yscatter[0], EQ, Y, INSERT_VALUES, SCATTER_REVERSE));
       PetscCall(VecScatterBegin(auglag->Yscatter[1], IN, Y, INSERT_VALUES, SCATTER_REVERSE));
       PetscCall(VecScatterEnd(auglag->Yscatter[1], IN, Y, INSERT_VALUES, SCATTER_REVERSE));
-    } else {
-      PetscCall(VecCopy(EQ, Y));
-    }
-  } else {
-    PetscCall(VecCopy(IN, Y));
-  }
+    } else PetscCall(VecCopy(EQ, Y));
+  } else PetscCall(VecCopy(IN, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -552,14 +546,12 @@ static PetscErrorCode TaoALMMSplitPrimal_Private(Tao tao, Vec P, Vec X, Vec S)
   TAO_ALMM *auglag = (TAO_ALMM *)tao->data;
 
   PetscFunctionBegin;
-  if (tao->ineq_constrained) {
+  if (tao->ineq_constrained == PETSC_TRUE) {
     PetscCall(VecScatterBegin(auglag->Pscatter[0], P, X, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(auglag->Pscatter[0], P, X, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterBegin(auglag->Pscatter[1], P, S, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(auglag->Pscatter[1], P, S, INSERT_VALUES, SCATTER_FORWARD));
-  } else {
-    PetscCall(VecCopy(P, X));
-  }
+  } else PetscCall(VecCopy(P, X));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -570,13 +562,13 @@ static PetscErrorCode TaoALMMComputeOptimalityNorms_Private(Tao tao)
 
   PetscFunctionBegin;
   /* if bounded, project the gradient */
-  if (tao->bounded) PetscCall(VecBoundGradientProjection(auglag->LgradX, auglag->Px, tao->XL, tao->XU, auglag->LgradX));
+  if (tao->bounded == PETSC_TRUE) PetscCall(VecBoundGradientProjection(auglag->LgradX, auglag->Px, tao->XL, tao->XU, auglag->LgradX));
   if (auglag->type == TAO_ALMM_PHR) {
     PetscCall(VecNorm(auglag->LgradX, NORM_INFINITY, &auglag->gnorm));
     auglag->cenorm = 0.0;
-    if (tao->eq_constrained) PetscCall(VecNorm(auglag->Ce, NORM_INFINITY, &auglag->cenorm));
+    if (tao->eq_constrained == PETSC_TRUE) PetscCall(VecNorm(auglag->Ce, NORM_INFINITY, &auglag->cenorm));
     auglag->cinorm = 0.0;
-    if (tao->ineq_constrained) {
+    if (tao->ineq_constrained == PETSC_TRUE) {
       PetscCall(VecCopy(auglag->Yi, auglag->Ciwork));
       PetscCall(VecScale(auglag->Ciwork, -1.0 / auglag->mu));
       PetscCall(VecPointwiseMax(auglag->Ciwork, auglag->Ci, auglag->Ciwork));
@@ -602,11 +594,11 @@ static PetscErrorCode TaoALMMEvaluateIterate_Private(Tao tao)
 
   /* compute f, df/dx and the constraints */
   PetscCall(TaoComputeObjectiveAndGradient(tao, auglag->Px, &auglag->fval, auglag->LgradX));
-  if (tao->eq_constrained) {
+  if (tao->eq_constrained == PETSC_TRUE) {
     PetscCall(TaoComputeEqualityConstraints(tao, auglag->Px, auglag->Ce));
     PetscCall(TaoComputeJacobianEquality(tao, auglag->Px, auglag->Ae, auglag->Ae));
   }
-  if (tao->ineq_constrained) {
+  if (tao->ineq_constrained == PETSC_TRUE) {
     PetscCall(TaoComputeInequalityConstraints(tao, auglag->Px, auglag->Ci));
     PetscCall(TaoComputeJacobianInequality(tao, auglag->Px, auglag->Ai, auglag->Ai));
     switch (auglag->type) {
@@ -642,7 +634,7 @@ static PetscErrorCode TaoALMMComputePHRLagAndGradient_Private(Tao tao)
 
   PetscFunctionBegin;
   PetscCall(TaoALMMEvaluateIterate_Private(tao));
-  if (tao->eq_constrained) {
+  if (tao->eq_constrained == PETSC_TRUE) {
     /* Ce_work = mu*(Ce + Ye/mu) */
     PetscCall(VecWAXPY(auglag->Cework, 1.0 / auglag->mu, auglag->Ye, auglag->Ce));
     PetscCall(VecDot(auglag->Cework, auglag->Cework, &eq_norm)); /* contribution to scalar Lagrangian */
@@ -650,7 +642,7 @@ static PetscErrorCode TaoALMMComputePHRLagAndGradient_Private(Tao tao)
     /* dL/dX += mu*(Ce + Ye/mu)^T Ae */
     PetscCall(MatMultTransposeAdd(auglag->Ae, auglag->Cework, auglag->LgradX, auglag->LgradX));
   }
-  if (tao->ineq_constrained) {
+  if (tao->ineq_constrained == PETSC_TRUE) {
     /* Ci_work = mu * pmax(0, Ci + Yi/mu) where pmax() is pointwise max() */
     PetscCall(VecWAXPY(auglag->Ciwork, 1.0 / auglag->mu, auglag->Yi, auglag->Ci));
     PetscCall(VecPointwiseMax(auglag->Ciwork, auglag->Cizero, auglag->Ciwork));
@@ -682,7 +674,7 @@ static PetscErrorCode TaoALMMComputeAugLagAndGradient_Private(Tao tao)
 
   PetscFunctionBegin;
   PetscCall(TaoALMMEvaluateIterate_Private(tao));
-  if (tao->eq_constrained) {
+  if (tao->eq_constrained == PETSC_TRUE) {
     /* compute scalar contributions */
     PetscCall(VecDot(auglag->Ye, auglag->Ce, &yeTce));
     PetscCall(VecDot(auglag->Ce, auglag->Ce, &ceTce));
@@ -692,7 +684,7 @@ static PetscErrorCode TaoALMMComputeAugLagAndGradient_Private(Tao tao)
     PetscCall(MatMultTranspose(auglag->Ae, auglag->Ce, auglag->Xwork));
     PetscCall(VecAXPY(auglag->LgradX, auglag->mu, auglag->Xwork));
   }
-  if (tao->ineq_constrained) {
+  if (tao->ineq_constrained == PETSC_TRUE) {
     /* compute scalar contributions */
     PetscCall(VecDot(auglag->Yi, auglag->Ci, &yiTcims));
     PetscCall(VecDot(auglag->Ci, auglag->Ci, &cimsTcims));

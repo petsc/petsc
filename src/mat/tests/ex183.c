@@ -26,9 +26,9 @@ int main(int argc, char **args)
   Mat          A, *submats;
   MPI_Comm     subcomm;
   PetscMPIInt  rank, size, subrank, subsize, color;
-  PetscInt     m, n, N, bs, rstart, rend, i, j, k, total_subdomains, hash, nsubdomains = 1;
-  PetscInt     nis, *cols, gnsubdomains, gsubdomainnums[1], gsubdomainperm[1], s, gs;
-  PetscInt    *rowindices, *colindices, idx, rep;
+  PetscInt     m, n, N, bs, rstart, rend, i, j, k, total_subdomains, hash, nsubdomains = 1, nis, gnsubdomains, idx, rep;
+  PetscInt    *cols, *rowindices, *colindices;
+  PetscInt     gsubdomainnums[1], gsubdomainperm[1];
   PetscScalar *vals;
   IS           rowis[1], colis[1];
   PetscViewer  viewer;
@@ -98,11 +98,8 @@ int main(int argc, char **args)
   PetscCall(PetscMalloc2(rend - rstart, &rowindices, rend - rstart, &colindices));
 
   for (j = rstart; j < rend; ++j) {
-    if (permute_indices) {
-      idx = (j / bs * hash) * bs + j % bs;
-    } else {
-      idx = j;
-    }
+    if (permute_indices == PETSC_TRUE) idx = (j / bs * hash) * bs + j % bs;
+    else idx = j;
     rowindices[j - rstart] = idx % N;
     colindices[j - rstart] = (idx + m) % N;
   }
@@ -119,15 +116,15 @@ int main(int argc, char **args)
     number to be viewed.
   */
   PetscCall(PetscViewerASCIIPrintf(viewer, "Subdomains"));
-  if (permute_indices) PetscCall(PetscViewerASCIIPrintf(viewer, " (hash=%" PetscInt_FMT ")", hash));
+  if (permute_indices == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, " (hash=%" PetscInt_FMT ")", hash));
   PetscCall(PetscViewerASCIIPrintf(viewer, ":\n"));
   PetscCall(PetscViewerFlush(viewer));
 
   nsubdomains = 1;
-  for (s = 0; s < nsubdomains; ++s) gsubdomainperm[s] = s;
+  for (PetscInt s = 0; s < nsubdomains; ++s) gsubdomainperm[s] = s;
   PetscCall(PetscObjectsListGetGlobalNumbering(PETSC_COMM_WORLD, 1, (PetscObject *)rowis, &gnsubdomains, gsubdomainnums));
   PetscCall(PetscSortIntWithPermutation(nsubdomains, gsubdomainnums, gsubdomainperm));
-  for (gs = 0, s = 0; gs < gnsubdomains; ++gs) {
+  for (PetscInt gs = 0, s = 0; gs < gnsubdomains; ++gs) {
     PetscInt ss;
     if (s < nsubdomains) {
       ss = gsubdomainperm[s];
@@ -145,7 +142,7 @@ int main(int argc, char **args)
   PetscCall(MatGetVecType(A, &vtype));
   PetscCall(MatGetVecType(submats[0], &subtype));
   PetscCall(PetscStrcmp(vtype, subtype, &flg));
-  PetscCheck(flg, subcomm, PETSC_ERR_PLIB, "Submatrix vector type %s differs from the parent vector type %s", subtype, vtype);
+  PetscCheck(flg == PETSC_TRUE, subcomm, PETSC_ERR_PLIB, "Submatrix vector type %s differs from the parent vector type %s", subtype, vtype);
   PetscCall(MatGetBlockSizes(submats[0], &i, &j));
   PetscCheck(i == bs && j == bs, subcomm, PETSC_ERR_PLIB, "Submatrix block sizes %" PetscInt_FMT " and %" PetscInt_FMT " differ from the requested block size %" PetscInt_FMT, i, j, bs);
   /*
@@ -154,10 +151,10 @@ int main(int argc, char **args)
     number to be viewed. Also all MPI processes need to call PetscViewerGetSubViewer() the same number of times
   */
   PetscCall(PetscViewerASCIIPrintf(viewer, "Submatrices (repetition 1):\n"));
-  for (s = 0; s < nsubdomains; ++s) gsubdomainperm[s] = s;
+  for (PetscInt s = 0; s < nsubdomains; ++s) gsubdomainperm[s] = s;
   PetscCall(PetscObjectsListGetGlobalNumbering(PETSC_COMM_WORLD, 1, (PetscObject *)submats, &gnsubdomains, gsubdomainnums));
   PetscCall(PetscSortIntWithPermutation(nsubdomains, gsubdomainnums, gsubdomainperm));
-  for (gs = 0, s = 0; gs < gnsubdomains; ++gs) {
+  for (PetscInt gs = 0, s = 0; gs < gnsubdomains; ++gs) {
     PetscViewer subviewer = NULL;
     if (s < nsubdomains) {
       PetscInt ss;
@@ -182,7 +179,7 @@ int main(int argc, char **args)
   PetscCall(MatGetVecType(A, &vtype));
   PetscCall(MatGetVecType(submats[0], &subtype));
   PetscCall(PetscStrcmp(vtype, subtype, &flg));
-  PetscCheck(flg, subcomm, PETSC_ERR_PLIB, "Submatrix vector type %s differs from the parent vector type %s", subtype, vtype);
+  PetscCheck(flg == PETSC_TRUE, subcomm, PETSC_ERR_PLIB, "Submatrix vector type %s differs from the parent vector type %s", subtype, vtype);
   PetscCall(MatGetBlockSizes(submats[0], &i, &j));
   PetscCheck(i == bs && j == bs, subcomm, PETSC_ERR_PLIB, "Submatrix block sizes %" PetscInt_FMT " and %" PetscInt_FMT " differ from the requested block size %" PetscInt_FMT, i, j, bs);
   /*
@@ -191,10 +188,10 @@ int main(int argc, char **args)
     number to be viewed.
   */
   PetscCall(PetscViewerASCIIPrintf(viewer, "Submatrices (repetition 2):\n"));
-  for (s = 0; s < nsubdomains; ++s) gsubdomainperm[s] = s;
+  for (PetscInt s = 0; s < nsubdomains; ++s) gsubdomainperm[s] = s;
   PetscCall(PetscObjectsListGetGlobalNumbering(PETSC_COMM_WORLD, 1, (PetscObject *)submats, &gnsubdomains, gsubdomainnums));
   PetscCall(PetscSortIntWithPermutation(nsubdomains, gsubdomainnums, gsubdomainperm));
-  for (gs = 0, s = 0; gs < gnsubdomains; ++gs) {
+  for (PetscInt gs = 0, s = 0; gs < gnsubdomains; ++gs) {
     PetscViewer subviewer = NULL;
     if (s < nsubdomains) {
       PetscInt ss;

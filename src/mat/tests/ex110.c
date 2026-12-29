@@ -4,15 +4,14 @@ static char help[] = "Testing MatCreateMPIAIJWithSplitArrays().\n\n";
 
 int main(int argc, char **argv)
 {
-  Mat             A, B;
-  PetscInt        i, j, column, *ooj;
-  PetscInt       *di, *dj, *oi, *oj, nd;
+  Mat             A, B, AA, AB;
+  PetscInt        column, nd;
+  PetscInt       *ooj, *di, *dj, *oi, *oj;
   const PetscInt *garray;
   PetscScalar    *oa, *da;
   PetscScalar     value;
   PetscRandom     rctx;
   PetscBool       equal, done;
-  Mat             AA, AB;
   PetscMPIInt     size, rank;
 
   PetscFunctionBeginUser;
@@ -28,8 +27,8 @@ int main(int argc, char **argv)
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rctx));
   PetscCall(PetscRandomSetFromOptions(rctx));
 
-  for (i = 5 * rank; i < 5 * rank + 5; i++) {
-    for (j = 0; j < 5 * size; j++) {
+  for (PetscInt i = 5 * rank; i < 5 * rank + 5; i++) {
+    for (PetscInt j = 0; j < 5 * size; j++) {
       PetscCall(PetscRandomGetValue(rctx, &value));
       column = (PetscInt)(5 * size * PetscRealPart(value));
       PetscCall(PetscRandomGetValue(rctx, &value));
@@ -48,7 +47,7 @@ int main(int argc, char **argv)
   PetscCall(PetscMalloc1(oi[5], &ooj));
   PetscCall(PetscArraycpy(ooj, oj, oi[5]));
   /* modify the column entries in the non-diagonal portion back to global numbering */
-  for (i = 0; i < oi[5]; i++) ooj[i] = garray[ooj[i]];
+  for (PetscInt i = 0; i < oi[5]; i++) ooj[i] = garray[ooj[i]];
 
   PetscCall(MatCreateMPIAIJWithSplitArrays(PETSC_COMM_WORLD, 5, 5, PETSC_DETERMINE, PETSC_DETERMINE, di, dj, da, oi, ooj, oa, &B));
   PetscCall(MatSetUp(B));
@@ -59,7 +58,7 @@ int main(int argc, char **argv)
   PetscCall(MatRestoreRowIJ(AB, 0, PETSC_FALSE, PETSC_FALSE, &nd, (const PetscInt **)&oi, (const PetscInt **)&oj, &done));
   PetscCall(MatSeqAIJRestoreArray(AB, &oa));
 
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Likely a bug in MatCreateMPIAIJWithSplitArrays()");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Likely a bug in MatCreateMPIAIJWithSplitArrays()");
 
   /* Free spaces */
   PetscCall(PetscFree(ooj));

@@ -144,7 +144,7 @@ int main(int argc, char **argv)
   PetscCall(DMStagCreateISFromStencils(dmSolc, 1, &stencil_set[2], &ispc));
 
   /* Assemble velocity-velocity system */
-  if (extractSystem) {
+  if (extractSystem == PETSC_TRUE) {
     Mat A, Ac;
     Vec tmp, rhs;
 
@@ -168,7 +168,7 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectSetName((PetscObject)Auuc, "Auuc"));
 
   /* Create Transfer Operators and scaling for the velocity-velocity block */
-  if (extractTransferOperators) {
+  if (extractTransferOperators == PETSC_TRUE) {
     Mat II, R;
     Vec s, tmp;
 
@@ -204,7 +204,7 @@ int main(int argc, char **argv)
   PetscCall(KSPSetOperators(kspc, Auuc, Auuc));
   PetscCall(KSPSetFromOptions(ksp));
 
-  if (analyze) {
+  if (analyze == PETSC_TRUE) {
     mctx.dm      = dmuu;
     mctx.solRef  = NULL; /* Reference solution not computed for u-u only */
     mctx.solPrev = NULL; /* Populated automatically */
@@ -216,7 +216,7 @@ int main(int argc, char **argv)
   PetscCall(KSPSolve(ksp, fu, xu));
 
   /* Clean up and finalize PETSc */
-  if (analyze) {
+  if (analyze == PETSC_TRUE) {
     PetscCall(VecDestroy(&mctx.solPrev));
     PetscCall(VecDestroy(&mctx.solRef));
     PetscCall(VecDestroy(&mctx.solRefNum));
@@ -248,14 +248,12 @@ This scaling is necessary for multigrid to converge.
 static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
 {
   PetscInt      N[2], dof[3];
-  PetscBool     isLastRankx, isLastRanky, isFirstRankx, isFirstRanky;
-  PetscInt      ex, ey, startx, starty, nx, ny;
-  PetscInt      iprev, icenter, inext;
+  PetscBool     isLastRankx, isLastRanky, isFirstRankx, isFirstRanky, hasPressure;
+  PetscInt      startx, starty, nx, ny, iprev, icenter, inext;
   Mat           A;
   Vec           rhs;
   PetscReal     hx, hy, dv, bogusScale;
   PetscScalar **cArrX, **cArrY;
-  PetscBool     hasPressure;
 
   PetscFunctionBeginUser;
   /* Determine whether or not to create system including pressure dof (on elements) */
@@ -268,12 +266,10 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
 
   PetscCall(DMCreateMatrix(dm, pA));
   A = *pA;
-  if (pRhs) {
+  if (pRhs != NULL) {
     PetscCall(DMCreateGlobalVector(dm, pRhs));
     rhs = *pRhs;
-  } else {
-    rhs = NULL;
-  }
+  } else rhs = NULL;
   PetscCall(DMStagGetCorners(dm, &startx, &starty, NULL, &nx, &ny, NULL, NULL, NULL, NULL));
   PetscCall(DMStagGetGlobalSizes(dm, &N[0], &N[1], NULL));
   PetscCall(DMStagGetIsLastRank(dm, &isLastRankx, &isLastRanky, NULL));
@@ -288,8 +284,8 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
 
   /* Loop over all local elements. Note that it may be more efficient in real
      applications to loop over each boundary separately */
-  for (ey = starty; ey < starty + ny; ++ey) {
-    for (ex = startx; ex < startx + nx; ++ex) {
+  for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+    for (PetscInt ex = startx; ex < startx + nx; ++ex) {
       if (ex == N[0] - 1) {
         /* Right Boundary velocity Dirichlet */
         DMStagStencil row;
@@ -301,7 +297,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
         row.loc                = RIGHT;
         row.c                  = 0;
         PetscCall(DMStagMatSetValuesStencil(dm, A, 1, &row, 1, &row, &valA, INSERT_VALUES));
-        if (rhs) {
+        if (rhs != NULL) {
           valRhs = bogusScale * uxRef(cArrX[ex][inext], cArrY[ey][icenter]);
           PetscCall(DMStagVecSetValuesStencil(dm, rhs, 1, &row, &valRhs, INSERT_VALUES));
         }
@@ -316,7 +312,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
         row.loc                = UP;
         row.c                  = 0;
         PetscCall(DMStagMatSetValuesStencil(dm, A, 1, &row, 1, &row, &valA, INSERT_VALUES));
-        if (rhs) {
+        if (rhs != NULL) {
           valRhs = uyRef(cArrX[ex][icenter], cArrY[ey][inext]);
           PetscCall(DMStagVecSetValuesStencil(dm, rhs, 1, &row, &valRhs, INSERT_VALUES));
         }
@@ -332,7 +328,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
         row.loc                = DOWN;
         row.c                  = 0;
         PetscCall(DMStagMatSetValuesStencil(dm, A, 1, &row, 1, &row, &valA, INSERT_VALUES));
-        if (rhs) {
+        if (rhs != NULL) {
           valRhs = uyRef(cArrX[ex][icenter], cArrY[ey][iprev]);
           PetscCall(DMStagVecSetValuesStencil(dm, rhs, 1, &row, &valRhs, INSERT_VALUES));
         }
@@ -369,7 +365,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           col[3].loc = DOWN;
           col[3].c   = 0;
           valA[3]    = dv * 1.0 / (hx * hx);
-          if (hasPressure) {
+          if (hasPressure == PETSC_TRUE) {
             nEntries += 2;
             col[4].i   = ex;
             col[4].j   = ey - 1;
@@ -406,7 +402,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           col[3].c   = 0;
           valA[3]    = dv * 1.0 / (hx * hx);
           /* Missing right element */
-          if (hasPressure) {
+          if (hasPressure == PETSC_TRUE) {
             nEntries += 2;
             col[4].i   = ex;
             col[4].j   = ey - 1;
@@ -446,7 +442,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           col[4].loc = DOWN;
           col[4].c   = 0;
           valA[4]    = dv * 1.0 / (hx * hx);
-          if (hasPressure) {
+          if (hasPressure == PETSC_TRUE) {
             nEntries += 2;
             col[5].i   = ex;
             col[5].j   = ey - 1;
@@ -461,7 +457,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           }
         }
         PetscCall(DMStagMatSetValuesStencil(dm, A, 1, &row, nEntries, col, valA, INSERT_VALUES));
-        if (rhs) {
+        if (rhs != NULL) {
           valRhs = dv * fy(cArrX[ex][icenter], cArrY[ey][iprev]);
           PetscCall(DMStagVecSetValuesStencil(dm, rhs, 1, &row, &valRhs, INSERT_VALUES));
         }
@@ -477,7 +473,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
         row.loc                = LEFT;
         row.c                  = 0;
         PetscCall(DMStagMatSetValuesStencil(dm, A, 1, &row, 1, &row, &valA, INSERT_VALUES));
-        if (rhs) {
+        if (rhs != NULL) {
           valRhs = uxRef(cArrX[ex][iprev], cArrY[ey][icenter]);
           PetscCall(DMStagVecSetValuesStencil(dm, rhs, 1, &row, &valRhs, INSERT_VALUES));
         }
@@ -514,7 +510,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           col[3].loc = LEFT;
           col[3].c   = 0;
           valA[3]    = dv * 1.0 / (hx * hx);
-          if (hasPressure) {
+          if (hasPressure == PETSC_TRUE) {
             nEntries += 2;
             col[4].i   = ex - 1;
             col[4].j   = ey;
@@ -555,7 +551,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           col[3].loc = LEFT;
           col[3].c   = 0;
           valA[3]    = dv * 1.0 / (hx * hx);
-          if (hasPressure) {
+          if (hasPressure == PETSC_TRUE) {
             nEntries += 2;
             col[4].i   = ex - 1;
             col[4].j   = ey;
@@ -596,7 +592,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           col[4].loc = LEFT;
           col[4].c   = 0;
           valA[4]    = dv * 1.0 / (hx * hx);
-          if (hasPressure) {
+          if (hasPressure == PETSC_TRUE) {
             nEntries += 2;
             col[5].i   = ex - 1;
             col[5].j   = ey;
@@ -611,7 +607,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           }
         }
         PetscCall(DMStagMatSetValuesStencil(dm, A, 1, &row, nEntries, col, valA, INSERT_VALUES));
-        if (rhs) {
+        if (rhs != NULL) {
           valRhs = dv * fx(cArrX[ex][iprev], cArrY[ey][icenter]);
           PetscCall(DMStagVecSetValuesStencil(dm, rhs, 1, &row, &valRhs, INSERT_VALUES));
         }
@@ -620,7 +616,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
       /* P equation : u_x + v_y = g
          Note that this includes an explicit zero on the diagonal. This is only needed for
          direct solvers (not required if using an iterative solver and setting the constant-pressure nullspace) */
-      if (hasPressure) {
+      if (hasPressure == PETSC_TRUE) {
         DMStagStencil row, col[5];
         PetscScalar   valA[5], valRhs;
 
@@ -652,7 +648,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
         col[4]     = row;
         valA[4]    = dv * 0.0;
         PetscCall(DMStagMatSetValuesStencil(dm, A, 1, &row, 5, col, valA, INSERT_VALUES));
-        if (rhs) {
+        if (rhs != NULL) {
           valRhs = dv * g(cArrX[ex][icenter], cArrY[ey][icenter]);
           PetscCall(DMStagVecSetValuesStencil(dm, rhs, 1, &row, &valRhs, INSERT_VALUES));
         }
@@ -662,7 +658,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
   PetscCall(DMStagRestoreProductCoordinateArraysRead(dm, &cArrX, &cArrY, NULL));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-  if (rhs) {
+  if (rhs != NULL) {
     PetscCall(VecAssemblyBegin(rhs));
     PetscCall(VecAssemblyEnd(rhs));
   }
@@ -681,7 +677,7 @@ PetscErrorCode DMStagAnalysisKSPMonitor(KSP ksp, PetscInt it, PetscReal rnorm, v
   PetscCall(KSPBuildSolution(ksp, NULL, &sol)); /* don't destroy sol */
   PetscCall(KSPBuildResidual(ksp, NULL, NULL, &r));
   dm = ctx->dm; /* Would typically get this with VecGetDM(), KSPGetDM() */
-  PetscCheck(dm, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Analysis monitor requires a DM which is properly associated with the solution Vec");
+  PetscCheck(dm != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Analysis monitor requires a DM which is properly associated with the solution Vec");
   PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), " *** DMStag Analysis KSP Monitor (it. %" PetscInt_FMT ") ***\n", it));
   PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), " Residual Norm: %g\n", (double)rnorm));
   PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), " Dumping files...\n"));
@@ -721,7 +717,7 @@ PetscErrorCode DMStagAnalysisKSPMonitor(KSP ksp, PetscInt it, PetscReal rnorm, v
     PetscCall(DMDestroy(&da));
   }
 
-  if (ctx->solRef) {
+  if (ctx->solRef != NULL) {
     Vec e;
     PetscCall(VecDuplicate(ctx->solRef, &e));
     PetscCall(VecCopy(ctx->solRef, e));
@@ -765,7 +761,7 @@ PetscErrorCode DMStagAnalysisKSPMonitor(KSP ksp, PetscInt it, PetscReal rnorm, v
   }
 
   /* Repeat error computations wrt an "exact" solution to the discrete equations */
-  if (ctx->solRefNum) {
+  if (ctx->solRefNum != NULL) {
     Vec e;
     PetscCall(VecDuplicate(ctx->solRefNum, &e));
     PetscCall(VecCopy(ctx->solRefNum, e));
@@ -809,9 +805,8 @@ PetscErrorCode DMStagAnalysisKSPMonitor(KSP ksp, PetscInt it, PetscReal rnorm, v
   }
 
   /* Step */
-  if (!ctx->solPrev) {
-    PetscCall(VecDuplicate(sol, &ctx->solPrev));
-  } else {
+  if (ctx->solPrev == NULL) PetscCall(VecDuplicate(sol, &ctx->solPrev));
+  else {
     Vec diff;
     PetscCall(VecDuplicate(sol, &diff));
     PetscCall(VecCopy(sol, diff));

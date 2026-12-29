@@ -110,7 +110,7 @@ PETSC_EXTERN PetscErrorCode DMMoabSetBlockFills(DM, const PetscInt *, const Pets
 PETSC_EXTERN PetscErrorCode DMMoabGetHierarchyLevel(DM, PetscInt *);
 
 PETSC_EXTERN PetscErrorCode DMMoabGetDimension(DM, PetscInt *);
-PETSC_EXTERN PetscErrorCode DMMoabGetMaterialBlock(DM, const moab::EntityHandle, PetscInt *);
+PETSC_EXTERN PetscErrorCode DMMoabGetMaterialBlock(DM, moab::EntityHandle, PetscInt *);
 
 PETSC_EXTERN PetscErrorCode DMMoabGetSize(DM, PetscInt *, PetscInt *);
 PETSC_EXTERN PetscErrorCode DMMoabGetLocalSize(DM, PetscInt *, PetscInt *, PetscInt *, PetscInt *);
@@ -129,7 +129,7 @@ PETSC_EXTERN PetscErrorCode DMMoabSetFieldVector(DM, PetscInt, Vec);
 PETSC_EXTERN PetscErrorCode DMMoabSetGlobalFieldVector(DM, Vec);
 
 PETSC_EXTERN PetscErrorCode DMMoabCreateVertices(DM, const PetscReal *, PetscInt, moab::Range *);
-PETSC_EXTERN PetscErrorCode DMMoabCreateElement(DM, const moab::EntityType, const moab::EntityHandle *, PetscInt, moab::EntityHandle *);
+PETSC_EXTERN PetscErrorCode DMMoabCreateElement(DM, moab::EntityType, const moab::EntityHandle *, PetscInt, moab::EntityHandle *);
 PETSC_EXTERN PetscErrorCode DMMoabCreateSubmesh(DM, DM *);
 PETSC_EXTERN PetscErrorCode DMMoabRenumberMeshEntities(DM);
 
@@ -152,15 +152,15 @@ PETSC_EXTERN PetscErrorCode DMMoabGetElementConnectivity(DM, moab::EntityHandle,
 PETSC_EXTERN PetscErrorCode DMMoabGetVertexConnectivity(DM, moab::EntityHandle, PetscInt *, moab::EntityHandle **);
 PETSC_EXTERN PetscErrorCode DMMoabRestoreVertexConnectivity(DM, moab::EntityHandle, PetscInt *, moab::EntityHandle **);
 PETSC_EXTERN PetscErrorCode DMMoabGetVertexCoordinates(DM, PetscInt, const moab::EntityHandle *, PetscReal *);
-PETSC_EXTERN PetscErrorCode DMMoabIsEntityOnBoundary(DM, const moab::EntityHandle, PetscBool *);
+PETSC_EXTERN PetscErrorCode DMMoabIsEntityOnBoundary(DM, moab::EntityHandle, PetscBool *);
 PETSC_EXTERN PetscErrorCode DMMoabCheckBoundaryVertices(DM, PetscInt, const moab::EntityHandle *, PetscBool *);
 PETSC_EXTERN PetscErrorCode DMMoabGetBoundaryMarkers(DM, const moab::Range **, const moab::Range **, const moab::Range **);
 
 /* TODO: Replace nverts/coords with just moab::EntityHandle -- can also eliminate dim */
 /* TODO: Replace quad/npts with PetscDT */
-PETSC_EXTERN PetscErrorCode DMMoabFEMCreateQuadratureDefault(const PetscInt, const PetscInt, PetscQuadrature *);
-PETSC_EXTERN PetscErrorCode DMMoabFEMComputeBasis(const PetscInt, const PetscInt, const PetscReal *, const PetscQuadrature, PetscReal *, PetscReal *, PetscReal *, PetscReal **);
-PETSC_EXTERN PetscErrorCode DMMoabPToRMapping(const PetscInt, const PetscInt, const PetscReal *, const PetscReal *, PetscReal *, PetscReal *);
+PETSC_EXTERN PetscErrorCode DMMoabFEMCreateQuadratureDefault(PetscInt, PetscInt, PetscQuadrature *);
+PETSC_EXTERN PetscErrorCode DMMoabFEMComputeBasis(PetscInt, PetscInt, const PetscReal *, const PetscQuadrature, PetscReal *, PetscReal *, PetscReal *, PetscReal **);
+PETSC_EXTERN PetscErrorCode DMMoabPToRMapping(PetscInt, PetscInt, const PetscReal *, const PetscReal *, PetscReal *, PetscReal *);
 
 /* DM utility creation interface */
 PETSC_EXTERN PetscErrorCode DMMoabCreateBoxMesh(MPI_Comm, PetscInt, PetscBool, const PetscReal *, PetscInt, PetscInt, DM *);

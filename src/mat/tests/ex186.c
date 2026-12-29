@@ -8,6 +8,7 @@ int main(int argc, char **args)
   PetscInt    n = 4, m = 2; // Example dimensions
   PetscMPIInt size;
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This example is for sequential runs only.");
@@ -15,8 +16,7 @@ int main(int argc, char **args)
   // Create dense matrix P (n x m)
   PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, n, m, NULL, &P));
   PetscScalar P_values[] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0};
-  PetscInt    rows[]     = {0, 1, 2, 3};
-  PetscInt    cols[]     = {0, 1};
+  PetscInt    rows[] = {0, 1, 2, 3}, cols[] = {0, 1};
   PetscCall(MatSetValues(P, n, rows, m, cols, P_values, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(P, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(P, MAT_FINAL_ASSEMBLY));

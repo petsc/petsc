@@ -11,7 +11,7 @@ int main(int argc, char **args)
   Mat         array[Q * Q], A, a;
   Vec         b, x, sub;
   IS          rows[Q];
-  PetscInt    i, j, *outer, M, N, found = Q;
+  PetscInt    j, *outer, M, N, found = Q;
   PetscMPIInt size;
   PetscBool   flg;
   PetscRandom rctx;
@@ -22,23 +22,19 @@ int main(int argc, char **args)
   PetscCall(PetscMalloc1(found, &outer));
   PetscCall(PetscOptionsGetIntArray(NULL, NULL, "-outer_fieldsplit_sizes", outer, &found, &flg));
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rctx));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCheck(found != 1, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must supply more than one field");
     j = 0;
-    for (i = 0; i < found; ++i) j += outer[i];
+    for (PetscInt i = 0; i < found; ++i) j += outer[i];
     PetscCheck(j == Q, PETSC_COMM_WORLD, PETSC_ERR_USER, "Sum of outer fieldsplit sizes (%" PetscInt_FMT ") greater than number of blocks in MatNest (%d)", j, Q);
   }
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   size = PetscMax(3, size);
-  for (i = 0; i < Q * Q; ++i) array[i] = NULL;
-  for (i = 0; i < Q; ++i) {
-    if (i == 0) {
-      PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, size, size, 1, NULL, 0, NULL, array + (Q + 1) * i));
-    } else if (i == 1 || i == 3) {
-      PetscCall(MatCreateSBAIJ(PETSC_COMM_WORLD, 2, PETSC_DECIDE, PETSC_DECIDE, size, size, 1, NULL, 0, NULL, array + (Q + 1) * i));
-    } else if (i == 2 || i == 4) {
-      PetscCall(MatCreateBAIJ(PETSC_COMM_WORLD, 2, PETSC_DECIDE, PETSC_DECIDE, size, size, 1, NULL, 0, NULL, array + (Q + 1) * i));
-    }
+  for (PetscInt i = 0; i < Q * Q; ++i) array[i] = NULL;
+  for (PetscInt i = 0; i < Q; ++i) {
+    if (i == 0) PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, size, size, 1, NULL, 0, NULL, array + (Q + 1) * i));
+    else if (i == 1 || i == 3) PetscCall(MatCreateSBAIJ(PETSC_COMM_WORLD, 2, PETSC_DECIDE, PETSC_DECIDE, size, size, 1, NULL, 0, NULL, array + (Q + 1) * i));
+    else if (i == 2 || i == 4) PetscCall(MatCreateBAIJ(PETSC_COMM_WORLD, 2, PETSC_DECIDE, PETSC_DECIDE, size, size, 1, NULL, 0, NULL, array + (Q + 1) * i));
     PetscCall(MatAssemblyBegin(array[(Q + 1) * i], MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(array[(Q + 1) * i], MAT_FINAL_ASSEMBLY));
     PetscCall(MatShift(array[(Q + 1) * i], 100 + i + 1));
@@ -51,13 +47,10 @@ int main(int argc, char **args)
     size *= 2;
   }
   PetscCall(MatGetSize(array[0], &M, NULL));
-  for (i = 2; i < Q; ++i) {
+  for (PetscInt i = 2; i < Q; ++i) {
     PetscCall(MatGetSize(array[(Q + 1) * i], NULL, &N));
-    if (i != Q - 1) {
-      PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, i == 3 ? N : M, i == 3 ? M : N, 0, NULL, 0, NULL, array + i));
-    } else {
-      PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, M, N, NULL, array + i));
-    }
+    if (i != Q - 1) PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, i == 3 ? N : M, i == 3 ? M : N, 0, NULL, 0, NULL, array + i));
+    else PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, M, N, NULL, array + i));
     PetscCall(MatAssemblyBegin(array[i], MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(array[i], MAT_FINAL_ASSEMBLY));
     PetscCall(MatSetRandom(array[i], rctx));
@@ -69,13 +62,10 @@ int main(int argc, char **args)
     }
   }
   PetscCall(MatGetSize(array[0], NULL, &N));
-  for (i = 2; i < Q; i += 2) {
+  for (PetscInt i = 2; i < Q; i += 2) {
     PetscCall(MatGetSize(array[(Q + 1) * i], &M, NULL));
-    if (i != Q - 1) {
-      PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, M, N, 2, NULL, 2, NULL, array + Q * i));
-    } else {
-      PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, N, M, NULL, array + Q * i));
-    }
+    if (i != Q - 1) PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, M, N, 2, NULL, 2, NULL, array + Q * i));
+    else PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, N, M, NULL, array + Q * i));
     PetscCall(MatAssemblyBegin(array[Q * i], MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(array[Q * i], MAT_FINAL_ASSEMBLY));
     PetscCall(MatSetRandom(array[Q * i], rctx));
@@ -87,7 +77,7 @@ int main(int argc, char **args)
     }
   }
   PetscCall(MatGetSize(array[(Q + 1) * 3], &M, NULL));
-  for (i = 1; i < 3; ++i) {
+  for (PetscInt i = 1; i < 3; ++i) {
     PetscCall(MatGetSize(array[(Q + 1) * i], NULL, &N));
     PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, M, N, 2, NULL, 2, NULL, array + Q * 3 + i));
     PetscCall(MatAssemblyBegin(array[Q * 3 + i], MAT_FINAL_ASSEMBLY));
@@ -103,12 +93,12 @@ int main(int argc, char **args)
   PetscCall(MatDestroy(&a));
   PetscCall(MatDestroy(array + Q * Q - 1));
   PetscCall(MatCreateNest(PETSC_COMM_WORLD, Q, NULL, Q, NULL, array, &A));
-  for (i = 0; i < Q; ++i) PetscCall(MatDestroy(array + (Q + 1) * i));
-  for (i = 2; i < Q; ++i) {
+  for (PetscInt i = 0; i < Q; ++i) PetscCall(MatDestroy(array + (Q + 1) * i));
+  for (PetscInt i = 2; i < Q; ++i) {
     PetscCall(MatDestroy(array + i));
     PetscCall(MatDestroy(array + Q * i));
   }
-  for (i = 1; i < 3; ++i) PetscCall(MatDestroy(array + Q * 3 + i));
+  for (PetscInt i = 1; i < 3; ++i) PetscCall(MatDestroy(array + Q * 3 + i));
   PetscCall(MatDestroy(array + Q + Q - 1));
   PetscCall(KSPSetOperators(ksp, A, A));
   PetscCall(MatNestGetISs(A, rows, NULL));
@@ -118,7 +108,7 @@ int main(int argc, char **args)
   for (j = 0; j < found; ++j) {
     IS expand1, expand2;
     PetscCall(ISDuplicate(rows[M], &expand1));
-    for (i = 1; i < outer[j]; ++i) {
+    for (PetscInt i = 1; i < outer[j]; ++i) {
       PetscCall(ISExpand(expand1, rows[M + i], &expand2));
       PetscCall(ISDestroy(&expand1));
       expand1 = expand2;
@@ -130,42 +120,42 @@ int main(int argc, char **args)
   PetscCall(KSPSetFromOptions(ksp));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_matmult", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat D, E, F, H;
     PetscCall(MatConvert(A, MATDENSE, MAT_INITIAL_MATRIX, &D));
     PetscCall(MatMultEqual(A, D, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatDense != MatNest");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatDense != MatNest");
     PetscCall(MatZeroEntries(D));
     PetscCall(MatConvert(A, MATDENSE, MAT_REUSE_MATRIX, &D));
     PetscCall(MatMultEqual(A, D, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatDense != MatNest");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatDense != MatNest");
     PetscCall(MatConvert(D, MATAIJ, MAT_INITIAL_MATRIX, &E));
     PetscCall(MatMultEqual(E, D, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatDense != MatAIJ");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatDense != MatAIJ");
     PetscCall(MatZeroEntries(E));
     PetscCall(MatConvert(D, MATAIJ, MAT_REUSE_MATRIX, &E));
     PetscCall(MatMultEqual(E, D, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatDense != MatAIJ");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatDense != MatAIJ");
     PetscCall(MatConvert(E, MATDENSE, MAT_INPLACE_MATRIX, &E));
     PetscCall(MatMultEqual(A, E, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatAIJ != MatNest");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatAIJ != MatNest");
     PetscCall(MatConvert(D, MATAIJ, MAT_INPLACE_MATRIX, &D));
     PetscCall(MatMultEqual(A, D, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatDense != MatNest");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatDense != MatNest");
     PetscCall(MatDestroy(&E));
     PetscCall(MatCreateHermitianTranspose(D, &E));
     PetscCall(MatConvert(E, MATAIJ, MAT_INITIAL_MATRIX, &F));
     PetscCall(MatMultEqual(E, F, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatHermitianTranspose != MatAIJ");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatHermitianTranspose != MatAIJ");
     PetscCall(MatZeroEntries(F));
     PetscCall(MatConvert(E, MATAIJ, MAT_REUSE_MATRIX, &F));
     PetscCall(MatMultEqual(E, F, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatHermitianTranspose != MatAIJ");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatHermitianTranspose != MatAIJ");
     PetscCall(MatDestroy(&F));
     PetscCall(MatConvert(E, MATAIJ, MAT_INPLACE_MATRIX, &E));
     PetscCall(MatCreateHermitianTranspose(D, &H));
     PetscCall(MatMultEqual(E, H, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatHermitianTranspose != MatAIJ");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatHermitianTranspose != MatAIJ");
     PetscCall(MatDestroy(&H));
     PetscCall(MatDestroy(&E));
     PetscCall(MatDestroy(&D));

@@ -32,11 +32,8 @@ PetscErrorCode EventFunction(TS ts, PetscReal t, Vec U, PetscReal *fvalue, Petsc
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(U, &u));
-  if (actx->mode == 1) {
-    fvalue[0] = PetscRealPart(u[1] - actx->lambda1 * u[0]);
-  } else if (actx->mode == 2) {
-    fvalue[0] = PetscRealPart(u[1] - actx->lambda2 * u[0]);
-  }
+  if (actx->mode == 1) fvalue[0] = PetscRealPart(u[1] - actx->lambda1 * u[0]);
+  else if (actx->mode == 2) fvalue[0] = PetscRealPart(u[1] - actx->lambda2 * u[0]);
   PetscCall(VecRestoreArrayRead(U, &u));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -103,7 +100,7 @@ PetscErrorCode PostEventFunction(TS ts, PetscInt nevents, PetscInt event_list[],
 
   PetscFunctionBegin;
   /* PetscCall(VecView(U,PETSC_VIEWER_STDOUT_WORLD)); */
-  if (!forwardsolve) PetscCall(ShiftGradients(ts, U, actx));
+  if (forwardsolve == PETSC_FALSE) PetscCall(ShiftGradients(ts, U, actx));
   if (actx->mode == 1) {
     actx->mode = 2;
     /* PetscCall(PetscPrintf(PETSC_COMM_SELF,"Change from mode 1 to 2 at t = %f \n",(double)t)); */
@@ -205,9 +202,7 @@ int main(int argc, char **argv)
   PetscReal    tend;
 
   FILE *f;
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -224,9 +219,7 @@ int main(int argc, char **argv)
   }
   PetscOptionsEnd();
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, n, n, PETSC_DETERMINE, PETSC_DETERMINE));
   PetscCall(MatSetType(A, MATDENSE));
@@ -246,9 +239,7 @@ int main(int argc, char **argv)
   u[0] = 0;
   u[1] = 1;
   PetscCall(VecRestoreArray(U, &u));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetType(ts, TSCN));
@@ -256,19 +247,13 @@ int main(int argc, char **argv)
   PetscCall(TSSetIJacobian(ts, A, A, (TSIJacobianFn *)IJacobian, &app));
   PetscCall(TSSetRHSJacobianP(ts, Ap, RHSJacobianP, &app));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(TSSetSolution(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Save trajectory of solution so that TSAdjointSolve() may be used
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Save trajectory of solution so that TSAdjointSolve() may be used
   PetscCall(TSSetSaveTrajectory(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetMaxTime(ts, tend));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
   PetscCall(TSSetTimeStep(ts, 1. / 256.));
@@ -279,14 +264,10 @@ int main(int argc, char **argv)
   terminate[0] = PETSC_FALSE;
   PetscCall(TSSetEventHandler(ts, 1, direction, terminate, EventFunction, PostEventFunction, (void *)&app));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Run timestepping solver
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Run timestepping solver
   PetscCall(TSSolve(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Adjoint model starts here
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Adjoint model starts here
   PetscCall(MatCreateVecs(A, &lambda[0], NULL));
   PetscCall(MatCreateVecs(A, &lambda[1], NULL));
   /*   Set initial conditions for the adjoint integration */
@@ -316,9 +297,7 @@ int main(int argc, char **argv)
   PetscCall(VecRestoreArray(mu[0], &u));
   PetscCall(VecRestoreArray(mu[1], &v));
   fclose(f);
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.  All PETSc objects should be destroyed when they are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.  All PETSc objects should be destroyed when they are no longer needed.
   PetscCall(MatDestroy(&A));
   PetscCall(VecDestroy(&U));
   PetscCall(TSDestroy(&ts));

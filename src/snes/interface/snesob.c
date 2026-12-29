@@ -93,11 +93,11 @@ PetscErrorCode SNESComputeObjective(SNES snes, Vec X, PetscReal *ob)
   PetscAssertPointer(ob, 3);
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMGetDMSNES(dm, &sdm));
-  PetscCheck(sdm->ops->computeobjective, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must call SNESSetObjective() before SNESComputeObjective().");
+  PetscCheck(sdm->ops->computeobjective != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must call SNESSetObjective() before SNESComputeObjective().");
   PetscCall(PetscLogEventBegin(SNES_ObjectiveEval, snes, X, 0, 0));
   PetscCall(sdm->ops->computeobjective(snes, X, ob, sdm->objectivectx));
   PetscCall(PetscLogEventEnd(SNES_ObjectiveEval, snes, X, 0, 0));
-  if (snes->vec_rhs) {
+  if (snes->vec_rhs != NULL) {
     PetscScalar dot;
 
     PetscCall(VecDot(snes->vec_rhs, X, &dot));
@@ -140,7 +140,7 @@ PetscErrorCode SNESComputeObjective(SNES snes, Vec X, PetscReal *ob)
 PetscErrorCode SNESObjectiveComputeFunctionDefaultFD(SNES snes, Vec X, Vec F, PetscCtx ctx)
 {
   Vec         Xh;
-  PetscInt    i, N, start, end;
+  PetscInt    N, start, end;
   PetscReal   ob, ob1, ob2, ob3, fob, dx, eps = 1e-6;
   PetscScalar fv, xv;
 
@@ -160,7 +160,7 @@ PetscErrorCode SNESObjectiveComputeFunctionDefaultFD(SNES snes, Vec X, Vec F, Pe
   if (fob > 0.) dx = 1e-6 * fob;
   else dx = 1e-6;
 
-  for (i = 0; i < N; i++) {
+  for (PetscInt i = 0; i < N; i++) {
     /* compute the 1st value */
     PetscCall(VecCopy(X, Xh));
     if (i >= start && i < end) {
@@ -194,9 +194,8 @@ PetscErrorCode SNESObjectiveComputeFunctionDefaultFD(SNES snes, Vec X, Vec F, Pe
     if (i >= start && i < end) {
       /* set this entry to be the gradient of the objective */
       fv = (-ob2 + 6. * ob1 - 3. * ob - 2. * ob3) / (6. * dx);
-      if (PetscAbsScalar(fv) > eps) {
-        PetscCall(VecSetValues(F, 1, &i, &fv, INSERT_VALUES));
-      } else {
+      if (PetscAbsScalar(fv) > eps) PetscCall(VecSetValues(F, 1, &i, &fv, INSERT_VALUES));
+      else {
         fv = 0.;
         PetscCall(VecSetValues(F, 1, &i, &fv, INSERT_VALUES));
       }

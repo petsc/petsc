@@ -47,8 +47,7 @@ int main(int argc, char **args)
   PetscInt    m, n;              /* mesh dimensions in x- and y- directions */
   PetscInt    M, N;              /* number of subdomains in x- and y- directions */
   PetscMPIInt size;
-  PetscBool   flg                 = PETSC_FALSE;
-  PetscBool   user_set_subdomains = PETSC_FALSE;
+  PetscBool   flg = PETSC_FALSE, user_set_subdomains = PETSC_FALSE;
   PetscReal   one, e;
 
   PetscFunctionBeginUser;
@@ -69,10 +68,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsInt("-overlap", "Size of tile overlap.", "PCGASMSetSubdomains2D", overlap, &overlap, NULL));
   PetscOptionsEnd();
 
-  /* -------------------------------------------------------------------
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     ------------------------------------------------------------------- */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
 
   /*
      Assemble the matrix for the five point stencil, YET AGAIN
@@ -114,13 +113,10 @@ int main(int argc, char **args)
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCSetType(pc, PCGASM));
 
-  /* -------------------------------------------------------------------
-                  Define the problem decomposition
-     ------------------------------------------------------------------- */
+  // Define the problem decomposition
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       Basic method, should be sufficient for the needs of many users.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
+     Basic method, should be sufficient for the needs of many users.
 
      Set the overlap, using the default PETSc decomposition via
          PCGASMSetOverlap(pc,overlap);
@@ -132,9 +128,8 @@ int main(int argc, char **args)
      must specify use of multiple blocks!
   */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       More advanced method, setting user-defined subdomains
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
+     More advanced method, setting user-defined subdomains
 
      Firstly, create index sets that define the subdomains.  The utility
      routine PCGASMCreateSubdomains2D() is a simple example, which partitions
@@ -146,13 +141,13 @@ int main(int argc, char **args)
      to set the subdomains for the GASM preconditioner.
   */
 
-  if (user_set_subdomains) { /* user-control version */
+  if (user_set_subdomains == PETSC_TRUE) { /* user-control version */
     PetscCall(PCGASMCreateSubdomains2D(pc, m, n, M, N, 1, overlap, &Nsub, &inneris, &outeris));
     PetscCall(PCGASMSetSubdomains(pc, Nsub, inneris, outeris));
     PetscCall(PCGASMDestroySubdomains(Nsub, &inneris, &outeris));
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-subdomain_view", &flg, NULL));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "Nmesh points: %" PetscInt_FMT " x %" PetscInt_FMT "; subdomain partition: %" PetscInt_FMT " x %" PetscInt_FMT "; overlap: %" PetscInt_FMT "; Nsub: %" PetscInt_FMT "\n", m, n, M, N, overlap, Nsub));
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "Outer IS:\n"));
       for (PetscInt i = 0; i < Nsub; i++) {
@@ -169,22 +164,17 @@ int main(int argc, char **args)
     PetscCall(KSPSetFromOptions(ksp));
   }
 
-  /* -------------------------------------------------------------------
-                Set the linear solvers for the subblocks
-     ------------------------------------------------------------------- */
+  // Set the linear solvers for the subblocks
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       Basic method, should be sufficient for the needs of most users.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
+     Basic method, should be sufficient for the needs of most users.
 
      By default, the GASM preconditioner uses the same solver on each
      block of the problem.  To set the same solver options on all blocks,
      use the prefix -sub before the usual PC and KSP options, e.g.,
           -sub_pc_type <pc> -sub_ksp_type <ksp> -sub_ksp_rtol 1.e-4
 
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
         Advanced method, setting different solvers for various blocks.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
      Note that each block's KSP context is completely independent of
      the others, and the full range of uniprocessor KSP options is
@@ -199,10 +189,10 @@ int main(int argc, char **args)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-user_set_subdomain_solvers", &flg, NULL));
-  if (flg) {
-    KSP      *subksp;           /* array of KSP contexts for local subblocks */
-    PetscInt  i, nlocal, first; /* number of local subblocks, first local subblock */
-    PC        subpc;            /* PC context for subblock */
+  if (flg == PETSC_TRUE) {
+    KSP      *subksp;        /* array of KSP contexts for local subblocks */
+    PetscInt  nlocal, first; /* number of local subblocks, first local subblock */
+    PC        subpc;         /* PC context for subblock */
     PetscBool isasm;
 
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "User explicitly sets subdomain solvers.\n"));
@@ -216,7 +206,7 @@ int main(int argc, char **args)
        Flag an error if PCTYPE is changed from the runtime options
      */
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCGASM, &isasm));
-    PetscCheck(isasm, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Cannot Change the PCTYPE when manually changing the subdomain solver settings");
+    PetscCheck(isasm == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Cannot Change the PCTYPE when manually changing the subdomain solver settings");
 
     /*
        Call KSPSetUp() to set the block Jacobi data structures (including
@@ -235,7 +225,7 @@ int main(int argc, char **args)
        Loop over the local blocks, setting various KSP options
        for each block.
     */
-    for (i = 0; i < nlocal; i++) {
+    for (PetscInt i = 0; i < nlocal; i++) {
       PetscCall(KSPGetPC(subksp[i], &subpc));
       PetscCall(PCSetType(subpc, PCILU));
       PetscCall(KSPSetType(subksp[i], KSPGMRES));
@@ -248,28 +238,22 @@ int main(int argc, char **args)
     PetscCall(KSPSetFromOptions(ksp));
   }
 
-  /* -------------------------------------------------------------------
-                      Solve the linear system
-     ------------------------------------------------------------------- */
+  // Solve the linear system
 
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* -------------------------------------------------------------------
-        Assemble the matrix again to test repeated setup and solves.
-     ------------------------------------------------------------------- */
+  // Assemble the matrix again to test repeated setup and solves.
 
   PetscCall(AssembleMatrix(A, m, n));
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* -------------------------------------------------------------------
-                      Compare result to the exact solution
-     ------------------------------------------------------------------- */
+  // Compare result to the exact solution
   PetscCall(VecAXPY(x, -1.0, u));
   PetscCall(VecNorm(x, NORM_INFINITY, &e));
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-print_error", &flg, NULL));
-  if (flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Infinity norm of the error: %g\n", (double)e));
+  if (flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Infinity norm of the error: %g\n", (double)e));
 
   /*
      Free work space.  All PETSc objects should be destroyed when they
@@ -287,12 +271,12 @@ int main(int argc, char **args)
 
 PetscErrorCode AssembleMatrix(Mat A, PetscInt m, PetscInt n)
 {
-  PetscInt    i, j, Ii, J, Istart, Iend;
+  PetscInt    i, j, J, Istart, Iend;
   PetscScalar v;
 
   PetscFunctionBegin;
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;

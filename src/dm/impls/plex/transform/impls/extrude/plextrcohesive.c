@@ -31,20 +31,16 @@ static PetscErrorCode DMPlexTransformView_Cohesive(DMPlexTransform tr, PetscView
 {
   DMPlexTransform_Cohesive *ex = (DMPlexTransform_Cohesive *)tr->data;
   PetscBool                 isascii;
+  const char               *name;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    const char *name;
-
-    PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Cohesive extrusion transformation %s\n", name ? name : ""));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  create tensor cells: %s\n", ex->useTensor ? "YES" : "NO"));
-  } else {
-    SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
-  }
+  PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
+  PetscCall(PetscObjectGetName((PetscObject)tr, &name));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "Cohesive extrusion transformation %s\n", name != NULL ? name : ""));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "  create tensor cells: %s\n", ex->useTensor == PETSC_TRUE ? "YES" : "NO"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -57,9 +53,9 @@ static PetscErrorCode DMPlexTransformSetFromOptions_Cohesive(DMPlexTransform tr,
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "DMPlexTransform Cohesive Extrusion Options");
   PetscCall(PetscOptionsBool("-dm_plex_transform_extrude_use_tensor", "Create tensor cells", "", ex->useTensor, &tensor, &flg));
-  if (flg) PetscCall(DMPlexTransformCohesiveExtrudeSetTensor(tr, tensor));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexTransformCohesiveExtrudeSetTensor(tr, tensor));
   PetscCall(PetscOptionsReal("-dm_plex_transform_cohesive_width", "Width of a cohesive cell", "", ex->width, &width, &flg));
-  if (flg) PetscCall(DMPlexTransformCohesiveExtrudeSetWidth(tr, width));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexTransformCohesiveExtrudeSetWidth(tr, width));
   PetscCall(PetscOptionsInt("-dm_plex_transform_cohesive_debug", "Det debugging level", "", ex->debug, &ex->debug, NULL));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -153,7 +149,7 @@ static PetscErrorCode DMPlexTransformCohesiveExtrudeSetUp_Point(DMPlexTransform_
   No         = 2;
   PetscCall(PetscMalloc4(ex->Nt[rt], &ex->target[rt], ex->Nt[rt], &ex->size[rt], Nc, &ex->cone[rt], No, &ex->ornt[rt]));
   ex->target[rt][0] = DM_POLYTOPE_POINT;
-  ex->target[rt][1] = ex->useTensor ? DM_POLYTOPE_POINT_PRISM_TENSOR : DM_POLYTOPE_SEGMENT;
+  ex->target[rt][1] = ex->useTensor == PETSC_TRUE ? DM_POLYTOPE_POINT_PRISM_TENSOR : DM_POLYTOPE_SEGMENT;
   ex->size[rt][0]   = 1;
   ex->size[rt][1]   = 1;
   //   cone for segment/tensor segment
@@ -171,7 +167,7 @@ static PetscErrorCode DMPlexTransformCohesiveExtrudeSetUp_Point(DMPlexTransform_
   No         = 2;
   PetscCall(PetscMalloc4(ex->Nt[rt], &ex->target[rt], ex->Nt[rt], &ex->size[rt], Nc, &ex->cone[rt], No, &ex->ornt[rt]));
   ex->target[rt][0] = DM_POLYTOPE_POINT;
-  ex->target[rt][1] = ex->useTensor ? DM_POLYTOPE_POINT_PRISM_TENSOR : DM_POLYTOPE_SEGMENT;
+  ex->target[rt][1] = ex->useTensor == PETSC_TRUE ? DM_POLYTOPE_POINT_PRISM_TENSOR : DM_POLYTOPE_SEGMENT;
   ex->size[rt][0]   = 2;
   ex->size[rt][1]   = 1;
   //   cone for segment/tensor segment
@@ -201,7 +197,7 @@ static PetscErrorCode DMPlexTransformCohesiveExtrudeSetUp_Segment(DMPlexTransfor
   No         = 2 + 4;
   PetscCall(PetscMalloc4(ex->Nt[rt], &ex->target[rt], ex->Nt[rt], &ex->size[rt], Nc, &ex->cone[rt], No, &ex->ornt[rt]));
   ex->target[rt][0] = DM_POLYTOPE_SEGMENT;
-  ex->target[rt][1] = ex->useTensor ? DM_POLYTOPE_SEG_PRISM_TENSOR : DM_POLYTOPE_QUADRILATERAL;
+  ex->target[rt][1] = ex->useTensor == PETSC_TRUE ? DM_POLYTOPE_SEG_PRISM_TENSOR : DM_POLYTOPE_QUADRILATERAL;
   ex->size[rt][0]   = 1;
   ex->size[rt][1]   = 1;
   //   cones for segment
@@ -217,7 +213,7 @@ static PetscErrorCode DMPlexTransformCohesiveExtrudeSetUp_Segment(DMPlexTransfor
   //   cone for quad/tensor quad
   coff = 8;
   ooff = 2;
-  if (ex->useTensor) {
+  if (ex->useTensor == PETSC_TRUE) {
     ex->cone[rt][coff + 0]  = DM_POLYTOPE_SEGMENT;
     ex->cone[rt][coff + 1]  = 0;
     ex->cone[rt][coff + 2]  = 0;
@@ -268,7 +264,7 @@ static PetscErrorCode DMPlexTransformCohesiveExtrudeSetUp_Segment(DMPlexTransfor
     No         = 2 * 2 + 4;
     PetscCall(PetscMalloc4(ex->Nt[rt], &ex->target[rt], ex->Nt[rt], &ex->size[rt], Nc, &ex->cone[rt], No, &ex->ornt[rt]));
     ex->target[rt][0] = DM_POLYTOPE_SEGMENT;
-    ex->target[rt][1] = ex->useTensor ? DM_POLYTOPE_SEG_PRISM_TENSOR : DM_POLYTOPE_QUADRILATERAL;
+    ex->target[rt][1] = ex->useTensor == PETSC_TRUE ? DM_POLYTOPE_SEG_PRISM_TENSOR : DM_POLYTOPE_QUADRILATERAL;
     ex->size[rt][0]   = 2;
     ex->size[rt][1]   = 1;
     //   cones for segments
@@ -286,7 +282,7 @@ static PetscErrorCode DMPlexTransformCohesiveExtrudeSetUp_Segment(DMPlexTransfor
     //   cone for quad/tensor quad
     coff = 8 * 2;
     ooff = 2 * 2;
-    if (ex->useTensor) {
+    if (ex->useTensor == PETSC_TRUE) {
       ex->cone[rt][coff + 0]  = DM_POLYTOPE_SEGMENT;
       ex->cone[rt][coff + 1]  = 0;
       ex->cone[rt][coff + 2]  = 0;
@@ -379,7 +375,7 @@ static PetscErrorCode DMPlexTransformCohesiveExtrudeSetUp_Triangle(DMPlexTransfo
     No         = 3 * 2 + 5;
     PetscCall(PetscMalloc4(ex->Nt[rt], &ex->target[rt], ex->Nt[rt], &ex->size[rt], Nc, &ex->cone[rt], No, &ex->ornt[rt]));
     ex->target[rt][0] = DM_POLYTOPE_TRIANGLE;
-    ex->target[rt][1] = ex->useTensor ? DM_POLYTOPE_TRI_PRISM_TENSOR : DM_POLYTOPE_TRI_PRISM;
+    ex->target[rt][1] = ex->useTensor == PETSC_TRUE ? DM_POLYTOPE_TRI_PRISM_TENSOR : DM_POLYTOPE_TRI_PRISM;
     ex->size[rt][0]   = 2;
     ex->size[rt][1]   = 1;
     //   cones for triangles
@@ -401,7 +397,7 @@ static PetscErrorCode DMPlexTransformCohesiveExtrudeSetUp_Triangle(DMPlexTransfo
     //   cone for triangular prism/tensor triangular prism
     coff = 12 * 2;
     ooff = 3 * 2;
-    if (ex->useTensor) {
+    if (ex->useTensor == PETSC_TRUE) {
       ex->cone[rt][coff + 0]  = DM_POLYTOPE_TRIANGLE;
       ex->cone[rt][coff + 1]  = 0;
       ex->cone[rt][coff + 2]  = 0;
@@ -520,7 +516,7 @@ static PetscErrorCode DMPlexTransformCohesiveExtrudeSetUp_Quadrilateral(DMPlexTr
     No         = 4 * 2 + 6;
     PetscCall(PetscMalloc4(ex->Nt[rt], &ex->target[rt], ex->Nt[rt], &ex->size[rt], Nc, &ex->cone[rt], No, &ex->ornt[rt]));
     ex->target[rt][0] = DM_POLYTOPE_QUADRILATERAL;
-    ex->target[rt][1] = ex->useTensor ? DM_POLYTOPE_QUAD_PRISM_TENSOR : DM_POLYTOPE_HEXAHEDRON;
+    ex->target[rt][1] = ex->useTensor == PETSC_TRUE ? DM_POLYTOPE_QUAD_PRISM_TENSOR : DM_POLYTOPE_HEXAHEDRON;
     ex->size[rt][0]   = 2;
     ex->size[rt][1]   = 1;
     //   cones for quads
@@ -546,7 +542,7 @@ static PetscErrorCode DMPlexTransformCohesiveExtrudeSetUp_Quadrilateral(DMPlexTr
     //   cones for hexes/tensor hexes
     coff = 16 * 2;
     ooff = 4 * 2;
-    if (ex->useTensor) {
+    if (ex->useTensor == PETSC_TRUE) {
       ex->cone[rt][coff + 0]  = DM_POLYTOPE_QUADRILATERAL;
       ex->cone[rt][coff + 1]  = 0;
       ex->cone[rt][coff + 2]  = 0;
@@ -765,12 +761,12 @@ static PetscErrorCode DMPlexTransformSetUp_Cohesive(DMPlexTransform tr)
   DMPlexTransform_Cohesive *ex = (DMPlexTransform_Cohesive *)tr->data;
   DM                        dm;
   DMLabel                   active, celltype;
-  PetscInt                  numRt, pStart, pEnd, ict;
+  PetscInt                  numRt, pStart, pEnd;
 
   PetscFunctionBegin;
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(DMPlexTransformGetActive(tr, &active));
-  PetscCheck(active, PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_WRONG, "Cohesive extrusion requires an active label");
+  PetscCheck(active != NULL, PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_WRONG, "Cohesive extrusion requires an active label");
   PetscCall(DMPlexGetCellTypeLabel(dm, &celltype));
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Refine Type", &tr->trType));
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
@@ -811,7 +807,7 @@ static PetscErrorCode DMPlexTransformSetUp_Cohesive(DMPlexTransform tr)
   }
   numRt = DM_NUM_POLYTOPES * 2 * 100;
   PetscCall(PetscMalloc5(numRt, &ex->Nt, numRt, &ex->target, numRt, &ex->size, numRt, &ex->cone, numRt, &ex->ornt));
-  for (ict = 0; ict < numRt; ++ict) {
+  for (PetscInt ict = 0; ict < numRt; ++ict) {
     ex->Nt[ict]     = -1;
     ex->target[ict] = NULL;
     ex->size[ict]   = NULL;
@@ -832,9 +828,8 @@ static PetscErrorCode DMPlexTransformDestroy_Cohesive(DMPlexTransform tr)
   DMPlexTransform_Cohesive *ex = (DMPlexTransform_Cohesive *)tr->data;
 
   PetscFunctionBegin;
-  if (ex->target) {
+  if (ex->target != NULL)
     for (PetscInt ct = 0; ct < DM_NUM_POLYTOPES * 2 * 100; ++ct) PetscCall(PetscFree4(ex->target[ct], ex->size[ct], ex->cone[ct], ex->ornt[ct]));
-  }
   PetscCall(PetscFree5(ex->Nt, ex->target, ex->size, ex->cone, ex->ornt));
   PetscCall(PetscFree(ex));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -850,11 +845,11 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_Cohesive(DMPlexTransf
   *rnew = r;
   *onew = DMPolytopeTypeComposeOrientation(tct, o, so);
   if (!so) PetscFunctionReturn(PETSC_SUCCESS);
-  if (trType) {
+  if (trType != NULL) {
     PetscCall(DMLabelGetValue(tr->trType, sp, &rt));
     if (rt < 100 && !(rt % 2)) PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (ex->useTensor) {
+  if (ex->useTensor == PETSC_TRUE) {
     switch (sct) {
     case DM_POLYTOPE_POINT:
       break;
@@ -912,13 +907,12 @@ static PetscErrorCode DMPlexTransformCellTransform_Cohesive(DMPlexTransform tr, 
   PetscInt                  val      = 0;
 
   PetscFunctionBegin;
-  PetscCheck(trType, PETSC_COMM_SELF, PETSC_ERR_SUP, "Missing transform type label");
+  PetscCheck(trType != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Missing transform type label");
   PetscCall(DMLabelGetValue(trType, p, &val));
   identity = val < 100 && !(val % 2) ? PETSC_TRUE : PETSC_FALSE;
-  if (rt) *rt = val;
-  if (identity) {
-    PetscCall(DMPlexTransformCellTransformIdentity(tr, source, p, NULL, Nt, target, size, cone, ornt));
-  } else {
+  if (rt != NULL) *rt = val;
+  if (identity == PETSC_TRUE) PetscCall(DMPlexTransformCellTransformIdentity(tr, source, p, NULL, Nt, target, size, cone, ornt));
+  else {
     *Nt     = ex->Nt[val];
     *target = ex->target[val];
     *size   = ex->size[val];
@@ -1045,8 +1039,7 @@ static PetscErrorCode DMPlexTransformMapCoordinates_Cohesive(DMPlexTransform tr,
 
 static PetscErrorCode DMPlexTransformCheckImpingingPoint_Internal(DMPlexTransform tr, DM dm, DMLabel activeNew, PetscInt point, PetscBool negativeSide)
 {
-  const PetscInt  debug   = ((DM_Plex *)dm->data)->printCohesive;
-  const PetscInt  rTarget = negativeSide ? 0 : 1;
+  const PetscInt  debug = ((DM_Plex *)dm->data)->printCohesive, rTarget = negativeSide == PETSC_TRUE ? 0 : 1;
   const PetscInt *cone;
   PetscInt        cS;
 
@@ -1087,7 +1080,7 @@ static PetscErrorCode DMPlexTransformCheckImpingingStratum_Internal(DMPlexTransf
 
   PetscFunctionBegin;
   PetscCall(DMLabelGetStratumIS(activeNew, val, &pointIS));
-  if (pointIS) {
+  if (pointIS != NULL) {
     PetscCall(ISGetLocalSize(pointIS, &n));
     PetscCall(ISGetIndices(pointIS, &points));
     for (PetscInt i = 0; i < n; ++i) PetscCall(DMPlexTransformCheckImpingingPoint_Internal(tr, dm, activeNew, points[i], val < 0));

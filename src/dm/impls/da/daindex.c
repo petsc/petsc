@@ -11,7 +11,7 @@
 */
 PetscErrorCode DMDAGetNatural_Private(DM da, PetscInt *outNlocal, IS *isnatural)
 {
-  PetscInt Nlocal, i, j, k, *lidx, lict = 0, dim = da->dim;
+  PetscInt Nlocal, *lidx, lict = 0, dim = da->dim;
   DM_DA   *dd = (DM_DA *)da->data;
 
   PetscFunctionBegin;
@@ -22,21 +22,21 @@ PetscErrorCode DMDAGetNatural_Private(DM da, PetscInt *outNlocal, IS *isnatural)
   PetscCall(PetscMalloc1(Nlocal, &lidx));
 
   if (dim == 1) {
-    for (i = dd->xs; i < dd->xe; i++) {
+    for (PetscInt i = dd->xs; i < dd->xe; i++) {
       /*  global number in natural ordering */
       lidx[lict++] = i;
     }
   } else if (dim == 2) {
-    for (j = dd->ys; j < dd->ye; j++) {
-      for (i = dd->xs; i < dd->xe; i++) {
+    for (PetscInt j = dd->ys; j < dd->ye; j++) {
+      for (PetscInt i = dd->xs; i < dd->xe; i++) {
         /*  global number in natural ordering */
         lidx[lict++] = i + j * dd->M * dd->w;
       }
     }
   } else if (dim == 3) {
-    for (k = dd->zs; k < dd->ze; k++) {
-      for (j = dd->ys; j < dd->ye; j++) {
-        for (i = dd->xs; i < dd->xe; i++) lidx[lict++] = i + j * dd->M * dd->w + k * dd->M * dd->N * dd->w;
+    for (PetscInt k = dd->zs; k < dd->ze; k++) {
+      for (PetscInt j = dd->ys; j < dd->ye; j++) {
+        for (PetscInt i = dd->xs; i < dd->xe; i++) lidx[lict++] = i + j * dd->M * dd->w + k * dd->M * dd->N * dd->w;
       }
     }
   }
@@ -71,13 +71,13 @@ PetscErrorCode DMDASetAOType(DM da, AOType aotype)
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscCall(PetscObjectTypeCompare((PetscObject)da, DMDA, &isdmda));
-  PetscCheck(isdmda, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Requires a DMDA as input");
+  PetscCheck(isdmda == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Requires a DMDA as input");
   /* now we can safely dereference */
   dd = (DM_DA *)da->data;
-  if (dd->ao) { /* check if the already computed AO has the same type as requested */
+  if (dd->ao != NULL) { /* check if the already computed AO has the same type as requested */
     PetscBool match;
     PetscCall(PetscObjectTypeCompare((PetscObject)dd->ao, aotype, &match));
-    PetscCheck(match, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Cannot change AO type");
+    PetscCheck(match == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Cannot change AO type");
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscFree(dd->aotype));
@@ -120,14 +120,14 @@ PetscErrorCode DMDAGetAO(DM da, AO *ao)
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscAssertPointer(ao, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)da, DMDA, &isdmda));
-  PetscCheck(isdmda, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Requires a DMDA as input");
+  PetscCheck(isdmda == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Requires a DMDA as input");
   /* now we can safely dereference */
   dd = (DM_DA *)da->data;
 
   /*
      Build the natural ordering to PETSc ordering mappings.
   */
-  if (!dd->ao) {
+  if (dd->ao == NULL) {
     IS       ispetsc, isnatural;
     PetscInt Nlocal;
 

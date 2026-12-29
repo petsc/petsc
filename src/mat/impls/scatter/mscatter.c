@@ -51,7 +51,7 @@ static PetscErrorCode MatMult_Scatter(Mat A, Vec x, Vec y)
   Mat_Scatter *scatter = (Mat_Scatter *)A->data;
 
   PetscFunctionBegin;
-  PetscCheck(scatter->scatter, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Need to first call MatScatterSetScatter()");
+  PetscCheck(scatter->scatter != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Need to first call MatScatterSetScatter()");
   PetscCall(VecZeroEntries(y));
   PetscCall(VecScatterBegin(scatter->scatter, x, y, ADD_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterEnd(scatter->scatter, x, y, ADD_VALUES, SCATTER_FORWARD));
@@ -63,7 +63,7 @@ static PetscErrorCode MatMultAdd_Scatter(Mat A, Vec x, Vec y, Vec z)
   Mat_Scatter *scatter = (Mat_Scatter *)A->data;
 
   PetscFunctionBegin;
-  PetscCheck(scatter->scatter, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Need to first call MatScatterSetScatter()");
+  PetscCheck(scatter->scatter != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Need to first call MatScatterSetScatter()");
   if (z != y) PetscCall(VecCopy(y, z));
   PetscCall(VecScatterBegin(scatter->scatter, x, z, ADD_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterEnd(scatter->scatter, x, z, ADD_VALUES, SCATTER_FORWARD));
@@ -75,7 +75,7 @@ static PetscErrorCode MatMultTranspose_Scatter(Mat A, Vec x, Vec y)
   Mat_Scatter *scatter = (Mat_Scatter *)A->data;
 
   PetscFunctionBegin;
-  PetscCheck(scatter->scatter, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Need to first call MatScatterSetScatter()");
+  PetscCheck(scatter->scatter != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Need to first call MatScatterSetScatter()");
   PetscCall(VecZeroEntries(y));
   PetscCall(VecScatterBegin(scatter->scatter, x, y, ADD_VALUES, SCATTER_REVERSE));
   PetscCall(VecScatterEnd(scatter->scatter, x, y, ADD_VALUES, SCATTER_REVERSE));
@@ -87,7 +87,7 @@ static PetscErrorCode MatMultTransposeAdd_Scatter(Mat A, Vec x, Vec y, Vec z)
   Mat_Scatter *scatter = (Mat_Scatter *)A->data;
 
   PetscFunctionBegin;
-  PetscCheck(scatter->scatter, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Need to first call MatScatterSetScatter()");
+  PetscCheck(scatter->scatter != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Need to first call MatScatterSetScatter()");
   if (z != y) PetscCall(VecCopy(y, z));
   PetscCall(VecScatterBegin(scatter->scatter, x, z, ADD_VALUES, SCATTER_REVERSE));
   PetscCall(VecScatterEnd(scatter->scatter, x, z, ADD_VALUES, SCATTER_REVERSE));

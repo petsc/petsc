@@ -42,8 +42,7 @@ static PetscErrorCode DMDAApplyBoundaryConditions(DM, Mat, Vec);
 
 static void EvaluateBasis_Q1(PetscScalar _xi[], PetscScalar N[])
 {
-  PetscScalar xi  = _xi[0];
-  PetscScalar eta = _xi[1];
+  PetscScalar xi = _xi[0], eta = _xi[1];
 
   N[0] = 0.25 * (1.0 - xi) * (1.0 - eta);
   N[1] = 0.25 * (1.0 + xi) * (1.0 - eta);
@@ -53,8 +52,7 @@ static void EvaluateBasis_Q1(PetscScalar _xi[], PetscScalar N[])
 
 static void EvaluateBasisDerivatives_Q1(PetscScalar _xi[], PetscScalar dN[][NODES_PER_EL])
 {
-  PetscScalar xi  = _xi[0];
-  PetscScalar eta = _xi[1];
+  PetscScalar xi = _xi[0], eta = _xi[1];
 
   dN[0][0] = -0.25 * (1.0 - eta);
   dN[0][1] = 0.25 * (1.0 - eta);
@@ -69,14 +67,11 @@ static void EvaluateBasisDerivatives_Q1(PetscScalar _xi[], PetscScalar dN[][NODE
 
 static void EvaluateDerivatives(PetscScalar dN[][NODES_PER_EL], PetscScalar dNx[][NODES_PER_EL], PetscScalar coords[], PetscScalar *det_J)
 {
-  PetscScalar J00, J01, J10, J11, J;
-  PetscScalar iJ00, iJ01, iJ10, iJ11;
-  PetscInt    i;
+  PetscScalar J00, J01, J10, J11, J, iJ00, iJ01, iJ10, iJ11;
 
   J00 = J01 = J10 = J11 = 0.0;
-  for (i = 0; i < NODES_PER_EL; i++) {
-    PetscScalar cx = coords[2 * i];
-    PetscScalar cy = coords[2 * i + 1];
+  for (PetscInt i = 0; i < NODES_PER_EL; i++) {
+    PetscScalar cx = coords[2 * i], cy = coords[2 * i + 1];
 
     J00 += dN[0][i] * cx; /* J_xx = dx/dxi */
     J01 += dN[0][i] * cy; /* J_xy = dy/dxi */
@@ -90,12 +85,12 @@ static void EvaluateDerivatives(PetscScalar dN[][NODES_PER_EL], PetscScalar dNx[
   iJ10 = -J10 / J;
   iJ11 = J00 / J;
 
-  for (i = 0; i < NODES_PER_EL; i++) {
+  for (PetscInt i = 0; i < NODES_PER_EL; i++) {
     dNx[0][i] = dN[0][i] * iJ00 + dN[1][i] * iJ01;
     dNx[1][i] = dN[0][i] * iJ10 + dN[1][i] * iJ11;
   }
 
-  if (det_J) *det_J = J;
+  if (det_J != NULL) *det_J = J;
 }
 
 static void CreateGaussQuadrature(PetscInt *ngp, PetscScalar gp_xi[][2], PetscScalar gp_weight[])
@@ -145,19 +140,18 @@ static void BForm_DivT(PetscScalar Ke[], PetscScalar coords[], PetscScalar eta[]
   PetscScalar GNi_p[NSD][NODES_PER_EL], GNx_p[NSD][NODES_PER_EL];
   PetscScalar J_p, tildeD[3];
   PetscScalar B[3][U_DOFS * NODES_PER_EL];
-  PetscInt    p, i, j, k, ngp;
+  PetscInt    ngp;
 
   /* define quadrature rule */
   CreateGaussQuadrature(&ngp, gp_xi, gp_weight);
 
   /* evaluate bilinear form */
-  for (p = 0; p < ngp; p++) {
+  for (PetscInt p = 0; p < ngp; p++) {
     EvaluateBasisDerivatives_Q1(gp_xi[p], GNi_p);
     EvaluateDerivatives(GNi_p, GNx_p, coords, &J_p);
 
-    for (i = 0; i < NODES_PER_EL; i++) {
-      PetscScalar d_dx_i = GNx_p[0][i];
-      PetscScalar d_dy_i = GNx_p[1][i];
+    for (PetscInt i = 0; i < NODES_PER_EL; i++) {
+      PetscScalar d_dx_i = GNx_p[0][i], d_dy_i = GNx_p[1][i];
 
       B[0][2 * i]     = d_dx_i;
       B[0][2 * i + 1] = 0.0;
@@ -177,9 +171,9 @@ static void BForm_DivT(PetscScalar Ke[], PetscScalar coords[], PetscScalar eta[]
           = B_ki . D_kl . B_lj
           = B_ki . D_kk . B_kj
     */
-    for (i = 0; i < 8; i++) {
-      for (j = 0; j < 8; j++) {
-        for (k = 0; k < 3; k++) { /* Note D is diagonal for stokes */
+    for (PetscInt i = 0; i < 8; i++) {
+      for (PetscInt j = 0; j < 8; j++) {
+        for (PetscInt k = 0; k < 3; k++) { /* Note D is diagonal for stokes */
           Ke[i + 8 * j] += B[k][i] * tildeD[k] * B[k][j];
         }
       }
@@ -192,21 +186,21 @@ static void BForm_Grad(PetscScalar Ke[], PetscScalar coords[])
   PetscScalar gp_xi[GAUSS_POINTS][NSD], gp_weight[GAUSS_POINTS];
   PetscScalar Ni_p[NODES_PER_EL], GNi_p[NSD][NODES_PER_EL], GNx_p[NSD][NODES_PER_EL];
   PetscScalar J_p, fac;
-  PetscInt    p, i, j, di, ngp;
+  PetscInt    ngp;
 
   /* define quadrature rule */
   CreateGaussQuadrature(&ngp, gp_xi, gp_weight);
 
   /* evaluate bilinear form */
-  for (p = 0; p < ngp; p++) {
+  for (PetscInt p = 0; p < ngp; p++) {
     EvaluateBasis_Q1(gp_xi[p], Ni_p);
     EvaluateBasisDerivatives_Q1(gp_xi[p], GNi_p);
     EvaluateDerivatives(GNi_p, GNx_p, coords, &J_p);
     fac = gp_weight[p] * J_p;
 
-    for (i = 0; i < NODES_PER_EL; i++) { /* u nodes */
-      for (di = 0; di < NSD; di++) {     /* u dofs */
-        for (j = 0; j < 4; j++) {        /* p nodes, p dofs = 1 (ie no loop) */
+    for (PetscInt i = 0; i < NODES_PER_EL; i++) { /* u nodes */
+      for (PetscInt di = 0; di < NSD; di++) {     /* u dofs */
+        for (PetscInt j = 0; j < 4; j++) {        /* p nodes, p dofs = 1 (ie no loop) */
           PetscInt IJ;
           IJ = map_wIwDI_uJuDJ(i, di, NODES_PER_EL, 2, j, 0, NODES_PER_EL, 1);
 
@@ -220,7 +214,7 @@ static void BForm_Grad(PetscScalar Ke[], PetscScalar coords[])
 static void BForm_Div(PetscScalar De[], PetscScalar coords[])
 {
   PetscScalar Ge[U_DOFS * NODES_PER_EL * P_DOFS * NODES_PER_EL];
-  PetscInt    i, j, nr_g, nc_g;
+  PetscInt    nr_g, nc_g;
 
   PetscCallAbort(PETSC_COMM_SELF, PetscMemzero(Ge, sizeof(Ge)));
   BForm_Grad(Ge, coords);
@@ -228,8 +222,8 @@ static void BForm_Div(PetscScalar De[], PetscScalar coords[])
   nr_g = U_DOFS * NODES_PER_EL;
   nc_g = P_DOFS * NODES_PER_EL;
 
-  for (i = 0; i < nr_g; i++) {
-    for (j = 0; j < nc_g; j++) De[nr_g * j + i] = Ge[nc_g * i + j];
+  for (PetscInt i = 0; i < nr_g; i++) {
+    for (PetscInt j = 0; j < nc_g; j++) De[nr_g * j + i] = Ge[nc_g * i + j];
   }
 }
 
@@ -238,30 +232,30 @@ static void BForm_Stabilisation(PetscScalar Ke[], PetscScalar coords[], PetscSca
   PetscScalar gp_xi[GAUSS_POINTS][NSD], gp_weight[GAUSS_POINTS];
   PetscScalar Ni_p[NODES_PER_EL], GNi_p[NSD][NODES_PER_EL], GNx_p[NSD][NODES_PER_EL];
   PetscScalar J_p, fac, eta_avg;
-  PetscInt    p, i, j, ngp;
+  PetscInt    ngp;
 
   /* define quadrature rule */
   CreateGaussQuadrature(&ngp, gp_xi, gp_weight);
 
   /* evaluate bilinear form */
-  for (p = 0; p < ngp; p++) {
+  for (PetscInt p = 0; p < ngp; p++) {
     EvaluateBasis_Q1(gp_xi[p], Ni_p);
     EvaluateBasisDerivatives_Q1(gp_xi[p], GNi_p);
     EvaluateDerivatives(GNi_p, GNx_p, coords, &J_p);
     fac = gp_weight[p] * J_p;
 
-    for (i = 0; i < NODES_PER_EL; i++) {
-      for (j = 0; j < NODES_PER_EL; j++) Ke[NODES_PER_EL * i + j] -= fac * (Ni_p[i] * Ni_p[j] - 0.0625);
+    for (PetscInt i = 0; i < NODES_PER_EL; i++) {
+      for (PetscInt j = 0; j < NODES_PER_EL; j++) Ke[NODES_PER_EL * i + j] -= fac * (Ni_p[i] * Ni_p[j] - 0.0625);
     }
   }
 
   /* scale */
   eta_avg = 0.0;
-  for (p = 0; p < ngp; p++) eta_avg += eta[p];
+  for (PetscInt p = 0; p < ngp; p++) eta_avg += eta[p];
   eta_avg = (1.0 / ((PetscScalar)ngp)) * eta_avg;
   fac     = 1.0 / eta_avg;
-  for (i = 0; i < NODES_PER_EL; i++) {
-    for (j = 0; j < NODES_PER_EL; j++) Ke[NODES_PER_EL * i + j] = fac * Ke[NODES_PER_EL * i + j];
+  for (PetscInt i = 0; i < NODES_PER_EL; i++) {
+    for (PetscInt j = 0; j < NODES_PER_EL; j++) Ke[NODES_PER_EL * i + j] = fac * Ke[NODES_PER_EL * i + j];
   }
 }
 
@@ -270,30 +264,30 @@ static void BForm_ScaledMassMatrix(PetscScalar Ke[], PetscScalar coords[], Petsc
   PetscScalar gp_xi[GAUSS_POINTS][NSD], gp_weight[GAUSS_POINTS];
   PetscScalar Ni_p[NODES_PER_EL], GNi_p[NSD][NODES_PER_EL], GNx_p[NSD][NODES_PER_EL];
   PetscScalar J_p, fac, eta_avg;
-  PetscInt    p, i, j, ngp;
+  PetscInt    ngp;
 
   /* define quadrature rule */
   CreateGaussQuadrature(&ngp, gp_xi, gp_weight);
 
   /* evaluate bilinear form */
-  for (p = 0; p < ngp; p++) {
+  for (PetscInt p = 0; p < ngp; p++) {
     EvaluateBasis_Q1(gp_xi[p], Ni_p);
     EvaluateBasisDerivatives_Q1(gp_xi[p], GNi_p);
     EvaluateDerivatives(GNi_p, GNx_p, coords, &J_p);
     fac = gp_weight[p] * J_p;
 
-    for (i = 0; i < NODES_PER_EL; i++) {
-      for (j = 0; j < NODES_PER_EL; j++) Ke[NODES_PER_EL * i + j] -= fac * Ni_p[i] * Ni_p[j];
+    for (PetscInt i = 0; i < NODES_PER_EL; i++) {
+      for (PetscInt j = 0; j < NODES_PER_EL; j++) Ke[NODES_PER_EL * i + j] -= fac * Ni_p[i] * Ni_p[j];
     }
   }
 
   /* scale */
   eta_avg = 0.0;
-  for (p = 0; p < ngp; p++) eta_avg += eta[p];
+  for (PetscInt p = 0; p < ngp; p++) eta_avg += eta[p];
   eta_avg = (1.0 / ((PetscScalar)ngp)) * eta_avg;
   fac     = 1.0 / eta_avg;
-  for (i = 0; i < NODES_PER_EL; i++) {
-    for (j = 0; j < NODES_PER_EL; j++) Ke[NODES_PER_EL * i + j] *= fac;
+  for (PetscInt i = 0; i < NODES_PER_EL; i++) {
+    for (PetscInt j = 0; j < NODES_PER_EL; j++) Ke[NODES_PER_EL * i + j] *= fac;
   }
 }
 
@@ -302,19 +296,19 @@ static void LForm_MomentumRHS(PetscScalar Fe[], PetscScalar coords[], PetscScala
   PetscScalar gp_xi[GAUSS_POINTS][NSD], gp_weight[GAUSS_POINTS];
   PetscScalar Ni_p[NODES_PER_EL], GNi_p[NSD][NODES_PER_EL], GNx_p[NSD][NODES_PER_EL];
   PetscScalar J_p, fac;
-  PetscInt    p, i, ngp;
+  PetscInt    ngp;
 
   /* define quadrature rule */
   CreateGaussQuadrature(&ngp, gp_xi, gp_weight);
 
   /* evaluate linear form */
-  for (p = 0; p < ngp; p++) {
+  for (PetscInt p = 0; p < ngp; p++) {
     EvaluateBasis_Q1(gp_xi[p], Ni_p);
     EvaluateBasisDerivatives_Q1(gp_xi[p], GNi_p);
     EvaluateDerivatives(GNi_p, GNx_p, coords, &J_p);
     fac = gp_weight[p] * J_p;
 
-    for (i = 0; i < NODES_PER_EL; i++) {
+    for (PetscInt i = 0; i < NODES_PER_EL; i++) {
       Fe[NSD * i] = 0.0;
       Fe[NSD * i + 1] -= fac * Ni_p[i] * fy[p];
     }
@@ -338,7 +332,7 @@ static PetscErrorCode AssembleStokes_A(Mat A, DM stokes_da, DM quadrature)
   const PetscScalar *_coords;
   PetscInt           u_eqn[NODES_PER_EL * U_DOFS]; /* 2 degrees of freedom */
   PetscInt           p_eqn[NODES_PER_EL * P_DOFS]; /* 1 degrees of freedom */
-  PetscInt           nel, npe, eidx;
+  PetscInt           nel, npe;
   const PetscInt    *element_list;
   PetscScalar        Ae[NODES_PER_EL * U_DOFS * NODES_PER_EL * U_DOFS];
   PetscScalar        Ge[NODES_PER_EL * U_DOFS * NODES_PER_EL * P_DOFS];
@@ -358,7 +352,7 @@ static PetscErrorCode AssembleStokes_A(Mat A, DM stokes_da, DM quadrature)
   PetscCall(DMSwarmGetField(quadrature, "eta_q", NULL, NULL, (void **)&q_eta));
 
   PetscCall(DMDAGetElements(stokes_da, &nel, &npe, &element_list));
-  for (eidx = 0; eidx < nel; eidx++) {
+  for (PetscInt eidx = 0; eidx < nel; eidx++) {
     const PetscInt *element = &element_list[npe * eidx];
 
     /* get coords for the element */
@@ -401,7 +395,7 @@ static PetscErrorCode AssembleStokes_PC(Mat A, DM stokes_da, DM quadrature)
   const PetscScalar *_coords;
   PetscInt           u_eqn[NODES_PER_EL * U_DOFS]; /* 2 degrees of freedom */
   PetscInt           p_eqn[NODES_PER_EL * P_DOFS]; /* 1 degrees of freedom */
-  PetscInt           nel, npe, eidx;
+  PetscInt           nel, npe;
   const PetscInt    *element_list;
   PetscScalar        Ae[NODES_PER_EL * U_DOFS * NODES_PER_EL * U_DOFS];
   PetscScalar        Ge[NODES_PER_EL * U_DOFS * NODES_PER_EL * P_DOFS];
@@ -421,7 +415,7 @@ static PetscErrorCode AssembleStokes_PC(Mat A, DM stokes_da, DM quadrature)
   PetscCall(DMSwarmGetField(quadrature, "eta_q", NULL, NULL, (void **)&q_eta));
 
   PetscCall(DMDAGetElements(stokes_da, &nel, &npe, &element_list));
-  for (eidx = 0; eidx < nel; eidx++) {
+  for (PetscInt eidx = 0; eidx < nel; eidx++) {
     const PetscInt *element = &element_list[npe * eidx];
 
     /* get coords for the element */
@@ -463,14 +457,13 @@ static PetscErrorCode AssembleStokes_RHS(Vec F, DM stokes_da, DM quadrature)
   const PetscScalar *_coords;
   PetscInt           u_eqn[NODES_PER_EL * U_DOFS]; /* 2 degrees of freedom */
   PetscInt           p_eqn[NODES_PER_EL * P_DOFS]; /* 1 degrees of freedom */
-  PetscInt           nel, npe, eidx, i;
+  PetscInt           nel, npe;
   const PetscInt    *element_list;
   PetscScalar        Fe[NODES_PER_EL * U_DOFS];
   PetscScalar        He[NODES_PER_EL * P_DOFS];
   PetscScalar        el_coords[NODES_PER_EL * NSD];
-  PetscScalar       *q_rhs, *prop_fy;
+  PetscScalar       *q_rhs, *prop_fy, *LA_F;
   Vec                local_F;
-  PetscScalar       *LA_F;
 
   PetscFunctionBeginUser;
   PetscCall(VecZeroEntries(F));
@@ -488,7 +481,7 @@ static PetscErrorCode AssembleStokes_RHS(Vec F, DM stokes_da, DM quadrature)
   PetscCall(VecGetArray(local_F, &LA_F));
 
   PetscCall(DMDAGetElements(stokes_da, &nel, &npe, &element_list));
-  for (eidx = 0; eidx < nel; eidx++) {
+  for (PetscInt eidx = 0; eidx < nel; eidx++) {
     const PetscInt *element = &element_list[npe * eidx];
 
     /* get coords for the element */
@@ -507,7 +500,7 @@ static PetscErrorCode AssembleStokes_RHS(Vec F, DM stokes_da, DM quadrature)
     /* insert element matrix into global matrix */
     PetscCall(DMDAGetElementEqnums_up(element, u_eqn, p_eqn));
 
-    for (i = 0; i < NODES_PER_EL * U_DOFS; i++) LA_F[u_eqn[i]] += Fe[i];
+    for (PetscInt i = 0; i < NODES_PER_EL * U_DOFS; i++) LA_F[u_eqn[i]] += Fe[i];
   }
   PetscCall(DMSwarmRestoreField(quadrature, "rho_q", NULL, NULL, (void **)&q_rhs));
   PetscCall(VecRestoreArrayRead(coords, &_coords));
@@ -522,12 +515,12 @@ static PetscErrorCode AssembleStokes_RHS(Vec F, DM stokes_da, DM quadrature)
 PetscErrorCode DMSwarmPICInsertPointsCellwise(DM dm, DM dmc, PetscInt e, PetscInt npoints, PetscReal xi[], PetscBool proximity_initialization)
 {
   DMSwarmCellDM      celldm;
-  PetscInt           dim, nel, npe, q, k, d, ncurr, Nfc;
+  PetscInt           dim, nel, npe, ncurr, Nfc;
   const PetscInt    *element_list;
   Vec                coor;
   const PetscScalar *_coor;
-  PetscReal        **basis, *elcoor, *xp;
-  PetscReal         *swarm_coor;
+  PetscReal        **basis;
+  PetscReal         *elcoor, *xp, *swarm_coor;
   PetscInt          *swarm_cellid;
   const char       **coordFields, *cellid;
 
@@ -538,7 +531,7 @@ PetscErrorCode DMSwarmPICInsertPointsCellwise(DM dm, DM dmc, PetscInt e, PetscIn
   PetscCall(PetscMalloc1(dim * npoints, &xp));
   PetscCall(PetscMalloc1(dim * npe, &elcoor));
   PetscCall(PetscMalloc1(npoints, &basis));
-  for (q = 0; q < npoints; q++) {
+  for (PetscInt q = 0; q < npoints; q++) {
     PetscCall(PetscMalloc1(npe, &basis[q]));
 
     switch (dim) {
@@ -572,13 +565,13 @@ PetscErrorCode DMSwarmPICInsertPointsCellwise(DM dm, DM dmc, PetscInt e, PetscIn
   {
     const PetscInt *element = &element_list[npe * e];
 
-    for (k = 0; k < npe; k++) {
-      for (d = 0; d < dim; d++) elcoor[dim * k + d] = PetscRealPart(_coor[dim * element[k] + d]);
+    for (PetscInt k = 0; k < npe; k++) {
+      for (PetscInt d = 0; d < dim; d++) elcoor[dim * k + d] = PetscRealPart(_coor[dim * element[k] + d]);
     }
-    for (q = 0; q < npoints; q++) {
-      for (d = 0; d < dim; d++) xp[dim * q + d] = 0.0;
-      for (k = 0; k < npe; k++) {
-        for (d = 0; d < dim; d++) xp[dim * q + d] += basis[q][k] * elcoor[dim * k + d];
+    for (PetscInt q = 0; q < npoints; q++) {
+      for (PetscInt d = 0; d < dim; d++) xp[dim * q + d] = 0.0;
+      for (PetscInt k = 0; k < npe; k++) {
+        for (PetscInt d = 0; d < dim; d++) xp[dim * q + d] += basis[q][k] * elcoor[dim * k + d];
       }
     }
   }
@@ -592,10 +585,10 @@ PetscErrorCode DMSwarmPICInsertPointsCellwise(DM dm, DM dmc, PetscInt e, PetscIn
   PetscCall(DMSwarmCellDMGetCoordinateFields(celldm, &Nfc, &coordFields));
   PetscCheck(Nfc == 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "We only support a single coordinate field right now, not %" PetscInt_FMT, Nfc);
 
-  if (proximity_initialization) {
-    PetscInt  *nnlist;
+  if (proximity_initialization == PETSC_TRUE) {
+    PetscInt  *nnlist, *plist_e;
     PetscReal *coor_q, *coor_qn;
-    PetscInt   npoints_e, *plist_e;
+    PetscInt   npoints_e;
 
     PetscCall(DMSwarmSortGetPointsPerCell(dm, e, &npoints_e, &plist_e));
 
@@ -603,15 +596,15 @@ PetscErrorCode DMSwarmPICInsertPointsCellwise(DM dm, DM dmc, PetscInt e, PetscIn
     /* find nearest neighbour points in this cell */
     PetscCall(DMSwarmGetField(dm, coordFields[0], NULL, NULL, (void **)&swarm_coor));
     PetscCall(DMSwarmGetField(dm, cellid, NULL, NULL, (void **)&swarm_cellid));
-    for (q = 0; q < npoints; q++) {
-      PetscInt  qn, nearest_neighbour = -1;
-      PetscReal sep, min_sep          = PETSC_MAX_REAL;
+    for (PetscInt q = 0; q < npoints; q++) {
+      PetscInt  nearest_neighbour = -1;
+      PetscReal sep, min_sep = PETSC_MAX_REAL;
 
       coor_q = &xp[dim * q];
-      for (qn = 0; qn < npoints_e; qn++) {
+      for (PetscInt qn = 0; qn < npoints_e; qn++) {
         coor_qn = &swarm_coor[dim * plist_e[qn]];
         sep     = 0.0;
-        for (d = 0; d < dim; d++) sep += (coor_q[d] - coor_qn[d]) * (coor_q[d] - coor_qn[d]);
+        for (PetscInt d = 0; d < dim; d++) sep += (coor_q[d] - coor_qn[d]) * (coor_q[d] - coor_qn[d]);
         if (sep < min_sep) {
           nearest_neighbour = plist_e[qn];
           min_sep           = sep;
@@ -624,12 +617,12 @@ PetscErrorCode DMSwarmPICInsertPointsCellwise(DM dm, DM dmc, PetscInt e, PetscIn
     PetscCall(DMSwarmRestoreField(dm, coordFields[0], NULL, NULL, (void **)&swarm_coor));
 
     /* copies the nearest neighbour (nnlist[q]) into the new slot (ncurr+q) */
-    for (q = 0; q < npoints; q++) PetscCall(DMSwarmCopyPoint(dm, nnlist[q], ncurr + q));
+    for (PetscInt q = 0; q < npoints; q++) PetscCall(DMSwarmCopyPoint(dm, nnlist[q], ncurr + q));
     PetscCall(DMSwarmGetField(dm, coordFields[0], NULL, NULL, (void **)&swarm_coor));
     PetscCall(DMSwarmGetField(dm, cellid, NULL, NULL, (void **)&swarm_cellid));
-    for (q = 0; q < npoints; q++) {
+    for (PetscInt q = 0; q < npoints; q++) {
       /* set the coordinates */
-      for (d = 0; d < dim; d++) swarm_coor[dim * (ncurr + q) + d] = xp[dim * q + d];
+      for (PetscInt d = 0; d < dim; d++) swarm_coor[dim * (ncurr + q) + d] = xp[dim * q + d];
       /* set the cell index */
       swarm_cellid[ncurr + q] = e;
     }
@@ -641,9 +634,9 @@ PetscErrorCode DMSwarmPICInsertPointsCellwise(DM dm, DM dmc, PetscInt e, PetscIn
   } else {
     PetscCall(DMSwarmGetField(dm, coordFields[0], NULL, NULL, (void **)&swarm_coor));
     PetscCall(DMSwarmGetField(dm, cellid, NULL, NULL, (void **)&swarm_cellid));
-    for (q = 0; q < npoints; q++) {
+    for (PetscInt q = 0; q < npoints; q++) {
       /* set the coordinates */
-      for (d = 0; d < dim; d++) swarm_coor[dim * (ncurr + q) + d] = xp[dim * q + d];
+      for (PetscInt d = 0; d < dim; d++) swarm_coor[dim * (ncurr + q) + d] = xp[dim * q + d];
       /* set the cell index */
       swarm_cellid[ncurr + q] = e;
     }
@@ -653,19 +646,18 @@ PetscErrorCode DMSwarmPICInsertPointsCellwise(DM dm, DM dmc, PetscInt e, PetscIn
 
   PetscCall(PetscFree(xp));
   PetscCall(PetscFree(elcoor));
-  for (q = 0; q < npoints; q++) PetscCall(PetscFree(basis[q]));
+  for (PetscInt q = 0; q < npoints; q++) PetscCall(PetscFree(basis[q]));
   PetscCall(PetscFree(basis));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode MaterialPoint_PopulateCell(DM dm_vp, DM dm_mpoint)
 {
-  PetscInt         _npe, _nel, e, nel;
+  PetscInt         _npe, _nel, nel, npoints_q, cnt;
   const PetscInt  *element;
   DM               dmc;
   PetscQuadrature  quadrature;
   const PetscReal *xi;
-  PetscInt         npoints_q, cnt;
 
   PetscFunctionBeginUser;
   PetscCall(DMDAGetElements(dm_vp, &_nel, &_npe, &element));
@@ -679,7 +671,7 @@ PetscErrorCode MaterialPoint_PopulateCell(DM dm_vp, DM dm_mpoint)
   PetscCall(DMSwarmSortGetAccess(dm_mpoint));
 
   cnt = 0;
-  for (e = 0; e < nel; e++) {
+  for (PetscInt e = 0; e < nel; e++) {
     PetscInt npoints_per_cell;
 
     PetscCall(DMSwarmSortGetNumberOfPointsPerCell(dm_mpoint, e, &npoints_per_cell));
@@ -701,14 +693,12 @@ PetscErrorCode MaterialPoint_AdvectRK1(DM dm_vp, Vec vp, PetscReal dt, DM dm_mpo
 {
   DMSwarmCellDM      celldm;
   Vec                vp_l, coor_l;
-  const PetscScalar *LA_vp;
-  PetscInt           i, p, e, npoints, nel, npe, Nfc;
+  const PetscScalar *LA_vp, *LA_coor;
+  PetscInt           e, npoints, nel, npe, Nfc;
   PetscInt          *mpfield_cell;
   PetscReal         *mpfield_coor;
-  const PetscInt    *element_list;
-  const PetscInt    *element;
+  const PetscInt    *element_list, *element;
   PetscScalar        xi_p[NSD], Ni[NODES_PER_EL];
-  const PetscScalar *LA_coor;
   PetscScalar        dx[NSD];
   const char       **coordFields, *cellid;
 
@@ -729,11 +719,10 @@ PetscErrorCode MaterialPoint_AdvectRK1(DM dm_vp, Vec vp, PetscReal dt, DM dm_mpo
   PetscCheck(Nfc == 1, PetscObjectComm((PetscObject)dm_mpoint), PETSC_ERR_SUP, "We only support a single coordinate field right now, not %" PetscInt_FMT, Nfc);
   PetscCall(DMSwarmGetField(dm_mpoint, coordFields[0], NULL, NULL, (void **)&mpfield_coor));
   PetscCall(DMSwarmGetField(dm_mpoint, cellid, NULL, NULL, (void **)&mpfield_cell));
-  for (p = 0; p < npoints; p++) {
+  for (PetscInt p = 0; p < npoints; p++) {
     PetscReal         *coor_p;
     PetscScalar        vel_n[NSD * NODES_PER_EL], vel_p[NSD];
-    const PetscScalar *x0;
-    const PetscScalar *x2;
+    const PetscScalar *x0, *x2;
 
     e       = mpfield_cell[p];
     coor_p  = &mpfield_coor[NSD * p];
@@ -757,7 +746,7 @@ PetscErrorCode MaterialPoint_AdvectRK1(DM dm_vp, Vec vp, PetscReal dt, DM dm_mpo
     EvaluateBasis_Q1(xi_p, Ni);
 
     /* get cell nodal velocities */
-    for (i = 0; i < NODES_PER_EL; i++) {
+    for (PetscInt i = 0; i < NODES_PER_EL; i++) {
       PetscInt nid;
 
       nid                = element[i];
@@ -767,7 +756,7 @@ PetscErrorCode MaterialPoint_AdvectRK1(DM dm_vp, Vec vp, PetscReal dt, DM dm_mpo
 
     /* interpolate velocity */
     vel_p[0] = vel_p[1] = 0.0;
-    for (i = 0; i < NODES_PER_EL; i++) {
+    for (PetscInt i = 0; i < NODES_PER_EL; i++) {
       vel_p[0] += Ni[i] * vel_n[NSD * i + 0];
       vel_p[1] += Ni[i] * vel_n[NSD * i + 1];
     }
@@ -792,7 +781,6 @@ PetscErrorCode MaterialPoint_Interpolate(DM dm, Vec eta_v, Vec rho_v, DM dm_quad
   PetscInt        nqp, npe, nel;
   PetscScalar     qp_xi[GAUSS_POINTS][NSD];
   PetscScalar     qp_weight[GAUSS_POINTS];
-  PetscInt        q, k, e;
   PetscScalar     Ni[GAUSS_POINTS][NODES_PER_EL];
   const PetscInt *element_list;
   PetscReal      *q_eta, *q_rhs;
@@ -800,7 +788,7 @@ PetscErrorCode MaterialPoint_Interpolate(DM dm, Vec eta_v, Vec rho_v, DM dm_quad
   PetscFunctionBeginUser;
   /* define quadrature rule */
   CreateGaussQuadrature(&nqp, qp_xi, qp_weight);
-  for (q = 0; q < nqp; q++) EvaluateBasis_Q1(qp_xi[q], Ni[q]);
+  for (PetscInt q = 0; q < nqp; q++) EvaluateBasis_Q1(qp_xi[q], Ni[q]);
 
   PetscCall(DMGetLocalVector(dm, &eta_l));
   PetscCall(DMGetLocalVector(dm, &rho_l));
@@ -817,21 +805,20 @@ PetscErrorCode MaterialPoint_Interpolate(DM dm, Vec eta_v, Vec rho_v, DM dm_quad
   PetscCall(DMSwarmGetField(dm_quadrature, "rho_q", NULL, NULL, (void **)&q_rhs));
 
   PetscCall(DMDAGetElements(dm, &nel, &npe, &element_list));
-  for (e = 0; e < nel; e++) {
-    PetscScalar     eta_field_e[NODES_PER_EL];
-    PetscScalar     rho_field_e[NODES_PER_EL];
+  for (PetscInt e = 0; e < nel; e++) {
+    PetscScalar     eta_field_e[NODES_PER_EL], rho_field_e[NODES_PER_EL];
     const PetscInt *element = &element_list[4 * e];
 
-    for (k = 0; k < NODES_PER_EL; k++) {
+    for (PetscInt k = 0; k < NODES_PER_EL; k++) {
       eta_field_e[k] = _eta_l[element[k]];
       rho_field_e[k] = _rho_l[element[k]];
     }
 
-    for (q = 0; q < nqp; q++) {
+    for (PetscInt q = 0; q < nqp; q++) {
       PetscScalar eta_q, rho_q;
 
       eta_q = rho_q = 0.0;
-      for (k = 0; k < NODES_PER_EL; k++) {
+      for (PetscInt k = 0; k < NODES_PER_EL; k++) {
         eta_q += Ni[q][k] * eta_field_e[k];
         rho_q += Ni[q][k] * rho_field_e[k];
       }
@@ -854,29 +841,22 @@ PetscErrorCode MaterialPoint_Interpolate(DM dm, Vec eta_v, Vec rho_v, DM dm_quad
 
 static PetscErrorCode SolveTimeDepStokes(PetscInt mx, PetscInt my)
 {
-  DM              dm_stokes, dm_coeff;
-  PetscInt        u_dof, p_dof, dof, stencil_width;
+  DM              dm_stokes, dm_coeff, dms_quadrature, dms_mpoint;
   Mat             A, B;
-  PetscInt        nel_local;
-  Vec             eta_v, rho_v;
-  Vec             f, X;
+  Vec             eta_v, rho_v, f, X;
   KSP             ksp;
   PC              pc;
   char            filename[PETSC_MAX_PATH_LEN];
-  DM              dms_quadrature, dms_mpoint;
-  PetscInt        nel, npe, npoints;
   const PetscInt *element_list;
-  PetscInt        tk, nt, dump_freq;
   PetscReal       dt, dt_max = 0.0;
   PetscReal       vx[2], vy[2], max_v = 0.0, max_v_step, dh;
   const char     *fieldnames[] = {"eta", "rho"};
   Vec             pfields[2];
-  PetscInt        ppcell = 1;
+  PetscInt        u_dof, p_dof, dof, stencil_width, nel_local, nel, npe, npoints, nt, dump_freq, ppcell = 1;
   PetscReal       time, delta_eta = 1.0;
   PetscBool       randomize_coords = PETSC_FALSE;
   PetscReal       randomize_fac    = 0.25;
-  PetscBool       no_view          = PETSC_FALSE;
-  PetscBool       isbddc;
+  PetscBool       no_view          = PETSC_FALSE, isbddc;
 
   PetscFunctionBeginUser;
   /*
@@ -1036,7 +1016,7 @@ static PetscErrorCode SolveTimeDepStokes(PetscInt mx, PetscInt my)
     for (PetscInt p = 0; p < npoints; p++) {
       PetscReal x_p[2], rr[2];
 
-      if (randomize_coords) {
+      if (randomize_coords == PETSC_TRUE) {
         PetscCall(PetscRandomGetValueReal(r, &rr[0]));
         PetscCall(PetscRandomGetValueReal(r, &rr[1]));
         array_x[2 * p + 0] += rr[0];
@@ -1075,10 +1055,10 @@ static PetscErrorCode SolveTimeDepStokes(PetscInt mx, PetscInt my)
      If the particle coordinates where randomly shifted, they may have crossed into another
      element, or into another sub-domain. To account for this we call the Migrate function.
   */
-  if (randomize_coords) PetscCall(DMSwarmMigrate(dms_mpoint, PETSC_TRUE));
+  if (randomize_coords == PETSC_TRUE) PetscCall(DMSwarmMigrate(dms_mpoint, PETSC_TRUE));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-no_view", &no_view, NULL));
-  if (!no_view) PetscCall(DMSwarmViewXDMF(dms_mpoint, "ic_coeff_dms.xmf"));
+  if (no_view == PETSC_FALSE) PetscCall(DMSwarmViewXDMF(dms_mpoint, "ic_coeff_dms.xmf"));
 
   /* project the swarm properties */
   PetscCall(DMCreateGlobalVector(dm_coeff, &pfields[0]));
@@ -1091,7 +1071,7 @@ static PetscErrorCode SolveTimeDepStokes(PetscInt mx, PetscInt my)
   PetscCall(MaterialPoint_Interpolate(dm_coeff, eta_v, rho_v, dms_quadrature));
 
   /* view projected coefficients eta and rho */
-  if (!no_view) {
+  if (no_view == PETSC_FALSE) {
     PetscViewer viewer;
 
     PetscCall(PetscViewerCreate(PETSC_COMM_WORLD, &viewer));
@@ -1123,7 +1103,7 @@ static PetscErrorCode SolveTimeDepStokes(PetscInt mx, PetscInt my)
   PetscCall(KSPSetFromOptions(ksp));
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBDDC, &isbddc));
-  if (isbddc) PetscCall(KSPSetOperators(ksp, A, A));
+  if (isbddc == PETSC_TRUE) PetscCall(KSPSetOperators(ksp, A, A));
 
   /* Define u-v-p indices for fieldsplit */
   {
@@ -1149,7 +1129,7 @@ static PetscErrorCode SolveTimeDepStokes(PetscInt mx, PetscInt my)
     is_pcfs = PETSC_FALSE;
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCFIELDSPLIT, &is_pcfs));
 
-    if (is_pcfs) {
+    if (is_pcfs == PETSC_TRUE) {
       PetscCall(KSPSetUp(ksp));
       PetscCall(KSPGetPC(ksp, &pc));
       PetscCall(PCFieldSplitGetSubKSP(pc, &nsplits, &sub_ksp));
@@ -1175,7 +1155,7 @@ static PetscErrorCode SolveTimeDepStokes(PetscInt mx, PetscInt my)
   nt = 10;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-nt", &nt, NULL));
   time = 0.0;
-  for (tk = 1; tk <= nt; tk++) {
+  for (PetscInt tk = 1; tk <= nt; tk++) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, ".... assemble\n"));
     PetscCall(AssembleStokes_A(A, dm_stokes, dms_quadrature));
     PetscCall(AssembleStokes_PC(B, dm_stokes, dms_quadrature));
@@ -1186,7 +1166,7 @@ static PetscErrorCode SolveTimeDepStokes(PetscInt mx, PetscInt my)
     PetscCall(DMDAApplyBoundaryConditions(dm_stokes, B, NULL));
 
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, ".... solve\n"));
-    PetscCall(KSPSetOperators(ksp, A, isbddc ? A : B));
+    PetscCall(KSPSetOperators(ksp, A, isbddc == PETSC_TRUE ? A : B));
     PetscCall(KSPSolve(ksp, f, X));
 
     PetscCall(VecStrideMax(X, 0, NULL, &vx[1]));
@@ -1273,25 +1253,22 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-mx", &mx, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-my", &my, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-mxy", &mx, &set));
-  if (set) my = mx;
+  if (set == PETSC_TRUE) my = mx;
   PetscCall(SolveTimeDepStokes(mx, my));
   PetscCall(PetscFinalize());
   return 0;
 }
 
-/* -------------------------- helpers for boundary conditions -------------------------------- */
+// helpers for boundary conditions
 static PetscErrorCode BCApplyZero_EAST(DM da, PetscInt d_idx, Mat A, Vec b)
 {
   DM                     cda;
   Vec                    coords;
-  PetscInt               si, sj, nx, ny, i, j;
-  PetscInt               M, N;
+  PetscInt               si, sj, nx, ny, i, M, N, nbcs, n_dofs;
   DMDACoor2d           **_coords;
   const PetscInt        *g_idx;
   PetscInt              *bc_global_ids;
   PetscScalar           *bc_vals;
-  PetscInt               nbcs;
-  PetscInt               n_dofs;
   ISLocalToGlobalMapping ltogm;
 
   PetscFunctionBeginUser;
@@ -1311,7 +1288,7 @@ static PetscErrorCode BCApplyZero_EAST(DM da, PetscInt d_idx, Mat A, Vec b)
   for (i = 0; i < ny * n_dofs; i++) bc_global_ids[i] = -1;
 
   i = nx - 1;
-  for (j = 0; j < ny; j++) {
+  for (PetscInt j = 0; j < ny; j++) {
     PetscInt local_id;
 
     local_id = i + j * nx;
@@ -1324,12 +1301,12 @@ static PetscErrorCode BCApplyZero_EAST(DM da, PetscInt d_idx, Mat A, Vec b)
   nbcs = 0;
   if ((si + nx) == (M)) nbcs = ny;
 
-  if (b) {
+  if (b != NULL) {
     PetscCall(VecSetValues(b, nbcs, bc_global_ids, bc_vals, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(b));
     PetscCall(VecAssemblyEnd(b));
   }
-  if (A) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
+  if (A != NULL) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
 
   PetscCall(PetscFree(bc_vals));
   PetscCall(PetscFree(bc_global_ids));
@@ -1342,14 +1319,11 @@ static PetscErrorCode BCApplyZero_WEST(DM da, PetscInt d_idx, Mat A, Vec b)
 {
   DM                     cda;
   Vec                    coords;
-  PetscInt               si, sj, nx, ny, i, j;
-  PetscInt               M, N;
+  PetscInt               si, sj, nx, ny, i, M, N, nbcs, n_dofs;
   DMDACoor2d           **_coords;
   const PetscInt        *g_idx;
   PetscInt              *bc_global_ids;
   PetscScalar           *bc_vals;
-  PetscInt               nbcs;
-  PetscInt               n_dofs;
   ISLocalToGlobalMapping ltogm;
 
   PetscFunctionBeginUser;
@@ -1369,7 +1343,7 @@ static PetscErrorCode BCApplyZero_WEST(DM da, PetscInt d_idx, Mat A, Vec b)
   for (i = 0; i < ny * n_dofs; i++) bc_global_ids[i] = -1;
 
   i = 0;
-  for (j = 0; j < ny; j++) {
+  for (PetscInt j = 0; j < ny; j++) {
     PetscInt local_id;
 
     local_id = i + j * nx;
@@ -1382,13 +1356,13 @@ static PetscErrorCode BCApplyZero_WEST(DM da, PetscInt d_idx, Mat A, Vec b)
   nbcs = 0;
   if (si == 0) nbcs = ny;
 
-  if (b) {
+  if (b != NULL) {
     PetscCall(VecSetValues(b, nbcs, bc_global_ids, bc_vals, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(b));
     PetscCall(VecAssemblyEnd(b));
   }
 
-  if (A) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
+  if (A != NULL) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
 
   PetscCall(PetscFree(bc_vals));
   PetscCall(PetscFree(bc_global_ids));
@@ -1401,14 +1375,11 @@ static PetscErrorCode BCApplyZero_NORTH(DM da, PetscInt d_idx, Mat A, Vec b)
 {
   DM                     cda;
   Vec                    coords;
-  PetscInt               si, sj, nx, ny, i, j;
-  PetscInt               M, N;
+  PetscInt               si, sj, nx, ny, j, M, N, nbcs, n_dofs;
   DMDACoor2d           **_coords;
   const PetscInt        *g_idx;
   PetscInt              *bc_global_ids;
   PetscScalar           *bc_vals;
-  PetscInt               nbcs;
-  PetscInt               n_dofs;
   ISLocalToGlobalMapping ltogm;
 
   PetscFunctionBeginUser;
@@ -1425,10 +1396,10 @@ static PetscErrorCode BCApplyZero_NORTH(DM da, PetscInt d_idx, Mat A, Vec b)
   PetscCall(PetscMalloc1(nx, &bc_vals));
 
   /* init the entries to -1 so VecSetValues will ignore them */
-  for (i = 0; i < nx; i++) bc_global_ids[i] = -1;
+  for (PetscInt i = 0; i < nx; i++) bc_global_ids[i] = -1;
 
   j = ny - 1;
-  for (i = 0; i < nx; i++) {
+  for (PetscInt i = 0; i < nx; i++) {
     PetscInt local_id;
 
     local_id = i + j * nx;
@@ -1441,12 +1412,12 @@ static PetscErrorCode BCApplyZero_NORTH(DM da, PetscInt d_idx, Mat A, Vec b)
   nbcs = 0;
   if ((sj + ny) == (N)) nbcs = nx;
 
-  if (b) {
+  if (b != NULL) {
     PetscCall(VecSetValues(b, nbcs, bc_global_ids, bc_vals, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(b));
     PetscCall(VecAssemblyEnd(b));
   }
-  if (A) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
+  if (A != NULL) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
 
   PetscCall(PetscFree(bc_vals));
   PetscCall(PetscFree(bc_global_ids));
@@ -1459,14 +1430,11 @@ static PetscErrorCode BCApplyZero_SOUTH(DM da, PetscInt d_idx, Mat A, Vec b)
 {
   DM                     cda;
   Vec                    coords;
-  PetscInt               si, sj, nx, ny, i, j;
-  PetscInt               M, N;
+  PetscInt               si, sj, nx, ny, j, M, N, nbcs, n_dofs;
   DMDACoor2d           **_coords;
   const PetscInt        *g_idx;
   PetscInt              *bc_global_ids;
   PetscScalar           *bc_vals;
-  PetscInt               nbcs;
-  PetscInt               n_dofs;
   ISLocalToGlobalMapping ltogm;
 
   PetscFunctionBeginUser;
@@ -1483,10 +1451,10 @@ static PetscErrorCode BCApplyZero_SOUTH(DM da, PetscInt d_idx, Mat A, Vec b)
   PetscCall(PetscMalloc1(nx, &bc_vals));
 
   /* init the entries to -1 so VecSetValues will ignore them */
-  for (i = 0; i < nx; i++) bc_global_ids[i] = -1;
+  for (PetscInt i = 0; i < nx; i++) bc_global_ids[i] = -1;
 
   j = 0;
-  for (i = 0; i < nx; i++) {
+  for (PetscInt i = 0; i < nx; i++) {
     PetscInt local_id;
 
     local_id = i + j * nx;
@@ -1499,12 +1467,12 @@ static PetscErrorCode BCApplyZero_SOUTH(DM da, PetscInt d_idx, Mat A, Vec b)
   nbcs = 0;
   if (sj == 0) nbcs = nx;
 
-  if (b) {
+  if (b != NULL) {
     PetscCall(VecSetValues(b, nbcs, bc_global_ids, bc_vals, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(b));
     PetscCall(VecAssemblyEnd(b));
   }
-  if (A) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
+  if (A != NULL) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
 
   PetscCall(PetscFree(bc_vals));
   PetscCall(PetscFree(bc_global_ids));

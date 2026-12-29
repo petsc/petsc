@@ -5,12 +5,11 @@ static PetscErrorCode NelderMeadSort(TAO_NelderMead *nm)
 {
   PetscReal *values  = nm->f_values;
   PetscInt  *indices = nm->indices;
-  PetscInt   dim     = nm->N + 1;
-  PetscInt   i, j, index;
+  PetscInt   dim     = nm->N + 1, j, index;
   PetscReal  val;
 
   PetscFunctionBegin;
-  for (i = 1; i < dim; i++) {
+  for (PetscInt i = 1; i < dim; i++) {
     index = indices[i];
     val   = values[index];
     for (j = i - 1; j >= 0 && values[indices[j]] > val; j--) indices[j + 1] = indices[j];
@@ -71,7 +70,7 @@ static PetscErrorCode TaoDestroy_NM(Tao tao)
   TAO_NelderMead *nm = (TAO_NelderMead *)tao->data;
 
   PetscFunctionBegin;
-  if (tao->setupcalled) {
+  if (tao->setupcalled == PETSC_TRUE) {
     PetscCall(VecDestroyVecs(nm->N + 1, &nm->simplex));
     PetscCall(VecDestroy(&nm->Xmuc));
     PetscCall(VecDestroy(&nm->Xmue));
@@ -107,7 +106,7 @@ static PetscErrorCode TaoView_NM(Tao tao, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "expansions: %" PetscInt_FMT "\n", nm->nexpand));
     PetscCall(PetscViewerASCIIPrintf(viewer, "reflections: %" PetscInt_FMT "\n", nm->nreflect));
@@ -125,8 +124,7 @@ static PetscErrorCode TaoSolve_NM(Tao tao)
   PetscReal      *x;
   Vec             Xmur = nm->Xmur, Xmue = nm->Xmue, Xmuc = nm->Xmuc, Xbar = nm->Xbar;
   PetscReal       fr, fe, fc;
-  PetscInt        shrink;
-  PetscInt        low, high;
+  PetscInt        shrink, low, high;
 
   PetscFunctionBegin;
   nm->nshrink      = 0;
@@ -135,7 +133,7 @@ static PetscErrorCode TaoSolve_NM(Tao tao)
   nm->noutcontract = 0;
   nm->nexpand      = 0;
 
-  if (tao->XL || tao->XU || tao->ops->computebounds) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by NelderMead algorithm\n"));
+  if (tao->XL != NULL || tao->XU != NULL || tao->ops->computebounds != NULL) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by NelderMead algorithm\n"));
 
   PetscCall(VecCopy(tao->solution, nm->simplex[0]));
   PetscCall(TaoComputeObjective(tao, nm->simplex[0], &nm->f_values[0]));
@@ -183,11 +181,8 @@ static PetscErrorCode TaoSolve_NM(Tao tao)
       PetscCall(PetscInfo(0, "Expand\n"));
       PetscCall(VecAXPBYPCZ(Xmue, 1 + nm->mu_e, -nm->mu_e, 0, Xbar, nm->simplex[nm->indices[nm->N]]));
       PetscCall(TaoComputeObjective(tao, Xmue, &fe));
-      if (fe < fr) {
-        PetscCall(NelderMeadReplace(nm, nm->indices[nm->N], Xmue, fe));
-      } else {
-        PetscCall(NelderMeadReplace(nm, nm->indices[nm->N], Xmur, fr));
-      }
+      if (fe < fr) PetscCall(NelderMeadReplace(nm, nm->indices[nm->N], Xmue, fe));
+      else PetscCall(NelderMeadReplace(nm, nm->indices[nm->N], Xmur, fr));
     } else if (nm->f_values[nm->indices[nm->N - 1]] <= fr && fr < nm->f_values[nm->indices[nm->N]]) {
       /* outside contraction */
       nm->noutcontract++;

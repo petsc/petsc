@@ -216,13 +216,8 @@ static void f0_quadratic_w(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Pets
 */
 static void f0_conduct_quadratic_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal S    = PetscRealPart(constants[STROUHAL]);
-  const PetscReal F    = PetscRealPart(constants[FROUDE]);
-  const PetscReal Re   = PetscRealPart(constants[REYNOLDS]);
-  const PetscReal mu   = PetscRealPart(constants[MU]);
-  const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  const PetscReal rho  = p_th / (t + X[0] + X[1] + 1.);
-  const PetscInt  gd   = (PetscInt)PetscRealPart(constants[G_DIR]);
+  const PetscReal S = PetscRealPart(constants[STROUHAL]), F = PetscRealPart(constants[FROUDE]), Re = PetscRealPart(constants[REYNOLDS]), mu = PetscRealPart(constants[MU]), p_th = PetscRealPart(constants[P_TH]), rho = p_th / (t + X[0] + X[1] + 1.);
+  const PetscInt  gd = (PetscInt)PetscRealPart(constants[G_DIR]);
 
   f0[0] -= rho * S + rho * (2. * t * (X[0] + X[1]) + 2. * X[0] * X[0] * X[0] + 4. * X[0] * X[0] * X[1] - 2. * X[0] * X[1] * X[1]) - 4. * mu / Re + 1.;
   f0[1] -= rho * S + rho * (2. * t * (X[0] - X[1]) + 2. * X[0] * X[0] * X[1] + 4. * X[0] * X[1] * X[1] - 2. * X[1] * X[1] * X[1]) - 4. * mu / Re + 1.;
@@ -231,17 +226,14 @@ static void f0_conduct_quadratic_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, co
 
 static void f0_conduct_quadratic_q(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal S    = PetscRealPart(constants[STROUHAL]);
-  const PetscReal p_th = PetscRealPart(constants[P_TH]);
+  const PetscReal S = PetscRealPart(constants[STROUHAL]), p_th = PetscRealPart(constants[P_TH]);
 
   f0[0] += p_th * (S + 2. * t + 3. * X[0] * X[0] - 2. * X[0] * X[1] + X[1] * X[1]) / PetscSqr(t + X[0] + X[1] + 1.);
 }
 
 static void f0_conduct_quadratic_w(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal S    = PetscRealPart(constants[STROUHAL]);
-  const PetscReal c_p  = PetscRealPart(constants[C_P]);
-  const PetscReal p_th = PetscRealPart(constants[P_TH]);
+  const PetscReal S = PetscRealPart(constants[STROUHAL]), c_p = PetscRealPart(constants[C_P]), p_th = PetscRealPart(constants[P_TH]);
 
   f0[0] -= c_p * p_th * (S + 2. * t + 3. * X[0] * X[0] - 2. * X[0] * X[1] + X[1] * X[1]) / (t + X[0] + X[1] + 1.);
 }
@@ -564,11 +556,8 @@ static PetscErrorCode pipe_T_t(PetscInt dim, PetscReal time, const PetscReal X[]
 
 static void f0_conduct_pipe_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal F    = PetscRealPart(constants[FROUDE]);
-  const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  const PetscReal T_in = PetscRealPart(constants[T_IN]);
-  const PetscReal rho  = p_th / (X[1] * (1. - X[1]) + T_in);
-  const PetscInt  gd   = (PetscInt)PetscRealPart(constants[G_DIR]);
+  const PetscReal F = PetscRealPart(constants[FROUDE]), p_th = PetscRealPart(constants[P_TH]), T_in = PetscRealPart(constants[T_IN]), rho = p_th / (X[1] * (1. - X[1]) + T_in);
+  const PetscInt  gd = (PetscInt)PetscRealPart(constants[G_DIR]);
 
   f0[gd] -= rho / PetscSqr(F);
 }
@@ -576,10 +565,9 @@ static void f0_conduct_pipe_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const P
 static void f0_conduct_bd_pipe_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
   PetscReal sigma[4] = {X[0], (PetscReal)(0.5 * (1. - 2. * X[1])), (PetscReal)(0.5 * (1. - 2. * X[1])), X[0]};
-  PetscInt  d, e;
 
-  for (d = 0; d < dim; ++d) {
-    for (e = 0; e < dim; ++e) f0[d] -= sigma[d * dim + e] * n[e];
+  for (PetscInt d = 0; d < dim; ++d) {
+    for (PetscInt e = 0; e < dim; ++e) f0[d] -= sigma[d * dim + e] * n[e];
   }
 }
 
@@ -590,8 +578,7 @@ static void f0_conduct_pipe_q(PetscInt dim, PetscInt Nf, PetscInt NfAux, const P
 
 static void f0_conduct_pipe_w(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal k  = PetscRealPart(constants[K]);
-  const PetscReal Pe = PetscRealPart(constants[PECLET]);
+  const PetscReal k = PetscRealPart(constants[K]), Pe = PetscRealPart(constants[PECLET]);
 
   f0[0] -= 2 * k / Pe;
 }
@@ -680,12 +667,8 @@ static PetscErrorCode pipe_wiggly_T_t(PetscInt dim, PetscReal time, const PetscR
 
 static void f0_conduct_pipe_wiggly_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal F    = PetscRealPart(constants[FROUDE]);
-  const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  const PetscReal T_in = PetscRealPart(constants[T_IN]);
-  const PetscReal eps  = PetscRealPart(constants[EPSILON]);
-  const PetscReal rho  = p_th / (X[1] * (1. - X[1]) + T_in);
-  const PetscInt  gd   = (PetscInt)PetscRealPart(constants[G_DIR]);
+  const PetscReal F = PetscRealPart(constants[FROUDE]), p_th = PetscRealPart(constants[P_TH]), T_in = PetscRealPart(constants[T_IN]), eps = PetscRealPart(constants[EPSILON]), rho = p_th / (X[1] * (1. - X[1]) + T_in);
+  const PetscInt  gd = (PetscInt)PetscRealPart(constants[G_DIR]);
 
   f0[0] -= eps * 0.5 * PetscSqr(PETSC_PI) * PetscSinReal(PETSC_PI * X[1]);
   f0[gd] -= rho / PetscSqr(F);
@@ -695,10 +678,9 @@ static void f0_conduct_bd_pipe_wiggly_v(PetscInt dim, PetscInt Nf, PetscInt NfAu
 {
   const PetscReal eps      = PetscRealPart(constants[EPSILON]);
   PetscReal       sigma[4] = {X[0], (PetscReal)(0.5 * (1. - 2. * X[1]) + eps * 0.5 * PETSC_PI * PetscCosReal(PETSC_PI * X[1])), (PetscReal)(0.5 * (1. - 2. * X[1]) + eps * 0.5 * PETSC_PI * PetscCosReal(PETSC_PI * X[1])), X[0]};
-  PetscInt        d, e;
 
-  for (d = 0; d < dim; ++d) {
-    for (e = 0; e < dim; ++e) f0[d] -= sigma[d * dim + e] * n[e];
+  for (PetscInt d = 0; d < dim; ++d) {
+    for (PetscInt e = 0; e < dim; ++e) f0[d] -= sigma[d * dim + e] * n[e];
   }
 }
 
@@ -709,9 +691,7 @@ static void f0_conduct_pipe_wiggly_q(PetscInt dim, PetscInt Nf, PetscInt NfAux, 
 
 static void f0_conduct_pipe_wiggly_w(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal k   = PetscRealPart(constants[K]);
-  const PetscReal Pe  = PetscRealPart(constants[PECLET]);
-  const PetscReal eps = PetscRealPart(constants[EPSILON]);
+  const PetscReal k = PetscRealPart(constants[K]), Pe = PetscRealPart(constants[PECLET]), eps = PetscRealPart(constants[EPSILON]);
 
   f0[0] -= 2 * k / Pe * (1.0 + eps * 0.5 * PetscSqr(PETSC_PI) * PetscSinReal(PETSC_PI * X[1]));
 }
@@ -727,18 +707,16 @@ static void f0_q(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
 /* -\frac{Sp^{th}}{T^2} \frac{\partial T}{\partial t} + \frac{p^{th}}{T} \nabla \cdot \vb{u} - \frac{p^{th}}{T^2} \vb{u} \cdot \nabla T */
 static void f0_conduct_q(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal S    = PetscRealPart(constants[STROUHAL]);
-  const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  PetscInt        d;
+  const PetscReal S = PetscRealPart(constants[STROUHAL]), p_th = PetscRealPart(constants[P_TH]);
 
   // -\frac{S p^{th}}{T^2} \frac{\partial T}{\partial t}
   f0[0] += -u_t[uOff[TEMP]] * S * p_th / PetscSqr(u[uOff[TEMP]]);
 
   // \frac{p^{th}}{T} \nabla \cdot \vb{u}
-  for (d = 0; d < dim; ++d) f0[0] += p_th / u[uOff[TEMP]] * u_x[uOff_x[VEL] + d * dim + d];
+  for (PetscInt d = 0; d < dim; ++d) f0[0] += p_th / u[uOff[TEMP]] * u_x[uOff_x[VEL] + d * dim + d];
 
   // - \frac{p^{th}}{T^2} \vb{u} \cdot \nabla T
-  for (d = 0; d < dim; ++d) f0[0] -= p_th / (u[uOff[TEMP]] * u[uOff[TEMP]]) * u[uOff[VEL] + d] * u_x[uOff_x[TEMP] + d];
+  for (PetscInt d = 0; d < dim; ++d) f0[0] -= p_th / (u[uOff[TEMP]] * u[uOff[TEMP]]) * u[uOff[VEL] + d] * u_x[uOff_x[TEMP] + d];
 
   // Add in any fixed source term
   if (NfAux > 0) f0[0] += a[aOff[MASS]];
@@ -748,42 +726,36 @@ static void f0_conduct_q(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscI
 static void f0_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
   const PetscInt Nc = dim;
-  PetscInt       c, d;
 
-  for (c = 0; c < Nc; ++c) {
+  for (PetscInt c = 0; c < Nc; ++c) {
     /* \vb{u}_t */
     f0[c] += u_t[uOff[VEL] + c];
     /* \vb{u} \cdot \nabla\vb{u} */
-    for (d = 0; d < dim; ++d) f0[c] += u[uOff[VEL] + d] * u_x[uOff_x[VEL] + c * dim + d];
+    for (PetscInt d = 0; d < dim; ++d) f0[c] += u[uOff[VEL] + d] * u_x[uOff_x[VEL] + c * dim + d];
   }
 }
 
 /* \rho S \frac{\partial \vb{u}}{\partial t} + \rho \vb{u} \cdot \nabla \vb{u} + \rho \frac{\hat{\vb{z}}}{F^2} */
 static void f0_conduct_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal S    = PetscRealPart(constants[STROUHAL]);
-  const PetscReal F    = PetscRealPart(constants[FROUDE]);
-  const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  const PetscReal rho  = p_th / PetscRealPart(u[uOff[TEMP]]);
+  const PetscReal S = PetscRealPart(constants[STROUHAL]), F = PetscRealPart(constants[FROUDE]), p_th = PetscRealPart(constants[P_TH]), rho = p_th / PetscRealPart(u[uOff[TEMP]]);
   const PetscInt  gdir = (PetscInt)PetscRealPart(constants[G_DIR]);
   PetscInt        Nc   = dim;
-  PetscInt        c, d;
 
   // \rho S \frac{\partial \vb{u}}{\partial t}
-  for (d = 0; d < dim; ++d) f0[d] = rho * S * u_t[uOff[VEL] + d];
+  for (PetscInt d = 0; d < dim; ++d) f0[d] = rho * S * u_t[uOff[VEL] + d];
 
   // \rho \vb{u} \cdot \nabla \vb{u}
-  for (c = 0; c < Nc; ++c) {
-    for (d = 0; d < dim; ++d) f0[c] += rho * u[uOff[VEL] + d] * u_x[uOff_x[VEL] + c * dim + d];
+  for (PetscInt c = 0; c < Nc; ++c) {
+    for (PetscInt d = 0; d < dim; ++d) f0[c] += rho * u[uOff[VEL] + d] * u_x[uOff_x[VEL] + c * dim + d];
   }
 
   // rho \hat{z}/F^2
   f0[gdir] += rho / (F * F);
 
   // Add in any fixed source term
-  if (NfAux > 0) {
-    for (d = 0; d < dim; ++d) f0[d] += a[aOff[MOMENTUM] + d];
-  }
+  if (NfAux > 0)
+    for (PetscInt d = 0; d < dim; ++d) f0[d] += a[aOff[MOMENTUM] + d];
 }
 
 /*f1_v = \nu[grad(u) + grad(u)^T] - pI */
@@ -791,10 +763,9 @@ static void f1_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
 {
   const PetscReal nu = PetscRealPart(constants[NU]);
   const PetscInt  Nc = dim;
-  PetscInt        c, d;
 
-  for (c = 0; c < Nc; ++c) {
-    for (d = 0; d < dim; ++d) f1[c * dim + d] = nu * (u_x[c * dim + d] + u_x[d * dim + c]);
+  for (PetscInt c = 0; c < Nc; ++c) {
+    for (PetscInt d = 0; d < dim; ++d) f1[c * dim + d] = nu * (u_x[c * dim + d] + u_x[d * dim + c]);
     f1[c * dim + c] -= u[uOff[1]];
   }
 }
@@ -802,50 +773,42 @@ static void f1_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
 /* 2 \mu/Re (1/2 (\nabla \vb{u} + \nabla \vb{u}^T) - 1/3 (\nabla \cdot \vb{u}) I) - p I */
 static void f1_conduct_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  const PetscReal Re    = PetscRealPart(constants[REYNOLDS]);
-  const PetscReal mu    = PetscRealPart(constants[MU]);
-  const PetscReal coef  = mu / Re;
+  const PetscReal Re = PetscRealPart(constants[REYNOLDS]), mu = PetscRealPart(constants[MU]), coef = mu / Re;
   PetscReal       u_div = 0.0;
   const PetscInt  Nc    = dim;
-  PetscInt        c, d;
 
-  for (c = 0; c < Nc; ++c) u_div += PetscRealPart(u_x[uOff_x[VEL] + c * dim + c]);
+  for (PetscInt c = 0; c < Nc; ++c) u_div += PetscRealPart(u_x[uOff_x[VEL] + c * dim + c]);
 
-  for (c = 0; c < Nc; ++c) {
+  for (PetscInt c = 0; c < Nc; ++c) {
     // 2 \mu/Re 1/2 (\nabla \vb{u} + \nabla \vb{u}^T
-    for (d = 0; d < dim; ++d) f1[c * dim + d] += coef * (u_x[uOff_x[VEL] + c * dim + d] + u_x[uOff_x[VEL] + d * dim + c]);
+    for (PetscInt d = 0; d < dim; ++d) f1[c * dim + d] += coef * (u_x[uOff_x[VEL] + c * dim + d] + u_x[uOff_x[VEL] + d * dim + c]);
     // -2/3 \mu/Re (\nabla \cdot \vb{u}) I
     f1[c * dim + c] -= 2.0 * coef / 3.0 * u_div;
   }
 
   // -p I
-  for (c = 0; c < Nc; ++c) f1[c * dim + c] -= u[uOff[PRES]];
+  for (PetscInt c = 0; c < Nc; ++c) f1[c * dim + c] -= u[uOff[PRES]];
 }
 
 /* T_t + \vb{u} \cdot \nabla T */
 static void f0_w(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt d;
-
   /* T_t */
   f0[0] += u_t[uOff[TEMP]];
   /* \vb{u} \cdot \nabla T */
-  for (d = 0; d < dim; ++d) f0[0] += u[uOff[VEL] + d] * u_x[uOff_x[TEMP] + d];
+  for (PetscInt d = 0; d < dim; ++d) f0[0] += u[uOff[VEL] + d] * u_x[uOff_x[TEMP] + d];
 }
 
 /* \frac{C_p S p^{th}}{T} \frac{\partial T}{\partial t} + \frac{C_p p^{th}}{T} \vb{u} \cdot \nabla T */
 static void f0_conduct_w(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal S    = PetscRealPart(constants[STROUHAL]);
-  const PetscReal c_p  = PetscRealPart(constants[C_P]);
-  const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  PetscInt        d;
+  const PetscReal S = PetscRealPart(constants[STROUHAL]), c_p = PetscRealPart(constants[C_P]), p_th = PetscRealPart(constants[P_TH]);
 
   // \frac{C_p S p^{th}}{T} \frac{\partial T}{\partial t}
   f0[0] = c_p * S * p_th / u[uOff[TEMP]] * u_t[uOff[TEMP]];
 
   // \frac{C_p p^{th}}{T} \vb{u} \cdot \nabla T
-  for (d = 0; d < dim; ++d) f0[0] += c_p * p_th / u[uOff[TEMP]] * u[uOff[VEL] + d] * u_x[uOff_x[TEMP] + d];
+  for (PetscInt d = 0; d < dim; ++d) f0[0] += c_p * p_th / u[uOff[TEMP]] * u[uOff[VEL] + d] * u_x[uOff_x[TEMP] + d];
 
   // Add in any fixed source term
   if (NfAux > 0) f0[0] += a[aOff[ENERGY]];
@@ -854,49 +817,42 @@ static void f0_conduct_w(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscI
 static void f1_w(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
   const PetscReal alpha = PetscRealPart(constants[ALPHA]);
-  PetscInt        d;
 
-  for (d = 0; d < dim; ++d) f1[d] = alpha * u_x[uOff_x[2] + d];
+  for (PetscInt d = 0; d < dim; ++d) f1[d] = alpha * u_x[uOff_x[2] + d];
 }
 
 /* \frac{k}{Pe} \nabla T */
 static void f1_conduct_w(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal X[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  const PetscReal Pe = PetscRealPart(constants[PECLET]);
-  const PetscReal k  = PetscRealPart(constants[K]);
-  PetscInt        d;
+  const PetscReal Pe = PetscRealPart(constants[PECLET]), k = PetscRealPart(constants[K]);
 
   // \frac{k}{Pe} \nabla T
-  for (d = 0; d < dim; ++d) f1[d] = k / Pe * u_x[uOff_x[TEMP] + d];
+  for (PetscInt d = 0; d < dim; ++d) f1[d] = k / Pe * u_x[uOff_x[TEMP] + d];
 }
 
 static void g1_qu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g1[d * dim + d] = 1.0;
+  for (PetscInt d = 0; d < dim; ++d) g1[d * dim + d] = 1.0;
 }
 
 static void g0_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g0[])
 {
-  PetscInt       c, d;
   const PetscInt Nc = dim;
 
-  for (d = 0; d < dim; ++d) g0[d * dim + d] = u_tShift;
+  for (PetscInt d = 0; d < dim; ++d) g0[d * dim + d] = u_tShift;
 
-  for (c = 0; c < Nc; ++c) {
-    for (d = 0; d < dim; ++d) g0[c * Nc + d] += u_x[c * Nc + d];
+  for (PetscInt c = 0; c < Nc; ++c) {
+    for (PetscInt d = 0; d < dim; ++d) g0[c * Nc + d] += u_x[c * Nc + d];
   }
 }
 
 static void g1_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  PetscInt NcI = dim;
-  PetscInt NcJ = dim;
-  PetscInt c, d, e;
+  PetscInt NcI = dim, NcJ = dim;
 
-  for (c = 0; c < NcI; ++c) {
-    for (d = 0; d < NcJ; ++d) {
-      for (e = 0; e < dim; ++e) {
+  for (PetscInt c = 0; c < NcI; ++c) {
+    for (PetscInt d = 0; d < NcJ; ++d) {
+      for (PetscInt e = 0; e < dim; ++e) {
         if (c == d) g1[(c * NcJ + d) * dim + e] += u[e];
       }
     }
@@ -906,58 +862,51 @@ static void g1_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff
 static void g0_conduct_qu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g0[])
 {
   const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  PetscInt        d;
 
   // - \phi_i \frac{p^{th}}{T^2} \frac{\partial T}{\partial x_c} \psi_{j, u_c}
-  for (d = 0; d < dim; ++d) g0[d] = -p_th / PetscSqr(u[uOff[TEMP]]) * u_x[uOff_x[TEMP] + d];
+  for (PetscInt d = 0; d < dim; ++d) g0[d] = -p_th / PetscSqr(u[uOff[TEMP]]) * u_x[uOff_x[TEMP] + d];
 }
 
 static void g1_conduct_qu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
   const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  PetscInt        d;
 
   // \phi_i \frac{p^{th}}{T} \frac{\partial \psi_{u_c,j}}{\partial x_c}
-  for (d = 0; d < dim; ++d) g1[d * dim + d] = p_th / u[uOff[TEMP]];
+  for (PetscInt d = 0; d < dim; ++d) g1[d * dim + d] = p_th / u[uOff[TEMP]];
 }
 
 static void g0_conduct_qT(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g0[])
 {
-  const PetscReal S    = PetscRealPart(constants[STROUHAL]);
-  const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  PetscInt        d;
+  const PetscReal S = PetscRealPart(constants[STROUHAL]), p_th = PetscRealPart(constants[P_TH]);
 
   // - \phi_i \frac{S p^{th}}{T^2} \psi_j
   g0[0] -= S * p_th / PetscSqr(u[uOff[TEMP]]) * u_tShift;
   // \phi_i 2 \frac{S p^{th}}{T^3} T_t \psi_j
   g0[0] += 2.0 * S * p_th / PetscPowScalarInt(u[uOff[TEMP]], 3) * u_t[uOff[TEMP]];
   // \phi_i \frac{p^{th}}{T^2} \left( - \nabla \cdot \vb{u} \psi_j + \frac{2}{T} \vb{u} \cdot \nabla T \psi_j \right)
-  for (d = 0; d < dim; ++d) g0[0] += p_th / PetscSqr(u[uOff[TEMP]]) * (-u_x[uOff_x[VEL] + d * dim + d] + 2.0 / u[uOff[TEMP]] * u[uOff[VEL] + d] * u_x[uOff_x[TEMP] + d]);
+  for (PetscInt d = 0; d < dim; ++d) g0[0] += p_th / PetscSqr(u[uOff[TEMP]]) * (-u_x[uOff_x[VEL] + d * dim + d] + 2.0 / u[uOff[TEMP]] * u[uOff[VEL] + d] * u_x[uOff_x[TEMP] + d]);
 }
 
 static void g1_conduct_qT(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
   const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  PetscInt        d;
 
   // - \phi_i \frac{p^{th}}{T^2} \vb{u} \cdot \nabla \psi_j
-  for (d = 0; d < dim; ++d) g1[d] = -p_th / PetscSqr(u[uOff[TEMP]]) * u[uOff[VEL] + d];
+  for (PetscInt d = 0; d < dim; ++d) g1[d] = -p_th / PetscSqr(u[uOff[TEMP]]) * u[uOff[VEL] + d];
 }
 
 static void g2_vp(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g2[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g2[d * dim + d] = -1.0;
+  for (PetscInt d = 0; d < dim; ++d) g2[d * dim + d] = -1.0;
 }
 
 static void g3_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
 {
   const PetscReal nu = PetscRealPart(constants[NU]);
   const PetscInt  Nc = dim;
-  PetscInt        c, d;
 
-  for (c = 0; c < Nc; ++c) {
-    for (d = 0; d < dim; ++d) {
+  for (PetscInt c = 0; c < Nc; ++c) {
+    for (PetscInt d = 0; d < dim; ++d) {
       g3[((c * Nc + c) * dim + d) * dim + d] += nu;
       g3[((c * Nc + d) * dim + d) * dim + c] += nu;
     }
@@ -966,19 +915,15 @@ static void g3_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff
 
 static void g0_conduct_vT(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g0[])
 {
-  const PetscReal S    = PetscRealPart(constants[STROUHAL]);
-  const PetscReal F    = PetscRealPart(constants[FROUDE]);
-  const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  const PetscInt  gdir = (PetscInt)PetscRealPart(constants[G_DIR]);
-  const PetscInt  Nc   = dim;
-  PetscInt        c, d;
+  const PetscReal S = PetscRealPart(constants[STROUHAL]), F = PetscRealPart(constants[FROUDE]), p_th = PetscRealPart(constants[P_TH]);
+  const PetscInt  gdir = (PetscInt)PetscRealPart(constants[G_DIR]), Nc = dim;
 
   // - \vb{\phi}_i \cdot \vb{u}_t \frac{p^{th} S}{T^2} \psi_j
-  for (d = 0; d < dim; ++d) g0[d] -= p_th * S / PetscSqr(u[uOff[TEMP]]) * u_t[uOff[VEL] + d];
+  for (PetscInt d = 0; d < dim; ++d) g0[d] -= p_th * S / PetscSqr(u[uOff[TEMP]]) * u_t[uOff[VEL] + d];
 
   // - \vb{\phi}_i \cdot \vb{u} \cdot \nabla \vb{u} \frac{p^{th}}{T^2} \psi_j
-  for (c = 0; c < Nc; ++c) {
-    for (d = 0; d < dim; ++d) g0[c] -= p_th / PetscSqr(u[uOff[TEMP]]) * u[uOff[VEL] + d] * u_x[uOff_x[VEL] + c * dim + d];
+  for (PetscInt c = 0; c < Nc; ++c) {
+    for (PetscInt d = 0; d < dim; ++d) g0[c] -= p_th / PetscSqr(u[uOff[TEMP]]) * u[uOff[VEL] + d] * u_x[uOff_x[VEL] + c * dim + d];
   }
 
   // - \vb{\phi}_i \cdot \vu{z} \frac{p^{th}}{T^2 F^2} \psi_j
@@ -987,25 +932,22 @@ static void g0_conduct_vT(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Petsc
 
 static void g0_conduct_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g0[])
 {
-  const PetscReal S    = PetscRealPart(constants[STROUHAL]);
-  const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  const PetscInt  Nc   = dim;
-  PetscInt        c, d;
+  const PetscReal S = PetscRealPart(constants[STROUHAL]), p_th = PetscRealPart(constants[P_TH]);
+  const PetscInt  Nc = dim;
 
   // \vb{\phi}_i \cdot S \rho \psi_j
-  for (d = 0; d < dim; ++d) g0[d * dim + d] = S * p_th / u[uOff[TEMP]] * u_tShift;
+  for (PetscInt d = 0; d < dim; ++d) g0[d * dim + d] = S * p_th / u[uOff[TEMP]] * u_tShift;
 
   // \phi^c_i \cdot \rho \frac{\partial u^c}{\partial x^d} \psi^d_j
-  for (c = 0; c < Nc; ++c) {
-    for (d = 0; d < dim; ++d) g0[c * Nc + d] += p_th / u[uOff[TEMP]] * u_x[uOff_x[VEL] + c * Nc + d];
+  for (PetscInt c = 0; c < Nc; ++c) {
+    for (PetscInt d = 0; d < dim; ++d) g0[c * Nc + d] += p_th / u[uOff[TEMP]] * u_x[uOff_x[VEL] + c * Nc + d];
   }
 }
 
 static void g1_conduct_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
   const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  const PetscInt  NcI  = dim;
-  const PetscInt  NcJ  = dim;
+  const PetscInt  NcI = dim, NcJ = dim;
 
   // \phi^c_i \rho u^e \frac{\partial \psi^d_j}{\partial x^e}
   for (PetscInt c = 0; c < NcI; ++c) {
@@ -1019,8 +961,7 @@ static void g1_conduct_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Petsc
 
 static void g3_conduct_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
 {
-  const PetscReal Re = PetscRealPart(constants[REYNOLDS]);
-  const PetscReal mu = PetscRealPart(constants[MU]);
+  const PetscReal Re = PetscRealPart(constants[REYNOLDS]), mu = PetscRealPart(constants[MU]);
   const PetscInt  Nc = dim;
 
   for (PetscInt c = 0; c < Nc; ++c) {
@@ -1047,39 +988,32 @@ static void g0_wT(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff
 
 static void g0_wu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g0[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g0[d] = u_x[uOff_x[2] + d];
+  for (PetscInt d = 0; d < dim; ++d) g0[d] = u_x[uOff_x[2] + d];
 }
 
 static void g1_wT(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g1[d] = u[uOff[0] + d];
+  for (PetscInt d = 0; d < dim; ++d) g1[d] = u[uOff[0] + d];
 }
 
 static void g3_wT(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
 {
   const PetscReal alpha = PetscRealPart(constants[ALPHA]);
-  PetscInt        d;
 
-  for (d = 0; d < dim; ++d) g3[d * dim + d] = alpha;
+  for (PetscInt d = 0; d < dim; ++d) g3[d * dim + d] = alpha;
 }
 
 static void g0_conduct_wu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g0[])
 {
-  const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  const PetscReal c_p  = PetscRealPart(constants[C_P]);
-  PetscInt        d;
+  const PetscReal p_th = PetscRealPart(constants[P_TH]), c_p = PetscRealPart(constants[C_P]);
 
   // \phi_i \frac{C_p p^{th}}{T} \nabla T \cdot \psi_j
-  for (d = 0; d < dim; ++d) g0[d] = c_p * p_th / u[uOff[TEMP]] * u_x[uOff_x[TEMP] + d];
+  for (PetscInt d = 0; d < dim; ++d) g0[d] = c_p * p_th / u[uOff[TEMP]] * u_x[uOff_x[TEMP] + d];
 }
 
 static void g0_conduct_wT(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g0[])
 {
-  const PetscReal S    = PetscRealPart(constants[STROUHAL]);
-  const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  const PetscReal c_p  = PetscRealPart(constants[C_P]);
+  const PetscReal S = PetscRealPart(constants[STROUHAL]), p_th = PetscRealPart(constants[P_TH]), c_p = PetscRealPart(constants[C_P]);
 
   // \psi_i C_p S p^{th}\T \psi_{j}
   g0[0] += c_p * S * p_th / u[uOff[TEMP]] * u_tShift;
@@ -1091,16 +1025,14 @@ static void g0_conduct_wT(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Petsc
 
 static void g1_conduct_wT(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  const PetscReal p_th = PetscRealPart(constants[P_TH]);
-  const PetscReal c_p  = PetscRealPart(constants[C_P]);
+  const PetscReal p_th = PetscRealPart(constants[P_TH]), c_p = PetscRealPart(constants[C_P]);
   // \phi_i C_p p^{th}/T \vb{u} \cdot \nabla \psi_j
   for (PetscInt d = 0; d < dim; ++d) g1[d] += c_p * p_th / u[uOff[TEMP]] * u[uOff[VEL] + d];
 }
 
 static void g3_conduct_wT(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
 {
-  const PetscReal Pe = PetscRealPart(constants[PECLET]);
-  const PetscReal k  = PetscRealPart(constants[K]);
+  const PetscReal Pe = PetscRealPart(constants[PECLET]), k = PetscRealPart(constants[K]);
   // \nabla \phi_i \frac{k}{Pe} \nabla \phi_j
   for (PetscInt d = 0; d < dim; ++d) g3[d * dim + d] = k / Pe;
 }
@@ -1196,8 +1128,7 @@ static PetscErrorCode UniformBoundaryConditions(DM dm, DMLabel label, PetscSimpl
 
 static PetscErrorCode SetupProblem(DM dm, AppCtx *user)
 {
-  PetscSimplePointFn *exactFuncs[3];
-  PetscSimplePointFn *exactFuncs_t[3];
+  PetscSimplePointFn *exactFuncs[3], *exactFuncs_t[3];
   PetscDS             ds;
   PetscWeakForm       wf;
   DMLabel             label;
@@ -1439,7 +1370,7 @@ static PetscErrorCode GetCellDM(DM dm, AppCtx *user, DM *dmCell)
 
   PetscFunctionBeginUser;
   PetscCall(DMPlexGetSimplexOrBoxCells(dm, 0, &cStart, &cEnd));
-  if (user->dmCell) PetscCall(DMPlexGetSimplexOrBoxCells(user->dmCell, 0, &cellStart, &cellEnd));
+  if (user->dmCell != NULL) PetscCall(DMPlexGetSimplexOrBoxCells(user->dmCell, 0, &cellStart, &cellEnd));
   if (cStart != cellStart || cEnd != cellEnd) PetscCall(CreateCellDM(dm, user));
   *dmCell = user->dmCell;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1478,7 +1409,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm, user));
   PetscCall(PetscBagGetData(user->bag, &param));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
@@ -1486,7 +1417,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
   PetscCall(PetscFEDestroy(&fe[PRES]));
   PetscCall(PetscFEDestroy(&fe[TEMP]));
 
-  if (user->hasNullSpace) {
+  if (user->hasNullSpace == PETSC_TRUE) {
     PetscObject  pressure;
     MatNullSpace nullspacePres;
 
@@ -1525,7 +1456,7 @@ static PetscErrorCode RemoveDiscretePressureNullspace_Private(TS ts, Vec u)
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(DMGetApplicationContext(dm, &user));
-  if (!user->hasNullSpace) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->hasNullSpace == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(CreatePressureNullSpace(dm, 1, 1, &nullsp));
   PetscCall(MatNullSpaceRemove(nullsp, u));
   PetscCall(MatNullSpaceDestroy(&nullsp));
@@ -1623,7 +1554,7 @@ int main(int argc, char **argv)
 
   PetscCall(DMCreateGlobalVector(dm, &u));
   PetscCall(PetscObjectSetName((PetscObject)u, "Numerical Solution"));
-  if (user.hasNullSpace) PetscCall(DMSetNullSpaceConstructor(dm, 1, CreatePressureNullSpace));
+  if (user.hasNullSpace == PETSC_TRUE) PetscCall(DMSetNullSpaceConstructor(dm, 1, CreatePressureNullSpace));
 
   PetscCall(DMTSSetBoundaryLocal(dm, DMPlexTSComputeBoundary, &user));
   PetscCall(DMTSSetIFunctionLocal(dm, DMPlexTSComputeIFunctionFEM, &user));

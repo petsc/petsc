@@ -63,11 +63,9 @@ PetscErrorCode GiveGhostPoints(DM da, T *cgs, void *array)
 
   PetscFunctionBegin;
   PetscCall(DMDAGetInfo(da, &dim, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
-  if (dim == 1) {
-    PetscCall(GiveGhostPoints1d(da, (T **)array));
-  } else if (dim == 2) {
-    PetscCall(GiveGhostPoints2d(da, cgs, (T ***)array));
-  } else PetscCheck(dim != 3, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "GiveGhostPoints3d not yet implemented"); // TODO
+  if (dim == 1) PetscCall(GiveGhostPoints1d(da, (T **)array));
+  else if (dim == 2) PetscCall(GiveGhostPoints2d(da, cgs, (T ***)array));
+  else PetscCheck(dim != 3, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "GiveGhostPoints3d not yet implemented"); // TODO
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -130,10 +128,8 @@ PetscErrorCode GiveGhostPoints2d(DM da, T *cgs, T **a2d[])
 template <class T>
 PetscErrorCode Subidentity(PetscInt n, PetscInt s, T **S)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
-  for (i = 0; i < n; i++) S[i][i + s] = 1.;
+  for (PetscInt i = 0; i < n; i++) S[i][i + s] = 1.;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

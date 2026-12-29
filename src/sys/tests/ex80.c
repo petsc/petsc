@@ -16,13 +16,13 @@ int main(int argc, char **args)
   PetscCall(PetscViewerDestroy(viewer + 1));
   PetscCall(PetscViewerSetType(viewer[0], PETSCVIEWERASCII));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-with_vec", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(VecCreate(PETSC_COMM_SELF, &vec));
     PetscCall(VecDestroy(&vec));
   }
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-with_options", &flg, NULL));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(PetscLogView(viewer[0]));
     PetscCall(PetscLogView(viewer[0]));
     PetscCall(PetscLogView(viewer[0]));

@@ -109,9 +109,7 @@ int main(int RAJA_UNUSED_ARG(argc), char **RAJA_UNUSED_ARG(argv[]))
   */
   double tol = 1e-10;
 
-  int N       = 50;
-  int NN      = (N + 2) * (N + 2);
-  int maxIter = 100000;
+  int N = 50, NN = (N + 2) * (N + 2), maxIter = 100000;
 
   double resI2;
   int    iteration;
@@ -124,8 +122,7 @@ int main(int RAJA_UNUSED_ARG(argc), char **RAJA_UNUSED_ARG(argv[]))
   //
   //I, Iold - Holds iterates of Jacobi method
   //
-  double *I    = memoryManager::allocate<double>(NN);
-  double *Iold = memoryManager::allocate<double>(NN);
+  double *I = memoryManager::allocate<double>(NN), *Iold = memoryManager::allocate<double>(NN);
 
   memset(I, 0, NN * sizeof(double));
   memset(Iold, 0, NN * sizeof(double));
@@ -140,8 +137,7 @@ int main(int RAJA_UNUSED_ARG(argc), char **RAJA_UNUSED_ARG(argv[]))
     //
     for (int n = 1; n <= N; ++n) {
       for (int m = 1; m <= N; ++m) {
-        double x = gridx.o + m * gridx.h;
-        double y = gridx.o + n * gridx.h;
+        double x = gridx.o + m * gridx.h, y = gridx.o + n * gridx.h;
 
         double f = gridx.h * gridx.h * (2 * x * (y - 1) * (y - 2 * x + x * y + 2) * exp(x - y));
 
@@ -193,8 +189,7 @@ int main(int RAJA_UNUSED_ARG(argc), char **RAJA_UNUSED_ARG(argv[]))
    */
   while (resI2 > tol * tol) {
     RAJA::kernel<jacobiSeqNestedPolicy>(RAJA::make_tuple(jacobiRange, jacobiRange), [=](RAJA::Index_type m, RAJA::Index_type n) {
-      double x = gridx.o + m * gridx.h;
-      double y = gridx.o + n * gridx.h;
+      double x = gridx.o + m * gridx.h, y = gridx.o + n * gridx.h;
 
       double f = gridx.h * gridx.h * (2 * x * (y - 1) * (y - 2 * x + x * y + 2) * exp(x - y));
 
@@ -240,8 +235,7 @@ int main(int RAJA_UNUSED_ARG(argc), char **RAJA_UNUSED_ARG(argv[]))
 
   while (resI2 > tol * tol) {
     RAJA::kernel<jacobiOmpNestedPolicy>(RAJA::make_tuple(jacobiRange, jacobiRange), [=](RAJA::Index_type m, RAJA::Index_type n) {
-      double x = gridx.o + m * gridx.h;
-      double y = gridx.o + n * gridx.h;
+      double x = gridx.o + m * gridx.h, y = gridx.o + n * gridx.h;
 
       double f = gridx.h * gridx.h * (2 * x * (y - 1) * (y - 2 * x + x * y + 2) * exp(x - y));
 
@@ -293,8 +287,7 @@ int main(int RAJA_UNUSED_ARG(argc), char **RAJA_UNUSED_ARG(argv[]))
     // Jacobi Iteration
     //
     RAJA::kernel<jacobiCUDANestedPolicy>(RAJA::make_tuple(jacobiRange, jacobiRange), [=] RAJA_DEVICE(RAJA::Index_type m, RAJA::Index_type n) {
-      double x = gridx.o + m * gridx.h;
-      double y = gridx.o + n * gridx.h;
+      double x = gridx.o + m * gridx.h, y = gridx.o + n * gridx.h;
 
       double f = gridx.h * gridx.h * (2 * x * (y - 1) * (y - 2 * x + x * y + 2) * exp(x - y));
 
@@ -345,8 +338,7 @@ int main(int RAJA_UNUSED_ARG(argc), char **RAJA_UNUSED_ARG(argv[]))
   memset(I, 0, NN * sizeof(double));
   memset(Iold, 0, NN * sizeof(double));
 
-  double *d_I    = memoryManager::allocate_gpu<double>(NN);
-  double *d_Iold = memoryManager::allocate_gpu<double>(NN);
+  double *d_I = memoryManager::allocate_gpu<double>(NN), *d_Iold = memoryManager::allocate_gpu<double>(NN);
   hipErrchk(hipMemcpy(d_I, I, NN * sizeof(double), hipMemcpyHostToDevice));
   hipErrchk(hipMemcpy(d_Iold, Iold, NN * sizeof(double), hipMemcpyHostToDevice));
 
@@ -355,8 +347,7 @@ int main(int RAJA_UNUSED_ARG(argc), char **RAJA_UNUSED_ARG(argv[]))
     // Jacobi Iteration
     //
     RAJA::kernel<jacobiHIPNestedPolicy>(RAJA::make_tuple(jacobiRange, jacobiRange), [=] RAJA_DEVICE(RAJA::Index_type m, RAJA::Index_type n) {
-      double x = gridx.o + m * gridx.h;
-      double y = gridx.o + n * gridx.h;
+      double x = gridx.o + m * gridx.h, y = gridx.o + n * gridx.h;
 
       double f = gridx.h * gridx.h * (2 * x * (y - 1) * (y - 2 * x + x * y + 2) * exp(x - y));
 
@@ -415,10 +406,8 @@ void computeErr(double *I, grid_s grid)
   using jacobiSeqNestedPolicy = RAJA::KernelPolicy<RAJA::statement::For<1, RAJA::seq_exec, RAJA::statement::For<0, RAJA::seq_exec, RAJA::statement::Lambda<0>>>>;
 
   RAJA::kernel<jacobiSeqNestedPolicy>(RAJA::make_tuple(gridRange, gridRange), [=](RAJA::Index_type ty, RAJA::Index_type tx) {
-    int    id    = tx + grid.n * ty;
-    double x     = grid.o + tx * grid.h;
-    double y     = grid.o + ty * grid.h;
-    double myErr = std::abs(I[id] - solution(x, y));
+    int    id = tx + grid.n * ty;
+    double x = grid.o + tx * grid.h, y = grid.o + ty * grid.h, myErr = std::abs(I[id] - solution(x, y));
     tMax.max(myErr);
   });
 

@@ -17,8 +17,8 @@ PETSC_EXTERN void pcbjacobigetsubksp_(PC *pc, PetscInt *n_local, PetscInt *first
   CHKFORTRANNULLINTEGER(n_local);
   CHKFORTRANNULLINTEGER(first_local);
   *ierr = PCBJacobiGetSubKSP(*pc, &nloc, &flocal, &tksp);
-  if (n_local) *n_local = nloc;
-  if (first_local) *first_local = flocal;
+  if (n_local != NULL) *n_local = nloc;
+  if (first_local != NULL) *first_local = flocal;
   *ierr = F90Array1dCreate(tksp, MPIU_FORTRANADDR, 1, nloc, ksp PETSC_F90_2PTR_PARAM(ptrd));
 }
 

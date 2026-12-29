@@ -62,7 +62,7 @@ PetscErrorCode PetscGetTmp(MPI_Comm comm, char dir[], size_t len)
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsGetenv(comm, "PETSC_TMP", dir, len, &flg));
-  if (!flg) PetscCall(PetscStrncpy(dir, "/tmp", len));
+  if (flg == PETSC_FALSE) PetscCall(PetscStrncpy(dir, "/tmp", len));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -112,11 +112,11 @@ PetscErrorCode PetscGetTmp(MPI_Comm comm, char dir[], size_t len)
 @*/
 PetscErrorCode PetscSharedTmp(MPI_Comm comm, PetscBool *shared)
 {
-  PetscMPIInt size, rank, *tagvalp, sum, i;
-  PetscBool   flg;
-  PetscMPIInt iflg;
-  FILE       *fd;
-  int         err;
+  PetscMPIInt  size, rank, sum, iflg;
+  PetscMPIInt *tagvalp;
+  PetscBool    flg;
+  FILE        *fd;
+  int          err;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -126,13 +126,13 @@ PetscErrorCode PetscSharedTmp(MPI_Comm comm, PetscBool *shared)
   }
 
   PetscCall(PetscOptionsGetenv(comm, "PETSC_SHARED_TMP", NULL, 0, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *shared = PETSC_TRUE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   PetscCall(PetscOptionsGetenv(comm, "PETSC_NOT_SHARED_TMP", NULL, 0, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *shared = PETSC_FALSE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -148,11 +148,8 @@ PetscErrorCode PetscSharedTmp(MPI_Comm comm, PetscBool *shared)
     PetscCallMPI(MPI_Comm_set_attr(comm, Petsc_SharedTmp_keyval, tagvalp));
 
     PetscCall(PetscOptionsGetenv(comm, "PETSC_TMP", tmpname, 238, &flg));
-    if (!flg) {
-      PetscCall(PetscStrncpy(filename, "/tmp", sizeof(filename)));
-    } else {
-      PetscCall(PetscStrncpy(filename, tmpname, sizeof(filename)));
-    }
+    if (flg == PETSC_FALSE) PetscCall(PetscStrncpy(filename, "/tmp", sizeof(filename)));
+    else PetscCall(PetscStrncpy(filename, tmpname, sizeof(filename)));
 
     PetscCall(PetscStrlcat(filename, "/petsctestshared", sizeof(filename)));
     PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -160,19 +157,19 @@ PetscErrorCode PetscSharedTmp(MPI_Comm comm, PetscBool *shared)
     /* each processor creates a /tmp file and all the later ones check */
     /* this makes sure no subset of processors is shared */
     *shared = PETSC_FALSE;
-    for (i = 0; i < size - 1; i++) {
+    for (PetscMPIInt i = 0; i < size - 1; i++) {
       if (rank == i) {
         fd = fopen(filename, "w");
-        PetscCheck(fd, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open test file %s", filename);
+        PetscCheck(fd != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open test file %s", filename);
         err = fclose(fd);
         PetscCheck(!err, PETSC_COMM_SELF, PETSC_ERR_SYS, "fclose() failed on file");
       }
       PetscCallMPI(MPI_Barrier(comm));
       if (rank >= i) {
         fd = fopen(filename, "r");
-        if (fd) sum = 1;
+        if (fd != NULL) sum = 1;
         else sum = 0;
-        if (fd) {
+        if (fd != NULL) {
           err = fclose(fd);
           PetscCheck(!err, PETSC_COMM_SELF, PETSC_ERR_SYS, "fclose() failed on file");
         }
@@ -187,7 +184,7 @@ PetscErrorCode PetscSharedTmp(MPI_Comm comm, PetscBool *shared)
       } else PetscCheck(sum == 1, PETSC_COMM_SELF, PETSC_ERR_SUP_SYS, "Subset of processes share /tmp ");
     }
     *tagvalp = (int)*shared;
-    PetscCall(PetscInfo(NULL, "processors %s %s\n", *shared ? "share" : "do NOT share", flg ? tmpname : "/tmp"));
+    PetscCall(PetscInfo(NULL, "processors %s %s\n", *shared == PETSC_TRUE ? "share" : "do NOT share", flg == PETSC_TRUE ? tmpname : "/tmp"));
   } else *shared = (PetscBool)*tagvalp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -231,11 +228,11 @@ PetscErrorCode PetscSharedTmp(MPI_Comm comm, PetscBool *shared)
 @*/
 PetscErrorCode PetscSharedWorkingDirectory(MPI_Comm comm, PetscBool *shared)
 {
-  PetscMPIInt size, rank, *tagvalp, sum, i;
-  PetscBool   flg;
-  PetscMPIInt iflg;
-  FILE       *fd;
-  int         err;
+  PetscMPIInt  size, rank, sum, iflg;
+  PetscMPIInt *tagvalp;
+  PetscBool    flg;
+  FILE        *fd;
+  int          err;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -245,13 +242,13 @@ PetscErrorCode PetscSharedWorkingDirectory(MPI_Comm comm, PetscBool *shared)
   }
 
   PetscCall(PetscOptionsGetenv(comm, "PETSC_SHARED_WORKING_DIRECTORY", NULL, 0, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *shared = PETSC_TRUE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   PetscCall(PetscOptionsGetenv(comm, "PETSC_NOT_SHARED_WORKING_DIRECTORY", NULL, 0, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *shared = PETSC_FALSE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -273,19 +270,19 @@ PetscErrorCode PetscSharedWorkingDirectory(MPI_Comm comm, PetscBool *shared)
     /* each processor creates a  file and all the later ones check */
     /* this makes sure no subset of processors is shared */
     *shared = PETSC_FALSE;
-    for (i = 0; i < size - 1; i++) {
+    for (PetscMPIInt i = 0; i < size - 1; i++) {
       if (rank == i) {
         fd = fopen(filename, "w");
-        PetscCheck(fd, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open test file %s", filename);
+        PetscCheck(fd != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open test file %s", filename);
         err = fclose(fd);
         PetscCheck(!err, PETSC_COMM_SELF, PETSC_ERR_SYS, "fclose() failed on file");
       }
       PetscCallMPI(MPI_Barrier(comm));
       if (rank >= i) {
         fd = fopen(filename, "r");
-        if (fd) sum = 1;
+        if (fd != NULL) sum = 1;
         else sum = 0;
-        if (fd) {
+        if (fd != NULL) {
           err = fclose(fd);
           PetscCheck(!err, PETSC_COMM_SELF, PETSC_ERR_SYS, "fclose() failed on file");
         }
@@ -301,7 +298,7 @@ PetscErrorCode PetscSharedWorkingDirectory(MPI_Comm comm, PetscBool *shared)
     }
     *tagvalp = (int)*shared;
   } else *shared = (PetscBool)*tagvalp;
-  PetscCall(PetscInfo(NULL, "processors %s working directory\n", (*shared) ? "shared" : "do NOT share"));
+  PetscCall(PetscInfo(NULL, "processors %s working directory\n", (*shared == PETSC_TRUE) ? "shared" : "do NOT share"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -341,7 +338,7 @@ PetscErrorCode PetscFileRetrieve(MPI_Comm comm, const char url[], char localname
     *found = PETSC_FALSE;
 
     PetscCall(PetscStrstr(url, ".gz", &par));
-    if (par) {
+    if (par != NULL) {
       PetscCall(PetscStrlen(par, &len));
       if (len == 3) compressed = PETSC_TRUE;
     }
@@ -350,39 +347,36 @@ PetscErrorCode PetscFileRetrieve(MPI_Comm comm, const char url[], char localname
     PetscCall(PetscStrncmp(url, "http://", 7, &flg2));
     PetscCall(PetscStrncmp(url, "file://", 7, &flg3));
     PetscCall(PetscStrncmp(url, "https://", 8, &flg4));
-    download = (PetscBool)(flg1 || flg2 || flg3 || flg4);
+    download = (PetscBool)(flg1 == PETSC_TRUE || flg2 == PETSC_TRUE || flg3 == PETSC_TRUE || flg4 == PETSC_TRUE);
 
-    if (!download && !compressed) {
+    if (download == PETSC_FALSE && compressed == PETSC_FALSE) {
       PetscCall(PetscStrncpy(localname, url, llen));
       PetscCall(PetscTestFile(url, 'r', found));
-      if (*found) {
-        PetscCall(PetscInfo(NULL, "Found file %s\n", url));
-      } else {
-        PetscCall(PetscInfo(NULL, "Did not find file %s\n", url));
-      }
+      if (*found == PETSC_TRUE) PetscCall(PetscInfo(NULL, "Found file %s\n", url));
+      else PetscCall(PetscInfo(NULL, "Did not find file %s\n", url));
       goto done;
     }
 
     /* look for uncompressed file in requested directory */
-    if (compressed) {
+    if (compressed == PETSC_TRUE) {
       PetscCall(PetscStrncpy(localname, url, llen));
       PetscCall(PetscStrstr(localname, ".gz", &par));
       *par = 0; /* remove .gz extension */
       PetscCall(PetscTestFile(localname, 'r', found));
-      if (*found) goto done;
+      if (*found == PETSC_TRUE) goto done;
     }
 
     /* look for file in current directory */
     PetscCall(PetscStrrchr(url, '/', &tlocalname));
     PetscCall(PetscStrncpy(localname, tlocalname, llen));
-    if (compressed) {
+    if (compressed == PETSC_TRUE) {
       PetscCall(PetscStrstr(localname, ".gz", &par));
       *par = 0; /* remove .gz extension */
     }
     PetscCall(PetscTestFile(localname, 'r', found));
-    if (*found) goto done;
+    if (*found == PETSC_TRUE) goto done;
 
-    if (download) {
+    if (download == PETSC_TRUE) {
       /* local file is not already here so use curl to get it */
       PetscCall(PetscStrncpy(localname, tlocalname, llen));
       PetscCall(PetscStrncpy(buffer, "curl --fail --silent --show-error ", sizeof(buffer)));
@@ -396,29 +390,29 @@ PetscErrorCode PetscFileRetrieve(MPI_Comm comm, const char url[], char localname
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP_SYS, "Cannot run external programs on this machine");
 #endif
       PetscCall(PetscTestFile(localname, 'r', found));
-      if (*found) {
+      if (*found == PETSC_TRUE) {
         FILE *fd;
         char  buf[1024], *str, *substring;
 
         /* check if the file didn't exist so it downloaded an HTML message instead */
         fd = fopen(localname, "r");
-        PetscCheck(fd, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscTestFile() indicates %s exists but fopen() cannot open it", localname);
+        PetscCheck(fd != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscTestFile() indicates %s exists but fopen() cannot open it", localname);
         str = fgets(buf, sizeof(buf) - 1, fd);
-        while (str) {
+        while (str != NULL) {
           PetscCall(PetscStrstr(buf, "<!DOCTYPE html>", &substring));
-          PetscCheck(!substring, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to download %s it does not appear to exist at this URL, dummy HTML file was downloaded", url);
+          PetscCheck(substring == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to download %s it does not appear to exist at this URL, dummy HTML file was downloaded", url);
           PetscCall(PetscStrstr(buf, "Not Found", &substring));
-          PetscCheck(!substring, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to download %s it does not appear to exist at this URL, dummy HTML file was downloaded", url);
+          PetscCheck(substring == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to download %s it does not appear to exist at this URL, dummy HTML file was downloaded", url);
           str = fgets(buf, sizeof(buf) - 1, fd);
         }
         fclose(fd);
       }
-    } else if (compressed) {
+    } else if (compressed == PETSC_TRUE) {
       PetscCall(PetscTestFile(url, 'r', found));
-      if (!*found) goto done;
+      if (*found == PETSC_FALSE) goto done;
       PetscCall(PetscStrncpy(localname, url, llen));
     }
-    if (compressed) {
+    if (compressed == PETSC_TRUE) {
       PetscCall(PetscStrrchr(localname, '/', &tlocalname));
       PetscCall(PetscStrncpy(name, tlocalname, PETSC_MAX_PATH_LEN));
       PetscCall(PetscStrstr(name, ".gz", &par));

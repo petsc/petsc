@@ -41,7 +41,7 @@ static PetscErrorCode KSPSetUp_EKSM(KSP ksp)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp->pc, PCNONE, &ispcnone));
-  PetscCheck(ispcnone, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "In KSPEKSM the PC type must be PCNONE; use KSPEKSMGetKSP() to set an appropriate preconditioner");
+  PetscCheck(ispcnone == PETSC_TRUE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "In KSPEKSM the PC type must be PCNONE; use KSPEKSMGetKSP() to set an appropriate preconditioner");
 
   PetscCall(KSPReset_EKSM(ksp));
   PetscCall(PCGetOperators(ksp->pc, &Anest, &Pnest));
@@ -50,8 +50,8 @@ static PetscErrorCode KSPSetUp_EKSM(KSP ksp)
 
   PetscCall(MatCreateVecs(Anest, NULL, &rhs));
   PetscCall(VecNestGetSubVec(rhs, 0, &b));
-  PetscCall(KSPEKSMGetKSP(ksp, &eksm->ksps, actx->M ? &eksm->kspm : NULL));
-  if (!eksm->shift_set) PetscCall(KSPEKSMSetDefaultShift(ksp, actx->nshift, actx->sigma, actx->cmplx));
+  PetscCall(KSPEKSMGetKSP(ksp, &eksm->ksps, actx->M != NULL ? &eksm->kspm : NULL));
+  if (eksm->shift_set == PETSC_FALSE) PetscCall(KSPEKSMSetDefaultShift(ksp, actx->nshift, actx->sigma, actx->cmplx));
 
   PetscCall(MatMultiShiftBuildShiftedMatrix_Internal(actx->K, eksm->shift, actx->M, actx->str, PETSC_TRUE, &A));
   P = A;
@@ -62,7 +62,7 @@ static PetscErrorCode KSPSetUp_EKSM(KSP ksp)
   PetscCall(KSPSetUp(eksm->ksps));
   PetscCall(MatDestroy(&A));
   if (Pnest != Anest) PetscCall(MatDestroy(&P));
-  if (actx->M) {
+  if (actx->M != NULL) {
     if (Pnest != Anest) PetscCall(KSPSetOperators(eksm->kspm, actx->M, pctx->M));
     else PetscCall(KSPSetOperators(eksm->kspm, actx->M, actx->M));
     if (ksp->setfromoptionscalled) PetscCall(KSPSetFromOptions(eksm->kspm));
@@ -240,7 +240,7 @@ static PetscErrorCode KSPEKSMCheckInnerSolve(KSP ksp, KSP inner)
   PetscFunctionBegin;
   PetscCall(KSPGetConvergedReason(inner, &reason));
   if (reason < 0) {
-    PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Internal KSPEKSM solve diverged with %s", KSPConvergedReasons[reason]);
+    PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Internal KSPEKSM solve diverged with %s", KSPConvergedReasons[reason]);
     PetscCall(PetscInfo(ksp, "Internal KSPEKSM solve diverged with %s\n", KSPConvergedReasons[reason]));
     ksp->reason = KSP_DIVERGED_INNER_SOLVE_FAILED;
   }
@@ -259,12 +259,12 @@ static PetscErrorCode KSPSolve_EKSM(KSP ksp)
 
   PetscFunctionBegin;
   PetscCheck(ksp->transpose_solve == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "This solver does not support transpose solve");
-  PetscCheck(ksp->guess_zero, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "This solver does not support nonzero initial guess");
+  PetscCheck(ksp->guess_zero == PETSC_TRUE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "This solver does not support nonzero initial guess");
   PetscCall(VecNestGetSubVec(ksp->vec_rhs, 0, &b));
   PetscCall(VecCopy(b, VEC_VV(0)));
   PetscCall(PCGetOperators(ksp->pc, &Anest, NULL));
   MatCheckMultiShift(Anest, &actx);
-  if (actx->M) {
+  if (actx->M != NULL) {
     PetscCall(VecCopy(VEC_VV(0), VEC_TEMP));
     PetscCall(KSPSolve(eksm->kspm, VEC_TEMP, VEC_VV(0)));
     PetscCall(KSPEKSMCheckInnerSolve(ksp, eksm->kspm));
@@ -306,11 +306,11 @@ static PetscErrorCode KSPSolve_EKSM(KSP ksp)
     if (eksm->vv_allocated <= 2 * ksp->its + VEC_OFFSET + 2) PetscCall(KSPEKSMGetNewVectors(ksp, ksp->its + 1));
 
     if (ksp->its == 0) { /* first iteration */
-      if (actx->M) PetscCall(MatMult(actx->M, VEC_VV(0), VEC_TEMP));
+      if (actx->M != NULL) PetscCall(MatMult(actx->M, VEC_VV(0), VEC_TEMP));
       else PetscCall(VecCopy(VEC_VV(0), VEC_TEMP));
       *HH(0, 0) = 1.0;
     } else {
-      if (actx->M) PetscCall(MatMult(actx->M, VEC_VV(2 * ksp->its - 1), VEC_TEMP));
+      if (actx->M != NULL) PetscCall(MatMult(actx->M, VEC_VV(2 * ksp->its - 1), VEC_TEMP));
       else PetscCall(VecCopy(VEC_VV(2 * ksp->its - 1), VEC_TEMP));
       *HH(2 * ksp->its - 1, 2 * ksp->its) = 1.0;
     }
@@ -338,7 +338,7 @@ static PetscErrorCode KSPSolve_EKSM(KSP ksp)
       PetscCall(KSPEKSMProjectedProblem(ksp, m, &res, actx->nshift, actx->sigma, actx->cmplx));
     } else {
       PetscCall(MatMult(actx->K, VEC_VV(2 * ksp->its), VEC_TEMP));
-      if (actx->M) {
+      if (actx->M != NULL) {
         PetscCall(KSPSolve(eksm->kspm, VEC_TEMP, VEC_VV(2 * ksp->its + 2)));
         PetscCall(KSPEKSMCheckInnerSolve(ksp, eksm->kspm));
         if (ksp->reason) break;
@@ -373,10 +373,10 @@ static PetscErrorCode KSPSolve_EKSM(KSP ksp)
     PetscCall((*ksp->converged)(ksp, ksp->its, res, &ksp->reason, ksp->cnvP));
 
     /* Catch error in happy breakdown and signal convergence and break from loop */
-    if (hapend) {
+    if (hapend == PETSC_TRUE) {
       if (ksp->normtype == KSP_NORM_NONE) ksp->reason = KSP_CONVERGED_HAPPY_BREAKDOWN;
       else if (!ksp->reason) {
-        PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy breakdown, but convergence was not indicated. Residual norm = %g", (double)res);
+        PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy breakdown, but convergence was not indicated. Residual norm = %g", (double)res);
         ksp->reason = KSP_DIVERGED_BREAKDOWN;
         break;
       }
@@ -409,8 +409,8 @@ static PetscErrorCode KSPReset_EKSM(KSP ksp)
   PetscCall(PetscFree(eksm->user_work));
   PetscCall(PetscFree(eksm->mwork_alloc));
 
-  if (eksm->ksps) PetscCall(KSPReset(eksm->ksps));
-  if (eksm->kspm) PetscCall(KSPReset(eksm->kspm));
+  if (eksm->ksps != NULL) PetscCall(KSPReset(eksm->ksps));
+  if (eksm->kspm != NULL) PetscCall(KSPReset(eksm->kspm));
 
   eksm->vv_allocated   = 0;
   eksm->vecs_allocated = 0;
@@ -460,7 +460,7 @@ static PetscErrorCode KSPView_EKSM(KSP ksp, PetscViewer viewer)
     }
   } else if (ksp->orthog == KSPOrthogonalizationModifiedGramSchmidt) cstr = "modified Gram-Schmidt orthogonalization";
   else cstr = "unknown orthogonalization";
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  using %s\n", cstr));
 #if !PetscDefined(USE_COMPLEX)
     PetscCall(PetscViewerASCIIPrintf(viewer, "  shift=%g\n", (double)eksm->shift));
@@ -468,17 +468,17 @@ static PetscErrorCode KSPView_EKSM(KSP ksp, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "  shift=%g%+gi\n", (double)PetscRealPart(eksm->shift), (double)PetscImaginaryPart(eksm->shift)));
 #endif
     PetscCall(PetscViewerASCIIPrintf(viewer, "  happy breakdown tolerance=%g\n", (double)eksm->haptol));
-    if (eksm->ksps) {
+    if (eksm->ksps != NULL) {
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(KSPView(eksm->ksps, viewer));
       PetscCall(PetscViewerASCIIPopTab(viewer));
     }
-    if (eksm->kspm) {
+    if (eksm->kspm != NULL) {
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(KSPView(eksm->kspm, viewer));
       PetscCall(PetscViewerASCIIPopTab(viewer));
     }
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
 #if !PetscDefined(USE_COMPLEX)
     PetscCall(PetscViewerStringSPrintf(viewer, "%s shift %g", cstr, (double)eksm->shift));
 #else
@@ -498,9 +498,9 @@ static PetscErrorCode KSPSetFromOptions_EKSM(KSP ksp, PetscOptionItems PetscOpti
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP EKSM Options");
   PetscCall(PetscOptionsScalar("-ksp_eksm_shift", "Scalar shift for the internal linear solves", "KSPEKSMSetShift", eksm->shift, &shift, &flg));
-  if (flg) PetscCall(KSPEKSMSetShift(ksp, shift));
+  if (flg == PETSC_TRUE) PetscCall(KSPEKSMSetShift(ksp, shift));
   PetscCall(PetscOptionsReal("-ksp_eksm_haptol", "Tolerance for exact convergence (happy breakdown)", "KSPEKSMSetHapTol", eksm->haptol, &haptol, &flg));
-  if (flg) PetscCall(KSPEKSMSetHapTol(ksp, haptol));
+  if (flg == PETSC_TRUE) PetscCall(KSPEKSMSetHapTol(ksp, haptol));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -584,12 +584,12 @@ static PetscErrorCode KSPEKSMSetKSP_EKSM(KSP ksp, KSP ksps, KSP kspm)
   KSP_EKSM *eksm = (KSP_EKSM *)ksp->data;
 
   PetscFunctionBegin;
-  if (ksps) {
+  if (ksps != NULL) {
     PetscCall(PetscObjectReference((PetscObject)ksps));
     PetscCall(PetscObjectDereference((PetscObject)eksm->ksps));
     eksm->ksps = ksps;
   }
-  if (kspm) {
+  if (kspm != NULL) {
     PetscCall(PetscObjectReference((PetscObject)kspm));
     PetscCall(PetscObjectDereference((PetscObject)eksm->kspm));
     eksm->kspm = kspm;
@@ -624,11 +624,11 @@ PetscErrorCode KSPEKSMSetKSP(KSP ksp, KSP ksps, KSP kspm)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
-  if (ksps) {
+  if (ksps != NULL) {
     PetscValidHeaderSpecific(ksps, KSP_CLASSID, 2);
     PetscCheckSameComm(ksp, 1, ksps, 2);
   }
-  if (kspm) {
+  if (kspm != NULL) {
     PetscValidHeaderSpecific(kspm, KSP_CLASSID, 3);
     PetscCheckSameComm(ksp, 1, kspm, 3);
   }
@@ -641,8 +641,8 @@ static PetscErrorCode KSPEKSMGetKSP_EKSM(KSP ksp, KSP *ksps, KSP *kspm)
   KSP_EKSM *eksm = (KSP_EKSM *)ksp->data;
 
   PetscFunctionBegin;
-  if (ksps) {
-    if (!eksm->ksps) {
+  if (ksps != NULL) {
+    if (eksm->ksps == NULL) {
       PetscCall(KSPCreate(PetscObjectComm((PetscObject)ksp), &eksm->ksps));
       PetscCall(PetscObjectIncrementTabLevel((PetscObject)eksm->ksps, (PetscObject)ksp, 1));
       PetscCall(PetscObjectSetOptions((PetscObject)eksm->ksps, ((PetscObject)ksp)->options));
@@ -652,8 +652,8 @@ static PetscErrorCode KSPEKSMGetKSP_EKSM(KSP ksp, KSP *ksps, KSP *kspm)
     }
     *ksps = eksm->ksps;
   }
-  if (kspm) {
-    if (!eksm->kspm) {
+  if (kspm != NULL) {
+    if (eksm->kspm == NULL) {
       PetscCall(KSPCreate(PetscObjectComm((PetscObject)ksp), &eksm->kspm));
       PetscCall(PetscObjectIncrementTabLevel((PetscObject)eksm->kspm, (PetscObject)ksp, 1));
       PetscCall(PetscObjectSetOptions((PetscObject)eksm->kspm, ((PetscObject)ksp)->options));

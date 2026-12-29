@@ -57,12 +57,12 @@ PetscErrorCode GetSize(const char *p, PetscInt *sz)
   else if (!strcmp(p, "hull1972b2") || !strcmp(p, "hull1972b3") || !strcmp(p, "hull1972b4") || !strcmp(p, "hull1972b5")) *sz = 3;
   else if (!strcmp(p, "kulik2013i")) *sz = 4;
   else if (!strcmp(p, "hull1972c1") || !strcmp(p, "hull1972c2") || !strcmp(p, "hull1972c3")) *sz = 10;
-  else if (!strcmp(p, "hull1972c4")) *sz = 52;
-  else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Incorrect problem name %s", p);
+  else {
+    PetscCheck(!strcmp(p, "hull1972c4"), PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Incorrect problem name %s", p);
+    *sz = 52;
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/****************************************************************/
 
 /* Problem specific functions */
 
@@ -793,14 +793,14 @@ PetscErrorCode RHSFunction_Hull1972C1(TS ts, PetscReal t, Vec Y, Vec F, void *s)
 {
   PetscScalar       *f;
   const PetscScalar *y;
-  PetscInt           N, i;
+  PetscInt           N;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetSize(Y, &N));
   PetscCall(VecGetArrayRead(Y, &y));
   PetscCall(VecGetArray(F, &f));
   f[0] = -y[0];
-  for (i = 1; i < N - 1; i++) f[i] = y[i - 1] - y[i];
+  for (PetscInt i = 1; i < N - 1; i++) f[i] = y[i - 1] - y[i];
   f[N - 1] = y[N - 2];
   PetscCall(VecRestoreArrayRead(Y, &y));
   PetscCall(VecRestoreArray(F, &f));
@@ -811,14 +811,14 @@ PetscErrorCode IFunction_Hull1972C1(TS ts, PetscReal t, Vec Y, Vec Ydot, Vec F, 
 {
   PetscScalar       *f;
   const PetscScalar *y;
-  PetscInt           N, i;
+  PetscInt           N;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetSize(Y, &N));
   PetscCall(VecGetArrayRead(Y, &y));
   PetscCall(VecGetArray(F, &f));
   f[0] = -y[0];
-  for (i = 1; i < N - 1; i++) f[i] = y[i - 1] - y[i];
+  for (PetscInt i = 1; i < N - 1; i++) f[i] = y[i - 1] - y[i];
   f[N - 1] = y[N - 2];
   PetscCall(VecRestoreArrayRead(Y, &y));
   PetscCall(VecRestoreArray(F, &f));
@@ -867,14 +867,14 @@ PetscErrorCode RHSFunction_Hull1972C2(TS ts, PetscReal t, Vec Y, Vec F, void *s)
 {
   const PetscScalar *y;
   PetscScalar       *f;
-  PetscInt           N, i;
+  PetscInt           N;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetSize(Y, &N));
   PetscCall(VecGetArrayRead(Y, &y));
   PetscCall(VecGetArray(F, &f));
   f[0] = -y[0];
-  for (i = 1; i < N - 1; i++) f[i] = (PetscReal)i * y[i - 1] - (PetscReal)(i + 1) * y[i];
+  for (PetscInt i = 1; i < N - 1; i++) f[i] = (PetscReal)i * y[i - 1] - (PetscReal)(i + 1) * y[i];
   f[N - 1] = (PetscReal)(N - 1) * y[N - 2];
   PetscCall(VecRestoreArrayRead(Y, &y));
   PetscCall(VecRestoreArray(F, &f));
@@ -885,14 +885,14 @@ PetscErrorCode IFunction_Hull1972C2(TS ts, PetscReal t, Vec Y, Vec Ydot, Vec F, 
 {
   PetscScalar       *f;
   const PetscScalar *y;
-  PetscInt           N, i;
+  PetscInt           N;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetSize(Y, &N));
   PetscCall(VecGetArrayRead(Y, &y));
   PetscCall(VecGetArray(F, &f));
   f[0] = -y[0];
-  for (i = 1; i < N - 1; i++) f[i] = (PetscReal)i * y[i - 1] - (PetscReal)(i + 1) * y[i];
+  for (PetscInt i = 1; i < N - 1; i++) f[i] = (PetscReal)i * y[i - 1] - (PetscReal)(i + 1) * y[i];
   f[N - 1] = (PetscReal)(N - 1) * y[N - 2];
   PetscCall(VecRestoreArrayRead(Y, &y));
   PetscCall(VecRestoreArray(F, &f));
@@ -941,14 +941,14 @@ PetscErrorCode RHSFunction_Hull1972C34(TS ts, PetscReal t, Vec Y, Vec F, void *s
 {
   PetscScalar       *f;
   const PetscScalar *y;
-  PetscInt           N, i;
+  PetscInt           N;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetSize(Y, &N));
   PetscCall(VecGetArrayRead(Y, &y));
   PetscCall(VecGetArray(F, &f));
   f[0] = -2.0 * y[0] + y[1];
-  for (i = 1; i < N - 1; i++) f[i] = y[i - 1] - 2.0 * y[i] + y[i + 1];
+  for (PetscInt i = 1; i < N - 1; i++) f[i] = y[i - 1] - 2.0 * y[i] + y[i + 1];
   f[N - 1] = y[N - 2] - 2.0 * y[N - 1];
   PetscCall(VecRestoreArrayRead(Y, &y));
   PetscCall(VecRestoreArray(F, &f));
@@ -959,14 +959,14 @@ PetscErrorCode IFunction_Hull1972C34(TS ts, PetscReal t, Vec Y, Vec Ydot, Vec F,
 {
   PetscScalar       *f;
   const PetscScalar *y;
-  PetscInt           N, i;
+  PetscInt           N;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetSize(Y, &N));
   PetscCall(VecGetArrayRead(Y, &y));
   PetscCall(VecGetArray(F, &f));
   f[0] = -2.0 * y[0] + y[1];
-  for (i = 1; i < N - 1; i++) f[i] = y[i - 1] - 2.0 * y[i] + y[i + 1];
+  for (PetscInt i = 1; i < N - 1; i++) f[i] = y[i - 1] - 2.0 * y[i] + y[i + 1];
   f[N - 1] = y[N - 2] - 2.0 * y[N - 1];
   PetscCall(VecRestoreArrayRead(Y, &y));
   PetscCall(VecRestoreArray(F, &f));
@@ -979,12 +979,12 @@ PetscErrorCode IJacobian_Hull1972C34(TS ts, PetscReal t, Vec Y, Vec Ydot, PetscR
 {
   const PetscScalar *y;
   PetscScalar        value[3];
-  PetscInt           N, i, col[3];
+  PetscInt           N, col[3];
 
   PetscFunctionBeginUser;
   PetscCall(VecGetSize(Y, &N));
   PetscCall(VecGetArrayRead(Y, &y));
-  for (i = 0; i < N; i++) {
+  for (PetscInt i = 0; i < N; i++) {
     if (i == 0) {
       value[0] = a + 2;
       col[0]   = i;
@@ -1014,8 +1014,6 @@ PetscErrorCode IJacobian_Hull1972C34(TS ts, PetscReal t, Vec Y, Vec Ydot, PetscR
   PetscCall(VecRestoreArrayRead(Y, &y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/***************************************************************************/
 
 /* Sets the initial solution for the IVP and sets up the function pointers*/
 PetscErrorCode Initialize(Vec Y, void *s)
@@ -1291,14 +1289,12 @@ int main(int argc, char **argv)
 
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Solving ODE \"%s\" with dt %f, final time %f and system size %" PetscInt_FMT ".\n", ptype, (double)dt, (double)tfinal, N));
     PetscCall(SolveODE(&ptype[0], dt, tfinal, maxiter, &error[r], &flag));
-    if (flag) {
+    if (flag == PETSC_TRUE) {
       /* If exact solution available for the specified ODE */
       if (r > 0) {
         PetscReal conv_rate = (PetscLogReal(error[r]) - PetscLogReal(error[r - 1])) / (-PetscLogReal(refine_fac));
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error           = %E,\tConvergence rate = %f.\n", (double)error[r], (double)conv_rate));
-      } else {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error           = %E.\n", (double)error[r]));
-      }
+      } else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error           = %E.\n", (double)error[r]));
     }
   }
   PetscCall(PetscFree(error));

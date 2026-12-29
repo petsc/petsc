@@ -152,11 +152,11 @@
 /* Templates for similar functions used below */
 #define QuickSort1(FuncName, X, n, pivot, t1) \
   do { \
-    PetscCount i, j, p, l, r, hi = (n) - 1; \
+    PetscCount p, l, r, hi = (n) - 1; \
     if ((n) < 8) { \
-      for (i = 0; i < (n); i++) { \
+      for (PetscCount i = 0; i < (n); i++) { \
         pivot = (X)[i]; \
-        for (j = i + 1; j < (n); j++) { \
+        for (PetscCount j = i + 1; j < (n); j++) { \
           if ((pivot) > (X)[j]) { \
             SWAP1((X)[i], (X)[j], t1); \
             pivot = (X)[i]; \
@@ -175,11 +175,11 @@
 /* Templates for similar functions used below */
 #define QuickSortReverse1(FuncName, X, n, pivot, t1) \
   do { \
-    PetscCount i, j, p, l, r, hi = (n) - 1; \
+    PetscCount p, l, r, hi = (n) - 1; \
     if ((n) < 8) { \
-      for (i = 0; i < (n); i++) { \
+      for (PetscCount i = 0; i < (n); i++) { \
         pivot = (X)[i]; \
-        for (j = i + 1; j < (n); j++) { \
+        for (PetscCount j = i + 1; j < (n); j++) { \
           if ((pivot) < (X)[j]) { \
             SWAP1((X)[i], (X)[j], t1); \
             pivot = (X)[i]; \
@@ -197,11 +197,11 @@
 
 #define QuickSort2(FuncName, X, Y, n, pivot, t1, t2) \
   do { \
-    PetscCount i, j, p, l, r, hi = (n) - 1; \
+    PetscCount p, l, r, hi = (n) - 1; \
     if ((n) < 8) { \
-      for (i = 0; i < (n); i++) { \
+      for (PetscCount i = 0; i < (n); i++) { \
         pivot = (X)[i]; \
-        for (j = i + 1; j < (n); j++) { \
+        for (PetscCount j = i + 1; j < (n); j++) { \
           if ((pivot) > (X)[j]) { \
             SWAP2((X)[i], (X)[j], (Y)[i], (Y)[j], t1, t2); \
             pivot = (X)[i]; \
@@ -219,11 +219,11 @@
 
 #define QuickSort3(FuncName, X, Y, Z, n, pivot, t1, t2, t3) \
   do { \
-    PetscCount i, j, p, l, r, hi = (n) - 1; \
+    PetscCount p, l, r, hi = (n) - 1; \
     if ((n) < 8) { \
-      for (i = 0; i < (n); i++) { \
+      for (PetscCount i = 0; i < (n); i++) { \
         pivot = (X)[i]; \
-        for (j = i + 1; j < (n); j++) { \
+        for (PetscCount j = i + 1; j < (n); j++) { \
           if ((pivot) > (X)[j]) { \
             SWAP3((X)[i], (X)[j], (Y)[i], (Y)[j], (Z)[i], (Z)[j], t1, t2, t3); \
             pivot = (X)[i]; \
@@ -411,12 +411,12 @@ PetscErrorCode PetscSortReverseInt(PetscCount n, PetscInt X[])
 @*/
 PetscErrorCode PetscSortedRemoveDupsInt(PetscInt *n, PetscInt X[])
 {
-  PetscInt i, s = 0, N = *n, b = 0;
+  PetscInt s = 0, N = *n, b = 0;
 
   PetscFunctionBegin;
   PetscAssertPointer(n, 1);
   PetscCheckSorted(*n, X);
-  for (i = 0; i < N - 1; i++) {
+  for (PetscInt i = 0; i < N - 1; i++) {
     if (X[b + s + 1] != X[b]) {
       X[b + 1] = X[b + s + 1];
       b++;
@@ -444,12 +444,10 @@ PetscErrorCode PetscSortedRemoveDupsInt(PetscInt *n, PetscInt X[])
 @*/
 PetscErrorCode PetscSortedCheckDupsInt(PetscCount n, const PetscInt X[], PetscBool *flg)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscCheckSorted(n, X);
   *flg = PETSC_FALSE;
-  for (i = 0; i < n - 1; i++) {
+  for (PetscInt i = 0; i < n - 1; i++) {
     if (X[i + 1] == X[i]) {
       *flg = PETSC_TRUE;
       break;
@@ -476,12 +474,10 @@ PetscErrorCode PetscSortedCheckDupsInt(PetscCount n, const PetscInt X[], PetscBo
 @*/
 PetscErrorCode PetscSortedCheckDupsCount(PetscCount n, const PetscCount X[], PetscBool *flg)
 {
-  PetscCount i;
-
   PetscFunctionBegin;
   PetscCheckSorted(n, X);
   *flg = PETSC_FALSE;
-  for (i = 0; i < n - 1; i++) {
+  for (PetscCount i = 0; i < n - 1; i++) {
     if (X[i + 1] == X[i]) {
       *flg = PETSC_TRUE;
       break;
@@ -623,7 +619,7 @@ PetscErrorCode PetscCheckDupsInt(PetscInt n, const PetscInt X[], PetscBool *dups
     PetscCall(PetscHSetIResize(ht, n));
     for (PetscInt i = 0; i < n; i++) {
       PetscCall(PetscHSetIQueryAdd(ht, X[i], &missing));
-      if (!missing) {
+      if (missing == PETSC_FALSE) {
         *dups = PETSC_TRUE;
         break;
       }
@@ -1039,7 +1035,7 @@ PetscErrorCode PetscMergeIntArray(PetscInt an, const PetscInt aI[], PetscInt bn,
   PetscInt *L_ = *L, ak, bk, k;
 
   PetscFunctionBegin;
-  if (!L_) {
+  if (L_ == NULL) {
     PetscCall(PetscMalloc1(an + bn, L));
     L_ = *L;
   }
@@ -1108,9 +1104,9 @@ PetscErrorCode PetscMergeIntArrayPair(PetscInt an, const PetscInt aI[], const Pe
   PetscAssertPointer(J, 9);
   n_ = an + bn;
   *n = n_;
-  if (!*L) PetscCall(PetscMalloc1(n_, L));
+  if (*L == NULL) PetscCall(PetscMalloc1(n_, L));
   L_ = *L;
-  if (!*J) PetscCall(PetscMalloc1(n_, J));
+  if (*J == NULL) PetscCall(PetscMalloc1(n_, J));
   J_ = *J;
   k = ak = bk = 0;
   while (ak < an && bk < bn) {
@@ -1162,7 +1158,7 @@ PetscErrorCode PetscMergeMPIIntArray(PetscInt an, const PetscMPIInt aI[], PetscI
   PetscInt ai, bi, k;
 
   PetscFunctionBegin;
-  if (!*L) PetscCall(PetscMalloc1(an + bn, L));
+  if (*L == NULL) PetscCall(PetscMalloc1(an + bn, L));
   for (ai = 0, bi = 0, k = 0; ai < an || bi < bn;) {
     PetscInt t = -1;
     for (; ai < an && (!bn || aI[ai] <= bI[bi]); ai++) (*L)[k++] = t = aI[ai];
@@ -1200,53 +1196,53 @@ PetscErrorCode PetscMergeMPIIntArray(PetscInt an, const PetscMPIInt aI[], PetscI
 @*/
 PetscErrorCode PetscProcessTree(PetscInt n, const PetscBool mask[], const PetscInt parentid[], PetscInt *Nlevels, PetscInt **Level, PetscInt **Levelcnt, PetscInt **Idbylevel, PetscInt **Column)
 {
-  PetscInt  i, j, cnt, nmask = 0, nlevels = 0, *level, *levelcnt, levelmax = 0, *workid, *workparentid, tcnt = 0, *idbylevel, *column;
+  PetscInt  cnt, nmask = 0, nlevels = 0, *level, *levelcnt, levelmax = 0, *workid, *workparentid, tcnt = 0, *idbylevel, *column;
   PetscBool done = PETSC_FALSE;
 
   PetscFunctionBegin;
-  PetscCheck(mask[0], PETSC_COMM_SELF, PETSC_ERR_SUP, "Mask of 0th location must be set");
-  for (i = 0; i < n; i++) {
-    if (mask[i]) continue;
+  PetscCheck(mask[0] == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Mask of 0th location must be set");
+  for (PetscInt i = 0; i < n; i++) {
+    if (mask[i] == PETSC_TRUE) continue;
     PetscCheck(parentid[i] != i, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Node labeled as own parent");
-    PetscCheck(!parentid[i] || !mask[parentid[i]], PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Parent is masked");
+    PetscCheck(!parentid[i] || mask[parentid[i]] == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Parent is masked");
   }
 
-  for (i = 0; i < n; i++) {
-    if (!mask[i]) nmask++;
+  for (PetscInt i = 0; i < n; i++) {
+    if (mask[i] == PETSC_FALSE) nmask++;
   }
 
   /* determine the level in the tree of each node */
   PetscCall(PetscCalloc1(n, &level));
 
   level[0] = 1;
-  while (!done) {
+  while (done == PETSC_FALSE) {
     done = PETSC_TRUE;
-    for (i = 0; i < n; i++) {
-      if (mask[i]) continue;
+    for (PetscInt i = 0; i < n; i++) {
+      if (mask[i] == PETSC_TRUE) continue;
       if (!level[i] && level[parentid[i]]) level[i] = level[parentid[i]] + 1;
       else if (!level[i]) done = PETSC_FALSE;
     }
   }
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     level[i]--;
     nlevels = PetscMax(nlevels, level[i]);
   }
 
   /* count the number of nodes on each level and its max */
   PetscCall(PetscCalloc1(nlevels, &levelcnt));
-  for (i = 0; i < n; i++) {
-    if (mask[i]) continue;
+  for (PetscInt i = 0; i < n; i++) {
+    if (mask[i] == PETSC_TRUE) continue;
     levelcnt[level[i] - 1]++;
   }
-  for (i = 0; i < nlevels; i++) levelmax = PetscMax(levelmax, levelcnt[i]);
+  for (PetscInt i = 0; i < nlevels; i++) levelmax = PetscMax(levelmax, levelcnt[i]);
 
   /* for each level sort the ids by the parent id */
   PetscCall(PetscMalloc2(levelmax, &workid, levelmax, &workparentid));
   PetscCall(PetscMalloc1(nmask, &idbylevel));
-  for (j = 1; j <= nlevels; j++) {
+  for (PetscInt j = 1; j <= nlevels; j++) {
     cnt = 0;
-    for (i = 0; i < n; i++) {
-      if (mask[i]) continue;
+    for (PetscInt i = 0; i < n; i++) {
+      if (mask[i] == PETSC_TRUE) continue;
       if (level[i] != j) continue;
       workid[cnt]         = i;
       workparentid[cnt++] = parentid[i];
@@ -1265,8 +1261,8 @@ PetscErrorCode PetscProcessTree(PetscInt n, const PetscBool mask[], const PetscI
   /* for each node list its column */
   PetscCall(PetscMalloc1(n, &column));
   cnt = 0;
-  for (j = 0; j < nlevels; j++) {
-    for (i = 0; i < levelcnt[j]; i++) column[idbylevel[cnt++]] = i;
+  for (PetscInt j = 0; j < nlevels; j++) {
+    for (PetscInt i = 0; i < levelcnt[j]; i++) column[idbylevel[cnt++]] = i;
   }
 
   *Nlevels   = nlevels;

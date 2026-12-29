@@ -16,7 +16,7 @@ int main(int argc, char **args)
   Mat         A, Pmat, Aseq, AA; /* linear system matrix */
   KSP         ksp;               /* linear solver context */
   PetscReal   norm, norm0;       /* norm of solution error */
-  PetscInt    i, j, Ii, J, Istart, Iend, n = 7, m = 8, its, nblocks = 2;
+  PetscInt    i, j, J, Istart, Iend, n = 7, m = 8, its, nblocks = 2;
   PetscBool   flg, ismpi;
   PetscScalar v;
   PetscMPIInt size, rank;
@@ -30,10 +30,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-num_local_blocks", &nblocks, NULL));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, n * m, n * m));
   PetscCall(MatSetFromOptions(A));
@@ -48,7 +48,7 @@ int main(int argc, char **args)
   /*
     Set matrix elements for the 2-D, five-point stencil.
     */
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -73,19 +73,14 @@ int main(int argc, char **args)
   }
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Setup ASM solver and batched KSP solver data
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Setup ASM solver and batched KSP solver data
   /* make explicit block matrix for batch solver */
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &ismpi));
-  if (!ismpi) {
-    Aseq = A;
-  } else {
-    PetscCall(MatMPIAIJGetSeqAIJ(A, &Aseq, NULL, NULL));
-  }
+  if (ismpi == PETSC_FALSE) Aseq = A;
+  else PetscCall(MatMPIAIJGetSeqAIJ(A, &Aseq, NULL, NULL));
   PetscCall(PCASMCreateSubdomains(Aseq, nblocks, &loc_blocks)); // A
   Mat nest, array[10000];
-  for (Ii = 0; Ii < 10000; Ii++) array[Ii] = NULL;
+  for (PetscInt Ii = 0; Ii < 10000; Ii++) array[Ii] = NULL;
   for (PetscInt bid = 0; bid < nblocks; bid++) {
     Mat matblock;
     PetscCall(MatCreateSubMatrix(Aseq, loc_blocks[bid], loc_blocks[bid], MAT_INITIAL_MATRIX, &matblock));
@@ -100,7 +95,7 @@ int main(int argc, char **args)
   PetscCall(MatConvert(nest, MATAIJKOKKOS, MAT_INITIAL_MATRIX, &AA));
   PetscCall(MatDestroy(&nest));
   for (PetscInt bid = 0; bid < nblocks; bid++) PetscCall(MatDestroy(&array[bid * nblocks + bid]));
-  if (ismpi) {
+  if (ismpi == PETSC_TRUE) {
     Mat AAseq;
     PetscCall(MatCreate(PETSC_COMM_WORLD, &Pmat));
     PetscCall(MatSetSizes(Pmat, Iend - Istart, Iend - Istart, n * m, n * m));
@@ -110,12 +105,10 @@ int main(int argc, char **args)
     PetscCall(MatAssemblyBegin(Pmat, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(Pmat, MAT_FINAL_ASSEMBLY));
     PetscCall(MatMPIAIJGetSeqAIJ(Pmat, &AAseq, NULL, NULL));
-    PetscCheck(AAseq, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No A mat");
+    PetscCheck(AAseq != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No A mat");
     PetscCall(MatAXPY(AAseq, 1.0, AA, DIFFERENT_NONZERO_PATTERN));
     PetscCall(MatDestroy(&AA));
-  } else {
-    Pmat = AA;
-  }
+  } else Pmat = AA;
   PetscCall(MatViewFromOptions(Pmat, NULL, "-view_p"));
   PetscCall(MatViewFromOptions(A, NULL, "-view_a"));
 
@@ -135,20 +128,16 @@ int main(int argc, char **args)
   */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_exact_sol", &flg, NULL));
-  if (flg) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
+  if (flg == PETSC_TRUE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   PetscCall(KSPSetOperators(ksp, A, Pmat));
   PetscCall(KSPSetFromOptions(ksp));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Setup ASM solver
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Setup ASM solver
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCASM, &flg));
-  if (flg && nblocks > 0) {
+  if (flg == PETSC_TRUE && nblocks > 0) {
     for (PetscInt bid = 0, gid0 = Istart; bid < nblocks; bid++) {
       PetscInt nn;
       IS       new_loc_blocks;
@@ -160,13 +149,9 @@ int main(int argc, char **args)
     }
     PetscCall(PCASMSetLocalSubdomains(pc, nblocks, loc_blocks, NULL));
   }
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
   PetscCall(KSPSolve(ksp, b, x));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Check the solution and clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check the solution and clean up
   PetscCall(VecAXPY(x, -1.0, u));
   PetscCall(VecNorm(x, NORM_2, &norm));
   PetscCall(VecNorm(b, NORM_2, &norm0));
@@ -179,13 +164,11 @@ int main(int argc, char **args)
     cleanup
   */
   PetscCall(KSPDestroy(&ksp));
-  if (loc_blocks) {
+  if (loc_blocks != NULL) {
     if (0) {
       for (PetscInt bid = 0; bid < nblocks; bid++) PetscCall(ISDestroy(&loc_blocks[bid]));
       PetscCall(PetscFree(loc_blocks));
-    } else {
-      PetscCall(PCASMDestroySubdomains(nblocks, &loc_blocks, NULL));
-    }
+    } else PetscCall(PCASMDestroySubdomains(nblocks, &loc_blocks, NULL));
   }
   PetscCall(VecDestroy(&u));
   PetscCall(VecDestroy(&x));

@@ -17,7 +17,7 @@ PetscErrorCode PetscKokkosFinalize_Private(void)
   PetscKokkosExecutionSpacePtr = nullptr;
   PetscCallCXX(Kokkos::kokkos_free(PetscScalarPool));
   PetscScalarPoolSize = 0;
-  if (PetscBeganKokkos) {
+  if (PetscBeganKokkos == PETSC_TRUE) {
     PetscCallCXX(Kokkos::finalize());
     PetscBeganKokkos = PETSC_FALSE;
   }
@@ -89,7 +89,7 @@ PetscErrorCode PetscKokkosInitializeCheck(void)
     PetscBeganKokkos = PETSC_TRUE;
   }
 
-  if (!PetscKokkosExecutionSpacePtr) { // No matter Kokkos is init'ed by PETSc or by user, we need to init PetscKokkosExecutionSpacePtr
+  if (PetscKokkosExecutionSpacePtr == nullptr) { // No matter Kokkos is init'ed by PETSc or by user, we need to init PetscKokkosExecutionSpacePtr
 #if (defined(KOKKOS_ENABLE_CUDA) && PetscDefined(HAVE_CUDA)) || (defined(KOKKOS_ENABLE_HIP) && PetscDefined(HAVE_HIP)) || (defined(KOKKOS_ENABLE_SYCL) && PetscDefined(HAVE_SYCL))
     PetscDeviceContext dctx;
     PetscDeviceType    dtype;

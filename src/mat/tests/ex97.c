@@ -5,7 +5,7 @@ static const char help[] = "Tests MatCreateSubMatrix with MatSubMatrix versus Ma
 static PetscErrorCode AssembleMatrix(MPI_Comm comm, Mat *A)
 {
   Mat      B;
-  PetscInt i, ms, me;
+  PetscInt ms, me;
 
   PetscFunctionBegin;
   PetscCall(MatCreate(comm, &B));
@@ -13,7 +13,7 @@ static PetscErrorCode AssembleMatrix(MPI_Comm comm, Mat *A)
   PetscCall(MatSetFromOptions(B));
   PetscCall(MatSetUp(B));
   PetscCall(MatGetOwnershipRange(B, &ms, &me));
-  for (i = ms; i < me; i++) PetscCall(MatSetValue(B, i, i, 1.0 * i, INSERT_VALUES));
+  for (PetscInt i = ms; i < me; i++) PetscCall(MatSetValue(B, i, i, 1.0 * i, INSERT_VALUES));
   PetscCall(MatSetValue(B, me - 1, me, me * me, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
@@ -34,11 +34,8 @@ static PetscErrorCode Compare2(Vec *X, const char *test)
   PetscCall(VecNorm(Y, NORM_INFINITY, &norm));
 
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-verbose", &verbose, NULL));
-  if (norm < PETSC_SQRT_MACHINE_EPSILON && verbose < 1) {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%30s: norm difference < sqrt(eps_machine)\n", test));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%30s: norm difference %g\n", test, (double)norm));
-  }
+  if (norm < PETSC_SQRT_MACHINE_EPSILON && verbose < 1) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%30s: norm difference < sqrt(eps_machine)\n", test));
+  else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%30s: norm difference %g\n", test, (double)norm));
   if (verbose > 1) {
     PetscCall(VecView(X[0], PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecView(X[1], PETSC_VIEWER_STDOUT_WORLD));
@@ -130,7 +127,7 @@ int main(int argc, char *argv[])
   PetscCall(VecDuplicate(left, &Y1));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-random", &random, NULL));
-  if (random) {
+  if (random == PETSC_TRUE) {
     PetscCall(VecSetRandom(right, NULL));
     PetscCall(VecSetRandom(left, NULL));
     PetscCall(VecSetRandom(X, NULL));

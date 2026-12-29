@@ -5,9 +5,9 @@ PetscErrorCode MatSolve_SeqBAIJ_N_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a     = (Mat_SeqBAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  const PetscInt    *r, *c, *rout, *cout;
-  const PetscInt     n = a->mbs, *ai = a->i, *aj = a->j, *vi;
-  PetscInt           i, nz;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *r, *c, *rout, *cout, *ai = a->i, *aj = a->j, *vi;
+  PetscInt           nz;
   const PetscInt     bs = A->rmap->bs, bs2 = a->bs2;
   const MatScalar   *aa = a->a, *v;
   PetscScalar       *x, *s, *t, *ls;
@@ -26,7 +26,7 @@ PetscErrorCode MatSolve_SeqBAIJ_N_inplace(Mat A, Vec bb, Vec xx)
 
   /* forward solve the lower triangular */
   PetscCall(PetscArraycpy(t, b + bs * (*r++), bs));
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v  = aa + bs2 * ai[i];
     vi = aj + ai[i];
     nz = a->diag[i] - ai[i];
@@ -39,7 +39,7 @@ PetscErrorCode MatSolve_SeqBAIJ_N_inplace(Mat A, Vec bb, Vec xx)
   }
   /* backward solve the upper triangular */
   ls = a->solve_work + A->cmap->n;
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v  = aa + bs2 * (a->diag[i] + 1);
     vi = aj + a->diag[i] + 1;
     nz = ai[i + 1] - a->diag[i] - 1;
@@ -64,11 +64,12 @@ PetscErrorCode MatSolve_SeqBAIJ_7_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a     = (Mat_SeqBAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  const PetscInt    *r, *c, *ai = a->i, *aj = a->j;
-  const PetscInt    *rout, *cout, *diag = a->diag, *vi, n = a->mbs;
-  PetscInt           i, nz, idx, idt, idc;
+  const PetscInt    *r, *c, *ai = a->i, *aj = a->j, *rout, *cout, *diag = a->diag, *vi;
+  const PetscInt     n = a->mbs;
+  PetscInt           nz, idx, idt, idc;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar        s1, s2, s3, s4, s5, s6, s7, x1, x2, x3, x4, x5, x6, x7, *x, *t;
+  PetscScalar        s1, s2, s3, s4, s5, s6, s7, x1, x2, x3, x4, x5, x6, x7;
+  PetscScalar       *x, *t;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -91,7 +92,7 @@ PetscErrorCode MatSolve_SeqBAIJ_7_inplace(Mat A, Vec bb, Vec xx)
   t[5] = b[5 + idx];
   t[6] = b[6 + idx];
 
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + 49 * ai[i];
     vi  = aj + ai[i];
     nz  = diag[i] - ai[i];
@@ -131,7 +132,7 @@ PetscErrorCode MatSolve_SeqBAIJ_7_inplace(Mat A, Vec bb, Vec xx)
     t[6 + idx] = s7;
   }
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 49 * diag[i] + 49;
     vi  = aj + diag[i] + 1;
     nz  = ai[i + 1] - diag[i] - 1;
@@ -184,11 +185,12 @@ PetscErrorCode MatSolve_SeqBAIJ_7(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a     = (Mat_SeqBAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  const PetscInt    *r, *c, *ai = a->i, *aj = a->j, *adiag = a->diag;
-  const PetscInt     n = a->mbs, *rout, *cout, *vi;
-  PetscInt           i, nz, idx, idt, idc, m;
+  const PetscInt    *r, *c, *ai = a->i, *aj = a->j, *adiag = a->diag, *rout, *cout, *vi;
+  const PetscInt     n = a->mbs;
+  PetscInt           nz, idx, idt, idc;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar        s1, s2, s3, s4, s5, s6, s7, x1, x2, x3, x4, x5, x6, x7, *x, *t;
+  PetscScalar        s1, s2, s3, s4, s5, s6, s7, x1, x2, x3, x4, x5, x6, x7;
+  PetscScalar       *x, *t;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -211,7 +213,7 @@ PetscErrorCode MatSolve_SeqBAIJ_7(Mat A, Vec bb, Vec xx)
   t[5] = b[5 + idx];
   t[6] = b[6 + idx];
 
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + 49 * ai[i];
     vi  = aj + ai[i];
     nz  = ai[i + 1] - ai[i];
@@ -223,7 +225,7 @@ PetscErrorCode MatSolve_SeqBAIJ_7(Mat A, Vec bb, Vec xx)
     s5  = b[4 + idx];
     s6  = b[5 + idx];
     s7  = b[6 + idx];
-    for (m = 0; m < nz; m++) {
+    for (PetscInt m = 0; m < nz; m++) {
       idx = 7 * vi[m];
       x1  = t[idx];
       x2  = t[1 + idx];
@@ -251,7 +253,7 @@ PetscErrorCode MatSolve_SeqBAIJ_7(Mat A, Vec bb, Vec xx)
     t[6 + idx] = s7;
   }
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 49 * (adiag[i + 1] + 1);
     vi  = aj + adiag[i + 1] + 1;
     nz  = adiag[i] - adiag[i + 1] - 1;
@@ -263,7 +265,7 @@ PetscErrorCode MatSolve_SeqBAIJ_7(Mat A, Vec bb, Vec xx)
     s5  = t[4 + idt];
     s6  = t[5 + idt];
     s7  = t[6 + idt];
-    for (m = 0; m < nz; m++) {
+    for (PetscInt m = 0; m < nz; m++) {
       idx = 7 * vi[m];
       x1  = t[idx];
       x2  = t[1 + idx];
@@ -303,11 +305,13 @@ PetscErrorCode MatSolve_SeqBAIJ_6_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a     = (Mat_SeqBAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  const PetscInt    *r, *c, *rout, *cout;
-  const PetscInt    *diag = a->diag, n = a->mbs, *vi, *ai = a->i, *aj = a->j;
-  PetscInt           i, nz, idx, idt, idc;
+  const PetscInt    *r, *c, *rout, *cout, *diag = a->diag;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *vi, *ai = a->i, *aj = a->j;
+  PetscInt           nz, idx, idt, idc;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar       *x, s1, s2, s3, s4, s5, s6, x1, x2, x3, x4, x5, x6, *t;
+  PetscScalar        s1, s2, s3, s4, s5, s6, x1, x2, x3, x4, x5, x6;
+  PetscScalar       *x, *t;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -328,7 +332,7 @@ PetscErrorCode MatSolve_SeqBAIJ_6_inplace(Mat A, Vec bb, Vec xx)
   t[3] = b[3 + idx];
   t[4] = b[4 + idx];
   t[5] = b[5 + idx];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + 36 * ai[i];
     vi  = aj + ai[i];
     nz  = diag[i] - ai[i];
@@ -364,7 +368,7 @@ PetscErrorCode MatSolve_SeqBAIJ_6_inplace(Mat A, Vec bb, Vec xx)
     t[5 + idx] = s6;
   }
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 36 * diag[i] + 36;
     vi  = aj + diag[i] + 1;
     nz  = ai[i + 1] - diag[i] - 1;
@@ -413,11 +417,12 @@ PetscErrorCode MatSolve_SeqBAIJ_6(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a     = (Mat_SeqBAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  const PetscInt    *r, *c, *rout, *cout;
-  const PetscInt     n = a->mbs, *vi, *ai = a->i, *aj = a->j, *adiag = a->diag;
-  PetscInt           i, nz, idx, idt, idc, m;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *r, *c, *rout, *cout, *vi, *ai = a->i, *aj = a->j, *adiag = a->diag;
+  PetscInt           nz, idx, idt, idc;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar       *x, s1, s2, s3, s4, s5, s6, x1, x2, x3, x4, x5, x6, *t;
+  PetscScalar        s1, s2, s3, s4, s5, s6, x1, x2, x3, x4, x5, x6;
+  PetscScalar       *x, *t;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -438,7 +443,7 @@ PetscErrorCode MatSolve_SeqBAIJ_6(Mat A, Vec bb, Vec xx)
   t[3] = b[3 + idx];
   t[4] = b[4 + idx];
   t[5] = b[5 + idx];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + 36 * ai[i];
     vi  = aj + ai[i];
     nz  = ai[i + 1] - ai[i];
@@ -449,7 +454,7 @@ PetscErrorCode MatSolve_SeqBAIJ_6(Mat A, Vec bb, Vec xx)
     s4  = b[3 + idx];
     s5  = b[4 + idx];
     s6  = b[5 + idx];
-    for (m = 0; m < nz; m++) {
+    for (PetscInt m = 0; m < nz; m++) {
       idx = 6 * vi[m];
       x1  = t[idx];
       x2  = t[1 + idx];
@@ -474,7 +479,7 @@ PetscErrorCode MatSolve_SeqBAIJ_6(Mat A, Vec bb, Vec xx)
     t[5 + idx] = s6;
   }
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 36 * (adiag[i + 1] + 1);
     vi  = aj + adiag[i + 1] + 1;
     nz  = adiag[i] - adiag[i + 1] - 1;
@@ -485,7 +490,7 @@ PetscErrorCode MatSolve_SeqBAIJ_6(Mat A, Vec bb, Vec xx)
     s4  = t[3 + idt];
     s5  = t[4 + idt];
     s6  = t[5 + idt];
-    for (m = 0; m < nz; m++) {
+    for (PetscInt m = 0; m < nz; m++) {
       idx = 6 * vi[m];
       x1  = t[idx];
       x2  = t[1 + idx];
@@ -523,10 +528,12 @@ PetscErrorCode MatSolve_SeqBAIJ_5_inplace(Mat A, Vec bb, Vec xx)
   Mat_SeqBAIJ       *a     = (Mat_SeqBAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
   const PetscInt    *r, *c, *rout, *cout, *diag = a->diag;
-  const PetscInt     n = a->mbs, *vi, *ai = a->i, *aj = a->j;
-  PetscInt           i, nz, idx, idt, idc;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *vi, *ai = a->i, *aj = a->j;
+  PetscInt           nz, idx, idt, idc;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar       *x, s1, s2, s3, s4, s5, x1, x2, x3, x4, x5, *t;
+  PetscScalar        s1, s2, s3, s4, s5, x1, x2, x3, x4, x5;
+  PetscScalar       *x, *t;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -546,7 +553,7 @@ PetscErrorCode MatSolve_SeqBAIJ_5_inplace(Mat A, Vec bb, Vec xx)
   t[2] = b[2 + idx];
   t[3] = b[3 + idx];
   t[4] = b[4 + idx];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + 25 * ai[i];
     vi  = aj + ai[i];
     nz  = diag[i] - ai[i];
@@ -578,7 +585,7 @@ PetscErrorCode MatSolve_SeqBAIJ_5_inplace(Mat A, Vec bb, Vec xx)
     t[4 + idx] = s5;
   }
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 25 * diag[i] + 25;
     vi  = aj + diag[i] + 1;
     nz  = ai[i + 1] - diag[i] - 1;
@@ -623,11 +630,12 @@ PetscErrorCode MatSolve_SeqBAIJ_5(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a     = (Mat_SeqBAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  const PetscInt    *r, *c, *rout, *cout;
-  const PetscInt     n = a->mbs, *vi, *ai = a->i, *aj = a->j, *adiag = a->diag;
-  PetscInt           i, nz, idx, idt, idc, m;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *r, *c, *rout, *cout, *vi, *ai = a->i, *aj = a->j, *adiag = a->diag;
+  PetscInt           nz, idx, idt, idc;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar       *x, s1, s2, s3, s4, s5, x1, x2, x3, x4, x5, *t;
+  PetscScalar        s1, s2, s3, s4, s5, x1, x2, x3, x4, x5;
+  PetscScalar       *x, *t;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -647,7 +655,7 @@ PetscErrorCode MatSolve_SeqBAIJ_5(Mat A, Vec bb, Vec xx)
   t[2] = b[2 + idx];
   t[3] = b[3 + idx];
   t[4] = b[4 + idx];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + 25 * ai[i];
     vi  = aj + ai[i];
     nz  = ai[i + 1] - ai[i];
@@ -657,7 +665,7 @@ PetscErrorCode MatSolve_SeqBAIJ_5(Mat A, Vec bb, Vec xx)
     s3  = b[2 + idx];
     s4  = b[3 + idx];
     s5  = b[4 + idx];
-    for (m = 0; m < nz; m++) {
+    for (PetscInt m = 0; m < nz; m++) {
       idx = 5 * vi[m];
       x1  = t[idx];
       x2  = t[1 + idx];
@@ -679,7 +687,7 @@ PetscErrorCode MatSolve_SeqBAIJ_5(Mat A, Vec bb, Vec xx)
     t[4 + idx] = s5;
   }
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 25 * (adiag[i + 1] + 1);
     vi  = aj + adiag[i + 1] + 1;
     nz  = adiag[i] - adiag[i + 1] - 1;
@@ -689,7 +697,7 @@ PetscErrorCode MatSolve_SeqBAIJ_5(Mat A, Vec bb, Vec xx)
     s3  = t[2 + idt];
     s4  = t[3 + idt];
     s5  = t[4 + idt];
-    for (m = 0; m < nz; m++) {
+    for (PetscInt m = 0; m < nz; m++) {
       idx = 5 * vi[m];
       x1  = t[idx];
       x2  = t[1 + idx];
@@ -723,11 +731,12 @@ PetscErrorCode MatSolve_SeqBAIJ_4_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a     = (Mat_SeqBAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  const PetscInt     n = a->mbs, *vi, *ai = a->i, *aj = a->j;
-  PetscInt           i, nz, idx, idt, idc;
-  const PetscInt    *r, *c, *diag = a->diag, *rout, *cout;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *vi, *ai = a->i, *aj = a->j, *r, *c, *diag = a->diag, *rout, *cout;
+  PetscInt           nz, idx, idt, idc;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar       *x, s1, s2, s3, s4, x1, x2, x3, x4, *t;
+  PetscScalar        s1, s2, s3, s4, x1, x2, x3, x4;
+  PetscScalar       *x, *t;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -746,7 +755,7 @@ PetscErrorCode MatSolve_SeqBAIJ_4_inplace(Mat A, Vec bb, Vec xx)
   t[1] = b[1 + idx];
   t[2] = b[2 + idx];
   t[3] = b[3 + idx];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + 16 * ai[i];
     vi  = aj + ai[i];
     nz  = diag[i] - ai[i];
@@ -774,7 +783,7 @@ PetscErrorCode MatSolve_SeqBAIJ_4_inplace(Mat A, Vec bb, Vec xx)
     t[3 + idx] = s4;
   }
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 16 * diag[i] + 16;
     vi  = aj + diag[i] + 1;
     nz  = ai[i + 1] - diag[i] - 1;
@@ -815,11 +824,12 @@ PetscErrorCode MatSolve_SeqBAIJ_4(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a     = (Mat_SeqBAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  const PetscInt     n = a->mbs, *vi, *ai = a->i, *aj = a->j, *adiag = a->diag;
-  PetscInt           i, nz, idx, idt, idc, m;
-  const PetscInt    *r, *c, *rout, *cout;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *vi, *ai = a->i, *aj = a->j, *adiag = a->diag, *r, *c, *rout, *cout;
+  PetscInt           nz, idx, idt, idc;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar       *x, s1, s2, s3, s4, x1, x2, x3, x4, *t;
+  PetscScalar        s1, s2, s3, s4, x1, x2, x3, x4;
+  PetscScalar       *x, *t;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -838,7 +848,7 @@ PetscErrorCode MatSolve_SeqBAIJ_4(Mat A, Vec bb, Vec xx)
   t[1] = b[1 + idx];
   t[2] = b[2 + idx];
   t[3] = b[3 + idx];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + 16 * ai[i];
     vi  = aj + ai[i];
     nz  = ai[i + 1] - ai[i];
@@ -847,7 +857,7 @@ PetscErrorCode MatSolve_SeqBAIJ_4(Mat A, Vec bb, Vec xx)
     s2  = b[1 + idx];
     s3  = b[2 + idx];
     s4  = b[3 + idx];
-    for (m = 0; m < nz; m++) {
+    for (PetscInt m = 0; m < nz; m++) {
       idx = 4 * vi[m];
       x1  = t[idx];
       x2  = t[1 + idx];
@@ -866,7 +876,7 @@ PetscErrorCode MatSolve_SeqBAIJ_4(Mat A, Vec bb, Vec xx)
     t[3 + idx] = s4;
   }
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 16 * (adiag[i + 1] + 1);
     vi  = aj + adiag[i + 1] + 1;
     nz  = adiag[i] - adiag[i + 1] - 1;
@@ -875,7 +885,7 @@ PetscErrorCode MatSolve_SeqBAIJ_4(Mat A, Vec bb, Vec xx)
     s2  = t[1 + idt];
     s3  = t[2 + idt];
     s4  = t[3 + idt];
-    for (m = 0; m < nz; m++) {
+    for (PetscInt m = 0; m < nz; m++) {
       idx = 4 * vi[m];
       x1  = t[idx];
       x2  = t[1 + idx];
@@ -906,11 +916,12 @@ PetscErrorCode MatSolve_SeqBAIJ_3_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a     = (Mat_SeqBAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  const PetscInt     n = a->mbs, *vi, *ai = a->i, *aj = a->j;
-  PetscInt           i, nz, idx, idt, idc;
-  const PetscInt    *r, *c, *diag = a->diag, *rout, *cout;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *vi, *ai = a->i, *aj = a->j, *r, *c, *diag = a->diag, *rout, *cout;
+  PetscInt           nz, idx, idt, idc;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar       *x, s1, s2, s3, x1, x2, x3, *t;
+  PetscScalar        s1, s2, s3, x1, x2, x3;
+  PetscScalar       *x, *t;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -928,7 +939,7 @@ PetscErrorCode MatSolve_SeqBAIJ_3_inplace(Mat A, Vec bb, Vec xx)
   t[0] = b[idx];
   t[1] = b[1 + idx];
   t[2] = b[2 + idx];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + 9 * ai[i];
     vi  = aj + ai[i];
     nz  = diag[i] - ai[i];
@@ -952,7 +963,7 @@ PetscErrorCode MatSolve_SeqBAIJ_3_inplace(Mat A, Vec bb, Vec xx)
     t[2 + idx] = s3;
   }
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 9 * diag[i] + 9;
     vi  = aj + diag[i] + 1;
     nz  = ai[i + 1] - diag[i] - 1;
@@ -988,11 +999,12 @@ PetscErrorCode MatSolve_SeqBAIJ_3(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a     = (Mat_SeqBAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  const PetscInt     n = a->mbs, *vi, *ai = a->i, *aj = a->j, *adiag = a->diag;
-  PetscInt           i, nz, idx, idt, idc, m;
-  const PetscInt    *r, *c, *rout, *cout;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *vi, *ai = a->i, *aj = a->j, *adiag = a->diag, *r, *c, *rout, *cout;
+  PetscInt           nz, idx, idt, idc;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar       *x, s1, s2, s3, x1, x2, x3, *t;
+  PetscScalar        s1, s2, s3, x1, x2, x3;
+  PetscScalar       *x, *t;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -1010,7 +1022,7 @@ PetscErrorCode MatSolve_SeqBAIJ_3(Mat A, Vec bb, Vec xx)
   t[0] = b[idx];
   t[1] = b[1 + idx];
   t[2] = b[2 + idx];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + 9 * ai[i];
     vi  = aj + ai[i];
     nz  = ai[i + 1] - ai[i];
@@ -1018,7 +1030,7 @@ PetscErrorCode MatSolve_SeqBAIJ_3(Mat A, Vec bb, Vec xx)
     s1  = b[idx];
     s2  = b[1 + idx];
     s3  = b[2 + idx];
-    for (m = 0; m < nz; m++) {
+    for (PetscInt m = 0; m < nz; m++) {
       idx = 3 * vi[m];
       x1  = t[idx];
       x2  = t[1 + idx];
@@ -1034,7 +1046,7 @@ PetscErrorCode MatSolve_SeqBAIJ_3(Mat A, Vec bb, Vec xx)
     t[2 + idx] = s3;
   }
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 9 * (adiag[i + 1] + 1);
     vi  = aj + adiag[i + 1] + 1;
     nz  = adiag[i] - adiag[i + 1] - 1;
@@ -1042,7 +1054,7 @@ PetscErrorCode MatSolve_SeqBAIJ_3(Mat A, Vec bb, Vec xx)
     s1  = t[idt];
     s2  = t[1 + idt];
     s3  = t[2 + idt];
-    for (m = 0; m < nz; m++) {
+    for (PetscInt m = 0; m < nz; m++) {
       idx = 3 * vi[m];
       x1  = t[idx];
       x2  = t[1 + idx];
@@ -1069,11 +1081,12 @@ PetscErrorCode MatSolve_SeqBAIJ_2_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a     = (Mat_SeqBAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  const PetscInt     n = a->mbs, *vi, *ai = a->i, *aj = a->j;
-  PetscInt           i, nz, idx, idt, idc;
-  const PetscInt    *r, *c, *diag = a->diag, *rout, *cout;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *vi, *ai = a->i, *aj = a->j, *r, *c, *diag = a->diag, *rout, *cout;
+  PetscInt           nz, idx, idt, idc;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar       *x, s1, s2, x1, x2, *t;
+  PetscScalar        s1, s2, x1, x2;
+  PetscScalar       *x, *t;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -1090,7 +1103,7 @@ PetscErrorCode MatSolve_SeqBAIJ_2_inplace(Mat A, Vec bb, Vec xx)
   idx  = 2 * (*r++);
   t[0] = b[idx];
   t[1] = b[1 + idx];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + 4 * ai[i];
     vi  = aj + ai[i];
     nz  = diag[i] - ai[i];
@@ -1110,7 +1123,7 @@ PetscErrorCode MatSolve_SeqBAIJ_2_inplace(Mat A, Vec bb, Vec xx)
     t[1 + idx] = s2;
   }
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 4 * diag[i] + 4;
     vi  = aj + diag[i] + 1;
     nz  = ai[i + 1] - diag[i] - 1;
@@ -1142,11 +1155,12 @@ PetscErrorCode MatSolve_SeqBAIJ_2(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a     = (Mat_SeqBAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  const PetscInt     n = a->mbs, *vi, *ai = a->i, *aj = a->j, *adiag = a->diag;
-  PetscInt           i, nz, idx, jdx, idt, idc, m;
-  const PetscInt    *r, *c, *rout, *cout;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *vi, *ai = a->i, *aj = a->j, *adiag = a->diag, *r, *c, *rout, *cout;
+  PetscInt           nz, idx, jdx, idt, idc;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar       *x, s1, s2, x1, x2, *t;
+  PetscScalar        s1, s2, x1, x2;
+  PetscScalar       *x, *t;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -1163,14 +1177,14 @@ PetscErrorCode MatSolve_SeqBAIJ_2(Mat A, Vec bb, Vec xx)
   idx  = 2 * r[0];
   t[0] = b[idx];
   t[1] = b[1 + idx];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + 4 * ai[i];
     vi  = aj + ai[i];
     nz  = ai[i + 1] - ai[i];
     idx = 2 * r[i];
     s1  = b[idx];
     s2  = b[1 + idx];
-    for (m = 0; m < nz; m++) {
+    for (PetscInt m = 0; m < nz; m++) {
       jdx = 2 * vi[m];
       x1  = t[jdx];
       x2  = t[1 + jdx];
@@ -1183,14 +1197,14 @@ PetscErrorCode MatSolve_SeqBAIJ_2(Mat A, Vec bb, Vec xx)
     t[1 + idx] = s2;
   }
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 4 * (adiag[i + 1] + 1);
     vi  = aj + adiag[i + 1] + 1;
     nz  = adiag[i] - adiag[i + 1] - 1;
     idt = 2 * i;
     s1  = t[idt];
     s2  = t[1 + idt];
-    for (m = 0; m < nz; m++) {
+    for (PetscInt m = 0; m < nz; m++) {
       idx = 2 * vi[m];
       x1  = t[idx];
       x2  = t[1 + idx];
@@ -1214,11 +1228,12 @@ PetscErrorCode MatSolve_SeqBAIJ_1_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a     = (Mat_SeqBAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  const PetscInt     n = a->mbs, *vi, *ai = a->i, *aj = a->j;
-  PetscInt           i, nz;
-  const PetscInt    *r, *c, *diag = a->diag, *rout, *cout;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *vi, *ai = a->i, *aj = a->j, *r, *c, *diag = a->diag, *rout, *cout;
+  PetscInt           nz;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar       *x, s1, *t;
+  PetscScalar        s1;
+  PetscScalar       *x, *t;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -1235,7 +1250,7 @@ PetscErrorCode MatSolve_SeqBAIJ_1_inplace(Mat A, Vec bb, Vec xx)
 
   /* forward solve the lower triangular */
   t[0] = b[*r++];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v  = aa + ai[i];
     vi = aj + ai[i];
     nz = diag[i] - ai[i];
@@ -1244,7 +1259,7 @@ PetscErrorCode MatSolve_SeqBAIJ_1_inplace(Mat A, Vec bb, Vec xx)
     t[i] = s1;
   }
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v  = aa + diag[i] + 1;
     vi = aj + diag[i] + 1;
     nz = ai[i + 1] - diag[i] - 1;
@@ -1265,9 +1280,11 @@ PetscErrorCode MatSolve_SeqBAIJ_1(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a     = (Mat_SeqBAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  PetscInt           i, n = a->mbs, *vi, *ai = a->i, *aj = a->j, *adiag = a->diag, nz;
+  PetscInt           n = a->mbs, nz;
+  PetscInt          *vi, *ai = a->i, *aj = a->j, *adiag = a->diag;
   const PetscInt    *rout, *cout, *r, *c;
-  PetscScalar       *x, *tmp, sum;
+  PetscScalar        sum;
+  PetscScalar       *x, *tmp;
   const PetscScalar *b;
   const MatScalar   *aa = a->a, *v;
 
@@ -1287,7 +1304,7 @@ PetscErrorCode MatSolve_SeqBAIJ_1(Mat A, Vec bb, Vec xx)
   tmp[0] = b[r[0]];
   v      = aa;
   vi     = aj;
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     nz  = ai[i + 1] - ai[i];
     sum = b[r[i]];
     PetscSparseDenseMinusDot(sum, tmp, v, vi, nz);
@@ -1297,7 +1314,7 @@ PetscErrorCode MatSolve_SeqBAIJ_1(Mat A, Vec bb, Vec xx)
   }
 
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + adiag[i + 1] + 1;
     vi  = aj + adiag[i + 1] + 1;
     nz  = adiag[i] - adiag[i + 1] - 1;

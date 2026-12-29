@@ -22,16 +22,13 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-dof", &dof, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-periodic", (PetscBool *)&pt, NULL));
 
-  if (pt) {
+  if (pt == PETSC_TRUE) {
     if (dim > 0) bx = DM_BOUNDARY_PERIODIC;
     if (dim > 1) by = DM_BOUNDARY_PERIODIC;
     if (dim > 2) bz = DM_BOUNDARY_PERIODIC;
   }
-  if (bx == DM_BOUNDARY_NONE) {
-    M2 = ratio * (M1 - 1) + 1;
-  } else {
-    M2 = ratio * M1;
-  }
+  if (bx == DM_BOUNDARY_NONE) M2 = ratio * (M1 - 1) + 1;
+  else M2 = ratio * M1;
 
   /* Set up the array */
   if (dim == 1) {
@@ -40,10 +37,11 @@ int main(int argc, char **argv)
   } else if (dim == 2) {
     PetscCall(DMDACreate2d(PETSC_COMM_WORLD, bx, by, DMDA_STENCIL_BOX, M1, M1, PETSC_DECIDE, PETSC_DECIDE, dof, s, NULL, NULL, &da_c));
     PetscCall(DMDACreate2d(PETSC_COMM_WORLD, bx, by, DMDA_STENCIL_BOX, M2, M2, PETSC_DECIDE, PETSC_DECIDE, dof, s, NULL, NULL, &da_f));
-  } else if (dim == 3) {
+  } else {
+    PetscCheck(dim == 3, PETSC_COMM_WORLD, PETSC_ERR_SUP, "dim must be 1,2, or 3");
     PetscCall(DMDACreate3d(PETSC_COMM_WORLD, bx, by, bz, DMDA_STENCIL_BOX, M1, M1, M1, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, dof, s, NULL, NULL, NULL, &da_c));
     PetscCall(DMDACreate3d(PETSC_COMM_WORLD, bx, by, bz, DMDA_STENCIL_BOX, M2, M2, M2, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, dof, s, NULL, NULL, NULL, &da_f));
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "dim must be 1,2, or 3");
+  }
   PetscCall(DMSetFromOptions(da_c));
   PetscCall(DMSetUp(da_c));
   PetscCall(DMSetFromOptions(da_f));

@@ -21,15 +21,11 @@ typedef struct {
   Vec       c, xlb, xub, x, b, workM, workN, workN2, workN3, xGT; /* observation b, ground truth xGT, the lower bound and upper bound of x*/
 } AppCtx;
 
-/*------------------------------------------------------------*/
-
 PetscErrorCode NullJacobian(Tao tao, Vec X, Mat J, Mat Jpre, void *ptr)
 {
   PetscFunctionBegin;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/*------------------------------------------------------------*/
 
 static PetscErrorCode TaoShellSolve_SoftThreshold(Tao tao)
 {
@@ -61,8 +57,6 @@ static PetscErrorCode TaoShellSolve_SoftThreshold(Tao tao)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------------------*/
-
 PetscErrorCode MisfitObjectiveAndGradient(Tao tao, Vec X, PetscReal *f, Vec g, void *ptr)
 {
   AppCtx *user = (AppCtx *)ptr;
@@ -79,8 +73,6 @@ PetscErrorCode MisfitObjectiveAndGradient(Tao tao, Vec X, PetscReal *f, Vec g, v
   PetscCall(VecWAXPY(g, -1., user->workN2, user->workN));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/*------------------------------------------------------------*/
 
 PetscErrorCode RegularizerObjectiveAndGradient1(Tao tao, Vec X, PetscReal *f_reg, Vec G_reg, void *ptr)
 {
@@ -107,8 +99,6 @@ PetscErrorCode RegularizerObjectiveAndGradient1(Tao tao, Vec X, PetscReal *f_reg
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------------------*/
-
 PetscErrorCode RegularizerObjectiveAndGradient2(Tao tao, Vec X, PetscReal *f_reg, Vec G_reg, void *ptr)
 {
   PetscReal temp, lambda;
@@ -126,15 +116,11 @@ PetscErrorCode RegularizerObjectiveAndGradient2(Tao tao, Vec X, PetscReal *f_reg
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------------------*/
-
 static PetscErrorCode HessianMisfit(Tao tao, Vec x, Mat H, Mat Hpre, void *ptr)
 {
   PetscFunctionBegin;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/*------------------------------------------------------------*/
 
 static PetscErrorCode HessianReg(Tao tao, Vec x, Mat H, Mat Hpre, void *ptr)
 {
@@ -152,8 +138,6 @@ static PetscErrorCode HessianReg(Tao tao, Vec x, Mat H, Mat Hpre, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------------------*/
-
 PetscErrorCode FullObjGrad(Tao tao, Vec X, PetscReal *f, Vec g, void *ptr)
 {
   AppCtx   *user = (AppCtx *)ptr;
@@ -165,17 +149,11 @@ PetscErrorCode FullObjGrad(Tao tao, Vec X, PetscReal *f, Vec g, void *ptr)
   PetscCall(MatMult(user->A, X, user->workM));
   PetscCall(VecAXPY(user->workM, -1, user->b));
   PetscCall(VecDot(user->workM, user->workM, f));
-  if (user->reg == 1) {
-    PetscCall(VecNorm(X, NORM_1, &f_reg));
-  } else {
-    PetscCall(VecNorm(X, NORM_2, &f_reg));
-  }
+  if (user->reg == 1) PetscCall(VecNorm(X, NORM_1, &f_reg));
+  else PetscCall(VecNorm(X, NORM_2, &f_reg));
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOADMM, &is_admm));
-  if (is_admm) {
-    PetscCall(TaoADMMGetRegularizerCoefficient(tao, &lambda));
-  } else {
-    lambda = user->lambda;
-  }
+  if (is_admm == PETSC_TRUE) PetscCall(TaoADMMGetRegularizerCoefficient(tao, &lambda));
+  else lambda = user->lambda;
   *f *= 0.5;
   *f += lambda * f_reg * f_reg;
   /* Gradient. ATAx-ATb + 2*lambda*x */
@@ -185,14 +163,12 @@ PetscErrorCode FullObjGrad(Tao tao, Vec X, PetscReal *f, Vec g, void *ptr)
   PetscCall(VecAXPY(g, 2 * lambda, X));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/*------------------------------------------------------------*/
 
 static PetscErrorCode HessianFull(Tao tao, Vec x, Mat H, Mat Hpre, void *ptr)
 {
   PetscFunctionBegin;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/*------------------------------------------------------------*/
 
 PetscErrorCode InitializeUserData(AppCtx *user)
 {
@@ -204,7 +180,7 @@ PetscErrorCode InitializeUserData(AppCtx *user)
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsGetString(NULL, NULL, "-path", path, sizeof(path), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must specify -path ${DATAFILESPATH}/tao/tomography");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must specify -path ${DATAFILESPATH}/tao/tomography");
   /* Load the A matrix, b vector, and xGT vector from a binary file. */
   PetscCall(PetscSNPrintf(dataFile, sizeof(dataFile), "%s/tomographyData_A_b_xGT", path));
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, dataFile, FILE_MODE_READ, &fd));
@@ -286,8 +262,6 @@ PetscErrorCode InitializeUserData(AppCtx *user)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------------------*/
-
 PetscErrorCode DestroyContext(AppCtx *user)
 {
   PetscFunctionBegin;
@@ -310,8 +284,6 @@ PetscErrorCode DestroyContext(AppCtx *user)
   PetscCall(VecDestroy(&user->workM));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/*------------------------------------------------------------*/
 
 int main(int argc, char **argv)
 {
@@ -362,9 +334,7 @@ int main(int argc, char **argv)
     PetscCall(TaoSetType(reg, TAOSHELL));
     PetscCall(TaoShellSetContext(reg, (void *)user));
     PetscCall(TaoShellSetSolve(reg, TaoShellSolve_SoftThreshold));
-  } else {
-    PetscCall(TaoSetType(reg, TAONLS));
-  }
+  } else PetscCall(TaoSetType(reg, TAONLS));
   PetscCall(TaoSetVariableBounds(misfit, user->xlb, user->xub));
 
   /* Soft Thresholding solves the ADMM problem with the L1 regularizer lambda*||z||_1 and the x-z=0 constraint */

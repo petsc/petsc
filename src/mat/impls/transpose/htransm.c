@@ -15,8 +15,8 @@ static PetscErrorCode MatProductCtxDestroy_HT(PetscCtxRt ptr)
   PetscContainer    container;
 
   PetscFunctionBegin;
-  if (data->data) PetscCall((*data->destroy)(&data->data));
-  if (data->conjugate) PetscCall(MatDestroy(&data->B));
+  if (data->data != NULL) PetscCall((*data->destroy)(&data->data));
+  if (data->conjugate == PETSC_TRUE) PetscCall(MatDestroy(&data->B));
   PetscCall(PetscObjectQuery((PetscObject)data->D, "MatProductCtx_HT", (PetscObject *)&container));
   PetscCall(PetscContainerDestroy(&container));
   PetscCall(PetscObjectCompose((PetscObject)data->D, "MatProductCtx_HT", NULL));
@@ -33,21 +33,21 @@ static PetscErrorCode MatProductNumeric_HT(Mat D)
 
   PetscFunctionBegin;
   MatCheckProduct(D, 1);
-  PetscCheck(D->product->data, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data empty");
+  PetscCheck(D->product->data != NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data empty");
   product = D->product;
   PetscCall(PetscObjectQuery((PetscObject)D, "MatProductCtx_HT", (PetscObject *)&container));
-  PetscCheck(container, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "MatProductCtx_HT missing");
+  PetscCheck(container != NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "MatProductCtx_HT missing");
   PetscCall(PetscContainerGetPointer(container, &data));
   B    = product->B;
   data = (MatProductCtx_HT *)product->data;
-  if (data->conjugate) {
+  if (data->conjugate == PETSC_TRUE) {
     PetscCall(MatCopy(product->B, data->B, SAME_NONZERO_PATTERN));
     PetscCall(MatConjugate(data->B));
     product->B = data->B;
   }
   product->data = data->data;
   PetscCall((*data->numeric)(D));
-  if (data->conjugate) {
+  if (data->conjugate == PETSC_TRUE) {
     PetscCall(MatConjugate(D));
     product->B = B;
   }
@@ -68,12 +68,12 @@ static PetscErrorCode MatProductSymbolic_HT(Mat D)
   product = D->product;
   B       = product->B;
   if (D->ops->productsymbolic == MatProductSymbolic_HT) {
-    PetscCheck(!product->data, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data not empty");
+    PetscCheck(product->data == NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data not empty");
     PetscCall(PetscObjectQuery((PetscObject)D, "MatProductCtx_HT", (PetscObject *)&container));
-    PetscCheck(container, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "MatProductCtx_HT missing");
+    PetscCheck(container != NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "MatProductCtx_HT missing");
     PetscCall(PetscContainerGetPointer(container, &data));
     PetscCall(MatProductSetFromOptions(D));
-    if (data->conjugate) {
+    if (data->conjugate == PETSC_TRUE) {
       PetscCall(MatDuplicate(B, MAT_DO_NOT_COPY_VALUES, &data->B));
       product->B = data->B;
     }
@@ -83,7 +83,7 @@ static PetscErrorCode MatProductSymbolic_HT(Mat D)
     data->data             = product->data;
     D->ops->productnumeric = MatProductNumeric_HT;
     product->destroy       = MatProductCtxDestroy_HT;
-    if (data->conjugate) product->B = B;
+    if (data->conjugate == PETSC_TRUE) product->B = B;
     product->data = data;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -107,20 +107,20 @@ static PetscErrorCode MatProductSetFromOptions_HT(Mat D)
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATHERMITIANTRANSPOSEVIRTUAL, &Aistrans));
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATHERMITIANTRANSPOSEVIRTUAL, &Bistrans));
   PetscCall(PetscObjectTypeCompare((PetscObject)C, MATHERMITIANTRANSPOSEVIRTUAL, &Cistrans));
-  PetscCheck(Aistrans || Bistrans || Cistrans, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "This should not happen");
+  PetscCheck(Aistrans == PETSC_TRUE || Bistrans == PETSC_TRUE || Cistrans == PETSC_TRUE, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "This should not happen");
   Atrans = 0;
   Ain    = A;
-  while (Aistrans) {
+  while (Aistrans == PETSC_TRUE) {
     Atrans++;
     PetscCall(MatShellGetScalingShifts(Ain, (PetscScalar *)MAT_SHELL_NOT_ALLOWED, &vscale, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
-    conjugate = (PetscBool)!conjugate;
+    conjugate = (PetscBool)(conjugate == PETSC_FALSE);
     scale *= vscale;
     PetscCall(MatHermitianTransposeGetMat(Ain, &Ain));
     PetscCall(PetscObjectTypeCompare((PetscObject)Ain, MATHERMITIANTRANSPOSEVIRTUAL, &Aistrans));
   }
   Btrans = 0;
   Bin    = B;
-  while (Bistrans) {
+  while (Bistrans == PETSC_TRUE) {
     Btrans++;
     PetscCall(MatShellGetScalingShifts(Bin, (PetscScalar *)MAT_SHELL_NOT_ALLOWED, &vscale, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
     scale *= vscale;
@@ -129,7 +129,7 @@ static PetscErrorCode MatProductSetFromOptions_HT(Mat D)
   }
   Ctrans = 0;
   Cin    = C;
-  while (Cistrans) {
+  while (Cistrans == PETSC_TRUE) {
     Ctrans++;
     PetscCall(MatShellGetScalingShifts(Cin, (PetscScalar *)MAT_SHELL_NOT_ALLOWED, &vscale, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
     scale *= vscale;
@@ -142,13 +142,13 @@ static PetscErrorCode MatProductSetFromOptions_HT(Mat D)
   ptype  = D->product->type; /* same product type by default */
   if (Ain->symmetric == PETSC_BOOL3_TRUE) Atrans = 0;
   if (Bin->symmetric == PETSC_BOOL3_TRUE) Btrans = 0;
-  if (Cin && Cin->symmetric == PETSC_BOOL3_TRUE) Ctrans = 0;
+  if (Cin != NULL && Cin->symmetric == PETSC_BOOL3_TRUE) Ctrans = 0;
 
   if (Atrans || Btrans || Ctrans) {
     PetscCheck(!PetscDefined(USE_COMPLEX) || (!Btrans && !Ctrans), PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "No support for complex Hermitian transpose matrices");
     if ((PetscDefined(USE_COMPLEX) && Atrans) || scale != 1.0) {
       PetscCall(PetscObjectQuery((PetscObject)D, "MatProductCtx_HT", (PetscObject *)&container));
-      if (!container) {
+      if (container == NULL) {
         PetscCall(PetscContainerCreate(PetscObjectComm((PetscObject)D), &container));
         PetscCall(PetscNew(&data));
         PetscCall(PetscContainerSetPointer(container, data));
@@ -174,16 +174,14 @@ static PetscErrorCode MatProductSetFromOptions_HT(Mat D)
         ptype = MATPRODUCT_ABt;
       } else if (Atrans) { /* A * B */
         ptype = MATPRODUCT_AB;
-      } else { /* At * Bt we do not have support for this */
-        /* TODO custom implementation ? */
+      } else { /* At * Bt we do not have support for this */ /* TODO custom implementation ? */
       }
       break;
     case MATPRODUCT_ABt:
       if (Atrans && Btrans) { /* At * B */
         ptype = MATPRODUCT_AtB;
-      } else if (Atrans) { /* At * Bt we do not have support for this */
-        /* TODO custom implementation ? */
-      } else { /* A * B */
+      } else if (Atrans) { /* At * Bt we do not have support for this */ /* TODO custom implementation ? */
+      } else {                                                           /* A * B */
         ptype = MATPRODUCT_AB;
       }
       break;
@@ -210,7 +208,7 @@ static PetscErrorCode MatProductSetFromOptions_HT(Mat D)
   }
   PetscCall(MatProductReplaceMats(Ain, Bin, Cin, D));
   PetscCall(MatProductSetType(D, ptype));
-  if (container) D->ops->productsymbolic = MatProductSymbolic_HT;
+  if (container != NULL) D->ops->productsymbolic = MatProductSymbolic_HT;
   else PetscCall(MatProductSetFromOptions(D));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -417,11 +415,12 @@ static PetscErrorCode MatGetFactor_HT(Mat N, MatSolverType type, MatFactorType f
   PetscCall(MatGetFactor(A, type, ftype, &FA));
   PetscCall(MatCreateTranspose(FA, F));
   if (ftype == MAT_FACTOR_LU) PetscCall(MatShellSetOperation(*F, MATOP_LUFACTOR_SYMBOLIC, (PetscErrorCodeFn *)MatLUFactorSymbolic_HT));
-  else if (ftype == MAT_FACTOR_CHOLESKY) {
+  else {
+    PetscCheck(ftype == MAT_FACTOR_CHOLESKY, PetscObjectComm((PetscObject)N), PETSC_ERR_SUP, "Support for factor type %s not implemented in MATTRANSPOSEVIRTUAL", MatFactorTypes[ftype]);
     PetscCheck(!PetscDefined(USE_COMPLEX) || A->hermitian == PETSC_BOOL3_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cholesky supported only if original matrix is Hermitian");
     PetscCall(MatPropagateSymmetryOptions(A, FA));
     PetscCall(MatShellSetOperation(*F, MATOP_CHOLESKY_FACTOR_SYMBOLIC, (PetscErrorCodeFn *)MatCholeskyFactorSymbolic_HT));
-  } else SETERRQ(PetscObjectComm((PetscObject)N), PETSC_ERR_SUP, "Support for factor type %s not implemented in MATTRANSPOSEVIRTUAL", MatFactorTypes[ftype]);
+  }
   (*F)->factortype = ftype;
   PetscCall(MatDestroy(&FA));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -486,10 +485,9 @@ static PetscErrorCode MatHasOperation_HT(Mat mat, MatOperation op, PetscBool *ha
   *has = PETSC_FALSE;
   if (op == MATOP_MULT || op == MATOP_MULT_ADD) {
     PetscCall(MatHasOperation(A, MATOP_MULT_HERMITIAN_TRANSPOSE, has));
-    if (!*has) PetscCall(MatHasOperation(A, MATOP_MULT_TRANSPOSE, has));
-  } else if (op == MATOP_MULT_HERMITIAN_TRANSPOSE || op == MATOP_MULT_HERMITIAN_TRANS_ADD || op == MATOP_MULT_TRANSPOSE || op == MATOP_MULT_TRANSPOSE_ADD) {
-    PetscCall(MatHasOperation(A, MATOP_MULT, has));
-  } else if (((void **)mat->ops)[op]) *has = PETSC_TRUE;
+    if (*has == PETSC_FALSE) PetscCall(MatHasOperation(A, MATOP_MULT_TRANSPOSE, has));
+  } else if (op == MATOP_MULT_HERMITIAN_TRANSPOSE || op == MATOP_MULT_HERMITIAN_TRANS_ADD || op == MATOP_MULT_TRANSPOSE || op == MATOP_MULT_TRANSPOSE_ADD) PetscCall(MatHasOperation(A, MATOP_MULT, has));
+  else if (((void **)mat->ops)[op] != NULL) *has = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -556,10 +554,10 @@ static PetscErrorCode MatConvert_HT(Mat N, MatType newtype, MatReuse reuse, Mat 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(N, &A));
   PetscCall(MatHasOperation(A, MATOP_HERMITIAN_TRANSPOSE, &flg));
-  if (flg || N->ops->getrow) { /* if this condition is false, MatConvert_Shell() will be called in MatConvert_Basic(), so the following checks are not needed */
+  if (flg == PETSC_TRUE || N->ops->getrow != NULL) { /* if this condition is false, MatConvert_Shell() will be called in MatConvert_Basic(), so the following checks are not needed */
     PetscCall(MatShellGetScalingShifts(N, &vshift, &vscale, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
   }
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat B;
 
     PetscCall(MatHermitianTranspose(A, MAT_INITIAL_MATRIX, &B));
@@ -574,7 +572,7 @@ static PetscErrorCode MatConvert_HT(Mat N, MatType newtype, MatReuse reuse, Mat 
     flg = (PetscBool)(N->ops->getrow != NULL);
     PetscCall(MatConvert_Basic(N, newtype, reuse, newmat));
   }
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatScale(*newmat, vscale));
     PetscCall(MatShift(*newmat, vshift));
   }
@@ -590,7 +588,7 @@ static PetscErrorCode MatCreateSubMatrix_HT(Mat N, IS isrow, IS iscol, MatReuse 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(N, &A));
   PetscCall(MatShellGetScalingShifts(N, &vshift, &vscale, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
-  if (!aisrow) {
+  if (aisrow == NULL) {
     PetscInt rstart, rend;
 
     PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
@@ -613,7 +611,7 @@ static PetscErrorCode MatCreateSubMatrix_HT(Mat N, IS isrow, IS iscol, MatReuse 
     PetscCall(MatScale(*newmat, alpha));
     PetscCall(MatShift(*newmat, vshift - alpha * oldvshift));
   }
-  if (!iscol) PetscCall(ISDestroy(&aisrow));
+  if (iscol == NULL) PetscCall(ISDestroy(&aisrow));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

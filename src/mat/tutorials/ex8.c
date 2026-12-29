@@ -76,7 +76,7 @@ PetscErrorCode MatScaleUserImpl(Mat mat, PetscScalar a)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQueryFunction((PetscObject)mat, "MatScaleUserImpl_C", &f));
-  if (f) PetscCall((*f)(mat, a));
+  if (f != NULL) PetscCall((*f)(mat, a));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -85,7 +85,7 @@ PetscErrorCode MatScaleUserImpl(Mat mat, PetscScalar a)
 int main(int argc, char **args)
 {
   Mat         mat;
-  PetscInt    i, j, m = 2, n, Ii, J;
+  PetscInt    m = 2, n, Ii, J;
   PetscScalar v, none = -1.0;
   PetscMPIInt rank, size;
 
@@ -106,8 +106,8 @@ int main(int argc, char **args)
   PetscCall(RegisterMatScaleUserImpl(mat));
 
   /* assemble the matrix */
-  for (i = 0; i < m; i++) {
-    for (j = 2 * rank; j < 2 * rank + 2; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 2 * rank; j < 2 * rank + 2; j++) {
       v  = -1.0;
       Ii = j + n * i;
       if (i > 0) {

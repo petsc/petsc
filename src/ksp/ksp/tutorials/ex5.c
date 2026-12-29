@@ -22,11 +22,9 @@ int main(int argc, char **args)
   Vec           x, u, b;     /* approx solution, RHS, exact solution */
   PetscReal     norm, bnorm; /* norm of solution error */
   PetscScalar   v, none = -1.0;
-  PetscInt      Ii, J, ldim, low, high, iglobal, Istart, Iend;
-  PetscInt      i, j, m = 3, n = 2, its;
+  PetscInt      Ii, J, ldim, low, high, iglobal, Istart, Iend, i, j, m = 3, n = 2, its;
   PetscMPIInt   size, rank;
-  PetscBool     mat_nonsymmetric = PETSC_FALSE;
-  PetscBool     testnewC = PETSC_FALSE, testscaledMat = PETSC_FALSE, single = PETSC_FALSE;
+  PetscBool     mat_nonsymmetric = PETSC_FALSE, testnewC = PETSC_FALSE, testscaledMat = PETSC_FALSE, single = PETSC_FALSE;
   PetscLogStage stages[2];
 
   PetscFunctionBeginUser;
@@ -52,7 +50,7 @@ int main(int argc, char **args)
   PetscCall(PetscLogStageRegister("Original Solve", &stages[0]));
   PetscCall(PetscLogStageRegister("Second Solve", &stages[1]));
 
-  /* -------------- Stage 0: Solve Original System ---------------------- */
+  // Stage 0: Solve Original System
   /*
      Indicate to PETSc profiling that we're beginning the first stage
   */
@@ -110,7 +108,7 @@ int main(int argc, char **args)
   /*
      Make the matrix nonsymmetric if desired
   */
-  if (mat_nonsymmetric) {
+  if (mat_nonsymmetric == PETSC_TRUE) {
     for (Ii = Istart; Ii < Iend; Ii++) {
       v = -1.5;
       i = Ii / n;
@@ -213,9 +211,9 @@ int main(int argc, char **args)
   PetscCall(VecNorm(x, NORM_2, &norm));
   PetscCall(VecNorm(b, NORM_2, &bnorm));
   PetscCall(KSPGetIterationNumber(ksp, &its));
-  if (!testscaledMat || (!single && norm / bnorm > 1.e-5)) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Relative norm of the residual %g, Iterations %" PetscInt_FMT "\n", (double)norm / (double)bnorm, its));
+  if (testscaledMat == PETSC_FALSE || (single == PETSC_FALSE && norm / bnorm > 1.e-5)) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Relative norm of the residual %g, Iterations %" PetscInt_FMT "\n", (double)norm / (double)bnorm, its));
 
-  /* -------------- Stage 1: Solve Second System ---------------------- */
+  // Stage 1: Solve Second System
   /*
      Solve another linear system with the same method.  We reuse the KSP
      context, matrix and vector data structures, and hence save the
@@ -263,7 +261,7 @@ int main(int argc, char **args)
       PetscCall(MatSetValues(C, 1, &Ii, 1, &Ii, &v, ADD_VALUES));
     }
   }
-  if (mat_nonsymmetric) {
+  if (mat_nonsymmetric == PETSC_TRUE) {
     for (Ii = Istart; Ii < Iend; Ii++) {
       v = -1.5;
       i = Ii / n;
@@ -276,7 +274,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyBegin(C, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(C, MAT_FINAL_ASSEMBLY));
 
-  if (testscaledMat) {
+  if (testscaledMat == PETSC_TRUE) {
     PetscRandom rctx;
 
     /* Scale a(0,0) and a(M-1,M-1) */
@@ -309,7 +307,7 @@ int main(int argc, char **args)
   }
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_newMat", &testnewC, NULL));
-  if (testnewC) {
+  if (testnewC == PETSC_TRUE) {
     /*
      User may use a new matrix C with same nonzero pattern, e.g.
       ./ex5 -ksp_monitor -mat_type sbaij -pc_type cholesky -pc_factor_mat_solver_type mumps -test_newMat
@@ -341,7 +339,7 @@ int main(int argc, char **args)
   PetscCall(VecAXPY(x, none, u));
   PetscCall(VecNorm(x, NORM_2, &norm));
   PetscCall(KSPGetIterationNumber(ksp, &its));
-  if (!testscaledMat || (!single && norm / bnorm > PETSC_SMALL)) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Relative norm of the residual %g, Iterations %" PetscInt_FMT "\n", (double)norm / (double)bnorm, its));
+  if (testscaledMat == PETSC_FALSE || (single == PETSC_FALSE && norm / bnorm > PETSC_SMALL)) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Relative norm of the residual %g, Iterations %" PetscInt_FMT "\n", (double)norm / (double)bnorm, its));
 
   /*
      Free work space.  All PETSc objects should be destroyed when they

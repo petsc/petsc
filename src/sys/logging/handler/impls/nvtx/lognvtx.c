@@ -9,7 +9,7 @@ static PetscErrorCode PetscLogHandlerEventBegin_NVTX(PetscLogHandler handler, Pe
   PetscLogEventInfo info;
 
   PetscFunctionBegin;
-  if (PetscDeviceInitialized(PETSC_DEVICE_CUDA)) {
+  if (PetscDeviceInitialized(PETSC_DEVICE_CUDA) == PETSC_TRUE) {
     PetscCall(PetscLogHandlerGetState(handler, &state));
     PetscCall(PetscLogStateEventGetInfo(state, event, &info));
     (void)nvtxRangePushA(info.name);
@@ -20,7 +20,7 @@ static PetscErrorCode PetscLogHandlerEventBegin_NVTX(PetscLogHandler handler, Pe
 static PetscErrorCode PetscLogHandlerEventEnd_NVTX(PetscLogHandler handler, PetscLogEvent event, PetscObject o1, PetscObject o2, PetscObject o3, PetscObject o4)
 {
   PetscFunctionBegin;
-  if (PetscDeviceInitialized(PETSC_DEVICE_CUDA)) (void)nvtxRangePop();
+  if (PetscDeviceInitialized(PETSC_DEVICE_CUDA) == PETSC_TRUE) (void)nvtxRangePop();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -184,11 +184,11 @@ static PetscErrorCode PetscLogTryGetHandler(PetscLogHandlerType type, PetscLogHa
   *handler = NULL;
   for (int i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
     PetscLogHandler h = PetscLogHandlers[i].handler;
-    if (h) {
+    if (h != NULL) {
       PetscBool match;
 
       PetscCall(PetscObjectTypeCompare((PetscObject)h, type, &match));
-      if (match) {
+      if (match == PETSC_TRUE) {
         *handler = PetscLogHandlers[i].handler;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
@@ -303,7 +303,7 @@ PetscErrorCode PetscLogHandlerStart(PetscLogHandler h)
     if (PetscLogHandlers[i].handler == NULL) {
       PetscCall(PetscObjectReference((PetscObject)h));
       PetscCall(PetscLogHandlerCopyToHot(h, &PetscLogHandlers[i]));
-      if (petsc_log_state) {
+      if (petsc_log_state != NULL) {
         PetscLogStage stack_height;
         PetscIntStack orig_stack, temp_stack;
 
@@ -354,7 +354,7 @@ PetscErrorCode PetscLogHandlerStop(PetscLogHandler h)
   PetscFunctionBegin;
   for (PetscInt i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
     if (PetscLogHandlers[i].handler == h) {
-      if (petsc_log_state) {
+      if (petsc_log_state != NULL) {
         PetscLogState state;
         PetscLogStage stack_height;
         PetscIntStack orig_stack, temp_stack;
@@ -376,7 +376,7 @@ PetscErrorCode PetscLogHandlerStop(PetscLogHandler h)
 
           PetscCall(PetscIntStackPop(temp_stack, &stage));
           PetscCall(PetscIntStackEmpty(temp_stack, &empty));
-          if (!empty) PetscCall(PetscIntStackTop(temp_stack, &petsc_log_state->current_stage));
+          if (empty == PETSC_FALSE) PetscCall(PetscIntStackTop(temp_stack, &petsc_log_state->current_stage));
           else petsc_log_state->current_stage = -1;
           PetscCall(PetscLogHandlerStagePop(h, stage));
         }
@@ -407,9 +407,9 @@ PetscErrorCode PetscLogIsActive(PetscBool *isActive)
 {
   PetscFunctionBegin;
   *isActive = PETSC_FALSE;
-  if (petsc_log_state) {
+  if (petsc_log_state != NULL) {
     for (PetscInt i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
-      if (PetscLogHandlers[i].handler) {
+      if (PetscLogHandlers[i].handler != NULL) {
         *isActive = PETSC_TRUE;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
@@ -422,9 +422,9 @@ PETSC_UNUSED static PetscErrorCode PetscLogEventBeginIsActive(PetscBool *isActiv
 {
   PetscFunctionBegin;
   *isActive = PETSC_FALSE;
-  if (petsc_log_state) {
+  if (petsc_log_state != NULL) {
     for (PetscInt i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
-      if (PetscLogHandlers[i].eventBegin) {
+      if (PetscLogHandlers[i].eventBegin != NULL) {
         *isActive = PETSC_TRUE;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
@@ -437,9 +437,9 @@ PETSC_UNUSED static PetscErrorCode PetscLogEventEndIsActive(PetscBool *isActive)
 {
   PetscFunctionBegin;
   *isActive = PETSC_FALSE;
-  if (petsc_log_state) {
+  if (petsc_log_state != NULL) {
     for (PetscInt i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
-      if (PetscLogHandlers[i].eventEnd) {
+      if (PetscLogHandlers[i].eventEnd != NULL) {
         *isActive = PETSC_TRUE;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
@@ -454,7 +454,7 @@ PETSC_INTERN PetscErrorCode PetscLogTypeBegin(PetscLogHandlerType type)
 
   PetscFunctionBegin;
   PetscCall(PetscLogTryGetHandler(type, &handler));
-  if (handler) PetscFunctionReturn(PETSC_SUCCESS);
+  if (handler != NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogHandlerCreate(PETSC_COMM_WORLD, &handler));
   PetscCall(PetscLogHandlerSetType(handler, type));
   PetscCall(PetscLogHandlerStart(handler));
@@ -532,7 +532,7 @@ PetscErrorCode PetscLogTraceBegin(FILE *file)
 
   PetscFunctionBegin;
   PetscCall(PetscLogTryGetHandler(PETSCLOGHANDLERTRACE, &handler));
-  if (handler) PetscFunctionReturn(PETSC_SUCCESS);
+  if (handler != NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogHandlerCreateTrace(PETSC_COMM_WORLD, file, &handler));
   PetscCall(PetscLogHandlerStart(handler));
   PetscCall(PetscLogHandlerDestroy(&handler));
@@ -662,9 +662,7 @@ PetscErrorCode PetscLogMPEBegin(void)
     PetscCall(MPE_Init_log());
 
     PetscBeganMPE = PETSC_TRUE;
-  } else {
-    PetscCall(PetscInfo(0, "MPE already initialized. Not attempting to reinitialize.\n"));
-  }
+  } else PetscCall(PetscInfo(0, "MPE already initialized. Not attempting to reinitialize.\n"));
   PetscCall(PetscLogTypeBegin(PETSCLOGHANDLERMPE));
   #else
   SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP_SYS, "PETSc was configured without MPE support, reconfigure with --with-mpe or --download-mpe");
@@ -725,7 +723,7 @@ PetscErrorCode PetscLogActions(PetscBool flag)
   for (PetscInt i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
     PetscLogHandler h = PetscLogHandlers[i].handler;
 
-    if (h) PetscCall(PetscLogHandlerSetLogActions(h, flag));
+    if (h != NULL) PetscCall(PetscLogHandlerSetLogActions(h, flag));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -756,12 +754,12 @@ PetscErrorCode PetscLogObjects(PetscBool flag)
   for (PetscInt i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
     PetscLogHandler h = PetscLogHandlers[i].handler;
 
-    if (h) PetscCall(PetscLogHandlerSetLogObjects(h, flag));
+    if (h != NULL) PetscCall(PetscLogHandlerSetLogObjects(h, flag));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------ Stage Functions --------------------------------------------------*/
+// Stage Functions
 /*@
   PetscLogStageRegister - Attaches a character string name to a logging stage.
 
@@ -784,7 +782,7 @@ PetscErrorCode PetscLogStageRegister(const char sname[], PetscLogStage *stage)
   PetscFunctionBegin;
   *stage = -1;
   PetscCall(PetscLogGetState(&state));
-  if (state) PetscCall(PetscLogStateStageRegister(state, sname, stage));
+  if (state != NULL) PetscCall(PetscLogStateStageRegister(state, sname, stage));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -824,10 +822,10 @@ PetscErrorCode PetscLogStagePush(PetscLogStage stage)
 
   PetscFunctionBegin;
   PetscCall(PetscLogGetState(&state));
-  if (!state) PetscFunctionReturn(PETSC_SUCCESS);
+  if (state == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   for (int i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
     PetscLogHandler h = PetscLogHandlers[i].handler;
-    if (h) PetscCall(PetscLogHandlerStagePush(h, stage));
+    if (h != NULL) PetscCall(PetscLogHandlerStagePush(h, stage));
   }
   PetscCall(PetscLogStateStagePush(state, stage));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -864,12 +862,12 @@ PetscErrorCode PetscLogStagePop(void)
 
   PetscFunctionBegin;
   PetscCall(PetscLogGetState(&state));
-  if (!state) PetscFunctionReturn(PETSC_SUCCESS);
+  if (state == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   current_stage = state->current_stage;
   PetscCall(PetscLogStateStagePop(state));
   for (int i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
     PetscLogHandler h = PetscLogHandlers[i].handler;
-    if (h) PetscCall(PetscLogHandlerStagePop(h, current_stage));
+    if (h != NULL) PetscCall(PetscLogHandlerStagePop(h, current_stage));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -896,7 +894,7 @@ PetscErrorCode PetscLogStageSetActive(PetscLogStage stage, PetscBool isActive)
 
   PetscFunctionBegin;
   PetscCall(PetscLogGetState(&state));
-  if (state) PetscCall(PetscLogStateStageSetActive(state, stage, isActive));
+  if (state != NULL) PetscCall(PetscLogStateStageSetActive(state, stage, isActive));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -922,7 +920,7 @@ PetscErrorCode PetscLogStageGetActive(PetscLogStage stage, PetscBool *isActive)
   PetscFunctionBegin;
   *isActive = PETSC_FALSE;
   PetscCall(PetscLogGetState(&state));
-  if (state) PetscCall(PetscLogStateStageGetActive(state, stage, isActive));
+  if (state != NULL) PetscCall(PetscLogStateStageGetActive(state, stage, isActive));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -949,7 +947,7 @@ PetscErrorCode PetscLogStageSetVisible(PetscLogStage stage, PetscBool isVisible)
   for (PetscInt i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
     PetscLogHandler h = PetscLogHandlers[i].handler;
 
-    if (h) PetscCall(PetscLogHandlerStageSetVisible(h, stage, isVisible));
+    if (h != NULL) PetscCall(PetscLogHandlerStageSetVisible(h, stage, isVisible));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -976,7 +974,7 @@ PetscErrorCode PetscLogStageGetVisible(PetscLogStage stage, PetscBool *isVisible
   PetscFunctionBegin;
   *isVisible = PETSC_FALSE;
   PetscCall(PetscLogTryGetHandler(PETSCLOGHANDLERDEFAULT, &handler));
-  if (handler) PetscCall(PetscLogHandlerStageGetVisible(handler, stage, isVisible));
+  if (handler != NULL) PetscCall(PetscLogHandlerStageGetVisible(handler, stage, isVisible));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1002,7 +1000,7 @@ PetscErrorCode PetscLogStageGetId(const char name[], PetscLogStage *stage)
   PetscFunctionBegin;
   *stage = -1;
   PetscCall(PetscLogGetState(&state));
-  if (state) PetscCall(PetscLogStateGetStageFromName(state, name, stage));
+  if (state != NULL) PetscCall(PetscLogStateGetStageFromName(state, name, stage));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1029,13 +1027,13 @@ PetscErrorCode PetscLogStageGetName(PetscLogStage stage, const char *name[])
   PetscFunctionBegin;
   *name = NULL;
   PetscCall(PetscLogGetState(&state));
-  if (!state) PetscFunctionReturn(PETSC_SUCCESS);
+  if (state == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogStateStageGetInfo(state, stage, &stage_info));
   *name = stage_info.name;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------ Event Functions --------------------------------------------------*/
+// Event Functions
 
 /*@
   PetscLogEventRegister - Registers an event name for logging operations
@@ -1098,7 +1096,7 @@ PetscErrorCode PetscLogEventRegister(const char name[], PetscClassId classid, Pe
   PetscFunctionBegin;
   *event = -1;
   PetscCall(PetscLogGetState(&state));
-  if (state) PetscCall(PetscLogStateEventRegister(state, name, classid, event));
+  if (state != NULL) PetscCall(PetscLogStateEventRegister(state, name, classid, event));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1128,7 +1126,7 @@ PetscErrorCode PetscLogEventSetCollective(PetscLogEvent event, PetscBool collect
 
   PetscFunctionBegin;
   PetscCall(PetscLogGetState(&state));
-  if (state) PetscCall(PetscLogStateEventSetCollective(state, event, collective));
+  if (state != NULL) PetscCall(PetscLogStateEventSetCollective(state, event, collective));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1151,7 +1149,7 @@ static PetscErrorCode PetscLogClassSetActiveAll(PetscClassId classid, PetscBool 
 
   PetscFunctionBegin;
   PetscCall(PetscLogGetState(&state));
-  if (state) PetscCall(PetscLogStateClassSetActiveAll(state, classid, isActive));
+  if (state != NULL) PetscCall(PetscLogStateClassSetActiveAll(state, classid, isActive));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1228,7 +1226,7 @@ static PetscErrorCode PetscLogEventSetActive(PetscLogStage stage, PetscLogEvent 
 
   PetscFunctionBegin;
   PetscCall(PetscLogGetState(&state));
-  if (state) PetscCall(PetscLogStateEventSetActive(state, stage, event, isActive));
+  if (state != NULL) PetscCall(PetscLogStateEventSetActive(state, stage, event, isActive));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1326,7 +1324,7 @@ PetscErrorCode PetscLogEventDeactivatePush(PetscLogEvent event)
   for (PetscInt i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
     PetscLogHandler h = PetscLogHandlers[i].handler;
 
-    if (h) PetscCall(PetscLogHandlerEventDeactivatePush(h, PETSC_DEFAULT, event));
+    if (h != NULL) PetscCall(PetscLogHandlerEventDeactivatePush(h, PETSC_DEFAULT, event));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1361,7 +1359,7 @@ PetscErrorCode PetscLogEventDeactivatePop(PetscLogEvent event)
   for (PetscInt i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
     PetscLogHandler h = PetscLogHandlers[i].handler;
 
-    if (h) PetscCall(PetscLogHandlerEventDeactivatePop(h, PETSC_DEFAULT, event));
+    if (h != NULL) PetscCall(PetscLogHandlerEventDeactivatePop(h, PETSC_DEFAULT, event));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1385,7 +1383,7 @@ PetscErrorCode PetscLogEventSetActiveAll(PetscLogEvent event, PetscBool isActive
 
   PetscFunctionBegin;
   PetscCall(PetscLogGetState(&state));
-  if (state) PetscCall(PetscLogStateEventSetActiveAll(state, event, isActive));
+  if (state != NULL) PetscCall(PetscLogStateEventSetActiveAll(state, event, isActive));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1409,7 +1407,7 @@ static PetscErrorCode PetscLogClassSetActive(PetscLogStage stage, PetscClassId c
 
   PetscFunctionBegin;
   PetscCall(PetscLogGetState(&state));
-  if (state) PetscCall(PetscLogStateClassSetActive(state, stage, classid, isActive));
+  if (state != NULL) PetscCall(PetscLogStateClassSetActive(state, stage, classid, isActive));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1592,7 +1590,7 @@ PetscErrorCode PetscLogStageGetPerfInfo(PetscLogStage stage, PetscEventPerfInfo 
   PetscFunctionBegin;
   PetscAssertPointer(info, 2);
   PetscCall(PetscLogTryGetHandler(PETSCLOGHANDLERDEFAULT, &handler));
-  if (handler) {
+  if (handler != NULL) {
     PetscCall(PetscLogHandlerGetStagePerfInfo(handler, stage, &event_info));
     *info = *event_info;
   } else {
@@ -1633,7 +1631,7 @@ PetscErrorCode PetscLogEventGetPerfInfo(PetscLogStage stage, PetscLogEvent event
   PetscFunctionBegin;
   PetscAssertPointer(info, 3);
   PetscCall(PetscLogTryGetHandler(PETSCLOGHANDLERDEFAULT, &handler));
-  if (handler) {
+  if (handler != NULL) {
     PetscCall(PetscLogHandlerGetEventPerfInfo(handler, stage, event, &event_info));
     *info = *event_info;
   } else {
@@ -1667,11 +1665,11 @@ PetscErrorCode PetscLogEventSetDof(PetscLogEvent event, PetscInt n, PetscLogDoub
   for (PetscInt i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
     PetscLogHandler h = PetscLogHandlers[i].handler;
 
-    if (h) {
+    if (h != NULL) {
       PetscEventPerfInfo *event_info;
 
       PetscCall(PetscLogHandlerGetEventPerfInfo(h, PETSC_DEFAULT, event, &event_info));
-      if (event_info) event_info->dof[n] = dof;
+      if (event_info != NULL) event_info->dof[n] = dof;
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1704,11 +1702,11 @@ PetscErrorCode PetscLogEventSetError(PetscLogEvent event, PetscInt n, PetscLogDo
   for (PetscInt i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
     PetscLogHandler h = PetscLogHandlers[i].handler;
 
-    if (h) {
+    if (h != NULL) {
       PetscEventPerfInfo *event_info;
 
       PetscCall(PetscLogHandlerGetEventPerfInfo(h, PETSC_DEFAULT, event, &event_info));
-      if (event_info) event_info->errors[n] = error;
+      if (event_info != NULL) event_info->errors[n] = error;
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1736,7 +1734,7 @@ PetscErrorCode PetscLogEventGetId(const char name[], PetscLogEvent *event)
   PetscFunctionBegin;
   *event = -1;
   PetscCall(PetscLogGetState(&state));
-  if (state) PetscCall(PetscLogStateGetEventFromName(state, name, event));
+  if (state != NULL) PetscCall(PetscLogStateGetEventFromName(state, name, event));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1763,7 +1761,7 @@ PetscErrorCode PetscLogEventGetName(PetscLogEvent event, const char *name[])
   PetscFunctionBegin;
   *name = NULL;
   PetscCall(PetscLogGetState(&state));
-  if (!state) PetscFunctionReturn(PETSC_SUCCESS);
+  if (state == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogStateEventGetInfo(state, event, &event_info));
   *name = event_info.name;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1789,7 +1787,7 @@ PetscErrorCode PetscLogEventsPause(void)
   for (PetscInt i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
     PetscLogHandler h = PetscLogHandlers[i].handler;
 
-    if (h) PetscCall(PetscLogHandlerEventsPause(h));
+    if (h != NULL) PetscCall(PetscLogHandlerEventsPause(h));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1809,12 +1807,12 @@ PetscErrorCode PetscLogEventsResume(void)
   for (PetscInt i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
     PetscLogHandler h = PetscLogHandlers[i].handler;
 
-    if (h) PetscCall(PetscLogHandlerEventsResume(h));
+    if (h != NULL) PetscCall(PetscLogHandlerEventsResume(h));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------ Class Functions --------------------------------------------------*/
+// Class Functions
 
 /*MC
    PetscLogObjectCreate - Log the creation of a `PetscObject`
@@ -1882,7 +1880,7 @@ PetscErrorCode PetscLogClassGetClassId(const char name[], PetscClassId *classid)
   PetscFunctionBegin;
   *classid = -1;
   PetscCall(PetscLogGetState(&state));
-  if (!state) PetscFunctionReturn(PETSC_SUCCESS);
+  if (state == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogStateGetClassFromName(state, name, &log_class));
   if (log_class < 0) {
     *classid = -1;
@@ -1922,7 +1920,7 @@ PetscErrorCode PetscLogClassIdGetName(PetscClassId classid, const char *name[])
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------ Output Functions -------------------------------------------------*/
+// Output Functions
 /*@
   PetscLogDump - Dumps logs of objects to a file. There is currently no utility to read the dump file.
 
@@ -1974,19 +1972,14 @@ PetscErrorCode PetscLogMPEDump(const char sname[])
 {
   PetscFunctionBegin;
   #if PetscDefined(HAVE_MPE)
-  if (PetscBeganMPE) {
+  if (PetscBeganMPE == PETSC_TRUE) {
     char name[PETSC_MAX_PATH_LEN];
 
     PetscCall(PetscInfo(0, "Finalizing MPE.\n"));
-    if (sname) {
-      PetscCall(PetscStrncpy(name, sname, sizeof(name)));
-    } else {
-      PetscCall(PetscGetProgramName(name, sizeof(name)));
-    }
+    if (sname != NULL) PetscCall(PetscStrncpy(name, sname, sizeof(name)));
+    else PetscCall(PetscGetProgramName(name, sizeof(name)));
     PetscCall(MPE_Finish_log(name));
-  } else {
-    PetscCall(PetscInfo(0, "Not finalizing MPE (not started by PETSc).\n"));
-  }
+  } else PetscCall(PetscInfo(0, "Not finalizing MPE (not started by PETSc).\n"));
   #else
   SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP_SYS, "PETSc was configured without MPE support, reconfigure with --with-mpe or --download-mpe");
   #endif
@@ -2053,13 +2046,12 @@ PetscErrorCode PetscLogMPEDump(const char sname[])
 @*/
 PetscErrorCode PetscLogView(PetscViewer viewer)
 {
-  PetscBool         isascii;
+  PetscBool         isascii, is_empty;
   PetscViewerFormat format;
   int               stage;
   PetscLogState     state;
   PetscIntStack     temp_stack;
   PetscLogHandler   handler;
-  PetscBool         is_empty;
 
   PetscFunctionBegin;
   PetscCall(PetscLogGetState(&state));
@@ -2072,7 +2064,7 @@ PetscErrorCode PetscLogView(PetscViewer viewer)
     PetscCall(PetscLogStateGetCurrentStage(state, &stage));
   }
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  PetscCheck(isascii, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Currently can only view logging to ASCII");
+  PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Currently can only view logging to ASCII");
   PetscCall(PetscViewerGetFormat(viewer, &format));
   if (format == PETSC_VIEWER_ASCII_XML || format == PETSC_VIEWER_ASCII_FLAMEGRAPH) {
     PetscCall(PetscLogGetHandler(PETSCLOGHANDLERNESTED, &handler));
@@ -2082,7 +2074,7 @@ PetscErrorCode PetscLogView(PetscViewer viewer)
     PetscCall(PetscLogHandlerView(handler, viewer));
   }
   PetscCall(PetscIntStackEmpty(temp_stack, &is_empty));
-  while (!is_empty) {
+  while (is_empty == PETSC_FALSE) {
     PetscCall(PetscIntStackPop(temp_stack, &stage));
     PetscCall(PetscLogStagePush(stage));
     PetscCall(PetscIntStackEmpty(temp_stack, &is_empty));
@@ -2178,7 +2170,7 @@ PetscErrorCode PetscLogSetThreshold(PetscLogDouble newThresh, PetscLogDouble *ol
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*----------------------------------------------- Counter Functions -------------------------------------------------*/
+// Counter Functions
 /*@
   PetscGetFlops - Returns the number of flops used on this processor
   since the program began.
@@ -2226,7 +2218,7 @@ PetscErrorCode PetscLogObjectState(PetscObject obj, const char format[], ...)
   for (PetscInt i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
     PetscLogHandler h = PetscLogHandlers[i].handler;
 
-    if (h) {
+    if (h != NULL) {
       va_list Argp;
       va_start(Argp, format);
       PetscCall(PetscLogHandlerLogObjectState_Internal(h, obj, format, Argp));
@@ -2339,15 +2331,13 @@ PetscErrorCode PetscLogGpuTimeBegin(void)
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventBeginIsActive(&isActive));
-  if (!isActive || !PetscLogGpuTimeFlag) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isActive == PETSC_FALSE || PetscLogGpuTimeFlag == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   if (!PetscDefined(HAVE_KOKKOS_WITHOUT_GPU)) {
     PetscDeviceContext dctx;
 
     PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
     PetscCall(PetscDeviceContextBeginTimer_Internal(dctx));
-  } else {
-    PetscCall(PetscTimeSubtract(&petsc_gtime));
-  }
+  } else PetscCall(PetscTimeSubtract(&petsc_gtime));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2364,7 +2354,7 @@ PetscErrorCode PetscLogGpuTimeEnd(void)
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventEndIsActive(&isActive));
-  if (!isActive || !PetscLogGpuTimeFlag) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isActive == PETSC_FALSE || PetscLogGpuTimeFlag == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   if (!PetscDefined(HAVE_KOKKOS_WITHOUT_GPU)) {
     PetscDeviceContext dctx;
     PetscLogDouble     elapsed;
@@ -2373,15 +2363,13 @@ PetscErrorCode PetscLogGpuTimeEnd(void)
     PetscCall(PetscDeviceContextEndTimer_Internal(dctx, &elapsed));
     petsc_gtime += (elapsed / 1000.0);
     #if PetscDefined(HAVE_NVML)
-    if (PetscLogGpuEnergyFlag) {
+    if (PetscLogGpuEnergyFlag == PETSC_TRUE) {
       PetscLogDouble power;
       PetscCall(PetscDeviceContextGetPower_Internal(dctx, &power));
       petsc_genergy += (power * elapsed / 1000000.0); // convert to Joules
     }
     #endif
-  } else {
-    PetscCall(PetscTimeAdd(&petsc_gtime));
-  }
+  } else PetscCall(PetscTimeAdd(&petsc_gtime));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2460,7 +2448,7 @@ PetscErrorCode PetscLogGpuEnergyMeterBegin(void)
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventBeginIsActive(&isActive));
-  if (!isActive || !PetscLogGpuEnergyMeterFlag) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isActive == PETSC_FALSE || PetscLogGpuEnergyMeterFlag == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   if (!PetscDefined(HAVE_KOKKOS_WITHOUT_GPU)) {
     PetscDeviceContext dctx;
 
@@ -2483,7 +2471,7 @@ PetscErrorCode PetscLogGpuEnergyMeterEnd(void)
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventEndIsActive(&isActive));
-  if (!isActive || !PetscLogGpuEnergyMeterFlag) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isActive == PETSC_FALSE || PetscLogGpuEnergyMeterFlag == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   if (!PetscDefined(HAVE_KOKKOS_WITHOUT_GPU)) {
     PetscDeviceContext dctx;
     PetscLogDouble     energy;
@@ -2508,13 +2496,13 @@ PETSC_INTERN PetscErrorCode PetscLogInitialize(void)
   int stage;
 
   PetscFunctionBegin;
-  if (PetscLogInitializeCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscLogInitializeCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscLogInitializeCalled = PETSC_TRUE;
   if (PetscDefined(USE_LOG)) {
     /* Setup default logging structures */
     PetscCall(PetscLogStateCreate(&petsc_log_state));
     for (PetscInt i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
-      if (PetscLogHandlers[i].handler) PetscCall(PetscLogHandlerSetState(PetscLogHandlers[i].handler, petsc_log_state));
+      if (PetscLogHandlers[i].handler != NULL) PetscCall(PetscLogHandlerSetState(PetscLogHandlers[i].handler, petsc_log_state));
     }
     PetscCall(PetscLogStateStageRegister(petsc_log_state, "Main Stage", &stage));
     PetscCall(PetscSpinlockCreate(&PetscLogSpinLock));
@@ -2537,9 +2525,8 @@ PETSC_INTERN PetscErrorCode PetscLogFinalize(void)
   if (PetscDefined(USE_LOG)) {
     /* Resetting phase */
     // pop remaining stages
-    if (petsc_log_state) {
+    if (petsc_log_state != NULL)
       while (petsc_log_state->current_stage >= 0) PetscCall(PetscLogStagePop());
-    }
     for (int i = 0; i < PETSC_LOG_HANDLER_MAX; i++) PetscCall(PetscLogHandlerDestroy(&PetscLogHandlers[i].handler));
     PetscCall(PetscArrayzero(PetscLogHandlers, PETSC_LOG_HANDLER_MAX));
     PetscCall(PetscLogStateDestroy(&petsc_log_state));
@@ -2625,7 +2612,7 @@ PetscErrorCode PetscClassIdRegister(const char name[], PetscClassId *oclass)
     PetscLogClass logclass;
 
     PetscCall(PetscLogGetState(&state));
-    if (state) PetscCall(PetscLogStateClassRegister(state, name, *oclass, &logclass));
+    if (state != NULL) PetscCall(PetscLogStateClassRegister(state, name, *oclass, &logclass));
   }
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);

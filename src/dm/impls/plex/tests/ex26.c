@@ -15,19 +15,15 @@ int main(int argc, char **argv)
 {
   DM              dm, pdm, dmU, dmA, dmS, dmUA, dmUA2, *dmList;
   Vec             X, U, A, S, UA, UA2;
-  IS              isU, isA, isS, isUA;
+  IS              isU, isA, isS, isUA, csIS;
   PetscSection    section;
-  const PetscInt  fieldU     = 0;
-  const PetscInt  fieldA     = 2;
-  const PetscInt  fieldS     = 1;
+  const PetscInt  fieldU = 0, fieldA = 2, fieldS = 1;
   const PetscInt  fieldUA[2] = {0, 2};
   char            ifilename[PETSC_MAX_PATH_LEN], ofilename[PETSC_MAX_PATH_LEN];
   int             exoid = -1;
-  IS              csIS;
   const PetscInt *csID;
   PetscInt       *pStartDepth, *pEndDepth;
-  PetscInt        order = 1;
-  PetscInt        sdim, d, pStart, pEnd, p, numCS, set;
+  PetscInt        order = 1, sdim, pStart, pEnd, numCS;
   PetscMPIInt     rank, size;
   PetscViewer     viewer;
   const char     *nodalVarName2D[4] = {"U_x", "U_y", "Alpha", "Beta"};
@@ -55,9 +51,9 @@ int main(int argc, char **argv)
 
   /* Create the exodus result file */
   {
-    PetscInt numstep = 3, step;
+    PetscInt numstep = 3;
     int     *truthtable;
-    int      numNodalVar, numZonalVar, i;
+    int      numNodalVar, numZonalVar;
 
     /* enable exodus debugging information */
     ex_opts(EX_VERBOSE | EX_DEBUG);
@@ -116,12 +112,12 @@ int main(int argc, char **argv)
     */
     numCS = ex_inquire_int(exoid, EX_INQ_ELEM_BLK);
     PetscCall(PetscMalloc1(numZonalVar * numCS, &truthtable));
-    for (i = 0; i < numZonalVar * numCS; ++i) truthtable[i] = 1;
+    for (int i = 0; i < numZonalVar * numCS; ++i) truthtable[i] = 1;
     PetscCallExternal(ex_put_truth_table, exoid, EX_ELEM_BLOCK, numCS, numZonalVar, truthtable);
     PetscCall(PetscFree(truthtable));
 
     /* Writing time step information in the file. Note that this is currently broken in the exodus library for netcdf4 (HDF5-based) files */
-    for (step = 0; step < numstep; ++step) {
+    for (PetscInt step = 0; step < numstep; ++step) {
       PetscReal time = step;
       PetscCallExternal(ex_put_time, exoid, step + 1, &time);
     }
@@ -136,7 +132,7 @@ int main(int argc, char **argv)
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
   PetscCall(PetscSectionSetChart(section, pStart, pEnd));
   PetscCall(PetscMalloc2(sdim + 1, &pStartDepth, sdim + 1, &pEndDepth));
-  for (d = 0; d <= sdim; ++d) PetscCall(DMPlexGetDepthStratum(dm, d, &pStartDepth[d], &pEndDepth[d]));
+  for (PetscInt d = 0; d <= sdim; ++d) PetscCall(DMPlexGetDepthStratum(dm, d, &pStartDepth[d], &pEndDepth[d]));
   /* Vector field U, Scalar field Alpha, Tensor field Sigma */
   PetscCall(PetscSectionSetFieldComponents(section, fieldU, sdim));
   PetscCall(PetscSectionSetFieldComponents(section, fieldA, 1));
@@ -145,34 +141,19 @@ int main(int argc, char **argv)
   /* Going through cell sets then cells, and setting up storage for the sections */
   PetscCall(DMGetLabelSize(dm, "Cell Sets", &numCS));
   PetscCall(DMGetLabelIdIS(dm, "Cell Sets", &csIS));
-  if (csIS) PetscCall(ISGetIndices(csIS, &csID));
-  for (set = 0; set < numCS; set++) {
+  if (csIS != NULL) PetscCall(ISGetIndices(csIS, &csID));
+  for (PetscInt set = 0; set < numCS; set++) {
     IS              cellIS;
     const PetscInt *cellID;
-    PetscInt        numCells, cell, closureSize, *closureA = NULL;
+    PetscInt        numCells, closureSize, *closureA = NULL;
 
     PetscCall(DMGetStratumSize(dm, "Cell Sets", csID[set], &numCells));
     PetscCall(DMGetStratumIS(dm, "Cell Sets", csID[set], &cellIS));
     if (numCells > 0) {
       /* dof layout ordered by increasing height in the DAG: cell, face, edge, vertex */
-      PetscInt  dofUP1Tri[]  = {2, 0, 0};
-      PetscInt  dofAP1Tri[]  = {1, 0, 0};
-      PetscInt  dofUP2Tri[]  = {2, 2, 0};
-      PetscInt  dofAP2Tri[]  = {1, 1, 0};
-      PetscInt  dofUP1Quad[] = {2, 0, 0};
-      PetscInt  dofAP1Quad[] = {1, 0, 0};
-      PetscInt  dofUP2Quad[] = {2, 2, 2};
-      PetscInt  dofAP2Quad[] = {1, 1, 1};
-      PetscInt  dofS2D[]     = {0, 0, 3};
-      PetscInt  dofUP1Tet[]  = {3, 0, 0, 0};
-      PetscInt  dofAP1Tet[]  = {1, 0, 0, 0};
-      PetscInt  dofUP2Tet[]  = {3, 3, 0, 0};
-      PetscInt  dofAP2Tet[]  = {1, 1, 0, 0};
-      PetscInt  dofUP1Hex[]  = {3, 0, 0, 0};
-      PetscInt  dofAP1Hex[]  = {1, 0, 0, 0};
-      PetscInt  dofUP2Hex[]  = {3, 3, 3, 3};
-      PetscInt  dofAP2Hex[]  = {1, 1, 1, 1};
-      PetscInt  dofS3D[]     = {0, 0, 0, 6};
+      PetscInt  dofUP1Tri[] = {2, 0, 0}, dofAP1Tri[] = {1, 0, 0}, dofUP2Tri[] = {2, 2, 0}, dofAP2Tri[] = {1, 1, 0}, dofUP1Quad[] = {2, 0, 0}, dofAP1Quad[] = {1, 0, 0}, dofUP2Quad[] = {2, 2, 2}, dofAP2Quad[] = {1, 1, 1}, dofS2D[] = {0, 0, 3};
+      PetscInt  dofUP1Tet[] = {3, 0, 0, 0}, dofAP1Tet[] = {1, 0, 0, 0}, dofUP2Tet[] = {3, 3, 0, 0}, dofAP2Tet[] = {1, 1, 0, 0}, dofUP1Hex[] = {3, 0, 0, 0}, dofAP1Hex[] = {1, 0, 0, 0}, dofUP2Hex[] = {3, 3, 3, 3}, dofAP2Hex[] = {1, 1, 1, 1};
+      PetscInt  dofS3D[] = {0, 0, 0, 6};
       PetscInt *dofU, *dofA, *dofS;
 
       switch (sdim) {
@@ -232,13 +213,13 @@ int main(int argc, char **argv)
       }
       PetscCall(DMPlexRestoreTransitiveClosure(dm, cellID[0], PETSC_TRUE, &closureSize, &closureA));
 
-      for (cell = 0; cell < numCells; cell++) {
+      for (PetscInt cell = 0; cell < numCells; cell++) {
         PetscInt *closure = NULL;
 
         PetscCall(DMPlexGetTransitiveClosure(dm, cellID[cell], PETSC_TRUE, &closureSize, &closure));
-        for (p = 0; p < closureSize; ++p) {
+        for (PetscInt p = 0; p < closureSize; ++p) {
           /* Find depth of p */
-          for (d = 0; d <= sdim; ++d) {
+          for (PetscInt d = 0; d <= sdim; ++d) {
             if (closure[2 * p] >= pStartDepth[d] && closure[2 * p] < pEndDepth[d]) {
               PetscCall(PetscSectionSetDof(section, closure[2 * p], dofU[d] + dofA[d] + dofS[d]));
               PetscCall(PetscSectionSetFieldDof(section, closure[2 * p], fieldU, dofU[d]));
@@ -253,7 +234,7 @@ int main(int argc, char **argv)
       PetscCall(ISDestroy(&cellIS));
     }
   }
-  if (csIS) PetscCall(ISRestoreIndices(csIS, &csID));
+  if (csIS != NULL) PetscCall(ISRestoreIndices(csIS, &csID));
   PetscCall(ISDestroy(&csIS));
   PetscCall(PetscSectionSetUp(section));
   PetscCall(DMSetLocalSection(dm, section));
@@ -269,9 +250,9 @@ int main(int argc, char **argv)
     PetscCall(DMPlexGetPartitioner(dm, &part));
     PetscCall(PetscPartitionerSetFromOptions(part));
     PetscCall(DMPlexDistribute(dm, ovlp, &migrationSF, &pdm));
-    if (!pdm) pdm = dm;
+    if (pdm == NULL) pdm = dm;
     /* Set the migrationSF is mandatory since useNatural = PETSC_TRUE */
-    if (migrationSF) {
+    if (migrationSF != NULL) {
       PetscCall(DMPlexSetMigrationSF(pdm, migrationSF));
       PetscCall(PetscSFDestroy(&migrationSF));
     }
@@ -307,12 +288,10 @@ int main(int argc, char **argv)
 
   /* Setting u to [x,y,z]  and alpha to x^2+y^2+z^2 by writing in UAlpha then restricting to U and Alpha */
   {
-    PetscSection sectionUA;
-    Vec          UALoc;
-    PetscSection coordSection;
-    Vec          coord;
+    PetscSection sectionUA, coordSection;
+    Vec          UALoc, coord;
     PetscScalar *cval, *xyz;
-    PetscInt     clSize, i, j;
+    PetscInt     clSize;
 
     PetscCall(DMGetLocalSection(dmUA, &sectionUA));
     PetscCall(DMGetLocalVector(dmUA, &UALoc));
@@ -321,7 +300,7 @@ int main(int argc, char **argv)
     PetscCall(DMGetCoordinatesLocal(dmUA, &coord));
     PetscCall(DMPlexGetChart(dmUA, &pStart, &pEnd));
 
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       PetscInt dofUA, offUA;
 
       PetscCall(PetscSectionGetDof(sectionUA, p, &dofUA));
@@ -330,9 +309,9 @@ int main(int argc, char **argv)
         PetscCall(PetscSectionGetOffset(sectionUA, p, &offUA));
         PetscCall(DMPlexVecGetClosure(dmUA, coordSection, coord, p, &clSize, &xyz));
         cval[offUA + sdim] = 0.;
-        for (i = 0; i < sdim; ++i) {
+        for (PetscInt i = 0; i < sdim; ++i) {
           cval[offUA + i] = 0;
-          for (j = 0; j < clSize / sdim; ++j) cval[offUA + i] += xyz[j * sdim + i];
+          for (PetscInt j = 0; j < clSize / sdim; ++j) cval[offUA + i] += xyz[j * sdim + i];
           cval[offUA + i] = cval[offUA + i] * sdim / clSize;
           cval[offUA + sdim] += PetscSqr(cval[offUA + i]);
         }
@@ -358,11 +337,9 @@ int main(int argc, char **argv)
   }
 
   {
-    Vec          tmpVec;
+    Vec          tmpVec, coord;
     PetscSection coordSection;
-    Vec          coord;
-    PetscReal    norm;
-    PetscReal    time = 1.234;
+    PetscReal    norm, time = 1.234;
 
     /* Writing nodal variables to ExodusII file */
     PetscCall(DMSetOutputSequenceNumber(dmU, 0, time));
@@ -413,13 +390,12 @@ int main(int argc, char **argv)
     PetscCall(DMGetLabelIdIS(dmS, "Cell Sets", &csIS));
     PetscCall(DMGetLabelSize(dmS, "Cell Sets", &numCS));
     PetscCall(ISGetIndices(csIS, &csID));
-    for (set = 0; set < numCS; ++set) {
+    for (PetscInt set = 0; set < numCS; ++set) {
       /* We know that all cells in a cell set have the same type, so we can dimension cval and xyz once for each cell set */
       IS              cellIS;
       const PetscInt *cellID;
-      PetscInt        numCells;
+      PetscInt        numCells, clSize, cdimCoord;
       PetscScalar    *cval = NULL, *xyz = NULL;
-      PetscInt        clSize, cdimCoord, c;
 
       PetscCall(DMGetStratumIS(dmS, "Cell Sets", csID[set], &cellIS));
       PetscCall(ISGetIndices(cellIS, &cellID));
@@ -430,7 +406,7 @@ int main(int argc, char **argv)
         cval[0] = rank;
         cval[1] = csID[set];
         cval[2] = 0.;
-        for (c = 0; c < cdimCoord / sdim; c++) cval[2] += xyz[c * sdim];
+        for (PetscInt c = 0; c < cdimCoord / sdim; c++) cval[2] += xyz[c * sdim];
         cval[2] = cval[2] * sdim / cdimCoord;
         PetscCall(DMPlexVecSetClosure(dmS, NULL, S, cellID[cell], cval, INSERT_ALL_VALUES));
       }

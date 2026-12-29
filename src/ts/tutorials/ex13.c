@@ -37,25 +37,19 @@ int main(int argc, char **argv)
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create distributed array (DMDA) to manage parallel grid and vectors
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, 8, 8, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Extract global vectors from DMDA;
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Extract global vectors from DMDA;
   PetscCall(DMCreateGlobalVector(da, &u));
   PetscCall(VecDuplicate(u, &r));
 
   /* Initialize user application context */
   user.c = -30.0;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetDM(ts, da));
   PetscCall(TSSetType(ts, TSBEULER));
@@ -70,28 +64,20 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, ftime));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(FormInitialSolution(da, u, &user));
   dt = .01;
   PetscCall(TSSetTimeStep(ts, dt));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, u));
   PetscCall(TSGetSolveTime(ts, &ftime));
   PetscCall(TSGetStepNumber(ts, &steps));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.
   PetscCall(MatDestroy(&J));
   PetscCall(VecDestroy(&u));
   PetscCall(VecDestroy(&r));
@@ -116,11 +102,12 @@ int main(int argc, char **argv)
 PetscErrorCode RHSFunction(TS ts, PetscReal ftime, Vec U, Vec F, void *ptr)
 {
   /* PETSC_UNUSED AppCtx *user=(AppCtx*)ptr; */
-  DM          da;
-  PetscInt    i, j, Mx, My, xs, ys, xm, ym;
-  PetscReal   two = 2.0, hx, hy, sx, sy;
-  PetscScalar u, uxx, uyy, **uarray, **f;
-  Vec         localU;
+  DM            da;
+  PetscInt      Mx, My, xs, ys, xm, ym;
+  PetscReal     two = 2.0, hx, hy, sx, sy;
+  PetscScalar   u, uxx, uyy;
+  PetscScalar **uarray, **f;
+  Vec           localU;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &da));
@@ -149,8 +136,8 @@ PetscErrorCode RHSFunction(TS ts, PetscReal ftime, Vec U, Vec F, void *ptr)
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       if (i == 0 || j == 0 || i == Mx - 1 || j == My - 1) {
         f[j][i] = uarray[j][i];
         continue;
@@ -189,7 +176,6 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec U, Mat J, Mat Jpre, PetscCtx 
 {
   DM            da;
   DMDALocalInfo info;
-  PetscInt      i, j;
   PetscReal     hx, hy, sx, sy;
 
   PetscFunctionBeginUser;
@@ -199,8 +185,8 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec U, Mat J, Mat Jpre, PetscCtx 
   sx = 1.0 / (hx * hx);
   hy = 1.0 / (PetscReal)(info.my - 1);
   sy = 1.0 / (hy * hy);
-  for (j = info.ys; j < info.ys + info.ym; j++) {
-    for (i = info.xs; i < info.xs + info.xm; i++) {
+  for (PetscInt j = info.ys; j < info.ys + info.ym; j++) {
+    for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
       PetscInt    nc = 0;
       MatStencil  row, col[5];
       PetscScalar val[5];
@@ -242,10 +228,9 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec U, Mat J, Mat Jpre, PetscCtx 
 PetscErrorCode FormInitialSolution(DM da, Vec U, void *ptr)
 {
   AppCtx       *user = (AppCtx *)ptr;
-  PetscReal     c    = user->c;
-  PetscInt      i, j, xs, ys, xm, ym, Mx, My;
+  PetscReal     c    = user->c, hx, hy, x, y, r;
+  PetscInt      xs, ys, xm, ym, Mx, My;
   PetscScalar **u;
-  PetscReal     hx, hy, x, y, r;
 
   PetscFunctionBeginUser;
   PetscCall(DMDAGetInfo(da, PETSC_IGNORE, &Mx, &My, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE));
@@ -260,9 +245,9 @@ PetscErrorCode FormInitialSolution(DM da, Vec U, void *ptr)
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     y = j * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x = i * hx;
       r = PetscSqrtReal((x - .5) * (x - .5) + (y - .5) * (y - .5));
       if (r < .125) u[j][i] = PetscExpReal(c * r * r * r);

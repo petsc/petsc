@@ -1,7 +1,6 @@
 /* Program usage: mpiexec -n <proc> eptorsion2 [-help] [all TAO options] */
 
-/* ----------------------------------------------------------------------
-
+/*
   Elastic-plastic torsion problem.
 
   The elastic plastic torsion problem arises from the determination
@@ -16,7 +15,7 @@
   version of this code is eptorsion2f.F.
 
   This application solves the problem without calculating hessians
----------------------------------------------------------------------- */
+*/
 
 /*
   Include "petsctao.h" so that we can use TAO solvers.  Note that this
@@ -122,7 +121,7 @@ int main(int argc, char **argv)
   PetscCall(TaoSetFromOptions(tao));
 
   PetscCall(TaoGetKSP(tao, &ksp));
-  if (ksp) {
+  if (ksp != NULL) {
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCSetType(pc, PCNONE));
   }
@@ -144,7 +143,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* ------------------------------------------------------------------- */
 /*
     FormInitialGuess - Computes an initial approximation to the solution.
 
@@ -157,8 +155,7 @@ int main(int argc, char **argv)
 */
 PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
 {
-  PetscInt  i, j, k, mx = user->mx, my = user->my;
-  PetscInt  xs, ys, xm, ym, gxm, gym, gxs, gys, xe, ye;
+  PetscInt  k, mx = user->mx, my = user->my, xs, ys, xm, ym, gxm, gym, gxs, gys, xe, ye;
   PetscReal hx = 1.0 / (mx + 1), hy = 1.0 / (my + 1), temp, val;
 
   PetscFunctionBegin;
@@ -169,9 +166,9 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
   /* Compute initial guess over locally owned part of mesh */
   xe = xs + xm;
   ye = ys + ym;
-  for (j = ys; j < ye; j++) { /*  for (j=0; j<my; j++) */
+  for (PetscInt j = ys; j < ye; j++) { /*  for (j=0; j<my; j++) */
     temp = PetscMin(j + 1, my - j) * hy;
-    for (i = xs; i < xe; i++) { /*  for (i=0; i<mx; i++) */
+    for (PetscInt i = xs; i < xe; i++) { /*  for (i=0; i<mx; i++) */
       k   = (j - gys) * gxm + i - gxs;
       val = PetscMin((PetscMin(i + 1, mx - i)) * hx, temp);
       PetscCall(VecSetValuesLocal(X, 1, &k, &val, ADD_VALUES));
@@ -182,7 +179,6 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------ */
 /*
    FormFunctionGradient - Evaluates the function and corresponding gradient.
 
@@ -197,17 +193,11 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
 */
 PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *ptr)
 {
-  AppCtx   *user = (AppCtx *)ptr;
-  PetscInt  i, j, k, ind;
-  PetscInt  xe, ye, xsm, ysm, xep, yep;
-  PetscInt  xs, ys, xm, ym, gxm, gym, gxs, gys;
-  PetscInt  mx = user->mx, my = user->my;
-  PetscReal three = 3.0, zero = 0.0, *x, floc, cdiv3 = user->param / three;
-  PetscReal p5 = 0.5, area, val, flin, fquad;
-  PetscReal v, vb, vl, vr, vt, dvdx, dvdy;
-  PetscReal hx     = 1.0 / (user->mx + 1);
-  PetscReal hy     = 1.0 / (user->my + 1);
-  Vec       localX = user->localX;
+  AppCtx    *user = (AppCtx *)ptr;
+  PetscInt   k, ind, xe, ye, xsm, ysm, xep, yep, xs, ys, xm, ym, gxm, gym, gxs, gys, mx = user->mx, my = user->my;
+  PetscReal  three = 3.0, zero = 0.0, floc, cdiv3 = user->param / three, p5 = 0.5, area, val, flin, fquad, v, vb, vl, vr, vt, dvdx, dvdy, hx = 1.0 / (user->mx + 1), hy = 1.0 / (user->my + 1);
+  PetscReal *x;
+  Vec        localX = user->localX;
 
   PetscFunctionBegin;
   /* Initialize */
@@ -243,8 +233,8 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *p
   else yep = ye;
 
   /* Compute local gradient contributions over the lower triangular elements */
-  for (j = ysm; j < ye; j++) {   /*  for (j=-1; j<my; j++) */
-    for (i = xsm; i < xe; i++) { /*   for (i=-1; i<mx; i++) */
+  for (PetscInt j = ysm; j < ye; j++) {   /*  for (j=-1; j<my; j++) */
+    for (PetscInt i = xsm; i < xe; i++) { /*   for (i=-1; i<mx; i++) */
       k  = (j - gys) * gxm + i - gxs;
       v  = zero;
       vr = zero;
@@ -275,8 +265,8 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *p
   }
 
   /* Compute local gradient contributions over the upper triangular elements */
-  for (j = ys; j < yep; j++) {   /*  for (j=0; j<=my; j++) */
-    for (i = xs; i < xep; i++) { /*   for (i=0; i<=mx; i++) */
+  for (PetscInt j = ys; j < yep; j++) {   /*  for (j=0; j<=my; j++) */
+    for (PetscInt i = xs; i < xep; i++) { /*   for (i=0; i<=mx; i++) */
       k  = (j - gys) * gxm + i - gxs;
       vb = zero;
       vl = zero;
@@ -328,9 +318,8 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *p
 PetscErrorCode FormHessian(Tao tao, Vec X, Mat A, Mat Hpre, PetscCtx ctx)
 {
   AppCtx   *user = (AppCtx *)ctx;
-  PetscInt  i, j, k;
-  PetscInt  col[5], row;
-  PetscInt  xs, xm, gxs, gxm, ys, ym, gys, gym;
+  PetscInt  k, row, xs, xm, gxs, gxm, ys, ym, gys, gym;
+  PetscInt  col[5];
   PetscReal v[5];
   PetscReal hx = 1.0 / (user->mx + 1), hy = 1.0 / (user->my + 1), hxhx = 1.0 / (hx * hx), hyhy = 1.0 / (hy * hy), area = 0.5 * hx * hy;
 
@@ -344,8 +333,8 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat A, Mat Hpre, PetscCtx ctx)
   PetscCall(DMDAGetCorners(user->dm, &xs, &ys, NULL, &xm, &ym, NULL));
   PetscCall(DMDAGetGhostCorners(user->dm, &gxs, &gys, NULL, &gxm, &gym, NULL));
 
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       row = (j - gys) * gxm + (i - gxs);
 
       k = 0;

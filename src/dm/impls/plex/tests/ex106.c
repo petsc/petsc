@@ -60,17 +60,15 @@ static uint64_t TestZEncode1(PetscInt t)
 static PetscErrorCode CheckGloballyCurveSorted(MPI_Comm comm, PetscInt spaceDim, PetscInt n, const PetscReal centroids[], PetscBool useTags, const PetscInt tags[])
 {
   PetscReal      lo[3], hi[3], span[3];
-  PetscInt64    *codes;
-  PetscInt64    *bounds;
+  PetscInt64    *codes, *bounds;
   PetscInt64     prevmax = PETSC_INT64_MIN;
-  PetscInt      *counts;
-  PetscInt      *tagbounds = NULL;
-  PetscInt       prevtag   = PETSC_INT_MIN;
-  const PetscInt maxidx    = (1 << 21) - 1;
+  PetscInt      *counts, *tagbounds = NULL;
+  PetscInt       prevtag = PETSC_INT_MIN;
+  const PetscInt maxidx  = (1 << 21) - 1;
   PetscMPIInt    size;
 
   PetscFunctionBeginUser;
-  PetscAssert(!useTags || !n || tags, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "useTags is set but tags is NULL on a process with %" PetscInt_FMT " cells", n);
+  PetscAssert(useTags == PETSC_FALSE || !n || tags != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "useTags is set but tags is NULL on a process with %" PetscInt_FMT " cells", n);
   PetscCallMPI(MPI_Comm_size(comm, &size));
   for (PetscInt d = 0; d < 3; ++d) {
     lo[d] = PETSC_MAX_REAL;
@@ -103,7 +101,7 @@ static PetscErrorCode CheckGloballyCurveSorted(MPI_Comm comm, PetscInt spaceDim,
     }
     codes[c] = (PetscInt64)((TestZEncode1(q[0]) << 2) | (TestZEncode1(q[1]) << 1) | TestZEncode1(q[2]));
   }
-  for (PetscInt c = 1; c < n; ++c) PetscCheck(codes[c - 1] < codes[c] || (codes[c - 1] == codes[c] && (!useTags || tags[c - 1] < tags[c])), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Local curve keys not ascending at %" PetscInt_FMT, c);
+  for (PetscInt c = 1; c < n; ++c) PetscCheck(codes[c - 1] < codes[c] || (codes[c - 1] == codes[c] && (useTags == PETSC_FALSE || tags[c - 1] < tags[c])), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Local curve keys not ascending at %" PetscInt_FMT, c);
 
   // Exchange each rank's key range. The counts identify empty ranks without reserving a sentinel
   // value, because PETSC_INT64_MAX is itself a valid Morton code.
@@ -117,7 +115,7 @@ static PetscErrorCode CheckGloballyCurveSorted(MPI_Comm comm, PetscInt spaceDim,
     mine[1] = n ? codes[n - 1] : 0;
     PetscCallMPI(MPI_Allgather(mine, 2, MPIU_INT64, bounds, 2, MPIU_INT64, comm));
   }
-  if (useTags) {
+  if (useTags == PETSC_TRUE) {
     PetscInt mine[2];
 
     PetscCall(PetscMalloc1(2 * size, &tagbounds));
@@ -129,10 +127,10 @@ static PetscErrorCode CheckGloballyCurveSorted(MPI_Comm comm, PetscInt spaceDim,
     PetscBool ordered;
 
     if (!counts[r]) continue;
-    ordered = prevmax < bounds[2 * r] || (prevmax == bounds[2 * r] && (!useTags || prevtag < tagbounds[2 * r]));
-    PetscCheck(ordered, comm, PETSC_ERR_PLIB, "Curve order broken across ranks before rank %d", r);
+    ordered = prevmax < bounds[2 * r] || (prevmax == bounds[2 * r] && (useTags == PETSC_FALSE || prevtag < tagbounds[2 * r]));
+    PetscCheck(ordered == PETSC_TRUE, comm, PETSC_ERR_PLIB, "Curve order broken across ranks before rank %d", r);
     prevmax = bounds[2 * r + 1];
-    if (useTags) prevtag = tagbounds[2 * r + 1];
+    if (useTags == PETSC_TRUE) prevtag = tagbounds[2 * r + 1];
   }
   PetscCall(PetscFree(tagbounds));
   PetscCall(PetscFree(counts));
@@ -158,13 +156,13 @@ static PetscErrorCode TestFromCentroids(MPI_Comm comm, PetscInt N, PetscBool all
   // The other puts every cell on rank 0, which is what reading a mesh serially and building in
   // parallel produces, and which leaves every other rank with nothing to sample.
   for (PetscInt g = 0; g < NCells; ++g)
-    if (allOnRank0 ? rank == 0 : g % size == rank) ++numCells;
+    if (allOnRank0 == PETSC_TRUE ? rank == 0 : g % size == rank) ++numCells;
   PetscCall(PetscMalloc2(PetscMax(1, numCells) * 3, &centroids, PetscMax(1, numCells), &tags));
   {
     PetscInt c = 0;
 
     for (PetscInt g = 0; g < NCells; ++g) {
-      if (allOnRank0 ? rank != 0 : g % size != rank) continue;
+      if (allOnRank0 == PETSC_TRUE ? rank != 0 : g % size != rank) continue;
       centroids[c * 3 + 0] = (PetscReal)(g % N) + 0.5;
       centroids[c * 3 + 1] = (PetscReal)((g / N) % N) + 0.5;
       centroids[c * 3 + 2] = (PetscReal)(g / (N * N)) + 0.5;
@@ -220,8 +218,7 @@ static PetscErrorCode TestCellList(MPI_Comm comm, PetscInt N)
   PetscInt   *cells, *newcells, *cellsSaved = NULL;
   PetscReal  *coords;
   PetscLayout vlayout;
-  PetscInt    numCells = 0, newNumCells, NCells = N * N, NVertices = (N + 1) * (N + 1);
-  PetscInt    numVertices, vStart, vEnd, cStart, cEnd, gcells;
+  PetscInt    numCells = 0, newNumCells, NCells = N * N, NVertices = (N + 1) * (N + 1), numVertices, vStart, vEnd, cStart, cEnd, gcells;
   PetscMPIInt size, rank;
 
   PetscFunctionBeginUser;
@@ -306,8 +303,7 @@ static PetscErrorCode TestLocalityImproves(MPI_Comm comm, PetscInt N)
   PetscInt   *cells, *newcells;
   PetscReal  *coords;
   PetscLayout vlayout;
-  PetscInt    numCells = 0, newNumCells, NCells = N * N, NVertices = (N + 1) * (N + 1);
-  PetscInt    numVertices, vStart, vEnd, sharedBefore, sharedAfter;
+  PetscInt    numCells = 0, newNumCells, NCells = N * N, NVertices = (N + 1) * (N + 1), numVertices, vStart, vEnd, sharedBefore, sharedAfter;
   PetscMPIInt size, rank;
 
   PetscFunctionBeginUser;
@@ -493,16 +489,16 @@ static PetscErrorCode TestUnknownCurveType(MPI_Comm comm)
     PetscCall(PetscPushErrorHandler(PetscReturnErrorHandler, NULL));
     ierr = DMPlexReorderCellListByCurveFromCentroids(comm, bad[i], 3, 1, cent, &sf, &newNumCells);
     PetscCall(PetscPopErrorHandler());
-    PetscCheck(ierr == PETSC_ERR_ARG_UNKNOWN_TYPE, comm, PETSC_ERR_PLIB, "DMPlexReorderCellListByCurveFromCentroids() returned %d for curve \"%s\", not PETSC_ERR_ARG_UNKNOWN_TYPE", (int)ierr, bad[i] ? bad[i] : "(null)");
+    PetscCheck(ierr == PETSC_ERR_ARG_UNKNOWN_TYPE, comm, PETSC_ERR_PLIB, "DMPlexReorderCellListByCurveFromCentroids() returned %d for curve \"%s\", not PETSC_ERR_ARG_UNKNOWN_TYPE", (int)ierr, bad[i] != NULL ? bad[i] : "(null)");
     // The connectivity interface checks the name through the centroid routine, so it gathers the
     // corner coordinates first. Pass no cells, which keeps that gather empty.
     PetscCall(PetscPushErrorHandler(PetscReturnErrorHandler, NULL));
     ierr = DMPlexReorderCellListByCurve(comm, bad[i], 0, 4, NULL, 3, 0, 0, NULL, &sf, &newNumCells, &newcells);
     PetscCall(PetscPopErrorHandler());
-    PetscCheck(ierr == PETSC_ERR_ARG_UNKNOWN_TYPE, comm, PETSC_ERR_PLIB, "DMPlexReorderCellListByCurve() returned %d for curve \"%s\", not PETSC_ERR_ARG_UNKNOWN_TYPE", (int)ierr, bad[i] ? bad[i] : "(null)");
+    PetscCheck(ierr == PETSC_ERR_ARG_UNKNOWN_TYPE, comm, PETSC_ERR_PLIB, "DMPlexReorderCellListByCurve() returned %d for curve \"%s\", not PETSC_ERR_ARG_UNKNOWN_TYPE", (int)ierr, bad[i] != NULL ? bad[i] : "(null)");
   }
   // A rejected call must leave the output arguments alone, so the caller frees nothing.
-  PetscCheck(!sf && !newcells && newNumCells == -1, comm, PETSC_ERR_PLIB, "A rejected call wrote to its output arguments");
+  PetscCheck(sf == NULL && newcells == NULL && newNumCells == -1, comm, PETSC_ERR_PLIB, "A rejected call wrote to its output arguments");
   PetscCall(PetscPrintf(comm, "Unknown curve: %" PetscInt_FMT " names rejected by both interfaces\n", nbad));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -517,8 +513,7 @@ static PetscErrorCode TestOneDimensional(MPI_Comm comm, PetscInt N)
   PetscReal  *cent, *newcent, *coords;
   PetscInt   *cells, *newcells, *cellsSaved = NULL;
   PetscLayout vlayout;
-  PetscInt    numCells = 0, nnewCent, nnewList, NCells = N * N * N, NVertices = N * N * N + 1;
-  PetscInt    numVertices, vStart, vEnd, gnew, cStart, cEnd, gcells;
+  PetscInt    numCells = 0, nnewCent, nnewList, NCells = N * N * N, NVertices = N * N * N + 1, numVertices, vStart, vEnd, gnew, cStart, cEnd, gcells;
   PetscMPIInt size, rank;
 
   PetscFunctionBeginUser;
@@ -598,10 +593,8 @@ static PetscErrorCode TestOneDimensional(MPI_Comm comm, PetscInt N)
 // collectively and the error handler returns the code instead of aborting.
 static PetscErrorCode TestArgumentValidation(MPI_Comm comm)
 {
-  const PetscInt baddim[]    = {0, 4, -1};
-  const PetscInt ncorner[]   = {0, -3};
-  const PetscInt ndim        = (PetscInt)(sizeof(baddim) / sizeof(baddim[0]));
-  const PetscInt ncorn       = (PetscInt)(sizeof(ncorner) / sizeof(ncorner[0]));
+  const PetscInt baddim[] = {0, 4, -1}, ncorner[] = {0, -3};
+  const PetscInt ndim = (PetscInt)(sizeof(baddim) / sizeof(baddim[0])), ncorn = (PetscInt)(sizeof(ncorner) / sizeof(ncorner[0]));
   PetscReal      cent[3]     = {0.5, 0.5, 0.5};
   PetscSF        sf          = NULL;
   PetscInt      *newcells    = NULL;
@@ -656,7 +649,7 @@ static PetscErrorCode TestArgumentValidation(MPI_Comm comm)
     ++nrejected;
   }
 
-  PetscCheck(!sf && !newcells && newNumCells == -1, comm, PETSC_ERR_PLIB, "A rejected call wrote to its output arguments");
+  PetscCheck(sf == NULL && newcells == NULL && newNumCells == -1, comm, PETSC_ERR_PLIB, "A rejected call wrote to its output arguments");
   // Keep the count out of the message. It differs between a 32-bit and a 64-bit index build.
   PetscCall(PetscPrintf(comm, "Validation: every invalid argument set rejected\n"));
   PetscCall(PetscInfo(NULL, "invalid argument sets rejected %" PetscInt_FMT "\n", nrejected));
@@ -745,7 +738,7 @@ static PetscErrorCode TestHighCoordinateDim(MPI_Comm comm)
   ierr = DMPlexGetOrdering(dm, DMPLEXCURVEMORTON, NULL, &perm);
   PetscCall(PetscPopErrorHandler());
   PetscCheck(ierr == PETSC_ERR_ARG_OUTOFRANGE, comm, PETSC_ERR_PLIB, "DMPlexGetOrdering() returned %d for a mesh in four dimensions, not PETSC_ERR_ARG_OUTOFRANGE", (int)ierr);
-  PetscCheck(!perm, comm, PETSC_ERR_PLIB, "The rejected call returned a permutation");
+  PetscCheck(perm == NULL, comm, PETSC_ERR_PLIB, "The rejected call returned a permutation");
   PetscCall(PetscPrintf(comm, "HighCoordinateDim: four coordinates per vertex rejected\n"));
   PetscCall(PetscFree(cellsSaved));
   PetscCall(DMDestroy(&dm));
@@ -832,7 +825,7 @@ static PetscErrorCode TestNoCoordinates(MPI_Comm comm)
   ierr = DMPlexGetOrdering(dm, DMPLEXCURVEMORTON, NULL, &perm);
   PetscCall(PetscPopErrorHandler());
   PetscCheck(ierr == PETSC_ERR_ARG_WRONGSTATE, comm, PETSC_ERR_PLIB, "DMPlexGetOrdering() returned %d for a mesh without coordinates, not PETSC_ERR_ARG_WRONGSTATE", (int)ierr);
-  PetscCheck(!perm, comm, PETSC_ERR_PLIB, "The rejected call returned a permutation");
+  PetscCheck(perm == NULL, comm, PETSC_ERR_PLIB, "The rejected call returned a permutation");
   PetscCall(DMDestroy(&dm));
   PetscCall(PetscPrintf(comm, "NoCoordinates: Morton ordering rejected a mesh without coordinates\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -865,7 +858,7 @@ int main(int argc, char **argv)
   PetscCall(TestNoCells(comm));
   PetscCall(TestHighCoordinateDim(comm));
   PetscCall(TestNoCoordinates(comm));
-  if (overflow) PetscCall(TestSampleOverflow(comm, overflowCells));
+  if (overflow == PETSC_TRUE) PetscCall(TestSampleOverflow(comm, overflowCells));
   PetscCall(PetscFinalize());
   return 0;
 }

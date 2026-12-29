@@ -14,14 +14,14 @@ int main(int argc, char **argv)
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-with_prefix", &prefix, NULL));
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, 1, 1, 1, 1, NULL, &mat));
-  PetscCall(MatSetOptionsPrefix(mat, prefix ? "prefix_" : NULL));
+  PetscCall(MatSetOptionsPrefix(mat, prefix == PETSC_TRUE ? "prefix_" : NULL));
   PetscCall(MatSetUp(mat));
   PetscCall(MatSetValues(mat, 1, &zero, 1, &zero, &value, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(mat, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(mat, MAT_FINAL_ASSEMBLY));
   PetscCall(MatNullSpaceCreate(PETSC_COMM_WORLD, PETSC_TRUE, 0, NULL, &nsp));
   PetscCall(MatNullSpaceTest(nsp, mat, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Null space test failed!");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Null space test failed!");
   PetscCall(MatNullSpaceDestroy(&nsp));
   PetscCall(MatDestroy(&mat));
   PetscCall(PetscFinalize());

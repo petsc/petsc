@@ -4,11 +4,12 @@ static char help[] = "Creates MatSeqBAIJ matrix of given BS for timing tests of 
 
 int main(int argc, char **args)
 {
-  Mat         A;
-  Vec         x, y;
-  PetscInt    m = 50000, bs = 12, i, j, k, l, row, col, M, its = 25;
-  PetscScalar rval, *vals;
-  PetscRandom rdm;
+  Mat          A;
+  Vec          x, y;
+  PetscInt     m = 50000, bs = 12, row, col, M, its = 25;
+  PetscScalar  rval;
+  PetscScalar *vals;
+  PetscRandom  rdm;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -26,13 +27,13 @@ int main(int argc, char **args)
 
   /* For each block row insert at most 27 blocks */
   PetscCall(PetscMalloc1(bs * bs, &vals));
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     row = i;
-    for (j = 0; j < 27; j++) {
+    for (PetscInt j = 0; j < 27; j++) {
       PetscCall(PetscRandomGetValue(rdm, &rval));
       col = (PetscInt)(PetscRealPart(rval) * m);
-      for (k = 0; k < bs; k++) {
-        for (l = 0; l < bs; l++) {
+      for (PetscInt k = 0; k < bs; k++) {
+        for (PetscInt l = 0; l < bs; l++) {
           PetscCall(PetscRandomGetValue(rdm, &rval));
           vals[k * bs + l] = rval;
         }
@@ -45,7 +46,7 @@ int main(int argc, char **args)
   PetscCall(PetscFree(vals));
 
   /* Time MatMult(), MatMultAdd() */
-  for (i = 0; i < its; i++) {
+  for (PetscInt i = 0; i < its; i++) {
     PetscCall(VecSetRandom(x, rdm));
     PetscCall(MatMult(A, x, y));
     PetscCall(VecSetRandom(x, rdm));

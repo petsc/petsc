@@ -24,30 +24,25 @@ M*/
 static PetscErrorCode MatSetValuesLocal_HYPREStruct_3d(Mat mat, PetscInt nrow, const PetscInt irow[], PetscInt ncol, const PetscInt icol[], const PetscScalar y[], InsertMode addv)
 {
   HYPRE_Int        index[3], entries[9];
-  PetscInt         i, j, stencil, row;
+  PetscInt         stencil, row;
   HYPRE_Complex   *values = (HYPRE_Complex *)y;
   Mat_HYPREStruct *ex     = (Mat_HYPREStruct *)mat->data;
 
   PetscFunctionBegin;
   PetscCheck(ncol <= 9, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "ncol %" PetscInt_FMT " > 9 too large", ncol);
-  for (i = 0; i < nrow; i++) {
-    for (j = 0; j < ncol; j++) {
+  for (PetscInt i = 0; i < nrow; i++) {
+    for (PetscInt j = 0; j < ncol; j++) {
       stencil = icol[j] - irow[i];
-      if (!stencil) {
-        entries[j] = 3;
-      } else if (stencil == -1) {
-        entries[j] = 2;
-      } else if (stencil == 1) {
-        entries[j] = 4;
-      } else if (stencil == -ex->gnx) {
-        entries[j] = 1;
-      } else if (stencil == ex->gnx) {
-        entries[j] = 5;
-      } else if (stencil == -ex->gnxgny) {
-        entries[j] = 0;
-      } else if (stencil == ex->gnxgny) {
+      if (!stencil) entries[j] = 3;
+      else if (stencil == -1) entries[j] = 2;
+      else if (stencil == 1) entries[j] = 4;
+      else if (stencil == -ex->gnx) entries[j] = 1;
+      else if (stencil == ex->gnx) entries[j] = 5;
+      else if (stencil == -ex->gnxgny) entries[j] = 0;
+      else {
+        PetscCheck(stencil == ex->gnxgny, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local row %" PetscInt_FMT " local column %" PetscInt_FMT " have bad stencil %" PetscInt_FMT, irow[i], icol[j], stencil);
         entries[j] = 6;
-      } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local row %" PetscInt_FMT " local column %" PetscInt_FMT " have bad stencil %" PetscInt_FMT, irow[i], icol[j], stencil);
+      }
     }
     row      = ex->gindices[irow[i]] - ex->rstart;
     index[0] = (HYPRE_Int)(ex->xs + (row % ex->nx));
@@ -63,15 +58,15 @@ static PetscErrorCode MatSetValuesLocal_HYPREStruct_3d(Mat mat, PetscInt nrow, c
 static PetscErrorCode MatZeroRowsLocal_HYPREStruct_3d(Mat mat, PetscInt nrow, const PetscInt irow[], PetscScalar d, Vec x, Vec b)
 {
   HYPRE_Int        index[3], entries[7] = {0, 1, 2, 3, 4, 5, 6};
-  PetscInt         row, i;
+  PetscInt         row;
   HYPRE_Complex    values[7];
   Mat_HYPREStruct *ex = (Mat_HYPREStruct *)mat->data;
 
   PetscFunctionBegin;
-  PetscCheck(!x || !b, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "No support");
+  PetscCheck(x == NULL || b == NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "No support");
   PetscCall(PetscArrayzero(values, 7));
   PetscCall(PetscHYPREScalarCast(d, &values[3]));
-  for (i = 0; i < nrow; i++) {
+  for (PetscInt i = 0; i < nrow; i++) {
     row      = ex->gindices[irow[i]] - ex->rstart;
     index[0] = (HYPRE_Int)(ex->xs + (row % ex->nx));
     index[1] = (HYPRE_Int)(ex->ys + ((row / ex->nx) % ex->ny));
@@ -99,7 +94,7 @@ static PetscErrorCode MatSetUp_HYPREStruct(Mat mat)
   Mat_HYPREStruct       *ex = (Mat_HYPREStruct *)mat->data;
   HYPRE_Int              sw[6];
   HYPRE_Int              hlower[3], hupper[3], period[3] = {0, 0, 0};
-  PetscInt               dim, dof, psw, Nx, Ny, Nz, nx, ny, nz, ilower[3], iupper[3], ssize, i;
+  PetscInt               dim, dof, psw, Nx, Ny, Nz, nx, ny, nz, ilower[3], iupper[3], ssize;
   DMBoundaryType         px, py, pz;
   DMDAStencilType        st;
   ISLocalToGlobalMapping ltog;
@@ -154,7 +149,7 @@ static PetscErrorCode MatSetUp_HYPREStruct(Mat mat)
     HYPRE_Int offsets[3][1] = {{-1}, {0}, {1}};
     ssize                   = 3;
     PetscCallHYPRE(HYPRE_StructStencilCreate((HYPRE_Int)dim, (HYPRE_Int)ssize, &ex->hstencil));
-    for (i = 0; i < ssize; i++) PetscCallHYPRE(HYPRE_StructStencilSetElement(ex->hstencil, (HYPRE_Int)i, offsets[i]));
+    for (PetscInt i = 0; i < ssize; i++) PetscCallHYPRE(HYPRE_StructStencilSetElement(ex->hstencil, (HYPRE_Int)i, offsets[i]));
   } else if (dim == 2) {
     HYPRE_Int offsets[5][2] = {
       {0,  -1},
@@ -165,7 +160,7 @@ static PetscErrorCode MatSetUp_HYPREStruct(Mat mat)
     };
     ssize = 5;
     PetscCallHYPRE(HYPRE_StructStencilCreate((HYPRE_Int)dim, (HYPRE_Int)ssize, &ex->hstencil));
-    for (i = 0; i < ssize; i++) PetscCallHYPRE(HYPRE_StructStencilSetElement(ex->hstencil, (HYPRE_Int)i, offsets[i]));
+    for (PetscInt i = 0; i < ssize; i++) PetscCallHYPRE(HYPRE_StructStencilSetElement(ex->hstencil, (HYPRE_Int)i, offsets[i]));
   } else if (dim == 3) {
     HYPRE_Int offsets[7][3] = {
       {0,  0,  -1},
@@ -178,7 +173,7 @@ static PetscErrorCode MatSetUp_HYPREStruct(Mat mat)
     };
     ssize = 7;
     PetscCallHYPRE(HYPRE_StructStencilCreate((HYPRE_Int)dim, (HYPRE_Int)ssize, &ex->hstencil));
-    for (i = 0; i < ssize; i++) PetscCallHYPRE(HYPRE_StructStencilSetElement(ex->hstencil, (HYPRE_Int)i, offsets[i]));
+    for (PetscInt i = 0; i < ssize; i++) PetscCallHYPRE(HYPRE_StructStencilSetElement(ex->hstencil, (HYPRE_Int)i, offsets[i]));
   }
 
   /* create the HYPRE vector for rhs and solution */
@@ -193,7 +188,7 @@ static PetscErrorCode MatSetUp_HYPREStruct(Mat mat)
   PetscCallHYPRE(HYPRE_StructMatrixCreate(ex->hcomm, ex->hgrid, ex->hstencil, &ex->hmat));
   PetscCallHYPRE(HYPRE_StructGridDestroy(ex->hgrid));
   PetscCallHYPRE(HYPRE_StructStencilDestroy(ex->hstencil));
-  if (ex->needsinitialization) {
+  if (ex->needsinitialization == PETSC_TRUE) {
     PetscCallHYPRE(HYPRE_StructMatrixInitialize(ex->hmat));
     ex->needsinitialization = PETSC_FALSE;
   }
@@ -338,17 +333,12 @@ M*/
 static PetscErrorCode MatSetValuesLocal_HYPRESStruct_3d(Mat mat, PetscInt nrow, const PetscInt irow[], PetscInt ncol, const PetscInt icol[], const PetscScalar y[], InsertMode addv)
 {
   HYPRE_Int         index[3], *entries;
-  PetscInt          i, j, stencil;
+  PetscInt          stencil;
   HYPRE_Complex    *values = (HYPRE_Complex *)y;
   Mat_HYPRESStruct *ex     = (Mat_HYPRESStruct *)mat->data;
 
   HYPRE_Int part = 0; /* PETSc sstruct interface only allows 1 part */
-  PetscInt  ordering;
-  PetscInt  grid_rank, to_grid_rank;
-  PetscInt  var_type, to_var_type;
-  PetscInt  to_var_entry = 0;
-  PetscInt  nvars        = ex->nvars;
-  PetscInt  row;
+  PetscInt  ordering, grid_rank, to_grid_rank, var_type, to_var_type, to_var_entry = 0, nvars = ex->nvars, row;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(7 * nvars, &entries));
@@ -356,11 +346,11 @@ static PetscErrorCode MatSetValuesLocal_HYPRESStruct_3d(Mat mat, PetscInt nrow, 
                                            1   variable ordering */
   /* stencil entries are ordered by variables: var0_stencil0, var0_stencil1, ..., var0_stencil6, var1_stencil0, var1_stencil1, ...  */
   if (!ordering) {
-    for (i = 0; i < nrow; i++) {
+    for (PetscInt i = 0; i < nrow; i++) {
       grid_rank = irow[i] / nvars;
       var_type  = (irow[i] % nvars);
 
-      for (j = 0; j < ncol; j++) {
+      for (PetscInt j = 0; j < ncol; j++) {
         to_grid_rank = icol[j] / nvars;
         to_var_type  = (icol[j] % nvars);
 
@@ -368,21 +358,16 @@ static PetscErrorCode MatSetValuesLocal_HYPRESStruct_3d(Mat mat, PetscInt nrow, 
         entries[j]   = (HYPRE_Int)to_var_entry;
 
         stencil = to_grid_rank - grid_rank;
-        if (!stencil) {
-          entries[j] += 3;
-        } else if (stencil == -1) {
-          entries[j] += 2;
-        } else if (stencil == 1) {
-          entries[j] += 4;
-        } else if (stencil == -ex->gnx) {
-          entries[j] += 1;
-        } else if (stencil == ex->gnx) {
-          entries[j] += 5;
-        } else if (stencil == -ex->gnxgny) {
-          entries[j] += 0;
-        } else if (stencil == ex->gnxgny) {
+        if (!stencil) entries[j] += 3;
+        else if (stencil == -1) entries[j] += 2;
+        else if (stencil == 1) entries[j] += 4;
+        else if (stencil == -ex->gnx) entries[j] += 1;
+        else if (stencil == ex->gnx) entries[j] += 5;
+        else if (stencil == -ex->gnxgny) entries[j] += 0;
+        else {
+          PetscCheck(stencil == ex->gnxgny, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local row %" PetscInt_FMT " local column %" PetscInt_FMT " have bad stencil %" PetscInt_FMT, irow[i], icol[j], stencil);
           entries[j] += 6;
-        } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local row %" PetscInt_FMT " local column %" PetscInt_FMT " have bad stencil %" PetscInt_FMT, irow[i], icol[j], stencil);
+        }
       }
 
       row      = ex->gindices[grid_rank] - ex->rstart;
@@ -395,11 +380,11 @@ static PetscErrorCode MatSetValuesLocal_HYPRESStruct_3d(Mat mat, PetscInt nrow, 
       values += ncol;
     }
   } else {
-    for (i = 0; i < nrow; i++) {
+    for (PetscInt i = 0; i < nrow; i++) {
       var_type  = irow[i] / (ex->gnxgnygnz);
       grid_rank = irow[i] - var_type * (ex->gnxgnygnz);
 
-      for (j = 0; j < ncol; j++) {
+      for (PetscInt j = 0; j < ncol; j++) {
         to_var_type  = icol[j] / (ex->gnxgnygnz);
         to_grid_rank = icol[j] - to_var_type * (ex->gnxgnygnz);
 
@@ -407,21 +392,16 @@ static PetscErrorCode MatSetValuesLocal_HYPRESStruct_3d(Mat mat, PetscInt nrow, 
         entries[j]   = (HYPRE_Int)to_var_entry;
 
         stencil = to_grid_rank - grid_rank;
-        if (!stencil) {
-          entries[j] += 3;
-        } else if (stencil == -1) {
-          entries[j] += 2;
-        } else if (stencil == 1) {
-          entries[j] += 4;
-        } else if (stencil == -ex->gnx) {
-          entries[j] += 1;
-        } else if (stencil == ex->gnx) {
-          entries[j] += 5;
-        } else if (stencil == -ex->gnxgny) {
-          entries[j] += 0;
-        } else if (stencil == ex->gnxgny) {
+        if (!stencil) entries[j] += 3;
+        else if (stencil == -1) entries[j] += 2;
+        else if (stencil == 1) entries[j] += 4;
+        else if (stencil == -ex->gnx) entries[j] += 1;
+        else if (stencil == ex->gnx) entries[j] += 5;
+        else if (stencil == -ex->gnxgny) entries[j] += 0;
+        else {
+          PetscCheck(stencil == ex->gnxgny, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local row %" PetscInt_FMT " local column %" PetscInt_FMT " have bad stencil %" PetscInt_FMT, irow[i], icol[j], stencil);
           entries[j] += 6;
-        } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local row %" PetscInt_FMT " local column %" PetscInt_FMT " have bad stencil %" PetscInt_FMT, irow[i], icol[j], stencil);
+        }
       }
 
       row      = ex->gindices[grid_rank] - ex->rstart;
@@ -441,34 +421,29 @@ static PetscErrorCode MatSetValuesLocal_HYPRESStruct_3d(Mat mat, PetscInt nrow, 
 static PetscErrorCode MatZeroRowsLocal_HYPRESStruct_3d(Mat mat, PetscInt nrow, const PetscInt irow[], PetscScalar d, Vec x, Vec b)
 {
   HYPRE_Int         index[3], *entries;
-  PetscInt          i;
   HYPRE_Complex   **values;
   Mat_HYPRESStruct *ex = (Mat_HYPRESStruct *)mat->data;
 
   HYPRE_Int part     = 0; /* PETSc sstruct interface only allows 1 part */
-  PetscInt  ordering = ex->dofs_order;
-  PetscInt  grid_rank;
-  PetscInt  var_type;
-  PetscInt  nvars = ex->nvars;
-  PetscInt  row;
+  PetscInt  ordering = ex->dofs_order, grid_rank, var_type, nvars = ex->nvars, row;
 
   PetscFunctionBegin;
-  PetscCheck(!x || !b, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "No support");
+  PetscCheck(x == NULL || b == NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "No support");
   PetscCall(PetscMalloc1(7 * nvars, &entries));
 
   PetscCall(PetscMalloc1(nvars, &values));
   PetscCall(PetscMalloc1(7 * nvars * nvars, &values[0]));
-  for (i = 1; i < nvars; i++) values[i] = values[i - 1] + nvars * 7;
+  for (PetscInt i = 1; i < nvars; i++) values[i] = values[i - 1] + nvars * 7;
 
-  for (i = 0; i < nvars; i++) {
+  for (PetscInt i = 0; i < nvars; i++) {
     PetscCall(PetscArrayzero(values[i], nvars * 7 * sizeof(HYPRE_Complex)));
     PetscCall(PetscHYPREScalarCast(d, values[i] + 3));
   }
 
-  for (i = 0; i < nvars * 7; i++) entries[i] = (HYPRE_Int)i;
+  for (PetscInt i = 0; i < nvars * 7; i++) entries[i] = (HYPRE_Int)i;
 
   if (!ordering) {
-    for (i = 0; i < nrow; i++) {
+    for (PetscInt i = 0; i < nrow; i++) {
       grid_rank = irow[i] / nvars;
       var_type  = (irow[i] % nvars);
 
@@ -479,7 +454,7 @@ static PetscErrorCode MatZeroRowsLocal_HYPRESStruct_3d(Mat mat, PetscInt nrow, c
       PetscCallHYPRE(HYPRE_SStructMatrixSetValues(ex->ss_mat, part, index, (HYPRE_Int)var_type, 7 * (HYPRE_Int)nvars, entries, values[var_type]));
     }
   } else {
-    for (i = 0; i < nrow; i++) {
+    for (PetscInt i = 0; i < nrow; i++) {
       var_type  = irow[i] / (ex->gnxgnygnz);
       grid_rank = irow[i] - var_type * (ex->gnxgnygnz);
 
@@ -500,26 +475,25 @@ static PetscErrorCode MatZeroRowsLocal_HYPRESStruct_3d(Mat mat, PetscInt nrow, c
 static PetscErrorCode MatZeroEntries_HYPRESStruct_3d(Mat mat)
 {
   Mat_HYPRESStruct *ex    = (Mat_HYPRESStruct *)mat->data;
-  PetscInt          nvars = ex->nvars;
-  PetscInt          size;
-  HYPRE_Int         part = 0; /* only one part */
+  PetscInt          nvars = ex->nvars, size;
+  HYPRE_Int         part  = 0; /* only one part */
 
   PetscFunctionBegin;
   size = (ex->hbox.imax[0] - ex->hbox.imin[0] + 1) * (ex->hbox.imax[1] - ex->hbox.imin[1] + 1) * (ex->hbox.imax[2] - ex->hbox.imin[2] + 1);
   {
-    HYPRE_Int      i, *entries, iupper[3], ilower[3];
+    HYPRE_Int     *entries, iupper[3], ilower[3];
     HYPRE_Complex *values;
 
-    for (i = 0; i < 3; i++) {
+    for (HYPRE_Int i = 0; i < 3; i++) {
       ilower[i] = (HYPRE_Int)ex->hbox.imin[i];
       iupper[i] = (HYPRE_Int)ex->hbox.imax[i];
     }
 
     PetscCall(PetscMalloc2(nvars * 7, &entries, nvars * 7 * size, &values));
-    for (i = 0; i < nvars * 7; i++) entries[i] = i;
+    for (HYPRE_Int i = 0; i < nvars * 7; i++) entries[i] = i;
     PetscCall(PetscArrayzero(values, nvars * 7 * size));
 
-    for (i = 0; i < nvars; i++) PetscCallHYPRE(HYPRE_SStructMatrixSetBoxValues(ex->ss_mat, part, ilower, iupper, (HYPRE_Int)i, (HYPRE_Int)nvars * 7, entries, values));
+    for (HYPRE_Int i = 0; i < nvars; i++) PetscCallHYPRE(HYPRE_SStructMatrixSetBoxValues(ex->ss_mat, part, ilower, iupper, (HYPRE_Int)i, (HYPRE_Int)nvars * 7, entries, values));
     PetscCall(PetscFree2(entries, values));
   }
   PetscCallHYPRE(HYPRE_SStructMatrixAssemble(ex->ss_mat));
@@ -529,8 +503,8 @@ static PetscErrorCode MatZeroEntries_HYPRESStruct_3d(Mat mat)
 static PetscErrorCode MatSetUp_HYPRESStruct(Mat mat)
 {
   Mat_HYPRESStruct      *ex = (Mat_HYPRESStruct *)mat->data;
-  PetscInt               dim, dof, sw[3], nx, ny, nz;
-  PetscInt               ilower[3], iupper[3], ssize, i;
+  PetscInt               dim, dof, nx, ny, nz, ssize;
+  PetscInt               sw[3], ilower[3], iupper[3];
   DMBoundaryType         px, py, pz;
   DMDAStencilType        st;
   PetscInt               nparts = 1; /* assuming only one part */
@@ -568,7 +542,7 @@ static PetscErrorCode MatSetUp_HYPRESStruct(Mat mat)
   {
     HYPRE_SStructVariable *vartypes;
     PetscCall(PetscMalloc1(ex->nvars, &vartypes));
-    for (i = 0; i < ex->nvars; i++) vartypes[i] = HYPRE_SSTRUCT_VARIABLE_CELL;
+    for (PetscInt i = 0; i < ex->nvars; i++) vartypes[i] = HYPRE_SSTRUCT_VARIABLE_CELL;
     PetscCallHYPRE(HYPRE_SStructGridSetVariables(ex->ss_grid, part, (HYPRE_Int)ex->nvars, vartypes));
     PetscCall(PetscFree(vartypes));
   }
@@ -584,13 +558,13 @@ static PetscErrorCode MatSetUp_HYPRESStruct(Mat mat)
 
   if (dim == 1) {
     HYPRE_Int offsets[3][1] = {{-1}, {0}, {1}};
-    PetscInt  j, cnt;
+    PetscInt  cnt;
 
     ssize = 3 * (ex->nvars);
     PetscCallHYPRE(HYPRE_SStructStencilCreate((HYPRE_Int)dim, (HYPRE_Int)ssize, &ex->ss_stencil));
     cnt = 0;
-    for (i = 0; i < (ex->nvars); i++) {
-      for (j = 0; j < 3; j++) {
+    for (PetscInt i = 0; i < (ex->nvars); i++) {
+      for (PetscInt j = 0; j < 3; j++) {
         PetscCallHYPRE(HYPRE_SStructStencilSetEntry(ex->ss_stencil, (HYPRE_Int)cnt, offsets[j], (HYPRE_Int)i));
         cnt++;
       }
@@ -603,13 +577,13 @@ static PetscErrorCode MatSetUp_HYPRESStruct(Mat mat)
       {1,  0 },
       {0,  1 }
     };
-    PetscInt j, cnt;
+    PetscInt cnt;
 
     ssize = 5 * (ex->nvars);
     PetscCallHYPRE(HYPRE_SStructStencilCreate((HYPRE_Int)dim, (HYPRE_Int)ssize, &ex->ss_stencil));
     cnt = 0;
-    for (i = 0; i < (ex->nvars); i++) {
-      for (j = 0; j < 5; j++) {
+    for (PetscInt i = 0; i < (ex->nvars); i++) {
+      for (PetscInt j = 0; j < 5; j++) {
         PetscCallHYPRE(HYPRE_SStructStencilSetEntry(ex->ss_stencil, (HYPRE_Int)cnt, offsets[j], (HYPRE_Int)i));
         cnt++;
       }
@@ -629,7 +603,7 @@ static PetscErrorCode MatSetUp_HYPRESStruct(Mat mat)
     ssize = 7 * (ex->nvars);
     PetscCallHYPRE(HYPRE_SStructStencilCreate((HYPRE_Int)dim, (HYPRE_Int)ssize, &ex->ss_stencil));
     cnt = 0;
-    for (i = 0; i < (ex->nvars); i++) {
+    for (PetscInt i = 0; i < (ex->nvars); i++) {
       for (PetscInt j = 0; j < 7; j++) {
         PetscCallHYPRE(HYPRE_SStructStencilSetEntry(ex->ss_stencil, (HYPRE_Int)cnt, offsets[j], (HYPRE_Int)i));
         cnt++;
@@ -642,7 +616,7 @@ static PetscErrorCode MatSetUp_HYPRESStruct(Mat mat)
 
   /* set the stencil graph. Note that each variable has the same graph. This means that each
      variable couples to all the other variable and with the same stencil pattern. */
-  for (i = 0; i < (ex->nvars); i++) PetscCallHYPRE(HYPRE_SStructGraphSetStencil(ex->ss_graph, part, (HYPRE_Int)i, ex->ss_stencil));
+  for (PetscInt i = 0; i < (ex->nvars); i++) PetscCallHYPRE(HYPRE_SStructGraphSetStencil(ex->ss_graph, part, (HYPRE_Int)i, ex->ss_stencil));
   PetscCallHYPRE(HYPRE_SStructGraphAssemble(ex->ss_graph));
 
   /* create the HYPRE sstruct vectors for rhs and solution */
@@ -657,7 +631,7 @@ static PetscErrorCode MatSetUp_HYPRESStruct(Mat mat)
   PetscCallHYPRE(HYPRE_SStructMatrixCreate(ex->hcomm, ex->ss_graph, &ex->ss_mat));
   PetscCallHYPRE(HYPRE_SStructGridDestroy(ex->ss_grid));
   PetscCallHYPRE(HYPRE_SStructStencilDestroy(ex->ss_stencil));
-  if (ex->needsinitialization) {
+  if (ex->needsinitialization == PETSC_TRUE) {
     PetscCallHYPRE(HYPRE_SStructMatrixInitialize(ex->ss_mat));
     ex->needsinitialization = PETSC_FALSE;
   }
@@ -701,10 +675,8 @@ static PetscErrorCode MatMult_HYPRESStruct(Mat A, Vec x, Vec y)
   HYPRE_Int          hlower[3], hupper[3];
   PetscInt           ilower[3], iupper[3];
   Mat_HYPRESStruct  *mx       = (Mat_HYPRESStruct *)A->data;
-  PetscInt           ordering = mx->dofs_order;
-  PetscInt           nvars    = mx->nvars;
-  HYPRE_Int          part     = 0;
-  PetscInt           size;
+  PetscInt           ordering = mx->dofs_order, nvars = mx->nvars, size;
+  HYPRE_Int          part = 0;
 
   PetscFunctionBegin;
   PetscCall(DMDAGetCorners(mx->da, &ilower[0], &ilower[1], &ilower[2], &iupper[0], &iupper[1], &iupper[2]));

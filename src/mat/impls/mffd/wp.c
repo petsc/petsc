@@ -92,12 +92,9 @@ static PetscErrorCode MatMFFDView_WP(MatMFFD ctx, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    if (hctx->computenormU) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    Computes normU\n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    Does not compute normU\n"));
-    }
+  if (isascii == PETSC_TRUE) {
+    if (hctx->computenormU == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "    Computes normU\n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "    Does not compute normU\n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

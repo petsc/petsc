@@ -113,12 +113,12 @@ static PetscErrorCode KSPView_HPDDM(KSP ksp, PetscViewer viewer)
 {
   KSP_HPDDM            *data  = (KSP_HPDDM *)ksp->data;
   HPDDM::PETScOperator *op    = data->op;
-  const PetscScalar    *array = op ? op->storage() : nullptr;
+  const PetscScalar    *array = op != nullptr ? op->storage() : nullptr;
   PetscBool             ascii;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &ascii));
-  if (op && ascii) {
+  if (op != nullptr && ascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "HPDDM type: %s%s\n", KSPHPDDMTypes[std::min(static_cast<PetscInt>(data->cntl[0]), static_cast<PetscInt>(PETSC_STATIC_ARRAY_LENGTH(KSPHPDDMTypes) - 1))], data->cntl[1] == HPDDM_VARIANT_FLEXIBLE ? " (with support for variable preconditioning)" : ""));
     PetscCall(PetscViewerASCIIPrintf(viewer, "precision: %s\n", PetscPrecisionTypes[data->precision]));
     if (data->cntl[0] == HPDDM_KRYLOV_METHOD_BGMRES || data->cntl[0] == HPDDM_KRYLOV_METHOD_BGCRODR || data->cntl[0] == HPDDM_KRYLOV_METHOD_BFBCG) {
@@ -126,7 +126,7 @@ static PetscErrorCode KSPView_HPDDM(KSP ksp, PetscViewer viewer)
       else PetscCall(PetscViewerASCIIPrintf(viewer, "deflation tolerance: %g\n", static_cast<double>(data->rcntl[0])));
     }
     if (data->cntl[0] == HPDDM_KRYLOV_METHOD_GCRODR || data->cntl[0] == HPDDM_KRYLOV_METHOD_BGCRODR) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "deflation subspace attached? %s\n", PetscBools[array ? PETSC_TRUE : PETSC_FALSE]));
+      PetscCall(PetscViewerASCIIPrintf(viewer, "deflation subspace attached? %s\n", PetscBools[array != nullptr ? PETSC_TRUE : PETSC_FALSE]));
       if (!PetscDefined(HAVE_SLEPC) || !PetscDefined(USE_SHARED_LIBRARIES) || data->cntl[0] == HPDDM_KRYLOV_METHOD_GCRODR)
         PetscCall(PetscViewerASCIIPrintf(viewer, "deflation target: %s\n", HPDDMRecycleTarget[data->cntl[3] == static_cast<char>(PETSC_DECIDE) ? HPDDM_RECYCLE_TARGET_SM : static_cast<unsigned char>(data->cntl[3])]));
       else PetscCall(PetscViewerASCIIPrintf(viewer, "redistribution size: %d\n", static_cast<PetscMPIInt>(data->cntl[3])));
@@ -148,7 +148,7 @@ static PetscErrorCode KSPSetUp_HPDDM(KSP ksp)
   PetscCall(MatGetLocalSize(A, &n, nullptr));
   PetscCall(MatGetBlockSize(A, &bs));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &match, MATSEQKAIJ, MATMPIKAIJ, ""));
-  if (match) n /= bs;
+  if (match == PETSC_TRUE) n /= bs;
   data->op = new HPDDM::PETScOperator(ksp, n);
   if (PetscUnlikely(!ksp->setfromoptionscalled || data->cntl[0] == static_cast<char>(PETSC_DECIDE))) { /* what follows is basically a copy/paste of KSPSetFromOptions_HPDDM, with no call to PetscOptions() */
     PetscCall(PetscInfo(ksp, "KSPSetFromOptions() not called or uninitialized internal structure, hardwiring default KSPHPDDM options\n"));
@@ -236,7 +236,7 @@ static PetscErrorCode KSPConverged_HPDDM(KSP ksp, PetscInt it, KSPHPDDMConvergen
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   if (ksp->normtype == KSP_NORM_NONE || it <= ksp->chknorm) PetscFunctionReturn(PETSC_SUCCESS);
-  if (PetscIsInfOrNanReal(ksp->rnorm)) {
+  if (PetscIsInfOrNanReal(ksp->rnorm) == PETSC_TRUE) {
     PCFailedReason pcreason;
 
     PetscCall(PCReduceFailedReason(ksp->pc));
@@ -372,7 +372,7 @@ static inline PetscErrorCode KSPSolve_HPDDM_Private(KSP ksp, const PetscScalar *
     } else PetscCall(PetscInfo(ksp, "Using a special \"converged\" callback, be careful, it is used in KSPHPDDM to track blocks of residuals\n"));
   }
   /* initial guess is always nonzero with recycling methods if there is a deflation subspace available */
-  if ((data->cntl[0] == HPDDM_KRYLOV_METHOD_GCRODR || data->cntl[0] == HPDDM_KRYLOV_METHOD_BGCRODR) && data->op->storage()) ksp->guess_zero = PETSC_FALSE;
+  if ((data->cntl[0] == HPDDM_KRYLOV_METHOD_GCRODR || data->cntl[0] == HPDDM_KRYLOV_METHOD_BGCRODR) && data->op->storage() != nullptr) ksp->guess_zero = PETSC_FALSE;
   ksp->its    = 0;
   ksp->reason = KSP_CONVERGED_ITERATING;
   if (data->precision > PETSC_SCALAR_PRECISION) { /* Krylov basis stored in higher precision than PetscScalar */
@@ -457,25 +457,25 @@ static PetscErrorCode KSPSolve_HPDDM(KSP ksp)
   PetscCall(VecGetArrayAndMemType(ksp->vec_sol, &x, type));
   PetscCall(VecGetArrayReadAndMemType(ksp->vec_rhs, &b, type + 1));
   PetscCheck(type[0] == type[1], PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_INCOMP, "Right-hand side and solution vectors must have the same PetscMemType, %s != %s", PetscMemTypeToString(type[0]), PetscMemTypeToString(type[1]));
-  if (!flg) {
-    if (PetscMemTypeCUDA(type[0])) PetscCall(KSPSolve_HPDDM_Private<PETSC_MEMTYPE_CUDA>(ksp, b, x, 1));
+  if (flg == PETSC_FALSE) {
+    if (PetscMemTypeCUDA(type[0]) == PETSC_TRUE) PetscCall(KSPSolve_HPDDM_Private<PETSC_MEMTYPE_CUDA>(ksp, b, x, 1));
     else {
-      PetscCheck(PetscMemTypeHost(type[0]), PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "PetscMemType (%s) is neither PETSC_MEMTYPE_HOST nor PETSC_MEMTYPE_CUDA", PetscMemTypeToString(type[0]));
+      PetscCheck(PetscMemTypeHost(type[0]) == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "PetscMemType (%s) is neither PETSC_MEMTYPE_HOST nor PETSC_MEMTYPE_CUDA", PetscMemTypeToString(type[0]));
       PetscCall(KSPSolve_HPDDM_Private(ksp, b, x, 1));
     }
   } else {
-    PetscCheck(PetscMemTypeHost(type[0]), PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "PetscMemType (%s) is not PETSC_MEMTYPE_HOST", PetscMemTypeToString(type[0]));
+    PetscCheck(PetscMemTypeHost(type[0]) == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "PetscMemType (%s) is not PETSC_MEMTYPE_HOST", PetscMemTypeToString(type[0]));
     PetscCall(MatKAIJGetScaledIdentity(A, &flg));
     PetscCall(MatKAIJGetA(A, &B));
     PetscCall(MatGetBlockSize(A, &n));
     PetscCall(MatGetLocalSize(B, &i, nullptr));
     j = data->op->getDof();
-    if (!flg) i *= n; /* S and T are not scaled identities, cannot use block methods */
-    if (i != j) {     /* switching between block and standard methods */
+    if (flg == PETSC_FALSE) i *= n; /* S and T are not scaled identities, cannot use block methods */
+    if (i != j) {                   /* switching between block and standard methods */
       delete data->op;
       data->op = new HPDDM::PETScOperator(ksp, i);
     }
-    if (flg && n > 1) {
+    if (flg == PETSC_TRUE && n > 1) {
       PetscCall(PetscMalloc1(i * n, &bt));
       /* from row- to column-major to be consistent with HPDDM */
       HPDDM::Wrapper<PetscScalar>::omatcopy<'T'>(i, n, b, n, bt, i);
@@ -483,8 +483,8 @@ static PetscErrorCode KSPSolve_HPDDM(KSP ksp)
       std::swap(*ptr, bt);
       HPDDM::Wrapper<PetscScalar>::imatcopy<'T'>(i, n, x, n, i);
     }
-    PetscCall(KSPSolve_HPDDM_Private(ksp, b, x, flg ? n : 1));
-    if (flg && n > 1) {
+    PetscCall(KSPSolve_HPDDM_Private(ksp, b, x, flg == PETSC_TRUE ? n : 1));
+    if (flg == PETSC_TRUE && n > 1) {
       std::swap(*ptr, bt);
       PetscCall(PetscFree(bt));
       /* from column- to row-major to be consistent with MatKAIJ format */
@@ -538,7 +538,7 @@ PetscErrorCode KSPHPDDMGetDeflationMat(KSP ksp, Mat *U)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
-  if (U) {
+  if (U != nullptr) {
     PetscAssertPointer(static_cast<const void *>(U), 2);
     PetscUseMethod(ksp, "KSPHPDDMGetDeflationMat_C", (KSP, Mat *), (ksp, U));
   }
@@ -556,11 +556,11 @@ static PetscErrorCode KSPHPDDMSetDeflationMat_HPDDM(KSP ksp, Mat U)
   PetscBool             match;
 
   PetscFunctionBegin;
-  if (!op) {
+  if (op == nullptr) {
     PetscCall(KSPSetUp(ksp));
     op = data->op;
   }
-  PetscCheck(op, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "HPDDM operator not initialized by KSPSetUp()");
+  PetscCheck(op != nullptr, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "HPDDM operator not initialized by KSPSetUp()");
   PetscCheck(data->precision == PETSC_SCALAR_PRECISION, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "%s != %s", PetscPrecisionTypes[data->precision], PetscPrecisionTypes[PETSC_SCALAR_PRECISION]);
   PetscCall(KSPGetOperators(ksp, &A, nullptr));
   PetscCall(MatGetLocalSize(A, &m1, nullptr));
@@ -569,10 +569,10 @@ static PetscErrorCode KSPHPDDMSetDeflationMat_HPDDM(KSP ksp, Mat U)
   PetscCall(MatGetSize(U, &M2, &N2));
   PetscCheck(m1 == m2 && M1 == M2, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Cannot use a deflation space with (m2,M2) = (%" PetscInt_FMT ",%" PetscInt_FMT ") for a linear system with (m1,M1) = (%" PetscInt_FMT ",%" PetscInt_FMT ")", m2, M2, m1, M1);
   PetscCall(PetscObjectTypeCompareAny((PetscObject)U, &match, MATSEQDENSE, MATMPIDENSE, ""));
-  PetscCheck(match, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Provided deflation space not stored in a dense Mat");
+  PetscCheck(match == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Provided deflation space not stored in a dense Mat");
   PetscCall(MatDenseGetArrayRead(U, &array));
   copy = op->allocate(m2, 1, N2);
-  PetscCheck(copy, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Memory allocation error");
+  PetscCheck(copy != nullptr, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Memory allocation error");
   PetscCall(MatDenseGetLDA(U, &ldu));
   HPDDM::Wrapper<PetscScalar>::omatcopy<'N'>(N2, m2, array, ldu, copy, m2);
   PetscCall(MatDenseRestoreArrayRead(U, &array));
@@ -589,15 +589,15 @@ static PetscErrorCode KSPHPDDMGetDeflationMat_HPDDM(KSP ksp, Mat *U)
   PetscInt              m1, M1, N2;
 
   PetscFunctionBegin;
-  if (!op) {
+  if (op == nullptr) {
     PetscCall(KSPSetUp(ksp));
     op = data->op;
   }
-  PetscCheck(op, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "HPDDM operator not initialized by KSPSetUp()");
+  PetscCheck(op != nullptr, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "HPDDM operator not initialized by KSPSetUp()");
   PetscCheck(data->precision == PETSC_SCALAR_PRECISION, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "%s != %s", PetscPrecisionTypes[data->precision], PetscPrecisionTypes[PETSC_SCALAR_PRECISION]);
   array = op->storage();
   N2    = op->k().first * op->k().second;
-  if (!array) *U = nullptr;
+  if (array == nullptr) *U = nullptr;
   else {
     PetscCall(KSPGetOperators(ksp, &A, nullptr));
     PetscCall(MatGetLocalSize(A, &m1, nullptr));
@@ -621,7 +621,7 @@ static PetscErrorCode KSPMatSolve_HPDDM(KSP ksp, Mat B, Mat X)
 
   PetscFunctionBegin;
   PetscCall(PetscCitationsRegister(HPDDMCitation, &HPDDMCite));
-  if (!data->op) PetscCall(KSPSetUp(ksp));
+  if (data->op == nullptr) PetscCall(KSPSetUp(ksp));
   PetscCall(KSPGetOperators(ksp, &A, nullptr));
   PetscCall(MatGetLocalSize(B, &n, nullptr));
   PetscCall(MatDenseGetLDA(B, &lda));
@@ -633,9 +633,9 @@ static PetscErrorCode KSPMatSolve_HPDDM(KSP ksp, Mat B, Mat X)
   PetscCall(MatDenseGetArrayAndMemType(X, &x, type));
   PetscCall(MatDenseGetArrayReadAndMemType(B, &b, type + 1));
   PetscCheck(type[0] == type[1], PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_INCOMP, "Right-hand side and solution matrices must have the same PetscMemType, %s != %s", PetscMemTypeToString(type[0]), PetscMemTypeToString(type[1]));
-  if (PetscMemTypeCUDA(type[0])) PetscCall(KSPSolve_HPDDM_Private<PETSC_MEMTYPE_CUDA>(ksp, b, x, n));
+  if (PetscMemTypeCUDA(type[0]) == PETSC_TRUE) PetscCall(KSPSolve_HPDDM_Private<PETSC_MEMTYPE_CUDA>(ksp, b, x, n));
   else {
-    PetscCheck(PetscMemTypeHost(type[0]), PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "PetscMemType (%s) is neither PETSC_MEMTYPE_HOST nor PETSC_MEMTYPE_CUDA", PetscMemTypeToString(type[0]));
+    PetscCheck(PetscMemTypeHost(type[0]) == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "PetscMemType (%s) is neither PETSC_MEMTYPE_HOST nor PETSC_MEMTYPE_CUDA", PetscMemTypeToString(type[0]));
     PetscCall(KSPSolve_HPDDM_Private(ksp, b, x, n));
   }
   PetscCall(MatDenseRestoreArrayReadAndMemType(B, &b));
@@ -695,7 +695,7 @@ PetscErrorCode KSPHPDDMGetType(KSP ksp, KSPHPDDMType *type)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
-  if (type) {
+  if (type != nullptr) {
     PetscAssertPointer(type, 2);
     PetscUseMethod(ksp, "KSPHPDDMGetType_C", (KSP, KSPHPDDMType *), (ksp, type));
   }
@@ -711,7 +711,7 @@ static PetscErrorCode KSPHPDDMSetType_HPDDM(KSP ksp, KSPHPDDMType type)
   PetscFunctionBegin;
   for (i = 0; i < static_cast<PetscInt>(PETSC_STATIC_ARRAY_LENGTH(KSPHPDDMTypes)); ++i) {
     PetscCall(PetscStrcmp(KSPHPDDMTypes[type], KSPHPDDMTypes[i], &flg));
-    if (flg) break;
+    if (flg == PETSC_TRUE) break;
   }
   PetscCheck(i != PETSC_STATIC_ARRAY_LENGTH(KSPHPDDMTypes), PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown KSPHPDDMType %d", type);
   if (data->cntl[0] != static_cast<char>(PETSC_DECIDE) && data->cntl[0] != i) PetscCall(KSPReset_HPDDM_Private(ksp));
@@ -786,7 +786,7 @@ PETSC_EXTERN PetscErrorCode KSPCreate_HPDDM(KSP ksp)
   PetscCall(KSPReset_HPDDM_Private(ksp));
   for (i = 0; i < static_cast<PetscInt>(PETSC_STATIC_ARRAY_LENGTH(common)); ++i) {
     PetscCall(PetscStrcmp(((PetscObject)ksp)->type_name, common[i], &flg));
-    if (flg) break;
+    if (flg == PETSC_TRUE) break;
   }
   if (!i) data->cntl[0] = HPDDM_KRYLOV_METHOD_GMRES;
   else if (i == 1) data->cntl[0] = HPDDM_KRYLOV_METHOD_CG;
@@ -797,7 +797,7 @@ PETSC_EXTERN PetscErrorCode KSPCreate_HPDDM(KSP ksp)
   PetscCall(PetscObjectComposeFunction((PetscObject)ksp, "KSPHPDDMSetType_C", KSPHPDDMSetType_HPDDM));
   PetscCall(PetscObjectComposeFunction((PetscObject)ksp, "KSPHPDDMGetType_C", KSPHPDDMGetType_HPDDM));
 #if PetscDefined(HAVE_SLEPC) && PetscDefined(HAVE_DYNAMIC_LIBRARIES) && PetscDefined(USE_SHARED_LIBRARIES)
-  if (!loadedDL) PetscCall(HPDDMLoadDL_Private(&loadedDL));
+  if (loadedDL == PETSC_FALSE) PetscCall(HPDDMLoadDL_Private(&loadedDL));
 #endif
   data->precision = PETSC_SCALAR_PRECISION;
   PetscFunctionReturn(PETSC_SUCCESS);

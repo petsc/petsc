@@ -50,7 +50,7 @@ static PetscErrorCode PCSetUp_Mat(PC pc)
   if (pcmat->apply == PCMATOP_UNSPECIFIED) {
     PetscBool hassolve;
     PetscCall(MatHasOperation(pc->pmat, MATOP_SOLVE, &hassolve));
-    if (hassolve) pcmat->apply = PCMATOP_SOLVE;
+    if (hassolve == PETSC_TRUE) pcmat->apply = PCMATOP_SOLVE;
     else pcmat->apply = PCMATOP_MULT;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -209,7 +209,7 @@ static PetscErrorCode PCMatGetApplyOperation_Mat(PC pc, MatOperation *matop_p)
   MatOperation matop = MATOP_MULT;
 
   PetscFunctionBegin;
-  if (!pc->setupcalled) PetscCall(PCSetUp(pc));
+  if (pc->setupcalled == PETSC_FALSE) PetscCall(PCSetUp(pc));
 
   // clang-format off
 #define PCMATOP_TO_MATOP_CASE(var, OP) case PCMATOP_##OP: (var) = MATOP_##OP; break
@@ -236,7 +236,7 @@ static PetscErrorCode PCView_Mat(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "PCApply() == Mat%s()\n", PCMatOpTypes[pcmat->apply]));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "PCApply() == Mat%s()\n", PCMatOpTypes[pcmat->apply]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

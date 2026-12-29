@@ -52,7 +52,7 @@ static PetscErrorCode PCTelescopeTestValidSubcomm(MPI_Comm comm_f, MPI_Comm comm
 {
   PetscInt     valid = 1;
   MPI_Group    group_f, group_c;
-  PetscMPIInt  count, k, size_f = 0, size_c = 0, size_c_sum = 0;
+  PetscMPIInt  count, size_f = 0, size_c = 0, size_c_sum = 0;
   PetscMPIInt *ranks_f, *ranks_c;
 
   PetscFunctionBegin;
@@ -72,8 +72,8 @@ static PetscErrorCode PCTelescopeTestValidSubcomm(MPI_Comm comm_f, MPI_Comm comm
   /* check we can map at least 1 rank in comm_c to comm_f */
   PetscCall(PetscMalloc1(size_f, &ranks_f));
   PetscCall(PetscMalloc1(size_c, &ranks_c));
-  for (k = 0; k < size_f; k++) ranks_f[k] = MPI_UNDEFINED;
-  for (k = 0; k < size_c; k++) ranks_c[k] = k;
+  for (PetscMPIInt k = 0; k < size_f; k++) ranks_f[k] = MPI_UNDEFINED;
+  for (PetscMPIInt k = 0; k < size_c; k++) ranks_c[k] = k;
 
   /*
    MPI_Group_translate_ranks() returns a non-zero exit code if any rank cannot be translated.
@@ -85,7 +85,7 @@ static PetscErrorCode PCTelescopeTestValidSubcomm(MPI_Comm comm_f, MPI_Comm comm
   count = 0;
   if (comm_c != MPI_COMM_NULL) {
     (void)MPI_Group_translate_ranks(group_c, size_c, ranks_c, group_f, ranks_f);
-    for (k = 0; k < size_f; k++) {
+    for (PetscMPIInt k = 0; k < size_f; k++) {
       if (ranks_f[k] == MPI_UNDEFINED) count++;
     }
   }
@@ -106,9 +106,8 @@ static DM private_PCTelescopeGetSubDM(PC_Telescope sred)
 {
   DM subdm = NULL;
 
-  if (!PCTelescope_isActiveRank(sred)) {
-    subdm = NULL;
-  } else {
+  if (PCTelescope_isActiveRank(sred) == PETSC_FALSE) subdm = NULL;
+  else {
     switch (sred->sr_type) {
     case TELESCOPE_DEFAULT:
       subdm = NULL;
@@ -120,7 +119,7 @@ static DM private_PCTelescopeGetSubDM(PC_Telescope sred)
       subdm = NULL;
       break;
     case TELESCOPE_COARSEDM:
-      if (sred->ksp) PetscCallAbort(PETSC_COMM_SELF, KSPGetDM(sred->ksp, &subdm));
+      if (sred->ksp != NULL) PetscCallAbort(PETSC_COMM_SELF, KSPGetDM(sred->ksp, &subdm));
       break;
     }
   }
@@ -150,7 +149,7 @@ static PetscErrorCode PCTelescopeSetUp_default(PC pc, PC_Telescope sred)
 
   xred = NULL;
   m    = 0;
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     PetscCall(VecCreate(subcomm, &xred));
     PetscCall(VecSetSizes(xred, PETSC_DECIDE, M));
     PetscCall(VecSetBlockSize(xred, bs));
@@ -160,14 +159,14 @@ static PetscErrorCode PCTelescopeSetUp_default(PC pc, PC_Telescope sred)
   }
 
   yred = NULL;
-  if (PCTelescope_isActiveRank(sred)) PetscCall(VecDuplicate(xred, &yred));
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) PetscCall(VecDuplicate(xred, &yred));
 
   PetscCall(VecCreate(comm, &xtmp));
   PetscCall(VecSetSizes(xtmp, m, PETSC_DECIDE));
   PetscCall(VecSetBlockSize(xtmp, bs));
   PetscCall(VecSetType(xtmp, vectype));
 
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     PetscCall(VecGetOwnershipRange(xred, &st, &ed));
     PetscCall(ISCreateStride(comm, ed - st, st, 1, &isin));
   } else {
@@ -190,10 +189,10 @@ static PetscErrorCode PCTelescopeSetUp_default(PC pc, PC_Telescope sred)
 static PetscErrorCode PCTelescopeMatCreate_default(PC pc, PC_Telescope sred, MatReuse reuse, Mat *A)
 {
   MPI_Comm comm, subcomm;
-  Mat      Bred, B;
+  Mat      Bred, B, Blocal;
   PetscInt nr, nc, bs;
   IS       isrow, iscol;
-  Mat      Blocal, *_Blocal;
+  Mat     *_Blocal;
 
   PetscFunctionBegin;
   PetscCall(PetscInfo(pc, "PCTelescope: updating the redundant preconditioned operator (default)\n"));
@@ -211,7 +210,7 @@ static PetscErrorCode PCTelescopeMatCreate_default(PC pc, PC_Telescope sred, Mat
   Blocal = *_Blocal;
   PetscCall(PetscFree(_Blocal));
   Bred = NULL;
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     PetscInt mm;
 
     if (reuse != MAT_INITIAL_MATRIX) Bred = *A;
@@ -231,19 +230,19 @@ static PetscErrorCode PCTelescopeSubNullSpaceCreate_Telescope(PC pc, PC_Telescop
   PetscBool  has_const;
   const Vec *vecs;
   Vec       *sub_vecs = NULL;
-  PetscInt   i, k, n = 0;
+  PetscInt   n        = 0;
   MPI_Comm   subcomm;
 
   PetscFunctionBegin;
   subcomm = PetscSubcommChild(sred->psubcomm);
   PetscCall(MatNullSpaceGetVecs(nullspace, &has_const, &n, &vecs));
 
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     if (n) PetscCall(VecDuplicateVecs(sred->xred, n, &sub_vecs));
   }
 
   /* copy entries */
-  for (k = 0; k < n; k++) {
+  for (PetscInt k = 0; k < n; k++) {
     const PetscScalar *x_array;
     PetscScalar       *LA_sub_vec;
     PetscInt           st, ed;
@@ -251,25 +250,25 @@ static PetscErrorCode PCTelescopeSubNullSpaceCreate_Telescope(PC pc, PC_Telescop
     /* pull in vector x->xtmp */
     PetscCall(VecScatterBegin(sred->scatter, vecs[k], sred->xtmp, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(sred->scatter, vecs[k], sred->xtmp, INSERT_VALUES, SCATTER_FORWARD));
-    if (sub_vecs) {
+    if (sub_vecs != NULL) {
       /* copy vector entries into xred */
       PetscCall(VecGetArrayRead(sred->xtmp, &x_array));
-      if (sub_vecs[k]) {
+      if (sub_vecs[k] != NULL) {
         PetscCall(VecGetOwnershipRange(sub_vecs[k], &st, &ed));
         PetscCall(VecGetArray(sub_vecs[k], &LA_sub_vec));
-        for (i = 0; i < ed - st; i++) LA_sub_vec[i] = x_array[i];
+        for (PetscInt i = 0; i < ed - st; i++) LA_sub_vec[i] = x_array[i];
         PetscCall(VecRestoreArray(sub_vecs[k], &LA_sub_vec));
       }
       PetscCall(VecRestoreArrayRead(sred->xtmp, &x_array));
     }
   }
 
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     /* create new (near) nullspace for redundant object */
     PetscCall(MatNullSpaceCreate(subcomm, has_const, n, sub_vecs, sub_nullspace));
     PetscCall(VecDestroyVecs(n, &sub_vecs));
-    PetscCheck(!nullspace->remove, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Propagation of custom remove callbacks not supported when propagating (near) nullspaces with PCTelescope");
-    PetscCheck(!nullspace->rmctx, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Propagation of custom remove callback context not supported when propagating (near) nullspaces with PCTelescope");
+    PetscCheck(nullspace->remove == NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Propagation of custom remove callbacks not supported when propagating (near) nullspaces with PCTelescope");
+    PetscCheck(nullspace->rmctx == NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Propagation of custom remove callback context not supported when propagating (near) nullspaces with PCTelescope");
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -284,10 +283,10 @@ static PetscErrorCode PCTelescopeMatNullSpaceCreate_default(PC pc, PC_Telescope 
   {
     MatNullSpace nullspace, sub_nullspace;
     PetscCall(MatGetNullSpace(B, &nullspace));
-    if (nullspace) {
+    if (nullspace != NULL) {
       PetscCall(PetscInfo(pc, "PCTelescope: generating nullspace (default)\n"));
       PetscCall(PCTelescopeSubNullSpaceCreate_Telescope(pc, sred, nullspace, &sub_nullspace));
-      if (PCTelescope_isActiveRank(sred)) {
+      if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         PetscCall(MatSetNullSpace(sub_mat, sub_nullspace));
         PetscCall(MatNullSpaceDestroy(&sub_nullspace));
       }
@@ -297,10 +296,10 @@ static PetscErrorCode PCTelescopeMatNullSpaceCreate_default(PC pc, PC_Telescope 
   {
     MatNullSpace nearnullspace, sub_nearnullspace;
     PetscCall(MatGetNearNullSpace(B, &nearnullspace));
-    if (nearnullspace) {
+    if (nearnullspace != NULL) {
       PetscCall(PetscInfo(pc, "PCTelescope: generating near nullspace (default)\n"));
       PetscCall(PCTelescopeSubNullSpaceCreate_Telescope(pc, sred, nearnullspace, &sub_nearnullspace));
-      if (PCTelescope_isActiveRank(sred)) {
+      if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         PetscCall(MatSetNearNullSpace(sub_mat, sub_nearnullspace));
         PetscCall(MatNullSpaceDestroy(&sub_nearnullspace));
       }
@@ -318,7 +317,7 @@ static PetscErrorCode PCView_Telescope(PC pc, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     {
       MPI_Comm    comm, subcomm;
       PetscMPIInt comm_size, subcomm_size;
@@ -327,7 +326,7 @@ static PetscErrorCode PCView_Telescope(PC pc, PetscViewer viewer)
       PetscCall(PCGetDM(pc, &dm));
       subdm = private_PCTelescopeGetSubDM(sred);
 
-      if (sred->psubcomm) {
+      if (sred->psubcomm != NULL) {
         comm    = PetscSubcommParent(sred->psubcomm);
         subcomm = PetscSubcommChild(sred->psubcomm);
         PetscCallMPI(MPI_Comm_size(comm, &comm_size));
@@ -350,7 +349,7 @@ static PetscErrorCode PCView_Telescope(PC pc, PetscViewer viewer)
       } else {
         PetscCall(PetscObjectGetComm((PetscObject)pc, &comm));
         subcomm = sred->subcomm;
-        if (!PCTelescope_isActiveRank(sred)) subcomm = PETSC_COMM_SELF;
+        if (PCTelescope_isActiveRank(sred) == PETSC_FALSE) subcomm = PETSC_COMM_SELF;
 
         PetscCall(PetscViewerASCIIPushTab(viewer));
         PetscCall(PetscViewerASCIIPrintf(viewer, "subcomm: using user provided sub-communicator\n"));
@@ -358,11 +357,11 @@ static PetscErrorCode PCView_Telescope(PC pc, PetscViewer viewer)
       }
 
       PetscCall(PetscViewerGetSubViewer(viewer, subcomm, &subviewer));
-      if (PCTelescope_isActiveRank(sred)) {
+      if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         PetscCall(PetscViewerASCIIPushTab(subviewer));
 
-        if (dm && sred->ignore_dm) PetscCall(PetscViewerASCIIPrintf(subviewer, "ignoring DM\n"));
-        if (sred->ignore_kspcomputeoperators) PetscCall(PetscViewerASCIIPrintf(subviewer, "ignoring KSPComputeOperators\n"));
+        if (dm != NULL && sred->ignore_dm == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(subviewer, "ignoring DM\n"));
+        if (sred->ignore_kspcomputeoperators == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(subviewer, "ignoring KSPComputeOperators\n"));
         switch (sred->sr_type) {
         case TELESCOPE_DEFAULT:
           PetscCall(PetscViewerASCIIPrintf(subviewer, "setup type: default\n"));
@@ -379,30 +378,26 @@ static PetscErrorCode PCView_Telescope(PC pc, PetscViewer viewer)
           break;
         }
 
-        if (dm) {
+        if (dm != NULL) {
           PetscObject obj = (PetscObject)dm;
           PetscCall(PetscViewerASCIIPrintf(subviewer, "Parent DM object:"));
           PetscCall(PetscViewerASCIIUseTabs(subviewer, PETSC_FALSE));
-          if (obj->type_name) PetscCall(PetscViewerASCIIPrintf(subviewer, " type = %s;", obj->type_name));
-          if (obj->name) PetscCall(PetscViewerASCIIPrintf(subviewer, " name = %s;", obj->name));
-          if (obj->prefix) PetscCall(PetscViewerASCIIPrintf(subviewer, " prefix = %s", obj->prefix));
+          if (obj->type_name != NULL) PetscCall(PetscViewerASCIIPrintf(subviewer, " type = %s;", obj->type_name));
+          if (obj->name != NULL) PetscCall(PetscViewerASCIIPrintf(subviewer, " name = %s;", obj->name));
+          if (obj->prefix != NULL) PetscCall(PetscViewerASCIIPrintf(subviewer, " prefix = %s", obj->prefix));
           PetscCall(PetscViewerASCIIPrintf(subviewer, "\n"));
           PetscCall(PetscViewerASCIIUseTabs(subviewer, PETSC_TRUE));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(subviewer, "Parent DM object: NULL\n"));
-        }
-        if (subdm) {
+        } else PetscCall(PetscViewerASCIIPrintf(subviewer, "Parent DM object: NULL\n"));
+        if (subdm != NULL) {
           PetscObject obj = (PetscObject)subdm;
           PetscCall(PetscViewerASCIIPrintf(subviewer, "Sub DM object:"));
           PetscCall(PetscViewerASCIIUseTabs(subviewer, PETSC_FALSE));
-          if (obj->type_name) PetscCall(PetscViewerASCIIPrintf(subviewer, " type = %s;", obj->type_name));
-          if (obj->name) PetscCall(PetscViewerASCIIPrintf(subviewer, " name = %s;", obj->name));
-          if (obj->prefix) PetscCall(PetscViewerASCIIPrintf(subviewer, " prefix = %s", obj->prefix));
+          if (obj->type_name != NULL) PetscCall(PetscViewerASCIIPrintf(subviewer, " type = %s;", obj->type_name));
+          if (obj->name != NULL) PetscCall(PetscViewerASCIIPrintf(subviewer, " name = %s;", obj->name));
+          if (obj->prefix != NULL) PetscCall(PetscViewerASCIIPrintf(subviewer, " prefix = %s", obj->prefix));
           PetscCall(PetscViewerASCIIPrintf(subviewer, "\n"));
           PetscCall(PetscViewerASCIIUseTabs(subviewer, PETSC_TRUE));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(subviewer, "Sub DM object: NULL\n"));
-        }
+        } else PetscCall(PetscViewerASCIIPrintf(subviewer, "Sub DM object: NULL\n"));
 
         PetscCall(KSPView(sred->ksp, subviewer));
         PetscCall(PetscViewerASCIIPopTab(subviewer));
@@ -423,42 +418,40 @@ static PetscErrorCode PCSetUp_Telescope(PC pc)
   PetscCall(PetscObjectGetComm((PetscObject)pc, &comm));
 
   /* Determine type of setup/update */
-  if (!pc->setupcalled) {
+  if (pc->setupcalled == PETSC_FALSE) {
     PetscBool has_dm, same;
     DM        dm;
 
     sr_type = TELESCOPE_DEFAULT;
     has_dm  = PETSC_FALSE;
     PetscCall(PCGetDM(pc, &dm));
-    if (dm) has_dm = PETSC_TRUE;
-    if (has_dm) {
+    if (dm != NULL) has_dm = PETSC_TRUE;
+    if (has_dm == PETSC_TRUE) {
       /* check for dmda */
       PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMDA, &same));
-      if (same) {
+      if (same == PETSC_TRUE) {
         PetscCall(PetscInfo(pc, "PCTelescope: found DMDA\n"));
         sr_type = TELESCOPE_DMDA;
       }
       /* check for dmplex */
       PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMPLEX, &same));
-      if (same) {
+      if (same == PETSC_TRUE) {
         PetscCall(PetscInfo(pc, "PCTelescope: found DMPLEX\n"));
         sr_type = TELESCOPE_DMPLEX;
       }
 
-      if (sred->use_coarse_dm) {
+      if (sred->use_coarse_dm == PETSC_TRUE) {
         PetscCall(PetscInfo(pc, "PCTelescope: using coarse DM\n"));
         sr_type = TELESCOPE_COARSEDM;
       }
 
-      if (sred->ignore_dm) {
+      if (sred->ignore_dm == PETSC_TRUE) {
         PetscCall(PetscInfo(pc, "PCTelescope: ignoring DM\n"));
         sr_type = TELESCOPE_DEFAULT;
       }
     }
     sred->sr_type = sr_type;
-  } else {
-    sr_type = sred->sr_type;
-  }
+  } else sr_type = sred->sr_type;
 
   /* set function pointers for repartition setup, matrix creation/update, matrix (near) nullspace, and reset functionality */
   switch (sr_type) {
@@ -491,9 +484,9 @@ static PetscErrorCode PCSetUp_Telescope(PC pc)
   }
 
   /* subcomm definition */
-  if (!pc->setupcalled) {
+  if (pc->setupcalled == PETSC_FALSE) {
     if (sr_type == TELESCOPE_DEFAULT || sr_type == TELESCOPE_DMDA) {
-      if (!sred->psubcomm) {
+      if (sred->psubcomm == NULL) {
         PetscCall(PetscSubcommCreate(comm, &sred->psubcomm));
         PetscCall(PetscSubcommSetNumber(sred->psubcomm, sred->redfactor));
         PetscCall(PetscSubcommSetType(sred->psubcomm, sred->subcommtype));
@@ -508,12 +501,12 @@ static PetscErrorCode PCSetUp_Telescope(PC pc)
       PetscCall(PCGetDM(pc, &dm));
       comm_fine = PetscObjectComm((PetscObject)dm);
       PetscCall(DMGetCoarseDM(dm, &dm_coarse_partition));
-      if (dm_coarse_partition) cnt = 1;
+      if (dm_coarse_partition != NULL) cnt = 1;
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &cnt, 1, MPI_INT, MPI_SUM, comm_fine));
       PetscCheck(cnt != 0, comm_fine, PETSC_ERR_SUP, "Zero instances of a coarse DM were found");
 
       PetscCallMPI(MPI_Comm_size(comm_fine, &csize_fine));
-      if (dm_coarse_partition) {
+      if (dm_coarse_partition != NULL) {
         comm_coarse_partition = PetscObjectComm((PetscObject)dm_coarse_partition);
         PetscCallMPI(MPI_Comm_size(comm_coarse_partition, &csize_coarse_partition));
       }
@@ -524,17 +517,17 @@ static PetscErrorCode PCSetUp_Telescope(PC pc)
       PetscCheck(csg[0] != csg[1], comm_fine, PETSC_ERR_SUP, "Coarse DM uses the same size communicator as the parent DM attached to the PC");
 
       PetscCall(PCTelescopeTestValidSubcomm(comm_fine, comm_coarse_partition, &isvalidsubcomm));
-      PetscCheck(isvalidsubcomm, comm_fine, PETSC_ERR_SUP, "Coarse DM communicator is not a sub-communicator of parentDM->comm");
+      PetscCheck(isvalidsubcomm == PETSC_TRUE, comm_fine, PETSC_ERR_SUP, "Coarse DM communicator is not a sub-communicator of parentDM->comm");
       sred->subcomm = comm_coarse_partition;
     }
   }
   subcomm = sred->subcomm;
 
   /* internal KSP */
-  if (!pc->setupcalled) {
+  if (pc->setupcalled == PETSC_FALSE) {
     const char *prefix;
 
-    if (PCTelescope_isActiveRank(sred)) {
+    if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
       PetscCall(KSPCreate(subcomm, &sred->ksp));
       PetscCall(KSPSetNestLevel(sred->ksp, pc->kspnestlevel));
       PetscCall(KSPSetErrorIfNotConverged(sred->ksp, pc->erroriffailure));
@@ -547,19 +540,17 @@ static PetscErrorCode PCSetUp_Telescope(PC pc)
   }
 
   /* setup */
-  if (!pc->setupcalled && sred->pctelescope_setup_type) PetscCall(sred->pctelescope_setup_type(pc, sred));
+  if (pc->setupcalled == PETSC_FALSE && sred->pctelescope_setup_type != NULL) PetscCall(sred->pctelescope_setup_type(pc, sred));
   /* update */
-  if (!pc->setupcalled) {
-    if (sred->pctelescope_matcreate_type) PetscCall(sred->pctelescope_matcreate_type(pc, sred, MAT_INITIAL_MATRIX, &sred->Bred));
-    if (sred->pctelescope_matnullspacecreate_type) PetscCall(sred->pctelescope_matnullspacecreate_type(pc, sred, sred->Bred));
-  } else {
-    if (sred->pctelescope_matcreate_type) PetscCall(sred->pctelescope_matcreate_type(pc, sred, MAT_REUSE_MATRIX, &sred->Bred));
-  }
+  if (pc->setupcalled == PETSC_FALSE) {
+    if (sred->pctelescope_matcreate_type != NULL) PetscCall(sred->pctelescope_matcreate_type(pc, sred, MAT_INITIAL_MATRIX, &sred->Bred));
+    if (sred->pctelescope_matnullspacecreate_type != NULL) PetscCall(sred->pctelescope_matnullspacecreate_type(pc, sred, sred->Bred));
+  } else if (sred->pctelescope_matcreate_type != NULL) PetscCall(sred->pctelescope_matcreate_type(pc, sred, MAT_REUSE_MATRIX, &sred->Bred));
 
   /* common - no construction */
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     PetscCall(KSPSetOperators(sred->ksp, sred->Bred, sred->Bred));
-    if (pc->setfromoptionscalled && !pc->setupcalled) PetscCall(KSPSetFromOptions(sred->ksp));
+    if (pc->setfromoptionscalled && pc->setupcalled == PETSC_FALSE) PetscCall(KSPSetFromOptions(sred->ksp));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -568,7 +559,7 @@ static PetscErrorCode PCApply_Telescope(PC pc, Vec x, Vec y)
 {
   PC_Telescope       sred = (PC_Telescope)pc->data;
   Vec                xtmp, xred, yred;
-  PetscInt           i, st, ed;
+  PetscInt           st, ed;
   VecScatter         scatter;
   PetscScalar       *array;
   const PetscScalar *x_array;
@@ -587,26 +578,26 @@ static PetscErrorCode PCApply_Telescope(PC pc, Vec x, Vec y)
 
   /* copy vector entries into xred */
   PetscCall(VecGetArrayRead(xtmp, &x_array));
-  if (xred) {
+  if (xred != NULL) {
     PetscScalar *LA_xred;
     PetscCall(VecGetOwnershipRange(xred, &st, &ed));
     PetscCall(VecGetArray(xred, &LA_xred));
-    for (i = 0; i < ed - st; i++) LA_xred[i] = x_array[i];
+    for (PetscInt i = 0; i < ed - st; i++) LA_xred[i] = x_array[i];
     PetscCall(VecRestoreArray(xred, &LA_xred));
   }
   PetscCall(VecRestoreArrayRead(xtmp, &x_array));
   /* solve */
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     PetscCall(KSPSolve(sred->ksp, xred, yred));
     PetscCall(KSPCheckSolve(sred->ksp, pc, yred));
   }
   /* return vector */
   PetscCall(VecGetArray(xtmp, &array));
-  if (yred) {
+  if (yred != NULL) {
     const PetscScalar *LA_yred;
     PetscCall(VecGetOwnershipRange(yred, &st, &ed));
     PetscCall(VecGetArrayRead(yred, &LA_yred));
-    for (i = 0; i < ed - st; i++) array[i] = LA_yred[i];
+    for (PetscInt i = 0; i < ed - st; i++) array[i] = LA_yred[i];
     PetscCall(VecRestoreArrayRead(yred, &LA_yred));
   }
   PetscCall(VecRestoreArray(xtmp, &array));
@@ -619,7 +610,7 @@ static PetscErrorCode PCApplyRichardson_Telescope(PC pc, Vec x, Vec y, Vec w, Pe
 {
   PC_Telescope       sred = (PC_Telescope)pc->data;
   Vec                xtmp, yred;
-  PetscInt           i, st, ed;
+  PetscInt           st, ed;
   VecScatter         scatter;
   const PetscScalar *x_array;
   PetscBool          default_init_guess_value;
@@ -632,7 +623,7 @@ static PetscErrorCode PCApplyRichardson_Telescope(PC pc, Vec x, Vec y, Vec w, Pe
   PetscCheck(its <= 1, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "PCApplyRichardson_Telescope only supports max_it = 1");
   *reason = (PCRichardsonConvergedReason)0;
 
-  if (!zeroguess) {
+  if (zeroguess == PETSC_FALSE) {
     PetscCall(PetscInfo(pc, "PCTelescope: Scattering y for non-zero initial guess\n"));
     /* pull in vector y->xtmp */
     PetscCall(VecScatterBegin(scatter, y, xtmp, INSERT_VALUES, SCATTER_FORWARD));
@@ -640,24 +631,24 @@ static PetscErrorCode PCApplyRichardson_Telescope(PC pc, Vec x, Vec y, Vec w, Pe
 
     /* copy vector entries into xred */
     PetscCall(VecGetArrayRead(xtmp, &x_array));
-    if (yred) {
+    if (yred != NULL) {
       PetscScalar *LA_yred;
       PetscCall(VecGetOwnershipRange(yred, &st, &ed));
       PetscCall(VecGetArray(yred, &LA_yred));
-      for (i = 0; i < ed - st; i++) LA_yred[i] = x_array[i];
+      for (PetscInt i = 0; i < ed - st; i++) LA_yred[i] = x_array[i];
       PetscCall(VecRestoreArray(yred, &LA_yred));
     }
     PetscCall(VecRestoreArrayRead(xtmp, &x_array));
   }
 
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     PetscCall(KSPGetInitialGuessNonzero(sred->ksp, &default_init_guess_value));
-    if (!zeroguess) PetscCall(KSPSetInitialGuessNonzero(sred->ksp, PETSC_TRUE));
+    if (zeroguess == PETSC_FALSE) PetscCall(KSPSetInitialGuessNonzero(sred->ksp, PETSC_TRUE));
   }
 
   PetscCall(PCApply_Telescope(pc, x, y));
 
-  if (PCTelescope_isActiveRank(sred)) PetscCall(KSPSetInitialGuessNonzero(sred->ksp, default_init_guess_value));
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) PetscCall(KSPSetInitialGuessNonzero(sred->ksp, default_init_guess_value));
 
   if (!*reason) *reason = PCRICHARDSON_CONVERGED_ITS;
   *outits = 1;
@@ -676,7 +667,7 @@ static PetscErrorCode PCReset_Telescope(PC pc)
   PetscCall(VecDestroy(&sred->xtmp));
   PetscCall(MatDestroy(&sred->Bred));
   PetscCall(KSPReset(sred->ksp));
-  if (sred->pctelescope_reset_type) PetscCall(sred->pctelescope_reset_type(pc));
+  if (sred->pctelescope_reset_type != NULL) PetscCall(sred->pctelescope_reset_type(pc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -718,7 +709,7 @@ static PetscErrorCode PCSetFromOptions_Telescope(PC pc, PetscOptionItems PetscOp
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscOptionsHeadBegin(PetscOptionsObject, "Telescope options");
   PetscCall(PetscOptionsEnum("-pc_telescope_subcomm_type", "Subcomm type (interlaced or contiguous)", "PCTelescopeSetSubcommType", PetscSubcommTypes, (PetscEnum)sred->subcommtype, (PetscEnum *)&subcommtype, &flg));
-  if (flg) PetscCall(PCTelescopeSetSubcommType(pc, subcommtype));
+  if (flg == PETSC_TRUE) PetscCall(PCTelescopeSetSubcommType(pc, subcommtype));
   PetscCall(PetscOptionsInt("-pc_telescope_reduction_factor", "Factor to reduce comm size by", "PCTelescopeSetReductionFactor", sred->redfactor, &sred->redfactor, NULL));
   PetscCheck(sred->redfactor <= size, comm, PETSC_ERR_ARG_WRONG, "-pc_telescope_reduction_factor <= comm size");
   PetscCall(PetscOptionsBool("-pc_telescope_ignore_dm", "Ignore any DM attached to the PC", "PCTelescopeSetIgnoreDM", sred->ignore_dm, &sred->ignore_dm, NULL));
@@ -735,7 +726,7 @@ static PetscErrorCode PCTelescopeGetKSP_Telescope(PC pc, KSP *ksp)
   PC_Telescope red = (PC_Telescope)pc->data;
 
   PetscFunctionBegin;
-  if (ksp) *ksp = red->ksp;
+  if (ksp != NULL) *ksp = red->ksp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -744,7 +735,7 @@ static PetscErrorCode PCTelescopeGetSubcommType_Telescope(PC pc, PetscSubcommTyp
   PC_Telescope red = (PC_Telescope)pc->data;
 
   PetscFunctionBegin;
-  if (subcommtype) *subcommtype = red->subcommtype;
+  if (subcommtype != NULL) *subcommtype = red->subcommtype;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -753,7 +744,7 @@ static PetscErrorCode PCTelescopeSetSubcommType_Telescope(PC pc, PetscSubcommTyp
   PC_Telescope red = (PC_Telescope)pc->data;
 
   PetscFunctionBegin;
-  PetscCheck(!pc->setupcalled, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "You cannot change the subcommunicator type for PCTelescope after it has been set up.");
+  PetscCheck(pc->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "You cannot change the subcommunicator type for PCTelescope after it has been set up.");
   red->subcommtype = subcommtype;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -763,7 +754,7 @@ static PetscErrorCode PCTelescopeGetReductionFactor_Telescope(PC pc, PetscInt *f
   PC_Telescope red = (PC_Telescope)pc->data;
 
   PetscFunctionBegin;
-  if (fact) *fact = red->redfactor;
+  if (fact != NULL) *fact = red->redfactor;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -785,7 +776,7 @@ static PetscErrorCode PCTelescopeGetIgnoreDM_Telescope(PC pc, PetscBool *v)
   PC_Telescope red = (PC_Telescope)pc->data;
 
   PetscFunctionBegin;
-  if (v) *v = red->ignore_dm;
+  if (v != NULL) *v = red->ignore_dm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -803,7 +794,7 @@ static PetscErrorCode PCTelescopeGetUseCoarseDM_Telescope(PC pc, PetscBool *v)
   PC_Telescope red = (PC_Telescope)pc->data;
 
   PetscFunctionBegin;
-  if (v) *v = red->use_coarse_dm;
+  if (v != NULL) *v = red->use_coarse_dm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -821,7 +812,7 @@ static PetscErrorCode PCTelescopeGetIgnoreKSPComputeOperators_Telescope(PC pc, P
   PC_Telescope red = (PC_Telescope)pc->data;
 
   PetscFunctionBegin;
-  if (v) *v = red->ignore_kspcomputeoperators;
+  if (v != NULL) *v = red->ignore_kspcomputeoperators;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

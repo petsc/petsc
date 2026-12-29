@@ -5,12 +5,11 @@ static const char help[] = "Test PetscSFFetchAndOp \n\n";
 
 int main(int argc, char *argv[])
 {
-  PetscInt           n, N = 12;
+  PetscInt           n, N = 12, rstart, rend;
   PetscInt          *indices;
   IS                 ix, iy;
   VecScatter         vscat;
   Vec                x, y, z;
-  PetscInt           rstart, rend;
   const PetscScalar *xarray;
   PetscScalar       *yarray, *zarray;
   PetscMemType       xmtype, ymtype, zmtype;

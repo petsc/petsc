@@ -42,7 +42,7 @@ static PetscErrorCode PCISSetSubdomainDiagonalScaling_IS(PC pc, Vec scaling_fact
   PetscCall(PetscObjectReference((PetscObject)scaling_factors));
   PetscCall(VecDestroy(&pcis->D));
   pcis->D = scaling_factors;
-  if (pc->setupcalled) {
+  if (pc->setupcalled == PETSC_TRUE) {
     PetscInt sn;
 
     PetscCall(VecGetSize(pcis->D, &sn));
@@ -90,7 +90,7 @@ static PetscErrorCode PCISSetSubdomainScalingFactor_IS(PC pc, PetscScalar scal)
 
   PetscFunctionBegin;
   pcis->scaling_factor = scal;
-  if (pcis->D) PetscCall(VecSet(pcis->D, pcis->scaling_factor));
+  if (pcis->D != NULL) PetscCall(VecSet(pcis->D, pcis->scaling_factor));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -143,18 +143,17 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)pc->pmat, MATIS, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Requires matrix for constructing the preconditioner of type MATIS");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Requires matrix for constructing the preconditioner of type MATIS");
   matis = (Mat_IS *)pc->pmat->data;
-  if (pc->useAmat) {
+  if (pc->useAmat == PETSC_TRUE) {
     PetscCall(PetscObjectTypeCompare((PetscObject)pc->mat, MATIS, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Requires linear system matrix of type MATIS");
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Requires linear system matrix of type MATIS");
   }
 
   /* first time creation, get info on substructuring */
-  if (!pc->setupcalled) {
-    PetscInt  n_I;
+  if (pc->setupcalled == PETSC_FALSE) {
+    PetscInt  n_I, i;
     PetscInt *idx_I_local, *idx_B_local, *idx_I_global, *idx_B_global, *count;
-    PetscInt  i;
 
     /* get info on mapping */
     PetscCall(PetscObjectReference((PetscObject)matis->rmapping));
@@ -211,7 +210,7 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
     PetscCall(MatCreateVecs(pc->pmat, &pcis->vec1_global, NULL));
     PetscCall(PetscMalloc1(pcis->n, &pcis->work_N));
     /* scaling vector */
-    if (!pcis->D) { /* it can happen that the user passed in a scaling vector via PCISSetSubdomainDiagonalScaling */
+    if (pcis->D == NULL) { /* it can happen that the user passed in a scaling vector via PCISSetSubdomainDiagonalScaling */
       PetscCall(VecDuplicate(pcis->vec1_B, &pcis->D));
       PetscCall(VecSet(pcis->D, pcis->scaling_factor));
     }
@@ -247,17 +246,14 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
     A = [------+------]
         [ A_BI | A_BB ]
   */
-  if (computematrices) {
-    PetscBool amat = (PetscBool)(pc->mat != pc->pmat && pc->useAmat);
+  if (computematrices == PETSC_TRUE) {
+    PetscBool amat = (PetscBool)(pc->mat != pc->pmat && pc->useAmat == PETSC_TRUE);
     PetscInt  bs, ibs;
 
     reuse = MAT_INITIAL_MATRIX;
-    if (pcis->reusesubmatrices && pc->setupcalled) {
-      if (pc->flag == SAME_NONZERO_PATTERN) {
-        reuse = MAT_REUSE_MATRIX;
-      } else {
-        reuse = MAT_INITIAL_MATRIX;
-      }
+    if (pcis->reusesubmatrices == PETSC_TRUE && pc->setupcalled == PETSC_TRUE) {
+      if (pc->flag == SAME_NONZERO_PATTERN) reuse = MAT_REUSE_MATRIX;
+      else reuse = MAT_INITIAL_MATRIX;
     }
     if (reuse == MAT_INITIAL_MATRIX) {
       PetscCall(MatDestroy(&pcis->A_II));
@@ -270,7 +266,7 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
     PetscCall(ISLocalToGlobalMappingGetBlockSize(pcis->mapping, &ibs));
     PetscCall(MatGetBlockSize(matis->A, &bs));
     PetscCall(MatCreateSubMatrix(matis->A, pcis->is_I_local, pcis->is_I_local, reuse, &pcis->pA_II));
-    if (amat) {
+    if (amat == PETSC_TRUE) {
       Mat_IS *amatis = (Mat_IS *)pc->mat->data;
       PetscCall(MatCreateSubMatrix(amatis->A, pcis->is_I_local, pcis->is_I_local, reuse, &pcis->A_II));
     } else {
@@ -282,7 +278,7 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
     PetscCall(MatSetBlockSize(pcis->pA_II, bs == ibs ? bs : 1));
     PetscCall(MatCreateSubMatrix(matis->A, pcis->is_B_local, pcis->is_B_local, reuse, &pcis->A_BB));
     PetscCall(PetscObjectTypeCompare((PetscObject)matis->A, MATSEQSBAIJ, &issbaij));
-    if (!issbaij) {
+    if (issbaij == PETSC_FALSE) {
       PetscCall(MatCreateSubMatrix(matis->A, pcis->is_I_local, pcis->is_B_local, reuse, &pcis->A_IB));
       PetscCall(MatCreateSubMatrix(matis->A, pcis->is_B_local, pcis->is_I_local, reuse, &pcis->A_BI));
     } else {
@@ -298,11 +294,11 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
 
   /* Creating scaling vector D */
   PetscCall(PetscOptionsGetBool(((PetscObject)pc)->options, ((PetscObject)pc)->prefix, "-pc_is_use_stiffness_scaling", &pcis->use_stiffness_scaling, NULL));
-  if (pcis->use_stiffness_scaling) {
+  if (pcis->use_stiffness_scaling == PETSC_TRUE) {
     PetscScalar *a;
-    PetscInt     i, n;
+    PetscInt     n;
 
-    if (pcis->A_BB) PetscCall(MatGetDiagonal(pcis->A_BB, pcis->D));
+    if (pcis->A_BB != NULL) PetscCall(MatGetDiagonal(pcis->A_BB, pcis->D));
     else {
       PetscCall(MatGetDiagonal(matis->A, pcis->vec1_N));
       PetscCall(VecScatterBegin(pcis->N_to_B, pcis->vec1_N, pcis->D, INSERT_VALUES, SCATTER_FORWARD));
@@ -311,7 +307,7 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
     PetscCall(VecAbs(pcis->D));
     PetscCall(VecGetLocalSize(pcis->D, &n));
     PetscCall(VecGetArray(pcis->D, &a));
-    for (i = 0; i < n; i++)
+    for (PetscInt i = 0; i < n; i++)
       if (PetscAbsScalar(a[i]) < PETSC_SMALL) a[i] = 1.0;
     PetscCall(VecRestoreArray(pcis->D, &a));
   }
@@ -323,7 +319,7 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
   PetscCall(VecPointwiseDivide(pcis->D, pcis->D, pcis->vec1_B));
 
   /* Creating the KSP contexts for the local Dirichlet and Neumann problems */
-  if (computesolvers) {
+  if (computesolvers == PETSC_TRUE) {
     PC pc_ctx;
 
     pcis->pure_neumann = matis->pure_neumann;
@@ -361,7 +357,7 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
       PetscCall(PetscOptionsHasName(((PetscObject)pc_ctx)->options, ((PetscObject)pc_ctx)->prefix, "-pc_is_damp_fixed", &damp_fixed));
       PetscCall(PetscOptionsGetReal(((PetscObject)pc_ctx)->options, ((PetscObject)pc_ctx)->prefix, "-pc_is_damp_fixed", &fixed_factor, &fixed_factor_set));
       // -pc_is_damp_fixed without a value uses the floating subdomain shift amount
-      if (!fixed_factor_set) fixed_factor = floating_factor;
+      if (fixed_factor_set == PETSC_FALSE) fixed_factor = floating_factor;
       PetscCheck(fixed_factor > 0.0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "-pc_is_damp_fixed %g must be positive", (double)fixed_factor);
 
       PetscCall(PetscOptionsGetBool(((PetscObject)pc_ctx)->options, ((PetscObject)pc_ctx)->prefix, "-pc_is_remove_nullspace_fixed", &remove_nullspace_fixed, NULL));
@@ -370,23 +366,23 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
 
       PetscCall(PetscOptionsGetBool(((PetscObject)pc_ctx)->options, ((PetscObject)pc_ctx)->prefix, "-pc_is_not_remove_nullspace_floating", &not_remove_nullspace_floating, NULL));
 
-      if (pcis->pure_neumann) { /* floating subdomain */
-        if (!not_damp_floating) {
+      if (pcis->pure_neumann == PETSC_TRUE) { /* floating subdomain */
+        if (not_damp_floating == PETSC_FALSE) {
           PetscCall(PCFactorSetShiftType(pc_ctx, MAT_SHIFT_NONZERO));
           PetscCall(PCFactorSetShiftAmount(pc_ctx, floating_factor));
         }
-        if (!not_remove_nullspace_floating) {
+        if (not_remove_nullspace_floating == PETSC_FALSE) {
           MatNullSpace nullsp;
           PetscCall(MatNullSpaceCreate(PETSC_COMM_SELF, PETSC_TRUE, 0, NULL, &nullsp));
           PetscCall(MatSetNullSpace(matis->A, nullsp));
           PetscCall(MatNullSpaceDestroy(&nullsp));
         }
       } else { /* fixed subdomain */
-        if (damp_fixed) {
+        if (damp_fixed == PETSC_TRUE) {
           PetscCall(PCFactorSetShiftType(pc_ctx, MAT_SHIFT_NONZERO));
           PetscCall(PCFactorSetShiftAmount(pc_ctx, fixed_factor));
         }
-        if (remove_nullspace_fixed) {
+        if (remove_nullspace_fixed == PETSC_TRUE) {
           MatNullSpace nullsp;
           PetscCall(MatNullSpaceCreate(PETSC_COMM_SELF, PETSC_TRUE, 0, NULL, &nullsp));
           PetscCall(MatSetNullSpace(matis->A, nullsp));
@@ -417,9 +413,9 @@ PetscErrorCode PCISReset(PC pc)
   PetscBool correcttype;
 
   PetscFunctionBegin;
-  if (!pc) PetscFunctionReturn(PETSC_SUCCESS);
+  if (pc == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectTypeCompareAny((PetscObject)pc, &correcttype, PCBDDC, PCNN, ""));
-  PetscCheck(correcttype, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PC must be of type PCNN or PCBDDC");
+  PetscCheck(correcttype == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PC must be of type PCNN or PCBDDC");
   PetscCall(ISDestroy(&pcis->is_B_local));
   PetscCall(ISDestroy(&pcis->is_I_local));
   PetscCall(ISDestroy(&pcis->is_B_global));
@@ -477,9 +473,9 @@ PetscErrorCode PCISInitialize(PC pc)
   PetscBool correcttype;
 
   PetscFunctionBegin;
-  PetscCheck(pcis, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PC_IS context must be created by caller");
+  PetscCheck(pcis != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PC_IS context must be created by caller");
   PetscCall(PetscObjectTypeCompareAny((PetscObject)pc, &correcttype, PCBDDC, PCNN, ""));
-  PetscCheck(correcttype, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PC must be of type PCNN or PCBDDC");
+  PetscCheck(correcttype == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PC must be of type PCNN or PCBDDC");
   pcis->n_neigh          = -1;
   pcis->scaling_factor   = 1.0;
   pcis->reusesubmatrices = PETSC_TRUE;
@@ -511,7 +507,7 @@ PetscErrorCode PCISApplySchur(PC pc, Vec v, Vec vec1_B, Vec vec2_B, Vec vec1_D, 
   PC_IS *pcis = (PC_IS *)pc->data;
 
   PetscFunctionBegin;
-  if (!vec2_B) vec2_B = v;
+  if (vec2_B == NULL) vec2_B = v;
 
   PetscCall(MatMult(pcis->A_BB, v, vec1_B));
   PetscCall(MatMult(pcis->A_IB, v, vec1_D));
@@ -615,7 +611,7 @@ PetscErrorCode PCISApplyInvSchur(PC pc, Vec b, Vec x, Vec vec1_N, Vec vec2_N)
   {
     PetscBool flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-pc_is_check_consistency", &flg, NULL));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscScalar average;
       PetscViewer viewer;
       PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)pc), &viewer));
@@ -623,11 +619,8 @@ PetscErrorCode PCISApplyInvSchur(PC pc, Vec b, Vec x, Vec vec1_N, Vec vec2_N)
       PetscCall(VecSum(vec1_N, &average));
       average = average / ((PetscReal)pcis->n);
       PetscCall(PetscViewerASCIIPushSynchronized(viewer));
-      if (pcis->pure_neumann) {
-        PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Subdomain %04d is floating. Average = % 1.14e\n", PetscGlobalRank, (double)PetscAbsScalar(average)));
-      } else {
-        PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Subdomain %04d is fixed.    Average = % 1.14e\n", PetscGlobalRank, (double)PetscAbsScalar(average)));
-      }
+      if (pcis->pure_neumann == PETSC_TRUE) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Subdomain %04d is floating. Average = % 1.14e\n", PetscGlobalRank, (double)PetscAbsScalar(average)));
+      else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Subdomain %04d is fixed.    Average = % 1.14e\n", PetscGlobalRank, (double)PetscAbsScalar(average)));
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
     }

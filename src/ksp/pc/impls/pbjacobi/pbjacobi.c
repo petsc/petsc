@@ -4,9 +4,7 @@
 static PetscErrorCode PCApply_PBJacobi(PC pc, Vec x, Vec y)
 {
   PC_PBJacobi       *jac = (PC_PBJacobi *)pc->data;
-  PetscInt           i, ib, jb;
-  const PetscInt     m    = jac->mbs;
-  const PetscInt     bs   = jac->bs;
+  const PetscInt     m = jac->mbs, bs = jac->bs;
   const MatScalar   *diag = jac->diag;
   PetscScalar       *yy, x0, x1, x2, x3, x4, x5, x6;
   const PetscScalar *xx;
@@ -16,10 +14,10 @@ static PetscErrorCode PCApply_PBJacobi(PC pc, Vec x, Vec y)
   PetscCall(VecGetArray(y, &yy));
   switch (bs) {
   case 1:
-    for (i = 0; i < m; i++) yy[i] = diag[i] * xx[i];
+    for (PetscInt i = 0; i < m; i++) yy[i] = diag[i] * xx[i];
     break;
   case 2:
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       x0            = xx[2 * i];
       x1            = xx[2 * i + 1];
       yy[2 * i]     = diag[0] * x0 + diag[2] * x1;
@@ -28,7 +26,7 @@ static PetscErrorCode PCApply_PBJacobi(PC pc, Vec x, Vec y)
     }
     break;
   case 3:
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       x0 = xx[3 * i];
       x1 = xx[3 * i + 1];
       x2 = xx[3 * i + 2];
@@ -40,7 +38,7 @@ static PetscErrorCode PCApply_PBJacobi(PC pc, Vec x, Vec y)
     }
     break;
   case 4:
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       x0 = xx[4 * i];
       x1 = xx[4 * i + 1];
       x2 = xx[4 * i + 2];
@@ -54,7 +52,7 @@ static PetscErrorCode PCApply_PBJacobi(PC pc, Vec x, Vec y)
     }
     break;
   case 5:
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       x0 = xx[5 * i];
       x1 = xx[5 * i + 1];
       x2 = xx[5 * i + 2];
@@ -70,7 +68,7 @@ static PetscErrorCode PCApply_PBJacobi(PC pc, Vec x, Vec y)
     }
     break;
   case 6:
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       x0 = xx[6 * i];
       x1 = xx[6 * i + 1];
       x2 = xx[6 * i + 2];
@@ -88,7 +86,7 @@ static PetscErrorCode PCApply_PBJacobi(PC pc, Vec x, Vec y)
     }
     break;
   case 7:
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       x0 = xx[7 * i];
       x1 = xx[7 * i + 1];
       x2 = xx[7 * i + 2];
@@ -108,10 +106,10 @@ static PetscErrorCode PCApply_PBJacobi(PC pc, Vec x, Vec y)
     }
     break;
   default:
-    for (i = 0; i < m; i++) {
-      for (ib = 0; ib < bs; ib++) {
+    for (PetscInt i = 0; i < m; i++) {
+      for (PetscInt ib = 0; ib < bs; ib++) {
         PetscScalar rowsum = 0;
-        for (jb = 0; jb < bs; jb++) rowsum += diag[ib + jb * bs] * xx[bs * i + jb];
+        for (PetscInt jb = 0; jb < bs; jb++) rowsum += diag[ib + jb * bs] * xx[bs * i + jb];
         yy[bs * i + ib] = rowsum;
       }
       diag += bs * bs;
@@ -126,9 +124,7 @@ static PetscErrorCode PCApply_PBJacobi(PC pc, Vec x, Vec y)
 static PetscErrorCode PCApplyTranspose_PBJacobi(PC pc, Vec x, Vec y)
 {
   PC_PBJacobi       *jac = (PC_PBJacobi *)pc->data;
-  PetscInt           i, ib, jb;
-  const PetscInt     m    = jac->mbs;
-  const PetscInt     bs   = jac->bs;
+  const PetscInt     m = jac->mbs, bs = jac->bs;
   const MatScalar   *diag = jac->diag;
   PetscScalar       *yy, x0, x1, x2, x3, x4, x5, x6;
   const PetscScalar *xx;
@@ -138,10 +134,10 @@ static PetscErrorCode PCApplyTranspose_PBJacobi(PC pc, Vec x, Vec y)
   PetscCall(VecGetArray(y, &yy));
   switch (bs) {
   case 1:
-    for (i = 0; i < m; i++) yy[i] = diag[i] * xx[i];
+    for (PetscInt i = 0; i < m; i++) yy[i] = diag[i] * xx[i];
     break;
   case 2:
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       x0            = xx[2 * i];
       x1            = xx[2 * i + 1];
       yy[2 * i]     = diag[0] * x0 + diag[1] * x1;
@@ -150,7 +146,7 @@ static PetscErrorCode PCApplyTranspose_PBJacobi(PC pc, Vec x, Vec y)
     }
     break;
   case 3:
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       x0 = xx[3 * i];
       x1 = xx[3 * i + 1];
       x2 = xx[3 * i + 2];
@@ -162,7 +158,7 @@ static PetscErrorCode PCApplyTranspose_PBJacobi(PC pc, Vec x, Vec y)
     }
     break;
   case 4:
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       x0 = xx[4 * i];
       x1 = xx[4 * i + 1];
       x2 = xx[4 * i + 2];
@@ -176,7 +172,7 @@ static PetscErrorCode PCApplyTranspose_PBJacobi(PC pc, Vec x, Vec y)
     }
     break;
   case 5:
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       x0 = xx[5 * i];
       x1 = xx[5 * i + 1];
       x2 = xx[5 * i + 2];
@@ -192,7 +188,7 @@ static PetscErrorCode PCApplyTranspose_PBJacobi(PC pc, Vec x, Vec y)
     }
     break;
   case 6:
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       x0 = xx[6 * i];
       x1 = xx[6 * i + 1];
       x2 = xx[6 * i + 2];
@@ -210,7 +206,7 @@ static PetscErrorCode PCApplyTranspose_PBJacobi(PC pc, Vec x, Vec y)
     }
     break;
   case 7:
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       x0 = xx[7 * i];
       x1 = xx[7 * i + 1];
       x2 = xx[7 * i + 2];
@@ -230,10 +226,10 @@ static PetscErrorCode PCApplyTranspose_PBJacobi(PC pc, Vec x, Vec y)
     }
     break;
   default:
-    for (i = 0; i < m; i++) {
-      for (ib = 0; ib < bs; ib++) {
+    for (PetscInt i = 0; i < m; i++) {
+      for (PetscInt ib = 0; ib < bs; ib++) {
         PetscScalar rowsum = 0;
-        for (jb = 0; jb < bs; jb++) rowsum += diag[ib * bs + jb] * xx[bs * i + jb];
+        for (PetscInt jb = 0; jb < bs; jb++) rowsum += diag[ib * bs + jb] * xx[bs * i + jb];
         yy[bs * i + ib] = rowsum;
       }
       diag += bs * bs;
@@ -248,7 +244,7 @@ static PetscErrorCode PCApplyTranspose_PBJacobi(PC pc, Vec x, Vec y)
 PETSC_INTERN PetscErrorCode PCSetUp_PBJacobi_Host(PC pc, Mat diagPB)
 {
   PC_PBJacobi   *jac = (PC_PBJacobi *)pc->data;
-  Mat            A   = diagPB ? diagPB : pc->pmat;
+  Mat            A   = diagPB != NULL ? diagPB : pc->pmat;
   MatFactorError err;
   PetscInt       nlocal;
 
@@ -274,25 +270,25 @@ static PetscErrorCode PCSetUp_PBJacobi(PC pc)
   // pmat (e.g., MatCEED from libCEED) might have its own method to provide a matrix (diagPB)
   // made of the diagonal blocks. So we check both pmat and diagVPB.
   PetscCall(MatHasOperation(pc->pmat, MATOP_GET_BLOCK_DIAGONAL, &flg));
-  if (flg) PetscUseTypeMethod(pc->pmat, getblockdiagonal, &diagPB); // diagPB's reference count is increased upon return
+  if (flg == PETSC_TRUE) PetscUseTypeMethod(pc->pmat, getblockdiagonal, &diagPB); // diagPB's reference count is increased upon return
 
 #if PetscDefined(HAVE_CUDA)
   PetscBool isCuda;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)pc->pmat, &isCuda, MATSEQAIJCUSPARSE, MATMPIAIJCUSPARSE, ""));
-  if (!isCuda && diagPB) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagPB, &isCuda, MATSEQAIJCUSPARSE, MATMPIAIJCUSPARSE, ""));
+  if (isCuda == PETSC_FALSE && diagPB != NULL) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagPB, &isCuda, MATSEQAIJCUSPARSE, MATMPIAIJCUSPARSE, ""));
 #endif
 #if PetscDefined(HAVE_KOKKOS_KERNELS)
   PetscBool isKok;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)pc->pmat, &isKok, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, ""));
-  if (!isKok && diagPB) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagPB, &isKok, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, ""));
+  if (isKok == PETSC_FALSE && diagPB != NULL) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagPB, &isKok, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, ""));
 #endif
 
 #if PetscDefined(HAVE_CUDA)
-  if (isCuda) PetscCall(PCSetUp_PBJacobi_CUDA(pc, diagPB));
+  if (isCuda == PETSC_TRUE) PetscCall(PCSetUp_PBJacobi_CUDA(pc, diagPB));
   else
 #endif
 #if PetscDefined(HAVE_KOKKOS_KERNELS)
-    if (isKok)
+    if (isKok == PETSC_TRUE)
     PetscCall(PCSetUp_PBJacobi_Kokkos(pc, diagPB));
   else
 #endif
@@ -324,7 +320,7 @@ static PetscErrorCode PCView_PBJacobi(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "  point-block size %" PetscInt_FMT "\n", jac->bs));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  point-block size %" PetscInt_FMT "\n", jac->bs));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -17,17 +17,16 @@ typedef struct {
 */
 static PetscErrorCode AOView_MemoryScalable(AO ao, PetscViewer viewer)
 {
-  PetscMPIInt        rank, size;
+  PetscMPIInt        rank, size, tag_app, tag_petsc;
   AO_MemoryScalable *aomems = (AO_MemoryScalable *)ao->data;
   PetscBool          isascii;
-  PetscMPIInt        tag_app, tag_petsc;
   PetscLayout        map = aomems->map;
-  PetscInt          *app, *app_loc, *petsc, *petsc_loc, len, j;
+  PetscInt          *app, *app_loc, *petsc, *petsc_loc, len;
   MPI_Status         status;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  PetscCheck(isascii, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Viewer type %s not supported for AO MemoryScalable", ((PetscObject)viewer)->type_name);
+  PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Viewer type %s not supported for AO MemoryScalable", ((PetscObject)viewer)->type_name);
 
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)ao), &rank));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)ao), &size));
@@ -53,7 +52,7 @@ static PetscErrorCode AOView_MemoryScalable(AO ao, PetscViewer viewer)
       PetscCallMPI(MPIU_Recv(app_loc, len, MPIU_INT, i, tag_app, PetscObjectComm((PetscObject)ao), &status));
       PetscCallMPI(MPIU_Recv(petsc_loc, len, MPIU_INT, i, tag_petsc, PetscObjectComm((PetscObject)ao), &status));
       PetscCall(PetscViewerASCIIPrintf(viewer, "Process [%d]\n", i));
-      for (j = 0; j < len; j++) PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT "  %3" PetscInt_FMT "    %3" PetscInt_FMT "  %3" PetscInt_FMT "\n", map->range[i] + j, app_loc[j], map->range[i] + j, petsc_loc[j]));
+      for (PetscInt j = 0; j < len; j++) PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT "  %3" PetscInt_FMT "    %3" PetscInt_FMT "  %3" PetscInt_FMT "\n", map->range[i] + j, app_loc[j], map->range[i] + j, petsc_loc[j]));
     }
     PetscCall(PetscFree2(app, petsc));
 
@@ -91,16 +90,14 @@ static PetscErrorCode AOMap_MemoryScalable_private(AO ao, PetscInt n, PetscInt *
 {
   AO_MemoryScalable *aomems = (AO_MemoryScalable *)ao->data;
   MPI_Comm           comm;
-  PetscMPIInt        rank, size, tag1, tag2, count;
-  PetscMPIInt       *owner, j;
-  PetscInt           nmax, *sindices, *rindices, idx, lastidx, *sindices2, *rindices2, *sizes, *start;
-  PetscMPIInt        nreceives, nsends;
+  PetscMPIInt        rank, size, tag1, tag2, count, j, nreceives, nsends, source, widx;
+  PetscMPIInt       *owner;
+  PetscInt           nmax, idx, lastidx, inreceives;
+  PetscInt          *sindices, *rindices, *sindices2, *rindices2, *sizes, *start, *rbuf, *sbuf;
   const PetscInt    *owners = aomems->map->range;
   MPI_Request       *send_waits, *recv_waits, *send_waits2, *recv_waits2;
   MPI_Status         recv_status;
-  PetscMPIInt        source, widx;
   PetscCount         nindices;
-  PetscInt          *rbuf, *sbuf, inreceives;
   MPI_Status        *send_status, *send_status2;
 
   PetscFunctionBegin;
@@ -167,11 +164,8 @@ static PetscErrorCode AOMap_MemoryScalable_private(AO ao, PetscInt n, PetscInt *
     if (j == -1) continue; /* do not remap negative entries in ia[] */
     else if (j == -2) { /* out of range entries get mapped to -1 */ ia[i] = -1;
       continue;
-    } else if (j != rank) {
-      sindices[start[j]++] = ia[i];
-    } else { /* compute my own map */
-      ia[i] = maploc[ia[i] - owners[rank]];
-    }
+    } else if (j != rank) sindices[start[j]++] = ia[i];
+    else ia[i] = maploc[ia[i] - owners[rank]]; // compute my own map
   }
 
   start[0] = 0;
@@ -267,19 +261,14 @@ static PetscErrorCode AOCreateMemoryScalable_private(MPI_Comm comm, PetscInt nap
 {
   AO_MemoryScalable *aomems  = (AO_MemoryScalable *)ao->data;
   PetscLayout        map     = aomems->map;
-  PetscInt           n_local = map->n, i, j;
-  PetscMPIInt        rank, size, tag;
-  PetscInt          *owner, *start, *sizes, nsends, nreceives;
-  PetscInt           nmax, count, *sindices, *rindices, idx, lastidx;
-  PetscInt          *owners = aomems->map->range;
+  PetscInt           n_local = map->n, j, nsends, nreceives, nmax, count, idx, lastidx;
+  PetscMPIInt        rank, size, tag, widx, nsends_i, nreceives_i;
+  PetscInt          *owner, *start, *sizes, *sindices, *rindices, *owners = aomems->map->range, *rbuf;
   MPI_Request       *send_waits, *recv_waits;
   MPI_Status         recv_status;
-  PetscMPIInt        widx;
-  PetscInt          *rbuf;
   PetscInt           n = napp, ip, ia;
   MPI_Status        *send_status;
   PetscCount         nindices;
-  PetscMPIInt        nsends_i, nreceives_i;
 
   PetscFunctionBegin;
   PetscCall(PetscArrayzero(aomap_loc, n_local));
@@ -293,7 +282,7 @@ static PetscErrorCode AOCreateMemoryScalable_private(MPI_Comm comm, PetscInt nap
 
   j       = 0;
   lastidx = -1;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     /* if indices are NOT locally sorted, need to start search at the beginning */
     if (lastidx > (idx = from_array[i])) j = 0;
     lastidx = idx;
@@ -308,7 +297,7 @@ static PetscErrorCode AOCreateMemoryScalable_private(MPI_Comm comm, PetscInt nap
   }
   sizes[2 * rank] = sizes[2 * rank + 1] = 0; /* do not receive from self! */
   nsends                                = 0;
-  for (i = 0; i < size; i++) nsends += sizes[2 * i + 1];
+  for (PetscInt i = 0; i < size; i++) nsends += sizes[2 * i + 1];
 
   /* inform other processors of number of messages and max length*/
   PetscCall(PetscMaxSum(comm, sizes, &nmax, &nreceives));
@@ -320,15 +309,15 @@ static PetscErrorCode AOCreateMemoryScalable_private(MPI_Comm comm, PetscInt nap
   PetscCall(PetscMalloc1(size, &start));
 
   /* post receives: */
-  for (i = 0; i < nreceives; i++) PetscCallMPI(MPIU_Irecv(rindices + nmax * i, nmax, MPIU_INT, MPI_ANY_SOURCE, tag, comm, recv_waits + i));
+  for (PetscInt i = 0; i < nreceives; i++) PetscCallMPI(MPIU_Irecv(rindices + nmax * i, nmax, MPIU_INT, MPI_ANY_SOURCE, tag, comm, recv_waits + i));
 
   /* do sends:
       1) starts[i] gives the starting index in svalues for stuff going to
          the ith processor
   */
   start[0] = 0;
-  for (i = 1; i < size; i++) start[i] = start[i - 1] + sizes[2 * i - 2];
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 1; i < size; i++) start[i] = start[i - 1] + sizes[2 * i - 2];
+  for (PetscInt i = 0; i < n; i++) {
     j = owner[i];
     if (j != rank) {
       ip                   = from_array[i];
@@ -366,8 +355,8 @@ static PetscErrorCode AOCreateMemoryScalable_private(MPI_Comm comm, PetscInt nap
     rbuf = rindices + nmax * widx; /* global index */
 
     /* compute local mapping */
-    for (i = 0; i < nindices; i += 2) {       /* pack aomap_loc */
-      ip            = rbuf[i] - owners[rank]; /* local index */
+    for (PetscInt i = 0; i < nindices; i += 2) { /* pack aomap_loc */
+      ip            = rbuf[i] - owners[rank];    /* local index */
       ia            = rbuf[i + 1];
       aomap_loc[ip] = ia;
     }
@@ -386,14 +375,14 @@ PETSC_INTERN PetscErrorCode AOCreate_MemoryScalable(AO ao)
 {
   IS                 isapp = ao->isapp, ispetsc = ao->ispetsc;
   const PetscInt    *mypetsc, *myapp;
-  PetscInt           napp, n_local, N, i, start, *petsc, *lens, *disp;
+  PetscInt           napp, n_local, N, start, *petsc, *lens, *disp;
   MPI_Comm           comm;
   AO_MemoryScalable *aomems;
   PetscLayout        map;
   PetscMPIInt        size, rank;
 
   PetscFunctionBegin;
-  PetscCheck(isapp, PetscObjectComm((PetscObject)ao), PETSC_ERR_ARG_WRONGSTATE, "AOSetIS() must be called before AOSetType()");
+  PetscCheck(isapp != NULL, PetscObjectComm((PetscObject)ao), PETSC_ERR_ARG_WRONGSTATE, "AOSetIS() must be called before AOSetType()");
   /* create special struct aomems */
   PetscCall(PetscNew(&aomems));
   ao->data   = (void *)aomems;
@@ -409,24 +398,22 @@ PETSC_INTERN PetscErrorCode AOCreate_MemoryScalable(AO ao)
   PetscCallMPI(MPI_Allgather(&napp, 1, MPIU_INT, lens, 1, MPIU_INT, comm));
 
   N = 0;
-  for (i = 0; i < size; i++) {
+  for (PetscInt i = 0; i < size; i++) {
     disp[i] = N;
     N += lens[i];
   }
 
   /* If ispetsc is 0 then use "natural" numbering */
   if (napp) {
-    if (!ispetsc) {
+    if (ispetsc == NULL) {
       start = disp[rank];
       PetscCall(PetscMalloc1(napp + 1, &petsc));
-      for (i = 0; i < napp; i++) petsc[i] = start + i;
+      for (PetscInt i = 0; i < napp; i++) petsc[i] = start + i;
     } else {
       PetscCall(ISGetIndices(ispetsc, &mypetsc));
       petsc = (PetscInt *)mypetsc;
     }
-  } else {
-    petsc = NULL;
-  }
+  } else petsc = NULL;
 
   /* create a map with global size N - used to determine the local sizes of ao - shall we use local napp instead of N? */
   PetscCall(PetscLayoutCreate(comm, &map));
@@ -448,11 +435,8 @@ PETSC_INTERN PetscErrorCode AOCreate_MemoryScalable(AO ao)
 
   PetscCall(ISRestoreIndices(isapp, &myapp));
   if (napp) {
-    if (ispetsc) {
-      PetscCall(ISRestoreIndices(ispetsc, &mypetsc));
-    } else {
-      PetscCall(PetscFree(petsc));
-    }
+    if (ispetsc != NULL) PetscCall(ISRestoreIndices(ispetsc, &mypetsc));
+    else PetscCall(PetscFree(petsc));
   }
   PetscCall(PetscFree2(lens, disp));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -491,14 +475,11 @@ PetscErrorCode AOCreateMemoryScalable(MPI_Comm comm, PetscInt napp, const PetscI
 
   PetscFunctionBegin;
   PetscCall(ISCreateGeneral(comm, napp, app, PETSC_USE_POINTER, &isapp));
-  if (mypetsc) {
-    PetscCall(ISCreateGeneral(comm, napp, petsc, PETSC_USE_POINTER, &ispetsc));
-  } else {
-    ispetsc = NULL;
-  }
+  if (mypetsc != NULL) PetscCall(ISCreateGeneral(comm, napp, petsc, PETSC_USE_POINTER, &ispetsc));
+  else ispetsc = NULL;
   PetscCall(AOCreateMemoryScalableIS(isapp, ispetsc, aoout));
   PetscCall(ISDestroy(&isapp));
-  if (mypetsc) PetscCall(ISDestroy(&ispetsc));
+  if (mypetsc != NULL) PetscCall(ISDestroy(&ispetsc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

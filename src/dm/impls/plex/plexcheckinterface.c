@@ -5,7 +5,6 @@
 /* TODO move to API ? */
 static PetscErrorCode ExchangeArrayByRank_Private(PetscObject obj, MPI_Datatype dt, PetscMPIInt nsranks, const PetscMPIInt sranks[], PetscInt ssize[], const void *sarr[], PetscMPIInt nrranks, const PetscMPIInt rranks[], PetscInt *rsize_out[], void **rarr_out[])
 {
-  PetscMPIInt  r;
   PetscInt    *rsize;
   void       **rarr;
   MPI_Request *sreq, *rreq;
@@ -19,17 +18,17 @@ static PetscErrorCode ExchangeArrayByRank_Private(PetscObject obj, MPI_Datatype 
   PetscCall(PetscMalloc2(nrranks, &rreq, nsranks, &sreq));
   /* exchange array size */
   PetscCall(PetscObjectGetNewTag(obj, &tag));
-  for (r = 0; r < nrranks; r++) PetscCallMPI(MPIU_Irecv(&rsize[r], 1, MPIU_INT, rranks[r], tag, comm, &rreq[r]));
-  for (r = 0; r < nsranks; r++) PetscCallMPI(MPIU_Isend(&ssize[r], 1, MPIU_INT, sranks[r], tag, comm, &sreq[r]));
+  for (PetscMPIInt r = 0; r < nrranks; r++) PetscCallMPI(MPIU_Irecv(&rsize[r], 1, MPIU_INT, rranks[r], tag, comm, &rreq[r]));
+  for (PetscMPIInt r = 0; r < nsranks; r++) PetscCallMPI(MPIU_Isend(&ssize[r], 1, MPIU_INT, sranks[r], tag, comm, &sreq[r]));
   PetscCallMPI(MPI_Waitall(nrranks, rreq, MPI_STATUSES_IGNORE));
   PetscCallMPI(MPI_Waitall(nsranks, sreq, MPI_STATUSES_IGNORE));
   /* exchange array */
   PetscCall(PetscObjectGetNewTag(obj, &tag));
-  for (r = 0; r < nrranks; r++) {
+  for (PetscMPIInt r = 0; r < nrranks; r++) {
     PetscCall(PetscMalloc(rsize[r] * unitsize, &rarr[r]));
     PetscCallMPI(MPIU_Irecv(rarr[r], rsize[r], dt, rranks[r], tag, comm, &rreq[r]));
   }
-  for (r = 0; r < nsranks; r++) PetscCallMPI(MPIU_Isend(sarr[r], ssize[r], dt, sranks[r], tag, comm, &sreq[r]));
+  for (PetscMPIInt r = 0; r < nsranks; r++) PetscCallMPI(MPIU_Isend(sarr[r], ssize[r], dt, sranks[r], tag, comm, &sreq[r]));
   PetscCallMPI(MPI_Waitall(nrranks, rreq, MPI_STATUSES_IGNORE));
   PetscCallMPI(MPI_Waitall(nsranks, sreq, MPI_STATUSES_IGNORE));
   PetscCall(PetscFree2(rreq, sreq));
@@ -42,7 +41,6 @@ static PetscErrorCode ExchangeArrayByRank_Private(PetscObject obj, MPI_Datatype 
 /* TODO move to API ? */
 static PetscErrorCode ExchangeVecByRank_Private(PetscObject obj, PetscMPIInt nsranks, const PetscMPIInt sranks[], Vec svecs[], PetscMPIInt nrranks, const PetscMPIInt rranks[], Vec *rvecs[])
 {
-  PetscMPIInt         r;
   PetscInt           *ssize, *rsize;
   PetscScalar       **rarr;
   const PetscScalar **sarr;
@@ -51,18 +49,18 @@ static PetscErrorCode ExchangeVecByRank_Private(PetscObject obj, PetscMPIInt nsr
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc4(nsranks, &ssize, nsranks, &sarr, nrranks, &rreq, nsranks, &sreq));
-  for (r = 0; r < nsranks; r++) {
+  for (PetscMPIInt r = 0; r < nsranks; r++) {
     PetscCall(VecGetLocalSize(svecs[r], &ssize[r]));
     PetscCall(VecGetArrayRead(svecs[r], &sarr[r]));
   }
   PetscCall(ExchangeArrayByRank_Private(obj, MPIU_SCALAR, nsranks, sranks, ssize, (const void **)sarr, nrranks, rranks, &rsize, (void ***)&rarr));
   PetscCall(PetscMalloc1(nrranks, &rvecs_));
-  for (r = 0; r < nrranks; r++) {
+  for (PetscMPIInt r = 0; r < nrranks; r++) {
     /* set array in two steps to mimic PETSC_OWN_POINTER */
     PetscCall(VecCreateSeqWithArray(PETSC_COMM_SELF, 1, rsize[r], NULL, &rvecs_[r]));
     PetscCall(VecReplaceArray(rvecs_[r], rarr[r]));
   }
-  for (r = 0; r < nsranks; r++) PetscCall(VecRestoreArrayRead(svecs[r], &sarr[r]));
+  for (PetscMPIInt r = 0; r < nsranks; r++) PetscCall(VecRestoreArrayRead(svecs[r], &sarr[r]));
   PetscCall(PetscFree2(rsize, rarr));
   PetscCall(PetscFree4(ssize, sarr, rreq, sreq));
   *rvecs = rvecs_;
@@ -71,11 +69,10 @@ static PetscErrorCode ExchangeVecByRank_Private(PetscObject obj, PetscMPIInt nsr
 
 static PetscErrorCode SortByRemote_Private(PetscSF sf, PetscInt *rmine1[], PetscInt *rremote1[])
 {
-  PetscInt           nleaves;
+  PetscInt           nleaves, n, o;
   PetscMPIInt        nranks;
   const PetscMPIInt *ranks;
   const PetscInt    *roffset, *rmine, *rremote;
-  PetscInt           n, o;
 
   PetscFunctionBegin;
   PetscCall(PetscSFGetRootRanks(sf, &nranks, &ranks, &roffset, &rmine, &rremote));
@@ -121,9 +118,8 @@ static PetscErrorCode PetscSFComputeMultiRootOriginalNumberingByRank_Private(Pet
 {
   PetscInt       *mRootsOrigNumbering;
   PetscMPIInt     niranks;
-  PetscInt        nileaves;
+  PetscInt        nileaves, n, o;
   const PetscInt *iroffset, *irmine, *degree;
-  PetscInt        n, o;
 
   PetscFunctionBegin;
   PetscCall(PetscSFGetGraph(imsf, NULL, &nileaves, NULL, NULL));
@@ -165,25 +161,17 @@ static PetscErrorCode PetscSFComputeMultiRootOriginalNumberingByRank_Private(Pet
 @*/
 PetscErrorCode DMPlexCheckInterfaceCones(DM dm)
 {
-  PetscSF            sf;
-  PetscInt           nleaves, nroots;
-  PetscMPIInt        nranks;
-  const PetscInt    *mine, *roffset, *rmine, *rremote;
+  PetscSF            sf, msf, imsf;
+  PetscInt           nleaves, nroots, nileaves;
+  PetscMPIInt        nranks, niranks;
+  const PetscInt    *mine, *roffset, *rmine, *rremote, *iroffset, *irmine, *irremote;
   const PetscSFNode *remote;
-  const PetscMPIInt *ranks;
-  PetscSF            msf, imsf;
-  PetscMPIInt        niranks;
-  PetscInt           nileaves;
-  const PetscMPIInt *iranks;
-  const PetscInt    *iroffset, *irmine, *irremote;
+  const PetscMPIInt *ranks, *iranks;
   PetscInt          *rmine1, *rremote1; /* rmine and rremote copies simultaneously sorted by rank and rremote */
   PetscInt          *mine_orig_numbering;
-  Vec               *sntCoordinatesPerRank;
-  Vec               *refCoordinatesPerRank;
-  Vec               *recCoordinatesPerRank = NULL;
+  Vec               *sntCoordinatesPerRank, *refCoordinatesPerRank, *recCoordinatesPerRank = NULL;
   PetscMPIInt        size, rank;
-  PetscBool          same;
-  PetscBool          verbose = PETSC_FALSE;
+  PetscBool          same, verbose = PETSC_FALSE;
   MPI_Comm           comm;
 
   PetscFunctionBegin;
@@ -193,10 +181,10 @@ PetscErrorCode DMPlexCheckInterfaceCones(DM dm)
   PetscCallMPI(MPI_Comm_size(comm, &size));
   if (size < 2) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMGetPointSF(dm, &sf));
-  if (!sf) PetscFunctionReturn(PETSC_SUCCESS);
+  if (sf == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscSFGetGraph(sf, &nroots, &nleaves, &mine, &remote));
   if (nroots < 0) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCheck(dm->coordinates[0].x || dm->coordinates[0].xl, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM coordinates must be set");
+  PetscCheck(dm->coordinates[0].x != NULL || dm->coordinates[0].xl != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM coordinates must be set");
   PetscCall(PetscSFSetUp(sf));
   PetscCall(PetscSFGetRootRanks(sf, &nranks, &ranks, &roffset, &rmine, &rremote));
 
@@ -222,7 +210,7 @@ PetscErrorCode DMPlexCheckInterfaceCones(DM dm)
 
   /* verbose output */
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_check_cones_conform_on_interfaces_verbose", &verbose, NULL));
-  if (verbose) {
+  if (verbose == PETSC_TRUE) {
     PetscViewer sv, v = PETSC_VIEWER_STDOUT_WORLD;
     PetscCall(PetscViewerASCIIPrintf(v, "============\nDMPlexCheckInterfaceCones output\n============\n"));
     PetscCall(PetscViewerASCIIPushSynchronized(v));
@@ -274,7 +262,7 @@ PetscErrorCode DMPlexCheckInterfaceCones(DM dm)
   /* Compare recCoordinatesPerRank with refCoordinatesPerRank */
   for (PetscInt r = 0; r < niranks; r++) {
     PetscCall(VecEqual(refCoordinatesPerRank[r], recCoordinatesPerRank[r], &same));
-    PetscCheck(same, PETSC_COMM_SELF, PETSC_ERR_PLIB, "interface cones do not conform for remote rank %d", iranks[r]);
+    PetscCheck(same == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "interface cones do not conform for remote rank %d", iranks[r]);
   }
 
   /* destroy sent stuff */

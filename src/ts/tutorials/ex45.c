@@ -45,10 +45,8 @@ Exact 3D solution:
 */
 static PetscErrorCode mms_quad_lin(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-
   *u = dim * time;
-  for (d = 0; d < dim; ++d) *u += x[d] * x[d];
+  for (PetscInt d = 0; d < dim; ++d) *u += x[d] * x[d];
   return PETSC_SUCCESS;
 }
 
@@ -80,10 +78,8 @@ Exact 3D solution:
 */
 static PetscErrorCode mms_quad_trig(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-
   *u = dim * PetscCosReal(time);
-  for (d = 0; d < dim; ++d) *u += x[d] * x[d];
+  for (PetscInt d = 0; d < dim; ++d) *u += x[d] * x[d];
   return PETSC_SUCCESS;
 }
 
@@ -224,10 +220,10 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm, AppCtx *ctx)
     PetscOptionsBegin(comm, "", "Mesh conversion options", "DMPLEX");
     PetscCall(PetscOptionsFList("-dm_plex_convert_type", "Convert DMPlex to another format", __FILE__, DMList, DMPLEX, convType, sizeof(convType), &flg));
     PetscOptionsEnd();
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       DM dmConv;
       PetscCall(DMConvert(*dm, convType, &dmConv));
-      if (dmConv) {
+      if (dmConv != NULL) {
         PetscCall(DMDestroy(dm));
         *dm = dmConv;
         PetscCall(DMSetFromOptions(*dm));
@@ -299,14 +295,14 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *ctx)
   /* Set discretization and boundary conditions for each mesh */
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe));
   PetscCall(DMCreateDS(dm));
-  if (ctx->expTS) {
+  if (ctx->expTS == PETSC_TRUE) {
     PetscDS ds;
 
     PetscCall(DMGetDS(dm, &ds));
     PetscCall(PetscDSSetImplicit(ds, 0, PETSC_FALSE));
   }
   PetscCall(SetupProblem(dm, ctx));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
@@ -456,9 +452,9 @@ int main(int argc, char **argv)
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetDM(ts, dm));
   PetscCall(DMTSSetBoundaryLocal(dm, DMPlexTSComputeBoundary, &ctx));
-  if (ctx.expTS) {
+  if (ctx.expTS == PETSC_TRUE) {
     PetscCall(DMTSSetRHSFunctionLocal(dm, DMPlexTSComputeRHSFunctionFEM, &ctx));
-    if (ctx.lumped) PetscCall(DMTSCreateRHSMassMatrixLumped(dm));
+    if (ctx.lumped == PETSC_TRUE) PetscCall(DMTSCreateRHSMassMatrixLumped(dm));
     else PetscCall(DMTSCreateRHSMassMatrix(dm));
   } else {
     PetscCall(DMTSSetIFunctionLocal(dm, DMPlexTSComputeIFunctionFEM, &ctx));
@@ -483,7 +479,7 @@ int main(int argc, char **argv)
   PetscCall(TSGetSolution(ts, &u));
   PetscCall(VecViewFromOptions(u, NULL, "-uf_view"));
   PetscCall(DMTSCheckFromOptions(ts, u));
-  if (ctx.expTS) PetscCall(DMTSDestroyRHSMassMatrix(dm));
+  if (ctx.expTS == PETSC_TRUE) PetscCall(DMTSDestroyRHSMassMatrix(dm));
 
   PetscCall(TSDestroy(&ts));
   PetscCall(DMDestroy(&dm));

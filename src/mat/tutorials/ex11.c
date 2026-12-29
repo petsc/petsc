@@ -13,7 +13,8 @@ int main(int argc, char **args)
 {
   Mat             mesh, dual;
   PetscInt        Nvertices = 6; /* total number of vertices */
-  PetscInt        ncells, *ii, *jj;
+  PetscInt        ncells;
+  PetscInt       *ii, *jj;
   PetscMPIInt     size, rank;
   MatPartitioning part;
   IS              is;

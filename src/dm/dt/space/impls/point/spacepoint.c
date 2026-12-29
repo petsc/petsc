@@ -25,7 +25,7 @@ static PetscErrorCode PetscSpaceView_Point(PetscSpace sp, PetscViewer viewer)
   PetscValidHeaderSpecific(sp, PETSCSPACE_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscSpacePointView_Ascii(sp, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscSpacePointView_Ascii(sp, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -34,7 +34,7 @@ static PetscErrorCode PetscSpaceSetUp_Point(PetscSpace sp)
   PetscSpace_Point *pt = (PetscSpace_Point *)sp->data;
 
   PetscFunctionBegin;
-  if (!pt->quad->points && sp->degree >= 0) {
+  if (pt->quad->points == NULL && sp->degree >= 0) {
     PetscCall(PetscQuadratureDestroy(&pt->quad));
     PetscCall(PetscDTStroudConicalQuadrature(sp->Nv, sp->Nc, PetscMax(sp->degree + 1, 1), -1.0, 1.0, &pt->quad));
   }
@@ -63,13 +63,13 @@ static PetscErrorCode PetscSpaceGetDimension_Point(PetscSpace sp, PetscInt *dim)
 static PetscErrorCode PetscSpaceEvaluate_Point(PetscSpace sp, PetscInt npoints, const PetscReal points[], PetscReal B[], PetscReal D[], PetscReal H[])
 {
   PetscSpace_Point *pt  = (PetscSpace_Point *)sp->data;
-  PetscInt          dim = sp->Nv, pdim = pt->quad->numPoints, d, p, i, c;
+  PetscInt          dim = sp->Nv, pdim = pt->quad->numPoints, d;
 
   PetscFunctionBegin;
   PetscCheck(npoints == pt->quad->numPoints, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot evaluate Point space on %" PetscInt_FMT " points != %" PetscInt_FMT " size", npoints, pt->quad->numPoints);
   PetscCall(PetscArrayzero(B, npoints * pdim));
-  for (p = 0; p < npoints; ++p) {
-    for (i = 0; i < pdim; ++i) {
+  for (PetscInt p = 0; p < npoints; ++p) {
+    for (PetscInt i = 0; i < pdim; ++i) {
       for (d = 0; d < dim; ++d) {
         if (PetscAbsReal(points[p * dim + d] - pt->quad->points[p * dim + d]) > 1.0e-10) break;
       }
@@ -80,13 +80,13 @@ static PetscErrorCode PetscSpaceEvaluate_Point(PetscSpace sp, PetscInt npoints, 
     }
   }
   /* Replicate for other components */
-  for (c = 1; c < sp->Nc; ++c) {
-    for (p = 0; p < npoints; ++p) {
-      for (i = 0; i < pdim; ++i) B[(c * npoints + p) * pdim + i] = B[p * pdim + i];
+  for (PetscInt c = 1; c < sp->Nc; ++c) {
+    for (PetscInt p = 0; p < npoints; ++p) {
+      for (PetscInt i = 0; i < pdim; ++i) B[(c * npoints + p) * pdim + i] = B[p * pdim + i];
     }
   }
-  if (D) PetscCall(PetscArrayzero(D, npoints * pdim * dim));
-  if (H) PetscCall(PetscArrayzero(H, npoints * pdim * dim * dim));
+  if (D != NULL) PetscCall(PetscArrayzero(D, npoints * pdim * dim));
+  if (H != NULL) PetscCall(PetscArrayzero(H, npoints * pdim * dim * dim));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

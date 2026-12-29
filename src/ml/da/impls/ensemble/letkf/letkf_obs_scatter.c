@@ -34,8 +34,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFDestroyObsScatter(PetscDA_LETKF *impl)
 */
 PETSC_INTERN PetscErrorCode PetscDALETKFSetupObsScatter(PetscDA_LETKF *impl, Mat H)
 {
-  PetscInt      rstart, rend, nrows, n_obs_global_Q, n_obs_global_H;
-  PetscInt      n_obs_local_total = 0, off = 0;
+  PetscInt      rstart, rend, nrows, n_obs_global_Q, n_obs_global_H, n_obs_local_total = 0, off = 0;
   PetscInt     *obs_indices;
   PetscHashIter iter;
   PetscBool     missing;
@@ -43,7 +42,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFSetupObsScatter(PetscDA_LETKF *impl, Mat
   IS            is_to;
 
   PetscFunctionBegin;
-  PetscCheck(impl->Q, PetscObjectComm((PetscObject)H), PETSC_ERR_ARG_WRONGSTATE, "impl->Q must be installed before PetscDALETKFSetupObsScatter()");
+  PetscCheck(impl->Q != NULL, PetscObjectComm((PetscObject)H), PETSC_ERR_ARG_WRONGSTATE, "impl->Q must be installed before PetscDALETKFSetupObsScatter()");
 
   /* Q's columns are global obs indices; H supplies the source layout for the scatter. They
      must agree on the global obs-space size, else the scatter would dereference out-of-range

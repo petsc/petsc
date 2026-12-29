@@ -10,11 +10,10 @@ typedef enum {
 
 static PetscErroCode setupConnection(MLENV *env, MLINK *link, const char *linkhost, LinkMode linkmode)
 {
-  int   argc = 5;
+  int   argc = 5, ierr;
   char *argv[5];
   char  hostname[256];
   long  lerr;
-  int   ierr;
 
   PetscFunctionBegin;
   /* Link name */
@@ -23,7 +22,7 @@ static PetscErroCode setupConnection(MLENV *env, MLINK *link, const char *linkho
 
   /* Link host */
   argv[2] = "-linkhost";
-  if (!linkhost) {
+  if (linkhost == NULL) {
     PetscCall(PetscGetHostName(hostname, sizeof(hostname)));
     argv[3] = hostname;
   } else argv[3] = (char *)linkhost;
@@ -50,25 +49,21 @@ static PetscErroCode setupConnection(MLENV *env, MLINK *link, const char *linkho
 
 static PetscErrorCode printIndent(int indent)
 {
-  int i;
-
   PetscFunctionBegin;
-  for (i = 0; i < indent; i++) printf(" ");
+  for (int i = 0; i < indent; i++) printf(" ");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode processPacket(MLINK link, int indent, int *result)
 {
   static int isHead    = 0;
-  int        tokenType = MLGetNext(link);
-  int        ierr;
+  int        tokenType = MLGetNext(link), ierr;
 
   PetscFunctionBegin;
   PetscCall(printIndent(indent));
   switch (tokenType) {
   case MLTKFUNC: {
     long numArguments;
-    int  arg;
 
     printf("Function:\n");
     MLGetArgCount(link, &numArguments);
@@ -80,7 +75,7 @@ static PetscErrorCode processPacket(MLINK link, int indent, int *result)
     isHead = 0;
     /* Process arguments */
     printf("  Arguments:\n");
-    for (arg = 0; arg < numArguments; arg++) PetscCall(processPacket(link, indent + 4));
+    for (int arg = 0; arg < numArguments; arg++) PetscCall(processPacket(link, indent + 4));
   } break;
   case MLTKSYM: {
     const char *symbol;
@@ -125,10 +120,7 @@ static PetscErrorCode processPacket(MLINK link, int indent, int *result)
 
 static PetscErrorCode processPackets(MLINK link)
 {
-  int packetType;
-  int loop   = 1;
-  int errors = 0;
-  int err, result;
+  int packetType, loop = 1, errors = 0, err, result;
 
   PetscFunctionBegin;
   while (loop) {

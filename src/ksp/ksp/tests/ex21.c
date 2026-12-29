@@ -130,7 +130,7 @@ int main(int argc, char *argv[])
     PetscCall(MatSchurComplementSetAinvType(S, MAT_SCHUR_COMPLEMENT_AINV_FULL));
     PetscCall(MatSchurComplementGetPmat(S, MAT_INITIAL_MATRIX, &Sp));
     PetscCall(MatMultEqual(Sp, Sexplicit, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Sp != S");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Sp != S");
     PetscCall(MatSchurComplementSetAinvType(S, MAT_SCHUR_COMPLEMENT_AINV_DIAG));
     PetscCall(MatDestroy(&Sp));
   }
@@ -141,7 +141,7 @@ int main(int argc, char *argv[])
     PetscCall(MatSetRandom(B, NULL));
     PetscCall(MatMatMult(S, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
     PetscCall(MatMatMultEqual(Sexplicit, B, C, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "S*B != C");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "S*B != C");
     PetscCall(MatDestroy(&C));
     PetscCall(MatDestroy(&B));
   }
@@ -168,7 +168,7 @@ int main(int argc, char *argv[])
       PetscCall(MatGetLocalSize(S, NULL, &m));
       PetscCall(MatGetSize(S, NULL, &M));
       PetscCall(MatCreate(PETSC_COMM_WORLD, &B));
-      if (browsacols[i]) PetscCall(MatSetSizes(B, m, PETSC_DECIDE, M, 11));
+      if (browsacols[i] == PETSC_TRUE) PetscCall(MatSetSizes(B, m, PETSC_DECIDE, M, 11));
       else PetscCall(MatSetSizes(B, PETSC_DECIDE, m, 11, M));
       PetscCall(MatSetType(B, MATAIJ));
       PetscCall(MatSeqAIJSetPreallocation(B, PETSC_DEFAULT, NULL));
@@ -195,7 +195,7 @@ int main(int argc, char *argv[])
     PetscCall(MatSchurComplementSetAinvType(S, MAT_SCHUR_COMPLEMENT_AINV_FULL));
     PetscCall(MatSchurComplementGetPmat(S, MAT_INITIAL_MATRIX, &Sp));
     PetscCall(MatMultEqual(Sp, Sexplicit, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Sp != S");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Sp != S");
     PetscCall(MatSchurComplementSetAinvType(S, MAT_SCHUR_COMPLEMENT_AINV_DIAG));
     PetscCall(MatDestroy(&Sp));
   }
@@ -206,7 +206,7 @@ int main(int argc, char *argv[])
     PetscCall(MatSetRandom(B, NULL));
     PetscCall(MatMatMult(S, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
     PetscCall(MatMatMultEqual(Sexplicit, B, C, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "S*B != C");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "S*B != C");
     PetscCall(MatDestroy(&C));
     PetscCall(MatDestroy(&B));
   }

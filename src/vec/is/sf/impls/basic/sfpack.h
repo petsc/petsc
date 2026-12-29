@@ -220,7 +220,7 @@ PETSC_INTERN PetscErrorCode PetscSFLinkDestroy(PetscSF, PetscSFLink);
 static inline PetscErrorCode PetscSFLinkGetPack(PetscSFLink link, PetscMemType mtype, PetscErrorCode (**Pack)(PetscSFLink, PetscInt, PetscInt, PetscSFPackOpt, const PetscInt *, const void *, void *))
 {
   PetscFunctionBegin;
-  if (PetscMemTypeHost(mtype)) *Pack = link->h_Pack;
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) *Pack = link->h_Pack;
 #if PetscDefined(HAVE_DEVICE)
   else *Pack = link->d_Pack;
 #endif
@@ -269,26 +269,26 @@ static inline PetscErrorCode PetscSFLinkGetMPIBuffersAndRequests(PetscSF sf, Pet
   const PetscInt     rootdirect_mpi = link->rootdirect_mpi, leafdirect_mpi = link->leafdirect_mpi;
 
   PetscFunctionBegin;
-  if (link->InitMPIRequests) PetscCall((*link->InitMPIRequests)(sf, link, direction)); // init (persistent) MPI requests
+  if (link->InitMPIRequests != NULL) PetscCall((*link->InitMPIRequests)(sf, link, direction)); // init (persistent) MPI requests
 
-  if (rootbuf) *rootbuf = link->rootbuf[PETSCSF_REMOTE][rootmtype_mpi];
-  if (leafbuf) *leafbuf = link->leafbuf[PETSCSF_REMOTE][leafmtype_mpi];
-  if (rootreqs) *rootreqs = link->rootreqs[direction][rootmtype_mpi][rootdirect_mpi];
-  if (leafreqs) *leafreqs = link->leafreqs[direction][leafmtype_mpi][leafdirect_mpi];
+  if (rootbuf != NULL) *rootbuf = link->rootbuf[PETSCSF_REMOTE][rootmtype_mpi];
+  if (leafbuf != NULL) *leafbuf = link->leafbuf[PETSCSF_REMOTE][leafmtype_mpi];
+  if (rootreqs != NULL) *rootreqs = link->rootreqs[direction][rootmtype_mpi][rootdirect_mpi];
+  if (leafreqs != NULL) *leafreqs = link->leafreqs[direction][leafmtype_mpi][leafdirect_mpi];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static inline PetscErrorCode PetscSFLinkStartCommunication(PetscSF sf, PetscSFLink link, PetscSFDirection direction)
 {
   PetscFunctionBegin;
-  if (link->StartCommunication) PetscCall((*link->StartCommunication)(sf, link, direction));
+  if (link->StartCommunication != NULL) PetscCall((*link->StartCommunication)(sf, link, direction));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static inline PetscErrorCode PetscSFLinkFinishCommunication(PetscSF sf, PetscSFLink link, PetscSFDirection direction)
 {
   PetscFunctionBegin;
-  if (link->FinishCommunication) PetscCall((*link->FinishCommunication)(sf, link, direction));
+  if (link->FinishCommunication != NULL) PetscCall((*link->FinishCommunication)(sf, link, direction));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -303,11 +303,10 @@ static inline PetscErrorCode PetscSFLinkCopyRootBufferInCaseNotUseGpuAwareMPI(Pe
 
   PetscFunctionBegin;
   /* rootdata is on device but we use regular MPI for communication */
-  if (PetscMemTypeDevice(link->rootmtype) && PetscMemTypeHost(link->rootmtype_mpi) && bas->rootbuflen[PETSCSF_REMOTE]) {
-    void  *h_buf = link->rootbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST];
-    void  *d_buf = link->rootbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE];
+  if (PetscMemTypeDevice(link->rootmtype) == PETSC_TRUE && PetscMemTypeHost(link->rootmtype_mpi) == PETSC_TRUE && bas->rootbuflen[PETSCSF_REMOTE]) {
+    void  *h_buf = link->rootbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST], *d_buf = link->rootbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE];
     size_t count = bas->rootbuflen[PETSCSF_REMOTE] * link->unitbytes;
-    if (device2host) PetscCall((*link->Memcpy)(link, PETSC_MEMTYPE_HOST, h_buf, PETSC_MEMTYPE_DEVICE, d_buf, count));
+    if (device2host == PETSC_TRUE) PetscCall((*link->Memcpy)(link, PETSC_MEMTYPE_HOST, h_buf, PETSC_MEMTYPE_DEVICE, d_buf, count));
     else PetscCall((*link->Memcpy)(link, PETSC_MEMTYPE_DEVICE, d_buf, PETSC_MEMTYPE_HOST, h_buf, count));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -316,11 +315,10 @@ static inline PetscErrorCode PetscSFLinkCopyRootBufferInCaseNotUseGpuAwareMPI(Pe
 static inline PetscErrorCode PetscSFLinkCopyLeafBufferInCaseNotUseGpuAwareMPI(PetscSF sf, PetscSFLink link, PetscBool device2host)
 {
   PetscFunctionBegin;
-  if (PetscMemTypeDevice(link->leafmtype) && PetscMemTypeHost(link->leafmtype_mpi) && sf->leafbuflen[PETSCSF_REMOTE]) {
-    void  *h_buf = link->leafbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST];
-    void  *d_buf = link->leafbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE];
+  if (PetscMemTypeDevice(link->leafmtype) == PETSC_TRUE && PetscMemTypeHost(link->leafmtype_mpi) == PETSC_TRUE && sf->leafbuflen[PETSCSF_REMOTE]) {
+    void  *h_buf = link->leafbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST], *d_buf = link->leafbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE];
     size_t count = sf->leafbuflen[PETSCSF_REMOTE] * link->unitbytes;
-    if (device2host) PetscCall((*link->Memcpy)(link, PETSC_MEMTYPE_HOST, h_buf, PETSC_MEMTYPE_DEVICE, d_buf, count));
+    if (device2host == PETSC_TRUE) PetscCall((*link->Memcpy)(link, PETSC_MEMTYPE_HOST, h_buf, PETSC_MEMTYPE_DEVICE, d_buf, count));
     else PetscCall((*link->Memcpy)(link, PETSC_MEMTYPE_DEVICE, d_buf, PETSC_MEMTYPE_HOST, h_buf, count));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -333,7 +331,7 @@ static inline PetscErrorCode PetscSFLinkSyncStreamBeforeCallMPI(PetscSF sf, Pets
 
   PetscFunctionBegin;
   // Make sendbuf ready to read, recvbuf ready to write (other previous operations on recvbuf might finish after MPI_Waitall() if they use different streams)
-  if ((PetscMemTypeDevice(link->rootmtype) && bas->rootbuflen[PETSCSF_REMOTE]) || (PetscMemTypeDevice(link->leafmtype) && sf->leafbuflen[PETSCSF_REMOTE])) PetscCall((*link->SyncStream)(link));
+  if ((PetscMemTypeDevice(link->rootmtype) == PETSC_TRUE && bas->rootbuflen[PETSCSF_REMOTE]) || (PetscMemTypeDevice(link->leafmtype) == PETSC_TRUE && sf->leafbuflen[PETSCSF_REMOTE])) PetscCall((*link->SyncStream)(link));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 #else /* Host only */
@@ -372,15 +370,15 @@ static inline PetscErrorCode PetscSFLinkGetRootPackOptAndIndices(PetscSF sf, Pet
     2) opt != NULL ==> indices are in 3D but not contiguous. On host, indices != NULL since indices are already available and we do not
        want to enforce all operations to use opt; but on device, indices = NULL since we do not want to copy indices to device.
   */
-  if (!bas->rootcontig[scope]) {
+  if (bas->rootcontig[scope] == PETSC_FALSE) {
     offset = (scope == PETSCSF_LOCAL) ? 0 : bas->ioffset[bas->ndiranks];
-    if (PetscMemTypeHost(mtype)) {
+    if (PetscMemTypeHost(mtype) == PETSC_TRUE) {
       *opt     = bas->rootpackopt[scope];
       *indices = bas->irootloc + offset;
     } else {
       size_t size;
-      if (bas->rootpackopt[scope]) {
-        if (!bas->rootpackopt_d[scope]) {
+      if (bas->rootpackopt[scope] != NULL) {
+        if (bas->rootpackopt_d[scope] == NULL) {
           PetscCall(PetscMalloc1(1, &bas->rootpackopt_d[scope]));
           PetscCall(PetscArraycpy(bas->rootpackopt_d[scope], bas->rootpackopt[scope], 1)); /* Make pointers in bas->rootpackopt_d[] still work on host */
           size = (bas->rootpackopt[scope]->n * 7 + 2) * sizeof(PetscInt);                  /* See comments at struct _n_PetscSFPackOpt*/
@@ -389,7 +387,7 @@ static inline PetscErrorCode PetscSFLinkGetRootPackOptAndIndices(PetscSF sf, Pet
         }
         *opt = bas->rootpackopt_d[scope];
       } else { /* On device, we only provide indices when there is no optimization. We're reluctant to copy indices to device. */
-        if (!bas->irootloc_d[scope]) {
+        if (bas->irootloc_d[scope] == NULL) {
           size = bas->rootbuflen[scope] * sizeof(PetscInt);
           PetscCall(PetscSFMalloc(sf, PETSC_MEMTYPE_DEVICE, size, (void **)&bas->irootloc_d[scope]));
           PetscCall((*link->Memcpy)(link, PETSC_MEMTYPE_DEVICE, bas->irootloc_d[scope], PETSC_MEMTYPE_HOST, bas->irootloc + offset, size));
@@ -414,15 +412,15 @@ static inline PetscErrorCode PetscSFLinkGetLeafPackOptAndIndices(PetscSF sf, Pet
   *start   = sf->leafstart[scope];
   *opt     = NULL;
   *indices = NULL;
-  if (!sf->leafcontig[scope]) {
+  if (sf->leafcontig[scope] == PETSC_FALSE) {
     offset = (scope == PETSCSF_LOCAL) ? 0 : sf->roffset[sf->ndranks];
-    if (PetscMemTypeHost(mtype)) {
+    if (PetscMemTypeHost(mtype) == PETSC_TRUE) {
       *opt     = sf->leafpackopt[scope];
       *indices = sf->rmine + offset;
     } else {
       size_t size;
-      if (sf->leafpackopt[scope]) {
-        if (!sf->leafpackopt_d[scope]) {
+      if (sf->leafpackopt[scope] != NULL) {
+        if (sf->leafpackopt_d[scope] == NULL) {
           PetscCall(PetscMalloc1(1, &sf->leafpackopt_d[scope]));
           PetscCall(PetscArraycpy(sf->leafpackopt_d[scope], sf->leafpackopt[scope], 1));
           size = (sf->leafpackopt[scope]->n * 7 + 2) * sizeof(PetscInt);                                       /* See comments at struct _n_PetscSFPackOpt*/
@@ -431,7 +429,7 @@ static inline PetscErrorCode PetscSFLinkGetLeafPackOptAndIndices(PetscSF sf, Pet
         }
         *opt = sf->leafpackopt_d[scope];
       } else {
-        if (!sf->rmine_d[scope]) {
+        if (sf->rmine_d[scope] == NULL) {
           size = sf->leafbuflen[scope] * sizeof(PetscInt);
           PetscCall(PetscSFMalloc(sf, PETSC_MEMTYPE_DEVICE, size, (void **)&sf->rmine_d[scope]));
           PetscCall((*link->Memcpy)(link, PETSC_MEMTYPE_DEVICE, sf->rmine_d[scope], PETSC_MEMTYPE_HOST, sf->rmine + offset, size));

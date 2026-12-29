@@ -25,7 +25,7 @@ static PetscErrorCode zero_private(PetscInt dim, PetscReal time, const PetscReal
 PetscErrorCode PetscConvEstDestroy(PetscConvEst *ce)
 {
   PetscFunctionBegin;
-  if (!*ce) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*ce == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*ce, PETSC_OBJECT_CLASSID, 1);
   if (--((PetscObject)*ce)->refct > 0) {
     *ce = NULL;
@@ -143,16 +143,16 @@ PetscErrorCode PetscConvEstSetSolver(PetscConvEst ce, PetscObject solver)
 @*/
 PetscErrorCode PetscConvEstSetUp(PetscConvEst ce)
 {
-  PetscInt Nf, f, Nds, s;
+  PetscInt Nf, Nds;
 
   PetscFunctionBegin;
   PetscCall(DMGetNumFields(ce->idm, &Nf));
   ce->Nf = PetscMax(Nf, 1);
   PetscCall(PetscMalloc2((ce->Nr + 1) * ce->Nf, &ce->dofs, (ce->Nr + 1) * ce->Nf, &ce->errors));
   PetscCall(PetscCalloc3(ce->Nf, &ce->initGuess, ce->Nf, &ce->exactSol, ce->Nf, &ce->ctxs));
-  for (f = 0; f < Nf; ++f) ce->initGuess[f] = zero_private;
+  for (PetscInt f = 0; f < Nf; ++f) ce->initGuess[f] = zero_private;
   PetscCall(DMGetNumDS(ce->idm, &Nds));
-  for (s = 0; s < Nds; ++s) {
+  for (PetscInt s = 0; s < Nds; ++s) {
     PetscDS         ds;
     DMLabel         label;
     IS              fieldIS;
@@ -161,14 +161,14 @@ PetscErrorCode PetscConvEstSetUp(PetscConvEst ce)
 
     PetscCall(DMGetRegionNumDS(ce->idm, s, &label, &fieldIS, &ds, NULL));
     PetscCall(PetscDSGetNumFields(ds, &dsNf));
-    if (fieldIS) PetscCall(ISGetIndices(fieldIS, &fields));
-    for (f = 0; f < dsNf; ++f) {
+    if (fieldIS != NULL) PetscCall(ISGetIndices(fieldIS, &fields));
+    for (PetscInt f = 0; f < dsNf; ++f) {
       const PetscInt field = fields[f];
       PetscCall(PetscDSGetExactSolution(ds, field, &ce->exactSol[field], &ce->ctxs[field]));
     }
-    if (fieldIS) PetscCall(ISRestoreIndices(fieldIS, &fields));
+    if (fieldIS != NULL) PetscCall(ISRestoreIndices(fieldIS, &fields));
   }
-  for (f = 0; f < Nf; ++f) PetscCheck(ce->exactSol[f], PetscObjectComm((PetscObject)ce), PETSC_ERR_ARG_WRONG, "DS must contain exact solution functions in order to estimate convergence, missing for field %" PetscInt_FMT, f);
+  for (PetscInt f = 0; f < Nf; ++f) PetscCheck(ce->exactSol[f] != NULL, PetscObjectComm((PetscObject)ce), PETSC_ERR_ARG_WRONG, "DS must contain exact solution functions in order to estimate convergence, missing for field %" PetscInt_FMT, f);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -193,7 +193,7 @@ PetscErrorCode PetscConvEstComputeInitialGuess(PetscConvEst ce, PetscInt r, DM d
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ce, PETSC_OBJECT_CLASSID, 1);
-  if (dm) PetscValidHeaderSpecific(dm, DM_CLASSID, 3);
+  if (dm != NULL) PetscValidHeaderSpecific(dm, DM_CLASSID, 3);
   PetscValidHeaderSpecific(u, VEC_CLASSID, 4);
   PetscUseTypeMethod(ce, initguess, r, dm, u);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -221,7 +221,7 @@ PetscErrorCode PetscConvEstComputeError(PetscConvEst ce, PetscInt r, DM dm, Vec 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ce, PETSC_OBJECT_CLASSID, 1);
-  if (dm) PetscValidHeaderSpecific(dm, DM_CLASSID, 3);
+  if (dm != NULL) PetscValidHeaderSpecific(dm, DM_CLASSID, 3);
   PetscValidHeaderSpecific(u, VEC_CLASSID, 4);
   PetscAssertPointer(errors, 5);
   PetscUseTypeMethod(ce, computeerror, r, dm, u, errors);
@@ -247,17 +247,16 @@ PetscErrorCode PetscConvEstComputeError(PetscConvEst ce, PetscInt r, DM dm, Vec 
 PetscErrorCode PetscConvEstMonitorDefault(PetscConvEst ce, PetscInt r)
 {
   MPI_Comm comm;
-  PetscInt f;
 
   PetscFunctionBegin;
-  if (ce->monitor) {
+  if (ce->monitor == PETSC_TRUE) {
     PetscInt  *dofs   = &ce->dofs[r * ce->Nf];
     PetscReal *errors = &ce->errors[r * ce->Nf];
 
     PetscCall(PetscObjectGetComm((PetscObject)ce, &comm));
     PetscCall(PetscPrintf(comm, "N: "));
     if (ce->Nf > 1) PetscCall(PetscPrintf(comm, "["));
-    for (f = 0; f < ce->Nf; ++f) {
+    for (PetscInt f = 0; f < ce->Nf; ++f) {
       if (f > 0) PetscCall(PetscPrintf(comm, ", "));
       PetscCall(PetscPrintf(comm, "%7" PetscInt_FMT, dofs[f]));
     }
@@ -265,7 +264,7 @@ PetscErrorCode PetscConvEstMonitorDefault(PetscConvEst ce, PetscInt r)
     PetscCall(PetscPrintf(comm, "  "));
     PetscCall(PetscPrintf(comm, "L_2 Error: "));
     if (ce->Nf > 1) PetscCall(PetscPrintf(comm, "["));
-    for (f = 0; f < ce->Nf; ++f) {
+    for (PetscInt f = 0; f < ce->Nf; ++f) {
       if (f > 0) PetscCall(PetscPrintf(comm, ", "));
       if (errors[f] < 1.0e-11) PetscCall(PetscPrintf(comm, "< 1e-11"));
       else PetscCall(PetscPrintf(comm, "%g", (double)errors[f]));
@@ -303,7 +302,7 @@ static PetscErrorCode PetscConvEstComputeErrorSNES_Private(PetscConvEst ce, Pets
   PetscCall(DMComputeL2FieldDiff(dm, 0.0, ce->exactSol, ce->ctxs, u, errors));
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)ce, &prefix));
   PetscCall(PetscOptionsHasName(NULL, prefix, "-convest_error_view", &errorView));
-  if (errorView) {
+  if (errorView == PETSC_TRUE) {
     DM                   dmError;
     PetscFE              feError, fe;
     PetscQuadrature      quad;
@@ -339,16 +338,15 @@ static PetscErrorCode PetscConvEstComputeErrorSNES_Private(PetscConvEst ce, Pets
 
 static PetscErrorCode PetscConvEstSetJacobianNullSpace_Private(PetscConvEst ce, SNES snes)
 {
-  DM       dm;
-  PetscInt f;
+  DM dm;
 
   PetscFunctionBegin;
   PetscCall(SNESGetDM(snes, &dm));
-  for (f = 0; f < ce->Nf; ++f) {
+  for (PetscInt f = 0; f < ce->Nf; ++f) {
     PetscErrorCode (*nspconstr)(DM, PetscInt, PetscInt, MatNullSpace *);
 
     PetscCall(DMGetNullSpaceConstructor(dm, f, &nspconstr));
-    if (nspconstr) {
+    if (nspconstr != NULL) {
       MatNullSpace nullsp;
       Mat          J;
 
@@ -369,7 +367,7 @@ static PetscErrorCode PetscConvEstGetConvRateSNES_Private(PetscConvEst ce, Petsc
   DM         *dm;
   PetscObject disc;
   PetscReal  *x, *y, slope, intercept;
-  PetscInt    Nr = ce->Nr, r, f, dim, oldlevel, oldnlev;
+  PetscInt    Nr = ce->Nr, dim, oldlevel, oldnlev;
   void       *ctx;
 
   PetscFunctionBegin;
@@ -381,7 +379,7 @@ static PetscErrorCode PetscConvEstGetConvRateSNES_Private(PetscConvEst ce, Petsc
   PetscCall(PetscMalloc1(Nr + 1, &dm));
   /* Loop over meshes */
   dm[0] = ce->idm;
-  for (r = 0; r <= Nr; ++r) {
+  for (PetscInt r = 0; r <= Nr; ++r) {
     Vec           u;
     PetscLogStage stage;
     char          stageName[PETSC_MAX_PATH_LEN];
@@ -392,7 +390,7 @@ static PetscErrorCode PetscConvEstGetConvRateSNES_Private(PetscConvEst ce, Petsc
     if (stage < 0) PetscCall(PetscLogStageRegister(stageName, &stage));
     PetscCall(PetscLogStagePush(stage));
     if (r > 0) {
-      if (!ce->noRefine) {
+      if (ce->noRefine == PETSC_FALSE) {
         PetscCall(DMRefine(dm[r - 1], MPI_COMM_NULL, &dm[r]));
         PetscCall(DMSetCoarseDM(dm[r], dm[r - 1]));
       } else {
@@ -407,7 +405,7 @@ static PetscErrorCode PetscConvEstGetConvRateSNES_Private(PetscConvEst ce, Petsc
       PetscCall(DMCopyTransform(ce->idm, dm[r]));
       PetscCall(PetscObjectGetName((PetscObject)dm[r - 1], &dmname));
       PetscCall(PetscObjectSetName((PetscObject)dm[r], dmname));
-      for (f = 0; f < ce->Nf; ++f) {
+      for (PetscInt f = 0; f < ce->Nf; ++f) {
         PetscErrorCode (*nspconstr)(DM, PetscInt, PetscInt, MatNullSpace *);
 
         PetscCall(DMGetNullSpaceConstructor(dm[r - 1], f, &nspconstr));
@@ -434,7 +432,7 @@ static PetscErrorCode PetscConvEstGetConvRateSNES_Private(PetscConvEst ce, Petsc
     PetscCall(PetscLogEventBegin(ce->event, ce, 0, 0, 0));
     PetscCall(PetscConvEstComputeError(ce, r, dm[r], u, &ce->errors[r * ce->Nf]));
     PetscCall(PetscLogEventEnd(ce->event, ce, 0, 0, 0));
-    for (f = 0; f < ce->Nf; ++f) {
+    for (PetscInt f = 0; f < ce->Nf; ++f) {
       PetscSection s, fs;
       /* Could use DMGetOutputDM() to add in Dirichlet dofs */
       PetscCall(DMGetLocalSection(dm[r], &s));
@@ -459,11 +457,11 @@ static PetscErrorCode PetscConvEstGetConvRateSNES_Private(PetscConvEst ce, Petsc
     PetscCall(VecDestroy(&u));
     PetscCall(PetscLogStagePop());
   }
-  for (r = 1; r <= Nr; ++r) PetscCall(DMDestroy(&dm[r]));
+  for (PetscInt r = 1; r <= Nr; ++r) PetscCall(DMDestroy(&dm[r]));
   /* Fit convergence rate */
   PetscCall(PetscMalloc2(Nr + 1, &x, Nr + 1, &y));
-  for (f = 0; f < ce->Nf; ++f) {
-    for (r = 0; r <= Nr; ++r) {
+  for (PetscInt f = 0; f < ce->Nf; ++f) {
+    for (PetscInt r = 0; r <= Nr; ++r) {
       x[r] = PetscLog10Real(ce->dofs[r * ce->Nf + f]);
       y[r] = PetscLog10Real(ce->errors[r * ce->Nf + f]);
     }
@@ -527,11 +525,9 @@ static PetscErrorCode PetscConvEstGetConvRateSNES_Private(PetscConvEst ce, Petsc
 @*/
 PetscErrorCode PetscConvEstGetConvRate(PetscConvEst ce, PetscReal alpha[])
 {
-  PetscInt f;
-
   PetscFunctionBegin;
   if (ce->event < 0) PetscCall(PetscLogEventRegister("ConvEst Error", PETSC_OBJECT_CLASSID, &ce->event));
-  for (f = 0; f < ce->Nf; ++f) alpha[f] = 0.0;
+  for (PetscInt f = 0; f < ce->Nf; ++f) alpha[f] = 0.0;
   PetscUseTypeMethod(ce, getconvrate, alpha);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -559,13 +555,13 @@ PetscErrorCode PetscConvEstRateView(PetscConvEst ce, const PetscReal alpha[], Pe
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isAscii));
-  if (isAscii) {
-    PetscInt Nf = ce->Nf, f;
+  if (isAscii == PETSC_TRUE) {
+    PetscInt Nf = ce->Nf;
 
     PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)ce)->tablevel));
     PetscCall(PetscViewerASCIIPrintf(viewer, "L_2 convergence rate: "));
     if (Nf > 1) PetscCall(PetscViewerASCIIPrintf(viewer, "["));
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       if (f > 0) PetscCall(PetscViewerASCIIPrintf(viewer, ", "));
       PetscCall(PetscViewerASCIIPrintf(viewer, "%#.2g", (double)alpha[f]));
     }

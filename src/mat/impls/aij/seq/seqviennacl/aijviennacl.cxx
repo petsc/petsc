@@ -32,8 +32,8 @@ PetscErrorCode MatViennaCLCopyToGPU(Mat A)
       PetscCall(PetscLogEventBegin(MAT_ViennaCLCopyToGPU, A, 0, 0, 0));
 
       try {
-        if (a->compressedrow.use) {
-          if (!viennaclstruct->compressed_mat) viennaclstruct->compressed_mat = new ViennaCLCompressedAIJMatrix();
+        if (a->compressedrow.use == PETSC_TRUE) {
+          if (viennaclstruct->compressed_mat == nullptr) viennaclstruct->compressed_mat = new ViennaCLCompressedAIJMatrix();
 
           // Since PetscInt is different from cl_uint, we have to convert:
           viennacl::backend::mem_handle dummy;
@@ -53,7 +53,7 @@ PetscErrorCode MatViennaCLCopyToGPU(Mat A)
           viennaclstruct->compressed_mat->set(row_buffer.get(), row_indices.get(), col_buffer.get(), a->a, A->rmap->n, A->cmap->n, a->compressedrow.nrows, a->nz);
           PetscCall(PetscLogCpuToGpu(((2 * a->compressedrow.nrows) + 1 + a->nz) * sizeof(PetscInt) + (a->nz) * sizeof(PetscScalar)));
         } else {
-          if (!viennaclstruct->mat) viennaclstruct->mat = new ViennaCLAIJMatrix();
+          if (viennaclstruct->mat == nullptr) viennaclstruct->mat = new ViennaCLAIJMatrix();
 
           // Since PetscInt is in general different from cl_uint, we have to convert:
           viennacl::backend::mem_handle dummy;
@@ -75,16 +75,12 @@ PetscErrorCode MatViennaCLCopyToGPU(Mat A)
       }
 
       // Create temporary vector for v += A*x:
-      if (viennaclstruct->tempvec) {
+      if (viennaclstruct->tempvec != nullptr) {
         if (viennaclstruct->tempvec->size() != static_cast<std::size_t>(A->rmap->n)) {
           delete (ViennaCLVector *)viennaclstruct->tempvec;
           viennaclstruct->tempvec = new ViennaCLVector(A->rmap->n);
-        } else {
-          viennaclstruct->tempvec->clear();
-        }
-      } else {
-        viennaclstruct->tempvec = new ViennaCLVector(A->rmap->n);
-      }
+        } else viennaclstruct->tempvec->clear();
+      } else viennaclstruct->tempvec = new ViennaCLVector(A->rmap->n);
 
       A->offloadmask = PETSC_OFFLOAD_BOTH;
 
@@ -102,16 +98,16 @@ PetscErrorCode MatViennaCLCopyFromGPU(Mat A, const ViennaCLAIJMatrix *Agpu)
 
   PetscFunctionBegin;
   if (A->offloadmask == PETSC_OFFLOAD_BOTH) PetscFunctionReturn(PETSC_SUCCESS);
-  if (A->offloadmask == PETSC_OFFLOAD_UNALLOCATED && Agpu) {
+  if (A->offloadmask == PETSC_OFFLOAD_UNALLOCATED && Agpu != nullptr) {
     try {
-      PetscCheck(!a->compressedrow.use, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "ViennaCL: Cannot handle row compression for GPU matrices");
+      PetscCheck(a->compressedrow.use == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "ViennaCL: Cannot handle row compression for GPU matrices");
       PetscCheck((PetscInt)Agpu->size1() == m, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "GPU matrix has %lu rows, should be %" PetscInt_FMT, Agpu->size1(), m);
       a->nz           = Agpu->nnz();
       a->maxnz        = a->nz; /* Since we allocate exactly the right amount */
       A->preallocated = PETSC_TRUE;
-      if (a->free_a) PetscCall(PetscShmgetDeallocateArray((void **)a->a));
-      if (a->free_ij) PetscCall(PetscShmgetDeallocateArray((void **)a->j));
-      if (a->free_ij) PetscCall(PetscShmgetDeallocateArray((void **)a->i));
+      if (a->free_a == PETSC_TRUE) PetscCall(PetscShmgetDeallocateArray((void **)a->a));
+      if (a->free_ij == PETSC_TRUE) PetscCall(PetscShmgetDeallocateArray((void **)a->j));
+      if (a->free_ij == PETSC_TRUE) PetscCall(PetscShmgetDeallocateArray((void **)a->i));
       PetscCall(PetscShmgetAllocateArray(a->nz, sizeof(PetscScalar), (void **)&a->a));
       PetscCall(PetscShmgetAllocateArray(a->nz, sizeof(PetscInt), (void **)&a->j));
       PetscCall(PetscShmgetAllocateArray(m + 1, sizeof(PetscInt), (void **)&a->i));
@@ -150,17 +146,13 @@ PetscErrorCode MatViennaCLCopyFromGPU(Mat A, const ViennaCLAIJMatrix *Agpu)
     } catch (std::exception const &ex) {
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "ViennaCL error: %s", ex.what());
     }
-  } else if (A->offloadmask == PETSC_OFFLOAD_UNALLOCATED) {
-    PetscFunctionReturn(PETSC_SUCCESS);
-  } else {
-    if (!Agpu && A->offloadmask != PETSC_OFFLOAD_GPU) PetscFunctionReturn(PETSC_SUCCESS);
+  } else if (A->offloadmask == PETSC_OFFLOAD_UNALLOCATED) PetscFunctionReturn(PETSC_SUCCESS);
+  else {
+    if (Agpu == nullptr && A->offloadmask != PETSC_OFFLOAD_GPU) PetscFunctionReturn(PETSC_SUCCESS);
 
-    PetscCheck(!a->compressedrow.use, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "ViennaCL: Cannot handle row compression for GPU matrices");
-    if (!Agpu) {
-      viennacl::backend::memory_read(viennaclstruct->mat->handle(), 0, sizeof(PetscScalar) * viennaclstruct->mat->nnz(), a->a);
-    } else {
-      viennacl::backend::memory_read(Agpu->handle(), 0, sizeof(PetscScalar) * Agpu->nnz(), a->a);
-    }
+    PetscCheck(a->compressedrow.use == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "ViennaCL: Cannot handle row compression for GPU matrices");
+    if (Agpu == nullptr) viennacl::backend::memory_read(viennaclstruct->mat->handle(), 0, sizeof(PetscScalar) * viennaclstruct->mat->nnz(), a->a);
+    else viennacl::backend::memory_read(Agpu->handle(), 0, sizeof(PetscScalar) * Agpu->nnz(), a->a);
   }
   A->offloadmask = PETSC_OFFLOAD_BOTH;
   /* This assembly prevents resetting the flag to PETSC_OFFLOAD_CPU and recopying */
@@ -184,11 +176,8 @@ static PetscErrorCode MatMult_SeqAIJViennaCL(Mat A, Vec xx, Vec yy)
     PetscCall(VecViennaCLGetArrayWrite(yy, &ygpu));
     PetscCall(PetscLogGpuTimeBegin());
     try {
-      if (a->compressedrow.use) {
-        *ygpu = viennacl::linalg::prod(*viennaclstruct->compressed_mat, *xgpu);
-      } else {
-        *ygpu = viennacl::linalg::prod(*viennaclstruct->mat, *xgpu);
-      }
+      if (a->compressedrow.use == PETSC_TRUE) *ygpu = viennacl::linalg::prod(*viennaclstruct->compressed_mat, *xgpu);
+      else *ygpu = viennacl::linalg::prod(*viennaclstruct->mat, *xgpu);
       ViennaCLWaitForGPU();
     } catch (std::exception const &ex) {
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "ViennaCL error: %s", ex.what());
@@ -197,9 +186,7 @@ static PetscErrorCode MatMult_SeqAIJViennaCL(Mat A, Vec xx, Vec yy)
     PetscCall(VecViennaCLRestoreArrayRead(xx, &xgpu));
     PetscCall(VecViennaCLRestoreArrayWrite(yy, &ygpu));
     PetscCall(PetscLogGpuFlops(2.0 * a->nz - a->nonzerorowcnt));
-  } else {
-    PetscCall(VecSet_SeqViennaCL(yy, 0));
-  }
+  } else PetscCall(VecSet_SeqViennaCL(yy, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -219,7 +206,7 @@ static PetscErrorCode MatMultAdd_SeqAIJViennaCL(Mat A, Vec xx, Vec yy, Vec zz)
       PetscCall(VecViennaCLGetArrayRead(yy, &ygpu));
       PetscCall(VecViennaCLGetArrayWrite(zz, &zgpu));
       PetscCall(PetscLogGpuTimeBegin());
-      if (a->compressedrow.use) *viennaclstruct->tempvec = viennacl::linalg::prod(*viennaclstruct->compressed_mat, *xgpu);
+      if (a->compressedrow.use == PETSC_TRUE) *viennaclstruct->tempvec = viennacl::linalg::prod(*viennaclstruct->compressed_mat, *xgpu);
       else *viennaclstruct->tempvec = viennacl::linalg::prod(*viennaclstruct->mat, *xgpu);
       if (zz != yy) *zgpu = *ygpu + *viennaclstruct->tempvec;
       else *zgpu += *viennaclstruct->tempvec;
@@ -233,9 +220,7 @@ static PetscErrorCode MatMultAdd_SeqAIJViennaCL(Mat A, Vec xx, Vec yy, Vec zz)
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "ViennaCL error: %s", ex.what());
     }
     PetscCall(PetscLogGpuFlops(2.0 * a->nz));
-  } else {
-    PetscCall(VecCopy_SeqViennaCL(yy, zz));
-  }
+  } else PetscCall(VecCopy_SeqViennaCL(yy, zz));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -244,7 +229,7 @@ static PetscErrorCode MatAssemblyEnd_SeqAIJViennaCL(Mat A, MatAssemblyType mode)
   PetscFunctionBegin;
   PetscCall(MatAssemblyEnd_SeqAIJ(A, mode));
   if (mode == MAT_FLUSH_ASSEMBLY) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!A->boundtocpu) PetscCall(MatViennaCLCopyToGPU(A));
+  if (A->boundtocpu == PETSC_FALSE) PetscCall(MatViennaCLCopyToGPU(A));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -299,7 +284,7 @@ static PetscErrorCode MatDestroy_SeqAIJViennaCL(Mat A)
 
   PetscFunctionBegin;
   try {
-    if (viennaclcontainer) {
+    if (viennaclcontainer != nullptr) {
       delete viennaclcontainer->tempvec;
       delete viennaclcontainer->mat;
       delete viennaclcontainer->compressed_mat;
@@ -350,7 +335,7 @@ static PetscErrorCode MatDuplicate_SeqAIJViennaCL(Mat A, MatDuplicateOption cpva
   C->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
 
   /* If the source matrix is already assembled, copy the destination matrix to the GPU */
-  if (C->assembled) PetscCall(MatViennaCLCopyToGPU(C));
+  if (C->assembled == PETSC_TRUE) PetscCall(MatViennaCLCopyToGPU(C));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -407,12 +392,9 @@ static PetscErrorCode MatBindToCPU_SeqAIJViennaCL(Mat A, PetscBool flg)
 
   PetscFunctionBegin;
   A->boundtocpu = flg;
-  if (flg && a->inode.size_csr) {
-    a->inode.use = PETSC_TRUE;
-  } else {
-    a->inode.use = PETSC_FALSE;
-  }
-  if (flg) {
+  if (flg == PETSC_TRUE && a->inode.size_csr != nullptr) a->inode.use = PETSC_TRUE;
+  else a->inode.use = PETSC_FALSE;
+  if (flg == PETSC_TRUE) {
     /* make sure we have an up-to-date copy on the CPU */
     PetscCall(MatViennaCLCopyFromGPU(A, (const ViennaCLAIJMatrix *)NULL));
     A->ops->mult        = MatMult_SeqAIJ;
@@ -468,7 +450,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJViennaCL(Mat A, MatType type
   B->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
 
   /* If the source matrix is already assembled, copy the destination matrix to the GPU */
-  if (B->assembled) PetscCall(MatViennaCLCopyToGPU(B));
+  if (B->assembled == PETSC_TRUE) PetscCall(MatViennaCLCopyToGPU(B));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

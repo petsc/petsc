@@ -35,7 +35,7 @@ PetscErrorCode AOInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (AOPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (AOPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   AOPackageInitialized = PETSC_TRUE;
   /* Register Classes */
   PetscCall(PetscClassIdRegister("Application Order", &AO_CLASSID));
@@ -53,9 +53,9 @@ PetscErrorCode AOInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("ao", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(AO_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(AO_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(AOFinalizePackage));
@@ -91,11 +91,11 @@ PetscErrorCode AOSetType(AO ao, AOType method)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ao, AO_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)ao, method, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(AORegisterAll());
   PetscCall(PetscFunctionListFind(AOList, method, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)ao), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown AO type: %s", method);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)ao), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown AO type: %s", method);
   PetscTryTypeMethod(ao, destroy);
   ao->ops->destroy = NULL;
 
@@ -169,7 +169,7 @@ PETSC_INTERN PetscErrorCode AOCreate_MemoryScalable(AO ao);
 PetscErrorCode AORegisterAll(void)
 {
   PetscFunctionBegin;
-  if (AORegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (AORegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   AORegisterAllCalled = PETSC_TRUE;
 
   PetscCall(AORegister(AOBASIC, AOCreate_Basic));

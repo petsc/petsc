@@ -7,14 +7,13 @@ static char help[] = "Plots the various potentials used in the examples.\n";
 int main(int argc, char **argv)
 {
   PetscDrawLG         lg;
-  PetscInt            Mx = 100, i;
+  PetscInt            Mx = 100;
   PetscReal           x, hx = .1 / Mx, pause, xx[3], yy[3];
   PetscDraw           draw;
   const char *const   legend[] = {"(1 - u^2)^2", "1 - u^2", "-(1 - u)log(1 - u)"};
   PetscDrawAxis       axis;
   PetscDrawViewPorts *ports;
 
-  PetscFunctionBegin;
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscViewerDrawResize(PETSC_VIEWER_DRAW_(PETSC_COMM_WORLD), 1200, 800));
@@ -31,7 +30,7 @@ int main(int argc, char **argv)
   PetscCall(PetscDrawLGSetDimension(lg, 3));
   PetscCall(PetscDrawViewPortsSet(ports, 1));
   x = .9;
-  for (i = 0; i < Mx; i++) {
+  for (PetscInt i = 0; i < Mx; i++) {
     xx[0] = xx[1] = xx[2] = x;
     yy[0]                 = (1. - x * x) * (1. - x * x);
     yy[1]                 = (1. - x * x);
@@ -51,7 +50,7 @@ int main(int argc, char **argv)
   PetscCall(PetscDrawViewPortsSet(ports, 0));
   PetscCall(PetscDrawLGReset(lg));
   x = .9;
-  for (i = 0; i < Mx; i++) {
+  for (PetscInt i = 0; i < Mx; i++) {
     xx[0] = xx[1] = xx[2] = x;
     yy[0]                 = x * x * x - x;
     yy[1]                 = -x;

@@ -10,11 +10,9 @@ static char help[] = "Test memory scalable AO.\n\n";
 
 int main(int argc, char *argv[])
 {
-  PetscInt       n_global = 16;
+  PetscInt       n_global = 16, local_size, start, end;
   MPI_Comm       comm;
   PetscLayout    layout;
-  PetscInt       local_size;
-  PetscInt       start, end;
   PetscMPIInt    rank;
   PetscInt      *app_indices, *petsc_indices, *ia, *ia0;
   AO             app2petsc;

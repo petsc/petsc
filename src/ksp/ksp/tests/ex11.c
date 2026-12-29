@@ -8,8 +8,7 @@ and run with -f underworld32.gz\n\n";
 
 static PetscErrorCode replace_submats(Mat A, IS isu, IS isp)
 {
-  Mat         A11, A22, A12, A21;
-  Mat         nA11, nA22, nA12, nA21;
+  Mat         A11, A22, A12, A21, nA11, nA22, nA12, nA21;
   const char *prefix;
 
   PetscFunctionBeginUser;
@@ -59,7 +58,7 @@ PetscErrorCode LSCLoadTestOperators(Mat *A11, Mat *A12, Mat *A21, Mat *A22, Vec 
   PetscCall(VecCreate(PETSC_COMM_WORLD, b2));
   /* Load matrices from a Q1-P0 discretisation of variable viscosity Stokes. The matrix blocks are packed into one file. */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", filename, sizeof(filename), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must provide a matrix file with -f");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must provide a matrix file with -f");
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, filename, FILE_MODE_READ, &viewer));
   PetscCall(MatLoad(*A11, viewer));
   PetscCall(MatLoad(*A12, viewer));
@@ -76,7 +75,7 @@ PetscErrorCode LoadTestMatrices(Mat *_A, Vec *_x, Vec *_b, IS *_isu, IS *_isp)
   Vec         f, h, x, b, bX[2];
   Mat         A, Auu, Aup, Apu, App, bA[2][2];
   IS          is_u, is_p, bis[2];
-  PetscInt    lnu, lnp, nu, np, i, start_u, end_u, start_p, end_p;
+  PetscInt    lnu, lnp, nu, np, start_u, end_u, start_p, end_p;
   VecScatter *vscat;
   PetscMPIInt rank;
 
@@ -120,7 +119,7 @@ PetscErrorCode LoadTestMatrices(Mat *_A, Vec *_x, Vec *_b, IS *_isu, IS *_isp)
   bX[0] = f;
   bX[1] = h;
   PetscCall(PetscMalloc1(2, &vscat));
-  for (i = 0; i < 2; i++) {
+  for (PetscInt i = 0; i < 2; i++) {
     PetscCall(VecScatterCreate(b, bis[i], bX[i], NULL, &vscat[i]));
     PetscCall(VecScatterBegin(vscat[i], bX[i], b, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(vscat[i], bX[i], b, INSERT_VALUES, SCATTER_REVERSE));
@@ -157,12 +156,10 @@ PetscErrorCode port_lsd_bfbt(void)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_fs", &test_fs, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-set_symmetry", &set_symmetry, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_sbaij", &test_sbaij, NULL));
-  if (!test_fs) {
+  if (test_fs == PETSC_FALSE) {
     PetscCall(PetscObjectReference((PetscObject)A));
     P = A;
-  } else {
-    PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &P));
-  }
+  } else PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &P));
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp_A));
   PetscCall(KSPSetOptionsPrefix(ksp_A, "fc_"));
   PetscCall(KSPSetOperators(ksp_A, A, P));
@@ -170,12 +167,12 @@ PetscErrorCode port_lsd_bfbt(void)
   PetscCall(KSPSetFromOptions(ksp_A));
   PetscCall(KSPGetPC(ksp_A, &pc_A));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc_A, PCFIELDSPLIT, &test_fs));
-  if (!test_fs) {
+  if (test_fs == PETSC_FALSE) {
     PetscCall(MatDestroy(&P));
     PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &P));
-    if (set_symmetry || test_sbaij) {
+    if (set_symmetry == PETSC_TRUE || test_sbaij == PETSC_TRUE) {
       PetscCall(MatSetOption(P, MAT_SYMMETRIC, PETSC_TRUE));
-      if (test_sbaij) PetscCall(MatConvert(P, MATSBAIJ, MAT_INPLACE_MATRIX, &P));
+      if (test_sbaij == PETSC_TRUE) PetscCall(MatConvert(P, MATSBAIJ, MAT_INPLACE_MATRIX, &P));
     }
     PetscCall(KSPSetOperators(ksp_A, A, P));
     PetscCall(KSPSetFromOptions(ksp_A));

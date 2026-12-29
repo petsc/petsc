@@ -135,8 +135,8 @@ PetscErrorCode SNESNewtonTRDCSetPreCheck(SNES snes, PetscErrorCode (*func)(SNES 
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (func) tr->precheck = func;
-  if (ctx) tr->precheckctx = ctx;
+  if (func != NULL) tr->precheck = func;
+  if (ctx != NULL) tr->precheckctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -169,8 +169,8 @@ PetscErrorCode SNESNewtonTRDCGetPreCheck(SNES snes, PetscErrorCode (**func)(SNES
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (func) *func = tr->precheck;
-  if (ctx) *(void **)ctx = tr->precheckctx;
+  if (func != NULL) *func = tr->precheck;
+  if (ctx != NULL) *(void **)ctx = tr->precheckctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -208,8 +208,8 @@ PetscErrorCode SNESNewtonTRDCSetPostCheck(SNES snes, PetscErrorCode (*func)(SNES
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (func) tr->postcheck = func;
-  if (ctx) tr->postcheckctx = ctx;
+  if (func != NULL) tr->postcheck = func;
+  if (ctx != NULL) tr->postcheckctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -244,8 +244,8 @@ PetscErrorCode SNESNewtonTRDCGetPostCheck(SNES snes, PetscErrorCode (**func)(SNE
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (func) *func = tr->postcheck;
-  if (ctx) *(void **)ctx = tr->postcheckctx;
+  if (func != NULL) *func = tr->postcheck;
+  if (ctx != NULL) *(void **)ctx = tr->postcheckctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -273,7 +273,7 @@ static PetscErrorCode SNESNewtonTRDCPreCheck(SNES snes, Vec X, Vec Y, PetscBool 
 
   PetscFunctionBegin;
   *changed_Y = PETSC_FALSE;
-  if (tr->precheck) {
+  if (tr->precheck != NULL) {
     PetscCall((*tr->precheck)(snes, X, Y, changed_Y, tr->precheckctx));
     PetscValidLogicalCollectiveBool(snes, *changed_Y, 4);
   }
@@ -310,7 +310,7 @@ static PetscErrorCode SNESNewtonTRDCPostCheck(SNES snes, Vec X, Vec Y, Vec W, Pe
   PetscFunctionBegin;
   *changed_Y = PETSC_FALSE;
   *changed_W = PETSC_FALSE;
-  if (tr->postcheck) {
+  if (tr->postcheck != NULL) {
     PetscCall((*tr->postcheck)(snes, X, Y, W, changed_Y, changed_W, tr->postcheckctx));
     PetscValidLogicalCollectiveBool(snes, *changed_Y, 5);
     PetscValidLogicalCollectiveBool(snes, *changed_W, 6);
@@ -327,10 +327,9 @@ static PetscErrorCode SNESNewtonTRDCPostCheck(SNES snes, Vec X, Vec Y, Vec W, Pe
 static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
 {
   SNES_NEWTONTRDC            *neP = (SNES_NEWTONTRDC *)snes->data;
-  Vec                         X, F, Y, G, W, GradF, YNtmp;
-  Vec                         YCtmp;
+  Vec                         X, F, Y, G, W, GradF, YNtmp, YCtmp;
   Mat                         jac;
-  PetscInt                    maxits, i, j, lits, inner_count, bs;
+  PetscInt                    maxits, i, lits, inner_count, bs;
   PetscReal                   rho, fnorm, gnorm, xnorm = 0, delta, ynorm, temp_xnorm, temp_ynorm; /* TRDC inner iteration */
   PetscReal                   inorms[99];                                                         /* need to make it dynamic eventually, fixed max block size of 99 for now */
   PetscReal                   deltaM, ynnorm, f0, mp, gTy, g, yTHy;                               /* rho calculation */
@@ -354,7 +353,7 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
   YNtmp  = snes->work[4];  /* Newton solution */
   YCtmp  = snes->work[5];  /* Cauchy solution */
 
-  PetscCheck(!snes->xl && !snes->xu && !snes->ops->computevariablebounds, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
 
   PetscCall(VecGetBlockSize(YNtmp, &bs));
 
@@ -373,9 +372,8 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
     PetscCall(PetscInfo(snes, "Using Krylov convergence test SNESTRDC_KSPConverged_Private\n"));
   }
 
-  if (!snes->vec_func_init_set) {
-    PetscCall(SNESComputeFunction(snes, X, F)); /* F(X) */
-  } else snes->vec_func_init_set = PETSC_FALSE;
+  if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F)); /* F(X) */
+  else snes->vec_func_init_set = PETSC_FALSE;
 
   PetscCall(VecNorm(F, NORM_2, &fnorm)); /* fnorm <- || F || */
   SNESCheckFunctionDomainError(snes, fnorm);
@@ -397,8 +395,7 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
   if (snes->reason) PetscFunctionReturn(PETSC_SUCCESS);
 
   for (i = 0; i < maxits; i++) {
-    PetscBool changed_y;
-    PetscBool changed_w;
+    PetscBool changed_y, changed_w;
 
     /* dogleg method */
     PetscCall(SNESComputeJacobian(snes, X, snes->jacobian, snes->jacobian_pre));
@@ -412,9 +409,9 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
     /* rescale Jacobian, Newton solution update, and re-calculate delta for multiphase (multivariable)
        for inner iteration and Cauchy direction calculation
     */
-    if (bs > 1 && neP->auto_scale_multiphase) {
+    if (bs > 1 && neP->auto_scale_multiphase == PETSC_TRUE) {
       PetscCall(VecStrideNormAll(YNtmp, NORM_INFINITY, inorms));
-      for (j = 0; j < bs; j++) {
+      for (PetscInt j = 0; j < bs; j++) {
         if (neP->auto_scale_max > 1.0) {
           if (inorms[j] < 1.0 / neP->auto_scale_max) inorms[j] = 1.0 / neP->auto_scale_max;
         }
@@ -423,11 +420,8 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
         PetscCall(VecStrideScale(X, j, 1.0 / inorms[j]));
       }
       PetscCall(VecNorm(X, NORM_2, &xnorm));
-      if (i == 0) {
-        delta = neP->delta0 * xnorm;
-      } else {
-        delta = neP->delta * xnorm;
-      }
+      if (i == 0) delta = neP->delta0 * xnorm;
+      else delta = neP->delta * xnorm;
       deltaM = neP->deltaM * xnorm;
       PetscCall(MatDiagonalScale(jac, NULL, W));
     }
@@ -441,15 +435,12 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
     while (1) {
       if (ynnorm <= delta) { /* see if the Newton solution is within the trust region */
         PetscCall(VecCopy(YNtmp, Y));
-      } else if (neP->use_cauchy) { /* use Cauchy direction if enabled */
+      } else if (neP->use_cauchy == PETSC_TRUE) { /* use Cauchy direction if enabled */
         PetscCall(MatMult(jac, GradF, W));
         PetscCall(VecDotRealPart(W, W, &gTBg));     /* completes GradF^T J^T J GradF */
         PetscCall(VecNorm(GradF, NORM_2, &gfnorm)); /* grad f norm <- || grad f || */
-        if (gTBg <= 0.0) {
-          auk = PETSC_MAX_REAL;
-        } else {
-          auk = PetscSqr(gfnorm) / gTBg;
-        }
+        if (gTBg <= 0.0) auk = PETSC_MAX_REAL;
+        else auk = PetscSqr(gfnorm) / gTBg;
         auk = PetscMin(delta / gfnorm, auk);
         PetscCall(VecCopy(GradF, YCtmp));           /* this could be improved */
         PetscCall(VecScale(YCtmp, auk));            /* YCtmp, Cauchy solution*/
@@ -488,8 +479,8 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
       mp = f0 - gTy + 0.5 * yTHy; /* quadratic model to satisfy, -gTy because our update is X-Y*/
 
       /* scale back solution update */
-      if (bs > 1 && neP->auto_scale_multiphase) {
-        for (j = 0; j < bs; j++) {
+      if (bs > 1 && neP->auto_scale_multiphase == PETSC_TRUE) {
+        for (PetscInt j = 0; j < bs; j++) {
           PetscCall(VecStrideScale(Y, j, inorms[j]));
           if (inner_count == 0) {
             /* TRDC inner algorithm does not need scaled X after calculating delta in the outer iteration */
@@ -509,7 +500,7 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
       PetscCall(SNESNewtonTRDCPreCheck(snes, X, Y, &changed_y));
       PetscCall(VecWAXPY(W, -1.0, Y, X));
       PetscCall(SNESNewtonTRDCPostCheck(snes, X, Y, W, &changed_y, &changed_w));
-      if (changed_y) PetscCall(VecWAXPY(W, -1.0, Y, X));
+      if (changed_y == PETSC_TRUE) PetscCall(VecWAXPY(W, -1.0, Y, X));
       PetscCall(VecCopy(Y, snes->vec_sol_update));
       PetscCall(SNESComputeFunction(snes, W, G)); /*  F(X-Y) = G */
       PetscCall(VecNorm(G, NORM_2, &gnorm));      /* gnorm <- || g || */
@@ -518,16 +509,13 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
       if (f0 == mp) rho = 0.0;
       else rho = (f0 - g) / (f0 - mp); /* actual improvement over predicted improvement */
 
-      if (rho < neP->eta2) {
-        delta *= neP->t1; /* shrink the region */
-      } else if (rho > neP->eta3) {
-        delta = PetscMin(neP->t2 * delta, deltaM); /* expand the region, but not greater than deltaM */
-      }
+      if (rho < neP->eta2) delta *= neP->t1;                               /* shrink the region */
+      else if (rho > neP->eta3) delta = PetscMin(neP->t2 * delta, deltaM); /* expand the region, but not greater than deltaM */
 
       neP->delta = delta;
       if (rho >= neP->eta1) {
         /* unscale delta and xnorm before going to the next outer iteration */
-        if (bs > 1 && neP->auto_scale_multiphase) {
+        if (bs > 1 && neP->auto_scale_multiphase == PETSC_TRUE) {
           neP->delta = delta / xnorm;
           xnorm      = temp_xnorm;
           ynorm      = temp_ynorm;
@@ -543,7 +531,7 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
       PetscCall(SNESTRDC_Converged_Private(snes, snes->iter, xnorm, ynorm, fnorm, &reason, snes->cnvP));
       /* if multiphase state changes, break out inner iteration */
       if (reason == SNES_BREAKOUT_INNER_ITER) {
-        if (bs > 1 && neP->auto_scale_multiphase) {
+        if (bs > 1 && neP->auto_scale_multiphase == PETSC_TRUE) {
           /* unscale delta and xnorm before going to the next outer iteration */
           neP->delta = delta / xnorm;
           xnorm      = temp_xnorm;
@@ -568,7 +556,7 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
       }
       snes->numFailures++;
     }
-    if (!breakout) {
+    if (breakout == PETSC_FALSE) {
       /* Update function and solution vectors */
       fnorm = gnorm;
       PetscCall(VecCopy(G, F));
@@ -650,7 +638,7 @@ static PetscErrorCode SNESView_NEWTONTRDC(SNES snes, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Trust region tolerance %g\n", (double)tr->deltatol));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  eta1=%g, eta2=%g, eta3=%g\n", (double)tr->eta1, (double)tr->eta2, (double)tr->eta3));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  delta0=%g, t1=%g, t2=%g, deltaM=%g\n", (double)tr->delta0, (double)tr->t1, (double)tr->t2, (double)tr->deltaM));

@@ -91,7 +91,7 @@ int main(int argc, char **argv)
   TSAdapt           adapt;
   Vec               X; /* solution vector */
   Mat               J; /* Jacobian matrix */
-  PetscInt          steps, ncells, xs, xm, i;
+  PetscInt          steps, ncells, xs, xm;
   PetscReal         ftime, dt;
   char              chemfile[PETSC_MAX_PATH_LEN] = "chem.inp", thermofile[PETSC_MAX_PATH_LEN] = "therm.dat";
   struct _User      user;
@@ -134,7 +134,7 @@ int main(int argc, char **argv)
   PetscCall(PetscStrncpy(names, "Temp", (user.Nspec + 1) * LENGTHOFSPECNAME));
   TC_getSnames(user.Nspec, names + LENGTHOFSPECNAME);
   PetscCall(PetscMalloc1(user.Nspec + 2, &snames));
-  for (i = 0; i < user.Nspec + 1; i++) snames[i] = names + i * LENGTHOFSPECNAME;
+  for (PetscInt i = 0; i < user.Nspec + 1; i++) snames[i] = names + i * LENGTHOFSPECNAME;
   snames[user.Nspec + 1] = NULL;
   PetscCall(DMDASetFieldNames(user.dm, (const char *const *)snames));
   PetscCall(PetscFree(snames));
@@ -145,9 +145,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscMalloc3(user.Nspec + 1, &user.tchemwork, PetscSqr(user.Nspec + 1), &user.Jdense, user.Nspec + 1, &user.rows));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetDM(ts, user.dm));
   PetscCall(TSSetType(ts, TSARKIMEX));
@@ -160,9 +158,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, ftime));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(FormInitialSolution(ts, X, &user));
   PetscCall(TSSetSolution(ts, X));
   dt = 1e-10; /* Initial time step */
@@ -171,31 +167,23 @@ int main(int argc, char **argv)
   PetscCall(TSAdaptSetStepLimits(adapt, 1e-12, 1e-4)); /* Also available with -ts_adapt_dt_min/-ts_adapt_dt_max */
   PetscCall(TSSetMaxSNESFailures(ts, -1));             /* Retry step an unlimited number of times */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Pass information to graphical monitoring routine
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (showsolutions) {
+  // Pass information to graphical monitoring routine
+  if (showsolutions == PETSC_TRUE) {
     PetscCall(DMDAGetCorners(user.dm, &xs, NULL, NULL, &xm, NULL, NULL));
-    for (i = xs; i < xs + xm; i++) PetscCall(MonitorCell(ts, &user, i));
+    for (PetscInt i = xs; i < xs + xm; i++) PetscCall(MonitorCell(ts, &user, i));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set final conditions for sensitivities
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set final conditions for sensitivities
   PetscCall(DMCreateGlobalVector(user.dm, &lambda));
   PetscCall(TSSetCostGradients(ts, 1, &lambda, NULL));
   PetscCall(VecSetValue(lambda, 0, 1.0, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(lambda));
   PetscCall(VecAssemblyEnd(lambda));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve ODE
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve ODE
   PetscCall(TSSolve(ts, X));
   PetscCall(TSGetSolveTime(ts, &ftime));
   PetscCall(TSGetStepNumber(ts, &steps));
@@ -208,9 +196,9 @@ int main(int argc, char **argv)
     const PetscReal   *bmax;
 
     PetscCall(TSMonitorEnvelopeGetBounds(ts, &max, NULL));
-    if (max) {
+    if (max != NULL) {
       PetscCall(TSMonitorLGGetVariableNames(ts, &names));
-      if (names) {
+      if (names != NULL) {
         PetscCall(VecGetArrayRead(max, &bmax));
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "Species - maximum mass fraction\n"));
         for (PetscInt i = 1; i < user.Nspec; i++) {
@@ -221,9 +209,7 @@ int main(int argc, char **argv)
     }
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.
   TC_reset();
   PetscCall(DMDestroy(&user.dm));
   PetscCall(MatDestroy(&J));
@@ -244,7 +230,7 @@ static PetscErrorCode FormDiffusionFunction(TS ts, PetscReal t, Vec X, Vec F, vo
   PetscScalar       **f;
   const PetscScalar **x;
   DM                  dm;
-  PetscInt            i, xs, xm, j, dof;
+  PetscInt            xs, xm, dof;
   Vec                 Xlocal;
   PetscReal           idx;
 
@@ -259,8 +245,8 @@ static PetscErrorCode FormDiffusionFunction(TS ts, PetscReal t, Vec X, Vec F, vo
   PetscCall(DMDAGetCorners(dm, &xs, NULL, NULL, &xm, NULL, NULL));
 
   idx = 1.0 * user->diffus / user->dx;
-  for (i = xs; i < xs + xm; i++) {
-    for (j = 0; j < dof; j++) f[i][j] += idx * (x[i + 1][j] - 2.0 * x[i][j] + x[i - 1][j]);
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    for (PetscInt j = 0; j < dof; j++) f[i][j] += idx * (x[i + 1][j] - 2.0 * x[i][j] + x[i - 1][j]);
   }
   PetscCall(DMDAVecRestoreArrayDOFRead(dm, Xlocal, &x));
   PetscCall(DMDAVecRestoreArrayDOF(dm, F, &f));
@@ -275,7 +261,7 @@ static PetscErrorCode FormDiffusionJacobian(TS ts, PetscReal t, Vec X, Mat Amat,
 {
   User       user = (User)ptr;
   DM         dm;
-  PetscInt   i, xs, xm, j, dof;
+  PetscInt   xs, xm, dof;
   PetscReal  idx, values[3];
   MatStencil row, col[3];
 
@@ -288,8 +274,8 @@ static PetscErrorCode FormDiffusionJacobian(TS ts, PetscReal t, Vec X, Mat Amat,
   values[0] = idx;
   values[1] = -2.0 * idx;
   values[2] = idx;
-  for (i = xs; i < xs + xm; i++) {
-    for (j = 0; j < dof; j++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    for (PetscInt j = 0; j < dof; j++) {
       row.i    = i;
       row.c    = j;
       col[0].i = i - 1;
@@ -312,16 +298,16 @@ static PetscErrorCode FormRHSFunction(TS ts, PetscReal t, Vec X, Vec F, void *pt
   PetscScalar       **f;
   const PetscScalar **x;
   DM                  dm;
-  PetscInt            i, xs, xm;
+  PetscInt            xs, xm;
 
   PetscFunctionBeginUser;
-  if (user->reactions) {
+  if (user->reactions == PETSC_TRUE) {
     PetscCall(TSGetDM(ts, &dm));
     PetscCall(DMDAVecGetArrayDOFRead(dm, X, &x));
     PetscCall(DMDAVecGetArrayDOF(dm, F, &f));
     PetscCall(DMDAGetCorners(dm, &xs, NULL, NULL, &xm, NULL, NULL));
 
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       PetscCall(PetscArraycpy(user->tchemwork, x[i], user->Nspec + 1));
       user->tchemwork[0] *= user->Tini; /* Dimensionalize */
       PetscCallTC(TC_getSrc(user->tchemwork, user->Nspec + 1, f[i]));
@@ -330,10 +316,8 @@ static PetscErrorCode FormRHSFunction(TS ts, PetscReal t, Vec X, Vec F, void *pt
 
     PetscCall(DMDAVecRestoreArrayDOFRead(dm, X, &x));
     PetscCall(DMDAVecRestoreArrayDOF(dm, F, &f));
-  } else {
-    PetscCall(VecZeroEntries(F));
-  }
-  if (user->diffusion) PetscCall(FormDiffusionFunction(ts, t, X, F, ptr));
+  } else PetscCall(VecZeroEntries(F));
+  if (user->diffusion == PETSC_TRUE) PetscCall(FormDiffusionFunction(ts, t, X, F, ptr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -341,11 +325,11 @@ static PetscErrorCode FormRHSJacobian(TS ts, PetscReal t, Vec X, Mat Amat, Mat P
 {
   User                user = (User)ptr;
   const PetscScalar **x;
-  PetscInt            M = user->Nspec + 1, i, j, xs, xm;
+  PetscInt            M = user->Nspec + 1, xs, xm;
   DM                  dm;
 
   PetscFunctionBeginUser;
-  if (user->reactions) {
+  if (user->reactions == PETSC_TRUE) {
     PetscCall(TSGetDM(ts, &dm));
     PetscCall(MatZeroEntries(Pmat));
     PetscCall(MatSetOption(Pmat, MAT_ROW_ORIENTED, PETSC_FALSE));
@@ -353,23 +337,21 @@ static PetscErrorCode FormRHSJacobian(TS ts, PetscReal t, Vec X, Mat Amat, Mat P
     PetscCall(DMDAVecGetArrayDOFRead(dm, X, &x));
     PetscCall(DMDAGetCorners(dm, &xs, NULL, NULL, &xm, NULL, NULL));
 
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       PetscCall(PetscArraycpy(user->tchemwork, x[i], user->Nspec + 1));
       user->tchemwork[0] *= user->Tini; /* Dimensionalize temperature (first row) because that is what Tchem wants */
       PetscCall(TC_getJacTYN(user->tchemwork, user->Nspec, user->Jdense, 1));
 
-      for (j = 0; j < M; j++) user->Jdense[j + 0 * M] /= user->Tini; /* Non-dimensionalize first column */
-      for (j = 0; j < M; j++) user->Jdense[0 + j * M] /= user->Tini; /* Non-dimensionalize first row */
-      for (j = 0; j < M; j++) user->rows[j] = i * M + j;
+      for (PetscInt j = 0; j < M; j++) user->Jdense[j + 0 * M] /= user->Tini; /* Non-dimensionalize first column */
+      for (PetscInt j = 0; j < M; j++) user->Jdense[0 + j * M] /= user->Tini; /* Non-dimensionalize first row */
+      for (PetscInt j = 0; j < M; j++) user->rows[j] = i * M + j;
       PetscCall(MatSetValues(Pmat, M, user->rows, M, user->rows, user->Jdense, INSERT_VALUES));
     }
     PetscCall(DMDAVecRestoreArrayDOFRead(dm, X, &x));
     PetscCall(MatAssemblyBegin(Pmat, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(Pmat, MAT_FINAL_ASSEMBLY));
-  } else {
-    PetscCall(MatZeroEntries(Pmat));
-  }
-  if (user->diffusion) PetscCall(FormDiffusionJacobian(ts, t, X, Amat, Pmat, ptr));
+  } else PetscCall(MatZeroEntries(Pmat));
+  if (user->diffusion == PETSC_TRUE) PetscCall(FormDiffusionJacobian(ts, t, X, Amat, Pmat, ptr));
   if (Amat != Pmat) {
     PetscCall(MatAssemblyBegin(Amat, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(Amat, MAT_FINAL_ASSEMBLY));
@@ -389,7 +371,7 @@ PetscErrorCode FormInitialSolution(TS ts, Vec X, PetscCtx ctx)
     {"N2",  0.706766236705  },
     {"AR",  0.00878026702874}
   };
-  PetscInt i, j, xs, xm;
+  PetscInt xs, xm;
   DM       dm;
 
   PetscFunctionBeginUser;
@@ -399,9 +381,9 @@ PetscErrorCode FormInitialSolution(TS ts, Vec X, PetscCtx ctx)
 
   PetscCall(DMDAGetCoordinateArray(dm, &xc));
   PetscCall(DMDAVecGetArrayDOF(dm, X, &x));
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     x[i][0] = 1.0 + .05 * PetscSinScalar(2. * PETSC_PI * xc[i]); /* Non-dimensionalized by user->Tini */
-    for (j = 0; j < PETSC_STATIC_ARRAY_LENGTH(initial); j++) {
+    for (PetscInt j = 0; j < PETSC_STATIC_ARRAY_LENGTH(initial); j++) {
       int ispec = TC_getSpos(initial[j].name, (int)strlen(initial[j].name));
       PetscCheck(ispec >= 0, PETSC_COMM_SELF, PETSC_ERR_USER, "Could not find species %s", initial[j].name);
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "Species %d: %s %g\n", j, initial[j].name, (double)initial[j].massfrac));
@@ -425,7 +407,7 @@ static PetscErrorCode FormMoleFraction(UserLGCtx *ctx, Vec massf, Vec *molef)
 {
   User                user = ctx->user;
   PetscReal          *M, tM = 0;
-  PetscInt            i, n  = user->Nspec + 1;
+  PetscInt            n = user->Nspec + 1;
   PetscScalar        *mof;
   const PetscScalar **maf;
 
@@ -436,8 +418,8 @@ static PetscErrorCode FormMoleFraction(UserLGCtx *ctx, Vec massf, Vec *molef)
   PetscCall(DMDAVecGetArrayDOFRead(user->dm, massf, &maf));
   PetscCall(VecGetArray(*molef, &mof));
   mof[0] = maf[ctx->cell][0]; /* copy over temperature */
-  for (i = 1; i < n; i++) tM += maf[ctx->cell][i] / M[i - 1];
-  for (i = 1; i < n; i++) mof[i] = maf[ctx->cell][i] / (M[i - 1] * tM);
+  for (PetscInt i = 1; i < n; i++) tM += maf[ctx->cell][i] / M[i - 1];
+  for (PetscInt i = 1; i < n; i++) mof[i] = maf[ctx->cell][i] / (M[i - 1] * tM);
   PetscCall(DMDAVecRestoreArrayDOFRead(user->dm, massf, &maf));
   PetscCall(VecRestoreArray(*molef, &mof));
   PetscCall(PetscFree(M));

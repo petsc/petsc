@@ -70,8 +70,8 @@ PetscErrorCode PetscPTSCOTCHPartitionGraph_Private(MPI_Comm comm, const PetscInt
   vertnbr = ranges[rank + 1] - ranges[rank];
   edgenbr = xadj[vertnbr];
 
-  PetscCheck(!useadjwgt || adjwgt || edgenbr == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Edge weights are in use but none were supplied for the %" PetscInt_FMT " edges of this process", (PetscInt)edgenbr);
-  if (useadjwgt && !adjwgt) {
+  PetscCheck(useadjwgt == PETSC_FALSE || adjwgt != NULL || edgenbr == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Edge weights are in use but none were supplied for the %" PetscInt_FMT " edges of this process", (PetscInt)edgenbr);
+  if (useadjwgt == PETSC_TRUE && adjwgt == NULL) {
     PetscCall(PetscCalloc1(1, &edlotabempty));
     edlotab = edlotabempty;
   }
@@ -89,7 +89,7 @@ PetscErrorCode PetscPTSCOTCHPartitionGraph_Private(MPI_Comm comm, const PetscInt
     PetscCallExternal(SCOTCH_graphInit, &grafdat);
     PetscCallExternal(SCOTCH_graphBuild, &grafdat, 0, vertnbr, xadj, xadj + 1, velotab, NULL, edgenbr, adjncy, edlotab);
     if (PetscDefined(USE_DEBUG)) PetscCallExternal(SCOTCH_graphCheck, &grafdat);
-    if (tpwgts) PetscCallExternal(SCOTCH_archCmpltw, &archdat, archnbr, tpwgts);
+    if (tpwgts != NULL) PetscCallExternal(SCOTCH_archCmpltw, &archdat, archnbr, tpwgts);
     else PetscCallExternal(SCOTCH_archCmplt, &archdat, archnbr);
     PetscCallExternal(SCOTCH_graphMap, &grafdat, &archdat, &stradat, assignment);
     PetscCallExternalVoid("SCOTCH_graphExit", SCOTCH_graphExit(&grafdat));
@@ -102,7 +102,7 @@ PetscErrorCode PetscPTSCOTCHPartitionGraph_Private(MPI_Comm comm, const PetscInt
     PetscCallExternal(SCOTCH_dgraphInit, &grafdat, gcomm);
     PetscCallExternal(SCOTCH_dgraphBuild, &grafdat, 0, vertnbr, vertnbr, xadj, xadj + 1, velotab, NULL, edgenbr, edgenbr, adjncy, NULL, edlotab);
     if (PetscDefined(USE_DEBUG)) PetscCallExternal(SCOTCH_dgraphCheck, &grafdat);
-    if (tpwgts) PetscCallExternal(SCOTCH_archCmpltw, &archdat, archnbr, tpwgts);
+    if (tpwgts != NULL) PetscCallExternal(SCOTCH_archCmpltw, &archdat, archnbr, tpwgts);
     else PetscCallExternal(SCOTCH_archCmplt, &archdat, archnbr);
     PetscCallExternal(SCOTCH_dgraphMapInit, &grafdat, &mappdat, &archdat, assignment);
     PetscCallExternal(SCOTCH_dgraphMapCompute, &grafdat, &mappdat, &stradat);

@@ -4,7 +4,7 @@ static char help[] = "Scatters from a parallel vector to a parallel vector.\n\n"
 
 int main(int argc, char **argv)
 {
-  PetscInt    n = 5, N, i;
+  PetscInt    n = 5, N;
   PetscMPIInt size, rank;
   PetscScalar value, zero = 0.0;
   Vec         x, y;
@@ -32,7 +32,7 @@ int main(int argc, char **argv)
 
   /* fill local part of parallel vector x */
   value = (PetscScalar)(rank + 1);
-  for (i = n * rank; i < n * (rank + 1); i++) PetscCall(VecSetValues(x, 1, &i, &value, INSERT_VALUES));
+  for (PetscInt i = n * rank; i < n * (rank + 1); i++) PetscCall(VecSetValues(x, 1, &i, &value, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(x));
   PetscCall(VecAssemblyEnd(x));
 

@@ -16,7 +16,7 @@ static PetscErrorCode PetscSpacePolynomialView_Ascii(PetscSpace sp, PetscViewer 
   PetscSpace_Poly *poly = (PetscSpace_Poly *)sp->data;
 
   PetscFunctionBegin;
-  PetscCall(PetscViewerASCIIPrintf(v, "%s space of degree %" PetscInt_FMT "\n", poly->tensor ? "Tensor polynomial" : "Polynomial", sp->degree));
+  PetscCall(PetscViewerASCIIPrintf(v, "%s space of degree %" PetscInt_FMT "\n", poly->tensor == PETSC_TRUE ? "Tensor polynomial" : "Polynomial", sp->degree));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -28,7 +28,7 @@ static PetscErrorCode PetscSpaceView_Polynomial(PetscSpace sp, PetscViewer viewe
   PetscValidHeaderSpecific(sp, PETSCSPACE_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscSpacePolynomialView_Ascii(sp, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscSpacePolynomialView_Ascii(sp, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -39,9 +39,8 @@ static PetscErrorCode PetscSpaceDestroy_Polynomial(PetscSpace sp)
   PetscFunctionBegin;
   PetscCall(PetscObjectComposeFunction((PetscObject)sp, "PetscSpacePolynomialGetTensor_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)sp, "PetscSpacePolynomialSetTensor_C", NULL));
-  if (poly->subspaces) {
+  if (poly->subspaces != NULL)
     for (PetscInt d = 0; d < sp->Nv; ++d) PetscCall(PetscSpaceDestroy(&poly->subspaces[d]));
-  }
   PetscCall(PetscFree(poly->subspaces));
   PetscCall(PetscFree(poly));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -52,15 +51,13 @@ static PetscErrorCode PetscSpaceSetUp_Polynomial(PetscSpace sp)
   PetscSpace_Poly *poly = (PetscSpace_Poly *)sp->data;
 
   PetscFunctionBegin;
-  if (poly->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (poly->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   if (sp->Nv <= 1) poly->tensor = PETSC_FALSE;
   if (sp->Nc != 1) {
     PetscInt    Nc     = sp->Nc;
     PetscBool   tensor = poly->tensor;
-    PetscInt    Nv     = sp->Nv;
-    PetscInt    degree = sp->degree;
-    const char *prefix;
-    const char *name;
+    PetscInt    Nv = sp->Nv, degree = sp->degree;
+    const char *prefix, *name;
     char        subname[PETSC_MAX_PATH_LEN];
     PetscSpace  subsp;
 
@@ -71,7 +68,7 @@ static PetscErrorCode PetscSpaceSetUp_Polynomial(PetscSpace sp)
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)sp, &prefix));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)subsp, prefix));
     PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)subsp, "sumcomp_"));
-    if (((PetscObject)sp)->name) {
+    if (((PetscObject)sp)->name != NULL) {
       PetscCall(PetscObjectGetName((PetscObject)sp, &name));
       PetscCall(PetscSNPrintf(subname, PETSC_MAX_PATH_LEN - 1, "%s sum component", name));
       PetscCall(PetscObjectSetName((PetscObject)subsp, subname));
@@ -87,7 +84,7 @@ static PetscErrorCode PetscSpaceSetUp_Polynomial(PetscSpace sp)
     PetscCall(PetscSpaceSetUp(sp));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (poly->tensor) {
+  if (poly->tensor == PETSC_TRUE) {
     sp->maxDegree = PETSC_DETERMINE;
     PetscCall(PetscSpaceSetType(sp, PETSCSPACETENSOR));
     PetscCall(PetscSpaceSetUp(sp));
@@ -101,8 +98,7 @@ static PetscErrorCode PetscSpaceSetUp_Polynomial(PetscSpace sp)
 
 static PetscErrorCode PetscSpaceGetDimension_Polynomial(PetscSpace sp, PetscInt *dim)
 {
-  PetscInt deg = sp->degree;
-  PetscInt n   = sp->Nv;
+  PetscInt deg = sp->degree, n = sp->Nv;
 
   PetscFunctionBegin;
   PetscCall(PetscDTBinomialInt(n + deg, n, dim));
@@ -134,55 +130,41 @@ static PetscErrorCode PetscSpaceEvaluate_Polynomial(PetscSpace sp, PetscInt npoi
 {
   PetscSpace_Poly *poly = (PetscSpace_Poly *)sp->data;
   DM               dm   = sp->dm;
-  PetscInt         dim  = sp->Nv;
-  PetscInt         Nb, jet, Njet;
+  PetscInt         dim  = sp->Nv, Nb, jet, Njet;
   PetscReal       *pScalar;
 
   PetscFunctionBegin;
-  if (!poly->setupcalled) {
+  if (poly->setupcalled == PETSC_FALSE) {
     PetscCall(PetscSpaceSetUp(sp));
     PetscCall(PetscSpaceEvaluate(sp, npoints, points, B, D, H));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  PetscCheck(!poly->tensor && sp->Nc == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "tensor and multicomponent spaces should have been converted");
+  PetscCheck(poly->tensor == PETSC_FALSE && sp->Nc == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "tensor and multicomponent spaces should have been converted");
   PetscCall(PetscDTBinomialInt(dim + sp->degree, dim, &Nb));
-  if (H) {
-    jet = 2;
-  } else if (D) {
-    jet = 1;
-  } else {
-    jet = 0;
-  }
+  if (H != NULL) jet = 2;
+  else if (D != NULL) jet = 1;
+  else jet = 0;
   PetscCall(PetscDTBinomialInt(dim + jet, dim, &Njet));
   PetscCall(DMGetWorkArray(dm, Nb * Njet * npoints, MPIU_REAL, &pScalar));
   // Why are we handling the case degree == 1 specially?  Because we don't want numerical noise when we evaluate hat
   // functions at the vertices of a simplex, which happens when we invert the Vandermonde matrix of the PKD basis.
   // We don't make any promise about which basis is used.
-  if (sp->degree == 1) {
-    PetscCall(CoordinateBasis(dim, npoints, points, jet, Njet, pScalar));
-  } else {
-    PetscCall(PetscDTPKDEvalJet(dim, npoints, points, sp->degree, jet, pScalar));
-  }
-  if (B) {
-    PetscInt p_strl = Nb;
-    PetscInt b_strl = 1;
+  if (sp->degree == 1) PetscCall(CoordinateBasis(dim, npoints, points, jet, Njet, pScalar));
+  else PetscCall(PetscDTPKDEvalJet(dim, npoints, points, sp->degree, jet, pScalar));
+  if (B != NULL) {
+    PetscInt p_strl = Nb, b_strl = 1;
 
-    PetscInt b_strr = Njet * npoints;
-    PetscInt p_strr = 1;
+    PetscInt b_strr = Njet * npoints, p_strr = 1;
 
     PetscCall(PetscArrayzero(B, npoints * Nb));
     for (PetscInt b = 0; b < Nb; b++) {
       for (PetscInt p = 0; p < npoints; p++) B[p * p_strl + b * b_strl] = pScalar[b * b_strr + p * p_strr];
     }
   }
-  if (D) {
-    PetscInt p_strl = dim * Nb;
-    PetscInt b_strl = dim;
-    PetscInt d_strl = 1;
+  if (D != NULL) {
+    PetscInt p_strl = dim * Nb, b_strl = dim, d_strl = 1;
 
-    PetscInt b_strr = Njet * npoints;
-    PetscInt d_strr = npoints;
-    PetscInt p_strr = 1;
+    PetscInt b_strr = Njet * npoints, d_strr = npoints, p_strr = 1;
 
     PetscCall(PetscArrayzero(D, npoints * Nb * dim));
     for (PetscInt d = 0; d < dim; d++) {
@@ -191,15 +173,10 @@ static PetscErrorCode PetscSpaceEvaluate_Polynomial(PetscSpace sp, PetscInt npoi
       }
     }
   }
-  if (H) {
-    PetscInt p_strl  = dim * dim * Nb;
-    PetscInt b_strl  = dim * dim;
-    PetscInt d1_strl = dim;
-    PetscInt d2_strl = 1;
+  if (H != NULL) {
+    PetscInt p_strl = dim * dim * Nb, b_strl = dim * dim, d1_strl = dim, d2_strl = 1;
 
-    PetscInt b_strr = Njet * npoints;
-    PetscInt j_strr = npoints;
-    PetscInt p_strr = 1;
+    PetscInt b_strr = Njet * npoints, j_strr = npoints, p_strr = 1;
 
     PetscInt *derivs;
     PetscCall(PetscCalloc1(dim, &derivs));
@@ -310,9 +287,9 @@ static PetscErrorCode PetscSpaceGetHeightSubspace_Polynomial(PetscSpace sp, Pets
   PetscCall(PetscSpaceGetDegree(sp, &order, NULL));
   PetscCall(PetscSpacePolynomialGetTensor(sp, &tensor));
   PetscCheck(height <= dim && height >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Asked for space at height %" PetscInt_FMT " for dimension %" PetscInt_FMT " space", height, dim);
-  if (!poly->subspaces) PetscCall(PetscCalloc1(dim, &poly->subspaces));
+  if (poly->subspaces == NULL) PetscCall(PetscCalloc1(dim, &poly->subspaces));
   if (height <= dim) {
-    if (!poly->subspaces[height - 1]) {
+    if (poly->subspaces[height - 1] == NULL) {
       PetscSpace  sub;
       const char *name;
 
@@ -328,9 +305,7 @@ static PetscErrorCode PetscSpaceGetHeightSubspace_Polynomial(PetscSpace sp, Pets
       poly->subspaces[height - 1] = sub;
     }
     *subsp = poly->subspaces[height - 1];
-  } else {
-    *subsp = NULL;
-  }
+  } else *subsp = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

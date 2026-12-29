@@ -132,10 +132,9 @@ static inline void Scale2Real(PetscReal a, const PetscReal *x, PetscReal *y)
 
 static inline PetscReal DotDIMReal(const PetscReal *x, const PetscReal *y)
 {
-  PetscInt  i;
   PetscReal prod = 0.0;
 
-  for (i = 0; i < DIM; i++) prod += x[i] * y[i];
+  for (PetscInt i = 0; i < DIM; i++) prod += x[i] * y[i];
   return prod;
 }
 static inline PetscReal NormDIM(const PetscReal *x)
@@ -157,13 +156,12 @@ static PetscErrorCode SWFlux(Physics phys, const PetscReal *n, const SWNode *x, 
 {
   Physics_SW *sw = (Physics_SW *)phys->data;
   PetscReal   uhn, u[DIM];
-  PetscInt    i;
 
   PetscFunctionBeginUser;
   Scale2Real(1. / x->h, x->uh, u);
   uhn  = x->uh[0] * n[0] + x->uh[1] * n[1];
   f->h = uhn;
-  for (i = 0; i < DIM; i++) f->uh[i] = u[i] * uhn + sw->gravity * PetscSqr(x->h) * n[i];
+  for (PetscInt i = 0; i < DIM; i++) f->uh[i] = u[i] * uhn + sw->gravity * PetscSqr(x->h) * n[i];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -176,25 +174,23 @@ static void PhysicsRiemann_SW_Rusanov(PetscInt dim, PetscInt Nf, const PetscReal
   const SWNode *uL = (const SWNode *)xL, *uR = (const SWNode *)xR;
 #else
   SWNodeUnion   uLreal, uRreal;
-  const SWNode *uL = &uLreal.swnode;
-  const SWNode *uR = &uRreal.swnode;
+  const SWNode *uL = &uLreal.swnode, *uR = &uRreal.swnode;
 #endif
   SWNodeUnion    fL, fR;
-  PetscInt       i;
   PetscReal      zero = 0.;
   PetscErrorCode ierr;
 
 #if PetscDefined(USE_COMPLEX)
   uLreal.swnode.h = 0;
   uRreal.swnode.h = 0;
-  for (i = 0; i < 1 + dim; i++) uLreal.vals[i] = PetscRealPart(xL[i]);
-  for (i = 0; i < 1 + dim; i++) uRreal.vals[i] = PetscRealPart(xR[i]);
+  for (PetscInt i = 0; i < 1 + dim; i++) uLreal.vals[i] = PetscRealPart(xL[i]);
+  for (PetscInt i = 0; i < 1 + dim; i++) uRreal.vals[i] = PetscRealPart(xR[i]);
 #endif
 
   if (uL->h < 0 || uR->h < 0) {
     // reconstructed thickness is negative
     PetscCallVoid(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
-    for (i = 0; i < 1 + dim; ++i) flux[i] = zero / zero;
+    for (PetscInt i = 0; i < 1 + dim; ++i) flux[i] = zero / zero;
     PetscCallVoid(PetscFPTrapPop());
     return;
   }
@@ -205,19 +201,19 @@ static void PhysicsRiemann_SW_Rusanov(PetscInt dim, PetscInt Nf, const PetscReal
   ierr = SWFlux(phys, nn, uL, &fL.swnode);
   if (ierr) {
     PetscCallVoid(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
-    for (i = 0; i < 1 + dim; ++i) fL.vals[i] = zero / zero;
+    for (PetscInt i = 0; i < 1 + dim; ++i) fL.vals[i] = zero / zero;
     PetscCallVoid(PetscFPTrapPop());
   }
   ierr = SWFlux(phys, nn, uR, &fR.swnode);
   if (ierr) {
     PetscCallVoid(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
-    for (i = 0; i < 1 + dim; ++i) fR.vals[i] = zero / zero;
+    for (PetscInt i = 0; i < 1 + dim; ++i) fR.vals[i] = zero / zero;
     PetscCallVoid(PetscFPTrapPop());
   }
   cL    = PetscSqrtReal(sw->gravity * uL->h);
   cR    = PetscSqrtReal(sw->gravity * uR->h); /* gravity wave speed */
   speed = PetscMax(PetscAbsReal(Dot2Real(uL->uh, nn) / uL->h) + cL, PetscAbsReal(Dot2Real(uR->uh, nn) / uR->h) + cR);
-  for (i = 0; i < 1 + dim; i++) flux[i] = (0.5 * (fL.vals[i] + fR.vals[i]) + 0.5 * speed * (xL[i] - xR[i])) * Norm2Real(n);
+  for (PetscInt i = 0; i < 1 + dim; i++) flux[i] = (0.5 * (fL.vals[i] + fR.vals[i]) + 0.5 * speed * (xL[i] - xR[i])) * Norm2Real(n);
 #if 0
   PetscPrintf(PETSC_COMM_SELF, "Rusanov Flux (%g)\n", sw->gravity);
   for (PetscInt j = 0; j < 3; ++j) PetscPrintf(PETSC_COMM_SELF, "  | %g |\n", flux[j]);
@@ -238,9 +234,8 @@ CEED_QFUNCTION(PhysicsRiemann_SW_Rusanov_CEED)(PetscCtx ctx, CeedInt Q, const Ce
   phys.data = (void *)sw;
   CeedPragmaSIMD for (CeedInt i = 0; i < Q; ++i)
   {
-    const CeedScalar qL[3] = {xL[i + Q * 0], xL[i + Q * 1], xL[i + Q * 2]};
-    const CeedScalar qR[3] = {xR[i + Q * 0], xR[i + Q * 1], xR[i + Q * 2]};
-    const CeedScalar n[2]  = {geom[i + Q * 0], geom[i + Q * 1]};
+    const CeedScalar qL[3] = {xL[i + Q * 0], xL[i + Q * 1], xL[i + Q * 2]}, qR[3] = {xR[i + Q * 0], xR[i + Q * 1], xR[i + Q * 2]};
+    const CeedScalar n[2] = {geom[i + Q * 0], geom[i + Q * 1]};
     CeedScalar       flux[3];
 
   #if 0
@@ -276,23 +271,21 @@ static void PhysicsRiemann_SW_HLL(PetscInt dim, PetscInt Nf, const PetscReal *qp
   const SWNode *uL = (const SWNode *)xL, *uR = (const SWNode *)xR;
 #else
   SWNodeUnion   uLreal, uRreal;
-  const SWNode *uL = &uLreal.swnode;
-  const SWNode *uR = &uRreal.swnode;
+  const SWNode *uL = &uLreal.swnode, *uR = &uRreal.swnode;
 #endif
   SWNodeUnion    fL, fR;
-  PetscInt       i;
   PetscReal      zero = 0.;
   PetscErrorCode ierr;
 
 #if PetscDefined(USE_COMPLEX)
   uLreal.swnode.h = 0;
   uRreal.swnode.h = 0;
-  for (i = 0; i < 1 + dim; i++) uLreal.vals[i] = PetscRealPart(xL[i]);
-  for (i = 0; i < 1 + dim; i++) uRreal.vals[i] = PetscRealPart(xR[i]);
+  for (PetscInt i = 0; i < 1 + dim; i++) uLreal.vals[i] = PetscRealPart(xL[i]);
+  for (PetscInt i = 0; i < 1 + dim; i++) uRreal.vals[i] = PetscRealPart(xR[i]);
 #endif
   if (uL->h <= 0 || uR->h <= 0) {
     PetscCallVoid(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
-    for (i = 0; i < 1 + dim; i++) flux[i] = zero;
+    for (PetscInt i = 0; i < 1 + dim; i++) flux[i] = zero;
     PetscCallVoid(PetscFPTrapPop());
     return;
   } /* SETERRQ(PETSC_COMM_SELF,PETSC_ERR_ARG_OUTOFRANGE,"Reconstructed thickness is negative"); */
@@ -302,13 +295,13 @@ static void PhysicsRiemann_SW_HLL(PetscInt dim, PetscInt Nf, const PetscReal *qp
   ierr = SWFlux(phys, nn, uL, &fL.swnode);
   if (ierr) {
     PetscCallVoid(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
-    for (i = 0; i < 1 + dim; ++i) fL.vals[i] = zero / zero;
+    for (PetscInt i = 0; i < 1 + dim; ++i) fL.vals[i] = zero / zero;
     PetscCallVoid(PetscFPTrapPop());
   }
   ierr = SWFlux(phys, nn, uR, &fR.swnode);
   if (ierr) {
     PetscCallVoid(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
-    for (i = 0; i < 1 + dim; ++i) fR.vals[i] = zero / zero;
+    for (PetscInt i = 0; i < 1 + dim; ++i) fR.vals[i] = zero / zero;
     PetscCallVoid(PetscFPTrapPop());
   }
   /* gravity wave speed */
@@ -321,16 +314,15 @@ static void PhysicsRiemann_SW_HLL(PetscInt dim, PetscInt Nf, const PetscReal *qp
   PetscReal sL, sR;
   sL = PetscMin(u_L - aL, u_R - aR);
   sR = PetscMax(u_L + aL, u_R + aR);
-  if (sL > zero) {
-    for (i = 0; i < dim + 1; i++) flux[i] = fL.vals[i] * Norm2Real(n);
-  } else if (sR < zero) {
-    for (i = 0; i < dim + 1; i++) flux[i] = fR.vals[i] * Norm2Real(n);
-  } else {
-    for (i = 0; i < dim + 1; i++) flux[i] = ((sR * fL.vals[i] - sL * fR.vals[i] + sR * sL * (xR[i] - xL[i])) / (sR - sL)) * Norm2Real(n);
-  }
+  if (sL > zero)
+    for (PetscInt i = 0; i < dim + 1; i++) flux[i] = fL.vals[i] * Norm2Real(n);
+  else if (sR < zero)
+    for (PetscInt i = 0; i < dim + 1; i++) flux[i] = fR.vals[i] * Norm2Real(n);
+  else
+    for (PetscInt i = 0; i < dim + 1; i++) flux[i] = ((sR * fL.vals[i] - sL * fR.vals[i] + sR * sL * (xR[i] - xL[i])) / (sR - sL)) * Norm2Real(n);
 }
 
-static PetscErrorCode Pressure_PG(const PetscReal gamma, const EulerNode *x, PetscReal *p)
+static PetscErrorCode Pressure_PG(PetscReal gamma, const EulerNode *x, PetscReal *p)
 {
   PetscReal ru2;
 
@@ -340,7 +332,7 @@ static PetscErrorCode Pressure_PG(const PetscReal gamma, const EulerNode *x, Pet
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode SpeedOfSound_PG(const PetscReal gamma, const EulerNode *x, PetscReal *c)
+static PetscErrorCode SpeedOfSound_PG(PetscReal gamma, const EulerNode *x, PetscReal *c)
 {
   PetscReal p;
 
@@ -362,15 +354,14 @@ static PetscErrorCode EulerFlux(Physics phys, const PetscReal *n, const EulerNod
 {
   Physics_Euler *eu = (Physics_Euler *)phys->data;
   PetscReal      nu, p;
-  PetscInt       i;
 
   PetscFunctionBeginUser;
   PetscCall(Pressure_PG(eu->gamma, x, &p));
   nu   = DotDIMReal(x->ru, n);
-  f->r = nu;                                                     /* A rho u */
-  nu /= x->r;                                                    /* A u */
-  for (i = 0; i < DIM; i++) f->ru[i] = nu * x->ru[i] + n[i] * p; /* r u^2 + p */
-  f->E = nu * (x->E + p);                                        /* u(e+p) */
+  f->r = nu;                                                              /* A rho u */
+  nu /= x->r;                                                             /* A u */
+  for (PetscInt i = 0; i < DIM; i++) f->ru[i] = nu * x->ru[i] + n[i] * p; /* r u^2 + p */
+  f->E = nu * (x->E + p);                                                 /* u(e+p) */
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -449,21 +440,13 @@ static int riem1mdt(PetscScalar *gaml, PetscScalar *gamr, PetscScalar *rl, Petsc
   rarepr1 = gascl4 * 2. * cl * (1. - PetscPowScalar(pst, d__1));
   durl    = *uxr - *uxl;
   if (PetscRealPart(*pr) < PetscRealPart(*pl)) {
-    if (PetscRealPart(durl) >= PetscRealPart(rarepr1)) {
-      iwave = 100;
-    } else if (PetscRealPart(durl) <= PetscRealPart(-skpr1)) {
-      iwave = 300;
-    } else {
-      iwave = 400;
-    }
+    if (PetscRealPart(durl) >= PetscRealPart(rarepr1)) iwave = 100;
+    else if (PetscRealPart(durl) <= PetscRealPart(-skpr1)) iwave = 300;
+    else iwave = 400;
   } else {
-    if (PetscRealPart(durl) >= PetscRealPart(rarepr2)) {
-      iwave = 100;
-    } else if (PetscRealPart(durl) <= PetscRealPart(-skpr2)) {
-      iwave = 300;
-    } else {
-      iwave = 200;
-    }
+    if (PetscRealPart(durl) >= PetscRealPart(rarepr2)) iwave = 100;
+    else if (PetscRealPart(durl) <= PetscRealPart(-skpr2)) iwave = 300;
+    else iwave = 200;
   }
   if (iwave == 100) {
     /*     1-wave: rarefaction wave, 3-wave: rarefaction wave */
@@ -578,15 +561,13 @@ static PetscScalar sign(PetscScalar x)
   return 0.0;
 }
 /*        Riemann Solver */
-/* -------------------------------------------------------------------- */
 static int riemannsolver(PetscScalar *xcen, PetscScalar *xp, PetscScalar *dtt, PetscScalar *rl, PetscScalar *uxl, PetscScalar *pl, PetscScalar *utl, PetscScalar *ubl, PetscScalar *gaml, PetscScalar *rho1l, PetscScalar *rr, PetscScalar *uxr, PetscScalar *pr, PetscScalar *utr, PetscScalar *ubr, PetscScalar *gamr, PetscScalar *rho1r, PetscScalar *rx, PetscScalar *uxm, PetscScalar *px, PetscScalar *utx, PetscScalar *ubx, PetscScalar *gam, PetscScalar *rho1)
 {
   /* System generated locals */
   PetscScalar d__1, d__2;
 
   /* Local variables */
-  static PetscScalar s, c0, p0, r0, u0, w0, x0, x2, ri, cx, sgn0, wsp0, gasc1, gasc2, gasc3, gasc4;
-  static PetscScalar cstar, pstar, rstar, ustar, xstar, wspst, ushock, streng, rstarl, rstarr, rstars;
+  static PetscScalar s, c0, p0, r0, u0, w0, x0, x2, ri, cx, sgn0, wsp0, gasc1, gasc2, gasc3, gasc4, cstar, pstar, rstar, ustar, xstar, wspst, ushock, streng, rstarl, rstarr, rstars;
   int                iwave;
 
   if (*rl == *rr && *pr == *pl && *uxl == *uxr && *gaml == *gamr) {
@@ -692,9 +673,8 @@ static int godunovflux(const PetscScalar *ul, const PetscScalar *ur, PetscScalar
   }
   dtt = 1.;
   if (ndim == 3) {
-    if (nn[0] == 0. && nn[1] == 0.) {
-      tg[0] = 1.;
-    } else {
+    if (nn[0] == 0. && nn[1] == 0.) tg[0] = 1.;
+    else {
       tg[0] = -nn[1];
       tg[1] = nn[0];
     }
@@ -785,8 +765,8 @@ static void PhysicsRiemann_Euler_Godunov(PetscInt dim, PetscInt Nf, const PetscR
 {
   Physics_Euler  *eu    = (Physics_Euler *)phys->data;
   const PetscReal gamma = eu->gamma;
-  PetscReal       zero  = 0.;
-  PetscReal       cL, cR, speed, velL, velR, nn[DIM], s2;
+  PetscReal       zero  = 0., cL, cR, speed, velL, velR, s2;
+  PetscReal       nn[DIM];
   PetscInt        i;
   PetscErrorCode  ierr;
 
@@ -847,9 +827,8 @@ CEED_QFUNCTION(PhysicsRiemann_Euler_Godunov_CEED)(PetscCtx ctx, CeedInt Q, const
   phys.data = (void *)eu;
   CeedPragmaSIMD for (CeedInt i = 0; i < Q; ++i)
   {
-    const CeedScalar qL[DIM + 2] = {xL[i + Q * 0], xL[i + Q * 1], xL[i + Q * 2], xL[i + Q * 3]};
-    const CeedScalar qR[DIM + 2] = {xR[i + Q * 0], xR[i + Q * 1], xR[i + Q * 2], xR[i + Q * 3]};
-    const CeedScalar n[DIM]      = {geom[i + Q * 0], geom[i + Q * 1]};
+    const CeedScalar qL[DIM + 2] = {xL[i + Q * 0], xL[i + Q * 1], xL[i + Q * 2], xL[i + Q * 3]}, qR[DIM + 2] = {xR[i + Q * 0], xR[i + Q * 1], xR[i + Q * 2], xR[i + Q * 3]};
+    const CeedScalar n[DIM] = {geom[i + Q * 0], geom[i + Q * 1]};
     CeedScalar       flux[DIM + 2];
 
   #if 0

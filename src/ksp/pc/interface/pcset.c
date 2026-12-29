@@ -53,10 +53,10 @@ PetscErrorCode PCSetType(PC pc, PCType type)
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(PCList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PC type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PC type %s", type);
   /* Destroy the previous private PC context */
   PetscTryTypeMethod(pc, destroy);
   PetscCall(PCMatWorkReset(pc));
@@ -138,19 +138,16 @@ PetscErrorCode PCSetFromOptions(PC pc)
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
 
   PetscCall(PCRegisterAll());
-  if (!((PetscObject)pc)->type_name) {
-    PetscCall(PCGetDefaultType_Private(pc, &def));
-  } else {
-    def = ((PetscObject)pc)->type_name;
-  }
+  if (((PetscObject)pc)->type_name == NULL) PetscCall(PCGetDefaultType_Private(pc, &def));
+  else def = ((PetscObject)pc)->type_name;
   PetscObjectOptionsBegin((PetscObject)pc);
 
   PetscCall(PetscOptionsFList("-pc_type", "Preconditioner", "PCSetType", PCList, def, type, sizeof(type), &flg));
-  if (flg) PetscCall(PCSetType(pc, type));
-  else if (!((PetscObject)pc)->type_name && def) PetscCall(PCSetType(pc, def));
+  if (flg == PETSC_TRUE) PetscCall(PCSetType(pc, type));
+  else if (((PetscObject)pc)->type_name == NULL && def != NULL) PetscCall(PCSetType(pc, def));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCNONE, &flg));
-  if (flg) goto skipoptions;
+  if (flg == PETSC_TRUE) goto skipoptions;
 
   PetscCall(PetscOptionsBool("-pc_use_amat", "use Amat (instead of Pmat) to define preconditioner in nested inner solves", "PCSetUseAmat", pc->useAmat, &pc->useAmat, NULL));
 

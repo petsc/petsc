@@ -11,7 +11,7 @@ static PetscErrorCode DoFork(PetscDeviceContext parent, PetscInt n, PetscDeviceC
   PetscCall(PetscDeviceContextGetDeviceType(parent, &dtype));
   PetscCall(PetscDeviceContextGetStreamType(parent, &stype));
   PetscCall(PetscDeviceContextFork(parent, n, sub));
-  if (n) PetscCheck(*sub, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscDeviceContextFork() return NULL pointer for %" PetscInt_FMT " children", n);
+  if (n) PetscCheck(*sub != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscDeviceContextFork() return NULL pointer for %" PetscInt_FMT " children", n);
   for (PetscInt i = 0; i < n; ++i) {
     PetscDeviceType sub_dtype;
     PetscStreamType sub_stype;

@@ -32,7 +32,7 @@ static PetscErrorCode SNESMatrixFreeDestroy2_Private(Mat mat)
   PetscCall(MatShellGetContext(mat, &ctx));
   PetscCall(VecDestroy(&ctx->w));
   PetscCall(MatNullSpaceDestroy(&ctx->sp));
-  if (ctx->jorge || ctx->compute_err) PetscCall(SNESDiffParameterDestroy_More(ctx->data));
+  if (ctx->jorge == PETSC_TRUE || ctx->compute_err == PETSC_TRUE) PetscCall(SNESDiffParameterDestroy_More(ctx->data));
   PetscCall(PetscFree(ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -48,12 +48,12 @@ static PetscErrorCode SNESMatrixFreeView2_Private(Mat J, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(J, &ctx));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  SNES matrix-free approximation:\n"));
-    if (ctx->jorge) PetscCall(PetscViewerASCIIPrintf(viewer, "    using Jorge's method of determining differencing parameter\n"));
+    if (ctx->jorge == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "    using Jorge's method of determining differencing parameter\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    err=%g (relative error in function evaluation)\n", (double)ctx->error_rel));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    umin=%g (minimum iterate parameter)\n", (double)ctx->umin));
-    if (ctx->compute_err) PetscCall(PetscViewerASCIIPrintf(viewer, "    freq_err=%" PetscInt_FMT " (frequency for computing err)\n", ctx->compute_err_freq));
+    if (ctx->compute_err == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "    freq_err=%" PetscInt_FMT " (frequency for computing err)\n", ctx->compute_err_freq));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -96,16 +96,16 @@ static PetscErrorCode SNESMatrixFreeMult2_Private(Mat mat, Vec a, Vec y)
   PetscCall(SNESGetFunction(snes, &F, NULL, NULL));
 
   /* Determine a "good" step size, h */
-  if (ctx->need_h) {
+  if (ctx->need_h == PETSC_TRUE) {
     /* Use Jorge's method to compute h */
-    if (ctx->jorge) {
+    if (ctx->jorge == PETSC_TRUE) {
       PetscCall(SNESDiffParameterCompute_More(snes, ctx->data, U, a, &noise, &h));
 
       /* Use the Brown/Saad method to compute h */
     } else {
       /* Compute error if desired */
       PetscCall(SNESGetIterationNumber(snes, &iter));
-      if (ctx->need_err || (ctx->compute_err_freq && (ctx->compute_err_iter != iter) && (!((iter - 1) % ctx->compute_err_freq)))) {
+      if (ctx->need_err == PETSC_TRUE || (ctx->compute_err_freq && (ctx->compute_err_iter != iter) && (!((iter - 1) % ctx->compute_err_freq)))) {
         /* Use Jorge's method to compute noise */
         PetscCall(SNESDiffParameterCompute_More(snes, ctx->data, U, a, &noise, &h));
 
@@ -133,7 +133,7 @@ static PetscErrorCode SNESMatrixFreeMult2_Private(Mat mat, Vec a, Vec y)
     }
   } else h = ctx->h;
 
-  if (!ctx->jorge || !ctx->need_h) PetscCall(PetscInfo(snes, "h = %g\n", (double)h));
+  if (ctx->jorge == PETSC_FALSE || ctx->need_h == PETSC_FALSE) PetscCall(PetscInfo(snes, "h = %g\n", (double)h));
 
   /* Evaluate function at F(u + ha) */
   hs = h;
@@ -224,20 +224,20 @@ PetscErrorCode MatCreateSNESMFMore(SNES snes, Vec x, Mat *J)
   PetscCall(PetscOptionsGetBool(((PetscObject)snes)->options, ((PetscObject)snes)->prefix, "-snes_mf_jorge", &mfctx->jorge, NULL));
   PetscCall(PetscOptionsGetBool(((PetscObject)snes)->options, ((PetscObject)snes)->prefix, "-snes_mf_compute_err", &mfctx->compute_err, NULL));
   PetscCall(PetscOptionsGetInt(((PetscObject)snes)->options, ((PetscObject)snes)->prefix, "-snes_mf_freq_err", &mfctx->compute_err_freq, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     if (mfctx->compute_err_freq < 0) mfctx->compute_err_freq = 0;
     mfctx->compute_err = PETSC_TRUE;
   }
-  if (mfctx->compute_err) mfctx->need_err = PETSC_TRUE;
-  if (mfctx->jorge || mfctx->compute_err) PetscCall(SNESDiffParameterCreate_More(snes, x, &mfctx->data));
+  if (mfctx->compute_err == PETSC_TRUE) mfctx->need_err = PETSC_TRUE;
+  if (mfctx->jorge == PETSC_TRUE || mfctx->compute_err == PETSC_TRUE) PetscCall(SNESDiffParameterCreate_More(snes, x, &mfctx->data));
   else mfctx->data = NULL;
 
   /* these options are printed outside any PetscOptionsBegin()/PetscOptionsEnd() block, so they take
      their manual section from the SNES, as the blocks opened with PetscObjectOptionsBegin() do */
   PetscCall(PetscOptionsHelpPrintable_Internal(((PetscObject)snes)->options, ((PetscObject)snes)->mansec, &flg));
   PetscCall(PetscStrncpy(p, "-", sizeof(p)));
-  if (((PetscObject)snes)->prefix) PetscCall(PetscStrlcat(p, ((PetscObject)snes)->prefix, sizeof(p)));
-  if (flg) {
+  if (((PetscObject)snes)->prefix != NULL) PetscCall(PetscStrlcat(p, ((PetscObject)snes)->prefix, sizeof(p)));
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)snes), " Matrix-free Options (via SNES):\n"));
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)snes), "   %ssnes_mf_err <err>: set sqrt of relative error in function (default %g)\n", p, (double)mfctx->error_rel));
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)snes), "   %ssnes_mf_umin <umin>: see users manual (default %g)\n", p, (double)mfctx->umin));
@@ -292,7 +292,7 @@ PetscErrorCode MatSNESMFMoreSetParameters(Mat mat, PetscReal error, PetscReal um
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
-  if (ctx) {
+  if (ctx != NULL) {
     if (error != (PetscReal)PETSC_DEFAULT) ctx->error_rel = error;
     if (umin != (PetscReal)PETSC_DEFAULT) ctx->umin = umin;
     if (h != (PetscReal)PETSC_DEFAULT) {
@@ -311,6 +311,6 @@ PetscErrorCode SNESUnSetMatrixFreeParameter(SNES snes)
   PetscFunctionBegin;
   PetscCall(SNESGetJacobian(snes, &mat, NULL, NULL, NULL));
   PetscCall(MatShellGetContext(mat, &ctx));
-  if (ctx) ctx->need_h = PETSC_TRUE;
+  if (ctx != NULL) ctx->need_h = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

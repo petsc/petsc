@@ -12,10 +12,10 @@ static PetscErrorCode PetscRandomGetValue_Rand(PetscRandom r, PetscScalar *val)
 {
   PetscFunctionBegin;
 #if PetscDefined(USE_COMPLEX)
-  if (r->iset) *val = PetscRealPart(r->width) * RAND_WRAP + PetscRealPart(r->low) + (PetscImaginaryPart(r->width) * RAND_WRAP + PetscImaginaryPart(r->low)) * PETSC_i;
+  if (r->iset == PETSC_TRUE) *val = PetscRealPart(r->width) * RAND_WRAP + PetscRealPart(r->low) + (PetscImaginaryPart(r->width) * RAND_WRAP + PetscImaginaryPart(r->low)) * PETSC_i;
   else *val = RAND_WRAP + RAND_WRAP * PETSC_i;
 #else
-  if (r->iset) *val = r->width * RAND_WRAP + r->low;
+  if (r->iset == PETSC_TRUE) *val = r->width * RAND_WRAP + r->low;
   else *val = RAND_WRAP;
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -25,10 +25,10 @@ static PetscErrorCode PetscRandomGetValueReal_Rand(PetscRandom r, PetscReal *val
 {
   PetscFunctionBegin;
 #if PetscDefined(USE_COMPLEX)
-  if (r->iset) *val = PetscRealPart(r->width) * RAND_WRAP + PetscRealPart(r->low);
+  if (r->iset == PETSC_TRUE) *val = PetscRealPart(r->width) * RAND_WRAP + PetscRealPart(r->low);
   else *val = RAND_WRAP;
 #else
-  if (r->iset) *val = r->width * RAND_WRAP + r->low;
+  if (r->iset == PETSC_TRUE) *val = r->width * RAND_WRAP + r->low;
   else *val = RAND_WRAP;
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);

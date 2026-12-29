@@ -42,7 +42,7 @@ static PetscErrorCode FormElementRhs(PetscReal x, PetscReal y, PetscReal H, Pets
 int main(int argc, char **args)
 {
   Mat         C;
-  PetscInt    i, m = 2, N, M, idx[4], Nsub1, Nsub2, ol = 1, x1, x2;
+  PetscInt    m = 2, N, M, idx[4], Nsub1, Nsub2, x1, x2;
   PetscScalar Ke[16];
   PetscReal   h;
   IS         *is1, *is2, *islocal1, *islocal2;
@@ -63,7 +63,7 @@ int main(int argc, char **args)
 
   /* forms the element stiffness for the Laplacian */
   PetscCall(FormElementStiffness(h * h, Ke));
-  for (i = 0; i < M; i++) {
+  for (PetscInt i = 0; i < M; i++) {
     /* node numbers for the four corners of element */
     idx[0] = (m + 1) * (i / m) + (i % m);
     idx[1] = idx[0] + 1;
@@ -74,7 +74,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyBegin(C, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(C, MAT_FINAL_ASSEMBLY));
 
-  for (ol = 0; ol < m + 2; ++ol) {
+  for (PetscInt ol = 0; ol < m + 2; ++ol) {
     PetscCall(PCASMCreateSubdomains2D(m + 1, m + 1, x1, x2, 1, 0, &Nsub1, &is1, &islocal1));
     PetscCall(MatIncreaseOverlap(C, Nsub1, is1, ol));
     PetscCall(PCASMCreateSubdomains2D(m + 1, m + 1, x1, x2, 1, ol, &Nsub2, &is2, &islocal2));
@@ -82,14 +82,14 @@ int main(int argc, char **args)
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "flg == 1 => both index sets are same\n"));
     if (Nsub1 != Nsub2) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error: No of index sets don't match\n"));
 
-    for (i = 0; i < Nsub1; ++i) {
+    for (PetscInt i = 0; i < Nsub1; ++i) {
       PetscCall(ISEqual(is1[i], is2[i], &flg));
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "i =  %" PetscInt_FMT ",flg = %d \n", i, (int)flg));
     }
-    for (i = 0; i < Nsub1; ++i) PetscCall(ISDestroy(&is1[i]));
-    for (i = 0; i < Nsub2; ++i) PetscCall(ISDestroy(&is2[i]));
-    for (i = 0; i < Nsub1; ++i) PetscCall(ISDestroy(&islocal1[i]));
-    for (i = 0; i < Nsub2; ++i) PetscCall(ISDestroy(&islocal2[i]));
+    for (PetscInt i = 0; i < Nsub1; ++i) PetscCall(ISDestroy(&is1[i]));
+    for (PetscInt i = 0; i < Nsub2; ++i) PetscCall(ISDestroy(&is2[i]));
+    for (PetscInt i = 0; i < Nsub1; ++i) PetscCall(ISDestroy(&islocal1[i]));
+    for (PetscInt i = 0; i < Nsub2; ++i) PetscCall(ISDestroy(&islocal2[i]));
 
     PetscCall(PetscFree(is1));
     PetscCall(PetscFree(is2));

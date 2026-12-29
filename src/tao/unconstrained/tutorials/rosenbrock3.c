@@ -21,7 +21,7 @@ typedef struct {
   PetscBool chained;
 } AppCtx;
 
-/* -------------- User-defined routines ---------- */
+// User-defined routines
 PetscErrorCode FormFunctionGradient(Tao, Vec, PetscReal *, Vec, void *);
 PetscErrorCode FormHessian(Tao, Vec, Mat, Mat, void *);
 
@@ -81,7 +81,7 @@ int main(int argc, char **argv)
   reason = TAO_CONTINUE_ITERATING;
   flg    = PETSC_FALSE;
   PetscCall(TaoGetRecycleHistory(tao, &flg));
-  if (flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Recycle: enabled\n"));
+  if (flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Recycle: enabled\n"));
   while (reason != TAO_CONVERGED_GATOL) {
     PetscCall(TaoSolve(tao));
     PetscCall(TaoGetConvergedReason(tao, &reason));
@@ -95,7 +95,7 @@ int main(int argc, char **argv)
   PetscCall(TaoSetRecycleHistory(tao, PETSC_FALSE));
   PetscCall(VecSet(x, zero));
   PetscCall(TaoGetRecycleHistory(tao, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Recycle: disabled\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Recycle: disabled\n"));
   PetscCall(TaoSolve(tao));
   PetscCall(TaoGetConvergedReason(tao, &reason));
   PetscCheck(reason == TAO_CONVERGED_GATOL, PETSC_COMM_SELF, PETSC_ERR_NOT_CONVERGED, "Solution failed to converge!");
@@ -112,7 +112,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* -------------------------------------------------------------------- */
 /*
     FormFunctionGradient - Evaluates the function, f(X), and gradient, G(X).
 
@@ -133,7 +132,7 @@ int main(int argc, char **argv)
 PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *ptr)
 {
   AppCtx            *user = (AppCtx *)ptr;
-  PetscInt           i, nn = user->n / 2;
+  PetscInt           nn   = user->n / 2;
   PetscReal          ff = 0, t1, t2, alpha = user->alpha;
   PetscScalar       *g;
   const PetscScalar *x;
@@ -144,16 +143,16 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *p
   PetscCall(VecGetArrayWrite(G, &g));
 
   /* Compute G(X) */
-  if (user->chained) {
+  if (user->chained == PETSC_TRUE) {
     g[0] = 0;
-    for (i = 0; i < user->n - 1; i++) {
+    for (PetscInt i = 0; i < user->n - 1; i++) {
       t1 = x[i + 1] - x[i] * x[i];
       ff += PetscSqr(1 - x[i]) + alpha * t1 * t1;
       g[i] += -2 * (1 - x[i]) + 2 * alpha * t1 * (-2 * x[i]);
       g[i + 1] = 2 * alpha * t1;
     }
   } else {
-    for (i = 0; i < nn; i++) {
+    for (PetscInt i = 0; i < nn; i++) {
       t1 = x[2 * i + 1] - x[2 * i] * x[2 * i];
       t2 = 1 - x[2 * i];
       ff += alpha * t1 * t1 + t2 * t2;
@@ -171,7 +170,6 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *p
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormHessian - Evaluates Hessian matrix.
 
@@ -189,7 +187,7 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *p
 PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
 {
   AppCtx            *user = (AppCtx *)ptr;
-  PetscInt           i, ind[2];
+  PetscInt           ind[2];
   PetscReal          alpha = user->alpha;
   PetscReal          v[2][2];
   const PetscScalar *x;
@@ -198,14 +196,14 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
   PetscFunctionBeginUser;
   /* Zero existing matrix entries */
   PetscCall(MatAssembled(H, &assembled));
-  if (assembled || user->chained) PetscCall(MatZeroEntries(H));
+  if (assembled == PETSC_TRUE || user->chained == PETSC_TRUE) PetscCall(MatZeroEntries(H));
 
   /* Get a pointer to vector data */
   PetscCall(VecGetArrayRead(X, &x));
 
   /* Compute H(X) entries */
-  if (user->chained) {
-    for (i = 0; i < user->n - 1; i++) {
+  if (user->chained == PETSC_TRUE) {
+    for (PetscInt i = 0; i < user->n - 1; i++) {
       PetscScalar t1 = x[i + 1] - x[i] * x[i];
       v[0][0]        = 2 + 2 * alpha * (t1 * (-2) - 2 * x[i]);
       v[0][1]        = 2 * alpha * (-2 * x[i]);
@@ -216,7 +214,7 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
       PetscCall(MatSetValues(H, 2, ind, 2, ind, v[0], ADD_VALUES));
     }
   } else {
-    for (i = 0; i < user->n / 2; i++) {
+    for (PetscInt i = 0; i < user->n / 2; i++) {
       v[1][1] = 2 * alpha;
       v[0][0] = -4 * alpha * (x[2 * i + 1] - 3 * x[2 * i] * x[2 * i]) + 2;
       v[1][0] = v[0][1] = -4.0 * alpha * x[2 * i];

@@ -17,7 +17,7 @@ static PetscErrorCode TestQueue(PetscInt size)
   }
   // 2 and 3 are at positions 2 and 3 of a storage of size 4, so 4 and 5 wrap to positions 0 and 1 and 6 makes the full queue grow
   for (PetscInt i = 4; i < 7; ++i) PetscCall(DMPlexPointQueueEnqueue(queue, i));
-  while (!DMPlexPointQueueEmpty(queue)) {
+  while (DMPlexPointQueueEmpty(queue) == PETSC_FALSE) {
     PetscCall(DMPlexPointQueueDequeue(queue, &p));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, " %" PetscInt_FMT, p));
   }

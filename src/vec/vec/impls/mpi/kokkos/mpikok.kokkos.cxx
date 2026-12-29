@@ -118,7 +118,7 @@ static PetscErrorCode VecDuplicate_MPIKokkos(Vec win, Vec *vv)
   PetscCall(PetscObjectChangeTypeName((PetscObject)v, VECMPIKOKKOS));
   // In case win is a ghost vector, we also need to convert its localrep to VECKOKKOS. We provide the device array, so allocation in w_dual is not wasted
   vdata = static_cast<Vec_MPI *>(v->data);
-  if (vdata->localrep) PetscCall(VecConvert_Seq_SeqKokkos_inplace(vdata->localrep, w_dual.view_device().data()));
+  if (vdata->localrep != nullptr) PetscCall(VecConvert_Seq_SeqKokkos_inplace(vdata->localrep, w_dual.view_device().data()));
   PetscCall(VecCreate_MPIKokkos_Common(v));
   v->ops[0] = win->ops[0]; // always follow ops[] in win
 
@@ -159,16 +159,10 @@ static PetscErrorCode VecSetPreallocationCOO_MPIKokkos(Vec x, PetscCount ncoo, c
 
 static PetscErrorCode VecSetValuesCOO_MPIKokkos(Vec x, const PetscScalar v[], InsertMode imode)
 {
-  const auto                  vecmpi  = static_cast<Vec_MPI *>(x->data);
-  const auto                  veckok  = static_cast<Vec_Kokkos *>(x->spptr);
-  const PetscCountKokkosView &jmap1   = veckok->jmap1_d;
-  const PetscCountKokkosView &perm1   = veckok->perm1_d;
-  const PetscCountKokkosView &imap2   = veckok->imap2_d;
-  const PetscCountKokkosView &jmap2   = veckok->jmap2_d;
-  const PetscCountKokkosView &perm2   = veckok->perm2_d;
-  const PetscCountKokkosView &Cperm   = veckok->Cperm_d;
-  PetscScalarKokkosView      &sendbuf = veckok->sendbuf_d;
-  PetscScalarKokkosView      &recvbuf = veckok->recvbuf_d;
+  const auto                  vecmpi = static_cast<Vec_MPI *>(x->data);
+  const auto                  veckok = static_cast<Vec_Kokkos *>(x->spptr);
+  const PetscCountKokkosView &jmap1 = veckok->jmap1_d, &perm1 = veckok->perm1_d, &imap2 = veckok->imap2_d, &jmap2 = veckok->jmap2_d, &perm2 = veckok->perm2_d, &Cperm = veckok->Cperm_d;
+  PetscScalarKokkosView      &sendbuf = veckok->sendbuf_d, &recvbuf = veckok->recvbuf_d;
   PetscScalarKokkosView       xv;
   ConstPetscScalarKokkosView  vv;
   PetscMemType                memtype;
@@ -177,15 +171,13 @@ static PetscErrorCode VecSetValuesCOO_MPIKokkos(Vec x, const PetscScalar v[], In
   PetscFunctionBegin;
   PetscCall(VecGetLocalSize(x, &m));
   PetscCall(PetscGetMemType(v, &memtype));
-  if (PetscMemTypeHost(memtype)) { /* If user gave v[] in host, we might need to copy it to device if any */
+  if (PetscMemTypeHost(memtype) == PETSC_TRUE) { /* If user gave v[] in host, we might need to copy it to device if any */
     vv = Kokkos::create_mirror_view_and_copy(DefaultMemorySpace(), PetscScalarKokkosViewHost(const_cast<PetscScalar *>(v), vecmpi->coo_n));
     PetscCall(PetscLogCpuToGpu(vecmpi->coo_n * sizeof(PetscScalar)));
-  } else {
-    vv = ConstPetscScalarKokkosView(v, vecmpi->coo_n); /* Directly use v[]'s memory */
-  }
+  } else vv = ConstPetscScalarKokkosView(v, vecmpi->coo_n); /* Directly use v[]'s memory */
 
   /* Pack entries to be sent to remote */
-  Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, vecmpi->sendlen), KOKKOS_LAMBDA(const PetscCount i) { sendbuf(i) = vv(Cperm(i)); });
+  Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, vecmpi->sendlen), KOKKOS_LAMBDA(PetscCount i) { sendbuf(i) = vv(Cperm(i)); });
   PetscCall(PetscSFSynchronizeKokkos_Private(vecmpi->coo_sf, PETSC_TRUE));
   PetscCall(PetscSFReduceWithMemTypeBegin(vecmpi->coo_sf, MPIU_SCALAR, PETSC_MEMTYPE_KOKKOS, sendbuf.data(), PETSC_MEMTYPE_KOKKOS, recvbuf.data(), MPI_REPLACE));
 
@@ -193,7 +185,7 @@ static PetscErrorCode VecSetValuesCOO_MPIKokkos(Vec x, const PetscScalar v[], In
   else PetscCall(VecGetKokkosView(x, &xv));                             /* read & write vector */
 
   Kokkos::parallel_for(
-    Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, m), KOKKOS_LAMBDA(const PetscCount i) {
+    Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, m), KOKKOS_LAMBDA(PetscCount i) {
       PetscScalar sum = 0.0;
       for (PetscCount k = jmap1(i); k < jmap1(i + 1); k++) sum += vv(perm1(k));
       xv(i) = (imode == INSERT_VALUES ? 0.0 : xv(i)) + sum;
@@ -294,9 +286,9 @@ PETSC_INTERN PetscErrorCode VecConvert_MPI_MPIKokkos_inplace(Vec v)
   PetscCall(PetscLayoutSetUp(v->map));
   PetscCall(PetscObjectChangeTypeName((PetscObject)v, VECMPIKOKKOS));
   PetscCall(VecCreate_MPIKokkos_Common(v));
-  PetscCheck(!v->spptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "v->spptr not NULL");
+  PetscCheck(v->spptr == nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "v->spptr not NULL");
   vecmpi = static_cast<Vec_MPI *>(v->data);
-  if (vecmpi->localrep) { // It is a ghost vector
+  if (vecmpi->localrep != nullptr) { // It is a ghost vector
     Vec         local = vecmpi->localrep;
     Vec_Kokkos *veckok;
 
@@ -385,22 +377,22 @@ PetscErrorCode VecCreate_MPIKokkos(Vec v)
 
   PetscCall(PetscObjectChangeTypeName((PetscObject)v, VECMPIKOKKOS));
   PetscCall(VecCreate_MPIKokkos_Common(v));
-  PetscCheck(!v->spptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "v->spptr not NULL");
+  PetscCheck(v->spptr == nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "v->spptr not NULL");
   PetscCallCXX(v->spptr = new Vec_Kokkos(v_dual));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-vec_mdot_use_gemv", &mdot_use_gemv, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-vec_maxpy_use_gemv", &maxpy_use_gemv, NULL));
 
   // allocate multiple vectors together
-  if (mdot_use_gemv || maxpy_use_gemv) v->ops[0].duplicatevecs = VecDuplicateVecs_MPIKokkos_GEMV;
+  if (mdot_use_gemv == PETSC_TRUE || maxpy_use_gemv == PETSC_TRUE) v->ops[0].duplicatevecs = VecDuplicateVecs_MPIKokkos_GEMV;
 
-  if (mdot_use_gemv) {
+  if (mdot_use_gemv == PETSC_TRUE) {
     v->ops[0].mdot        = VecMDot_MPIKokkos_GEMV;
     v->ops[0].mtdot       = VecMTDot_MPIKokkos_GEMV;
     v->ops[0].mdot_local  = VecMDot_SeqKokkos_GEMV;
     v->ops[0].mtdot_local = VecMTDot_SeqKokkos_GEMV;
   }
 
-  if (maxpy_use_gemv) v->ops[0].maxpy = VecMAXPY_SeqKokkos_GEMV;
+  if (maxpy_use_gemv == PETSC_TRUE) v->ops[0].maxpy = VecMAXPY_SeqKokkos_GEMV;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -410,7 +402,7 @@ PetscErrorCode VecCreateMPIKokkosWithLayoutAndArrays_Private(PetscLayout map, co
   Vec w;
 
   PetscFunctionBegin;
-  if (map->n > 0) PetscCheck(darray, map->comm, PETSC_ERR_ARG_WRONG, "darray cannot be NULL");
+  if (map->n > 0) PetscCheck(darray != nullptr, map->comm, PETSC_ERR_ARG_WRONG, "darray cannot be NULL");
 #if defined(KOKKOS_ENABLE_UNIFIED_MEMORY)
   PetscCheck(harray == darray, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "harray and darray must be the same");
 #endif
@@ -471,9 +463,8 @@ PetscErrorCode VecCreateMPIKokkosWithArray(MPI_Comm comm, PetscInt bs, PetscInt 
   PetscCall(VecSetBlockSize(w, bs));
   PetscCall(PetscLayoutSetUp(w->map));
 
-  if (std::is_same<DefaultMemorySpace, HostMirrorMemorySpace>::value || !darray) {
-    harray = const_cast<PetscScalar *>(darray);       /* With a NULL darray, the vector is array-less until an array is placed */
-  } else PetscCall(PetscMalloc1(w->map->n, &harray)); /* If device is not the same as host, allocate the host array ourselves */
+  if (std::is_same<DefaultMemorySpace, HostMirrorMemorySpace>::value || darray == nullptr) harray = const_cast<PetscScalar *>(darray); /* With a NULL darray, the vector is array-less until an array is placed */
+  else PetscCall(PetscMalloc1(w->map->n, &harray));                                                                                    /* If device is not the same as host, allocate the host array ourselves */
 
   PetscCall(VecCreate_MPI_Private(w, PETSC_FALSE /*alloc*/, 0 /*nghost*/, harray)); /* Build a sequential vector with provided data */
   vecmpi = static_cast<Vec_MPI *>(w->data);
@@ -483,7 +474,7 @@ PetscErrorCode VecCreateMPIKokkosWithArray(MPI_Comm comm, PetscInt bs, PetscInt 
   PetscCall(PetscObjectChangeTypeName((PetscObject)w, VECMPIKOKKOS));
   PetscCall(VecCreate_MPIKokkos_Common(w));
   veckok = new Vec_Kokkos(n, harray, const_cast<PetscScalar *>(darray));
-  if (darray) veckok->v_dual.modify_device(); /* Mark the device is modified */
+  if (darray != nullptr) veckok->v_dual.modify_device(); /* Mark the device is modified */
   w->spptr = static_cast<void *>(veckok);
   *v       = w;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -523,7 +514,7 @@ PetscErrorCode VecCreateMPIKokkosWithArrays_Private(MPI_Comm comm, PetscInt bs, 
   PetscCall(PetscKokkosInitializeCheck());
   if (n) {
     PetscAssertPointer(harray, 5);
-    PetscCheck(darray, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "darray cannot be NULL");
+    PetscCheck(darray != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "darray cannot be NULL");
   }
   if (std::is_same<DefaultMemorySpace, HostMirrorMemorySpace>::value) PetscCheck(harray == darray, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "harray and darray must be the same");
   PetscCall(VecCreateMPIWithArray(comm, bs, n, N, harray, &w));

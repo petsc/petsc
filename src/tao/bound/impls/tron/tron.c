@@ -43,7 +43,7 @@ static PetscErrorCode TaoView_TRON(Tao tao, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Total PG its: %" PetscInt_FMT ",", tron->total_gp_its));
     PetscCall(PetscViewerASCIIPrintf(viewer, "PG tolerance: %g \n", (double)tron->pg_ftol));
   }
@@ -84,7 +84,7 @@ static PetscErrorCode TaoSolve_TRON(Tao tao)
   /* Compute the objective function and gradient */
   PetscCall(TaoComputeObjectiveAndGradient(tao, tao->solution, &tron->f, tao->gradient));
   PetscCall(VecNorm(tao->gradient, NORM_2, &tron->gnorm));
-  PetscCheck(!PetscIsInfOrNanReal(tron->f) && !PetscIsInfOrNanReal(tron->gnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+  PetscCheck(PetscIsInfOrNanReal(tron->f) == PETSC_FALSE && PetscIsInfOrNanReal(tron->gnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
 
   /* Project the gradient and calculate the norm */
   PetscCall(VecBoundGradientProjection(tao->gradient, tao->solution, tao->XL, tao->XU, tao->gradient));
@@ -104,7 +104,7 @@ static PetscErrorCode TaoSolve_TRON(Tao tao)
   PetscUseTypeMethod(tao, convergencetest, tao->cnvP);
   while (tao->reason == TAO_CONTINUE_ITERATING) {
     /* Call general purpose update function */
-    if (tao->ops->update) {
+    if (tao->ops->update != NULL) {
       PetscUseTypeMethod(tao, update, tao->niter, tao->user_update);
       PetscCall(TaoComputeObjective(tao, tao->solution, &tron->f));
     }
@@ -145,9 +145,7 @@ static PetscErrorCode TaoSolve_TRON(Tao tao)
       PetscCall(MatDestroy(&tron->Hpre_sub));
       PetscCall(PetscObjectReference((PetscObject)tron->H_sub));
       tron->Hpre_sub = tron->H_sub;
-    } else {
-      PetscCall(TaoMatGetSubMat(tao->hessian_pre, tron->Free_Local, tron->diag, tao->subset_type, &tron->Hpre_sub));
-    }
+    } else PetscCall(TaoMatGetSubMat(tao->hessian_pre, tron->Free_Local, tron->diag, tao->subset_type, &tron->Hpre_sub));
     PetscCall(KSPReset(tao->ksp));
     PetscCall(KSPSetOperators(tao->ksp, tron->H_sub, tron->Hpre_sub));
     while (1) {
@@ -178,13 +176,9 @@ static PetscErrorCode TaoSolve_TRON(Tao tao)
       PetscCall(VecAYPX(tron->Work, 0.5, tao->gradient));
       PetscCall(VecDot(tao->stepdirection, tron->Work, &prered));
       actred = f_new - f;
-      if ((PetscAbsScalar(actred) <= 1e-6) && (PetscAbsScalar(prered) <= 1e-6)) {
-        rhok = 1.0;
-      } else if (actred < 0) {
-        rhok = PetscAbs(-actred / prered);
-      } else {
-        rhok = 0.0;
-      }
+      if ((PetscAbsScalar(actred) <= 1e-6) && (PetscAbsScalar(prered) <= 1e-6)) rhok = 1.0;
+      else if (actred < 0) rhok = PetscAbs(-actred / prered);
+      else rhok = 0.0;
 
       /* Compare actual improvement to the quadratic model */
       if (rhok > tron->eta1) { /* Accept the point */
@@ -196,13 +190,9 @@ static PetscErrorCode TaoSolve_TRON(Tao tao)
         xdiff *= stepsize;
 
         /* Adjust trust region size */
-        if (rhok < tron->eta2) {
-          delta = PetscMin(xdiff, delta) * tron->sigma1;
-        } else if (rhok > tron->eta4) {
-          delta = PetscMin(xdiff, delta) * tron->sigma3;
-        } else if (rhok > tron->eta3) {
-          delta = PetscMin(xdiff, delta) * tron->sigma2;
-        }
+        if (rhok < tron->eta2) delta = PetscMin(xdiff, delta) * tron->sigma1;
+        else if (rhok > tron->eta4) delta = PetscMin(xdiff, delta) * tron->sigma3;
+        else if (rhok > tron->eta3) delta = PetscMin(xdiff, delta) * tron->sigma2;
         PetscCall(VecBoundGradientProjection(tron->G_New, tron->X_New, tao->XL, tao->XU, tao->gradient));
         PetscCall(ISDestroy(&tron->Free_Local));
         PetscCall(VecWhichInactive(tao->XL, tron->X_New, tao->gradient, tao->XU, PETSC_TRUE, &tron->Free_Local));
@@ -211,11 +201,8 @@ static PetscErrorCode TaoSolve_TRON(Tao tao)
         PetscCall(VecCopy(tron->X_New, tao->solution));
         PetscCall(VecCopy(tron->G_New, tao->gradient));
         break;
-      } else if (delta <= 1e-30) {
-        break;
-      } else {
-        delta /= 4.0;
-      }
+      } else if (delta <= 1e-30) break;
+      else delta /= 4.0;
     } /* end linear solve loop */
 
     tron->f      = f;
@@ -232,8 +219,7 @@ static PetscErrorCode TaoSolve_TRON(Tao tao)
 static PetscErrorCode TronGradientProjections(Tao tao, TAO_TRON *tron)
 {
   TaoLineSearchConvergedReason ls_reason;
-  PetscReal                    actred = -1.0, actred_max = 0.0;
-  PetscReal                    f_new;
+  PetscReal                    actred = -1.0, actred_max = 0.0, f_new;
   /*
      The gradient and function value passed into and out of this
      routine should be current and correct.
@@ -274,7 +260,7 @@ static PetscErrorCode TaoComputeDual_TRON(Tao tao, Vec DXL, Vec DXU)
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   PetscValidHeaderSpecific(DXL, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(DXU, VEC_CLASSID, 3);
-  PetscCheck(tron->Work && tao->gradient, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Dual variables don't exist yet or no longer exist.");
+  PetscCheck(tron->Work != NULL && tao->gradient != NULL, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Dual variables don't exist yet or no longer exist.");
 
   PetscCall(VecBoundGradientProjection(tao->gradient, tao->solution, tao->XL, tao->XU, tron->Work));
   PetscCall(VecCopy(tron->Work, DXL));

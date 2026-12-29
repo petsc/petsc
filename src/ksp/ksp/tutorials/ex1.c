@@ -29,10 +29,10 @@ int main(int argc, char **args)
 
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
 
   /*
      Create vectors.  Note that we form 1 vector from scratch and
@@ -91,9 +91,7 @@ int main(int argc, char **args)
   PetscCall(VecSet(u, 1.0));
   PetscCall(MatMult(A, u, b));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
   PetscCall(KSPCreate(PETSC_COMM_SELF, &ksp));
 
   /*
@@ -111,7 +109,7 @@ int main(int argc, char **args)
        parameters could alternatively be specified at runtime via
        KSPSetFromOptions();
   */
-  if (!PCMPIServerActive) { /* cannot directly set KSP/PC options when using the MPI linear solver server */
+  if (PCMPIServerActive == PETSC_FALSE) { /* cannot directly set KSP/PC options when using the MPI linear solver server */
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCSetType(pc, PCJACOBI));
     PetscCall(KSPSetTolerances(ksp, 1.e-5, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT));
@@ -126,14 +124,10 @@ int main(int argc, char **args)
   */
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Check the solution and clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check the solution and clean up
   PetscCall(VecAXPY(x, -1.0, u));
   PetscCall(VecNorm(x, NORM_2, &norm));
   PetscCall(KSPGetIterationNumber(ksp, &its));
@@ -150,7 +144,7 @@ int main(int argc, char **args)
   PetscCall(KSPDestroy(&ksp));
 
   /* test if prefixes properly propagate to PCMPI objects */
-  if (PCMPIServerActive) {
+  if (PCMPIServerActive == PETSC_TRUE) {
     PetscCall(KSPCreate(PETSC_COMM_SELF, &ksp));
     PetscCall(KSPSetOptionsPrefix(ksp, "prefix_test_"));
     PetscCall(MatSetOptionsPrefix(A, "prefix_test_"));

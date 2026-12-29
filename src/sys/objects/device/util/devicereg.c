@@ -134,8 +134,8 @@ PetscErrorCode PetscDeviceFinalizePackage(void)
 PetscErrorCode PetscDeviceInitializePackage(void)
 {
   PetscFunctionBegin;
-  PetscCheck(PetscDeviceConfiguredFor_Internal(PETSC_DEVICE_DEFAULT()), PETSC_COMM_SELF, PETSC_ERR_SUP, "PETSc is not configured with device support (PETSC_DEVICE_DEFAULT = '%s')", PetscDeviceTypes[PETSC_DEVICE_DEFAULT()]);
-  if (PetscLikely(registered)) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCheck(PetscDeviceConfiguredFor_Internal(PETSC_DEVICE_DEFAULT()) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "PETSc is not configured with device support (PETSC_DEVICE_DEFAULT = '%s')", PetscDeviceTypes[PETSC_DEVICE_DEFAULT()]);
+  if (PetscLikely(registered == PETSC_TRUE)) PetscFunctionReturn(PETSC_SUCCESS);
   registered = PETSC_TRUE;
   PetscCall(PetscRegisterFinalize(PetscDeviceFinalizePackage));
   // class registration

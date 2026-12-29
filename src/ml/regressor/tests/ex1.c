@@ -23,6 +23,7 @@ int main(int argc, char **args)
   PetscInt    rows_ix[5]  = {0, 1, 2, 3, 4};
   PetscInt    cols_ix[2]  = {0, 1};
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, (char *)0, help));
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
 

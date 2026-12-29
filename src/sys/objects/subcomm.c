@@ -26,11 +26,11 @@ PetscErrorCode PetscSubcommSetFromOptions(PetscSubcomm psubcomm)
   PetscBool        flg;
 
   PetscFunctionBegin;
-  PetscCheck(psubcomm, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Must call PetscSubcommCreate first");
+  PetscCheck(psubcomm != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Must call PetscSubcommCreate first");
 
   PetscOptionsBegin(psubcomm->parent, psubcomm->subcommprefix, "Options for PetscSubcomm", NULL);
   PetscCall(PetscOptionsEnum("-psubcomm_type", NULL, NULL, PetscSubcommTypes, (PetscEnum)psubcomm->type, (PetscEnum *)&type, &flg));
-  if (flg && psubcomm->type != type) {
+  if (flg == PETSC_TRUE && psubcomm->type != type) {
     /* free old structures */
     PetscCall(PetscCommDestroy(&(psubcomm)->dupparent));
     PetscCall(PetscCommDestroy(&(psubcomm)->child));
@@ -50,7 +50,7 @@ PetscErrorCode PetscSubcommSetFromOptions(PetscSubcomm psubcomm)
   }
 
   PetscCall(PetscOptionsName("-psubcomm_view", "Triggers display of PetscSubcomm context", "PetscSubcommView", &flg));
-  if (flg) PetscCall(PetscSubcommView(psubcomm, PETSC_VIEWER_STDOUT_(psubcomm->parent)));
+  if (flg == PETSC_TRUE) PetscCall(PetscSubcommView(psubcomm, PETSC_VIEWER_STDOUT_(psubcomm->parent)));
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -71,9 +71,8 @@ PetscErrorCode PetscSubcommSetFromOptions(PetscSubcomm psubcomm)
 PetscErrorCode PetscSubcommSetOptionsPrefix(PetscSubcomm psubcomm, const char pre[])
 {
   PetscFunctionBegin;
-  if (!pre) {
-    PetscCall(PetscFree(psubcomm->subcommprefix));
-  } else {
+  if (pre == NULL) PetscCall(PetscFree(psubcomm->subcommprefix));
+  else {
     PetscCheck(pre[0] != '-', PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Options prefix should not begin with a hyphen");
     PetscCall(PetscFree(psubcomm->subcommprefix));
     PetscCall(PetscStrallocpy(pre, &psubcomm->subcommprefix));
@@ -101,7 +100,7 @@ PetscErrorCode PetscSubcommView(PetscSubcomm psubcomm, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  PetscCheck(isascii, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not supported yet");
+  PetscCheck(isascii == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not supported yet");
   PetscCall(PetscViewerGetFormat(viewer, &format));
   if (format == PETSC_VIEWER_DEFAULT) {
     MPI_Comm    comm = psubcomm->parent;
@@ -140,7 +139,7 @@ PetscErrorCode PetscSubcommSetNumber(PetscSubcomm psubcomm, PetscInt nsubcomm)
   PetscMPIInt msub, size;
 
   PetscFunctionBegin;
-  PetscCheck(psubcomm, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "PetscSubcomm is not created. Call PetscSubcommCreate() first");
+  PetscCheck(psubcomm != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "PetscSubcomm is not created. Call PetscSubcommCreate() first");
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(PetscMPIIntCast(nsubcomm, &msub));
   PetscCheck(msub >= 1 && msub <= size, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Num of subcommunicators %d cannot be < 1 or > input comm size %d", msub, size);
@@ -166,14 +165,14 @@ PetscErrorCode PetscSubcommSetNumber(PetscSubcomm psubcomm, PetscInt nsubcomm)
 PetscErrorCode PetscSubcommSetType(PetscSubcomm psubcomm, PetscSubcommType subcommtype)
 {
   PetscFunctionBegin;
-  PetscCheck(psubcomm, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "PetscSubcomm is not created. Call PetscSubcommCreate()");
+  PetscCheck(psubcomm != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "PetscSubcomm is not created. Call PetscSubcommCreate()");
   PetscCheck(psubcomm->n >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "number of subcommunicators %d is incorrect. Call PetscSubcommSetNumber()", psubcomm->n);
 
-  if (subcommtype == PETSC_SUBCOMM_CONTIGUOUS) {
-    PetscCall(PetscSubcommCreate_contiguous(psubcomm));
-  } else if (subcommtype == PETSC_SUBCOMM_INTERLACED) {
+  if (subcommtype == PETSC_SUBCOMM_CONTIGUOUS) PetscCall(PetscSubcommCreate_contiguous(psubcomm));
+  else {
+    PetscCheck(subcommtype == PETSC_SUBCOMM_INTERLACED, psubcomm->parent, PETSC_ERR_SUP, "PetscSubcommType %s is not supported yet", PetscSubcommTypes[subcommtype]);
     PetscCall(PetscSubcommCreate_interlaced(psubcomm));
-  } else SETERRQ(psubcomm->parent, PETSC_ERR_SUP, "PetscSubcommType %s is not supported yet", PetscSubcommTypes[subcommtype]);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -193,12 +192,13 @@ PetscErrorCode PetscSubcommSetType(PetscSubcomm psubcomm, PetscSubcommType subco
 @*/
 PetscErrorCode PetscSubcommSetTypeGeneral(PetscSubcomm psubcomm, PetscMPIInt color, PetscMPIInt subrank)
 {
-  MPI_Comm    subcomm = 0, dupcomm = 0, comm = psubcomm->parent;
-  PetscMPIInt size, icolor, duprank, *recvbuf, sendbuf[3], mysubsize, rank, *subsize;
-  PetscMPIInt i, nsubcomm = psubcomm->n;
+  MPI_Comm     subcomm = 0, dupcomm = 0, comm = psubcomm->parent;
+  PetscMPIInt *recvbuf, *subsize;
+  PetscMPIInt  sendbuf[3];
+  PetscMPIInt  size, duprank, mysubsize, rank, nsubcomm = psubcomm->n;
 
   PetscFunctionBegin;
-  PetscCheck(psubcomm, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "PetscSubcomm is not created. Call PetscSubcommCreate()");
+  PetscCheck(psubcomm != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "PetscSubcomm is not created. Call PetscSubcommCreate()");
   PetscCheck(nsubcomm >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "number of subcommunicators %d is incorrect. Call PetscSubcommSetNumber()", nsubcomm);
 
   PetscCallMPI(MPI_Comm_split(comm, color, subrank, &subcomm));
@@ -216,11 +216,11 @@ PetscErrorCode PetscSubcommSetTypeGeneral(PetscSubcomm psubcomm, PetscMPIInt col
   PetscCallMPI(MPI_Allgather(sendbuf, 2, MPI_INT, recvbuf, 2, MPI_INT, comm));
 
   PetscCall(PetscCalloc1(nsubcomm, &subsize));
-  for (i = 0; i < 2 * size; i += 2) subsize[recvbuf[i]] = recvbuf[i + 1];
+  for (PetscMPIInt i = 0; i < 2 * size; i += 2) subsize[recvbuf[i]] = recvbuf[i + 1];
   PetscCall(PetscFree(recvbuf));
 
   duprank = 0;
-  for (icolor = 0; icolor < nsubcomm; icolor++) {
+  for (PetscMPIInt icolor = 0; icolor < nsubcomm; icolor++) {
     if (icolor != color) { /* not color of this process */
       duprank += subsize[icolor];
     } else {
@@ -256,7 +256,7 @@ PetscErrorCode PetscSubcommSetTypeGeneral(PetscSubcomm psubcomm, PetscMPIInt col
 PetscErrorCode PetscSubcommDestroy(PetscSubcomm *psubcomm)
 {
   PetscFunctionBegin;
-  if (!*psubcomm) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*psubcomm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscCommDestroy(&(*psubcomm)->dupparent));
   PetscCall(PetscCommDestroy(&(*psubcomm)->child));
   PetscCall(PetscFree((*psubcomm)->subsize));
@@ -371,9 +371,9 @@ PetscErrorCode PetscSubcommGetChild(PetscSubcomm scomm, MPI_Comm *ccomm)
 
 static PetscErrorCode PetscSubcommCreate_contiguous(PetscSubcomm psubcomm)
 {
-  PetscMPIInt rank, size, *subsize, duprank = -1, subrank = -1;
-  PetscMPIInt np_subcomm, nleftover, i, color = -1, rankstart, nsubcomm = psubcomm->n;
-  MPI_Comm    subcomm = 0, dupcomm = 0, comm = psubcomm->parent;
+  PetscMPIInt  rank, size, duprank = -1, subrank = -1, np_subcomm, nleftover, color = -1, rankstart, nsubcomm = psubcomm->n;
+  PetscMPIInt *subsize;
+  MPI_Comm     subcomm = 0, dupcomm = 0, comm = psubcomm->parent;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -384,14 +384,14 @@ static PetscErrorCode PetscSubcommCreate_contiguous(PetscSubcomm psubcomm)
 
   np_subcomm = size / nsubcomm;
   nleftover  = size - nsubcomm * np_subcomm;
-  for (i = 0; i < nsubcomm; i++) {
+  for (PetscMPIInt i = 0; i < nsubcomm; i++) {
     subsize[i] = np_subcomm;
     if (i < nleftover) subsize[i]++;
   }
 
   /* get color and subrank of this proc */
   rankstart = 0;
-  for (i = 0; i < nsubcomm; i++) {
+  for (PetscMPIInt i = 0; i < nsubcomm; i++) {
     if (rank >= rankstart && rank < rankstart + subsize[i]) {
       color   = i;
       subrank = rank - rankstart;
@@ -442,9 +442,9 @@ static PetscErrorCode PetscSubcommCreate_contiguous(PetscSubcomm psubcomm)
 
 static PetscErrorCode PetscSubcommCreate_interlaced(PetscSubcomm psubcomm)
 {
-  PetscMPIInt rank, size, *subsize, duprank, subrank;
-  PetscMPIInt np_subcomm, nleftover, i, j, color, nsubcomm = psubcomm->n;
-  MPI_Comm    subcomm = 0, dupcomm = 0, comm = psubcomm->parent;
+  PetscMPIInt  rank, size, duprank, subrank, np_subcomm, nleftover, j, color, nsubcomm = psubcomm->n;
+  PetscMPIInt *subsize;
+  MPI_Comm     subcomm = 0, dupcomm = 0, comm = psubcomm->parent;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -455,7 +455,7 @@ static PetscErrorCode PetscSubcommCreate_interlaced(PetscSubcomm psubcomm)
 
   np_subcomm = size / nsubcomm;
   nleftover  = size - nsubcomm * np_subcomm;
-  for (i = 0; i < nsubcomm; i++) {
+  for (PetscMPIInt i = 0; i < nsubcomm; i++) {
     subsize[i] = np_subcomm;
     if (i < nleftover) subsize[i]++;
   }
@@ -468,7 +468,7 @@ static PetscErrorCode PetscSubcommCreate_interlaced(PetscSubcomm psubcomm)
 
   j       = 0;
   duprank = 0;
-  for (i = 0; i < nsubcomm; i++) {
+  for (PetscMPIInt i = 0; i < nsubcomm; i++) {
     if (j == color) {
       duprank += subrank;
       break;
@@ -524,7 +524,7 @@ static PetscErrorCode PetscSubcommCreate_interlaced(PetscSubcomm psubcomm)
 @*/
 PetscErrorCode PetscCommCreateNonempty(MPI_Comm comm, const PetscInt ranges[], MPI_Comm *subcomm)
 {
-  PetscMPIInt p, rank, size;
+  PetscMPIInt rank, size;
   PetscBool   hasempty = PETSC_FALSE;
 
   PetscFunctionBegin;
@@ -532,13 +532,13 @@ PetscErrorCode PetscCommCreateNonempty(MPI_Comm comm, const PetscInt ranges[], M
   PetscAssertPointer(subcomm, 3);
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  for (p = 0; p < size; ++p) {
+  for (PetscMPIInt p = 0; p < size; ++p) {
     if (ranges[p + 1] == ranges[p]) {
       hasempty = PETSC_TRUE;
       break;
     }
   }
-  if (!hasempty) {
+  if (hasempty == PETSC_FALSE) {
     *subcomm = comm;
     PetscFunctionReturn(PETSC_SUCCESS);
   }

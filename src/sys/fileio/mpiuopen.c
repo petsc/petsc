@@ -39,17 +39,17 @@ PetscErrorCode PetscFOpen(MPI_Comm comm, const char name[], const char mode[], F
     PetscBool isstdout, isstderr;
     PetscCall(PetscStrcmp(name, "stdout", &isstdout));
     PetscCall(PetscStrcmp(name, "stderr", &isstderr));
-    if (isstdout || !name) fd = PETSC_STDOUT;
-    else if (isstderr) fd = PETSC_STDERR;
+    if (isstdout == PETSC_TRUE || name == NULL) fd = PETSC_STDOUT;
+    else if (isstderr == PETSC_TRUE) fd = PETSC_STDERR;
     else {
       PetscBool devnull = PETSC_FALSE;
       PetscCall(PetscStrreplace(PETSC_COMM_SELF, name, tname, PETSC_MAX_PATH_LEN));
       PetscCall(PetscFixFilename(tname, fname));
       PetscCall(PetscStrbeginswith(fname, "/dev/null", &devnull));
-      if (devnull) PetscCall(PetscStrncpy(fname, "/dev/null", sizeof(fname)));
+      if (devnull == PETSC_TRUE) PetscCall(PetscStrncpy(fname, "/dev/null", sizeof(fname)));
       PetscCall(PetscInfo(0, "Opening file %s\n", fname));
       fd = fopen(fname, mode);
-      PetscCheck(fd, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open file %s", fname);
+      PetscCheck(fd != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open file %s", fname);
     }
   } else fd = NULL;
   *fp = fd;
@@ -113,7 +113,7 @@ PetscErrorCode PetscPClose(MPI_Comm comm, FILE *fd)
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (rank == 0) {
     char buf[1024];
-    while (fgets(buf, 1024, fd)); /* wait till it prints everything */
+    while (fgets(buf, 1024, fd) != NULL); /* wait till it prints everything */
     (void)pclose(fd);
   }
 #else
@@ -156,7 +156,7 @@ PetscErrorCode PetscPOpen(MPI_Comm comm, const char machine[], const char progra
 {
 #if PetscDefined(HAVE_POPEN)
   PetscMPIInt rank;
-  size_t      i, len, cnt;
+  size_t      len, cnt;
   char        commandt[PETSC_MAX_PATH_LEN], command[PETSC_MAX_PATH_LEN];
   FILE       *fd;
 #endif
@@ -164,37 +164,32 @@ PetscErrorCode PetscPOpen(MPI_Comm comm, const char machine[], const char progra
   PetscFunctionBegin;
 #if PetscDefined(HAVE_POPEN)
   /* all processors have to do the string manipulation because PetscStrreplace() is a collective operation */
-  if (PetscPOpenMachine[0] || (machine && machine[0])) {
+  if (PetscPOpenMachine[0] || (machine != NULL && machine[0])) {
     PetscCall(PetscStrncpy(command, "ssh ", sizeof(command)));
-    if (PetscPOpenMachine[0]) {
-      PetscCall(PetscStrlcat(command, PetscPOpenMachine, sizeof(command)));
-    } else {
-      PetscCall(PetscStrlcat(command, machine, sizeof(command)));
-    }
+    if (PetscPOpenMachine[0]) PetscCall(PetscStrlcat(command, PetscPOpenMachine, sizeof(command)));
+    else PetscCall(PetscStrlcat(command, machine, sizeof(command)));
     PetscCall(PetscStrlcat(command, " \" export DISPLAY=${DISPLAY}; ", sizeof(command)));
     /*
         Copy program into command but protect the " with a \ in front of it
     */
     PetscCall(PetscStrlen(command, &cnt));
     PetscCall(PetscStrlen(program, &len));
-    for (i = 0; i < len; i++) {
+    for (size_t i = 0; i < len; i++) {
       if (program[i] == '\"') command[cnt++] = '\\';
       command[cnt++] = program[i];
     }
     command[cnt] = 0;
 
     PetscCall(PetscStrlcat(command, "\"", sizeof(command)));
-  } else {
-    PetscCall(PetscStrncpy(command, program, sizeof(command)));
-  }
+  } else PetscCall(PetscStrncpy(command, program, sizeof(command)));
 
   PetscCall(PetscStrreplace(comm, command, commandt, 1024));
 
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (rank == 0) {
     PetscCall(PetscInfo(NULL, "Running command :%s\n", commandt));
-    PetscCheck(fd = popen(commandt, mode), PETSC_COMM_SELF, PETSC_ERR_LIB, "Cannot run command %s", commandt);
-    if (fp) *fp = fd;
+    PetscCheck((fd = popen(commandt, mode)) != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Cannot run command %s", commandt);
+    if (fp != NULL) *fp = fd;
   }
 #else
   SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "popen() - system routine is unavailable.");
@@ -220,10 +215,7 @@ PetscErrorCode PetscPOpen(MPI_Comm comm, const char machine[], const char progra
 PetscErrorCode PetscPOpenSetMachine(const char machine[])
 {
   PetscFunctionBegin;
-  if (machine) {
-    PetscCall(PetscStrncpy(PetscPOpenMachine, machine, sizeof(PetscPOpenMachine)));
-  } else {
-    PetscPOpenMachine[0] = 0;
-  }
+  if (machine != NULL) PetscCall(PetscStrncpy(PetscPOpenMachine, machine, sizeof(PetscPOpenMachine)));
+  else PetscPOpenMachine[0] = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

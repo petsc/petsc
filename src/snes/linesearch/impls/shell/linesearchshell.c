@@ -53,7 +53,7 @@ PetscErrorCode SNESLineSearchShellSetApply(SNESLineSearch linesearch, SNESLineSe
   PetscFunctionBegin;
   PetscValidHeaderSpecific(linesearch, SNESLINESEARCH_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)linesearch, SNESLINESEARCHSHELL, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     shell->ctx  = ctx;
     shell->func = func;
   }
@@ -84,12 +84,12 @@ PetscErrorCode SNESLineSearchShellGetApply(SNESLineSearch linesearch, SNESLineSe
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(linesearch, SNESLINESEARCH_CLASSID, 1);
-  if (func) PetscAssertPointer(func, 2);
-  if (ctx) PetscAssertPointer(ctx, 3);
+  if (func != NULL) PetscAssertPointer(func, 2);
+  if (ctx != NULL) PetscAssertPointer(ctx, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)linesearch, SNESLINESEARCHSHELL, &flg));
-  if (flg) {
-    if (func) *func = shell->func;
-    if (ctx) *(void **)ctx = shell->ctx;
+  if (flg == PETSC_TRUE) {
+    if (func != NULL) *func = shell->func;
+    if (ctx != NULL) *(void **)ctx = shell->ctx;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -100,7 +100,7 @@ static PetscErrorCode SNESLineSearchApply_Shell(SNESLineSearch linesearch)
 
   PetscFunctionBegin;
   /* apply the user function */
-  PetscCheck(shell->func, PetscObjectComm((PetscObject)linesearch), PETSC_ERR_USER, "SNESLineSearchShell needs to have a shell function set with SNESLineSearchShellSetApply()");
+  PetscCheck(shell->func != NULL, PetscObjectComm((PetscObject)linesearch), PETSC_ERR_USER, "SNESLineSearchShell needs to have a shell function set with SNESLineSearchShellSetApply()");
   PetscCall((*shell->func)(linesearch, shell->ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

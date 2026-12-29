@@ -43,8 +43,6 @@ PETSC_INTERN PetscErrorCode                PetscKernel_A_gets_inverse_A_15(MatSc
 */
 #define PetscKernel_A_gets_inverse_A(bs, A, pivots, W, allowzeropivot, zeropivotdetected) ((PetscErrorCode)(PetscLINPACKgefa((A), (bs), (pivots), (allowzeropivot), (zeropivotdetected)) || PetscLINPACKgedi((A), (bs), (pivots), (W))))
 
-/* -----------------------------------------------------------------------*/
-
 #if !PetscDefined(USE_REAL_MAT_SINGLE)
   /*
         Version that calls the BLAS directly

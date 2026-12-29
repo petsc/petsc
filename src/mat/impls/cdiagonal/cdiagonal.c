@@ -6,8 +6,7 @@ typedef struct {
 
 static PetscErrorCode MatAXPY_ConstantDiagonal(Mat Y, PetscScalar a, Mat X, MatStructure str)
 {
-  Mat_ConstantDiagonal *yctx = (Mat_ConstantDiagonal *)Y->data;
-  Mat_ConstantDiagonal *xctx = (Mat_ConstantDiagonal *)X->data;
+  Mat_ConstantDiagonal *yctx = (Mat_ConstantDiagonal *)Y->data, *xctx = (Mat_ConstantDiagonal *)X->data;
 
   PetscFunctionBegin;
   yctx->diag += a * xctx->diag;
@@ -16,8 +15,7 @@ static PetscErrorCode MatAXPY_ConstantDiagonal(Mat Y, PetscScalar a, Mat X, MatS
 
 static PetscErrorCode MatEqual_ConstantDiagonal(Mat Y, Mat X, PetscBool *equal)
 {
-  Mat_ConstantDiagonal *yctx = (Mat_ConstantDiagonal *)Y->data;
-  Mat_ConstantDiagonal *xctx = (Mat_ConstantDiagonal *)X->data;
+  Mat_ConstantDiagonal *yctx = (Mat_ConstantDiagonal *)Y->data, *xctx = (Mat_ConstantDiagonal *)X->data;
 
   PetscFunctionBegin;
   *equal = (yctx->diag == xctx->diag) ? PETSC_TRUE : PETSC_FALSE;
@@ -29,12 +27,12 @@ static PetscErrorCode MatGetRow_ConstantDiagonal(Mat A, PetscInt row, PetscInt *
   Mat_ConstantDiagonal *ctx = (Mat_ConstantDiagonal *)A->data;
 
   PetscFunctionBegin;
-  if (ncols) *ncols = 1;
-  if (cols) {
+  if (ncols != NULL) *ncols = 1;
+  if (cols != NULL) {
     PetscCall(PetscMalloc1(1, cols));
     (*cols)[0] = row;
   }
-  if (vals) {
+  if (vals != NULL) {
     PetscCall(PetscMalloc1(1, vals));
     (*vals)[0] = ctx->diag;
   }
@@ -44,8 +42,8 @@ static PetscErrorCode MatGetRow_ConstantDiagonal(Mat A, PetscInt row, PetscInt *
 static PetscErrorCode MatRestoreRow_ConstantDiagonal(Mat A, PetscInt row, PetscInt *ncols, PetscInt *cols[], PetscScalar *vals[])
 {
   PetscFunctionBegin;
-  if (cols) PetscCall(PetscFree(*cols));
-  if (vals) PetscCall(PetscFree(*vals));
+  if (cols != NULL) PetscCall(PetscFree(*cols));
+  if (vals != NULL) PetscCall(PetscFree(*vals));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -137,16 +135,13 @@ static PetscErrorCode MatView_ConstantDiagonal(Mat J, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat format;
 
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_FACTOR_INFO || format == PETSC_VIEWER_ASCII_INFO) PetscFunctionReturn(PETSC_SUCCESS);
-    if (PetscImaginaryPart(ctx->diag) == 0) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "Diagonal value: %g\n", (double)PetscRealPart(ctx->diag)));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "Diagonal value: %g + i %g\n", (double)PetscRealPart(ctx->diag), (double)PetscImaginaryPart(ctx->diag)));
-    }
+    if (PetscImaginaryPart(ctx->diag) == 0) PetscCall(PetscViewerASCIIPrintf(viewer, "Diagonal value: %g\n", (double)PetscRealPart(ctx->diag)));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "Diagonal value: %g + i %g\n", (double)PetscRealPart(ctx->diag), (double)PetscImaginaryPart(ctx->diag)));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -225,9 +220,8 @@ static PetscErrorCode MatTranspose_ConstantDiagonal(Mat A, MatReuse reuse, Mat *
     A->rmap = A->cmap;
     A->cmap = tmplayout;
   } else {
-    if (reuse == MAT_INITIAL_MATRIX) {
-      PetscCall(MatCreateConstantDiagonal(PetscObjectComm((PetscObject)A), A->cmap->n, A->rmap->n, A->cmap->N, A->rmap->N, ctx->diag, matout));
-    } else {
+    if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatCreateConstantDiagonal(PetscObjectComm((PetscObject)A), A->cmap->n, A->rmap->n, A->cmap->N, A->rmap->N, ctx->diag, matout));
+    else {
       PetscCall(MatZeroEntries(*matout));
       PetscCall(MatShift(*matout, ctx->diag));
     }
@@ -379,7 +373,7 @@ static PetscErrorCode MatProductSymbolic_ConstDiag_Dense(Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   A = C->product->A;
   B = C->product->B;
   PetscCall(MatGetLocalSize(B, NULL, &n));
@@ -412,7 +406,7 @@ static PetscErrorCode MatProductSymbolic_PtAP_ConstDiag_ConstDiag(Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(MatSetSizes(C, P->cmap->n, P->cmap->n, P->cmap->N, P->cmap->N));
   PetscCall(MatSetType(C, MATCONSTANTDIAGONAL));
   C->assembled           = PETSC_TRUE;
@@ -445,7 +439,7 @@ static PetscErrorCode MatProductSymbolic_PtAP_ConstDiag_Diagonal(Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(MatSetSizes(C, P->cmap->n, P->cmap->n, P->cmap->N, P->cmap->N));
   PetscCall(MatSetType(C, MATDIAGONAL));
   PetscCall(MatDiagonalGetDiagonal(P, &pdiag));
@@ -483,7 +477,7 @@ static PetscErrorCode MatProductSymbolic_PtAP_Diagonal_ConstDiag(Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(MatSetSizes(C, P->cmap->n, P->cmap->n, P->cmap->N, P->cmap->N));
   PetscCall(MatSetType(C, MATDIAGONAL));
   /* Duplicate A's diagonal Vec so C inherits the correct VecType (e.g., Kokkos, CUDA, HIP) */
@@ -512,13 +506,12 @@ static PetscErrorCode MatProductNumeric_PtAP_Anytype_ConstDiag(Mat C)
 
 static PetscErrorCode MatProductSymbolic_PtAP_Anytype_ConstDiag(Mat C)
 {
-  Mat          A       = C->product->A;
+  Mat          A       = C->product->A, Cwork;
   Mat_Product *product = C->product;
-  Mat          Cwork;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(MatDuplicate(A, MAT_DO_NOT_COPY_VALUES, &Cwork));
   C->product = NULL;
   PetscCall(MatHeaderReplace(C, &Cwork));
@@ -574,14 +567,13 @@ static PetscErrorCode MatProductNumeric_PtAP_ConstDiag_Anytype(Mat C)
 static PetscErrorCode MatProductSymbolic_PtAP_ConstDiag_Anytype(Mat C)
 {
   Mat_Product                          *product = C->product;
-  Mat                                   P       = product->B;
+  Mat                                   P       = product->B, Cwork;
   MatProductCtx_PtAP_ConstDiag_Anytype *ctx;
-  Mat                                   Cwork;
   const PetscBool                       nooffprocentries = C->nooffprocentries;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(PetscNew(&ctx));
 
   /* PtP = P^T * P (symbolic) */
@@ -624,13 +616,12 @@ static PetscErrorCode MatProductNumeric_AB_ConstDiag_Anytype(Mat C)
 
 static PetscErrorCode MatProductSymbolic_AB_ConstDiag_Anytype(Mat C)
 {
-  Mat          B       = C->product->B;
+  Mat          B       = C->product->B, Cwork;
   Mat_Product *product = C->product;
-  Mat          Cwork;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(MatDuplicate(B, MAT_DO_NOT_COPY_VALUES, &Cwork));
   C->product = NULL;
   PetscCall(MatHeaderReplace(C, &Cwork));
@@ -654,13 +645,12 @@ static PetscErrorCode MatProductNumeric_AB_Anytype_ConstDiag(Mat C)
 
 static PetscErrorCode MatProductSymbolic_AB_Anytype_ConstDiag(Mat C)
 {
-  Mat          A       = C->product->A;
+  Mat          A       = C->product->A, Cwork;
   Mat_Product *product = C->product;
-  Mat          Cwork;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(MatDuplicate(A, MAT_DO_NOT_COPY_VALUES, &Cwork));
   C->product = NULL;
   PetscCall(MatHeaderReplace(C, &Cwork));
@@ -687,7 +677,7 @@ static PetscErrorCode MatProductSymbolic_AB_ConstDiag_ConstDiag(Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(MatSetSizes(C, A->rmap->n, B->cmap->n, A->rmap->N, B->cmap->N));
   PetscCall(MatSetType(C, MATCONSTANTDIAGONAL));
   C->assembled           = PETSC_TRUE;
@@ -720,7 +710,7 @@ static PetscErrorCode MatProductSymbolic_AB_ConstDiag_Diagonal(Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(MatSetSizes(C, A->rmap->n, B->cmap->n, A->rmap->N, B->cmap->N));
   PetscCall(MatSetType(C, MATDIAGONAL));
   /* Duplicate B's diagonal Vec so C inherits the correct VecType (e.g., Kokkos, CUDA, HIP) */
@@ -759,7 +749,7 @@ static PetscErrorCode MatProductSymbolic_AB_Diagonal_ConstDiag(Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(MatSetSizes(C, A->rmap->n, B->cmap->n, A->rmap->N, B->cmap->N));
   PetscCall(MatSetType(C, MATDIAGONAL));
   /* Duplicate A's diagonal Vec so C inherits the correct VecType (e.g., Kokkos, CUDA, HIP) */
@@ -828,10 +818,10 @@ static PetscErrorCode MatProductSetFromOptions_ConstDiag_Anytype(Mat C)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)product->A, MATCONSTANTDIAGONAL, &Acdiag));
   PetscCall(PetscObjectTypeCompare((PetscObject)product->B, MATCONSTANTDIAGONAL, &Bcdiag));
-  if (Acdiag && !Bcdiag && (product->type == MATPRODUCT_PtAP)) C->ops->productsymbolic = MatProductSymbolic_PtAP_ConstDiag_Anytype;
-  else if (Bcdiag && !Acdiag && (product->type == MATPRODUCT_PtAP)) C->ops->productsymbolic = MatProductSymbolic_PtAP_Anytype_ConstDiag;
-  else if (Acdiag && !Bcdiag && (product->type == MATPRODUCT_AB)) C->ops->productsymbolic = MatProductSymbolic_AB_ConstDiag_Anytype;
-  else if (Bcdiag && !Acdiag && (product->type == MATPRODUCT_AB)) C->ops->productsymbolic = MatProductSymbolic_AB_Anytype_ConstDiag;
+  if (Acdiag == PETSC_TRUE && Bcdiag == PETSC_FALSE && (product->type == MATPRODUCT_PtAP)) C->ops->productsymbolic = MatProductSymbolic_PtAP_ConstDiag_Anytype;
+  else if (Bcdiag == PETSC_TRUE && Acdiag == PETSC_FALSE && (product->type == MATPRODUCT_PtAP)) C->ops->productsymbolic = MatProductSymbolic_PtAP_Anytype_ConstDiag;
+  else if (Acdiag == PETSC_TRUE && Bcdiag == PETSC_FALSE && (product->type == MATPRODUCT_AB)) C->ops->productsymbolic = MatProductSymbolic_AB_ConstDiag_Anytype;
+  else if (Bcdiag == PETSC_TRUE && Acdiag == PETSC_FALSE && (product->type == MATPRODUCT_AB)) C->ops->productsymbolic = MatProductSymbolic_AB_Anytype_ConstDiag;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

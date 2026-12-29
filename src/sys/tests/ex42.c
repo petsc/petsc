@@ -5,11 +5,9 @@ static char help[] = "Test scalability of PetscHSetI hash set.\n\n";
 int main(int argc, char **argv)
 {
   PetscHSetI     table;
-  PetscInt       N = 0, i, j, n;
+  PetscInt       N = 0, n;
   PetscBool      flag;
-  PetscLogDouble t_add = 0;
-  PetscLogDouble t_has = 0;
-  PetscLogDouble t_del = 0;
+  PetscLogDouble t_add = 0, t_has = 0, t_del = 0;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -20,8 +18,8 @@ int main(int argc, char **argv)
   PetscCall(PetscHSetIResize(table, 0));
 
   PetscCall(PetscTimeSubtract(&t_add));
-  for (i = 0; i < N; ++i) {
-    for (j = 0; j < N; ++j) {
+  for (PetscInt i = 0; i < N; ++i) {
+    for (PetscInt j = 0; j < N; ++j) {
       PetscInt key = i + j * N;
       PetscCall(PetscHSetIQueryAdd(table, key, &flag));
     }
@@ -31,8 +29,8 @@ int main(int argc, char **argv)
   PetscCall(PetscHSetIGetSize(table, &n));
 
   PetscCall(PetscTimeSubtract(&t_has));
-  for (i = 0; i < N; ++i) {
-    for (j = 0; j < N; ++j) {
+  for (PetscInt i = 0; i < N; ++i) {
+    for (PetscInt j = 0; j < N; ++j) {
       PetscInt key = i + j * N;
       PetscCall(PetscHSetIHas(table, key, &flag));
     }
@@ -40,8 +38,8 @@ int main(int argc, char **argv)
   PetscCall(PetscTimeAdd(&t_has));
 
   PetscCall(PetscTimeSubtract(&t_del));
-  for (i = 0; i < N; ++i) {
-    for (j = 0; j < N; ++j) {
+  for (PetscInt i = 0; i < N; ++i) {
+    for (PetscInt j = 0; j < N; ++j) {
       PetscInt key = i + j * N;
       PetscCall(PetscHSetIQueryDel(table, key, &flag));
     }

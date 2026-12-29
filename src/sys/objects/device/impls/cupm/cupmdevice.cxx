@@ -108,7 +108,7 @@ PetscErrorCode Device<T>::DeviceInternal::initialize() noexcept
   // where is this variable defined and when is it set? who knows! but it is defined and set
   // at this point. either way, each device must make this check since I guess MPI might not be
   // aware of all of them?
-  if (use_gpu_aware_mpi) {
+  if (use_gpu_aware_mpi == PETSC_TRUE) {
     bool aware;
 
     // Even the MPI implementation is configured with GPU-aware, it might still need extra settings to enable it.
@@ -151,9 +151,9 @@ PetscErrorCode Device<T>::DeviceInternal::view(PetscViewer viewer) const noexcep
   PetscFunctionBegin;
   PetscAssert(initialized(), PETSC_COMM_SELF, PETSC_ERR_COR, "Device %d being viewed before it was initialized or configured", id());
   // we don't print device-specific info in CI-mode
-  if (PetscUnlikely(PetscCIEnabled)) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscUnlikely(PetscCIEnabled == PETSC_TRUE)) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectTypeCompare(PetscObjectCast(viewer), PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     MPI_Comm    comm;
     PetscMPIInt rank;
     PetscViewer sviewer;
@@ -256,7 +256,7 @@ PetscErrorCode Device<T>::finalize_() noexcept
   defaultDeviceSet_ = PETSC_FALSE;
   if (PetscUnlikely(!initialized_)) PetscFunctionReturn(PETSC_SUCCESS);
   for (auto &&device : devices_) {
-    if (device) PetscCall(device->shutdown());
+    if (device != nullptr) PetscCall(device->shutdown());
     device.reset();
   }
   initialized_ = false;
@@ -282,10 +282,9 @@ PetscErrorCode Device<T>::select_device_petsc_decide_(MPI_Comm comm, PetscInt nd
   PetscFunctionBegin;
   if (ndev) {
     // TORCHELASTIC_RUN_ID is used as a proxy to determine if the current process was launched with torchrun
-    char *pytorch_exists = (char *)getenv("TORCHELASTIC_RUN_ID");
-    char *pytorch_rank   = (char *)getenv("LOCAL_RANK");
+    char *pytorch_exists = (char *)getenv("TORCHELASTIC_RUN_ID"), *pytorch_rank = (char *)getenv("LOCAL_RANK");
 
-    if (pytorch_exists && pytorch_rank) {
+    if (pytorch_exists != nullptr && pytorch_rank != nullptr) {
       char *endptr;
 
       *initId = (int)strtol(pytorch_rank, &endptr, 10);
@@ -334,10 +333,7 @@ PetscErrorCode Device<T>::select_device_topology_aware_(PetscInt ndev, int *init
   if (ndev == 0) *initId = PETSC_DECIDE;
   else if (ndev == 1) *initId = 0;
   else {
-    PetscInt                 selected_device = -1;
-    PetscInt                 max_depth       = -1;
-    PetscInt                 max_count       = 1;
-    PetscInt                 this_max_depth;
+    PetscInt                 selected_device = -1, max_depth = -1, max_count = 1, this_max_depth;
     PetscBool                same_devices;
     std::vector<hwloc_obj_t> hwloc_devs(ndev);
     std::vector<hwloc_obj_t> common_ancestors(ndev);
@@ -443,9 +439,8 @@ PetscErrorCode Device<T>::select_device_topology_aware_(PetscInt ndev, int *init
       /* Fallback method to handle the case where multiple devices are reported at the same depth level.
          Evenly distribute processes among closest devices sequentially. */
       std::vector<PetscInt> devices_at_max_depth(max_count);
-      PetscInt              ctr                 = 0;
-      PetscInt              relative_device_idx = 0;
-      auto                  global_cpuset       = hwloc_topology_get_allowed_cpuset(topology.get());
+      PetscInt              ctr = 0, relative_device_idx = 0;
+      auto                  global_cpuset = hwloc_topology_get_allowed_cpuset(topology.get());
 
       for (PetscInt idev = 0; idev < ndev; idev++) {
         if (common_ancestors[idev]->depth == max_depth) {
@@ -534,13 +529,13 @@ PetscErrorCode Device<T>::initialize(MPI_Comm comm, PetscInt *defaultDeviceId, P
     initView.first = PETSC_FALSE;
   } else {
     PetscCall(select_device_(comm, &dev_id));
-    if (initView.first) initType.first = PETSC_DEVICE_INIT_EAGER;
+    if (initView.first == PETSC_TRUE) initType.first = PETSC_DEVICE_INIT_EAGER;
   }
   initId.first = dev_id;
 
   // Something went wrong in device selection
   if (deferredError_ != cupmSuccess) {
-    PetscCheck((initType.first != PETSC_DEVICE_INIT_EAGER) && !initView.first, comm, PETSC_ERR_USER_INPUT, "Cannot eagerly initialize %s, as doing so results in %s error %d (%s) : %s", cupmName(), cupmName(), static_cast<PetscErrorCode>(deferredError_), cupmGetErrorName(deferredError_), cupmGetErrorString(deferredError_));
+    PetscCheck((initType.first != PETSC_DEVICE_INIT_EAGER) && initView.first == PETSC_FALSE, comm, PETSC_ERR_USER_INPUT, "Cannot eagerly initialize %s, as doing so results in %s error %d (%s) : %s", cupmName(), cupmName(), static_cast<PetscErrorCode>(deferredError_), cupmGetErrorName(deferredError_), cupmGetErrorString(deferredError_));
     initType.first = PETSC_DEVICE_INIT_NONE;
     initId.first   = PETSC_CUPM_DEVICE_NONE;
     initView.first = PETSC_FALSE;
@@ -577,7 +572,7 @@ PetscErrorCode Device<T>::init_device_id_(PetscInt *inid) const noexcept
     PetscCheck(id >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unsupported %s device selection strategy %" PetscInt_FMT "; pass " PetscStringize(PETSC_DECIDE) " to have PETSc decide", cupmName(), *inid);
   }
   PetscAssert(static_cast<decltype(devices_.size())>(id) < devices_.size(), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Only supports %zu number of devices but trying to get device with id %d", devices_.size(), id);
-  if (!devices_[id]) devices_[id] = util::make_unique<DeviceInternal>(id);
+  if (devices_[id] == nullptr) devices_[id] = util::make_unique<DeviceInternal>(id);
   PetscAssert(id == devices_[id]->id(), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Entry %d contains device with mismatching id %d", id, devices_[id]->id());
   PetscCall(devices_[id]->initialize());
   *inid        = id;

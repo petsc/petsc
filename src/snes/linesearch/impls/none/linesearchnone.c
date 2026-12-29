@@ -21,26 +21,26 @@ static PetscErrorCode SNESLineSearchApply_None(SNESLineSearch linesearch)
 
   /* update */
   PetscCall(VecWAXPY(W, -lambda, Y, X));
-  if (linesearch->ops->viproject) PetscCall((*linesearch->ops->viproject)(snes, W));
+  if (linesearch->ops->viproject != NULL) PetscCall((*linesearch->ops->viproject)(snes, W));
 
   /* postcheck */
   PetscCall(SNESLineSearchPostCheck(linesearch, X, Y, W, &changed_y, &changed_w));
-  if (changed_y) {
-    if (!changed_w) PetscCall(VecWAXPY(W, -lambda, Y, X));
-    if (linesearch->ops->viproject) PetscCall((*linesearch->ops->viproject)(snes, W));
+  if (changed_y == PETSC_TRUE) {
+    if (changed_w == PETSC_FALSE) PetscCall(VecWAXPY(W, -lambda, Y, X));
+    if (linesearch->ops->viproject != NULL) PetscCall((*linesearch->ops->viproject)(snes, W));
   }
-  if (linesearch->norms || snes->iter < snes->max_its - 1) {
+  if (linesearch->norms == PETSC_TRUE || snes->iter < snes->max_its - 1) {
     PetscCall((*linesearch->ops->snesfunc)(snes, W, F));
     PetscCall(VecNorm(F, NORM_2, &fnorm));
     SNESLineSearchCheckFunctionDomainError(snes, linesearch, fnorm);
   }
-  if (linesearch->norms) {
+  if (linesearch->norms == PETSC_TRUE) {
     PetscCall(VecNormBegin(Y, NORM_2, &linesearch->ynorm));
     PetscCall(VecNormBegin(W, NORM_2, &linesearch->xnorm));
     PetscCall(VecNormEnd(Y, NORM_2, &linesearch->ynorm));
     PetscCall(VecNormEnd(W, NORM_2, &linesearch->xnorm));
 
-    if (linesearch->ops->vinorm) {
+    if (linesearch->ops->vinorm != NULL) {
       linesearch->fnorm = gnorm;
 
       PetscCall((*linesearch->ops->vinorm)(snes, F, W, &linesearch->fnorm));
@@ -58,7 +58,7 @@ static PetscErrorCode SNESLineSearchView_None(SNESLineSearch linesearch, PetscVi
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii && linesearch->damping != 1.) PetscCall(PetscViewerASCIIPrintf(viewer, "  damping factor: %g\n", (double)linesearch->damping));
+  if (isascii == PETSC_TRUE && linesearch->damping != 1.) PetscCall(PetscViewerASCIIPrintf(viewer, "  damping factor: %g\n", (double)linesearch->damping));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -24,17 +24,15 @@ static PetscErrorCode HermitianTransposeTest(Mat B, PetscRandom rand, PetscBool 
 {
   Vec         x, f, Bx, Bhf;
   PetscScalar dot_a, dot_b;
-  PetscReal   x_norm, Bhf_norm, Bx_norm, f_norm;
-  PetscReal   err;
-  PetscReal   scale;
+  PetscReal   x_norm, Bhf_norm, Bx_norm, f_norm, err, scale;
 
   PetscFunctionBegin;
   PetscCall(MatCreateVecs(B, &x, &f));
   PetscCall(VecSetRandom(x, rand));
   PetscCall(VecSetRandom(f, rand));
   PetscCall(MatCreateVecs(B, &Bhf, &Bx));
-  PetscCall((inverse ? MatSolve : MatMult)(B, x, Bx));
-  PetscCall((inverse ? MatSolveHermitianTranspose : MatMultHermitianTranspose)(B, f, Bhf));
+  PetscCall((inverse == PETSC_TRUE ? MatSolve : MatMult)(B, x, Bx));
+  PetscCall((inverse == PETSC_TRUE ? MatSolveHermitianTranspose : MatMultHermitianTranspose)(B, f, Bhf));
   PetscCall(VecNorm(x, NORM_2, &x_norm));
   PetscCall(VecNorm(Bhf, NORM_2, &Bhf_norm));
   PetscCall(VecNorm(Bx, NORM_2, &Bx_norm));
@@ -55,8 +53,7 @@ static PetscErrorCode HermitianTransposeTest(Mat B, PetscRandom rand, PetscBool 
 static PetscErrorCode InverseTest(Mat B, PetscRandom rand)
 {
   Vec       x, Bx, BinvBx;
-  PetscReal x_norm, Bx_norm, err;
-  PetscReal scale;
+  PetscReal x_norm, Bx_norm, err, scale;
 
   PetscFunctionBegin;
   PetscCall(MatCreateVecs(B, &x, &Bx));
@@ -81,9 +78,7 @@ static PetscErrorCode IsHermitianTest(Mat B, PetscRandom rand, PetscBool inverse
 {
   Vec         x, y, Bx, By;
   PetscScalar dot_a, dot_b;
-  PetscReal   x_norm, By_norm, Bx_norm, y_norm;
-  PetscReal   err;
-  PetscReal   scale;
+  PetscReal   x_norm, By_norm, Bx_norm, y_norm, err, scale;
 
   PetscFunctionBegin;
   PetscCall(MatCreateVecs(B, &x, &y));
@@ -91,8 +86,8 @@ static PetscErrorCode IsHermitianTest(Mat B, PetscRandom rand, PetscBool inverse
   PetscCall(VecDuplicate(y, &Bx));
   PetscCall(VecSetRandom(x, rand));
   PetscCall(VecSetRandom(y, rand));
-  PetscCall((inverse ? MatSolve : MatMult)(B, x, Bx));
-  PetscCall((inverse ? MatSolve : MatMult)(B, y, By));
+  PetscCall((inverse == PETSC_TRUE ? MatSolve : MatMult)(B, x, Bx));
+  PetscCall((inverse == PETSC_TRUE ? MatSolve : MatMult)(B, y, By));
   PetscCall(VecNorm(x, NORM_2, &x_norm));
   PetscCall(VecNorm(By, NORM_2, &By_norm));
   PetscCall(VecNorm(Bx, NORM_2, &Bx_norm));
@@ -116,7 +111,7 @@ static PetscErrorCode SecantTest(Mat B, Vec dx, Vec df, PetscBool is_hermitian, 
   PetscReal err, scale;
 
   PetscFunctionBegin;
-  if (!test_inverse) {
+  if (test_inverse == PETSC_FALSE) {
     PetscCall(VecDuplicate(df, &B_x));
     PetscCall(MatMult(B, dx, B_x));
     PetscCall(VecAXPY(B_x, -1.0, df));
@@ -125,7 +120,7 @@ static PetscErrorCode SecantTest(Mat B, Vec dx, Vec df, PetscBool is_hermitian, 
     PetscCall(PetscInfo((PetscObject)B, "Secant error %g, relative error %g\n", (double)err, (double)(err / scale)));
     PetscCheck(err <= 10.0 * PETSC_SMALL * scale, PetscObjectComm((PetscObject)B), PETSC_ERR_PLIB, "Secant error %g", (double)err);
 
-    if (is_hermitian) {
+    if (is_hermitian == PETSC_TRUE) {
       PetscCall(MatMultHermitianTranspose(B, dx, B_x));
       PetscCall(VecAXPY(B_x, -1.0, df));
       PetscCall(VecNorm(B_x, NORM_2, &err));
@@ -142,7 +137,7 @@ static PetscErrorCode SecantTest(Mat B, Vec dx, Vec df, PetscBool is_hermitian, 
     PetscCall(PetscInfo((PetscObject)B, "Inverse secant error %g, relative error %g\n", (double)err, (double)(err / scale)));
     PetscCheck(err <= PETSC_SMALL * scale, PetscObjectComm((PetscObject)B), PETSC_ERR_PLIB, "Inverse secant error %g", (double)err);
 
-    if (is_hermitian) {
+    if (is_hermitian == PETSC_TRUE) {
       PetscCall(MatSolveHermitianTranspose(B, df, B_x));
       PetscCall(VecAXPY(B_x, -1.0, dx));
       PetscCall(VecNorm(B_x, NORM_2, &err));
@@ -157,10 +152,9 @@ static PetscErrorCode SecantTest(Mat B, Vec dx, Vec df, PetscBool is_hermitian, 
 static PetscErrorCode RankOneAXPY(Mat C, PetscScalar alpha, Vec x, Vec y)
 {
   PetscInt           m, n, M, N;
-  Mat                col_mat, row_mat;
+  Mat                col_mat, row_mat, outer_product;
   const PetscScalar *x_a, *y_a;
   PetscScalar       *x_mat_a, *y_mat_a;
-  Mat                outer_product;
 
   PetscFunctionBegin;
   PetscCall(MatGetSize(C, &M, &N));
@@ -306,7 +300,7 @@ static PetscErrorCode MatComputeInverseOperator(Mat B, Mat *B_k, PetscBool use_J
   PetscCall(MatGetSize(B, &M, &N));
   PetscCall(MatGetLocalSize(B, &m, &n));
   PetscCall(MatCreateShell(PetscObjectComm((PetscObject)B), m, n, M, N, (void *)B, &Binv));
-  PetscCall(MatShellSetOperation(Binv, MATOP_MULT, (PetscErrorCodeFn *)(use_J0 ? MatMult_J0Solve : MatMult_Solve)));
+  PetscCall(MatShellSetOperation(Binv, MATOP_MULT, (PetscErrorCodeFn *)(use_J0 == PETSC_TRUE ? MatMult_J0Solve : MatMult_Solve)));
   PetscCall(MatComputeOperator(Binv, MATDENSE, B_k));
   PetscCall(MatDestroy(&Binv));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -337,7 +331,7 @@ static PetscErrorCode TestUpdate(Mat B, PetscInt iter, PetscRandom rand, PetscBo
   PetscCall(VecSetRandom(dx, rand));
   PetscCall(VecSetRandom(df, rand));
 
-  if (is_hermitian) {
+  if (is_hermitian == PETSC_TRUE) {
     PetscCall(VecDot(dx, df, &rho));
     PetscCall(VecScale(dx, PetscAbsScalar(rho) / rho));
   } else {
@@ -355,19 +349,19 @@ static PetscErrorCode TestUpdate(Mat B, PetscInt iter, PetscRandom rand, PetscBo
   PetscCall(VecDestroy(&x));
 
   PetscCall(HermitianTransposeTest(B, rand, PETSC_FALSE));
-  if (is_hermitian) PetscCall(IsHermitianTest(B, rand, PETSC_FALSE));
-  if (is_invertible) {
+  if (is_hermitian == PETSC_TRUE) PetscCall(IsHermitianTest(B, rand, PETSC_FALSE));
+  if (is_invertible == PETSC_TRUE) {
     PetscCall(InverseTest(B, rand));
     PetscCall(HermitianTransposeTest(B, rand, PETSC_TRUE));
-    if (is_hermitian) PetscCall(IsHermitianTest(B, rand, PETSC_TRUE));
+    if (is_hermitian == PETSC_TRUE) PetscCall(IsHermitianTest(B, rand, PETSC_TRUE));
   }
 
   if (iter < m) {
     PetscCall(SecantTest(B, dx, df, is_hermitian, PETSC_FALSE));
-    if (is_invertible) PetscCall(SecantTest(B, dx, df, is_hermitian, PETSC_TRUE));
+    if (is_invertible == PETSC_TRUE) PetscCall(SecantTest(B, dx, df, is_hermitian, PETSC_TRUE));
   }
 
-  if (is_invertible) {
+  if (is_invertible == PETSC_TRUE) {
     // some implementations use internal caching to compute the product Hf: double check that this is working
     Vec       f_copy, Hf, Hf_copy;
     PetscReal norm, err;
@@ -390,10 +384,9 @@ static PetscErrorCode TestUpdate(Mat B, PetscInt iter, PetscRandom rand, PetscBo
 
   PetscCall(VecDestroy(&f));
 
-  if (B_update) {
+  if (B_update != NULL) {
     PetscInt  oldest, next;
-    Mat       B_k_exp;
-    Mat       B_k;
+    Mat       B_k_exp, B_k;
     PetscReal norm, err;
 
     oldest = PetscMax(0, iter + 1 - m);
@@ -412,10 +405,9 @@ static PetscErrorCode TestUpdate(Mat B, PetscInt iter, PetscRandom rand, PetscBo
     PetscCall(MatDestroy(&B_k_exp));
     PetscCall(MatDestroy(&B_k));
   }
-  if (H_update) {
+  if (H_update != NULL) {
     PetscInt  oldest, next;
-    Mat       H_k;
-    Mat       H_k_exp;
+    Mat       H_k, H_k_exp;
     PetscReal norm, err;
 
     oldest = PetscMax(0, iter + 1 - m);
@@ -440,14 +432,14 @@ static PetscErrorCode MatSetRandomWithShift(Mat J0, PetscRandom rand, PetscBool 
 {
   PetscFunctionBegin;
   PetscCall(MatSetRandom(J0, rand));
-  if (is_hermitian) {
+  if (is_hermitian == PETSC_TRUE) {
     Mat J0H;
 
     PetscCall(MatHermitianTranspose(J0, MAT_INITIAL_MATRIX, &J0H));
     PetscCall(MatAXPY(J0, 1.0, J0H, SAME_NONZERO_PATTERN));
     PetscCall(MatDestroy(&J0H));
   }
-  if (is_square) {
+  if (is_square == PETSC_TRUE) {
     MPI_Comm    comm;
     PetscInt    N;
     PetscMPIInt count;
@@ -462,7 +454,7 @@ static PetscErrorCode MatSetRandomWithShift(Mat J0, PetscRandom rand, PetscBool 
     PetscCall(MatDuplicate(J0, MAT_COPY_VALUES, &J0copy));
     PetscCall(PetscMalloc2(N, &real_eig, N, &imag_eig));
     PetscCall(KSPCreate(comm, &kspeig));
-    if (is_hermitian) PetscCall(KSPSetType(kspeig, KSPMINRES));
+    if (is_hermitian == PETSC_TRUE) PetscCall(KSPSetType(kspeig, KSPMINRES));
     else PetscCall(KSPSetType(kspeig, KSPGMRES));
     PetscCall(KSPSetPCSide(kspeig, PC_LEFT));
     PetscCall(KSPGetPC(kspeig, &pceig));
@@ -489,8 +481,7 @@ int main(int argc, char **argv)
   PetscReal   phi = 0.0;
   MPI_Comm    comm;
   Mat         B, B_0, J_0, H_0 = NULL;
-  PetscBool   B_is_h, B_is_h_known, is_hermitian, is_square, has_solve;
-  PetscBool   is_brdn, is_badbrdn, is_dfp, is_bfgs, is_sr1, is_symbrdn, is_symbadbrdn, is_dbfgs, is_ddfp;
+  PetscBool   B_is_h, B_is_h_known, is_hermitian, is_square, has_solve, is_brdn, is_badbrdn, is_dfp, is_bfgs, is_sr1, is_symbrdn, is_symbadbrdn, is_dbfgs, is_ddfp;
   PetscRandom rand;
   Vec         x, f;
   PetscLayout rmap, cmap;
@@ -531,7 +522,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetUp(B));
 
   PetscCall(MatIsHermitianKnown(B, &B_is_h_known, &B_is_h));
-  is_hermitian = (B_is_h_known && B_is_h) ? PETSC_TRUE : PETSC_FALSE;
+  is_hermitian = (B_is_h_known == PETSC_TRUE && B_is_h == PETSC_TRUE) ? PETSC_TRUE : PETSC_FALSE;
   PetscCall(MatGetLayouts(B, &rmap, &cmap));
   PetscCall(PetscLayoutCompare(rmap, cmap, &is_square));
 
@@ -539,12 +530,12 @@ int main(int argc, char **argv)
   PetscCall(MatSetRandomWithShift(J_0, rand, is_hermitian, is_square));
 
   PetscCall(PetscObjectTypeCompareAny((PetscObject)J_0, &has_solve, MATCONSTANTDIAGONAL, MATDIAGONAL, ""));
-  if (is_square && !has_solve) {
+  if (is_square == PETSC_TRUE && has_solve == PETSC_FALSE) {
     KSP ksp;
     PC  pc;
 
     PetscCall(MatLMVMGetJ0KSP(B, &ksp));
-    if (is_hermitian) {
+    if (is_hermitian == PETSC_TRUE) {
       PetscCall(KSPSetType(ksp, KSPCG));
       PetscCall(KSPCGSetType(ksp, KSP_CG_HERMITIAN));
     } else PetscCall(KSPSetType(ksp, KSPGMRES));
@@ -560,61 +551,61 @@ int main(int argc, char **argv)
   PetscCall(MatViewFromOptions(J_0, NULL, "-view"));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATLMVMBROYDEN, &is_brdn));
-  if (is_brdn) {
+  if (is_brdn == PETSC_TRUE) {
     B_update = BroydenUpdate_Explicit;
-    if (is_square) H_update = BadBroydenUpdate_Explicit;
+    if (is_square == PETSC_TRUE) H_update = BadBroydenUpdate_Explicit;
   }
 
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATLMVMBADBROYDEN, &is_badbrdn));
-  if (is_badbrdn) {
+  if (is_badbrdn == PETSC_TRUE) {
     B_update = BadBroydenUpdate_Explicit;
-    if (is_square) H_update = BroydenUpdate_Explicit;
+    if (is_square == PETSC_TRUE) H_update = BroydenUpdate_Explicit;
   }
 
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATLMVMDFP, &is_dfp));
-  if (is_dfp) {
+  if (is_dfp == PETSC_TRUE) {
     B_update = DFPUpdate_Explicit;
     H_update = BFGSUpdate_Explicit;
   }
 
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATLMVMBFGS, &is_bfgs));
-  if (is_bfgs) {
+  if (is_bfgs == PETSC_TRUE) {
     B_update = BFGSUpdate_Explicit;
     H_update = DFPUpdate_Explicit;
   }
 
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATLMVMSYMBROYDEN, &is_symbrdn));
-  if (is_symbrdn) {
+  if (is_symbrdn == PETSC_TRUE) {
     B_update = SymmetricBroydenUpdate_Explicit;
     PetscCall(MatLMVMSymBroydenGetPhi(B, &phi));
   }
 
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATLMVMSYMBADBROYDEN, &is_symbadbrdn));
-  if (is_symbadbrdn) {
+  if (is_symbadbrdn == PETSC_TRUE) {
     H_update = SymmetricBroydenUpdate_Explicit;
     PetscCall(MatLMVMSymBadBroydenGetPsi(B, &phi));
   }
 
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATLMVMSR1, &is_sr1));
-  if (is_sr1) {
+  if (is_sr1 == PETSC_TRUE) {
     B_update = SR1Update_Explicit;
     H_update = SR1Update_Explicit;
   }
 
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATLMVMDBFGS, &is_dbfgs));
-  if (is_dbfgs) {
+  if (is_dbfgs == PETSC_TRUE) {
     B_update = BFGSUpdate_Explicit;
     H_update = DFPUpdate_Explicit;
   }
 
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATLMVMDDFP, &is_ddfp));
-  if (is_ddfp) {
+  if (is_ddfp == PETSC_TRUE) {
     B_update = DFPUpdate_Explicit;
     H_update = BFGSUpdate_Explicit;
   }
 
   PetscCall(MatComputeOperator(J_0, MATDENSE, &B_0));
-  if (is_square) PetscCall(MatComputeInverseOperator(B, &H_0, PETSC_TRUE));
+  if (is_square == PETSC_TRUE) PetscCall(MatComputeInverseOperator(B, &H_0, PETSC_TRUE));
 
   // Initialize with the first location
   PetscCall(MatLMVMUpdate(B, x, f));
@@ -622,10 +613,10 @@ int main(int argc, char **argv)
   PetscCall(VecDestroy(&f));
 
   PetscCall(HermitianTransposeTest(B, rand, PETSC_FALSE));
-  if (is_hermitian) PetscCall(IsHermitianTest(B, rand, PETSC_FALSE));
-  if (is_square) {
+  if (is_hermitian == PETSC_TRUE) PetscCall(IsHermitianTest(B, rand, PETSC_FALSE));
+  if (is_square == PETSC_TRUE) {
     PetscCall(InverseTest(B, rand));
-    if (is_hermitian) PetscCall(IsHermitianTest(B, rand, PETSC_TRUE));
+    if (is_hermitian == PETSC_TRUE) PetscCall(IsHermitianTest(B, rand, PETSC_TRUE));
     PetscCall(HermitianTransposeTest(B, rand, PETSC_TRUE));
   }
 
@@ -641,7 +632,7 @@ int main(int argc, char **argv)
       PetscCall(MatDestroy(&B_0));
       PetscCall(MatDestroy(&H_0));
       PetscCall(MatComputeOperator(J_0, MATDENSE, &B_0));
-      if (is_square) PetscCall(MatComputeInverseOperator(B, &H_0, PETSC_TRUE));
+      if (is_square == PETSC_TRUE) PetscCall(MatComputeInverseOperator(B, &H_0, PETSC_TRUE));
     }
   }
 

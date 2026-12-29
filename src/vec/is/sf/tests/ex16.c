@@ -64,11 +64,9 @@ int main(int argc, char **argv)
 {
   PetscSF     sf;
   PetscLayout layout;
-  PetscInt    N, n;
-  PetscInt    nA = -1, *A, offsetA = -1;
-  PetscInt    nB = -1, *B, offsetB = -1;
+  PetscInt    N, n, nA = -1, offsetA = -1, nB = -1, offsetB = -1, testnum;
+  PetscInt   *A, *B;
   PetscMPIInt size, rank;
-  PetscInt    testnum;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

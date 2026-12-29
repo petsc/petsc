@@ -33,7 +33,7 @@ PetscErrorCode DMPlexTSComputeRHSFunctionFVMCEED(DM dm, PetscReal time, Vec locX
 
   PetscFunctionBegin;
   PetscCall(DMGetCeed(dm, &ceed));
-  PetscCheck(sd, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This DM has no CEED data. Call DMCeedCreate() before computing the residual.");
+  PetscCheck(sd != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This DM has no CEED data. Call DMCeedCreate() before computing the residual.");
   if (time == 0.) PetscCall(DMCeedComputeGeometry(dm, sd));
   PetscCall(DMGetField(dm, 0, NULL, (PetscObject *)&fv));
   PetscCall(DMPlexInsertBoundaryValuesFVM(dm, fv, locX, time, NULL));

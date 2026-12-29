@@ -45,17 +45,17 @@ PetscErrorCode ComputeResidualNorm(Mat K, PetscScalar alpha, Mat M, Vec x, Vec b
 {
   PetscFunctionBeginUser;
   PetscCall(MatMult(K, x, r));
-  if (M) {
+  if (M != NULL) {
     PetscCall(MatMult(M, x, w));
     PetscCall(VecAXPY(r, alpha, w));
   } else PetscCall(VecAXPY(r, alpha, x));
-  if (y) {
-    if (M) {
+  if (y != NULL) {
+    if (M != NULL) {
       PetscCall(MatMult(M, y, w));
       PetscCall(VecAXPY(r, beta, w));
     } else PetscCall(VecAXPY(r, beta, y));
   }
-  if (b) PetscCall(VecAXPY(r, -1.0, b));
+  if (b != NULL) PetscCall(VecAXPY(r, -1.0, b));
   PetscCall(VecNorm(r, NORM_2, norm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -72,7 +72,7 @@ PetscErrorCode PrintError(PetscScalar sigma, PetscScalar sigmai, PetscReal norm,
   if (PetscImaginaryPart(sigma) == 0.0) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "sigma=%g: %s\n", (double)PetscRealPart(sigma), msg));
   else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "sigma=%g%+gi: %s\n", (double)PetscRealPart(sigma), (double)PetscImaginaryPart(sigma), msg));
 #else
-  if (!conjpair) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "sigma=%g: %s\n", (double)sigma, msg));
+  if (conjpair == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "sigma=%g: %s\n", (double)sigma, msg));
   else {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "sigma=%g+%gi: %s\n", (double)sigma, (double)sigmai, msg));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "sigma=%g-%gi: %s\n", (double)sigma, (double)sigmai, msg));
@@ -112,9 +112,7 @@ int main(int argc, char **args)
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-              Build the matrices and right-hand side
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Build the matrices and right-hand side
 
   /*
      Create stiffness matrix
@@ -139,7 +137,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyBegin(K, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(K, MAT_FINAL_ASSEMBLY));
 
-  if (mass) {
+  if (mass == PETSC_TRUE) {
     /*
         Create mass matrix
      */
@@ -156,7 +154,7 @@ int main(int argc, char **args)
      Assemble right-hand side
   */
   PetscCall(MatCreateVecs(K, &r, &b));
-  if (M) PetscCall(VecDuplicate(b, &w));
+  if (M != NULL) PetscCall(VecDuplicate(b, &w));
   for (PetscInt i = start; i < end; i++) {
     /* location of lower-left corner of element */
     xx = h * (i % m);
@@ -189,7 +187,7 @@ int main(int argc, char **args)
     PetscCall(VecSetValues(b, 1, &rows[i], &yy, INSERT_VALUES));
   }
   PetscCall(MatZeroRows(K, 4 * m, rows, 1.0, NULL, NULL));
-  if (mass) PetscCall(MatZeroRows(M, 4 * m, rows, 2.0, NULL, NULL));
+  if (mass == PETSC_TRUE) PetscCall(MatZeroRows(M, 4 * m, rows, 2.0, NULL, NULL));
   PetscCall(PetscFree(rows));
 
   PetscCall(VecAssemblyBegin(b));
@@ -202,7 +200,7 @@ int main(int argc, char **args)
   PetscCall(PetscCalloc2(nshift, &sigma, nshift, &sigma_imaginary));
   for (PetscInt i = 0; i < nshift; i++) {
     sigma[i] = lend + (rend - lend) / (nshift + 1) * (i + 1);
-    if (cmplx) {
+    if (cmplx == PETSC_TRUE) {
 #if PetscDefined(USE_COMPLEX)
       sigma[i] += 1e-4 * (i + 1) * PETSC_i;
 #else
@@ -216,9 +214,7 @@ int main(int argc, char **args)
     }
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the shifted linear systems
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the shifted linear systems
 
   PetscCall(MatCreateNestFromMultipleShifts(K, nshift, sigma, sigma_imaginary, M, explicitmat, SUBSET_NONZERO_PATTERN, &A));
   PetscCall(MatCreateVecNestFromMultipleShifts(A, b, &b_nest));

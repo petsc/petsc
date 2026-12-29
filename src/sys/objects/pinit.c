@@ -195,7 +195,7 @@ PetscErrorCode PetscInitializeNoArguments(void) PeNS
 PetscErrorCode PetscInitialized(PetscBool *isInitialized)
 {
   PetscFunctionBegin;
-  if (PetscInitializeCalled) PetscAssertPointer(isInitialized, 1);
+  if (PetscInitializeCalled == PETSC_TRUE) PetscAssertPointer(isInitialized, 1);
   *isInitialized = PetscInitializeCalled;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -213,7 +213,7 @@ PetscErrorCode PetscInitialized(PetscBool *isInitialized)
 PetscErrorCode PetscFinalized(PetscBool *isFinalized)
 {
   PetscFunctionBegin;
-  if (!PetscFinalizeCalled) PetscAssertPointer(isFinalized, 1);
+  if (PetscFinalizeCalled == PETSC_FALSE) PetscAssertPointer(isFinalized, 1);
   *isFinalized = PetscFinalizeCalled;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -314,34 +314,34 @@ MPI_Op MPIU_SUM = 0;
 
 PETSC_EXTERN void MPIAPI PetscSum_Local(void *in, void *out, PetscMPIInt *cnt, MPI_Datatype *datatype)
 {
-  PetscMPIInt i, count = *cnt;
+  PetscMPIInt count = *cnt;
 
   PetscFunctionBegin;
   if (*datatype == MPIU_REAL) {
     PetscReal *xin = (PetscReal *)in, *xout = (PetscReal *)out;
-    for (i = 0; i < count; i++) xout[i] += xin[i];
+    for (PetscMPIInt i = 0; i < count; i++) xout[i] += xin[i];
   }
   #if PetscDefined(HAVE_COMPLEX)
   else if (*datatype == MPIU_COMPLEX) {
     PetscComplex *xin = (PetscComplex *)in, *xout = (PetscComplex *)out;
-    for (i = 0; i < count; i++) xout[i] += xin[i];
+    for (PetscMPIInt i = 0; i < count; i++) xout[i] += xin[i];
   }
   #endif
   #if PetscDefined(HAVE_REAL___FLOAT128) && !PetscDefined(SKIP_REAL___FLOAT128)
   else if (*datatype == MPIU___FLOAT128) {
     __float128 *xin = (__float128 *)in, *xout = (__float128 *)out;
-    for (i = 0; i < count; i++) xout[i] += xin[i];
+    for (PetscMPIInt i = 0; i < count; i++) xout[i] += xin[i];
     #if PetscDefined(HAVE_COMPLEX)
   } else if (*datatype == MPIU___COMPLEX128) {
     __complex128 *xin = (__complex128 *)in, *xout = (__complex128 *)out;
-    for (i = 0; i < count; i++) xout[i] += xin[i];
+    for (PetscMPIInt i = 0; i < count; i++) xout[i] += xin[i];
     #endif
   }
   #endif
   #if PetscDefined(HAVE_REAL___FP16) && !PetscDefined(SKIP_REAL___FP16)
   else if (*datatype == MPIU___FP16) {
     __fp16 *xin = (__fp16 *)in, *xout = (__fp16 *)out;
-    for (i = 0; i < count; i++) xout[i] = (__fp16)(xin[i] + xout[i]);
+    for (PetscMPIInt i = 0; i < count; i++) xout[i] = (__fp16)(xin[i] + xout[i]);
   }
   #endif
   else {
@@ -366,17 +366,17 @@ MPI_Op MPIU_MIN = 0;
 
 PETSC_EXTERN void MPIAPI PetscMax_Local(void *in, void *out, PetscMPIInt *cnt, MPI_Datatype *datatype)
 {
-  PetscInt i, count = *cnt;
+  PetscInt count = *cnt;
 
   PetscFunctionBegin;
   if (*datatype == MPIU_REAL) {
     PetscReal *xin = (PetscReal *)in, *xout = (PetscReal *)out;
-    for (i = 0; i < count; i++) xout[i] = PetscMax(xout[i], xin[i]);
+    for (PetscInt i = 0; i < count; i++) xout[i] = PetscMax(xout[i], xin[i]);
   }
   #if PetscDefined(HAVE_COMPLEX)
   else if (*datatype == MPIU_COMPLEX) {
     PetscComplex *xin = (PetscComplex *)in, *xout = (PetscComplex *)out;
-    for (i = 0; i < count; i++) xout[i] = PetscRealPartComplex(xout[i]) < PetscRealPartComplex(xin[i]) ? xin[i] : xout[i];
+    for (PetscInt i = 0; i < count; i++) xout[i] = PetscRealPartComplex(xout[i]) < PetscRealPartComplex(xin[i]) ? xin[i] : xout[i];
   }
   #endif
   else {
@@ -388,17 +388,17 @@ PETSC_EXTERN void MPIAPI PetscMax_Local(void *in, void *out, PetscMPIInt *cnt, M
 
 PETSC_EXTERN void MPIAPI PetscMin_Local(void *in, void *out, PetscMPIInt *cnt, MPI_Datatype *datatype)
 {
-  PetscInt i, count = *cnt;
+  PetscInt count = *cnt;
 
   PetscFunctionBegin;
   if (*datatype == MPIU_REAL) {
     PetscReal *xin = (PetscReal *)in, *xout = (PetscReal *)out;
-    for (i = 0; i < count; i++) xout[i] = PetscMin(xout[i], xin[i]);
+    for (PetscInt i = 0; i < count; i++) xout[i] = PetscMin(xout[i], xin[i]);
   }
   #if PetscDefined(HAVE_COMPLEX)
   else if (*datatype == MPIU_COMPLEX) {
     PetscComplex *xin = (PetscComplex *)in, *xout = (PetscComplex *)out;
-    for (i = 0; i < count; i++) xout[i] = PetscRealPartComplex(xout[i]) > PetscRealPartComplex(xin[i]) ? xin[i] : xout[i];
+    for (PetscInt i = 0; i < count; i++) xout[i] = PetscRealPartComplex(xout[i]) > PetscRealPartComplex(xin[i]) ? xin[i] : xout[i];
   }
   #endif
   else {
@@ -425,7 +425,7 @@ PETSC_EXTERN PetscMPIInt MPIAPI Petsc_Counter_Attr_DeleteFn(MPI_Comm comm, Petsc
   PetscFunctionBegin;
   PetscCallReturnMPI(PetscInfo(NULL, "Deleting counter data in an MPI_Comm %ld\n", (long)comm));
   PetscCallReturnMPI(PetscFree(counter->iflags));
-  while (comms) {
+  while (comms != NULL) {
     PetscCallMPIReturnMPI(MPI_Comm_free(&comms->comm));
     pcomm = comms;
     comms = comms->next;
@@ -524,11 +524,11 @@ PetscErrorCode PetscCitationsRegister(const char cite[], PetscBool *set)
   char  *vstring;
 
   PetscFunctionBegin;
-  if (set && *set) PetscFunctionReturn(PETSC_SUCCESS);
+  if (set != NULL && *set == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscStrlen(cite, &len));
   PetscCall(PetscSegBufferGet(PetscCitationsList, (PetscCount)len, &vstring));
   PetscCall(PetscArraycpy(vstring, cite, len));
-  if (set) *set = PETSC_TRUE;
+  if (set != NULL) *set = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -636,7 +636,7 @@ PetscErrorCode PetscGetProgramName(char name[], size_t len)
 PetscErrorCode PetscGetArgs(int *argc, char ***args)
 {
   PetscFunctionBegin;
-  PetscCheck(PetscInitializeCalled || !PetscFinalizeCalled, PETSC_COMM_SELF, PETSC_ERR_ORDER, "You must call after PetscInitialize() but before PetscFinalize()");
+  PetscCheck(PetscInitializeCalled == PETSC_TRUE || PetscFinalizeCalled == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ORDER, "You must call after PetscInitialize() but before PetscFinalize()");
   *argc = PetscGlobalArgc;
   *args = PetscGlobalArgs;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -665,16 +665,16 @@ PetscErrorCode PetscGetArgs(int *argc, char ***args)
 @*/
 PetscErrorCode PetscGetArguments(char ***args)
 {
-  PetscInt i, argc = PetscGlobalArgc;
+  PetscInt argc = PetscGlobalArgc;
 
   PetscFunctionBegin;
-  PetscCheck(PetscInitializeCalled || !PetscFinalizeCalled, PETSC_COMM_SELF, PETSC_ERR_ORDER, "You must call after PetscInitialize() but before PetscFinalize()");
+  PetscCheck(PetscInitializeCalled == PETSC_TRUE || PetscFinalizeCalled == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ORDER, "You must call after PetscInitialize() but before PetscFinalize()");
   if (!argc) {
     *args = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscMalloc1(argc, args));
-  for (i = 0; i < argc - 1; i++) PetscCall(PetscStrallocpy(PetscGlobalArgs[i + 1], &(*args)[i]));
+  for (PetscInt i = 0; i < argc - 1; i++) PetscCall(PetscStrallocpy(PetscGlobalArgs[i + 1], &(*args)[i]));
   (*args)[argc - 1] = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -697,10 +697,10 @@ PetscErrorCode PetscGetArguments(char ***args)
 PetscErrorCode PetscFreeArguments(char **args)
 {
   PetscFunctionBegin;
-  if (args) {
+  if (args != NULL) {
     PetscInt i = 0;
 
-    while (args[i]) PetscCall(PetscFree(args[i++]));
+    while (args[i] != NULL) PetscCall(PetscFree(args[i++]));
     PetscCall(PetscFree(args));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -720,7 +720,7 @@ PETSC_INTERN PetscErrorCode PetscInitializeSAWs(const char help[])
     char      sawsurl[256];
 
     PetscCall(PetscOptionsHasName(NULL, NULL, "-saws_log", &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       char sawslog[PETSC_MAX_PATH_LEN];
 
       PetscCall(PetscOptionsGetString(NULL, NULL, "-saws_log", sawslog, sizeof(sawslog), NULL));
@@ -728,33 +728,33 @@ PETSC_INTERN PetscErrorCode PetscInitializeSAWs(const char help[])
       else PetscCallSAWs(SAWs_Set_Use_Logfile, NULL);
     }
     PetscCall(PetscOptionsGetString(NULL, NULL, "-saws_https", cert, sizeof(cert), &flg));
-    if (flg) PetscCallSAWs(SAWs_Set_Use_HTTPS, cert);
+    if (flg == PETSC_TRUE) PetscCallSAWs(SAWs_Set_Use_HTTPS, cert);
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-saws_port_auto_select", &selectport, NULL));
-    if (selectport) {
+    if (selectport == PETSC_TRUE) {
       PetscCallSAWs(SAWs_Get_Available_Port, &port);
       PetscCallSAWs(SAWs_Set_Port, port);
     } else {
       PetscCall(PetscOptionsGetInt(NULL, NULL, "-saws_port", &port, &flg));
-      if (flg) PetscCallSAWs(SAWs_Set_Port, port);
+      if (flg == PETSC_TRUE) PetscCallSAWs(SAWs_Set_Port, port);
     }
     PetscCall(PetscOptionsGetString(NULL, NULL, "-saws_root", root, sizeof(root), &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCallSAWs(SAWs_Set_Document_Root, root);
       PetscCall(PetscStrcmp(root, ".", &rootlocal));
     } else {
       PetscCall(PetscOptionsHasName(NULL, NULL, "-saws_options", &flg));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         PetscCall(PetscStrreplace(PETSC_COMM_WORLD, "${PETSC_DIR}/share/petsc/saws", root, sizeof(root)));
         PetscCallSAWs(SAWs_Set_Document_Root, root);
       }
     }
     PetscCall(PetscOptionsHasName(NULL, NULL, "-saws_local", &flg2));
-    if (flg2) {
+    if (flg2 == PETSC_TRUE) {
       char jsdir[PETSC_MAX_PATH_LEN];
-      PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_SUP, "-saws_local option requires -saws_root option");
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "-saws_local option requires -saws_root option");
       PetscCall(PetscSNPrintf(jsdir, sizeof(jsdir), "%s/js", root));
       PetscCall(PetscTestDirectory(jsdir, 'r', &flg));
-      PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "-saws_local option requires js directory in root directory");
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "-saws_local option requires js directory in root directory");
       PetscCallSAWs(SAWs_Push_Local_Header, );
     }
     PetscCall(PetscGetProgramName(programname, sizeof(programname)));
@@ -764,18 +764,14 @@ PETSC_INTERN PetscErrorCode PetscInitializeSAWs(const char help[])
     PetscCall(PetscMalloc(applinelen, &appline));
     PetscCall(PetscMalloc(introlen, &intro));
 
-    if (rootlocal) {
+    if (rootlocal == PETSC_TRUE) {
       PetscCall(PetscSNPrintf(appline, applinelen, "%s.c.html", programname));
       PetscCall(PetscTestFile(appline, 'r', &rootlocal));
     }
     PetscCall(PetscOptionsGetAll(NULL, &options));
-    if (rootlocal && help) {
-      PetscCall(PetscSNPrintf(appline, applinelen, "<center> Running <a href=\"%s.c.html\">%s</a> %s</center><br><center><pre>%s</pre></center><br>\n", programname, programname, options, help));
-    } else if (help) {
-      PetscCall(PetscSNPrintf(appline, applinelen, "<center>Running %s %s</center><br><center><pre>%s</pre></center><br>", programname, options, help));
-    } else {
-      PetscCall(PetscSNPrintf(appline, applinelen, "<center> Running %s %s</center><br>\n", programname, options));
-    }
+    if (rootlocal == PETSC_TRUE && help != NULL) PetscCall(PetscSNPrintf(appline, applinelen, "<center> Running <a href=\"%s.c.html\">%s</a> %s</center><br><center><pre>%s</pre></center><br>\n", programname, programname, options, help));
+    else if (help != NULL) PetscCall(PetscSNPrintf(appline, applinelen, "<center>Running %s %s</center><br><center><pre>%s</pre></center><br>", programname, options, help));
+    else PetscCall(PetscSNPrintf(appline, applinelen, "<center> Running %s %s</center><br>\n", programname, options));
     PetscCall(PetscFree(options));
     PetscCall(PetscGetVersion(version, sizeof(version)));
     PetscCall(PetscSNPrintf(intro, introlen,
@@ -787,7 +783,7 @@ PETSC_INTERN PetscErrorCode PetscInitializeSAWs(const char help[])
     PetscCallSAWs(SAWs_Push_Body, "index.html", 0, intro);
     PetscCall(PetscFree(intro));
     PetscCall(PetscFree(appline));
-    if (selectport) {
+    if (selectport == PETSC_TRUE) {
       PetscBool silent;
 
       /* another process may have grabbed the port so keep trying */
@@ -797,13 +793,11 @@ PETSC_INTERN PetscErrorCode PetscInitializeSAWs(const char help[])
       }
 
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-saws_port_auto_select_silent", &silent, NULL));
-      if (!silent) {
+      if (silent == PETSC_FALSE) {
         PetscCallSAWs(SAWs_Get_FullURL, sizeof(sawsurl), sawsurl);
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Point your browser to %s for SAWs\n", sawsurl));
       }
-    } else {
-      PetscCallSAWs(SAWs_Initialize, );
-    }
+    } else PetscCallSAWs(SAWs_Initialize, );
     PetscCall(PetscCitationsRegister("@TechReport{ saws,\n"
                                      "  Author = {Matt Otten and Jed Brown and Barry Smith},\n"
                                      "  Title  = {Scientific Application Web Server (SAWs) Users Manual},\n"
@@ -890,7 +884,7 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
   PetscBool   blas_view_flag = PETSC_FALSE;
 
   PetscFunctionBegin;
-  if (PetscInitializeCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscInitializeCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   /* these must be initialized in a routine, not as a constant declaration */
   PETSC_STDOUT = stdout;
   PETSC_STDERR = stderr;
@@ -935,14 +929,14 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
       PetscBool flg = PETSC_FALSE;
 
       PetscCall(PetscStrstr(mpilibraryversion, "MPICH Version:", &ver));
-      if (ver) {
+      if (ver != NULL) {
         PetscCall(PetscStrchr(ver, '\n', &lf));
-        if (lf) {
+        if (lf != NULL) {
           *lf = 0;
           PetscCall(PetscStrendswith(ver, MPICH_VERSION, &flg));
         }
       }
-      if (!flg) {
+      if (flg == PETSC_FALSE) {
         PetscCall(PetscInfo(NULL, "PETSc warning --- MPICH library version \n%s does not match what PETSc was compiled with %s.\n", mpilibraryversion, MPICH_VERSION));
         flg = PETSC_TRUE;
       }
@@ -954,19 +948,17 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
       char     *ver, bs[MPI_MAX_LIBRARY_VERSION_STRING], *bsf;
       PetscBool flg                                              = PETSC_FALSE;
     #define PSTRSZ 2
-      char      ompistr1[PSTRSZ][MPI_MAX_LIBRARY_VERSION_STRING] = {"Open MPI", "FUJITSU MPI"};
-      char      ompistr2[PSTRSZ][MPI_MAX_LIBRARY_VERSION_STRING] = {"v", "Library "};
-      int       i;
-      for (i = 0; i < PSTRSZ; i++) {
+      char      ompistr1[PSTRSZ][MPI_MAX_LIBRARY_VERSION_STRING] = {"Open MPI", "FUJITSU MPI"}, ompistr2[PSTRSZ][MPI_MAX_LIBRARY_VERSION_STRING] = {"v", "Library "};
+      for (int i = 0; i < PSTRSZ; i++) {
         PetscCall(PetscStrstr(mpilibraryversion, ompistr1[i], &ver));
-        if (ver) {
+        if (ver != NULL) {
           PetscCall(PetscSNPrintf(bs, MPI_MAX_LIBRARY_VERSION_STRING, "%s%d.%d", ompistr2[i], PETSC_PKG_OPENMPI_VERSION_MAJOR, PETSC_PKG_OPENMPI_VERSION_MINOR));
           PetscCall(PetscStrstr(ver, bs, &bsf));
-          if (bsf) flg = PETSC_TRUE;
+          if (bsf != NULL) flg = PETSC_TRUE;
           break;
         }
       }
-      if (!flg) {
+      if (flg == PETSC_FALSE) {
         PetscCall(PetscInfo(NULL, "PETSc warning --- Open MPI library version \n%s does not match what PETSc was compiled with %d.%d.\n", mpilibraryversion, PETSC_PKG_OPENMPI_VERSION_MAJOR, PETSC_PKG_OPENMPI_VERSION_MINOR));
         flg = PETSC_TRUE;
       }
@@ -977,7 +969,7 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
 
 #if PetscDefined(HAVE_DLADDR) && !(defined(__cray__) && defined(__clang__))
   /* These symbols are currently in the Open MPI and MPICH libraries; they may not always be, in that case the test will simply not detect the problem */
-  PetscCheck(!dlsym(RTLD_DEFAULT, "ompi_mpi_init") || !dlsym(RTLD_DEFAULT, "MPID_Abort"), PETSC_COMM_SELF, PETSC_ERR_MPI_LIB_INCOMP, "Application was linked against both Open MPI and MPICH based MPI libraries and will not run correctly");
+  PetscCheck(dlsym(RTLD_DEFAULT, "ompi_mpi_init") == NULL || dlsym(RTLD_DEFAULT, "MPID_Abort") == NULL, PETSC_COMM_SELF, PETSC_ERR_MPI_LIB_INCOMP, "Application was linked against both Open MPI and MPICH based MPI libraries and will not run correctly");
 #endif
 
   PetscCall(PetscOptionsCreateDefault());
@@ -1011,7 +1003,8 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
 #if defined(PETSC_SIZEOF_LONG_LONG)
   else if (sizeof(size_t) == sizeof(unsigned long long)) MPIU_SIZE_T = MPI_UNSIGNED_LONG_LONG;
 #endif
-  else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP_SYS, "Could not find MPI type for size_t");
+  else MPIU_SIZE_T = MPI_DATATYPE_NULL;
+  PetscCheck(MPIU_SIZE_T != MPI_DATATYPE_NULL, PETSC_COMM_WORLD, PETSC_ERR_SUP_SYS, "Could not find MPI type for size_t");
 
   /*
      Initialized the global complex variable; this is because with
@@ -1110,21 +1103,21 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
   PetscCallMPI(MPI_Comm_create_keyval(MPI_COMM_NULL_COPY_FN, MPI_COMM_NULL_DELETE_FN, &Petsc_Garbage_HMap_keyval, NULL));
 
 #if PetscDefined(USE_FORTRAN_BINDINGS)
-  if (ftn) PetscCall(PetscInitFortran_Private(file, len));
+  if (ftn == PETSC_TRUE) PetscCall(PetscInitFortran_Private(file, len));
   else
 #endif
     PetscCall(PetscOptionsInsert(NULL, &PetscGlobalArgc, &PetscGlobalArgs, file));
 
   if (PetscDefined(HAVE_MPIUNI)) {
     const char *mpienv = getenv("PMI_SIZE");
-    if (!mpienv) mpienv = getenv("OMPI_COMM_WORLD_SIZE");
-    if (mpienv) {
+    if (mpienv == NULL) mpienv = getenv("OMPI_COMM_WORLD_SIZE");
+    if (mpienv != NULL) {
       PetscInt  isize;
       PetscBool mflag = PETSC_FALSE;
 
       PetscCall(PetscOptionsStringToInt(mpienv, &isize));
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-mpiuni-allow-multiprocess-launch", &mflag, NULL));
-      PetscCheck(isize == 1 || mflag, MPI_COMM_SELF, PETSC_ERR_MPI, "You are using an MPI-uni (sequential) install of PETSc but trying to launch parallel jobs; you need full MPI version of PETSc. Or run with -mpiuni-allow-multiprocess-launch to allow multiple independent MPI-uni jobs.");
+      PetscCheck(isize == 1 || mflag == PETSC_TRUE, MPI_COMM_SELF, PETSC_ERR_MPI, "You are using an MPI-uni (sequential) install of PETSc but trying to launch parallel jobs; you need full MPI version of PETSc. Or run with -mpiuni-allow-multiprocess-launch to allow multiple independent MPI-uni jobs.");
     }
   }
 
@@ -1158,7 +1151,7 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
 #if PetscDefined(HAVE_VIENNACL)
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-log_view", &flg));
-  if (!flg) PetscCall(PetscOptionsGetBool(NULL, NULL, "-viennacl_synchronize", &flg, NULL));
+  if (flg == PETSC_FALSE) PetscCall(PetscOptionsGetBool(NULL, NULL, "-viennacl_synchronize", &flg, NULL));
   PetscViennaCLSynchronize = flg;
   PetscCall(PetscViennaCLInit());
 #endif
@@ -1166,10 +1159,10 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
   PetscCall(PetscCitationsInitialize());
 
 #if PetscDefined(HAVE_SAWS)
-  PetscCall(PetscInitializeSAWs(ftn ? NULL : help));
+  PetscCall(PetscInitializeSAWs(ftn == PETSC_TRUE ? NULL : help));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-stack_view", &flg));
-  if (flg) PetscCall(PetscStackViewSAWs());
+  if (flg == PETSC_TRUE) PetscCall(PetscStackViewSAWs());
 #endif
 
   /*
@@ -1187,7 +1180,7 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
     PetscBool omp_view_flag;
     char     *threads = getenv("OMP_NUM_THREADS");
 
-    if (threads) {
+    if (threads != NULL) {
       PetscCall(PetscInfo(NULL, "Number of OpenMP threads %s (as given by OMP_NUM_THREADS)\n", threads));
       (void)sscanf(threads, "%" PetscInt_FMT, &PetscNumOMPThreads);
     } else {
@@ -1198,11 +1191,11 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
     PetscCall(PetscOptionsInt("-omp_num_threads", "Number of OpenMP threads to use (can also use environmental variable OMP_NUM_THREADS", "None", PetscNumOMPThreads, &PetscNumOMPThreads, &flg));
     PetscCall(PetscOptionsName("-omp_view", "Display OpenMP number of threads", NULL, &omp_view_flag));
     PetscOptionsEnd();
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscInfo(NULL, "Number of OpenMP threads %" PetscInt_FMT " (given by -omp_num_threads)\n", PetscNumOMPThreads));
       omp_set_num_threads((int)PetscNumOMPThreads);
     }
-    if (omp_view_flag) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "OpenMP: number of threads %" PetscInt_FMT "\n", PetscNumOMPThreads));
+    if (omp_view_flag == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "OpenMP: number of threads %" PetscInt_FMT "\n", PetscNumOMPThreads));
   }
 #endif
 
@@ -1218,39 +1211,39 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
     /* determine any default number of threads requested in the environment; TODO: Apple libraries? */
   #if PetscDefined(HAVE_BLI_THREAD_SET_NUM_THREADS)
     threads = getenv("BLIS_NUM_THREADS");
-    if (threads) PetscCall(PetscInfo(NULL, "BLAS: Environment number of BLIS threads %s given by BLIS_NUM_THREADS\n", threads));
-    if (!threads) {
+    if (threads != NULL) PetscCall(PetscInfo(NULL, "BLAS: Environment number of BLIS threads %s given by BLIS_NUM_THREADS\n", threads));
+    if (threads == NULL) {
       threads = getenv("OMP_NUM_THREADS");
-      if (threads) PetscCall(PetscInfo(NULL, "BLAS: Environment number of BLIS threads %s given by OMP_NUM_THREADS\n", threads));
+      if (threads != NULL) PetscCall(PetscInfo(NULL, "BLAS: Environment number of BLIS threads %s given by OMP_NUM_THREADS\n", threads));
     }
   #elif PetscDefined(HAVE_MKL_SET_NUM_THREADS)
     threads = getenv("MKL_NUM_THREADS");
-    if (threads) PetscCall(PetscInfo(NULL, "BLAS: Environment number of MKL threads %s given by MKL_NUM_THREADS\n", threads));
-    if (!threads) {
+    if (threads != NULL) PetscCall(PetscInfo(NULL, "BLAS: Environment number of MKL threads %s given by MKL_NUM_THREADS\n", threads));
+    if (threads == NULL) {
       threads = getenv("OMP_NUM_THREADS");
-      if (threads) PetscCall(PetscInfo(NULL, "BLAS: Environment number of MKL threads %s given by OMP_NUM_THREADS\n", threads));
+      if (threads != NULL) PetscCall(PetscInfo(NULL, "BLAS: Environment number of MKL threads %s given by OMP_NUM_THREADS\n", threads));
     }
   #elif PetscDefined(HAVE_OPENBLAS_SET_NUM_THREADS)
     threads = getenv("OPENBLAS_NUM_THREADS");
-    if (threads) PetscCall(PetscInfo(NULL, "BLAS: Environment number of OpenBLAS threads %s given by OPENBLAS_NUM_THREADS\n", threads));
-    if (!threads) {
+    if (threads != NULL) PetscCall(PetscInfo(NULL, "BLAS: Environment number of OpenBLAS threads %s given by OPENBLAS_NUM_THREADS\n", threads));
+    if (threads == NULL) {
       threads = getenv("OMP_NUM_THREADS");
-      if (threads) PetscCall(PetscInfo(NULL, "BLAS: Environment number of OpenBLAS threads %s given by OMP_NUM_THREADS\n", threads));
+      if (threads != NULL) PetscCall(PetscInfo(NULL, "BLAS: Environment number of OpenBLAS threads %s given by OMP_NUM_THREADS\n", threads));
     }
   #endif
-    if (threads) (void)sscanf(threads, "%" PetscInt_FMT, &PetscNumBLASThreads);
+    if (threads != NULL) (void)sscanf(threads, "%" PetscInt_FMT, &PetscNumBLASThreads);
     PetscCall(PetscOptionsInt("-blas_num_threads", "Number of threads to use for BLAS operations", "None", PetscNumBLASThreads, &PetscNumBLASThreads, &flg));
-    if (flg) PetscCall(PetscInfo(NULL, "BLAS: Command line number of BLAS thread %" PetscInt_FMT "given by -blas_num_threads\n", PetscNumBLASThreads));
-    if (flg || threads) {
+    if (flg == PETSC_TRUE) PetscCall(PetscInfo(NULL, "BLAS: Command line number of BLAS thread %" PetscInt_FMT "given by -blas_num_threads\n", PetscNumBLASThreads));
+    if (flg == PETSC_TRUE || threads != NULL) {
       PetscCall(PetscBLASSetNumThreads(PetscNumBLASThreads));
-      if (blas_view_flag) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "BLAS: number of threads %" PetscInt_FMT "\n", PetscNumBLASThreads));
+      if (blas_view_flag == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "BLAS: number of threads %" PetscInt_FMT "\n", PetscNumBLASThreads));
     }
   }
 #elif PetscDefined(HAVE_APPLE_ACCELERATE)
   PetscCall(PetscInfo(NULL, "BLAS: Apple Accelerate library, thread support with no user control\n"));
-  if (blas_view_flag) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "BLAS: Apple Accelerate library, thread support with no user control\n"));
+  if (blas_view_flag == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "BLAS: Apple Accelerate library, thread support with no user control\n"));
 #else
-  if (blas_view_flag) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "BLAS: no thread support\n"));
+  if (blas_view_flag == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "BLAS: no thread support\n"));
 #endif
   PetscOptionsEnd();
 
@@ -1260,14 +1253,14 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
 
       Currently not used because it is not supported by MPICH.
   */
-  if (!PetscBinaryBigEndian()) PetscCallMPI(MPI_Register_datarep((char *)"petsc", PetscDataRep_read_conv_fn, PetscDataRep_write_conv_fn, PetscDataRep_extent_fn, NULL));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCallMPI(MPI_Register_datarep((char *)"petsc", PetscDataRep_read_conv_fn, PetscDataRep_write_conv_fn, PetscDataRep_extent_fn, NULL));
 #endif
 
 #if PetscDefined(HAVE_HWLOC)
   {
     PetscViewer viewer;
     PetscCall(PetscOptionsCreateViewer(PETSC_COMM_WORLD, NULL, NULL, "-process_view", &viewer, NULL, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscProcessPlacementView(viewer));
       PetscCall(PetscViewerDestroy(&viewer));
     }
@@ -1276,7 +1269,7 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
 
   flg = PETSC_TRUE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-viewfromoptions", &flg, NULL));
-  if (!flg) PetscCall(PetscOptionsPushCreateViewerOff(PETSC_TRUE));
+  if (flg == PETSC_FALSE) PetscCall(PetscOptionsPushCreateViewerOff(PETSC_TRUE));
 
 #if PetscDefined(HAVE_ADIOS)
   PetscCallExternal(adios_init_noxml, PETSC_COMM_WORLD);
@@ -1288,7 +1281,7 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
 #if defined(__VALGRIND_H)
   PETSC_RUNNING_ON_VALGRIND = RUNNING_ON_VALGRIND ? PETSC_TRUE : PETSC_FALSE;
   #if PetscDefined(USING_DARWIN) && PetscDefined(BLASLAPACK_SDOT_RETURNS_DOUBLE)
-  if (PETSC_RUNNING_ON_VALGRIND) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "WARNING: Running valgrind with the macOS native BLAS and LAPACK can fail. If it fails, try configuring with --download-fblaslapack or --download-f2cblaslapack"));
+  if (PETSC_RUNNING_ON_VALGRIND == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "WARNING: Running valgrind with the macOS native BLAS and LAPACK can fail. If it fails, try configuring with --download-fblaslapack or --download-f2cblaslapack"));
   #endif
 #endif
   /*
@@ -1297,12 +1290,12 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
   PetscInitializeCalled = PETSC_TRUE;
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-python", &flg));
-  if (flg) PetscCall(PetscPythonInitialize(NULL, NULL));
+  if (flg == PETSC_TRUE) PetscCall(PetscPythonInitialize(NULL, NULL));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-mpi_linear_solver_server", &flg));
-  if (flg) PetscCall(PetscInfo(NULL, "Running MPI Linear Solver Server\n"));
-  if (PetscDefined(USE_SINGLE_LIBRARY) && flg) PetscCall(PCMPIServerBegin());
-  else PetscCheck(!flg, PETSC_COMM_WORLD, PETSC_ERR_SUP, "PETSc configured using -with-single-library=0; -mpi_linear_solver_server not supported in that case");
+  if (flg == PETSC_TRUE) PetscCall(PetscInfo(NULL, "Running MPI Linear Solver Server\n"));
+  if (PetscDefined(USE_SINGLE_LIBRARY) && flg == PETSC_TRUE) PetscCall(PCMPIServerBegin());
+  else PetscCheck(flg == PETSC_FALSE, PETSC_COMM_WORLD, PETSC_ERR_SUP, "PETSc configured using -with-single-library=0; -mpi_linear_solver_server not supported in that case");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1468,7 +1461,7 @@ PetscErrorCode PetscInitialize(int *argc, char ***args, const char file[], const
   const char *prog = "Unknown Name";
 
   PetscFunctionBegin;
-  if (PetscInitializeCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscInitializeCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Initialized(&flag));
   if (!flag) {
     PetscCheck(PETSC_COMM_WORLD == MPI_COMM_NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "You cannot set PETSC_COMM_WORLD if you have not initialized MPI first");
@@ -1486,8 +1479,8 @@ PetscErrorCode PetscInitialize(int *argc, char ***args, const char file[], const
     PetscBeganMPI = PETSC_TRUE;
   }
 
-  if (argc && *argc) prog = **args;
-  if (argc && args) {
+  if (argc != NULL && *argc) prog = **args;
+  if (argc != NULL && args != NULL) {
     PetscGlobalArgc = *argc;
     PetscGlobalArgs = *args;
   }
@@ -1569,16 +1562,15 @@ PetscErrorCode PetscFinalize(void)
 {
   PetscMPIInt rank;
   PetscInt    nopt;
-  PetscBool   flg1 = PETSC_FALSE, flg2 = PETSC_FALSE, flg3 = PETSC_FALSE;
-  PetscBool   flg;
+  PetscBool   flg1 = PETSC_FALSE, flg2 = PETSC_FALSE, flg3 = PETSC_FALSE, flg;
   char        mname[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBegin;
-  PetscCheck(PetscInitializeCalled, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PetscInitialize() must be called before PetscFinalize()");
+  PetscCheck(PetscInitializeCalled == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PetscInitialize() must be called before PetscFinalize()");
   PetscCall(PetscInfo(NULL, "PetscFinalize() called\n"));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-mpi_linear_solver_server", &flg));
-  if (PetscDefined(USE_SINGLE_LIBRARY) && flg) PetscCall(PCMPIServerEnd());
+  if (PetscDefined(USE_SINGLE_LIBRARY) && flg == PETSC_TRUE) PetscCall(PCMPIServerEnd());
 
   PetscCall(PetscFreeAlign(PetscGlobalArgsFortran, 0, NULL, NULL));
   PetscGlobalArgc = 0;
@@ -1594,7 +1586,7 @@ PetscErrorCode PetscFinalize(void)
   PetscCallExternal(adios_finalize, rank);
 #endif
   PetscCall(PetscOptionsHasName(NULL, NULL, "-citations", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     char *cits, filename[PETSC_MAX_PATH_LEN];
     FILE *fd = PETSC_STDOUT;
 
@@ -1615,7 +1607,7 @@ PetscErrorCode PetscFinalize(void)
 #if PetscDefined(HAVE_X)
   flg1 = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-x_virtual", &flg1, NULL));
-  if (flg1) {
+  if (flg1 == PETSC_TRUE) {
     /*  this is a crude hack, but better than nothing */
     PetscCall(PetscPOpen(PETSC_COMM_WORLD, NULL, "pkill -15 Xvfb", "r", NULL));
   }
@@ -1623,13 +1615,13 @@ PetscErrorCode PetscFinalize(void)
 
 #if !PetscDefined(HAVE_THREADSAFETY)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-memory_view", &flg2, NULL));
-  if (flg2) PetscCall(PetscMemoryView(PETSC_VIEWER_STDOUT_WORLD, "Summary of Memory Usage in PETSc\n"));
+  if (flg2 == PETSC_TRUE) PetscCall(PetscMemoryView(PETSC_VIEWER_STDOUT_WORLD, "Summary of Memory Usage in PETSc\n"));
 #endif
 
   if (PetscDefined(USE_LOG)) {
     flg1 = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-get_total_flops", &flg1, NULL));
-    if (flg1) {
+    if (flg1 == PETSC_TRUE) {
       PetscLogDouble flops = 0;
       PetscCallMPI(MPI_Reduce(&petsc_TotalFlops, &flops, 1, MPI_DOUBLE, MPI_SUM, 0, PETSC_COMM_WORLD));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Total flops over all processors %g\n", flops));
@@ -1639,12 +1631,12 @@ PetscErrorCode PetscFinalize(void)
   if (PetscDefined(USE_LOG) && PetscDefined(HAVE_MPE)) {
     mname[0] = 0;
     PetscCall(PetscOptionsGetString(NULL, NULL, "-log_mpe", mname, sizeof(mname), &flg1));
-    if (flg1) PetscCall(PetscLogMPEDump(mname[0] ? mname : NULL));
+    if (flg1 == PETSC_TRUE) PetscCall(PetscLogMPEDump(mname[0] ? mname : NULL));
   }
 
 #if PetscDefined(HAVE_KOKKOS)
   // Free PETSc/kokkos stuff before the potentially non-null PETSc default gpu stream is destroyed by PetscObjectRegisterDestroyAll
-  if (PetscKokkosInitialized) {
+  if (PetscKokkosInitialized == PETSC_TRUE) {
     PetscCall(PetscKokkosFinalize_Private());
     PetscKokkosInitialized = PETSC_FALSE;
   }
@@ -1666,15 +1658,15 @@ PetscErrorCode PetscFinalize(void)
     mname[0] = 0;
     PetscCall(PetscOptionsGetString(NULL, NULL, "-log_all", mname, sizeof(mname), &flg1));
     PetscCall(PetscOptionsGetString(NULL, NULL, "-log", mname, sizeof(mname), &flg2));
-    if (flg1 || flg2) PetscCall(PetscLogDump(mname));
+    if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) PetscCall(PetscLogDump(mname));
   }
 
   flg1 = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-no_signal_handler", &flg1, NULL));
-  if (!flg1) PetscCall(PetscPopSignalHandler());
+  if (flg1 == PETSC_FALSE) PetscCall(PetscPopSignalHandler());
   flg1 = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-mpidump", &flg1, NULL));
-  if (flg1) PetscCall(PetscMPIDump(stdout));
+  if (flg1 == PETSC_TRUE) PetscCall(PetscMPIDump(stdout));
   flg1 = PETSC_FALSE;
   flg2 = PETSC_FALSE;
   /* preemptive call to avoid listing this option in options table as unused */
@@ -1682,7 +1674,7 @@ PetscErrorCode PetscFinalize(void)
   PetscCall(PetscOptionsHasName(NULL, NULL, "-objects_dump", &flg1));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-options_view", &flg2, NULL));
 
-  if (flg2) PetscCall(PetscOptionsView(NULL, PETSC_VIEWER_STDOUT_WORLD));
+  if (flg2 == PETSC_TRUE) PetscCall(PetscOptionsView(NULL, PETSC_VIEWER_STDOUT_WORLD));
 
   /* to prevent PETSc -options_left from warning */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-nox", &flg1));
@@ -1690,20 +1682,15 @@ PetscErrorCode PetscFinalize(void)
 
   flg3 = PETSC_FALSE; /* default value is required */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-options_left", &flg3, &flg1));
-  if (!flg1) flg3 = PETSC_TRUE;
-  if (flg3) {
+  if (flg1 == PETSC_FALSE) flg3 = PETSC_TRUE;
+  if (flg3 == PETSC_TRUE) {
     PetscCall(PetscOptionsAllUsed(NULL, &nopt));
     if (nopt) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "WARNING! There are options you set that were not used!\n"));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "WARNING! could be spelling mistake, etc!\n"));
-      if (nopt == 1) {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "There is one unused database option. It is:\n"));
-      } else {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "There are %" PetscInt_FMT " unused database options. They are:\n", nopt));
-      }
-    } else if (flg3 && flg1) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "There are no unused options.\n"));
-    }
+      if (nopt == 1) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "There is one unused database option. It is:\n"));
+      else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "There are %" PetscInt_FMT " unused database options. They are:\n", nopt));
+    } else if (flg3 == PETSC_TRUE && flg1 == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "There are no unused options.\n"));
     PetscCall(PetscOptionsLeft(NULL));
   }
 
@@ -1717,9 +1704,9 @@ PetscErrorCode PetscFinalize(void)
   /*
        List all objects the user may have forgot to free
   */
-  if (PetscDefined(USE_LOG) && PetscObjectsLog) {
+  if (PetscDefined(USE_LOG) && PetscObjectsLog == PETSC_TRUE) {
     PetscCall(PetscOptionsHasName(NULL, NULL, "-objects_dump", &flg1));
-    if (flg1) {
+    if (flg1 == PETSC_TRUE) {
       MPI_Comm local_comm;
       char     string[64];
 
@@ -1746,9 +1733,9 @@ PetscErrorCode PetscFinalize(void)
   /*
      Print PetscFunctionLists that have not been properly freed
   */
-  if (PetscPrintFunctionList) PetscCall(PetscFunctionListPrintAll());
+  if (PetscPrintFunctionList == PETSC_TRUE) PetscCall(PetscFunctionListPrintAll());
 
-  if (petsc_history) {
+  if (petsc_history != NULL) {
     PetscCall(PetscCloseHistoryFile(&petsc_history));
     petsc_history = NULL;
   }
@@ -1756,9 +1743,8 @@ PetscErrorCode PetscFinalize(void)
   PetscCall(PetscInfoDestroy());
 
 #if !PetscDefined(HAVE_THREADSAFETY)
-  if (!PETSC_RUNNING_ON_VALGRIND) {
-    char  fname[PETSC_MAX_PATH_LEN];
-    char  sname[PETSC_MAX_PATH_LEN];
+  if (PETSC_RUNNING_ON_VALGRIND == PETSC_FALSE) {
+    char  fname[PETSC_MAX_PATH_LEN], sname[PETSC_MAX_PATH_LEN];
     FILE *fd;
     int   err;
 
@@ -1768,14 +1754,14 @@ PetscErrorCode PetscFinalize(void)
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-malloc_debug", &flg3, NULL));
     fname[0] = 0;
     PetscCall(PetscOptionsGetString(NULL, NULL, "-malloc_dump", fname, sizeof(fname), &flg1));
-    if (flg1 && fname[0]) {
+    if (flg1 == PETSC_TRUE && fname[0]) {
       PetscCall(PetscSNPrintf(sname, sizeof(sname), "%s_%d", fname, rank));
       fd = fopen(sname, "w");
-      PetscCheck(fd, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open log file: %s", sname);
+      PetscCheck(fd != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open log file: %s", sname);
       PetscCall(PetscMallocDump(fd));
       err = fclose(fd);
       PetscCheck(!err, PETSC_COMM_SELF, PETSC_ERR_SYS, "fclose() failed on file");
-    } else if (flg1 || flg2 || flg3) {
+    } else if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE || flg3 == PETSC_TRUE) {
       MPI_Comm local_comm;
 
       PetscCallMPI(MPI_Comm_dup(PETSC_COMM_WORLD, &local_comm));
@@ -1786,14 +1772,14 @@ PetscErrorCode PetscFinalize(void)
     }
     fname[0] = 0;
     PetscCall(PetscOptionsGetString(NULL, NULL, "-malloc_view", fname, sizeof(fname), &flg1));
-    if (flg1 && fname[0]) {
+    if (flg1 == PETSC_TRUE && fname[0]) {
       PetscCall(PetscSNPrintf(sname, sizeof(sname), "%s_%d", fname, rank));
       fd = fopen(sname, "w");
-      PetscCheck(fd, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open log file: %s", sname);
+      PetscCheck(fd != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open log file: %s", sname);
       PetscCall(PetscMallocView(fd));
       err = fclose(fd);
       PetscCheck(!err, PETSC_COMM_SELF, PETSC_ERR_SYS, "fclose() failed on file");
-    } else if (flg1) {
+    } else if (flg1 == PETSC_TRUE) {
       MPI_Comm local_comm;
 
       PetscCallMPI(MPI_Comm_dup(PETSC_COMM_WORLD, &local_comm));
@@ -1814,7 +1800,7 @@ PetscErrorCode PetscFinalize(void)
   PetscCall(PetscOptionsDestroyDefault());
 
 #if PetscDefined(HAVE_NVSHMEM)
-  if (PetscBeganNvshmem) {
+  if (PetscBeganNvshmem == PETSC_TRUE) {
     PetscCall(PetscNvshmemFinalize());
     PetscBeganNvshmem = PETSC_FALSE;
   }
@@ -1876,7 +1862,7 @@ PetscErrorCode PetscFinalize(void)
   PetscCall(PetscSpinlockDestroy(&PetscViewerASCIISpinLockStderr));
   PetscCall(PetscSpinlockDestroy(&PetscCommSpinLock));
 
-  if (PetscBeganMPI) {
+  if (PetscBeganMPI == PETSC_TRUE) {
     PetscMPIInt flag;
     PetscCallMPI(MPI_Finalized(&flag));
     PetscCheck(!flag, PETSC_COMM_SELF, PETSC_ERR_LIB, "MPI_Finalize() has already been called, even though MPI_Init() was called by PetscInitialize()");
@@ -1968,9 +1954,7 @@ PetscMPIInt MPIU_Allreduce_Private(const void *inbuf, void *outbuf, MPIU_Count c
     }
     if (!err && outcnt > PETSC_INT_MAX) err = MPI_ERR_OTHER;
     *(PetscInt32 *)outbuf = (PetscInt32)outcnt;
-  } else {
-    err = MPIU_Allreduce_Count(inbuf, outbuf, count, dtype, op, comm);
-  }
+  } else err = MPIU_Allreduce_Count(inbuf, outbuf, count, dtype, op, comm);
   return err;
 }
 

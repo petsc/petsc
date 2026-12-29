@@ -31,9 +31,7 @@ namespace cupm
 namespace impl
 {
 
-/* --------------------------------------------------------------------------
-   Shared __global__ kernel: pack entries to be sent to remote.
-   -------------------------------------------------------------------------- */
+// Shared __global__ kernel: pack entries to be sent to remote.
 __global__ static void MatPackCOOValues_MPI(const PetscScalar kv[], PetscCount nnz, const PetscCount perm[], PetscScalar buf[])
 {
   PetscCount       i         = blockIdx.x * blockDim.x + threadIdx.x;
@@ -41,9 +39,7 @@ __global__ static void MatPackCOOValues_MPI(const PetscScalar kv[], PetscCount n
   for (; i < nnz; i += grid_size) buf[i] = kv[perm[i]];
 }
 
-/* --------------------------------------------------------------------------
-   Shared __global__ kernel: add local COO values to diagonal and off-diagonal.
-   -------------------------------------------------------------------------- */
+// Shared __global__ kernel: add local COO values to diagonal and off-diagonal.
 __global__ static void MatAddLocalCOOValues_MPI(const PetscScalar kv[], InsertMode imode, PetscCount Annz, const PetscCount Ajmap1[], const PetscCount Aperm1[], PetscScalar Aa[], PetscCount Bnnz, const PetscCount Bjmap1[], const PetscCount Bperm1[], PetscScalar Ba[])
 {
   PetscCount       i         = blockIdx.x * blockDim.x + threadIdx.x;
@@ -61,9 +57,7 @@ __global__ static void MatAddLocalCOOValues_MPI(const PetscScalar kv[], InsertMo
   }
 }
 
-/* --------------------------------------------------------------------------
-   Shared __global__ kernel: add remote COO values to diagonal and off-diagonal.
-   -------------------------------------------------------------------------- */
+// Shared __global__ kernel: add remote COO values to diagonal and off-diagonal.
 __global__ static void MatAddRemoteCOOValues_MPI(const PetscScalar kv[], PetscCount Annz2, const PetscCount Aimap2[], const PetscCount Ajmap2[], const PetscCount Aperm2[], PetscScalar Aa[], PetscCount Bnnz2, const PetscCount Bimap2[], const PetscCount Bjmap2[], const PetscCount Bperm2[], PetscScalar Ba[])
 {
   PetscCount       i         = blockIdx.x * blockDim.x + threadIdx.x;
@@ -78,7 +72,7 @@ __global__ static void MatAddRemoteCOOValues_MPI(const PetscScalar kv[], PetscCo
   }
 }
 
-/* ==========================================================================
+/*
    MatMPIAIJCUSPARSE_CUPM<T, Policy>
 
    Policy (C++11 traits class) requirements - all static:
@@ -107,7 +101,7 @@ __global__ static void MatAddRemoteCOOValues_MPI(const PetscScalar kv[], PetscCo
      // Compose-function keys that differ between CUDA and HIP
      static const char *set_format_c;          // "MatCUSPARSESetFormat_C"            / "MatHIPSPARSESetFormat_C"
      static const char *mpi_convert_hypre_c;   // "MatConvert_mpiaijcusparse_hypre_C" / "_mpiaijhipsparse_hypre_C"
-   ========================================================================== */
+*/
 
 template <device::cupm::DeviceType T, typename Policy>
 struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
@@ -164,7 +158,7 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     mat->assembled     = PETSC_FALSE;
     mat->was_assembled = PETSC_FALSE;
     PetscCall(PetscGetMemType(coo_i, &mtype));
-    if (PetscMemTypeDevice(mtype)) {
+    if (PetscMemTypeDevice(mtype) == PETSC_TRUE) {
       dev_ij = PETSC_TRUE;
       PetscCall(PetscMalloc2(coo_n, &i, coo_n, &j));
       PetscCallCUPM(cupmMemcpyAsync(i, coo_i, coo_n * sizeof(PetscInt), cupmMemcpyDeviceToHost, stream));
@@ -175,7 +169,7 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
       j = coo_j;
     }
     PetscCall(MatSetPreallocationCOO_MPIAIJ(mat, coo_n, i, j));
-    if (dev_ij) PetscCall(PetscFree2(i, j));
+    if (dev_ij == PETSC_TRUE) PetscCall(PetscFree2(i, j));
     mat->offloadmask = PETSC_OFFLOAD_CPU;
     /* Create the GPU memory */
     PetscCall(Policy::CopyToGPU(mpiaij->A));
@@ -234,7 +228,7 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscCall(MatMPIAIJCheckCOONonzeroState(mat));
     PetscCall(GetHandles_(&dctx, &stream));
     PetscCall(PetscObjectQuery((PetscObject)mat, "__PETSc_MatCOOStruct_Device", (PetscObject *)&container));
-    PetscCheck(container, PetscObjectComm((PetscObject)mat), PETSC_ERR_PLIB, "The matrix is missing the device COO struct built by MatSetPreallocationCOO()");
+    PetscCheck(container != nullptr, PetscObjectComm((PetscObject)mat), PETSC_ERR_PLIB, "The matrix is missing the device COO struct built by MatSetPreallocationCOO()");
     PetscCall(PetscContainerGetPointer(container, (void **)&coo));
 
     const auto &Annz   = coo->Annz;
@@ -256,7 +250,7 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     const auto &Cperm1 = coo->Cperm1;
 
     PetscCall(PetscGetMemType(v, &memtype));
-    if (PetscMemTypeHost(memtype)) {
+    if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
       PetscCallCUPM(cupmMalloc((void **)&v1, coo->n * sizeof(PetscScalar)));
       PetscCallCUPM(cupmMemcpyAsync((void *)v1, v, coo->n * sizeof(PetscScalar), cupmMemcpyHostToDevice, stream));
       // The caller may reuse the host values after this call returns.
@@ -300,7 +294,7 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
       PetscCall(Policy::RestoreArray(A, &Aa));
       PetscCall(Policy::RestoreArray(B, &Ba));
     }
-    if (PetscMemTypeHost(memtype)) {
+    if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
       void *v1_device = (void *)v1;
 
       PetscCall(PetscCUPMFreeAsync(&v1_device, stream));
@@ -319,15 +313,15 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscFunctionBegin;
     PetscCall(MatMPIAIJGetSeqAIJ(A, &Ad, &Ao, &cmap));
     PetscCall(Policy::MergeMats(Ad, Ao, scall, A_loc));
-    if (glob) {
-      PetscInt cst, i, dn, on, *gidx;
+    if (glob != nullptr) {
+      PetscInt cst, dn, on, *gidx;
 
       PetscCall(MatGetLocalSize(Ad, NULL, &dn));
       PetscCall(MatGetLocalSize(Ao, NULL, &on));
       PetscCall(MatGetOwnershipRangeColumn(A, &cst, NULL));
       PetscCall(PetscMalloc1(dn + on, &gidx));
-      for (i = 0; i < dn; i++) gidx[i] = cst + i;
-      for (i = 0; i < on; i++) gidx[i + dn] = cmap[i];
+      for (PetscInt i = 0; i < dn; i++) gidx[i] = cst + i;
+      for (PetscInt i = 0; i < on; i++) gidx[i + dn] = cmap[i];
       PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)Ad), dn + on, gidx, PETSC_OWN_POINTER, glob));
     }
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -338,21 +332,18 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
   {
     Mat_MPIAIJ    *b     = (Mat_MPIAIJ *)B->data;
     MatStructType *spptr = (MatStructType *)b->spptr;
-    PetscInt       i;
 
     PetscFunctionBegin;
-    if (B->hash_active) {
+    if (B->hash_active == PETSC_TRUE) {
       B->ops[0]      = b->cops;
       B->hash_active = PETSC_FALSE;
     }
     PetscCall(PetscLayoutSetUp(B->rmap));
     PetscCall(PetscLayoutSetUp(B->cmap));
-    if (PetscDefined(USE_DEBUG) && d_nnz) {
-      for (i = 0; i < B->rmap->n; i++) PetscCheck(d_nnz[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "d_nnz cannot be less than 0: local row %" PetscInt_FMT " value %" PetscInt_FMT, i, d_nnz[i]);
-    }
-    if (PetscDefined(USE_DEBUG) && o_nnz) {
-      for (i = 0; i < B->rmap->n; i++) PetscCheck(o_nnz[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "o_nnz cannot be less than 0: local row %" PetscInt_FMT " value %" PetscInt_FMT, i, o_nnz[i]);
-    }
+    if (PetscDefined(USE_DEBUG) && d_nnz != nullptr)
+      for (PetscInt i = 0; i < B->rmap->n; i++) PetscCheck(d_nnz[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "d_nnz cannot be less than 0: local row %" PetscInt_FMT " value %" PetscInt_FMT, i, d_nnz[i]);
+    if (PetscDefined(USE_DEBUG) && o_nnz != nullptr)
+      for (PetscInt i = 0; i < B->rmap->n; i++) PetscCheck(o_nnz[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "o_nnz cannot be less than 0: local row %" PetscInt_FMT " value %" PetscInt_FMT, i, o_nnz[i]);
 #if PetscDefined(USE_CTABLE)
     PetscCall(PetscHMapIDestroy(&b->colmap));
 #else
@@ -363,11 +354,11 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscCall(VecScatterDestroy(&b->Mvctx));
     /* Because the B will have been resized we simply destroy it and create a new one each time */
     PetscCall(MatDestroy(&b->B));
-    if (!b->A) {
+    if (b->A == nullptr) {
       PetscCall(MatCreate(PETSC_COMM_SELF, &b->A));
       PetscCall(MatSetSizes(b->A, B->rmap->n, B->cmap->n, B->rmap->n, B->cmap->n));
     }
-    if (!b->B) {
+    if (b->B == nullptr) {
       PetscMPIInt size;
 
       PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)B), &size));
@@ -444,7 +435,7 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
 
     PetscFunctionBegin;
     PetscCall(MatAssemblyEnd_MPIAIJ(A, mode));
-    if (mpiaij->lvec) PetscCall(VecSetType(mpiaij->lvec, Policy::vec_seq_type));
+    if (mpiaij->lvec != nullptr) PetscCall(VecSetType(mpiaij->lvec, Policy::vec_seq_type));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -474,7 +465,7 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     MatStructType *mpiStruct = (MatStructType *)aij->spptr;
 
     PetscFunctionBegin;
-    PetscCheck(mpiStruct, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing spptr");
+    PetscCheck(mpiStruct != nullptr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing spptr");
     PetscCallCXX(delete mpiStruct);
     PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMPIAIJSetPreallocation_C", NULL));
     PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMPIAIJGetLocalMatMerge_C", NULL));

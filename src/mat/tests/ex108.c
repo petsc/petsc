@@ -6,8 +6,8 @@ int main(int argc, char **argv)
 {
   Mat             A, B, As;
   const PetscInt *ai, *aj;
-  PetscInt        i, j, k, nz, n, asi[] = {0, 2, 3, 4, 6, 7};
-  PetscInt        asj[] = {0, 4, 1, 2, 3, 4, 4};
+  PetscInt        k, nz, n;
+  PetscInt        asi[] = {0, 2, 3, 4, 6, 7}, asj[] = {0, 4, 1, 2, 3, 4, 4};
   PetscScalar     asa[7], *aa;
   PetscRandom     rctx;
   PetscMPIInt     size;
@@ -25,9 +25,9 @@ int main(int argc, char **argv)
   PetscCall(PetscRandomSetFromOptions(rctx));
 
   k = 0;
-  for (i = 0; i < 5; i++) {
+  for (PetscInt i = 0; i < 5; i++) {
     nz = asi[i + 1] - asi[i]; /* length of i_th row of A */
-    for (j = 0; j < nz; j++) {
+    for (PetscInt j = 0; j < nz; j++) {
       PetscCall(PetscRandomGetValue(rctx, &asa[k]));
       PetscCall(MatSetValues(A, 1, &i, 1, &asj[k], &asa[k], INSERT_VALUES));
       if (i != asj[k]) { /* insert symmetric entry */
@@ -47,12 +47,12 @@ int main(int argc, char **argv)
   PetscCall(MatSeqAIJRestoreArray(A, &aa));
   PetscCall(MatRestoreRowIJ(A, 0, PETSC_FALSE, PETSC_FALSE, &n, &ai, &aj, &flg));
   PetscCall(MatMultEqual(A, B, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "MatMult(A,B) are NOT equal");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "MatMult(A,B) are NOT equal");
 
   /* Create a sbaij matrix using MatCreateSeqSBAIJWithArrays() */
   PetscCall(MatCreateSeqSBAIJWithArrays(PETSC_COMM_SELF, 1, 5, 5, asi, asj, asa, &As));
   PetscCall(MatMultEqual(A, As, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "MatMult(A,As) are NOT equal");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "MatMult(A,As) are NOT equal");
 
   /* Free spaces */
   PetscCall(PetscRandomDestroy(&rctx));

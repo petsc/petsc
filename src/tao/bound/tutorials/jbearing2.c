@@ -105,7 +105,7 @@ int main(int argc, char **argv)
   PetscCall(VecGetLocalSize(x, &m));
   PetscCall(DMCreateMatrix(user.dm, &user.A));
 
-  if (testgetdiag) PetscCall(MatSetOperation(user.A, MATOP_GET_DIAGONAL, NULL));
+  if (testgetdiag == PETSC_TRUE) PetscCall(MatSetOperation(user.A, MATOP_GET_DIAGONAL, NULL));
 
   /* User defined function -- compute linear term of quadratic */
   PetscCall(ComputeB(&user));
@@ -136,12 +136,12 @@ int main(int argc, char **argv)
   PetscCall(TaoSetVariableBounds(tao, xl, xu));
 
   PetscCall(TaoGetKSP(tao, &ksp));
-  if (ksp) PetscCall(KSPSetType(ksp, KSPCG));
+  if (ksp != NULL) PetscCall(KSPSetType(ksp, KSPCG));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-testmonitor", &flg));
-  if (flg) PetscCall(TaoMonitorSet(tao, Monitor, &user, NULL));
+  if (flg == PETSC_TRUE) PetscCall(TaoMonitorSet(tao, Monitor, &user, NULL));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-testconvergence", &flg));
-  if (flg) PetscCall(TaoSetConvergenceTest(tao, ConvergenceTest, &user));
+  if (flg == PETSC_TRUE) PetscCall(TaoSetConvergenceTest(tao, ConvergenceTest, &user));
 
   /* Check for any tao command line options */
   PetscCall(TaoSetFromOptions(tao));
@@ -171,12 +171,9 @@ static PetscReal p(PetscReal xi, PetscReal ecc)
 
 PetscErrorCode ComputeB(AppCtx *user)
 {
-  PetscInt  i, j, k;
-  PetscInt  nx, ny, xs, xm, gxs, gxm, ys, ym, gys, gym;
-  PetscReal two = 2.0, pi = 4.0 * atan(1.0);
-  PetscReal hx, hy, ehxhy;
-  PetscReal temp, *b;
-  PetscReal ecc = user->ecc;
+  PetscInt   k, nx, ny, xs, xm, gxs, gxm, ys, ym, gys, gym;
+  PetscReal  two = 2.0, pi = 4.0 * atan(1.0), hx, hy, ehxhy, temp, ecc = user->ecc;
+  PetscReal *b;
 
   PetscFunctionBegin;
   nx    = user->nx;
@@ -193,9 +190,9 @@ PetscErrorCode ComputeB(AppCtx *user)
 
   /* Compute the linear term in the objective function */
   PetscCall(VecGetArray(user->B, &b));
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     temp = PetscSinScalar((i + 1) * hx);
-    for (j = ys; j < ys + ym; j++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       k    = xm * (j - ys) + (i - xs);
       b[k] = -ehxhy * temp;
     }
@@ -208,15 +205,12 @@ PetscErrorCode ComputeB(AppCtx *user)
 PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *fcn, Vec G, void *ptr)
 {
   AppCtx    *user = (AppCtx *)ptr;
-  PetscInt   i, j, k, kk;
-  PetscInt   col[5], row, nx, ny, xs, xm, gxs, gxm, ys, ym, gys, gym;
-  PetscReal  one = 1.0, two = 2.0, six = 6.0, pi = 4.0 * atan(1.0);
-  PetscReal  hx, hy, hxhy, hxhx, hyhy;
-  PetscReal  xi, v[5];
-  PetscReal  ecc = user->ecc, trule1, trule2, trule3, trule4, trule5, trule6;
-  PetscReal  vmiddle, vup, vdown, vleft, vright;
-  PetscReal  tt, f1, f2;
-  PetscReal *x, *g, zero = 0.0;
+  PetscInt   k, row, nx, ny, xs, xm, gxs, gxm, ys, ym, gys, gym;
+  PetscInt   col[5];
+  PetscReal  one = 1.0, two = 2.0, six = 6.0, pi = 4.0 * atan(1.0), hx, hy, hxhy, hxhx, hyhy, xi;
+  PetscReal  v[5];
+  PetscReal  ecc = user->ecc, trule1, trule2, trule3, trule4, trule5, trule6, vmiddle, vup, vdown, vleft, vright, tt, f1, f2, zero = 0.0;
+  PetscReal *x, *g;
   Vec        localX;
 
   PetscFunctionBegin;
@@ -243,7 +237,7 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *fcn, Vec G, void 
   PetscCall(VecGetArray(localX, &x));
   PetscCall(VecGetArray(G, &g));
 
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     xi     = (i + 1) * hx;
     trule1 = hxhy * (p(xi, ecc) + p(xi + hx, ecc) + p(xi, ecc)) / six;      /* L(i,j) */
     trule2 = hxhy * (p(xi, ecc) + p(xi - hx, ecc) + p(xi, ecc)) / six;      /* U(i,j) */
@@ -258,7 +252,7 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *fcn, Vec G, void 
     vup     = -hyhy * (trule1 + trule6);
     vmiddle = (hxhx) * (trule1 + trule2 + trule3 + trule4) + hyhy * (trule1 + trule2 + trule5 + trule6);
 
-    for (j = ys; j < ys + ym; j++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       row  = (j - gys) * gxm + (i - gxs);
       v[0] = 0;
       v[1] = 0;
@@ -295,7 +289,7 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *fcn, Vec G, void 
         k++;
       }
       tt = 0;
-      for (kk = 0; kk < k; kk++) tt += v[kk] * x[col[kk]];
+      for (PetscInt kk = 0; kk < k; kk++) tt += v[kk] * x[col[kk]];
       row    = (j - ys) * xm + (i - xs);
       g[row] = tt;
     }
@@ -323,13 +317,11 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *fcn, Vec G, void 
 PetscErrorCode FormHessian(Tao tao, Vec X, Mat hes, Mat Hpre, void *ptr)
 {
   AppCtx   *user = (AppCtx *)ptr;
-  PetscInt  i, j, k;
-  PetscInt  col[5], row, nx, ny, xs, xm, gxs, gxm, ys, ym, gys, gym;
-  PetscReal one = 1.0, two = 2.0, six = 6.0, pi = 4.0 * atan(1.0);
-  PetscReal hx, hy, hxhy, hxhx, hyhy;
-  PetscReal xi, v[5];
-  PetscReal ecc = user->ecc, trule1, trule2, trule3, trule4, trule5, trule6;
-  PetscReal vmiddle, vup, vdown, vleft, vright;
+  PetscInt  k, row, nx, ny, xs, xm, gxs, gxm, ys, ym, gys, gym;
+  PetscInt  col[5];
+  PetscReal one = 1.0, two = 2.0, six = 6.0, pi = 4.0 * atan(1.0), hx, hy, hxhy, hxhx, hyhy, xi;
+  PetscReal v[5];
+  PetscReal ecc = user->ecc, trule1, trule2, trule3, trule4, trule5, trule6, vmiddle, vup, vdown, vleft, vright;
   PetscBool assembled;
 
   PetscFunctionBegin;
@@ -347,9 +339,9 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat hes, Mat Hpre, void *ptr)
   PetscCall(DMDAGetCorners(user->dm, &xs, &ys, NULL, &xm, &ym, NULL));
   PetscCall(DMDAGetGhostCorners(user->dm, &gxs, &gys, NULL, &gxm, &gym, NULL));
   PetscCall(MatAssembled(hes, &assembled));
-  if (assembled) PetscCall(MatZeroEntries(hes));
+  if (assembled == PETSC_TRUE) PetscCall(MatZeroEntries(hes));
 
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     xi     = (i + 1) * hx;
     trule1 = hxhy * (p(xi, ecc) + p(xi + hx, ecc) + p(xi, ecc)) / six;      /* L(i,j) */
     trule2 = hxhy * (p(xi, ecc) + p(xi - hx, ecc) + p(xi, ecc)) / six;      /* U(i,j) */
@@ -369,7 +361,7 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat hes, Mat Hpre, void *ptr)
     v[3]    = 0;
     v[4]    = 0;
 
-    for (j = ys; j < ys + ym; j++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       row = (j - gys) * gxm + (i - gxs);
 
       k = 0;

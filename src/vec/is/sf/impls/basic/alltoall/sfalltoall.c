@@ -13,20 +13,14 @@ static PetscErrorCode PetscSFLinkStartCommunication_Alltoall(PetscSF sf, PetscSF
   MPI_Datatype unit = link->unit;
 
   PetscFunctionBegin;
-  if (direction == PETSCSF_ROOT2LEAF) {
-    PetscCall(PetscSFLinkCopyRootBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host before sending */));
-  } else {
-    PetscCall(PetscSFLinkCopyLeafBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host */));
-  }
+  if (direction == PETSCSF_ROOT2LEAF) PetscCall(PetscSFLinkCopyRootBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host before sending */));
+  else PetscCall(PetscSFLinkCopyLeafBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host */));
   PetscCall(PetscObjectGetComm((PetscObject)sf, &comm));
   PetscCall(PetscSFLinkGetMPIBuffersAndRequests(sf, link, direction, &rootbuf, &leafbuf, &req, NULL));
   PetscCall(PetscSFLinkSyncStreamBeforeCallMPI(sf, link));
 
-  if (direction == PETSCSF_ROOT2LEAF) {
-    PetscCallMPI(MPIU_Ialltoall(rootbuf, 1, unit, leafbuf, 1, unit, comm, req));
-  } else {
-    PetscCallMPI(MPIU_Ialltoall(leafbuf, 1, unit, rootbuf, 1, unit, comm, req));
-  }
+  if (direction == PETSCSF_ROOT2LEAF) PetscCallMPI(MPIU_Ialltoall(rootbuf, 1, unit, leafbuf, 1, unit, comm, req));
+  else PetscCallMPI(MPIU_Ialltoall(leafbuf, 1, unit, rootbuf, 1, unit, comm, req));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -37,22 +31,18 @@ static PetscErrorCode PetscSFSetCommunicationOps_Alltoall(PetscSF sf, PetscSFLin
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*===================================================================================*/
-/*              Implementations of SF public APIs                                    */
-/*===================================================================================*/
+// Implementations of SF public APIs
 static PetscErrorCode PetscSFGetGraph_Alltoall(PetscSF sf, PetscInt *nroots, PetscInt *nleaves, const PetscInt **ilocal, const PetscSFNode **iremote)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
-  if (nroots) *nroots = sf->nroots;
-  if (nleaves) *nleaves = sf->nleaves;
-  if (ilocal) *ilocal = NULL; /* Contiguous local indices */
-  if (iremote) {
-    if (!sf->remote) {
+  if (nroots != NULL) *nroots = sf->nroots;
+  if (nleaves != NULL) *nleaves = sf->nleaves;
+  if (ilocal != NULL) *ilocal = NULL; /* Contiguous local indices */
+  if (iremote != NULL) {
+    if (sf->remote == NULL) {
       PetscCall(PetscMalloc1(sf->nleaves, &sf->remote));
       sf->remote_alloc = sf->remote;
-      for (i = 0; i < sf->nleaves; i++) {
+      for (PetscInt i = 0; i < sf->nleaves; i++) {
         sf->remote[i].rank  = i; /* this is nonsense, cannot be larger than size */
         sf->remote[i].index = i;
       }
@@ -88,7 +78,7 @@ static PetscErrorCode PetscSFCreateLocalSF_Alltoall(PetscSF sf, PetscSF *out)
 
 static PetscErrorCode PetscSFCreateEmbeddedRootSF_Alltoall(PetscSF sf, PetscInt nselected, const PetscInt *selected, PetscSF *newsf)
 {
-  PetscInt       i, *tmproots, *ilocal;
+  PetscInt      *tmproots, *ilocal;
   PetscSFNode   *iremote;
   PetscMPIInt    nroots, *roots, nleaves, *leaves, rank, ndiranks, ndranks;
   MPI_Comm       comm;
@@ -114,7 +104,7 @@ static PetscErrorCode PetscSFCreateEmbeddedRootSF_Alltoall(PetscSF sf, PetscInt 
 
   /* Move myself ahead if rank is in leaves[], since I am a distinguished rank */
   ndranks = 0;
-  for (i = 0; i < nleaves; i++) {
+  for (PetscInt i = 0; i < nleaves; i++) {
     if (leaves[i] == rank) {
       leaves[i] = -rank;
       ndranks   = 1;
@@ -127,7 +117,7 @@ static PetscErrorCode PetscSFCreateEmbeddedRootSF_Alltoall(PetscSF sf, PetscInt 
   /* Build esf and fill its fields manually (without calling PetscSFSetUp) */
   PetscCall(PetscMalloc1(nleaves, &ilocal));
   PetscCall(PetscMalloc1(nleaves, &iremote));
-  for (i = 0; i < nleaves; i++) { /* 1:1 map from roots to leaves */
+  for (PetscInt i = 0; i < nleaves; i++) { /* 1:1 map from roots to leaves */
     ilocal[i]        = leaves[i];
     iremote[i].rank  = leaves[i];
     iremote[i].index = leaves[i];
@@ -141,7 +131,7 @@ static PetscErrorCode PetscSFCreateEmbeddedRootSF_Alltoall(PetscSF sf, PetscInt 
   esf->nranks     = nleaves;
   esf->ndranks    = ndranks;
   esf->roffset[0] = 0;
-  for (i = 0; i < nleaves; i++) {
+  for (PetscInt i = 0; i < nleaves; i++) {
     esf->ranks[i]       = leaves[i];
     esf->roffset[i + 1] = i + 1;
     esf->rmine[i]       = leaves[i];
@@ -154,7 +144,7 @@ static PetscErrorCode PetscSFCreateEmbeddedRootSF_Alltoall(PetscSF sf, PetscInt 
   PetscCall(PetscMalloc1(nroots, &bas->irootloc));
   /* Move myself ahead if rank is in roots[], since I am a distinguished irank */
   ndiranks = 0;
-  for (i = 0; i < nroots; i++) {
+  for (PetscInt i = 0; i < nroots; i++) {
     if (roots[i] == rank) {
       roots[i] = -rank;
       ndiranks = 1;
@@ -168,7 +158,7 @@ static PetscErrorCode PetscSFCreateEmbeddedRootSF_Alltoall(PetscSF sf, PetscInt 
   bas->ndiranks   = ndiranks;
   bas->ioffset[0] = 0;
   bas->itotal     = nroots;
-  for (i = 0; i < nroots; i++) {
+  for (PetscInt i = 0; i < nroots; i++) {
     bas->iranks[i]      = roots[i];
     bas->ioffset[i + 1] = i + 1;
     bas->irootloc[i]    = roots[i];

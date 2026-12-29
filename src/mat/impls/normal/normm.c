@@ -145,7 +145,7 @@ static PetscErrorCode MatGetDiagonal_Normal(Mat N, Vec v)
 {
   Mat_Normal        *Na;
   Mat                A;
-  PetscInt           i, j, rstart, rend, nnz;
+  PetscInt           rstart, rend, nnz;
   const PetscInt    *cols;
   PetscScalar       *work, *values;
   const PetscScalar *mvalues;
@@ -156,9 +156,9 @@ static PetscErrorCode MatGetDiagonal_Normal(Mat N, Vec v)
   PetscCall(PetscMalloc1(A->cmap->N, &work));
   PetscCall(PetscArrayzero(work, A->cmap->N));
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     PetscCall(MatGetRow(A, i, &nnz, &cols, &mvalues));
-    for (j = 0; j < nnz; j++) work[cols[j]] += mvalues[j] * mvalues[j];
+    for (PetscInt j = 0; j < nnz; j++) work[cols[j]] += mvalues[j] * mvalues[j];
     PetscCall(MatRestoreRow(A, i, &nnz, &cols, &mvalues));
   }
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, work, A->cmap->N, MPIU_SCALAR, MPIU_SUM, PetscObjectComm((PetscObject)N)));
@@ -250,7 +250,7 @@ static PetscErrorCode MatConvert_Normal_AIJ(Mat A, MatType newtype, MatReuse reu
   PetscCall(MatDiagonalScale(*newmat, left, right));
   PetscCall(MatScale(*newmat, scale));
   PetscCall(MatShift(*newmat, shift));
-  if (dshift) PetscCall(MatDiagonalSet(*newmat, dshift, ADD_VALUES));
+  if (dshift != NULL) PetscCall(MatDiagonalSet(*newmat, dshift, ADD_VALUES));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -286,10 +286,10 @@ static PetscErrorCode MatProductNumeric_Normal_Dense(Mat C)
   B = C->product->B;
   PetscCall(MatShellGetContext(A, &a));
   contents = (Normal_Dense *)C->product->data;
-  PetscCheck(contents, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
+  PetscCheck(contents != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
   PetscCall(MatShellGetScalingShifts(A, (PetscScalar *)MAT_SHELL_NOT_ALLOWED, &scale, (Vec *)MAT_SHELL_NOT_ALLOWED, &left, &right, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
   PetscCall(MatDenseGetLDA(C, &lda));
-  if (right) {
+  if (right != NULL) {
     PetscCall(MatCopy(B, C, SAME_NONZERO_PATTERN));
     PetscCall(MatDiagonalScale(C, right, NULL));
     PetscCall(MatDenseGetArrayRead(C, &read));
@@ -297,7 +297,7 @@ static PetscErrorCode MatProductNumeric_Normal_Dense(Mat C)
     PetscCall(MatDensePlaceArray(contents->work[2], read));
   }
   PetscCall(MatProductNumeric(contents->work[0]));
-  if (right) {
+  if (right != NULL) {
     PetscCall(MatDenseResetArray(contents->work[2]));
     PetscCall(MatDenseRestoreArrayRead(C, &read));
   }
@@ -335,7 +335,7 @@ static PetscErrorCode MatProductSymbolic_Normal_Dense(Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   A = C->product->A;
   B = C->product->B;
   PetscCall(MatShellGetScalingShifts(A, (PetscScalar *)MAT_SHELL_NOT_ALLOWED, &scale, (Vec *)MAT_SHELL_NOT_ALLOWED, &left, &right, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
@@ -352,7 +352,7 @@ static PetscErrorCode MatProductSymbolic_Normal_Dense(Mat C)
   C->product->data    = contents;
   C->product->destroy = MatNormal_DenseDestroy;
   PetscCall(MatDenseGetLDA(C, &lda));
-  if (right) {
+  if (right != NULL) {
     /* use a view of C to avoid a reference cycle */
     PetscCall(MatDenseGetArrayWrite(C, &array));
     PetscCall(MatCreateDenseWithMemType(PetscObjectComm((PetscObject)C), PETSC_MEMTYPE_HOST, m, n, M, N, lda, array, contents->work + 2));

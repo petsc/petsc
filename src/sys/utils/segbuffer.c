@@ -117,8 +117,8 @@ PetscErrorCode PetscSegBufferDestroy(PetscSegBuffer *seg)
   struct _PetscSegBufferLink *s;
 
   PetscFunctionBegin;
-  if (!*seg) PetscFunctionReturn(PETSC_SUCCESS);
-  for (s = (*seg)->head; s;) {
+  if (*seg == NULL) PetscFunctionReturn(PETSC_SUCCESS);
+  for (s = (*seg)->head; s != NULL;) {
     struct _PetscSegBufferLink *tail = s->tail;
     PetscCall(PetscFree(s));
     s = tail;
@@ -152,7 +152,7 @@ PetscErrorCode PetscSegBufferExtractTo(PetscSegBuffer seg, void *contig)
   s         = seg->head;
   ptr       = PetscSafePointerPlusOffset((char *)contig, s->tailused * unitbytes);
   PetscCall(PetscMemcpy(ptr, s->u.array, s->used * unitbytes));
-  for (t = s->tail; t;) {
+  for (t = s->tail; t != NULL;) {
     struct _PetscSegBufferLink *tail = t->tail;
     ptr -= t->used * unitbytes;
     PetscCall(PetscMemcpy(ptr, t->u.array, t->used * unitbytes));
@@ -220,7 +220,7 @@ PetscErrorCode PetscSegBufferExtractInPlace(PetscSegBuffer seg, void *contig)
 
   PetscFunctionBegin;
   head = seg->head;
-  if (PetscUnlikely(head->tail)) {
+  if (PetscUnlikely(head->tail != NULL)) {
     PetscSegBuffer newseg;
 
     PetscCall(PetscSegBufferCreate(seg->unitbytes, head->used + head->tailused, &newseg));
@@ -230,7 +230,7 @@ PetscErrorCode PetscSegBufferExtractInPlace(PetscSegBuffer seg, void *contig)
     PetscCall(PetscSegBufferDestroy(&newseg));
     head = seg->head;
   }
-  if (contig) *(char **)contig = head->u.array;
+  if (contig != NULL) *(char **)contig = head->u.array;
   head->used = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

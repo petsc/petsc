@@ -22,19 +22,19 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectTypeCompare((PetscObject)x, VECSEQKOKKOS, &iskokkos));
   PetscCall(PetscObjectTypeCompare((PetscObject)x, VECSEQHIP, &iship));
   PetscCall(VecGetBlockSize(x, &bs));
-  if (iscuda) {
+  if (iscuda == PETSC_TRUE) {
 #if PetscDefined(HAVE_CUDA)
     PetscCall(VecCreateSeqCUDAWithArray(PETSC_COMM_SELF, bs, n, NULL, &x1));
     PetscCall(VecCreateSeqCUDAWithArray(PETSC_COMM_SELF, bs, n, NULL, &x2));
     PetscCall(VecCreateSeqCUDAWithArray(PETSC_COMM_SELF, bs, n, NULL, &x3));
 #endif
-  } else if (iskokkos) {
+  } else if (iskokkos == PETSC_TRUE) {
 #if PetscDefined(HAVE_KOKKOS_KERNELS)
     PetscCall(VecCreateSeqKokkosWithArray(PETSC_COMM_SELF, bs, n, NULL, &x1));
     PetscCall(VecCreateSeqKokkosWithArray(PETSC_COMM_SELF, bs, n, NULL, &x2));
     PetscCall(VecCreateSeqKokkosWithArray(PETSC_COMM_SELF, bs, n, NULL, &x3));
 #endif
-  } else if (iship) {
+  } else if (iship == PETSC_TRUE) {
 #if PetscDefined(HAVE_HIP)
     PetscCall(VecCreateSeqHIPWithArray(PETSC_COMM_SELF, bs, n, NULL, &x1));
     PetscCall(VecCreateSeqHIPWithArray(PETSC_COMM_SELF, bs, n, NULL, &x2));

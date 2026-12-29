@@ -956,14 +956,11 @@ void PETSCABORTWITHERR_Private(MPI_Comm, PetscErrorCode);
     do { \
       PetscMPIInt size_; \
       (void)MPI_Comm_size(comm, &size_); \
-      if (PetscCIEnabledPortableErrorOutput && (size_ == PetscGlobalSize || petscabortmpifinalize) && (ierr) != PETSC_ERR_SIG) { \
+      if (PetscCIEnabledPortableErrorOutput == PETSC_TRUE && (size_ == PetscGlobalSize || petscabortmpifinalize == PETSC_TRUE) && (ierr) != PETSC_ERR_SIG) { \
         (void)MPI_Finalize(); \
         exit(0); \
-      } else if (PetscCIEnabledPortableErrorOutput && PetscGlobalSize == 1) { \
-        exit(0); \
-      } else { \
-        (void)MPI_Abort(comm, (PetscMPIInt)(ierr)); \
-      } \
+      } else if (PetscCIEnabledPortableErrorOutput == PETSC_TRUE && PetscGlobalSize == 1) exit(0); \
+      else (void)MPI_Abort(comm, (PetscMPIInt)(ierr)); \
     } while (0)
 #endif
 
@@ -1005,8 +1002,8 @@ void PETSCABORT(MPI_Comm, PetscErrorCode);
   #define PETSCABORT(comm, ...) \
     do { \
       PetscErrorCode ierr_petsc_abort_; \
-      if (petscwaitonerrorflg) ierr_petsc_abort_ = PetscSleep(1000); \
-      if (petscindebugger) abort(); \
+      if (petscwaitonerrorflg == PETSC_TRUE) ierr_petsc_abort_ = PetscSleep(1000); \
+      if (petscindebugger == PETSC_TRUE) abort(); \
       else { \
         ierr_petsc_abort_ = __VA_ARGS__; \
         PETSCABORTWITHIERR_Private(comm, ierr_petsc_abort_); \
@@ -1487,15 +1484,16 @@ PETSC_EXTERN void PetscStackSAWsTakeAccess(void);
         (stack__).petscroutine[(stack__).currentsize] = petsc_routine__; \
       } \
       ++(stack__).currentsize; \
-      (stack__).hotdepth += ((hot__) || (stack__).hotdepth); \
+      (stack__).hotdepth += ((hot__) == PETSC_TRUE || (stack__).hotdepth); \
     } while (0)
 
   /* uses PetscCheckAbort() because may be used in a function that does not return an error code */
   #define PetscStackPop_Private(stack__, func__) \
     do { \
-      PetscCheckAbort(!PetscBool3ToBool((stack__).check) || (stack__).currentsize > 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid stack size %d, pop %s %s:%d. Check for missing or mismatched PetscFunctionBegin/PetscFunctionReturn.\n", (stack__).currentsize, func__, __FILE__, __LINE__); \
+      PetscCheckAbort(PetscBool3ToBool((stack__).check) == PETSC_FALSE || (stack__).currentsize > 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid stack size %d, pop %s %s:%d. Check for missing or mismatched PetscFunctionBegin/PetscFunctionReturn.\n", \
+                      (stack__).currentsize, func__, __FILE__, __LINE__); \
       if ((stack__).currentsize > 0 && --(stack__).currentsize < PETSCSTACKSIZE) { \
-        PetscCheckAbort(!PetscBool3ToBool((stack__).check) || (stack__).petscroutine[(stack__).currentsize] != 1 || (stack__).function[(stack__).currentsize] == func__, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid stack: push from %s %s:%d. Pop from %s %s:%d. Check for missing or mismatched PetscFunctionBegin/PetscFunctionReturn.\n", \
+        PetscCheckAbort(PetscBool3ToBool((stack__).check) == PETSC_FALSE || (stack__).petscroutine[(stack__).currentsize] != 1 || (stack__).function[(stack__).currentsize] == func__, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid stack: push from %s %s:%d. Pop from %s %s:%d. Check for missing or mismatched PetscFunctionBegin/PetscFunctionReturn.\n", \
                         (stack__).function[(stack__).currentsize], (stack__).file[(stack__).currentsize], (stack__).line[(stack__).currentsize], func__, __FILE__, __LINE__); \
         (stack__).function[(stack__).currentsize]     = PETSC_NULLPTR; \
         (stack__).file[(stack__).currentsize]         = PETSC_NULLPTR; \

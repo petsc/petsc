@@ -51,7 +51,7 @@ int main(int argc, char **args)
   char           mattype[64];
   PetscBool      flg;
   PetscLogStage  stage;
-  PetscInt       i, n = 500, nskip = 5, M, N;
+  PetscInt       n = 500, nskip = 5, M, N;
   MatInfo        info;
   PetscLogDouble tstart = 0, tend = 0, avgTime;
   PetscRandom    rctx;
@@ -67,9 +67,9 @@ int main(int argc, char **args)
 
   /* Load the matrix from a binary file */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", matfile, PETSC_MAX_PATH_LEN, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate a PETSc matrix binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate a PETSc matrix binary file with the -f option");
   PetscCall(PetscOptionsGetString(NULL, NULL, "-mat_type", mattype, sizeof(mattype), &flg));
-  if (!flg) PetscCall(PetscStrncpy(mattype, MATAIJ, sizeof(mattype)));
+  if (flg == PETSC_FALSE) PetscCall(PetscStrncpy(mattype, MATAIJ, sizeof(mattype)));
 
   /* Read the matrix file to A2 */
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, matfile, FILE_MODE_READ, &fd));
@@ -99,7 +99,7 @@ int main(int argc, char **args)
 
   /* Measure y = Ax */
   PetscCall(PetscLogStageRegister("MatMult", &stage));
-  for (i = 0; i < n + nskip; i++) {
+  for (PetscInt i = 0; i < n + nskip; i++) {
     if (i == nskip) {
       SyncDevice();
       PetscCall(PetscLogStagePush(stage));

@@ -11,14 +11,14 @@ static PetscErrorCode CheckProperties(Mat B, PetscBool symmetric, PetscBool spd)
   PetscFunctionBeginUser;
   PetscCall(MatGetType(B, &type));
   PetscCall(MatIsHermitianKnown(B, &known, &flg));
-  PetscCheck(symmetric ? known && flg : !known, comm, PETSC_ERR_PLIB, "Incorrect Hermitian metadata for %s", type);
+  PetscCheck(symmetric == PETSC_TRUE ? known == PETSC_TRUE && flg == PETSC_TRUE : known == PETSC_FALSE, comm, PETSC_ERR_PLIB, "Incorrect Hermitian metadata for %s", type);
   if (!PetscDefined(USE_COMPLEX)) {
     PetscCall(MatIsSymmetricKnown(B, &known, &flg));
-    PetscCheck(symmetric ? known && flg : !known, comm, PETSC_ERR_PLIB, "Incorrect symmetry metadata for %s", type);
+    PetscCheck(symmetric == PETSC_TRUE ? known == PETSC_TRUE && flg == PETSC_TRUE : known == PETSC_FALSE, comm, PETSC_ERR_PLIB, "Incorrect symmetry metadata for %s", type);
   }
   PetscCall(MatIsSPDKnown(B, &known, &flg));
-  PetscCheck(spd ? known && flg : !known, comm, PETSC_ERR_PLIB, "Incorrect SPD metadata for %s", type);
-  if (symmetric) {
+  PetscCheck(spd == PETSC_TRUE ? known == PETSC_TRUE && flg == PETSC_TRUE : known == PETSC_FALSE, comm, PETSC_ERR_PLIB, "Incorrect SPD metadata for %s", type);
+  if (symmetric == PETSC_TRUE) {
     Mat       A, AH;
     PetscReal norm, err;
 
@@ -29,7 +29,7 @@ static PetscErrorCode CheckProperties(Mat B, PetscBool symmetric, PetscBool spd)
     PetscCall(MatNorm(AH, NORM_FROBENIUS, &err));
     PetscCheck(err <= 100.0 * PETSC_MACHINE_EPSILON * norm, comm, PETSC_ERR_PLIB, "%s is not Hermitian: relative error %g", type, (double)(err / norm));
     PetscCall(MatDestroy(&AH));
-    if (spd) {
+    if (spd == PETSC_TRUE) {
       KSP         ksp;
       PC          pc;
       PetscInt    n;
@@ -68,7 +68,7 @@ static PetscErrorCode TestProperties(Mat B)
   PetscFunctionBeginUser;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)B, &spd, MATLMVMBFGS, MATLMVMDFP, MATLMVMSYMBROYDEN, MATLMVMSYMBADBROYDEN, MATLMVMDIAGBROYDEN, MATLMVMDBFGS, MATLMVMDDFP, MATLMVMDQN, ""));
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATLMVMSR1, &sr1));
-  symmetric = (PetscBool)(spd || sr1);
+  symmetric = (PetscBool)(spd == PETSC_TRUE || sr1 == PETSC_TRUE);
   PetscCall(MatCreateVecs(B, &x, &f));
   PetscCall(VecDuplicate(x, &d));
   PetscCall(VecGetOwnershipRange(d, &start, &end));
@@ -125,21 +125,18 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsInt("-type", "LMVM Type", __FILE__, type, &type, NULL));
   PetscCall(PetscOptionsBool("-test_properties", "Test symmetry and positive definiteness", NULL, properties, &properties, NULL));
   PetscOptionsEnd();
-  if (properties) {
+  if (properties == PETSC_TRUE) {
     PetscCall(MatCreate(PETSC_COMM_WORLD, &B));
     PetscCall(MatSetSizes(B, PETSC_DECIDE, PETSC_DECIDE, n, n));
-  } else if (type == 0) {
-    PetscCall(MatCreateLMVMDBFGS(PETSC_COMM_WORLD, PETSC_DECIDE, n, &B));
-  } else if (type == 1) {
-    PetscCall(MatCreateLMVMDDFP(PETSC_COMM_WORLD, PETSC_DECIDE, n, &B));
-  } else if (type == 2) {
+  } else if (type == 0) PetscCall(MatCreateLMVMDBFGS(PETSC_COMM_WORLD, PETSC_DECIDE, n, &B));
+  else if (type == 1) PetscCall(MatCreateLMVMDDFP(PETSC_COMM_WORLD, PETSC_DECIDE, n, &B));
+  else {
+    PetscCheck(type == 2, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "Incompatible LMVM Type.");
     PetscCall(MatCreateLMVMDQN(PETSC_COMM_WORLD, PETSC_DECIDE, n, &B));
-  } else {
-    SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "Incompatible LMVM Type.");
   }
   PetscCall(MatSetFromOptions(B));
   PetscCall(MatSetUp(B));
-  if (properties) PetscCall(TestProperties(B));
+  if (properties == PETSC_TRUE) PetscCall(TestProperties(B));
   else PetscCall(MatLMVMDenseSetType(B, MAT_LMVM_DENSE_INPLACE));
   PetscCall(MatDestroy(&B));
   PetscCall(PetscFinalize());

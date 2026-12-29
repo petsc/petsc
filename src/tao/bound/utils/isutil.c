@@ -24,8 +24,7 @@
 @*/
 PetscErrorCode TaoVecGetSubVec(Vec vfull, IS is, TaoSubsetType reduced_type, PetscReal maskvalue, Vec *vreduced)
 {
-  PetscInt        nfull, nreduced, nreduced_local, rlow, rhigh, flow, fhigh;
-  PetscInt        i, nlocal;
+  PetscInt        nfull, nreduced, nreduced_local, rlow, rhigh, flow, fhigh, nlocal;
   PetscReal      *fv, *rv;
   const PetscInt *s;
   IS              ident;
@@ -51,7 +50,7 @@ PetscErrorCode TaoVecGetSubVec(Vec vfull, IS is, TaoSubsetType reduced_type, Pet
       PetscCall(VecGetOwnershipRange(vfull, &flow, &fhigh));
       PetscCall(ISGetLocalSize(is, &nreduced_local));
       PetscCall(PetscObjectGetComm((PetscObject)vfull, &comm));
-      if (*vreduced) PetscCall(VecDestroy(vreduced));
+      if (*vreduced != NULL) PetscCall(VecDestroy(vreduced));
       PetscCall(VecCreate(comm, vreduced));
       PetscCall(VecSetType(*vreduced, vtype));
 
@@ -69,7 +68,7 @@ PetscErrorCode TaoVecGetSubVec(Vec vfull, IS is, TaoSubsetType reduced_type, Pet
     case TAO_SUBSET_MATRIXFREE:
       /* vr[i] = vf[i]   if i in is
        vr[i] = 0       otherwise */
-      if (!*vreduced) PetscCall(VecDuplicate(vfull, vreduced));
+      if (*vreduced == NULL) PetscCall(VecDuplicate(vfull, vreduced));
 
       PetscCall(VecSet(*vreduced, maskvalue));
       PetscCall(ISGetLocalSize(is, &nlocal));
@@ -78,7 +77,7 @@ PetscErrorCode TaoVecGetSubVec(Vec vfull, IS is, TaoSubsetType reduced_type, Pet
       PetscCall(VecGetArray(*vreduced, &rv));
       PetscCall(ISGetIndices(is, &s));
       PetscCheck(nlocal <= (fhigh - flow), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "IS local size %" PetscInt_FMT " > Vec local size %" PetscInt_FMT, nlocal, fhigh - flow);
-      for (i = 0; i < nlocal; ++i) rv[s[i] - flow] = fv[s[i] - flow];
+      for (PetscInt i = 0; i < nlocal; ++i) rv[s[i] - flow] = fv[s[i] - flow];
       PetscCall(ISRestoreIndices(is, &s));
       PetscCall(VecRestoreArray(vfull, &fv));
       PetscCall(VecRestoreArray(*vreduced, &rv));
@@ -126,7 +125,7 @@ PetscErrorCode TaoMatGetSubMat(Mat M, IS is, Vec v1, TaoSubsetType subset_type, 
     PetscObjectOptionsBegin((PetscObject)M);
     PetscCall(PetscOptionsBool("-overwrite_hessian", "modify the existing hessian matrix when computing submatrices", "TaoSubsetType", flg, &flg, NULL));
     PetscOptionsEnd();
-    if (flg) PetscCall(MatDuplicate(M, MAT_COPY_VALUES, Msub));
+    if (flg == PETSC_TRUE) PetscCall(MatDuplicate(M, MAT_COPY_VALUES, Msub));
     else {
       /* Act on hessian directly (default) */
       PetscCall(PetscObjectReference((PetscObject)M));
@@ -182,30 +181,27 @@ PetscErrorCode TaoMatGetSubMat(Mat M, IS is, Vec v1, TaoSubsetType subset_type, 
 @*/
 PetscErrorCode TaoEstimateActiveBounds(Vec X, Vec XL, Vec XU, Vec G, Vec S, Vec W, PetscReal steplen, PetscReal *bound_tol, IS *active_lower, IS *active_upper, IS *active_fixed, IS *active, IS *inactive)
 {
-  PetscReal          wnorm;
-  PetscReal          zero = PetscPowReal(PETSC_MACHINE_EPSILON, 2.0 / 3.0);
-  PetscInt           i, n_isl = 0, n_isu = 0, n_isf = 0, n_isa = 0, n_isi = 0;
-  PetscInt           N_isl, N_isu, N_isf, N_isa, N_isi;
-  PetscInt           n, low, high, nDiff;
+  PetscReal          wnorm, zero = PetscPowReal(PETSC_MACHINE_EPSILON, 2.0 / 3.0);
+  PetscInt           n_isl = 0, n_isu = 0, n_isf = 0, n_isa = 0, n_isi = 0, N_isl, N_isu, N_isf, N_isa, N_isi, n, low, high, nDiff;
   PetscInt          *isl = NULL, *isu = NULL, *isf = NULL, *isa = NULL, *isi = NULL;
   const PetscScalar *xl = NULL, *xu = NULL, *x, *g;
   MPI_Comm           comm = PetscObjectComm((PetscObject)X);
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(X, VEC_CLASSID, 1);
-  if (XL) PetscValidHeaderSpecific(XL, VEC_CLASSID, 2);
-  if (XU) PetscValidHeaderSpecific(XU, VEC_CLASSID, 3);
+  if (XL != NULL) PetscValidHeaderSpecific(XL, VEC_CLASSID, 2);
+  if (XU != NULL) PetscValidHeaderSpecific(XU, VEC_CLASSID, 3);
   PetscValidHeaderSpecific(G, VEC_CLASSID, 4);
   PetscValidHeaderSpecific(S, VEC_CLASSID, 5);
   PetscValidHeaderSpecific(W, VEC_CLASSID, 6);
 
-  if (XL) PetscCheckSameComm(X, 1, XL, 2);
-  if (XU) PetscCheckSameComm(X, 1, XU, 3);
+  if (XL != NULL) PetscCheckSameComm(X, 1, XL, 2);
+  if (XU != NULL) PetscCheckSameComm(X, 1, XU, 3);
   PetscCheckSameComm(X, 1, G, 4);
   PetscCheckSameComm(X, 1, S, 5);
   PetscCheckSameComm(X, 1, W, 6);
-  if (XL) VecCheckSameSize(X, 1, XL, 2);
-  if (XU) VecCheckSameSize(X, 1, XU, 3);
+  if (XL != NULL) VecCheckSameSize(X, 1, XL, 2);
+  if (XU != NULL) VecCheckSameSize(X, 1, XU, 3);
   VecCheckSameSize(X, 1, G, 4);
   VecCheckSameSize(X, 1, S, 5);
   VecCheckSameSize(X, 1, W, 6);
@@ -227,14 +223,14 @@ PetscErrorCode TaoEstimateActiveBounds(Vec X, Vec XL, Vec XU, Vec G, Vec S, Vec 
 
   PetscCall(VecGetOwnershipRange(X, &low, &high));
   PetscCall(VecGetLocalSize(X, &n));
-  if (!XL && !XU) {
+  if (XL == NULL && XU == NULL) {
     PetscCall(ISCreateStride(comm, n, low, 1, inactive));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   if (n > 0) {
     PetscCall(VecGetArrayRead(X, &x));
-    if (XL) PetscCall(VecGetArrayRead(XL, &xl));
-    if (XU) PetscCall(VecGetArrayRead(XU, &xu));
+    if (XL != NULL) PetscCall(VecGetArrayRead(XL, &xl));
+    if (XU != NULL) PetscCall(VecGetArrayRead(XU, &xu));
     PetscCall(VecGetArrayRead(G, &g));
 
     /* Loop over variables and categorize the indexes */
@@ -243,20 +239,20 @@ PetscErrorCode TaoEstimateActiveBounds(Vec X, Vec XL, Vec XU, Vec G, Vec S, Vec 
     PetscCall(PetscMalloc1(n, &isf));
     PetscCall(PetscMalloc1(n, &isa));
     PetscCall(PetscMalloc1(n, &isi));
-    for (i = 0; i < n; ++i) {
-      if (XL && XU && xl[i] == xu[i]) {
+    for (PetscInt i = 0; i < n; ++i) {
+      if (XL != NULL && XU != NULL && xl[i] == xu[i]) {
         /* Fixed variables */
         isf[n_isf] = low + i;
         ++n_isf;
         isa[n_isa] = low + i;
         ++n_isa;
-      } else if (XL && xl[i] > PETSC_NINFINITY && x[i] <= xl[i] + *bound_tol && g[i] > zero) {
+      } else if (XL != NULL && xl[i] > PETSC_NINFINITY && x[i] <= xl[i] + *bound_tol && g[i] > zero) {
         /* Lower bounded variables */
         isl[n_isl] = low + i;
         ++n_isl;
         isa[n_isa] = low + i;
         ++n_isa;
-      } else if (XU && xu[i] < PETSC_INFINITY && x[i] >= xu[i] - *bound_tol && g[i] < zero) {
+      } else if (XU != NULL && xu[i] < PETSC_INFINITY && x[i] >= xu[i] - *bound_tol && g[i] < zero) {
         /* Upper bounded variables */
         isu[n_isu] = low + i;
         ++n_isu;
@@ -270,8 +266,8 @@ PetscErrorCode TaoEstimateActiveBounds(Vec X, Vec XL, Vec XU, Vec G, Vec S, Vec 
     }
 
     PetscCall(VecRestoreArrayRead(X, &x));
-    if (XL) PetscCall(VecRestoreArrayRead(XL, &xl));
-    if (XU) PetscCall(VecRestoreArrayRead(XU, &xu));
+    if (XL != NULL) PetscCall(VecRestoreArrayRead(XL, &xl));
+    if (XU != NULL) PetscCall(VecRestoreArrayRead(XU, &xu));
     PetscCall(VecRestoreArrayRead(G, &g));
   }
 
@@ -283,35 +279,20 @@ PetscErrorCode TaoEstimateActiveBounds(Vec X, Vec XL, Vec XU, Vec G, Vec S, Vec 
   PetscCallMPI(MPIU_Allreduce(&n_isi, &N_isi, 1, MPIU_INT, MPI_SUM, comm));
 
   /* Create index set for lower bounded variables */
-  if (N_isl > 0) {
-    PetscCall(ISCreateGeneral(comm, n_isl, isl, PETSC_OWN_POINTER, active_lower));
-  } else {
-    PetscCall(PetscFree(isl));
-  }
+  if (N_isl > 0) PetscCall(ISCreateGeneral(comm, n_isl, isl, PETSC_OWN_POINTER, active_lower));
+  else PetscCall(PetscFree(isl));
   /* Create index set for upper bounded variables */
-  if (N_isu > 0) {
-    PetscCall(ISCreateGeneral(comm, n_isu, isu, PETSC_OWN_POINTER, active_upper));
-  } else {
-    PetscCall(PetscFree(isu));
-  }
+  if (N_isu > 0) PetscCall(ISCreateGeneral(comm, n_isu, isu, PETSC_OWN_POINTER, active_upper));
+  else PetscCall(PetscFree(isu));
   /* Create index set for fixed variables */
-  if (N_isf > 0) {
-    PetscCall(ISCreateGeneral(comm, n_isf, isf, PETSC_OWN_POINTER, active_fixed));
-  } else {
-    PetscCall(PetscFree(isf));
-  }
+  if (N_isf > 0) PetscCall(ISCreateGeneral(comm, n_isf, isf, PETSC_OWN_POINTER, active_fixed));
+  else PetscCall(PetscFree(isf));
   /* Create index set for all actively bounded variables */
-  if (N_isa > 0) {
-    PetscCall(ISCreateGeneral(comm, n_isa, isa, PETSC_OWN_POINTER, active));
-  } else {
-    PetscCall(PetscFree(isa));
-  }
+  if (N_isa > 0) PetscCall(ISCreateGeneral(comm, n_isa, isa, PETSC_OWN_POINTER, active));
+  else PetscCall(PetscFree(isa));
   /* Create index set for all inactive variables */
-  if (N_isi > 0) {
-    PetscCall(ISCreateGeneral(comm, n_isi, isi, PETSC_OWN_POINTER, inactive));
-  } else {
-    PetscCall(PetscFree(isi));
-  }
+  if (N_isi > 0) PetscCall(ISCreateGeneral(comm, n_isi, isi, PETSC_OWN_POINTER, inactive));
+  else PetscCall(PetscFree(isi));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -337,13 +318,11 @@ PetscErrorCode TaoEstimateActiveBounds(Vec X, Vec XL, Vec XU, Vec G, Vec S, Vec 
 @*/
 PetscErrorCode TaoBoundStep(Vec X, Vec XL, Vec XU, IS active_lower, IS active_upper, IS active_fixed, PetscReal scale, Vec S)
 {
-  Vec step_lower, step_upper, step_fixed;
-  Vec x_lower, x_upper;
-  Vec bound_lower, bound_upper;
+  Vec step_lower, step_upper, step_fixed, x_lower, x_upper, bound_lower, bound_upper;
 
   PetscFunctionBegin;
   /* Adjust step for variables at the estimated lower bound */
-  if (active_lower) {
+  if (active_lower != NULL) {
     PetscCall(VecGetSubVector(S, active_lower, &step_lower));
     PetscCall(VecGetSubVector(X, active_lower, &x_lower));
     PetscCall(VecGetSubVector(XL, active_lower, &bound_lower));
@@ -356,7 +335,7 @@ PetscErrorCode TaoBoundStep(Vec X, Vec XL, Vec XU, IS active_lower, IS active_up
   }
 
   /* Adjust step for the variables at the estimated upper bound */
-  if (active_upper) {
+  if (active_upper != NULL) {
     PetscCall(VecGetSubVector(S, active_upper, &step_upper));
     PetscCall(VecGetSubVector(X, active_upper, &x_upper));
     PetscCall(VecGetSubVector(XU, active_upper, &bound_upper));
@@ -369,7 +348,7 @@ PetscErrorCode TaoBoundStep(Vec X, Vec XL, Vec XU, IS active_lower, IS active_up
   }
 
   /* Zero out step for fixed variables */
-  if (active_fixed) {
+  if (active_fixed != NULL) {
     PetscCall(VecGetSubVector(S, active_fixed, &step_fixed));
     PetscCall(VecSet(step_fixed, 0.0));
     PetscCall(VecRestoreSubVector(S, active_fixed, &step_fixed));
@@ -398,25 +377,25 @@ PetscErrorCode TaoBoundStep(Vec X, Vec XL, Vec XU, IS active_lower, IS active_up
 @*/
 PetscErrorCode TaoBoundSolution(Vec X, Vec XL, Vec XU, PetscReal bound_tol, PetscInt *nDiff, Vec Xout)
 {
-  PetscInt           i, n, low, high;
+  PetscInt           n, low, high;
   PetscScalar       *xout;
   const PetscScalar *x, *xl = NULL, *xu = NULL;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(X, VEC_CLASSID, 1);
-  if (XL) PetscValidHeaderSpecific(XL, VEC_CLASSID, 2);
-  if (XU) PetscValidHeaderSpecific(XU, VEC_CLASSID, 3);
+  if (XL != NULL) PetscValidHeaderSpecific(XL, VEC_CLASSID, 2);
+  if (XU != NULL) PetscValidHeaderSpecific(XU, VEC_CLASSID, 3);
   PetscValidHeaderSpecific(Xout, VEC_CLASSID, 6);
-  if (!XL && !XU) {
+  if (XL == NULL && XU == NULL) {
     PetscCall(VecCopy(X, Xout));
     *nDiff = 0;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (XL) PetscCheckSameComm(X, 1, XL, 2);
-  if (XU) PetscCheckSameComm(X, 1, XU, 3);
+  if (XL != NULL) PetscCheckSameComm(X, 1, XL, 2);
+  if (XU != NULL) PetscCheckSameComm(X, 1, XU, 3);
   PetscCheckSameComm(X, 1, Xout, 6);
-  if (XL) VecCheckSameSize(X, 1, XL, 2);
-  if (XU) VecCheckSameSize(X, 1, XU, 3);
+  if (XL != NULL) VecCheckSameSize(X, 1, XL, 2);
+  if (XU != NULL) VecCheckSameSize(X, 1, XU, 3);
   VecCheckSameSize(X, 1, Xout, 6);
 
   PetscCall(VecGetOwnershipRange(X, &low, &high));
@@ -424,23 +403,23 @@ PetscErrorCode TaoBoundSolution(Vec X, Vec XL, Vec XU, PetscReal bound_tol, Pets
   *nDiff = 0;
   if (n > 0) {
     PetscCall(VecGetArrayRead(X, &x));
-    if (XL) PetscCall(VecGetArrayRead(XL, &xl));
-    if (XU) PetscCall(VecGetArrayRead(XU, &xu));
+    if (XL != NULL) PetscCall(VecGetArrayRead(XL, &xl));
+    if (XU != NULL) PetscCall(VecGetArrayRead(XU, &xu));
     PetscCall(VecGetArray(Xout, &xout));
 
-    for (i = 0; i < n; ++i) {
-      if (XL && xl[i] > PETSC_NINFINITY && x[i] <= xl[i] + bound_tol) {
+    for (PetscInt i = 0; i < n; ++i) {
+      if (XL != NULL && xl[i] > PETSC_NINFINITY && x[i] <= xl[i] + bound_tol) {
         xout[i] = xl[i];
         ++(*nDiff);
-      } else if (XU && xu[i] < PETSC_INFINITY && x[i] >= xu[i] - bound_tol) {
+      } else if (XU != NULL && xu[i] < PETSC_INFINITY && x[i] >= xu[i] - bound_tol) {
         xout[i] = xu[i];
         ++(*nDiff);
       }
     }
 
     PetscCall(VecRestoreArrayRead(X, &x));
-    if (XL) PetscCall(VecRestoreArrayRead(XL, &xl));
-    if (XU) PetscCall(VecRestoreArrayRead(XU, &xu));
+    if (XL != NULL) PetscCall(VecRestoreArrayRead(XL, &xl));
+    if (XU != NULL) PetscCall(VecRestoreArrayRead(XU, &xu));
     PetscCall(VecRestoreArray(Xout, &xout));
   }
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, nDiff, 1, MPIU_INT, MPI_SUM, PetscObjectComm((PetscObject)X)));

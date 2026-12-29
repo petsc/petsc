@@ -31,8 +31,7 @@ PETSC_EXTERN void fortranmaxpy2_(void *, const void *, const void *, const void 
 #if PetscDefined(USE_FORTRAN_KERNEL_MAXPY)
   #define PetscKernelAXPY(U, a1, p1, n) \
     { \
-      PetscBLASInt one = 1; \
-      PetscBLASInt nn  = (PetscBLASInt)n; \
+      PetscBLASInt one = 1, nn = (PetscBLASInt)n; \
       PetscCallBLAS("BLASaxpy", BLASaxpy_(&nn, &a1, p1, &one, U, &one)); \
     }
   #define PetscKernelAXPY2(U, a1, a2, p1, p2, n) \
@@ -172,8 +171,7 @@ PETSC_EXTERN void fortranmaxpy2_(void *, const void *, const void *, const void 
 
   #define PetscKernelAXPY(U, a1, p1, n) \
     { \
-      PetscBLASInt one = 1; \
-      PetscBLASInt nn  = (PetscBLASInt)n; \
+      PetscBLASInt one = 1, nn = (PetscBLASInt)n; \
       PetscCallBLAS("BLASaxpy", BLASaxpy_(&nn, &a1, p1, &one, U, &one)); \
     }
   #define PetscKernelAXPY2(U, a1, a2, p1, p2, n) \
@@ -206,39 +204,27 @@ PETSC_EXTERN void fortranmaxpy2_(void *, const void *, const void *, const void 
   #define PetscKernelAXPY2(U, a1, a2, p1, p2, n) \
     do { \
       const PetscInt                    _n  = n; \
-      const PetscScalar                 _a1 = a1; \
-      const PetscScalar                 _a2 = a2; \
-      const PetscScalar *PETSC_RESTRICT _p1 = p1; \
-      const PetscScalar *PETSC_RESTRICT _p2 = p2; \
-      PetscScalar *PETSC_RESTRICT       _U  = U; \
+      const PetscScalar                 _a1 = a1, _a2 = a2; \
+      const PetscScalar *PETSC_RESTRICT _p1 = p1, *PETSC_RESTRICT _p2 = p2; \
+      PetscScalar *PETSC_RESTRICT _U = U; \
       PetscPragmaUseOMPKernels(parallel for) \
       for (PetscInt __i = 0; __i < _n; __i++) _U[__i] += _a1 * _p1[__i] + _a2 * _p2[__i]; \
     } while (0)
   #define PetscKernelAXPY3(U, a1, a2, a3, p1, p2, p3, n) \
     do { \
       const PetscInt                    _n  = n; \
-      const PetscScalar                 _a1 = a1; \
-      const PetscScalar                 _a2 = a2; \
-      const PetscScalar                 _a3 = a3; \
-      const PetscScalar *PETSC_RESTRICT _p1 = p1; \
-      const PetscScalar *PETSC_RESTRICT _p2 = p2; \
-      const PetscScalar *PETSC_RESTRICT _p3 = p3; \
-      PetscScalar *PETSC_RESTRICT       _U  = U; \
+      const PetscScalar                 _a1 = a1, _a2 = a2, _a3 = a3; \
+      const PetscScalar *PETSC_RESTRICT _p1 = p1, *PETSC_RESTRICT _p2 = p2, *PETSC_RESTRICT _p3 = p3; \
+      PetscScalar *PETSC_RESTRICT _U = U; \
       PetscPragmaUseOMPKernels(parallel for) \
       for (PetscInt __i = 0; __i < _n; __i++) _U[__i] += _a1 * _p1[__i] + _a2 * _p2[__i] + _a3 * _p3[__i]; \
     } while (0)
   #define PetscKernelAXPY4(U, a1, a2, a3, a4, p1, p2, p3, p4, n) \
     do { \
       const PetscInt                    _n  = n; \
-      const PetscScalar                 _a1 = a1; \
-      const PetscScalar                 _a2 = a2; \
-      const PetscScalar                 _a3 = a3; \
-      const PetscScalar                 _a4 = a4; \
-      const PetscScalar *PETSC_RESTRICT _p1 = p1; \
-      const PetscScalar *PETSC_RESTRICT _p2 = p2; \
-      const PetscScalar *PETSC_RESTRICT _p3 = p3; \
-      const PetscScalar *PETSC_RESTRICT _p4 = p4; \
-      PetscScalar *PETSC_RESTRICT       _U  = U; \
+      const PetscScalar                 _a1 = a1, _a2 = a2, _a3 = a3, _a4 = a4; \
+      const PetscScalar *PETSC_RESTRICT _p1 = p1, *PETSC_RESTRICT _p2 = p2, *PETSC_RESTRICT _p3 = p3, *PETSC_RESTRICT _p4 = p4; \
+      PetscScalar *PETSC_RESTRICT _U = U; \
       PetscPragmaUseOMPKernels(parallel for) \
       for (PetscInt __i = 0; __i < _n; __i++) _U[__i] += _a1 * _p1[__i] + _a2 * _p2[__i] + _a3 * _p3[__i] + _a4 * _p4[__i]; \
     } while (0)

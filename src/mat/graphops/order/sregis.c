@@ -38,7 +38,7 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_METISND(Mat, MatOrderingType, IS *, I
 PetscErrorCode MatOrderingRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (MatOrderingRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (MatOrderingRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   MatOrderingRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(MatOrderingRegister(MATORDERINGNATURAL, MatGetOrdering_Natural));

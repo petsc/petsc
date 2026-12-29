@@ -115,16 +115,12 @@ int main(int argc, char **argv)
   PetscReal           precheck_angle;  /* When manually setting the SNES-provided precheck function */
   SNESLineSearch      linesearch;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize problem parameters
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize problem parameters
   user.lambda    = 0.0;
   user.p         = 2.0;
   user.epsilon   = 1e-5;
@@ -147,7 +143,7 @@ int main(int argc, char **argv)
     PetscCall(PetscOptionsReal("-source", "Constant source term", "", user.source, &user.source, NULL));
     PetscCall(PetscOptionsEnum("-jtype", "Jacobian approximation to assemble", "", JacTypes, (PetscEnum)user.jtype, (PetscEnum *)&user.jtype, NULL));
     PetscCall(PetscOptionsName("-picard", "Solve with defect-correction Picard iteration", "", &user.picard));
-    if (user.picard) {
+    if (user.picard == PETSC_TRUE) {
       user.jtype = JAC_PICARD;
       PetscCheck(user.p == 3, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Picard iteration is only supported for p == 3");
       /* the Picard linearization only requires a 5 point stencil, while the Newton linearization requires a 9 point stencil */
@@ -166,42 +162,35 @@ int main(int argc, char **argv)
   PetscOptionsEnd();
   if (user.lambda > bratu_lambda_max || user.lambda < bratu_lambda_min) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "WARNING: lambda %g out of range for p=2\n", (double)user.lambda));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, alloc_star ? DMDA_STENCIL_STAR : DMDA_STENCIL_BOX, 4, 4, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
+  // Create distributed array (DMDA) to manage parallel grid and vectors
+  PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, alloc_star == PETSC_TRUE ? DMDA_STENCIL_STAR : DMDA_STENCIL_BOX, 4, 4, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Extract global vectors from DM; then duplicate for remaining
      vectors that are the same types
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(DMCreateGlobalVector(da, &x));
   PetscCall(VecDuplicate(x, &r));
   PetscCall(VecDuplicate(x, &b));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      User can override with:
      -snes_mf : matrix-free Newton-Krylov method with no preconditioning
                 (unless user explicitly sets preconditioner)
      -snes_mf_operator : form matrix used to construct the preconditioner as set by the user,
                          but use matrix-free approx for Jacobian-vector
                          products within Newton-Krylov method
+  */
 
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set local function evaluation routine
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set local function evaluation routine
   PetscCall(DMSetApplicationContext(da, &user));
   PetscCall(SNESSetDM(snes, da));
-  if (user.picard) {
+  if (user.picard == PETSC_TRUE) {
     /*
         This is not really right requiring the user to call SNESSetFunction/Jacobian but the DMDASNESSetPicardLocal() cannot access
         the SNES to set it
@@ -214,9 +203,7 @@ int main(int argc, char **argv)
     PetscCall(DMDASNESSetJacobianLocal(da, (DMDASNESJacobianFn *)FormJacobianLocal, &user));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize nonlinear solver; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver; set runtime options
   PetscCall(SNESSetFromOptions(snes));
   PetscCall(SNESSetNGS(snes, NonlinearGS, &user));
   PetscCall(SNESGetLineSearch(snes, &linesearch));
@@ -229,7 +216,7 @@ int main(int argc, char **argv)
     PetscCall(SNESLineSearchSetPreCheck(linesearch, SNESLineSearchPreCheckPicard, &precheck_angle));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Evaluate initial guess
      Note: The user should initialize the vector, x, with the initial guess
      for the nonlinear solver prior to calling SNESSolve().  In particular,
@@ -240,26 +227,24 @@ int main(int argc, char **argv)
   PetscCall(FormInitialGuess(&user, da, x));
   PetscCall(FormRHS(&user, da, b));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(SNESSolve(snes, b, x));
   PetscCall(SNESGetIterationNumber(snes, &its));
   PetscCall(SNESGetConvergedReason(snes, &reason));
 
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s Number of nonlinear iterations = %" PetscInt_FMT "\n", SNESConvergedReasons[reason], its));
 
-  if (write_output) {
+  if (write_output == PETSC_TRUE) {
     PetscViewer viewer;
     PetscCall(PetscViewerVTKOpen(PETSC_COMM_WORLD, filename, FILE_MODE_WRITE, &viewer));
     PetscCall(VecView(x, viewer));
     PetscCall(PetscViewerDestroy(&viewer));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&r));
@@ -271,7 +256,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormInitialGuess - Forms initial approximation.
 
@@ -284,7 +268,7 @@ int main(int argc, char **argv)
  */
 static PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
 {
-  PetscInt      i, j, Mx, My, xs, ys, xm, ym;
+  PetscInt      Mx, My, xs, ys, xm, ym;
   PetscReal     temp1, temp, hx, hy;
   PetscScalar **x;
 
@@ -315,33 +299,28 @@ static PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
   /*
      Compute initial guess over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     temp = (PetscReal)(PetscMin(j, My - j - 1)) * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       if (i == 0 || j == 0 || i == Mx - 1 || j == My - 1) {
         /* boundary conditions are all zero Dirichlet */
         x[j][i] = 0.0;
       } else {
         if (user->initial == -1) {
-          if (user->lambda != 0) {
-            x[j][i] = temp1 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, temp));
-          } else {
+          if (user->lambda != 0) x[j][i] = temp1 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, temp));
+          else {
             /* The solution above is an exact solution for lambda=0, this avoids "accidentally" starting
              * with an exact solution. */
             const PetscReal xx = 2 * (PetscReal)i / (Mx - 1) - 1, yy = 2 * (PetscReal)j / (My - 1) - 1;
             x[j][i] = (1 - xx * xx) * (1 - yy * yy) * xx * yy;
           }
-        } else if (user->initial == 0) {
-          x[j][i] = 0.;
-        } else if (user->initial == 1) {
+        } else if (user->initial == 0) x[j][i] = 0.;
+        else if (user->initial == 1) {
           const PetscReal xx = 2 * (PetscReal)i / (Mx - 1) - 1, yy = 2 * (PetscReal)j / (My - 1) - 1;
           x[j][i] = (1 - xx * xx) * (1 - yy * yy) * xx * yy;
         } else {
-          if (user->lambda != 0) {
-            x[j][i] = temp1 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, temp));
-          } else {
-            x[j][i] = 0.5 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, temp));
-          }
+          if (user->lambda != 0) x[j][i] = temp1 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, temp));
+          else x[j][i] = 0.5 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, temp));
         }
       }
     }
@@ -365,7 +344,7 @@ static PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
  */
 static PetscErrorCode FormRHS(AppCtx *user, DM da, Vec B)
 {
-  PetscInt      i, j, Mx, My, xs, ys, xm, ym;
+  PetscInt      Mx, My, xs, ys, xm, ym;
   PetscReal     hx, hy;
   PetscScalar **b;
 
@@ -376,13 +355,10 @@ static PetscErrorCode FormRHS(AppCtx *user, DM da, Vec B)
   hy = 1.0 / (PetscReal)(My - 1);
   PetscCall(DMDAVecGetArray(da, B, &b));
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
-      if (i == 0 || j == 0 || i == Mx - 1 || j == My - 1) {
-        b[j][i] = 0.0;
-      } else {
-        b[j][i] = hx * hy * user->source;
-      }
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
+      if (i == 0 || j == 0 || i == Mx - 1 || j == My - 1) b[j][i] = 0.0;
+      else b[j][i] = hx * hy * user->source;
     }
   }
   PetscCall(DMDAVecRestoreArray(da, B, &b));
@@ -403,14 +379,12 @@ static inline PetscScalar deta(const AppCtx *ctx, PetscReal x, PetscReal y, Pets
   return (ctx->p == 2) ? 0 : kappa(ctx, x, y) * PetscPowScalar(PetscSqr(ctx->epsilon) + 0.5 * (ux * ux + uy * uy), 0.5 * (ctx->p - 4)) * 0.5 * (ctx->p - 2.);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormFunctionLocal - Evaluates nonlinear function, F(x).
  */
 static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, PetscScalar **f, AppCtx *user)
 {
   PetscReal   hx, hy, dhx, dhy, sc;
-  PetscInt    i, j;
   PetscScalar eu;
 
   PetscFunctionBeginUser;
@@ -422,12 +396,11 @@ static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, Pe
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = info->ys; j < info->ys + info->ym; j++) {
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       PetscReal xx = i * hx, yy = j * hy;
-      if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) {
-        f[j][i] = x[j][i];
-      } else {
+      if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) f[j][i] = x[j][i];
+      else {
         const PetscScalar u = x[j][i], ux_E = dhx * (x[j][i + 1] - x[j][i]), uy_E = 0.25 * dhy * (x[j + 1][i] + x[j + 1][i + 1] - x[j - 1][i] - x[j - 1][i + 1]), ux_W = dhx * (x[j][i] - x[j][i - 1]), uy_W = 0.25 * dhy * (x[j + 1][i - 1] + x[j + 1][i] - x[j - 1][i - 1] - x[j - 1][i]), ux_N = 0.25 * dhx * (x[j][i + 1] + x[j + 1][i + 1] - x[j][i - 1] - x[j + 1][i - 1]), uy_N = dhy * (x[j + 1][i] - x[j][i]), ux_S = 0.25 * dhx * (x[j - 1][i + 1] + x[j][i + 1] - x[j - 1][i - 1] - x[j][i - 1]), uy_S = dhy * (x[j][i] - x[j - 1][i]), e_E = eta(user, xx, yy, ux_E, uy_E), e_W = eta(user, xx, yy, ux_W, uy_W), e_N = eta(user, xx, yy, ux_N, uy_N), e_S = eta(user, xx, yy, ux_S, uy_S), uxx = -hy * (e_E * ux_E - e_W * ux_W), uyy = -hx * (e_N * uy_N - e_S * uy_S);
         if (sc) eu = PetscExpScalar(u);
         else eu = 0.;
@@ -451,7 +424,6 @@ static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, Pe
 static PetscErrorCode FormFunctionPicardLocal(DMDALocalInfo *info, PetscScalar **x, PetscScalar **f, AppCtx *user)
 {
   PetscReal hx, hy, sc;
-  PetscInt  i, j;
 
   PetscFunctionBeginUser;
   hx = 1.0 / (PetscReal)(info->mx - 1);
@@ -460,14 +432,12 @@ static PetscErrorCode FormFunctionPicardLocal(DMDALocalInfo *info, PetscScalar *
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = info->ys; j < info->ys + info->ym; j++) {
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       if (!(i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1)) {
         const PetscScalar u = x[j][i];
         f[j][i]             = sc * PetscExpScalar(u);
-      } else {
-        f[j][i] = 0.0; /* this is zero because the A(x) x term forces the x to be zero on the boundary */
-      }
+      } else f[j][i] = 0.0; /* this is zero because the A(x) x term forces the x to be zero on the boundary */
     }
   }
   PetscCall(PetscLogFlops(info->xm * info->ym * 2.0));
@@ -479,7 +449,6 @@ static PetscErrorCode FormFunctionPicardLocal(DMDALocalInfo *info, PetscScalar *
 */
 static PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Mat J, Mat B, AppCtx *user)
 {
-  PetscInt    i, j;
   MatStencil  col[9], row;
   PetscScalar v[9];
   PetscReal   hx, hy, hxdhy, hydhx, dhx, dhy, sc;
@@ -503,8 +472,8 @@ static PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Ma
         appropriate processor during matrix assembly).
       - Here, we set all entries for a particular row at once.
   */
-  for (j = info->ys; j < info->ys + info->ym; j++) {
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       PetscReal xx = i * hx, yy = j * hy;
       row.j = j;
       row.i = i;
@@ -636,9 +605,7 @@ static PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Ma
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/***********************************************************
- * PreCheck implementation
- ***********************************************************/
+// PreCheck implementation
 PetscErrorCode PreCheckSetFromOptions(PreCheck precheck)
 {
   PetscBool flg;
@@ -648,7 +615,7 @@ PetscErrorCode PreCheckSetFromOptions(PreCheck precheck)
   PetscCall(PetscOptionsReal("-precheck_angle", "Angle in degrees between successive search directions necessary to activate step correction", "", precheck->angle, &precheck->angle, NULL));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-precheck_monitor", "Monitor choices made by precheck routine", "", flg, &flg, NULL));
-  if (flg) PetscCall(PetscViewerASCIIOpen(precheck->comm, "stdout", &precheck->monitor));
+  if (flg == PETSC_TRUE) PetscCall(PetscViewerASCIIOpen(precheck->comm, "stdout", &precheck->monitor));
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -668,7 +635,7 @@ PetscErrorCode PreCheckFunction(SNESLineSearch linesearch, Vec X, Vec Y, PetscBo
   PetscFunctionBeginUser;
   PetscCall(SNESLineSearchGetSNES(linesearch, &snes));
   precheck = (PreCheck)ctx;
-  if (!precheck->Ylast) PetscCall(VecDuplicate(Y, &precheck->Ylast));
+  if (precheck->Ylast == NULL) PetscCall(VecDuplicate(Y, &precheck->Ylast));
   Ylast = precheck->Ylast;
   PetscCall(SNESGetIterationNumber(snes, &iter));
   if (iter < 1) {
@@ -691,11 +658,11 @@ PetscErrorCode PreCheckFunction(SNESLineSearch linesearch, Vec X, Vec Y, PetscBo
     alpha = ylastnorm / ydiffnorm;
     PetscCall(VecCopy(Y, Ylast));
     PetscCall(VecScale(Y, alpha));
-    if (precheck->monitor) PetscCall(PetscViewerASCIIPrintf(precheck->monitor, "Angle %g degrees less than threshold %g, corrected step by alpha=%g\n", (double)(theta * 180. / PETSC_PI), (double)precheck->angle, (double)alpha));
+    if (precheck->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(precheck->monitor, "Angle %g degrees less than threshold %g, corrected step by alpha=%g\n", (double)(theta * 180. / PETSC_PI), (double)precheck->angle, (double)alpha));
   } else {
     PetscCall(VecCopy(Y, Ylast));
     *changed = PETSC_FALSE;
-    if (precheck->monitor) PetscCall(PetscViewerASCIIPrintf(precheck->monitor, "Angle %g degrees exceeds threshold %g, no correction applied\n", (double)(theta * 180. / PETSC_PI), (double)precheck->angle));
+    if (precheck->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(precheck->monitor, "Angle %g degrees exceeds threshold %g, no correction applied\n", (double)(theta * 180. / PETSC_PI), (double)precheck->angle));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -703,7 +670,7 @@ PetscErrorCode PreCheckFunction(SNESLineSearch linesearch, Vec X, Vec Y, PetscBo
 PetscErrorCode PreCheckDestroy(PreCheck *precheck)
 {
   PetscFunctionBeginUser;
-  if (!*precheck) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*precheck == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(VecDestroy(&(*precheck)->Ylast));
   PetscCall(PetscViewerDestroy(&(*precheck)->monitor));
   PetscCall(PetscFree(*precheck));
@@ -726,7 +693,7 @@ PetscErrorCode PreCheckCreate(MPI_Comm comm, PreCheck *precheck)
  */
 PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
 {
-  PetscInt      i, j, k, xs, ys, xm, ym, its, tot_its, sweeps, l, m;
+  PetscInt      xs, ys, xm, ym, its, tot_its, sweeps;
   PetscReal     hx, hy, hxdhy, hydhx, dhx, dhy, sc;
   PetscScalar **x, **b, bij, F, F0 = 0, J, y, u, eu;
   PetscReal     atol, rtol, stol;
@@ -751,27 +718,27 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
   PetscCall(SNESNGSGetSweeps(snes, &sweeps));
   PetscCall(SNESNGSGetTolerances(snes, &atol, &rtol, &stol, &its));
   PetscCall(DMGetLocalVector(da, &localX));
-  if (B) PetscCall(DMGetLocalVector(da, &localB));
-  if (B) {
+  if (B != NULL) PetscCall(DMGetLocalVector(da, &localB));
+  if (B != NULL) {
     PetscCall(DMGlobalToLocalBegin(da, B, INSERT_VALUES, localB));
     PetscCall(DMGlobalToLocalEnd(da, B, INSERT_VALUES, localB));
   }
-  if (B) PetscCall(DMDAVecGetArrayRead(da, localB, &b));
+  if (B != NULL) PetscCall(DMDAVecGetArrayRead(da, localB, &b));
   PetscCall(DMGlobalToLocalBegin(da, X, INSERT_VALUES, localX));
   PetscCall(DMGlobalToLocalEnd(da, X, INSERT_VALUES, localX));
   PetscCall(DMDAVecGetArray(da, localX, &x));
-  for (l = 0; l < sweeps; l++) {
+  for (PetscInt l = 0; l < sweeps; l++) {
     /*
      Get local grid boundaries (for 2-dimensional DMDA):
      xs, ys   - starting grid indices (no ghost points)
      xm, ym   - widths of local grid (no ghost points)
      */
     PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
-    for (m = 0; m < 2; m++) {
-      for (j = ys; j < ys + ym; j++) {
-        for (i = xs + (m + j) % 2; i < xs + xm; i += 2) {
+    for (PetscInt m = 0; m < 2; m++) {
+      for (PetscInt j = ys; j < ys + ym; j++) {
+        for (PetscInt i = xs + (m + j) % 2; i < xs + xm; i += 2) {
           PetscReal xx = i * hx, yy = j * hy;
-          if (B) bij = b[j][i];
+          if (B != NULL) bij = b[j][i];
           else bij = 0.;
 
           if (i == 0 || j == 0 || i == info.mx - 1 || j == info.my - 1) {
@@ -781,7 +748,7 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
             const PetscScalar u_E = x[j][i + 1], u_W = x[j][i - 1], u_N = x[j + 1][i], u_S = x[j - 1][i];
             const PetscScalar uy_E = 0.25 * dhy * (x[j + 1][i] + x[j + 1][i + 1] - x[j - 1][i] - x[j - 1][i + 1]), uy_W = 0.25 * dhy * (x[j + 1][i - 1] + x[j + 1][i] - x[j - 1][i - 1] - x[j - 1][i]), ux_N = 0.25 * dhx * (x[j][i + 1] + x[j + 1][i + 1] - x[j][i - 1] - x[j + 1][i - 1]), ux_S = 0.25 * dhx * (x[j - 1][i + 1] + x[j][i + 1] - x[j - 1][i - 1] - x[j][i - 1]);
             u = x[j][i];
-            for (k = 0; k < its; k++) {
+            for (PetscInt k = 0; k < its; k++) {
               const PetscScalar ux_E = dhx * (u_E - u), ux_W = dhx * (u - u_W), uy_N = dhy * (u_N - u), uy_S = dhy * (u - u_S), e_E = eta(user, xx, yy, ux_E, uy_E), e_W = eta(user, xx, yy, ux_W, uy_W), e_N = eta(user, xx, yy, ux_N, uy_N), e_S = eta(user, xx, yy, ux_S, uy_S), de_E = deta(user, xx, yy, ux_E, uy_E), de_W = deta(user, xx, yy, ux_W, uy_W), de_N = deta(user, xx, yy, ux_N, uy_N), de_S = deta(user, xx, yy, ux_S, uy_S), newt_E = e_E + de_E * PetscSqr(ux_E), newt_W = e_W + de_W * PetscSqr(ux_W), newt_N = e_N + de_N * PetscSqr(uy_N), newt_S = e_S + de_S * PetscSqr(uy_S), uxx = -hy * (e_E * ux_E - e_W * ux_W), uyy = -hx * (e_N * uy_N - e_S * uy_S);
 
               if (sc) eu = PetscExpScalar(u);
@@ -809,7 +776,7 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
   PetscCall(DMLocalToGlobalEnd(da, localX, INSERT_VALUES, X));
   PetscCall(PetscLogFlops(tot_its * (118.0)));
   PetscCall(DMRestoreLocalVector(da, &localX));
-  if (B) {
+  if (B != NULL) {
     PetscCall(DMDAVecRestoreArrayRead(da, localB, &b));
     PetscCall(DMRestoreLocalVector(da, &localB));
   }

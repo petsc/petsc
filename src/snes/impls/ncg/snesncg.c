@@ -35,7 +35,7 @@ static PetscErrorCode SNESLineSearchApply_NCGLinear(SNESLineSearch linesearch)
   xnorm = &linesearch->xnorm;
   ynorm = &linesearch->ynorm;
 
-  if (!snes->jacobian) PetscCall(SNESSetUpMatrices(snes));
+  if (snes->jacobian == NULL) PetscCall(SNESSetUpMatrices(snes));
 
   /*
    The exact step size for unpreconditioned linear CG is just:
@@ -92,19 +92,16 @@ static PetscErrorCode SNESSetFromOptions_NCG(SNES snes, PetscOptionItems PetscOp
 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "SNES NCG options");
-  PetscCall(PetscOptionsBool("-snes_ncg_monitor", "Monitor the beta values used in the NCG iterations", "SNES", ncg->monitor ? PETSC_TRUE : PETSC_FALSE, &debug, NULL));
-  if (debug) ncg->monitor = PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)snes));
+  PetscCall(PetscOptionsBool("-snes_ncg_monitor", "Monitor the beta values used in the NCG iterations", "SNES", ncg->monitor != NULL ? PETSC_TRUE : PETSC_FALSE, &debug, NULL));
+  if (debug == PETSC_TRUE) ncg->monitor = PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)snes));
   PetscCall(PetscOptionsEnum("-snes_ncg_type", "NCG Beta type used", "SNESNCGSetType", SNESNCGTypes, (PetscEnum)ncg->type, (PetscEnum *)&ncgtype, NULL));
   PetscCall(SNESNCGSetType(snes, ncgtype));
   PetscOptionsHeadEnd();
-  if (!snes->linesearch) {
+  if (snes->linesearch == NULL) {
     PetscCall(SNESGetLineSearch(snes, &linesearch));
-    if (!((PetscObject)linesearch)->type_name) {
-      if (!snes->npc) {
-        PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHCP));
-      } else {
-        PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHSECANT));
-      }
+    if (((PetscObject)linesearch)->type_name == NULL) {
+      if (snes->npc == NULL) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHCP));
+      else PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHSECANT));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -117,7 +114,7 @@ static PetscErrorCode SNESView_NCG(SNES snes, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "  type: %s\n", SNESNCGTypes[ncg->type]));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  type: %s\n", SNESNCGTypes[ncg->type]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -182,7 +179,7 @@ static PetscErrorCode SNESSolve_NCG(SNES snes)
   SNESConvergedReason reason;
 
   PetscFunctionBegin;
-  PetscCheck(!snes->xl && !snes->xu && !snes->ops->computevariablebounds, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
 
   PetscCall(PetscCitationsRegister(SNESCitation, &SNEScite));
   snes->reason = SNES_CONVERGED_ITERATING;
@@ -203,7 +200,7 @@ static PetscErrorCode SNESSolve_NCG(SNES snes)
 
   /* compute the initial function and preconditioned update dX */
 
-  if (snes->npc && snes->functype == SNES_FUNCTION_PRECONDITIONED) {
+  if (snes->npc != NULL && snes->functype == SNES_FUNCTION_PRECONDITIONED) {
     PetscCall(SNESApplyNPC(snes, X, NULL, dX));
     PetscCall(SNESGetConvergedReason(snes->npc, &reason));
     if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
@@ -213,7 +210,7 @@ static PetscErrorCode SNESSolve_NCG(SNES snes)
     PetscCall(VecCopy(dX, F));
     PetscCall(VecNorm(F, NORM_2, &fnorm));
   } else {
-    if (!snes->vec_func_init_set) PetscCall(SNESComputeFunction(snes, X, F));
+    if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
     else snes->vec_func_init_set = PETSC_FALSE;
 
     /* convergence test */
@@ -221,7 +218,7 @@ static PetscErrorCode SNESSolve_NCG(SNES snes)
     SNESCheckFunctionDomainError(snes, fnorm);
     PetscCall(VecCopy(F, dX));
   }
-  if (snes->npc) {
+  if (snes->npc != NULL) {
     if (snes->functype == SNES_FUNCTION_UNPRECONDITIONED) {
       PetscCall(SNESApplyNPC(snes, X, F, dX));
       PetscCall(SNESGetConvergedReason(snes->npc, &reason));
@@ -276,7 +273,7 @@ static PetscErrorCode SNESSolve_NCG(SNES snes)
 
     /* Call general purpose update function */
     PetscTryTypeMethod(snes, update, snes->iter);
-    if (snes->npc) {
+    if (snes->npc != NULL) {
       if (snes->functype == SNES_FUNCTION_PRECONDITIONED) {
         PetscCall(SNESApplyNPC(snes, X, NULL, dX));
         PetscCall(SNESGetConvergedReason(snes->npc, &reason));
@@ -293,9 +290,7 @@ static PetscErrorCode SNESSolve_NCG(SNES snes)
           PetscFunctionReturn(PETSC_SUCCESS);
         }
       }
-    } else {
-      PetscCall(VecCopy(F, dX));
-    }
+    } else PetscCall(VecCopy(F, dX));
 
     /* compute the conjugate direction lX = dX + beta*lX with beta = ((dX, dX) / (dX_old, dX_old) (Fletcher-Reeves update)*/
     switch (ncg->type) {
@@ -341,7 +336,7 @@ static PetscErrorCode SNESSolve_NCG(SNES snes)
       beta = PetscRealPart(dXdotdX / lXdotdXold);
       break;
     }
-    if (ncg->monitor) PetscCall(PetscViewerASCIIPrintf(ncg->monitor, "beta = %e\n", (double)beta));
+    if (ncg->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(ncg->monitor, "beta = %e\n", (double)beta));
     PetscCall(VecAYPX(lX, beta, dX));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

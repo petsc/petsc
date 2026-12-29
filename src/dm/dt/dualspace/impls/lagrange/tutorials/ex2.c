@@ -4,7 +4,7 @@ const char help[] = "Simple example to get equally space points in high-order el
 #include <petscdmplex.h>
 static PetscErrorCode x(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nf_unused, PetscScalar *u, void *actx)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   u[0] = x[0];
   PetscFunctionReturn(PETSC_SUCCESS);
 }

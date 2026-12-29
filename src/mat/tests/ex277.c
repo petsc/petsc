@@ -118,9 +118,9 @@ int main(int argc, char **argv)
   }
 
   // K2 = (A \otimes T) + (B \otimes S), or (A \otimes T) + (I \otimes S) with -b_null
-  PetscCall(MatCreateKAIJAB(A, bnull ? NULL : B, p, q, S, T, &K2));
+  PetscCall(MatCreateKAIJAB(A, bnull == PETSC_TRUE ? NULL : B, p, q, S, T, &K2));
   PetscCall(MatKAIJGetB(K2, &Bget));
-  PetscCheck(Bget == (bnull ? NULL : B), PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatKAIJGetB() did not return the matrix given to MatCreateKAIJAB()");
+  PetscCheck(Bget == (bnull == PETSC_TRUE ? NULL : B), PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatKAIJGetB() did not return the matrix given to MatCreateKAIJAB()");
 
   // MatGetDiagonalBlock() must work before the first MatMult()
   PetscCall(MatGetDiagonalBlock(K2, &Dblk));
@@ -129,9 +129,9 @@ int main(int argc, char **argv)
   PetscCheck(md == mk && nd == nk, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatGetDiagonalBlock() returned a %" PetscInt_FMT " x %" PetscInt_FMT " block, expected %" PetscInt_FMT " x %" PetscInt_FMT, md, nd, mk, nk);
 
   // Reference operators
-  PetscCall(MatCreateKAIJ(A, p, q, NULL, T, &KAT));            // A \otimes T
-  if (bnull) PetscCall(MatCreateKAIJ(B, p, q, S, NULL, &KBS)); // I \otimes S (matches identity B)
-  else PetscCall(MatCreateKAIJ(B, p, q, NULL, S, &KBS));       // B \otimes S
+  PetscCall(MatCreateKAIJ(A, p, q, NULL, T, &KAT));                          // A \otimes T
+  if (bnull == PETSC_TRUE) PetscCall(MatCreateKAIJ(B, p, q, S, NULL, &KBS)); // I \otimes S (matches identity B)
+  else PetscCall(MatCreateKAIJ(B, p, q, NULL, S, &KBS));                     // B \otimes S
 
   PetscCall(MatCreateVecs(K2, &x, &y2));
   PetscCall(VecDuplicate(y2, &yr));
@@ -154,7 +154,7 @@ int main(int argc, char **argv)
   for (PetscInt i = 0; i < p * q; i++) S[i] *= 1.7;
   PetscCall(MatKAIJSetS(K2, p, q, S));
   PetscCall(MatDestroy(&KBS));
-  if (bnull) PetscCall(MatCreateKAIJ(B, p, q, S, NULL, &KBS));
+  if (bnull == PETSC_TRUE) PetscCall(MatCreateKAIJ(B, p, q, S, NULL, &KBS));
   else PetscCall(MatCreateKAIJ(B, p, q, NULL, S, &KBS));
   PetscCall(CheckMult(K2, KAT, KBS, x, y2, yr, ytmp, "after MatKAIJSetS"));
 
@@ -177,7 +177,7 @@ int main(int argc, char **argv)
   // Replacing B with the identity after setup must take effect
   PetscCall(MatKAIJSetB(K2, NULL));
   PetscCall(MatKAIJGetB(K2, &Bget));
-  PetscCheck(!Bget, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatKAIJGetB() did not report the identity after MatKAIJSetB(K, NULL)");
+  PetscCheck(Bget == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatKAIJGetB() did not report the identity after MatKAIJSetB(K, NULL)");
   PetscCall(MatDestroy(&KBS));
   PetscCall(MatCreateKAIJ(A, p, q, S, NULL, &KBS)); // I \otimes S
   PetscCall(CheckMult(K2, KAT, KBS, x, y2, yr, ytmp, "after MatKAIJSetB(K, NULL)"));

@@ -25,12 +25,12 @@ static PetscErrorCode DMView_DA_1d(DM da, PetscViewer viewer)
 #if PetscDefined(HAVE_MATLAB)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERMATLAB, &ismatlab));
 #endif
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat format;
 
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_LOAD_BALANCE) {
-      PetscInt      i, nmax = 0, nmin = PETSC_INT_MAX, navg = 0, *nz, nzlocal;
+      PetscInt      nmax = 0, nmin = PETSC_INT_MAX, navg = 0, *nz, nzlocal;
       DMDALocalInfo info;
       PetscMPIInt   size;
       PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)da), &size));
@@ -38,7 +38,7 @@ static PetscErrorCode DMView_DA_1d(DM da, PetscViewer viewer)
       nzlocal = info.xm;
       PetscCall(PetscMalloc1(size, &nz));
       PetscCallMPI(MPI_Allgather(&nzlocal, 1, MPIU_INT, nz, 1, MPIU_INT, PetscObjectComm((PetscObject)da)));
-      for (i = 0; i < size; i++) {
+      for (PetscInt i = 0; i < size; i++) {
         nmax = PetscMax(nmax, nz[i]);
         nmin = PetscMin(nmin, nz[i]);
         navg += nz[i];
@@ -57,7 +57,7 @@ static PetscErrorCode DMView_DA_1d(DM da, PetscViewer viewer)
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
     } else if (format == PETSC_VIEWER_ASCII_GLVIS) PetscCall(DMView_DA_GLVis(da, viewer));
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     PetscDraw draw;
     double    ymin = -1, ymax = 1, xmin = -1, xmax = dd->M, x;
     PetscInt  base;
@@ -66,7 +66,7 @@ static PetscErrorCode DMView_DA_1d(DM da, PetscViewer viewer)
 
     PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
     PetscCall(PetscDrawIsNull(draw, &isnull));
-    if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+    if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
     PetscCall(PetscDrawCheckResizedWindow(draw));
     PetscCall(PetscDrawClear(draw));
@@ -107,12 +107,11 @@ static PetscErrorCode DMView_DA_1d(DM da, PetscViewer viewer)
     PetscCall(PetscDrawFlush(draw));
     PetscCall(PetscDrawPause(draw));
     PetscCall(PetscDrawSave(draw));
-  } else if (isglvis) {
-    PetscCall(DMView_DA_GLVis(da, viewer));
-  } else if (isbinary) {
+  } else if (isglvis == PETSC_TRUE) PetscCall(DMView_DA_GLVis(da, viewer));
+  else if (isbinary == PETSC_TRUE) {
     PetscCall(DMView_DA_Binary(da, viewer));
 #if PetscDefined(HAVE_MATLAB)
-  } else if (ismatlab) {
+  } else if (ismatlab == PETSC_TRUE) {
     PetscCall(DMView_DA_Matlab(da, viewer));
 #endif
   }
@@ -121,10 +120,8 @@ static PetscErrorCode DMView_DA_1d(DM da, PetscViewer viewer)
 
 PetscErrorCode DMSetUp_DA_1D(DM da)
 {
-  DM_DA          *dd    = (DM_DA *)da->data;
-  const PetscInt  M     = dd->M;
-  const PetscInt  dof   = dd->w;
-  const PetscInt  s     = dd->s;
+  DM_DA          *dd = (DM_DA *)da->data;
+  const PetscInt  M = dd->M, dof = dd->w, s = dd->s;
   const PetscInt  sDist = s; /* stencil distance in points */
   const PetscInt *lx    = dd->lx;
   DMBoundaryType  bx    = dd->bx;
@@ -134,7 +131,7 @@ PetscErrorCode DMSetUp_DA_1D(DM da)
   IS              to, from;
   PetscBool       flg1 = PETSC_FALSE, flg2 = PETSC_FALSE;
   PetscMPIInt     rank, size;
-  PetscInt        i, *idx, nn, left, xs, xe, x, Xs, Xe, start, m, IXs, IXe;
+  PetscInt       *idx, nn, left, xs, xe, x, Xs, Xe, start, m, IXs, IXe;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)da, &comm));
@@ -156,14 +153,14 @@ PetscErrorCode DMSetUp_DA_1D(DM da)
      Determine locally owned region
      xs is the first local node number, x is the number of local nodes
   */
-  if (!lx) {
+  if (lx == NULL) {
     PetscCall(PetscMalloc1(m, &dd->lx));
     PetscCall(PetscOptionsGetBool(((PetscObject)da)->options, ((PetscObject)da)->prefix, "-da_partition_blockcomm", &flg1, NULL));
     PetscCall(PetscOptionsGetBool(((PetscObject)da)->options, ((PetscObject)da)->prefix, "-da_partition_nodes_at_end", &flg2, NULL));
-    if (flg1) { /* Block Comm type Distribution */
+    if (flg1 == PETSC_TRUE) { /* Block Comm type Distribution */
       xs = rank * M / m;
       x  = (rank + 1) * M / m - xs;
-    } else if (flg2) { /* The odd nodes are evenly distributed across last nodes */
+    } else if (flg2 == PETSC_TRUE) { /* The odd nodes are evenly distributed across last nodes */
       x = (M + rank) / m;
       if (M / m == x) xs = rank * x;
       else xs = rank * (x - 1) + (M + rank) % (x * m);
@@ -174,15 +171,15 @@ PetscErrorCode DMSetUp_DA_1D(DM da)
       else xs = rank * (M / m) + rank;
     }
     PetscCallMPI(MPI_Allgather(&xs, 1, MPIU_INT, dd->lx, 1, MPIU_INT, comm));
-    for (i = 0; i < m - 1; i++) dd->lx[i] = dd->lx[i + 1] - dd->lx[i];
+    for (PetscInt i = 0; i < m - 1; i++) dd->lx[i] = dd->lx[i + 1] - dd->lx[i];
     dd->lx[m - 1] = M - dd->lx[m - 1];
   } else {
     x  = lx[rank];
     xs = 0;
-    for (i = 0; i < rank; i++) xs += lx[i];
+    for (PetscInt i = 0; i < rank; i++) xs += lx[i];
     /* verify that data user provided is consistent */
     left = xs;
-    for (i = rank; i < size; i++) left += lx[i];
+    for (PetscInt i = rank; i < size; i++) left += lx[i];
     PetscCheck(left == M, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Sum of lx across processors not equal to M %" PetscInt_FMT " %" PetscInt_FMT, left, M);
   }
 
@@ -233,47 +230,45 @@ PetscErrorCode DMSetUp_DA_1D(DM da)
 
   PetscCall(PetscMalloc1(x + 2 * sDist, &idx));
 
-  for (i = 0; i < IXs - Xs; i++) idx[i] = -1; /* prepend with -1s if needed for ghosted case*/
+  for (PetscInt i = 0; i < IXs - Xs; i++) idx[i] = -1; /* prepend with -1s if needed for ghosted case*/
 
   nn = IXs - Xs;
-  if (bx == DM_BOUNDARY_PERIODIC) { /* Handle all cases with periodic first */
-    for (i = 0; i < sDist; i++) {   /* Left ghost points */
+  if (bx == DM_BOUNDARY_PERIODIC) {        /* Handle all cases with periodic first */
+    for (PetscInt i = 0; i < sDist; i++) { /* Left ghost points */
       if (xs - sDist + i >= 0) idx[nn++] = xs - sDist + i;
       else idx[nn++] = M + (xs - sDist + i);
     }
 
-    for (i = 0; i < x; i++) idx[nn++] = xs + i; /* Non-ghost points */
+    for (PetscInt i = 0; i < x; i++) idx[nn++] = xs + i; /* Non-ghost points */
 
-    for (i = 0; i < sDist; i++) { /* Right ghost points */
+    for (PetscInt i = 0; i < sDist; i++) { /* Right ghost points */
       if (xe + i < M) idx[nn++] = xe + i;
       else idx[nn++] = (xe + i) - M;
     }
-  } else if (bx == DM_BOUNDARY_MIRROR) { /* Handle all cases with periodic first */
-    for (i = 0; i < sDist; i++) {        /* Left ghost points */
+  } else if (bx == DM_BOUNDARY_MIRROR) {   /* Handle all cases with periodic first */
+    for (PetscInt i = 0; i < sDist; i++) { /* Left ghost points */
       if (xs - sDist + i >= 0) idx[nn++] = xs - sDist + i;
       else idx[nn++] = sDist - i;
     }
 
-    for (i = 0; i < x; i++) idx[nn++] = xs + i; /* Non-ghost points */
+    for (PetscInt i = 0; i < x; i++) idx[nn++] = xs + i; /* Non-ghost points */
 
-    for (i = 0; i < sDist; i++) { /* Right ghost points */
+    for (PetscInt i = 0; i < sDist; i++) { /* Right ghost points */
       if (xe + i < M) idx[nn++] = xe + i;
       else idx[nn++] = M - (i + 2);
     }
   } else { /* Now do all cases with no periodicity */
-    if (0 <= xs - sDist) {
-      for (i = 0; i < sDist; i++) idx[nn++] = xs - sDist + i;
-    } else {
-      for (i = 0; i < xs; i++) idx[nn++] = i;
-    }
+    if (0 <= xs - sDist)
+      for (PetscInt i = 0; i < sDist; i++) idx[nn++] = xs - sDist + i;
+    else
+      for (PetscInt i = 0; i < xs; i++) idx[nn++] = i;
 
-    for (i = 0; i < x; i++) idx[nn++] = xs + i;
+    for (PetscInt i = 0; i < x; i++) idx[nn++] = xs + i;
 
-    if (xe + sDist <= M) {
-      for (i = 0; i < sDist; i++) idx[nn++] = xe + i;
-    } else {
-      for (i = xe; i < M; i++) idx[nn++] = i;
-    }
+    if (xe + sDist <= M)
+      for (PetscInt i = 0; i < sDist; i++) idx[nn++] = xe + i;
+    else
+      for (PetscInt i = xe; i < M; i++) idx[nn++] = i;
   }
 
   PetscCall(ISCreateBlock(comm, dof, nn - IXs + Xs, PetscSafePointerPlusOffset(idx, IXs - Xs), PETSC_USE_POINTER, &from));
@@ -304,7 +299,7 @@ PetscErrorCode DMSetUp_DA_1D(DM da)
      Set the local to global ordering in the global vector, this allows use
      of VecSetValuesLocal().
   */
-  for (i = 0; i < Xe - IXe; i++) idx[nn++] = -1; /* pad with -1s if needed for ghosted case*/
+  for (PetscInt i = 0; i < Xe - IXe; i++) idx[nn++] = -1; /* pad with -1s if needed for ghosted case*/
 
   PetscCall(ISLocalToGlobalMappingCreate(comm, dof, nn, idx, PETSC_OWN_POINTER, &da->ltogmap));
   PetscFunctionReturn(PETSC_SUCCESS);

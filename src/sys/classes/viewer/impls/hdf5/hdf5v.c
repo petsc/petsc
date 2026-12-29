@@ -27,7 +27,7 @@ PetscErrorCode PetscViewerHDF5GetGroup(PetscViewer viewer, const char path[], co
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
-  if (path) PetscAssertPointer(path, 2);
+  if (path != NULL) PetscAssertPointer(path, 2);
   PetscAssertPointer(abspath, 3);
   PetscUseMethod(viewer, "PetscViewerHDF5GetGroup_C", (PetscViewer, const char[], const char *[]), (viewer, path, abspath));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -39,7 +39,7 @@ static PetscErrorCode PetscViewerHDF5CheckNamedObject_Internal(PetscViewer viewe
 
   PetscFunctionBegin;
   PetscCall(PetscViewerHDF5HasObject(viewer, obj, &has));
-  if (!has) {
+  if (has == PETSC_FALSE) {
     const char *group;
     PetscCall(PetscViewerHDF5GetGroup(viewer, NULL, &group));
     SETERRQ(PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "Object (dataset) \"%s\" not stored in group %s", obj->name, group);
@@ -402,7 +402,7 @@ PetscErrorCode PetscViewerHDF5PushGroup(PetscViewer viewer, const char name[])
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
-  if (name) PetscAssertPointer(name, 2);
+  if (name != NULL) PetscAssertPointer(name, 2);
   PetscUseMethod(viewer, "PetscViewerHDF5PushGroup_C", (PetscViewer, const char[]), (viewer, name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -636,7 +636,7 @@ PetscErrorCode PetscViewerHDF5WriteAttribute(PetscViewer viewer, const char pare
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
-  if (parent) PetscAssertPointer(parent, 2);
+  if (parent != NULL) PetscAssertPointer(parent, 2);
   PetscAssertPointer(name, 3);
   PetscValidLogicalCollectiveEnum(viewer, datatype, 4);
   PetscAssertPointer(value, 5);
@@ -717,10 +717,10 @@ PetscErrorCode PetscViewerHDF5ReadAttribute(PetscViewer viewer, const char paren
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
-  if (parent) PetscAssertPointer(parent, 2);
+  if (parent != NULL) PetscAssertPointer(parent, 2);
   PetscAssertPointer(name, 3);
   PetscValidLogicalCollectiveEnum(viewer, datatype, 4);
-  if (defaultValue) PetscAssertPointer(defaultValue, 5);
+  if (defaultValue != NULL) PetscAssertPointer(defaultValue, 5);
   PetscAssertPointer(value, 6);
   PetscUseMethod(viewer, "PetscViewerHDF5ReadAttribute_C", (PetscViewer, const char[], const char[], PetscDataType, const void *, void *), (viewer, parent, name, datatype, defaultValue, value));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -788,7 +788,7 @@ PetscErrorCode PetscViewerHDF5HasGroup(PetscViewer viewer, const char path[], Pe
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
-  if (path) PetscAssertPointer(path, 2);
+  if (path != NULL) PetscAssertPointer(path, 2);
   PetscAssertPointer(has, 3);
   PetscUseMethod(viewer, "PetscViewerHDF5HasGroup_C", (PetscViewer, const char[], PetscBool *), (viewer, path, has));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -821,7 +821,7 @@ PetscErrorCode PetscViewerHDF5HasDataset(PetscViewer viewer, const char path[], 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
-  if (path) PetscAssertPointer(path, 2);
+  if (path != NULL) PetscAssertPointer(path, 2);
   PetscAssertPointer(has, 3);
   PetscUseMethod(viewer, "PetscViewerHDF5HasDataset_C", (PetscViewer, const char[], PetscBool *), (viewer, path, has));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -886,7 +886,7 @@ PetscErrorCode PetscViewerHDF5HasAttribute(PetscViewer viewer, const char parent
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
-  if (parent) PetscAssertPointer(parent, 2);
+  if (parent != NULL) PetscAssertPointer(parent, 2);
   PetscAssertPointer(name, 3);
   PetscAssertPointer(has, 4);
   PetscUseMethod(viewer, "PetscViewerHDF5HasAttribute_C", (PetscViewer, const char[], const char[], PetscBool *), (viewer, parent, name, has));
@@ -960,9 +960,8 @@ PetscMPIInt Petsc_Viewer_HDF5_keyval = MPI_KEYVAL_INVALID;
 PetscViewer PETSC_VIEWER_HDF5_(MPI_Comm comm)
 {
   PetscErrorCode ierr;
-  PetscMPIInt    mpi_ierr;
+  PetscMPIInt    mpi_ierr, iflg;
   PetscBool      flg;
-  PetscMPIInt    iflg;
   PetscViewer    viewer;
   char           fname[PETSC_MAX_PATH_LEN];
   MPI_Comm       ncomm;
@@ -991,7 +990,7 @@ PetscViewer PETSC_VIEWER_HDF5_(MPI_Comm comm)
       ierr = PetscError(PETSC_COMM_SELF, __LINE__, "PETSC_VIEWER_HDF5_", __FILE__, PETSC_ERR_PLIB, PETSC_ERROR_REPEAT, " ");
       PetscFunctionReturn(NULL);
     }
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       ierr = PetscStrncpy(fname, "output.h5", sizeof(fname));
       if (ierr) {
         ierr = PetscError(PETSC_COMM_SELF, __LINE__, "PETSC_VIEWER_HDF5_", __FILE__, PETSC_ERR_PLIB, PETSC_ERROR_REPEAT, " ");

@@ -6,12 +6,13 @@ static char help[] = "VecView() with a DMDA1d vector and draw viewer.\n\n";
 
 PetscErrorCode apply(PetscCtx ctx, PetscInt n, const PetscScalar *x, PetscScalar *y)
 {
+  PetscFunctionBeginUser;
   for (PetscInt i = 0; i < n; i++) {
     y[3 * i]     = x[i];
     y[3 * i + 1] = x[i] * x[i];
     y[3 * i + 2] = x[i] * x[i] * x[i];
   }
-  return PETSC_SUCCESS;
+  PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 int main(int argc, char **argv)

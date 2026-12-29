@@ -66,14 +66,14 @@ static PetscErrorCode PetscSFCheckEqual_Private(PetscSF sf0, PetscSF sf1)
   PetscCall(VecScatterBegin(sf1, vecRoot1, vecLeave1, ADD_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterEnd(sf1, vecRoot1, vecLeave1, ADD_VALUES, SCATTER_FORWARD));
   PetscCall(VecEqual(vecLeave0, vecLeave1, &flg));
-  PetscCheck(flg, comm, PETSC_ERR_PLIB, "leave vectors differ");
+  PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_PLIB, "leave vectors differ");
 
   PetscCall(VecScatterBegin(sf0, vecLeave0, vecRoot0, ADD_VALUES, SCATTER_REVERSE));
   PetscCall(VecScatterEnd(sf0, vecLeave0, vecRoot0, ADD_VALUES, SCATTER_REVERSE));
   PetscCall(VecScatterBegin(sf1, vecLeave1, vecRoot1, ADD_VALUES, SCATTER_REVERSE));
   PetscCall(VecScatterEnd(sf1, vecLeave1, vecRoot1, ADD_VALUES, SCATTER_REVERSE));
   PetscCall(VecEqual(vecRoot0, vecRoot1, &flg));
-  PetscCheck(flg, comm, PETSC_ERR_PLIB, "root vectors differ");
+  PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_PLIB, "root vectors differ");
 
   PetscCall(VecDestroy(&vecRoot0));
   PetscCall(VecDestroy(&vecRoot1));
@@ -84,9 +84,7 @@ static PetscErrorCode PetscSFCheckEqual_Private(PetscSF sf0, PetscSF sf1)
 
 PetscErrorCode CreateSF0(AppCtx *ctx, PetscSF *sf0)
 {
-  PetscInt     j;
-  PetscInt     nLeaves = ctx->nLeavesPerRank * ctx->size;
-  PetscInt     nroots  = ctx->nLeavesPerRank;
+  PetscInt     j, nLeaves = ctx->nLeavesPerRank * ctx->size, nroots = ctx->nLeavesPerRank;
   PetscSF      sf;
   PetscInt    *ilocal;
   PetscSFNode *iremote;
@@ -112,10 +110,10 @@ PetscErrorCode CreateSF0(AppCtx *ctx, PetscSF *sf0)
     PetscBool       sorted;
 
     PetscCall(PetscSFGetGraph(sf, NULL, NULL, &tlocal, NULL));
-    PetscCheck(!ctx->contiguousLeaves || !tlocal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ilocal=NULL expected for contiguous case");
-    if (tlocal) {
+    PetscCheck(ctx->contiguousLeaves == PETSC_FALSE || tlocal == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ilocal=NULL expected for contiguous case");
+    if (tlocal != NULL) {
       PetscCall(PetscSortedInt(nLeaves, tlocal, &sorted));
-      PetscCheck(sorted, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ilocal expected to be sorted");
+      PetscCheck(sorted == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ilocal expected to be sorted");
     }
   }
   *sf0 = sf;
@@ -124,33 +122,31 @@ PetscErrorCode CreateSF0(AppCtx *ctx, PetscSF *sf0)
 
 PetscErrorCode CreateSF1(AppCtx *ctx, PetscSF *sf1)
 {
-  PetscInt     j;
   PetscInt    *ilocal = NULL;
   PetscSFNode *iremote;
-  PetscInt     nLeaves = ctx->nLeavesPerRank * ctx->size;
-  PetscInt     nroots  = ctx->nLeavesPerRank;
+  PetscInt     j, nLeaves = ctx->nLeavesPerRank * ctx->size, nroots = ctx->nLeavesPerRank;
   PetscSF      sf;
 
   PetscFunctionBegin;
   ilocal = NULL;
-  if (!ctx->contiguousLeaves) PetscCall(PetscCalloc1(nLeaves + 1, &ilocal));
+  if (ctx->contiguousLeaves == PETSC_FALSE) PetscCall(PetscCalloc1(nLeaves + 1, &ilocal));
   PetscCall(PetscMalloc1(nLeaves, &iremote));
   PetscCall(PetscSFCreate(ctx->comm, &sf));
   j = 0;
   for (PetscMPIInt r = 0; r < ctx->size; r++) {
     for (PetscInt k = 0; k < ctx->nLeavesPerRank; k++, j++) {
-      if (!ctx->contiguousLeaves) ilocal[j + 1] = ilocal[j] + ctx->leaveStep;
+      if (ctx->contiguousLeaves == PETSC_FALSE) ilocal[j + 1] = ilocal[j] + ctx->leaveStep;
       iremote[j].rank  = r;
       iremote[j].index = k;
     }
   }
   PetscCheck(j == nLeaves, PETSC_COMM_SELF, PETSC_ERR_PLIB, "j != nLeaves");
   PetscCall(PetscSFSetGraph(sf, nroots, nLeaves, ilocal, PETSC_OWN_POINTER, iremote, PETSC_OWN_POINTER));
-  if (ctx->contiguousLeaves) {
+  if (ctx->contiguousLeaves == PETSC_TRUE) {
     const PetscInt *tlocal;
 
     PetscCall(PetscSFGetGraph(sf, NULL, NULL, &tlocal, NULL));
-    PetscCheck(!tlocal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ilocal=NULL expected for contiguous case");
+    PetscCheck(tlocal == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ilocal=NULL expected for contiguous case");
   }
   *sf1 = sf;
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -97,7 +97,7 @@ PetscErrorCode PetscDrawSplitViewPort(PetscDraw draw)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(draw, PETSC_DRAW_CLASSID, 1);
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)draw), &rank));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)draw), &size));
 
@@ -152,7 +152,7 @@ PetscErrorCode PetscDrawSplitViewPort(PetscDraw draw)
 PetscErrorCode PetscDrawViewPortsCreate(PetscDraw draw, PetscInt nports, PetscDrawViewPorts *newports[])
 {
   PetscDrawViewPorts *ports;
-  PetscInt            i, n;
+  PetscInt            n;
   PetscBool           isnull;
   PetscMPIInt         rank;
   PetscReal          *xl, *xr, *yl, *yr, h;
@@ -162,7 +162,7 @@ PetscErrorCode PetscDrawViewPortsCreate(PetscDraw draw, PetscInt nports, PetscDr
   PetscCheck(nports >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of divisions must be positive: %" PetscInt_FMT, nports);
   PetscAssertPointer(newports, 3);
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) {
+  if (isnull == PETSC_TRUE) {
     *newports = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -188,7 +188,7 @@ PetscErrorCode PetscDrawViewPortsCreate(PetscDraw draw, PetscInt nports, PetscDr
 
   PetscCall(PetscDrawSetCoordinates(draw, 0.0, 0.0, 1.0, 1.0));
   PetscDrawCollectiveBegin(draw);
-  for (i = 0; i < n * n; i++) {
+  for (PetscInt i = 0; i < n * n; i++) {
     xl[i] = ((PetscReal)(i % n)) * h;
     xr[i] = xl[i] + h;
     yl[i] = ((PetscReal)(i / n)) * h;
@@ -237,7 +237,7 @@ PetscErrorCode PetscDrawViewPortsCreateRect(PetscDraw draw, PetscInt nx, PetscIn
 {
   PetscDrawViewPorts *ports;
   PetscReal          *xl, *xr, *yl, *yr, hx, hy;
-  PetscInt            i, j, k, n;
+  PetscInt            k, n;
   PetscBool           isnull;
   PetscMPIInt         rank;
 
@@ -246,7 +246,7 @@ PetscErrorCode PetscDrawViewPortsCreateRect(PetscDraw draw, PetscInt nx, PetscIn
   PetscCheck(nx >= 1 && ny >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of divisions must be positive: %" PetscInt_FMT " x %" PetscInt_FMT, nx, ny);
   PetscAssertPointer(newports, 4);
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) {
+  if (isnull == PETSC_TRUE) {
     *newports = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -271,8 +271,8 @@ PetscErrorCode PetscDrawViewPortsCreateRect(PetscDraw draw, PetscInt nx, PetscIn
 
   PetscCall(PetscDrawSetCoordinates(draw, 0.0, 0.0, 1.0, 1.0));
   PetscDrawCollectiveBegin(draw);
-  for (i = 0; i < nx; i++) {
-    for (j = 0; j < ny; j++) {
+  for (PetscInt i = 0; i < nx; i++) {
+    for (PetscInt j = 0; j < ny; j++) {
       k = j * nx + i;
 
       xl[k] = ((PetscReal)i) * hx;
@@ -316,7 +316,7 @@ PetscErrorCode PetscDrawViewPortsCreateRect(PetscDraw draw, PetscInt nx, PetscIn
 PetscErrorCode PetscDrawViewPortsDestroy(PetscDrawViewPorts *ports)
 {
   PetscFunctionBegin;
-  if (!ports) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ports == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(ports, 1);
   /* reset Drawport of Window back to previous value */
   PetscCall(PetscDrawSetViewPort(ports->draw, ports->port_xl, ports->port_yl, ports->port_xr, ports->port_yr));
@@ -345,7 +345,7 @@ PetscErrorCode PetscDrawViewPortsDestroy(PetscDrawViewPorts *ports)
 PetscErrorCode PetscDrawViewPortsSet(PetscDrawViewPorts *ports, PetscInt port)
 {
   PetscFunctionBegin;
-  if (!ports) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ports == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(ports, 1);
   PetscCheck(port >= 0 && (port <= ports->nports - 1), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Port is out of range requested %" PetscInt_FMT " from 0 to %" PetscInt_FMT, port, ports->nports - 1);
   PetscCall(PetscDrawSetViewPort(ports->draw, ports->xl[port], ports->yl[port], ports->xr[port], ports->yr[port]));

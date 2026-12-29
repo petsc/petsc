@@ -8,7 +8,7 @@ int main(int argc, char **args)
 {
   Mat           A, Atrans, sA, *submatA, *submatsA;
   PetscMPIInt   size, rank;
-  PetscInt      bs = 1, mbs = 10, ov = 1, i, j, k, *rows, *cols, nd = 2, *idx, rstart, rend, sz, M, N, Mbs;
+  PetscInt      bs = 1, mbs = 10, ov = 1, *rows, *cols, nd = 2, *idx, rstart, rend, sz, M, N, Mbs;
   PetscScalar  *vals, rval, one = 1.0;
   IS           *is1, *is2;
   PetscRandom   rand;
@@ -50,28 +50,28 @@ int main(int argc, char **args)
   PetscCall(PetscMalloc1(M, &idx));
 
   /* Now set blocks of values */
-  for (j = 0; j < bs * bs; j++) vals[j] = 0.0;
-  for (i = 0; i < Mbs; i++) {
+  for (PetscInt j = 0; j < bs * bs; j++) vals[j] = 0.0;
+  for (PetscInt i = 0; i < Mbs; i++) {
     cols[0] = i * bs;
     rows[0] = i * bs;
-    for (j = 1; j < bs; j++) {
+    for (PetscInt j = 1; j < bs; j++) {
       rows[j] = rows[j - 1] + 1;
       cols[j] = cols[j - 1] + 1;
     }
     PetscCall(MatSetValues(A, bs, rows, bs, cols, vals, ADD_VALUES));
   }
   /* second, add random blocks */
-  for (i = 0; i < 20 * bs; i++) {
+  for (PetscInt i = 0; i < 20 * bs; i++) {
     PetscCall(PetscRandomGetValue(rand, &rval));
     cols[0] = bs * (PetscInt)(PetscRealPart(rval) * Mbs);
     PetscCall(PetscRandomGetValue(rand, &rval));
     rows[0] = rstart + bs * (PetscInt)(PetscRealPart(rval) * mbs);
-    for (j = 1; j < bs; j++) {
+    for (PetscInt j = 1; j < bs; j++) {
       rows[j] = rows[j - 1] + 1;
       cols[j] = cols[j - 1] + 1;
     }
 
-    for (j = 0; j < bs * bs; j++) {
+    for (PetscInt j = 0; j < bs * bs; j++) {
       PetscCall(PetscRandomGetValue(rand, &rval));
       vals[j] = rval;
     }
@@ -87,7 +87,7 @@ int main(int argc, char **args)
   PetscCall(MatDestroy(&Atrans));
   PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &Atrans));
   PetscCall(MatEqual(A, Atrans, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "A+A^T is non-symmetric");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "A+A^T is non-symmetric");
   PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_TRUE));
   PetscCall(MatDestroy(&Atrans));
 
@@ -102,21 +102,21 @@ int main(int argc, char **args)
 
   /* Test sA==A through MatMult() */
   PetscCall(MatMultEqual(A, sA, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Error in MatConvert(): A != sA");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Error in MatConvert(): A != sA");
 
   /* Test MatIncreaseOverlap() */
   PetscCall(PetscMalloc1(nd, &is1));
   PetscCall(PetscMalloc1(nd, &is2));
 
-  for (i = 0; i < nd; i++) {
-    if (!TestAllcols) {
+  for (PetscInt i = 0; i < nd; i++) {
+    if (TestAllcols == PETSC_FALSE) {
       PetscCall(PetscRandomGetValue(rand, &rval));
       sz = (PetscInt)((0.5 + 0.2 * PetscRealPart(rval)) * mbs); /* 0.5*mbs < sz < 0.7*mbs */
 
-      for (j = 0; j < sz; j++) {
+      for (PetscInt j = 0; j < sz; j++) {
         PetscCall(PetscRandomGetValue(rand, &rval));
         idx[j * bs] = bs * (PetscInt)(PetscRealPart(rval) * Mbs);
-        for (k = 1; k < bs; k++) idx[j * bs + k] = idx[j * bs] + k;
+        for (PetscInt k = 1; k < bs; k++) idx[j * bs + k] = idx[j * bs] + k;
       }
       PetscCall(ISCreateGeneral(PETSC_COMM_SELF, sz * bs, idx, PETSC_COPY_VALUES, is1 + i));
       PetscCall(ISCreateGeneral(PETSC_COMM_SELF, sz * bs, idx, PETSC_COPY_VALUES, is2 + i));
@@ -142,7 +142,7 @@ int main(int argc, char **args)
   PetscCall(PetscLogStageRegister("MatOv_BAIJ", &stages[1]));
 
   /* Test MatIncreaseOverlap */
-  if (TestOverlap) {
+  if (TestOverlap == PETSC_TRUE) {
     PetscCall(PetscLogStagePush(stages[0]));
     PetscCall(MatIncreaseOverlap(sA, nd, is2, ov));
     PetscCall(PetscLogStagePop());
@@ -158,9 +158,9 @@ int main(int argc, char **args)
       PetscCall(ISView(is2[0], PETSC_VIEWER_STDOUT_SELF));
     }
 
-    for (i = 0; i < nd; ++i) {
+    for (PetscInt i = 0; i < nd; ++i) {
       PetscCall(ISEqual(is1[i], is2[i], &flg));
-      if (!flg) {
+      if (flg == PETSC_FALSE) {
         if (rank == 0) {
           PetscCall(ISSort(is1[i]));
           PetscCall(ISSort(is2[i]));
@@ -171,28 +171,27 @@ int main(int argc, char **args)
   }
 
   /* Test MatCreateSubmatrices */
-  if (TestSubMat) {
-    if (test_sorted) {
-      for (i = 0; i < nd; ++i) PetscCall(ISSort(is1[i]));
-    }
+  if (TestSubMat == PETSC_TRUE) {
+    if (test_sorted == PETSC_TRUE)
+      for (PetscInt i = 0; i < nd; ++i) PetscCall(ISSort(is1[i]));
     PetscCall(MatCreateSubMatrices(A, nd, is1, is1, MAT_INITIAL_MATRIX, &submatA));
     PetscCall(MatCreateSubMatrices(sA, nd, is1, is1, MAT_INITIAL_MATRIX, &submatsA));
 
     PetscCall(MatMultEqual(A, sA, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "A != sA");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "A != sA");
 
     /* Now test MatCreateSubmatrices with MAT_REUSE_MATRIX option */
     PetscCall(MatCreateSubMatrices(A, nd, is1, is1, MAT_REUSE_MATRIX, &submatA));
     PetscCall(MatCreateSubMatrices(sA, nd, is1, is1, MAT_REUSE_MATRIX, &submatsA));
     PetscCall(MatMultEqual(A, sA, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "MatCreateSubmatrices(): A != sA");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "MatCreateSubmatrices(): A != sA");
 
     PetscCall(MatDestroySubMatrices(nd, &submatA));
     PetscCall(MatDestroySubMatrices(nd, &submatsA));
   }
 
   /* Free allocated memory */
-  for (i = 0; i < nd; ++i) {
+  for (PetscInt i = 0; i < nd; ++i) {
     PetscCall(ISDestroy(&is1[i]));
     PetscCall(ISDestroy(&is2[i]));
   }

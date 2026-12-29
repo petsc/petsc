@@ -206,9 +206,9 @@ PetscErrorCode PetscViewerASCIIOpen(MPI_Comm comm, const char name[], PetscViewe
   /* has file already been opened into a viewer */
   PetscCallMPI(MPI_Comm_get_attr(comm, Petsc_Viewer_keyval, (void **)&vlink, &iflg));
   if (iflg) {
-    while (vlink) {
+    while (vlink != NULL) {
       PetscCall(PetscStrcmp(name, ((PetscViewer_ASCII *)vlink->viewer->data)->filename, &eq));
-      if (eq) {
+      if (eq == PETSC_TRUE) {
         PetscCall(PetscObjectReference((PetscObject)vlink->viewer));
         *viewer = vlink->viewer;
         PetscCall(PetscCommDestroy(&comm));
@@ -224,16 +224,13 @@ PetscErrorCode PetscViewerASCIIOpen(MPI_Comm comm, const char name[], PetscViewe
   /* save viewer into communicator if needed later */
   PetscCall(PetscNew(&nv));
   nv->viewer = *viewer;
-  if (!iflg) {
-    PetscCallMPI(MPI_Comm_set_attr(comm, Petsc_Viewer_keyval, nv));
-  } else {
+  if (!iflg) PetscCallMPI(MPI_Comm_set_attr(comm, Petsc_Viewer_keyval, nv));
+  else {
     PetscCallMPI(MPI_Comm_get_attr(comm, Petsc_Viewer_keyval, (void **)&vlink, &iflg));
-    if (vlink) {
-      while (vlink->next) vlink = vlink->next;
+    if (vlink != NULL) {
+      while (vlink->next != NULL) vlink = vlink->next;
       vlink->next = nv;
-    } else {
-      PetscCallMPI(MPI_Comm_set_attr(comm, Petsc_Viewer_keyval, nv));
-    }
+    } else PetscCallMPI(MPI_Comm_set_attr(comm, Petsc_Viewer_keyval, nv));
   }
   PetscCall(PetscCommDestroy(&comm));
   PetscCall(PetscSpinlockUnlock(&PetscViewerASCIISpinLockOpen));

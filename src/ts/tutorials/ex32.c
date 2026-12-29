@@ -1,7 +1,6 @@
 static char help[] = "Solves a time-dependent linear PDE with discontinuous right-hand side.\n";
 
-/* ------------------------------------------------------------------------
-
+/*
    This program solves the one-dimensional quench front problem modeling a cooled
    liquid rising on a hot metal rod
        u_t = u_xx + g(u),
@@ -20,7 +19,7 @@ static char help[] = "Solves a time-dependent linear PDE with discontinuous righ
 
 Reference: L. Shampine and S. Thompson, "Event Location for Ordinary Differential Equations",
            http://www.radford.edu/~thompson/webddes/eventsweb.pdf
-  ------------------------------------------------------------------------- */
+*/
 
 #include <petscdmda.h>
 #include <petscts.h>
@@ -38,7 +37,7 @@ PetscErrorCode InitialConditions(Vec U, DM da, AppCtx *app)
 {
   Vec          xcoord;
   PetscScalar *x, *u;
-  PetscInt     lsize, M, xs, xm, i;
+  PetscInt     lsize, M, xs, xm;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetCoordinates(da, &xcoord));
@@ -52,7 +51,7 @@ PetscErrorCode InitialConditions(Vec U, DM da, AppCtx *app)
   PetscCall(DMDAGetInfo(da, 0, &M, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
   PetscCall(DMDAGetCorners(da, &xs, 0, 0, &xm, 0, 0));
 
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     if (x[i] <= 0.1) u[i] = 0.;
     else if (x[i] > 0.1 && x[i] < 0.25) u[i] = (x[i] - 0.1) / 0.15;
     else u[i] = 1.0;
@@ -68,12 +67,12 @@ PetscErrorCode EventFunction(TS ts, PetscReal t, Vec U, PetscReal *fvalue, Petsc
 {
   AppCtx            *app = (AppCtx *)ctx;
   const PetscScalar *u;
-  PetscInt           i, lsize;
+  PetscInt           lsize;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetLocalSize(U, &lsize));
   PetscCall(VecGetArrayRead(U, &u));
-  for (i = 0; i < lsize; i++) fvalue[i] = PetscRealPart(u[i]) - app->uc;
+  for (PetscInt i = 0; i < lsize; i++) fvalue[i] = PetscRealPart(u[i]) - app->uc;
   PetscCall(VecRestoreArrayRead(U, &u));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -81,10 +80,10 @@ PetscErrorCode EventFunction(TS ts, PetscReal t, Vec U, PetscReal *fvalue, Petsc
 PetscErrorCode PostEventFunction(TS ts, PetscInt nevents_zero, PetscInt events_zero[], PetscReal t, Vec U, PetscBool forwardsolve, PetscCtx ctx)
 {
   AppCtx  *app = (AppCtx *)ctx;
-  PetscInt i, idx;
+  PetscInt idx;
 
   PetscFunctionBeginUser;
-  for (i = 0; i < nevents_zero; i++) {
+  for (PetscInt i = 0; i < nevents_zero; i++) {
     idx          = events_zero[i];
     app->sw[idx] = 0;
   }
@@ -100,7 +99,7 @@ static PetscErrorCode IFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, Pets
   PetscScalar       *f;
   const PetscScalar *u, *udot;
   DM                 da;
-  PetscInt           M, xs, xm, i;
+  PetscInt           M, xs, xm;
   PetscReal          h, h2;
   Vec                Ulocal;
 
@@ -120,14 +119,10 @@ static PetscErrorCode IFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, Pets
   PetscCall(DMDAVecGetArrayRead(da, Ulocal, &u));
   PetscCall(DMDAVecGetArray(da, F, &f));
 
-  for (i = xs; i < xs + xm; i++) {
-    if (i == 0) {
-      f[i] = u[i];
-    } else if (i == M - 1) {
-      f[i] = (u[i] - u[i - 1]) / h;
-    } else {
-      f[i] = (u[i + 1] - 2 * u[i] + u[i - 1]) / h2 + app->sw[i - xs] * (-app->A * u[i]) - udot[i];
-    }
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    if (i == 0) f[i] = u[i];
+    else if (i == M - 1) f[i] = (u[i] - u[i - 1]) / h;
+    else f[i] = (u[i + 1] - 2 * u[i] + u[i - 1]) / h2 + app->sw[i - xs] * (-app->A * u[i]) - udot[i];
   }
 
   PetscCall(DMDAVecRestoreArrayRead(da, Udot, &udot));
@@ -146,7 +141,7 @@ static PetscErrorCode IJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a
   DM          da;
   MatStencil  row, col[3];
   PetscScalar v[3];
-  PetscInt    M, xs, xm, i;
+  PetscInt    M, xs, xm;
   PetscReal   h, h2;
 
   PetscFunctionBeginUser;
@@ -157,7 +152,7 @@ static PetscErrorCode IJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a
 
   h  = 1.0 / (M - 1);
   h2 = h * h;
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     row.i = i;
     if (i == 0) {
       v[0] = 1.0;
@@ -192,9 +187,7 @@ int main(int argc, char **argv)
   AppCtx   app;
   DM       da;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
@@ -211,31 +204,23 @@ int main(int argc, char **argv)
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
   PetscCall(DMDASetUniformCoordinates(da, 0.0, 1.0, 0, 0, 0, 0));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors
   PetscCall(DMCreateMatrix(da, &J));
   PetscCall(DMCreateGlobalVector(da, &U));
 
   PetscCall(InitialConditions(U, da, &app));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetType(ts, TSROSW));
   PetscCall(TSSetIFunction(ts, NULL, (TSIFunctionFn *)IFunction, (void *)&app));
   PetscCall(TSSetIJacobian(ts, J, J, (TSIJacobianFn *)IJacobian, (void *)&app));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(TSSetSolution(ts, U));
 
   PetscCall(TSSetDM(ts, da));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetTimeStep(ts, 0.1));
   PetscCall(TSSetMaxTime(ts, 30.0));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
@@ -253,14 +238,10 @@ int main(int argc, char **argv)
   }
   PetscCall(TSSetEventHandler(ts, lsize, direction, terminate, EventFunction, PostEventFunction, (void *)&app));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Run timestepping solver
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Run timestepping solver
   PetscCall(TSSolve(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.  All PETSc objects should be destroyed when they are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.  All PETSc objects should be destroyed when they are no longer needed.
 
   PetscCall(MatDestroy(&J));
   PetscCall(VecDestroy(&U));

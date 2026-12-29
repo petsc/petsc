@@ -10,13 +10,14 @@ int main(int argc, char **args)
   KSP         ksp;
   KSPGuess    guess;
   Vec         sol, rhs, sol_nest, rhs_nest;
-  PetscInt    i, j, indices[] = {0, 1, 2, 3, 4};
-  PetscScalar values[] = {1.0, 2.0, 3.0, 4.0, 5.0};
+  PetscInt    indices[] = {0, 1, 2, 3, 4};
+  PetscScalar values[]  = {1.0, 2.0, 3.0, 4.0, 5.0};
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
 
   PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, triangle_size, triangle_size, NULL, &A));
-  for (i = 0; i < triangle_size; ++i) PetscCall(MatSetValue(A, i, i, 1.0, INSERT_VALUES));
+  for (PetscInt i = 0; i < triangle_size; ++i) PetscCall(MatSetValue(A, i, i, 1.0, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatCreateNest(PETSC_COMM_SELF, 1, NULL, 1, NULL, &A, &A_nest));
@@ -28,10 +29,10 @@ int main(int argc, char **args)
   PetscCall(KSPGetGuess(ksp, &guess));
   PetscCall(KSPGuessSetUp(guess));
 
-  for (i = 0; i < 5; ++i) {
+  for (PetscInt i = 0; i < 5; ++i) {
     PetscCall(VecCreateSeq(PETSC_COMM_SELF, triangle_size, &sol));
     PetscCall(VecCreateSeq(PETSC_COMM_SELF, triangle_size, &rhs));
-    for (j = 0; j < i; ++j) {
+    for (PetscInt j = 0; j < i; ++j) {
       PetscCall(VecSetValue(sol, j, (PetscScalar)j, INSERT_VALUES));
       PetscCall(VecSetValue(rhs, j, (PetscScalar)j, INSERT_VALUES));
     }

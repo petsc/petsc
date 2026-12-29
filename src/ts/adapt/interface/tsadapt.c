@@ -63,7 +63,7 @@ PetscErrorCode TSAdaptRegister(const char sname[], PetscErrorCode (*function)(TS
 PetscErrorCode TSAdaptRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (TSAdaptRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSAdaptRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSAdaptRegisterAllCalled = PETSC_TRUE;
   PetscCall(TSAdaptRegister(TSADAPTNONE, TSAdaptCreate_None));
   PetscCall(TSAdaptRegister(TSADAPTBASIC, TSAdaptCreate_Basic));
@@ -102,7 +102,7 @@ PetscErrorCode TSAdaptFinalizePackage(void)
 PetscErrorCode TSAdaptInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (TSAdaptPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSAdaptPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSAdaptPackageInitialized = PETSC_TRUE;
   PetscCall(PetscClassIdRegister("TSAdapt", &TSADAPT_CLASSID));
   PetscCall(TSAdaptRegisterAll());
@@ -135,9 +135,9 @@ PetscErrorCode TSAdaptSetType(TSAdapt adapt, TSAdaptType type)
   PetscValidHeaderSpecific(adapt, TSADAPT_CLASSID, 1);
   PetscAssertPointer(type, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)adapt, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFunctionListFind(TSAdaptList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown TSAdapt type \"%s\" given", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown TSAdapt type \"%s\" given", type);
   PetscTryTypeMethod(adapt, destroy);
   PetscCall(PetscMemzero(adapt->ops, sizeof(struct _TSAdaptOps)));
   PetscCall(PetscObjectChangeTypeName((PetscObject)adapt, type));
@@ -217,7 +217,7 @@ PetscErrorCode TSAdaptLoad(TSAdapt adapt, PetscViewer viewer)
   PetscValidHeaderSpecific(adapt, TSADAPT_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-  PetscCheck(isbinary, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid viewer; open viewer with PetscViewerBinaryOpen()");
+  PetscCheck(isbinary == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid viewer; open viewer with PetscViewerBinaryOpen()");
 
   PetscCall(PetscViewerBinaryRead(viewer, type, 256, NULL, PETSC_CHAR));
   PetscCall(TSAdaptSetType(adapt, type));
@@ -262,17 +262,17 @@ PetscErrorCode TSAdaptView(TSAdapt adapt, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(adapt, TSADAPT_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)adapt), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)adapt), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(adapt, 1, viewer, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)adapt, viewer));
     PetscCall(PetscObjectTypeCompare((PetscObject)adapt, TSADAPTNONE, &isnone));
     PetscCall(PetscObjectTypeCompare((PetscObject)adapt, TSADAPTGLEE, &isglee));
-    if (!isnone) {
-      if (adapt->always_accept) PetscCall(PetscViewerASCIIPrintf(viewer, "  always accepting steps\n"));
+    if (isnone == PETSC_FALSE) {
+      if (adapt->always_accept == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  always accepting steps\n"));
       PetscCall(PetscViewerASCIIPrintf(viewer, "  safety factor %g\n", (double)adapt->safety));
       PetscCall(PetscViewerASCIIPrintf(viewer, "  extra safety factor after step rejection %g\n", (double)adapt->reject_safety));
       PetscCall(PetscViewerASCIIPrintf(viewer, "  clip fastest increase %g\n", (double)adapt->clip[1]));
@@ -281,17 +281,14 @@ PetscErrorCode TSAdaptView(TSAdapt adapt, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPrintf(viewer, "  minimum allowed timestep %g\n", (double)adapt->dt_min));
       PetscCall(PetscViewerASCIIPrintf(viewer, "  maximum solution absolute value to be ignored %g\n", (double)adapt->ignore_max));
     }
-    if (isglee) {
-      if (adapt->glee_use_local) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  GLEE uses local error control\n"));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  GLEE uses global error control\n"));
-      }
+    if (isglee == PETSC_TRUE) {
+      if (adapt->glee_use_local == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  GLEE uses local error control\n"));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "  GLEE uses global error control\n"));
     }
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscTryTypeMethod(adapt, view, viewer);
     PetscCall(PetscViewerASCIIPopTab(viewer));
-  } else if (isbinary) {
+  } else if (isbinary == PETSC_TRUE) {
     char type[256];
 
     /* need to save FILE_CLASS_ID for adapt class */
@@ -336,7 +333,7 @@ PetscErrorCode TSAdaptReset(TSAdapt adapt)
 PetscErrorCode TSAdaptDestroy(TSAdapt *adapt)
 {
   PetscFunctionBegin;
-  if (!*adapt) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*adapt == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*adapt, TSADAPT_CLASSID, 1);
   if (--((PetscObject)*adapt)->refct > 0) {
     *adapt = NULL;
@@ -372,11 +369,9 @@ PetscErrorCode TSAdaptSetMonitor(TSAdapt adapt, PetscBool flg)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(adapt, TSADAPT_CLASSID, 1);
   PetscValidLogicalCollectiveBool(adapt, flg, 2);
-  if (flg) {
-    if (!adapt->monitor) PetscCall(PetscViewerASCIIOpen(PetscObjectComm((PetscObject)adapt), "stdout", &adapt->monitor));
-  } else {
-    PetscCall(PetscViewerDestroy(&adapt->monitor));
-  }
+  if (flg == PETSC_TRUE) {
+    if (adapt->monitor == NULL) PetscCall(PetscViewerASCIIOpen(PetscObjectComm((PetscObject)adapt), "stdout", &adapt->monitor));
+  } else PetscCall(PetscViewerDestroy(&adapt->monitor));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -493,10 +488,10 @@ PetscErrorCode TSAdaptGetSafety(TSAdapt adapt, PetscReal *safety, PetscReal *rej
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(adapt, TSADAPT_CLASSID, 1);
-  if (safety) PetscAssertPointer(safety, 2);
-  if (reject_safety) PetscAssertPointer(reject_safety, 3);
-  if (safety) *safety = adapt->safety;
-  if (reject_safety) *reject_safety = adapt->reject_safety;
+  if (safety != NULL) PetscAssertPointer(safety, 2);
+  if (reject_safety != NULL) PetscAssertPointer(reject_safety, 3);
+  if (safety != NULL) *safety = adapt->safety;
+  if (reject_safety != NULL) *reject_safety = adapt->reject_safety;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -608,10 +603,10 @@ PetscErrorCode TSAdaptGetClip(TSAdapt adapt, PetscReal *low, PetscReal *high)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(adapt, TSADAPT_CLASSID, 1);
-  if (low) PetscAssertPointer(low, 2);
-  if (high) PetscAssertPointer(high, 3);
-  if (low) *low = adapt->clip[0];
-  if (high) *high = adapt->clip[1];
+  if (low != NULL) PetscAssertPointer(low, 2);
+  if (high != NULL) PetscAssertPointer(high, 3);
+  if (low != NULL) *low = adapt->clip[0];
+  if (high != NULL) *high = adapt->clip[1];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -661,8 +656,8 @@ PetscErrorCode TSAdaptGetScaleSolveFailed(TSAdapt adapt, PetscReal *scale)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(adapt, TSADAPT_CLASSID, 1);
-  if (scale) PetscAssertPointer(scale, 2);
-  if (scale) *scale = adapt->scale_solve_failed;
+  if (scale != NULL) PetscAssertPointer(scale, 2);
+  if (scale != NULL) *scale = adapt->scale_solve_failed;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -726,10 +721,10 @@ PetscErrorCode TSAdaptGetStepLimits(TSAdapt adapt, PetscReal *hmin, PetscReal *h
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(adapt, TSADAPT_CLASSID, 1);
-  if (hmin) PetscAssertPointer(hmin, 2);
-  if (hmax) PetscAssertPointer(hmax, 3);
-  if (hmin) *hmin = adapt->dt_min;
-  if (hmax) *hmax = adapt->dt_max;
+  if (hmin != NULL) PetscAssertPointer(hmin, 2);
+  if (hmax != NULL) PetscAssertPointer(hmax, 3);
+  if (hmin != NULL) *hmin = adapt->dt_min;
+  if (hmax != NULL) *hmax = adapt->dt_max;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -774,44 +769,44 @@ PetscErrorCode TSAdaptSetFromOptions(TSAdapt adapt, PetscOptionItems PetscOption
   /* This should use PetscOptionsBegin() if/when this becomes an object used outside of TS, but currently this
    * function can only be called from inside TSSetFromOptions()  */
   PetscOptionsHeadBegin(PetscOptionsObject, "TS Adaptivity options");
-  PetscCall(PetscOptionsFList("-ts_adapt_type", "Algorithm to use for adaptivity", "TSAdaptSetType", TSAdaptList, ((PetscObject)adapt)->type_name ? ((PetscObject)adapt)->type_name : type, type, sizeof(type), &flg));
-  if (flg || !((PetscObject)adapt)->type_name) PetscCall(TSAdaptSetType(adapt, type));
+  PetscCall(PetscOptionsFList("-ts_adapt_type", "Algorithm to use for adaptivity", "TSAdaptSetType", TSAdaptList, ((PetscObject)adapt)->type_name != NULL ? ((PetscObject)adapt)->type_name : type, type, sizeof(type), &flg));
+  if (flg == PETSC_TRUE || ((PetscObject)adapt)->type_name == NULL) PetscCall(TSAdaptSetType(adapt, type));
 
   PetscCall(PetscOptionsBool("-ts_adapt_always_accept", "Always accept the step", "TSAdaptSetAlwaysAccept", adapt->always_accept, &flg, &set));
-  if (set) PetscCall(TSAdaptSetAlwaysAccept(adapt, flg));
+  if (set == PETSC_TRUE) PetscCall(TSAdaptSetAlwaysAccept(adapt, flg));
 
   safety        = adapt->safety;
   reject_safety = adapt->reject_safety;
   PetscCall(PetscOptionsReal("-ts_adapt_safety", "Safety factor relative to target error/stability goal", "TSAdaptSetSafety", safety, &safety, &set));
   PetscCall(PetscOptionsReal("-ts_adapt_reject_safety", "Extra safety factor to apply if the last step was rejected", "TSAdaptSetSafety", reject_safety, &reject_safety, &flg));
-  if (set || flg) PetscCall(TSAdaptSetSafety(adapt, safety, reject_safety));
+  if (set == PETSC_TRUE || flg == PETSC_TRUE) PetscCall(TSAdaptSetSafety(adapt, safety, reject_safety));
 
   two     = 2;
   clip[0] = adapt->clip[0];
   clip[1] = adapt->clip[1];
   PetscCall(PetscOptionsRealArray("-ts_adapt_clip", "Admissible decrease/increase factor in step size", "TSAdaptSetClip", clip, &two, &set));
-  PetscCheck(!set || (two == 2), PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_OUTOFRANGE, "Must give exactly two values to -ts_adapt_clip");
-  if (set) PetscCall(TSAdaptSetClip(adapt, clip[0], clip[1]));
+  PetscCheck(set == PETSC_FALSE || (two == 2), PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_OUTOFRANGE, "Must give exactly two values to -ts_adapt_clip");
+  if (set == PETSC_TRUE) PetscCall(TSAdaptSetClip(adapt, clip[0], clip[1]));
 
   hmin = adapt->dt_min;
   hmax = adapt->dt_max;
   PetscCall(PetscOptionsReal("-ts_adapt_dt_min", "Minimum time step considered", "TSAdaptSetStepLimits", hmin, &hmin, &set));
   PetscCall(PetscOptionsReal("-ts_adapt_dt_max", "Maximum time step considered", "TSAdaptSetStepLimits", hmax, &hmax, &flg));
-  if (set || flg) PetscCall(TSAdaptSetStepLimits(adapt, hmin, hmax));
+  if (set == PETSC_TRUE || flg == PETSC_TRUE) PetscCall(TSAdaptSetStepLimits(adapt, hmin, hmax));
 
   PetscCall(PetscOptionsReal("-ts_adapt_max_ignore", "Adaptor ignores (absolute) solution values smaller than this value", "", adapt->ignore_max, &adapt->ignore_max, &set));
   PetscCall(PetscOptionsBool("-ts_adapt_glee_use_local", "GLEE adaptor uses local error estimation for step control", "", adapt->glee_use_local, &adapt->glee_use_local, &set));
 
   PetscCall(PetscOptionsReal("-ts_adapt_scale_solve_failed", "Scale step by this factor if solve fails", "TSAdaptSetScaleSolveFailed", adapt->scale_solve_failed, &scale, &set));
-  if (set) PetscCall(TSAdaptSetScaleSolveFailed(adapt, scale));
+  if (set == PETSC_TRUE) PetscCall(TSAdaptSetScaleSolveFailed(adapt, scale));
 
   PetscCall(PetscOptionsEnum("-ts_adapt_wnormtype", "Type of norm computed for error estimation", "", NormTypes, (PetscEnum)adapt->wnormtype, (PetscEnum *)&adapt->wnormtype, NULL));
   PetscCheck(adapt->wnormtype == NORM_2 || adapt->wnormtype == NORM_INFINITY, PetscObjectComm((PetscObject)adapt), PETSC_ERR_SUP, "Only 2-norm and infinite norm supported");
 
   PetscCall(PetscOptionsInt("-ts_adapt_time_step_increase_delay", "Number of timesteps to delay increasing the time step after it has been decreased due to failed solver", "TSAdaptSetTimeStepIncreaseDelay", adapt->timestepjustdecreased_delay, &adapt->timestepjustdecreased_delay, NULL));
 
-  PetscCall(PetscOptionsBool("-ts_adapt_monitor", "Print choices made by adaptive controller", "TSAdaptSetMonitor", adapt->monitor ? PETSC_TRUE : PETSC_FALSE, &flg, &set));
-  if (set) PetscCall(TSAdaptSetMonitor(adapt, flg));
+  PetscCall(PetscOptionsBool("-ts_adapt_monitor", "Print choices made by adaptive controller", "TSAdaptSetMonitor", adapt->monitor != NULL ? PETSC_TRUE : PETSC_FALSE, &flg, &set));
+  if (set == PETSC_TRUE) PetscCall(TSAdaptSetMonitor(adapt, flg));
 
   PetscTryTypeMethod(adapt, setfromoptions, PetscOptionsObject);
   PetscOptionsHeadEnd();
@@ -863,12 +858,12 @@ PetscErrorCode TSAdaptCandidateAdd(TSAdapt adapt, const char name[], PetscInt or
   PetscFunctionBegin;
   PetscValidHeaderSpecific(adapt, TSADAPT_CLASSID, 1);
   PetscCheck(order >= 1, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_OUTOFRANGE, "Classical order %" PetscInt_FMT " must be a positive integer", order);
-  if (inuse) {
-    PetscCheck(!adapt->candidates.inuse_set, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONGSTATE, "Cannot set the inuse method twice, maybe forgot to call TSAdaptCandidatesClear()");
+  if (inuse == PETSC_TRUE) {
+    PetscCheck(adapt->candidates.inuse_set == PETSC_FALSE, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONGSTATE, "Cannot set the inuse method twice, maybe forgot to call TSAdaptCandidatesClear()");
     adapt->candidates.inuse_set = PETSC_TRUE;
   }
   /* first slot if this is the current scheme, otherwise the next available slot */
-  c = inuse ? 0 : !adapt->candidates.inuse_set + adapt->candidates.n;
+  c = inuse == PETSC_TRUE ? 0 : (adapt->candidates.inuse_set == PETSC_FALSE) + adapt->candidates.n;
 
   adapt->candidates.name[c]       = name;
   adapt->candidates.order[c]      = order;
@@ -905,11 +900,11 @@ PetscErrorCode TSAdaptCandidatesGet(TSAdapt adapt, PetscInt *n, const PetscInt *
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(adapt, TSADAPT_CLASSID, 1);
-  if (n) *n = adapt->candidates.n;
-  if (order) *order = adapt->candidates.order;
-  if (stageorder) *stageorder = adapt->candidates.stageorder;
-  if (ccfl) *ccfl = adapt->candidates.ccfl;
-  if (cost) *cost = adapt->candidates.cost;
+  if (n != NULL) *n = adapt->candidates.n;
+  if (order != NULL) *order = adapt->candidates.order;
+  if (stageorder != NULL) *stageorder = adapt->candidates.stageorder;
+  if (ccfl != NULL) *ccfl = adapt->candidates.ccfl;
+  if (cost != NULL) *cost = adapt->candidates.cost;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -938,25 +933,22 @@ PetscErrorCode TSAdaptCandidatesGet(TSAdapt adapt, PetscInt *n, const PetscInt *
 @*/
 PetscErrorCode TSAdaptChoose(TSAdapt adapt, TS ts, PetscReal h, PetscInt *next_sc, PetscReal *next_h, PetscBool *accept)
 {
-  PetscInt  ncandidates = adapt->candidates.n;
-  PetscInt  scheme      = 0;
-  PetscReal wlte        = -1.0;
-  PetscReal wltea       = -1.0;
-  PetscReal wlter       = -1.0;
+  PetscInt  ncandidates = adapt->candidates.n, scheme = 0;
+  PetscReal wlte = -1.0, wltea = -1.0, wlter = -1.0;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(adapt, TSADAPT_CLASSID, 1);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 2);
-  if (next_sc) PetscAssertPointer(next_sc, 4);
+  if (next_sc != NULL) PetscAssertPointer(next_sc, 4);
   PetscAssertPointer(next_h, 5);
   PetscAssertPointer(accept, 6);
-  if (next_sc) *next_sc = 0;
+  if (next_sc != NULL) *next_sc = 0;
 
   /* Do not mess with adaptivity while handling events */
-  if (ts->event && ts->event->processing) {
+  if (ts->event != NULL && ts->event->processing == PETSC_TRUE) {
     *next_h = h;
     *accept = PETSC_TRUE;
-    if (adapt->monitor) {
+    if (adapt->monitor != NULL) {
       PetscCall(PetscViewerASCIIAddTab(adapt->monitor, ((PetscObject)adapt)->tablevel));
 
       if (ts->event->iterctr == 0) {
@@ -978,13 +970,11 @@ PetscErrorCode TSAdaptChoose(TSAdapt adapt, TS ts, PetscReal h, PetscInt *next_s
   PetscUseTypeMethod(adapt, choose, ts, h, &scheme, next_h, accept, &wlte, &wltea, &wlter);
   PetscCheck(scheme >= 0 && (ncandidates <= 0 || scheme < ncandidates), PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_OUTOFRANGE, "Chosen scheme %" PetscInt_FMT " not in valid range 0..%" PetscInt_FMT, scheme, ncandidates - 1);
   PetscCheck(*next_h >= 0, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_OUTOFRANGE, "Computed step size %g must be positive", (double)*next_h);
-  if (next_sc) *next_sc = scheme;
+  if (next_sc != NULL) *next_sc = scheme;
 
-  if (*accept && ts->exact_final_time == TS_EXACTFINALTIME_MATCHSTEP) {
+  if (*accept == PETSC_TRUE && ts->exact_final_time == TS_EXACTFINALTIME_MATCHSTEP) {
     /* Increase/reduce step size if end time of next step is close to or overshoots max time */
-    PetscReal t = ts->ptime + ts->time_step, tend, tmax, h1, hmax;
-    PetscReal a = (PetscReal)(1.0 + adapt->matchstepfac[0]);
-    PetscReal b = adapt->matchstepfac[1];
+    PetscReal t = ts->ptime + ts->time_step, tend, tmax, h1, hmax, a = (PetscReal)(1.0 + adapt->matchstepfac[0]), b = adapt->matchstepfac[1];
 
     /*
       Logic in using 'dt_span_cached':
@@ -1005,10 +995,10 @@ PetscErrorCode TSAdaptChoose(TSAdapt adapt, TS ts, PetscReal h, PetscInt *next_s
     h1   = *next_h;
     tend = t + h1;
 
-    if (ts->eval_times && ts->eval_times->time_point_idx < ts->eval_times->num_time_points) {
+    if (ts->eval_times != NULL && ts->eval_times->time_point_idx < ts->eval_times->num_time_points) {
       PetscCheck(ts->eval_times->worktol == 0, PetscObjectComm((PetscObject)adapt), PETSC_ERR_PLIB, "Unexpected state (tspan->worktol != 0) in TSAdaptChoose()");
       ts->eval_times->worktol = ts->eval_times->reltol * h1 + ts->eval_times->abstol;
-      if (PetscIsCloseAtTol(t, ts->eval_times->time_points[ts->eval_times->time_point_idx], ts->eval_times->worktol, 0)) /* hit a span time point */
+      if (PetscIsCloseAtTol(t, ts->eval_times->time_points[ts->eval_times->time_point_idx], ts->eval_times->worktol, 0) == PETSC_TRUE) /* hit a span time point */
         if (ts->eval_times->time_point_idx + 1 < ts->eval_times->num_time_points) tmax = ts->eval_times->time_points[ts->eval_times->time_point_idx + 1];
         else tmax = ts->max_time; /* hit the last span time point */
       else tmax = ts->eval_times->time_points[ts->eval_times->time_point_idx];
@@ -1019,17 +1009,17 @@ PetscErrorCode TSAdaptChoose(TSAdapt adapt, TS ts, PetscReal h, PetscInt *next_s
     if (t < tmax && tend > tmax) *next_h = hmax;
     if (t < tmax && tend < tmax && h1 * b > hmax) *next_h = hmax / 2;
     if (t < tmax && tend < tmax && h1 * a > hmax) *next_h = hmax;
-    if (ts->eval_times && h1 != *next_h && !adapt->dt_eval_times_cached) adapt->dt_eval_times_cached = h1; /* cache the step size if it is to be changed    */
-    if (ts->eval_times && h1 == *next_h && adapt->dt_eval_times_cached) adapt->dt_eval_times_cached = 0;   /* clear the cache if the step size is unchanged */
+    if (ts->eval_times != NULL && h1 != *next_h && !adapt->dt_eval_times_cached) adapt->dt_eval_times_cached = h1; /* cache the step size if it is to be changed    */
+    if (ts->eval_times != NULL && h1 == *next_h && adapt->dt_eval_times_cached) adapt->dt_eval_times_cached = 0;   /* clear the cache if the step size is unchanged */
   }
-  if (adapt->monitor) {
+  if (adapt->monitor != NULL) {
     const char *sc_name = (scheme < ncandidates) ? adapt->candidates.name[scheme] : "";
     PetscCall(PetscViewerASCIIAddTab(adapt->monitor, ((PetscObject)adapt)->tablevel));
     if (wlte < 0) {
-      PetscCall(PetscViewerASCIIPrintf(adapt->monitor, "TSAdapt %s %s %" PetscInt_FMT ":%s step %3" PetscInt_FMT " %s t=%-11g+%10.3e dt=%-10.3e\n", ((PetscObject)adapt)->type_name, ((PetscObject)ts)->type_name, scheme, sc_name, ts->steps, *accept ? "accepted" : "rejected",
+      PetscCall(PetscViewerASCIIPrintf(adapt->monitor, "TSAdapt %s %s %" PetscInt_FMT ":%s step %3" PetscInt_FMT " %s t=%-11g+%10.3e dt=%-10.3e\n", ((PetscObject)adapt)->type_name, ((PetscObject)ts)->type_name, scheme, sc_name, ts->steps, *accept == PETSC_TRUE ? "accepted" : "rejected",
                                        (double)ts->ptime, (double)h, (double)*next_h));
     } else {
-      PetscCall(PetscViewerASCIIPrintf(adapt->monitor, "TSAdapt %s %s %" PetscInt_FMT ":%s step %3" PetscInt_FMT " %s t=%-11g+%10.3e dt=%-10.3e wlte=%5.3g  wltea=%5.3g wlter=%5.3g\n", ((PetscObject)adapt)->type_name, ((PetscObject)ts)->type_name, scheme, sc_name, ts->steps, *accept ? "accepted" : "rejected",
+      PetscCall(PetscViewerASCIIPrintf(adapt->monitor, "TSAdapt %s %s %" PetscInt_FMT ":%s step %3" PetscInt_FMT " %s t=%-11g+%10.3e dt=%-10.3e wlte=%5.3g  wltea=%5.3g wlter=%5.3g\n", ((PetscObject)adapt)->type_name, ((PetscObject)ts)->type_name, scheme, sc_name, ts->steps, *accept == PETSC_TRUE ? "accepted" : "rejected",
                                        (double)ts->ptime, (double)h, (double)*next_h, (double)wlte, (double)wltea, (double)wlter));
     }
     PetscCall(PetscViewerASCIISubtractTab(adapt->monitor, ((PetscObject)adapt)->tablevel));
@@ -1099,21 +1089,21 @@ PetscErrorCode TSAdaptCheckStage(TSAdapt adapt, TS ts, PetscReal t, Vec Y, Petsc
   PetscAssertPointer(accept, 5);
   *accept = PETSC_TRUE;
 
-  if (adapt->checkstage) {
+  if (adapt->checkstage != NULL) {
     PetscCallBack("TSAdapt callback check stage", (*adapt->checkstage)(adapt, ts, t, Y, accept));
-    if (!*accept) {
+    if (*accept == PETSC_FALSE) {
       PetscCall(PetscStrncpy(reject_stage_message, "rejected by TSAdaptSetCheckStage", sizeof(reject_stage_message)));
       goto reject_stage;
     }
   }
 
   PetscCall(TSFunctionDomainError(ts, t, Y, &func_accept));
-  if (!func_accept) {
+  if (func_accept == PETSC_FALSE) {
     PetscCall(PetscStrncpy(reject_stage_message, "rejected by TSSetFunctionDomainError()", sizeof(reject_stage_message)));
     goto reject_stage;
   }
 
-  if (ts->snes) PetscCall(SNESGetConvergedReason(ts->snes, &snesreason));
+  if (ts->snes != NULL) PetscCall(SNESGetConvergedReason(ts->snes, &snesreason));
   if (snesreason < 0) {
     // SNES_DIVERGED_FUNCTION_DOMAIN should not count against ts->max_snes_failures, see !6581 and commit 6c6709e3a
     if (snesreason != SNES_DIVERGED_FUNCTION_DOMAIN && ++ts->num_snes_failures >= ts->max_snes_failures && ts->max_snes_failures != PETSC_UNLIMITED) {
@@ -1127,7 +1117,7 @@ PetscErrorCode TSAdaptCheckStage(TSAdapt adapt, TS ts, PetscReal t, Vec Y, Petsc
 reject_stage:
   *accept = PETSC_FALSE;
   PetscCall(PetscInfo(ts, "Step=%" PetscInt_FMT ", %s\n", ts->steps, reject_stage_message));
-  if (adapt->monitor) {
+  if (adapt->monitor != NULL) {
     PetscCall(PetscViewerASCIIAddTab(adapt->monitor, ((PetscObject)adapt)->tablevel));
     PetscCall(PetscViewerASCIIPrintf(adapt->monitor, "TSAdapt %s step %3" PetscInt_FMT " stage rejected t=%-11g+%10.3e, %s", ((PetscObject)adapt)->type_name, ts->steps, (double)ts->ptime, (double)ts->time_step, reject_stage_message));
     PetscCall(PetscViewerASCIISubtractTab(adapt->monitor, ((PetscObject)adapt)->tablevel));
@@ -1138,10 +1128,8 @@ reject_stage:
     new_dt = dt * adapt->scale_solve_failed;
     PetscCall(TSSetTimeStep(ts, new_dt));
     adapt->timestepjustdecreased += adapt->timestepjustdecreased_delay;
-    if (adapt->monitor) PetscCall(PetscViewerASCIIPrintf(adapt->monitor, ", retrying with dt=%-10.3e\n", (double)new_dt));
-  } else if (adapt->monitor) {
-    PetscCall(PetscViewerASCIIPrintf(adapt->monitor, "\n"));
-  }
+    if (adapt->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(adapt->monitor, ", retrying with dt=%-10.3e\n", (double)new_dt));
+  } else if (adapt->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(adapt->monitor, "\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

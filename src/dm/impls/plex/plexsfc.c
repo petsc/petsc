@@ -17,7 +17,7 @@ typedef struct {
   ZCode      *zstarts;
 } ZLayout;
 
-// ***** Overview of ZCode *******
+// Overview of ZCode
 // The SFC uses integer indexing for each dimension and encodes them into a single integer by interleaving the bits of each index.
 // This is known as Morton encoding, and is referred to as ZCode in this code.
 // So for index i having bits [i2,i1,i0], and similar for indexes j and k, the ZCode (Morton number) would be:
@@ -109,12 +109,12 @@ static PetscErrorCode ZLayoutCreate(PetscMPIInt size, const PetscInt eextent[3],
   layout->zstarts[0]   = 0;
   // This loop traverses all vertices in the global domain, so is worth making fast. We use ZStepBound
   for (PetscMPIInt r = 0; r < size; r++) {
-    PetscInt elems_needed = (total_elems / size) + (total_elems % size > r), count;
-    for (count = 0; count < elems_needed; z++) {
+    PetscInt elems_needed = (total_elems / size) + (total_elems % size > r);
+    for (PetscInt count = 0; count < elems_needed; z++) {
       ZCode skip = ZStepOct(z); // optimistically attempt a longer step
       for (ZCode s = skip;; s >>= 3) {
         Ijk trial = ZCodeSplit(z + s);
-        if (IjkActive(layout->eextent, trial)) {
+        if (IjkActive(layout->eextent, trial) == PETSC_TRUE) {
           while (count + s + 1 > (ZCode)elems_needed) s >>= 3; // Shrink the octet
           count += s + 1;
           z += s;
@@ -169,7 +169,7 @@ static PetscErrorCode ZLayoutCreate(PetscMPIInt size, const PetscInt eextent[3],
     // stranded vertices.
     for (; z <= ZEncode(layout->vextent); z++) {
       Ijk loc = ZCodeSplit(z);
-      if (IjkActive(layout->eextent, loc)) break;
+      if (IjkActive(layout->eextent, loc) == PETSC_TRUE) break;
       z += ZStepOct(z);
     }
     layout->zstarts[r + 1] = z;
@@ -183,7 +183,7 @@ static PetscInt ZLayoutElementsOnRank(const ZLayout *layout, PetscMPIInt rank)
   PetscInt remote_elem = 0;
   for (ZCode rz = layout->zstarts[rank]; rz < layout->zstarts[rank + 1]; rz++) {
     Ijk loc = ZCodeSplit(rz);
-    if (IjkActive(layout->eextent, loc)) remote_elem++;
+    if (IjkActive(layout->eextent, loc) == PETSC_TRUE) remote_elem++;
     else rz += ZStepOct(rz);
   }
   return remote_elem;
@@ -224,14 +224,12 @@ static PetscErrorCode DMPlexCreateBoxMesh_Tensor_SFC_Periodicity_Private(DM dm, 
 
   PetscInt num_directions = 0;
   for (PetscInt direction = 0; direction < dim; direction++) {
-    PetscCount   num_faces;
+    PetscCount   num_faces, num_multiroots = 0;
     PetscInt    *faces;
     ZCode       *donor_verts, *donor_minz;
     PetscSFNode *leaf;
-    PetscCount   num_multiroots = 0;
-    PetscInt     pStart, pEnd;
+    PetscInt     pStart, pEnd, inum_faces;
     PetscBool    sorted;
-    PetscInt     inum_faces;
 
     if (periodicity[direction] != DM_BOUNDARY_PERIODIC) continue;
     PetscCall(PetscSegBufferGetSize(per_faces[direction], &num_faces));
@@ -249,7 +247,7 @@ static PetscErrorCode DMPlexCreateBoxMesh_Tensor_SFC_Periodicity_Private(DM dm, 
     PetscCall(PetscSortedInt64(inum_faces, (const PetscInt64 *)donor_minz, &sorted));
     // If a donor vertex were chosen to broker multiple faces, we would have a logic error.
     // Checking for sorting is a cheap check that there are no duplicates.
-    PetscCheck(sorted, PETSC_COMM_SELF, PETSC_ERR_PLIB, "minz not sorted; possible duplicates not checked");
+    PetscCheck(sorted == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "minz not sorted; possible duplicates not checked");
     for (PetscCount i = 0; i < num_faces;) {
       ZCode       z = donor_minz[i];
       PetscMPIInt remote_rank, remote_count = 0;
@@ -267,7 +265,7 @@ static PetscErrorCode DMPlexCreateBoxMesh_Tensor_SFC_Periodicity_Private(DM dm, 
           if (i == num_faces) break;
           z = donor_minz[i];
         }
-        if (IjkActive(layout->vextent, loc)) remote_count++;
+        if (IjkActive(layout->vextent, loc) == PETSC_TRUE) remote_count++;
       }
     }
     PetscCall(PetscFree(donor_minz));
@@ -290,13 +288,14 @@ static PetscErrorCode DMPlexCreateBoxMesh_Tensor_SFC_Periodicity_Private(DM dm, 
     PetscCall(PetscSegBufferExtractInPlace(my_donor_faces[direction], &my_donors));
     PetscCall(PetscMalloc1(vEnd - vStart, &my_donor_indices));
     for (PetscCount i = 0; i < num_my_donors; i++) {
-      PetscInt f = my_donors[i];
-      PetscInt num_points, *points = NULL, minv = PETSC_INT_MAX;
+      PetscInt  f      = my_donors[i], num_points;
+      PetscInt *points = NULL;
+      PetscInt  minv   = PETSC_INT_MAX;
 
       PetscCall(DMPlexGetTransitiveClosure(dm, f, PETSC_TRUE, &num_points, &points));
       for (PetscInt j = 0; j < num_points; j++) {
         PetscInt p = points[2 * j];
-        if (!IsPointInsideStratum(p, vStart, vEnd)) continue;
+        if (IsPointInsideStratum(p, vStart, vEnd) == PETSC_FALSE) continue;
         minv = PetscMin(minv, p);
       }
       PetscCall(DMPlexRestoreTransitiveClosure(dm, f, PETSC_TRUE, &num_points, &points));
@@ -357,7 +356,7 @@ static PetscErrorCode DMPlexOrientFieldPointIndex(DM dm, PetscSection section, P
 
   PetscFunctionBeginUser;
   PetscCall(PetscSectionGetFieldPointSyms(section, field, 1, point_ornt, &perms, NULL));
-  if (!perms) PetscFunctionReturn(PETSC_SUCCESS); // section may not have symmetries, such as Q2 finite elements
+  if (perms == NULL) PetscFunctionReturn(PETSC_SUCCESS); // section may not have symmetries, such as Q2 finite elements
   PetscCall(PetscSectionGetDof(section, point, &dof));
   PetscCall(PetscSectionGetOffset(section, point, &off));
   PetscCheck(off + dof <= array_size, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Section indices exceed index array bounds");
@@ -365,7 +364,7 @@ static PetscErrorCode DMPlexOrientFieldPointIndex(DM dm, PetscSection section, P
   PetscArraycpy(copy, &array[off], dof);
 
   for (PetscInt i = 0; i < dof; i++) {
-    if (perms[0]) array[off + perms[0][i]] = copy[i];
+    if (perms[0] != NULL) array[off + perms[0][i]] = copy[i];
   }
 
   PetscCall(PetscSectionRestoreFieldPointSyms(section, field, 1, point_ornt, &perms, NULL));
@@ -383,7 +382,7 @@ static PetscErrorCode DMPlexOrientFieldPointVec(DM dm, PetscSection section, Pet
 
   PetscFunctionBeginUser;
   PetscCall(PetscSectionGetFieldPointSyms(section, field, 1, point_ornt, &perms, &rots));
-  if (!perms) PetscFunctionReturn(PETSC_SUCCESS); // section may not have symmetries, such as Q2 finite elements
+  if (perms == NULL) PetscFunctionReturn(PETSC_SUCCESS); // section may not have symmetries, such as Q2 finite elements
   PetscCall(PetscSectionGetDof(section, point, &dof));
   PetscCall(PetscSectionGetOffset(section, point, &off));
   PetscCall(VecGetArray(V, &V_arr));
@@ -391,8 +390,8 @@ static PetscErrorCode DMPlexOrientFieldPointVec(DM dm, PetscSection section, Pet
   PetscArraycpy(copy, &V_arr[off], dof);
 
   for (PetscInt i = 0; i < dof; i++) {
-    if (perms[0]) V_arr[off + perms[0][i]] = copy[i];
-    if (rots[0]) V_arr[off + perms[0][i]] *= rots[0][i];
+    if (perms[0] != NULL) V_arr[off + perms[0][i]] = copy[i];
+    if (rots[0] != NULL) V_arr[off + perms[0][i]] *= rots[0][i];
   }
 
   PetscCall(PetscSectionRestoreFieldPointSyms(section, field, 1, point_ornt, &perms, &rots));
@@ -418,10 +417,10 @@ static PetscErrorCode DMPlexOrientPointWithCorrections(DM dm, PetscInt point, Pe
     PetscCall(DMGetCoordinateDM(dm, &cdm));
     PetscCall(DMGetLocalSection(cdm, &csection));
     PetscCall(PetscSectionGetChart(csection, &pStart, &pEnd));
-    if (IsPointInsideStratum(point, pStart, pEnd)) PetscCall(DMPlexOrientFieldPointVec(cdm, csection, 0, coordinates, point, ornt));
+    if (IsPointInsideStratum(point, pStart, pEnd) == PETSC_TRUE) PetscCall(DMPlexOrientFieldPointVec(cdm, csection, 0, coordinates, point, ornt));
   }
 
-  if (perm_section) {
+  if (perm_section != NULL) {
     PetscInt num_fields;
     PetscCall(PetscSectionGetNumFields(perm_section, &num_fields));
     for (PetscInt f = 0; f < num_fields; f++) PetscCall(DMPlexOrientFieldPointIndex(dm, perm_section, f, perm_length, perm, point, ornt));
@@ -447,7 +446,7 @@ static PetscErrorCode CreateDonorToPeriodicSF(DM dm, PetscSF face_sf, PetscInt p
   PetscCall(PetscCalloc2(2 * nroots, &rootdata, 2 * nroots, &leafdata));
   for (PetscInt i = 0; i < nleaves; i++) {
     PetscInt point = filocal[i];
-    PetscCheck(IsPointInsideStratum(point, pStart, pEnd), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Point %" PetscInt_FMT " in leaves exists outside of stratum [%" PetscInt_FMT ", %" PetscInt_FMT ")", point, pStart, pEnd);
+    PetscCheck(IsPointInsideStratum(point, pStart, pEnd) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Point %" PetscInt_FMT " in leaves exists outside of stratum [%" PetscInt_FMT ", %" PetscInt_FMT ")", point, pStart, pEnd);
     leafdata[point] = point_sizes[point - pStart];
   }
   PetscCall(PetscSFReduceBegin(face_sf, MPIU_INT, leafdata, rootdata + nroots, MPIU_SUM));
@@ -463,7 +462,7 @@ static PetscErrorCode CreateDonorToPeriodicSF(DM dm, PetscSF face_sf, PetscInt p
       continue;
     }
     PetscCall(PetscBTSet(*rootbt, p));
-    PetscCheck(IsPointInsideStratum(p, pStart, pEnd), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Point %" PetscInt_FMT " in roots exists outside of stratum [%" PetscInt_FMT ", %" PetscInt_FMT ")", p, pStart, pEnd);
+    PetscCheck(IsPointInsideStratum(p, pStart, pEnd) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Point %" PetscInt_FMT " in roots exists outside of stratum [%" PetscInt_FMT ", %" PetscInt_FMT ")", p, pStart, pEnd);
     PetscInt p_size = point_sizes[p - pStart];
     PetscCheck(donor_dof[p] == p_size, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Reduced leaf data size (%" PetscInt_FMT ") does not match root data size (%" PetscInt_FMT ")", donor_dof[p], p_size);
     rootdata[2 * p]     = root_offset;
@@ -484,8 +483,7 @@ static PetscErrorCode CreateDonorToPeriodicSF(DM dm, PetscSF face_sf, PetscInt p
   PetscCall(PetscMalloc1(leaf_offset, &closure_leaf));
   leaf_offset = 0;
   for (PetscInt i = 0; i < nleaves; i++) {
-    PetscInt point   = filocal[i];
-    PetscInt cl_size = leafdata[2 * point + 1];
+    PetscInt point = filocal[i], cl_size = leafdata[2 * point + 1];
     if (cl_size < 0) continue;
     for (PetscInt j = 0; j < cl_size; j++) {
       closure_leaf[leaf_offset].rank  = firemote[i].rank;
@@ -537,9 +535,11 @@ static inline PetscErrorCode TranslateConeP2D(const PetscInt periodic_cone[], Pe
 static PetscErrorCode DMPlexCorrectOrientationForIsoperiodic(DM dm)
 {
   MPI_Comm        comm;
-  DM_Plex        *plex = (DM_Plex *)dm->data;
-  PetscInt        nroots, nleaves;
-  PetscInt       *local_vec_perm = NULL, local_vec_length = 0, *global_vec_perm = NULL, global_vec_length = 0;
+  DM_Plex        *plex           = (DM_Plex *)dm->data;
+  PetscInt       *local_vec_perm = NULL;
+  PetscInt        nroots, nleaves, local_vec_length = 0;
+  PetscInt       *global_vec_perm   = NULL;
+  PetscInt        global_vec_length = 0;
   const PetscInt *filocal, coords_field_id = 0;
   DM              cdm;
   PetscSection    csection, localSection = NULL;
@@ -552,13 +552,13 @@ static PetscErrorCode DMPlexCorrectOrientationForIsoperiodic(DM dm)
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCallMPI(MPI_Comm_rank(comm, &myrank));
   PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
-  PetscCheck(coordinates, comm, PETSC_ERR_ARG_WRONGSTATE, "DM must have coordinates to setup isoperiodic");
+  PetscCheck(coordinates != NULL, comm, PETSC_ERR_ARG_WRONGSTATE, "DM must have coordinates to setup isoperiodic");
   PetscCall(DMGetCoordinateDM(dm, &cdm));
   PetscCall(DMGetLocalSection(cdm, &csection));
 
   PetscCall(DMGetNaturalSF(dm, &sfNatural_old));
   // Prep data for naturalSF correction
-  if (plex->periodic.num_face_sfs > 0 && sfNatural_old) {
+  if (plex->periodic.num_face_sfs > 0 && sfNatural_old != NULL) {
     PetscSection       globalSection;
     PetscSF            pointSF, sectionSF;
     PetscInt           nleaves;
@@ -583,7 +583,7 @@ static PetscErrorCode DMPlexCorrectOrientationForIsoperiodic(DM dm)
     PetscCall(PetscSFGetGraph(sectionSF, NULL, &nleaves, &ilocal, &iremote));
     for (PetscInt l = 0; l < nleaves; l++) {
       if (iremote[l].rank != myrank) continue;
-      PetscInt local_index        = ilocal ? ilocal[l] : l;
+      PetscInt local_index        = ilocal != NULL ? ilocal[l] : l;
       local_vec_perm[local_index] = global_vec_perm[iremote[l].index];
     }
     PetscCall(PetscSectionDestroy(&globalSection));
@@ -610,7 +610,7 @@ static PetscErrorCode DMPlexCorrectOrientationForIsoperiodic(DM dm)
       PetscCall(DMPlexGetTransitiveClosure(dm, f, PETSC_TRUE, &cl_size, &closure));
       for (PetscInt p = 0; p < cl_size; p++) {
         PetscInt cl_point = closure[2 * p];
-        if (IsPointInsideStratum(cl_point, vStart, vEnd)) num_vertices++;
+        if (IsPointInsideStratum(cl_point, vStart, vEnd) == PETSC_TRUE) num_vertices++;
         else {
           PetscInt cone_size;
           PetscCall(DMPlexGetConeSize(dm, cl_point, &cone_size));
@@ -645,7 +645,7 @@ static PetscErrorCode DMPlexCorrectOrientationForIsoperiodic(DM dm)
         // Pack vertex coordinates
         for (PetscInt p = 0; p < cl_size; p++) {
           PetscInt cl_point = closure[2 * p], dof, offset;
-          if (!IsPointInsideStratum(cl_point, vStart, vEnd)) continue;
+          if (IsPointInsideStratum(cl_point, vStart, vEnd) == PETSC_FALSE) continue;
           mydonor_cones[donor_cone_offset++] = cl_point;
           PetscCall(PetscSectionGetFieldDof(csection, cl_point, coords_field_id, &dof));
           PetscCall(PetscSectionGetFieldOffset(csection, cl_point, coords_field_id, &offset));
@@ -691,8 +691,8 @@ static PetscErrorCode DMPlexCorrectOrientationForIsoperiodic(DM dm)
 
     { // Determine periodic orientation w/rt donor vertices and reorient
       PetscReal tol = PetscSqr(PETSC_MACHINE_EPSILON * 1e3);
-      PetscInt *periodic2donor, dm_depth, maxConeSize;
-      PetscInt  coords_offset = 0, cones_offset = 0;
+      PetscInt *periodic2donor;
+      PetscInt  dm_depth, maxConeSize, coords_offset = 0, cones_offset = 0;
 
       PetscCall(DMPlexGetDepth(dm, &dm_depth));
       PetscCall(DMPlexGetMaxSizes(dm, &maxConeSize, NULL));
@@ -701,8 +701,7 @@ static PetscErrorCode DMPlexCorrectOrientationForIsoperiodic(DM dm)
       // Translate the periodic face vertices into the donor vertices
       // Translation stored in periodic2donor
       for (PetscInt i = 0; i < nleaves; i++) {
-        PetscInt  periodic_face = filocal[i], cl_size, num_verts = face_vertices_size[periodic_face - fStart];
-        PetscInt  cones_size = face_cones_size[periodic_face - fStart], p2d_count = 0;
+        PetscInt  periodic_face = filocal[i], cl_size, num_verts = face_vertices_size[periodic_face - fStart], cones_size = face_cones_size[periodic_face - fStart], p2d_count = 0;
         PetscInt *closure = NULL;
 
         PetscCall(DMPlexGetTransitiveClosure(dm, periodic_face, PETSC_TRUE, &cl_size, &closure));
@@ -710,7 +709,7 @@ static PetscErrorCode DMPlexCorrectOrientationForIsoperiodic(DM dm)
           PetscInt     cl_point = closure[2 * p], coords_size, donor_vertex = -1;
           PetscScalar *coords = NULL;
 
-          if (!IsPointInsideStratum(cl_point, vStart, vEnd)) continue;
+          if (IsPointInsideStratum(cl_point, vStart, vEnd) == PETSC_FALSE) continue;
           PetscCall(DMPlexVecGetClosure(dm, csection, coordinates, cl_point, &coords_size, &coords));
           PetscAssert(coords_size == dim, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Point %" PetscInt_FMT " has dof size %" PetscInt_FMT ", but should match dimension size %" PetscInt_FMT, cl_point, coords_size, dim);
 
@@ -772,7 +771,7 @@ static PetscErrorCode DMPlexCorrectOrientationForIsoperiodic(DM dm)
                 if (donor_cone_size != periodic_cone_size) goto next_cone;
                 for (PetscInt c = 0; c < periodic_cone_size; c++) {
                   cone_matches = SearchIntArray(donor_cone[c], periodic_cone_size, p2d_cone);
-                  if (!cone_matches) goto next_cone;
+                  if (cone_matches == PETSC_FALSE) goto next_cone;
                 }
                 // Save the found donor cone's point to the translation array. These will be used for higher depth points.
                 // i.e. we save the edge translations for when we look for face cones
@@ -794,8 +793,8 @@ static PetscErrorCode DMPlexCorrectOrientationForIsoperiodic(DM dm)
                 PetscCall(DMPlexGetCellType(dm, periodic_point, &cell_type));
                 PetscCall(DMPlexGetConeSize(dm, periodic_point, &cell_type_cone_size));
                 PetscCall(DMPolytopeMatchOrientation(cell_type, cell_type_cone_size, donor_cone, p2d_cone, &ornt, &found));
-                PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Could not find transformation between donor (%" PetscInt_FMT ") and periodic (%" PetscInt_FMT ") cone's", periodic_point, donor_point);
-                if (debug_printing) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Reorienting point %" PetscInt_FMT " by %" PetscInt_FMT "\n", periodic_point, ornt));
+                PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Could not find transformation between donor (%" PetscInt_FMT ") and periodic (%" PetscInt_FMT ") cone's", periodic_point, donor_point);
+                if (debug_printing == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Reorienting point %" PetscInt_FMT " by %" PetscInt_FMT "\n", periodic_point, ornt));
                 PetscCall(DMPlexOrientPointWithCorrections(dm, periodic_point, ornt, localSection, local_vec_length, local_vec_perm));
               }
             }
@@ -818,7 +817,7 @@ static PetscErrorCode DMPlexCorrectOrientationForIsoperiodic(DM dm)
     PetscCall(PetscFree2(face_vertices_size, face_cones_size));
   }
 
-  if (sfNatural_old) { // Correct SFNatural based on the permutation of the local vector
+  if (sfNatural_old != NULL) { // Correct SFNatural based on the permutation of the local vector
     PetscSF      newglob_to_oldglob_sf, sfNatural_old, sfNatural_new;
     PetscSFNode *remote;
 
@@ -880,10 +879,9 @@ static PetscErrorCode DMPlexCreateIsoperiodicPointSF_Private(DM dm, PetscInt num
   PetscCall(DMPlexCorrectOrientationForIsoperiodic(dm));
 
   for (PetscInt f = 0; f < num_face_sfs; f++) {
-    PetscSF   face_sf = face_sfs[f];
+    PetscSF   face_sf = face_sfs[f], sf_closure;
     PetscInt *cl_sizes;
     PetscInt  fStart, fEnd, rootbuffersize, leafbuffersize;
-    PetscSF   sf_closure;
     PetscBT   rootbt;
 
     PetscCall(DMPlexGetHeightStratum(dm, 1, &fStart, &fEnd));
@@ -914,7 +912,7 @@ static PetscErrorCode DMPlexCreateIsoperiodicPointSF_Private(DM dm, PetscInt num
         PetscCall(DMPlexGetTransitiveClosure(dm, p, PETSC_TRUE, &cl_size, &closure));
         for (PetscInt j = 1; j < cl_size; j++) {
           PetscInt c = closure[2 * j];
-          if (pilocal) {
+          if (pilocal != NULL) {
             PetscInt found = -1;
             if (npoints > 0) PetscCall(PetscFindInt(c, npoints, pilocal, &found));
             if (found >= 0) {
@@ -949,9 +947,8 @@ static PetscErrorCode DMPlexCreateIsoperiodicPointSF_Private(DM dm, PetscInt num
         PetscInt    c  = closure[2 * j];
         PetscSFNode lc = leaf_donor_closure[leaf_offset];
         // printf("[%d] face %d.%d: %d ?-- (%d,%d)\n", rank, point, j, c, lc.rank, lc.index);
-        if (new_iremote[c].rank == -1) {
-          new_iremote[c] = lc;
-        } else PetscCheck(new_iremote[c].rank == lc.rank && new_iremote[c].index == lc.index, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Mismatched cone ordering between faces");
+        if (new_iremote[c].rank == -1) new_iremote[c] = lc;
+        else PetscCheck(new_iremote[c].rank == lc.rank && new_iremote[c].index == lc.index, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Mismatched cone ordering between faces");
         leaf_offset++;
       }
       PetscCall(DMPlexRestoreTransitiveClosure(dm, point, PETSC_TRUE, &cl_size, &closure));
@@ -999,8 +996,8 @@ static PetscErrorCode DMGetIsoperiodicPointSF_Plex(DM dm, PetscSF *sf)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->periodic.composed_sf) PetscCall(DMPlexCreateIsoperiodicPointSF_Private(dm, plex->periodic.num_face_sfs, plex->periodic.face_sfs, &plex->periodic.composed_sf, &plex->periodic.periodic_points));
-  if (sf) *sf = plex->periodic.composed_sf;
+  if (plex->periodic.composed_sf == NULL) PetscCall(DMPlexCreateIsoperiodicPointSF_Private(dm, plex->periodic.num_face_sfs, plex->periodic.face_sfs, &plex->periodic.composed_sf, &plex->periodic.periodic_points));
+  if (sf != NULL) *sf = plex->periodic.composed_sf;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1011,7 +1008,7 @@ PetscErrorCode DMPlexMigrateIsoperiodicFaceSF_Internal(DM old_dm, DM dm, PetscSF
   PetscMPIInt rank;
 
   PetscFunctionBegin;
-  if (!plex->periodic.face_sfs) PetscFunctionReturn(PETSC_SUCCESS);
+  if (plex->periodic.face_sfs == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
   PetscCall(DMGetPointSF(dm, &sf_point));
   PetscCall(PetscMalloc1(plex->periodic.num_face_sfs, &new_face_sfs));
@@ -1091,8 +1088,8 @@ PetscErrorCode DMPeriodicCoordinateSetUp_Internal(DM dm)
   PetscInt   dim;
 
   PetscFunctionBegin;
-  if (!plex->periodic.face_sfs) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCheck(plex->periodic.periodic_points, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Isoperiodic PointSF must be created before this function is called");
+  if (plex->periodic.face_sfs == NULL) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCheck(plex->periodic.periodic_points != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Isoperiodic PointSF must be created before this function is called");
 
   PetscCall(DMGetCoordinateDim(dm, &dim));
   dm->periodic.num_affines = plex->periodic.num_face_sfs;
@@ -1182,15 +1179,11 @@ PetscErrorCode DMPlexCreateBoxMesh_Tensor_SFC_Internal(DM dm, PetscInt dim, cons
   };
   const Ijk *const closure_dim[] = {NULL, closure_1, closure_2, closure_3};
   // This must be kept consistent with DMPlexCreateCubeMesh_Internal
-  const PetscInt        face_marker_1[]   = {1, 2};
-  const PetscInt        face_marker_2[]   = {4, 2, 1, 3};
-  const PetscInt        face_marker_3[]   = {6, 5, 3, 4, 1, 2};
+  const PetscInt        face_marker_1[] = {1, 2}, face_marker_2[] = {4, 2, 1, 3}, face_marker_3[] = {6, 5, 3, 4, 1, 2};
   const PetscInt *const face_marker_dim[] = {NULL, face_marker_1, face_marker_2, face_marker_3};
   // Orient faces so the normal is in the positive axis and the first vertex is the one closest to zero.
   // These orientations can be determined by examining cones of a reference quad and hex element.
-  const PetscInt        face_orient_1[]   = {0, 0};
-  const PetscInt        face_orient_2[]   = {-1, 0, 0, -1};
-  const PetscInt        face_orient_3[]   = {-2, 0, -2, 1, -2, 0};
+  const PetscInt        face_orient_1[] = {0, 0}, face_orient_2[] = {-1, 0, 0, -1}, face_orient_3[] = {-2, 0, -2, 1, -2, 0};
   const PetscInt *const face_orient_dim[] = {NULL, face_orient_1, face_orient_2, face_orient_3};
 
   PetscFunctionBegin;
@@ -1212,18 +1205,17 @@ PetscErrorCode DMPlexCreateBoxMesh_Tensor_SFC_Internal(DM dm, PetscInt dim, cons
   PetscInt local_elems = 0;
   for (ZCode z = layout.zstarts[rank]; z < layout.zstarts[rank + 1]; z++) {
     Ijk loc = ZCodeSplit(z);
-    if (IjkActive(layout.vextent, loc)) PetscCall(PetscZSetAdd(vset, z));
+    if (IjkActive(layout.vextent, loc) == PETSC_TRUE) PetscCall(PetscZSetAdd(vset, z));
     else {
       z += ZStepOct(z);
       continue;
     }
-    if (IjkActive(layout.eextent, loc)) {
+    if (IjkActive(layout.eextent, loc) == PETSC_TRUE) {
       local_elems++;
       // Add all neighboring vertices to set
       for (PetscInt n = 0; n < PetscPowInt(2, dim); n++) {
-        Ijk   inc  = closure_dim[dim][n];
-        Ijk   nloc = {loc.i + inc.i, loc.j + inc.j, loc.k + inc.k};
-        ZCode v    = ZEncode(nloc);
+        Ijk   inc = closure_dim[dim][n], nloc = {loc.i + inc.i, loc.j + inc.j, loc.k + inc.k};
+        ZCode v = ZEncode(nloc);
         PetscCall(PetscZSetAdd(vset, v));
       }
     }
@@ -1244,16 +1236,15 @@ PetscErrorCode DMPlexCreateBoxMesh_Tensor_SFC_Internal(DM dm, PetscInt dim, cons
     PetscInt e = 0;
     for (ZCode z = layout.zstarts[rank]; z < layout.zstarts[rank + 1]; z++) {
       Ijk loc = ZCodeSplit(z);
-      if (!IjkActive(layout.eextent, loc)) {
+      if (IjkActive(layout.eextent, loc) == PETSC_FALSE) {
         z += ZStepOct(z);
         continue;
       }
       PetscInt cone[8], orient[8] = {0};
       for (PetscInt n = 0; n < PetscPowInt(2, dim); n++) {
-        Ijk      inc  = closure_dim[dim][n];
-        Ijk      nloc = {loc.i + inc.i, loc.j + inc.j, loc.k + inc.k};
-        ZCode    v    = ZEncode(nloc);
-        PetscInt ci   = ZCodeFind(v, local_verts, vert_z);
+        Ijk      inc = closure_dim[dim][n], nloc = {loc.i + inc.i, loc.j + inc.j, loc.k + inc.k};
+        ZCode    v  = ZEncode(nloc);
+        PetscInt ci = ZCodeFind(v, local_verts, vert_z);
         PetscAssert(ci >= 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Did not find neighbor vertex in set");
         cone[n] = local_elems + ci;
       }
@@ -1298,7 +1289,7 @@ PetscErrorCode DMPlexCreateBoxMesh_Tensor_SFC_Internal(DM dm, PetscInt dim, cons
           if (i == num_ghosts) break;
           z = vert_z[owned_verts + i];
         }
-        if (IjkActive(layout.vextent, loc)) remote_count++;
+        if (IjkActive(layout.vextent, loc) == PETSC_TRUE) remote_count++;
         else rz += ZStepOct(rz);
       }
     }
@@ -1339,7 +1330,7 @@ PetscErrorCode DMPlexCreateBoxMesh_Tensor_SFC_Internal(DM dm, PetscInt dim, cons
     PetscCall(DMSetCoordinatesLocal(dm, coordinates));
     PetscCall(VecDestroy(&coordinates));
   }
-  if (interpolate) {
+  if (interpolate == PETSC_TRUE) {
     PetscCall(DMPlexInterpolateInPlace_Internal(dm));
 
     DMLabel label;
@@ -1360,7 +1351,7 @@ PetscErrorCode DMPlexCreateBoxMesh_Tensor_SFC_Internal(DM dm, PetscInt dim, cons
       PetscInt bc_count[6] = {0};
       for (PetscInt i = 0; i < npoints; i++) {
         PetscInt p = points[2 * i];
-        if (!IsPointInsideStratum(p, vStart, vEnd)) continue;
+        if (IsPointInsideStratum(p, vStart, vEnd) == PETSC_FALSE) continue;
         fverts[num_fverts++] = p;
         Ijk loc              = ZCodeSplit(vert_z[p - vStart]);
         // Convention here matches DMPlexCreateCubeMesh_Internal
@@ -1470,9 +1461,9 @@ PetscErrorCode DMPlexSetIsoperiodicFaceSF(DM dm, PetscInt num_face_sfs, PetscSF 
   for (PetscInt i = 0; i < num_face_sfs; i++) plex->periodic.face_sfs[i] = face_sfs[i];
 
   DM cdm = dm->coordinates[0].dm; // Can't DMGetCoordinateDM because it automatically creates one
-  if (cdm) {
+  if (cdm != NULL) {
     PetscCall(DMPlexSetIsoperiodicFaceSF(cdm, num_face_sfs, face_sfs));
-    if (face_sfs) cdm->periodic.setup = DMPeriodicCoordinateSetUp_Internal;
+    if (face_sfs != NULL) cdm->periodic.setup = DMPeriodicCoordinateSetUp_Internal;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1500,13 +1491,13 @@ PetscErrorCode DMPlexGetIsoperiodicFaceSF(DM dm, PetscInt *num_face_sfs, const P
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMPLEX, &isPlex));
-  if (isPlex) {
+  if (isPlex == PETSC_TRUE) {
     DM_Plex *plex = (DM_Plex *)dm->data;
-    if (face_sfs) *face_sfs = plex->periodic.face_sfs;
-    if (num_face_sfs) *num_face_sfs = plex->periodic.num_face_sfs;
+    if (face_sfs != NULL) *face_sfs = plex->periodic.face_sfs;
+    if (num_face_sfs != NULL) *num_face_sfs = plex->periodic.num_face_sfs;
   } else {
-    if (face_sfs) *face_sfs = NULL;
-    if (num_face_sfs) *num_face_sfs = 0;
+    if (face_sfs != NULL) *face_sfs = NULL;
+    if (num_face_sfs != NULL) *num_face_sfs = 0;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1558,7 +1549,7 @@ PetscErrorCode DMPlexSetIsoperiodicFaceTransform(DM dm, PetscInt n, const PetscS
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ***** Space-filling-curve reorder of a distributed cell list *****
+// Space-filling-curve reorder of a distributed cell list
 //
 // `DMPlexCreateFromCellListParallelPetsc()` interpolates in parallel. The cost of that interpolation
 // depends on how spatially compact each rank's cells are. Cells supplied in file order leave each
@@ -1593,8 +1584,8 @@ PETSC_INTERN PetscErrorCode DMPlexCurveTypeResolve_Internal(MPI_Comm comm, DMPle
 
   PetscFunctionBegin;
   PetscCall(PetscStrcmp(curvetype, DMPLEXCURVEMORTON, &ismorton));
-  if (known) *known = ismorton;
-  else PetscCheck(ismorton, comm, PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown DMPlexCurveType \"%s\"; only \"%s\" is registered", curvetype ? curvetype : "(null)", DMPLEXCURVEMORTON);
+  if (known != NULL) *known = ismorton;
+  else PetscCheck(ismorton == PETSC_TRUE, comm, PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown DMPlexCurveType \"%s\"; only \"%s\" is registered", curvetype != NULL ? curvetype : "(null)", DMPLEXCURVEMORTON);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1612,8 +1603,7 @@ typedef struct {
 // cache locality. It never partitions, so equal codes are harmless there and a bare code suffices.
 static int ZCodeCompare(const void *a, const void *b, void *ctx)
 {
-  ZCode x = *(const ZCode *)a;
-  ZCode y = *(const ZCode *)b;
+  ZCode x = *(const ZCode *)a, y = *(const ZCode *)b;
 
   (void)ctx;
   return x < y ? -1 : (x > y ? 1 : 0);
@@ -1621,8 +1611,7 @@ static int ZCodeCompare(const void *a, const void *b, void *ctx)
 
 static int ZKeyCompare(const void *a, const void *b, void *ctx)
 {
-  const ZKey *x = (const ZKey *)a;
-  const ZKey *y = (const ZKey *)b;
+  const ZKey *x = (const ZKey *)a, *y = (const ZKey *)b;
 
   (void)ctx;
   if (x->z != y->z) return x->z < y->z ? -1 : 1;
@@ -1649,7 +1638,7 @@ static PetscErrorCode DMPlexCentroidBoundingBox(MPI_Comm comm, PetscBool global,
       hi[d] = PetscMax(hi[d], x);
     }
   }
-  if (global) {
+  if (global == PETSC_TRUE) {
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, lo, 3, MPIU_REAL, MPIU_MIN, comm));
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, hi, 3, MPIU_REAL, MPIU_MAX, comm));
   }
@@ -1948,8 +1937,7 @@ PetscErrorCode DMPlexReorderCellListByCurveFromCentroids(MPI_Comm comm, DMPlexCu
     // to any one destination are contiguous too.
     PetscCall(PetscCalloc4(size, &scounts, size, &rcounts, size + 1, &sdispls, size + 1, &rdispls));
     for (PetscMPIInt d = 0; d < size; ++d) {
-      const PetscInt first = PetscMax(base, ranges[d]);
-      const PetscInt last  = PetscMin(base + nrecv, ranges[d + 1]);
+      const PetscInt first = PetscMax(base, ranges[d]), last = PetscMin(base + nrecv, ranges[d + 1]);
 
       PetscCall(PetscMPIIntCast(PetscMax(0, last - first), &scounts[d]));
     }

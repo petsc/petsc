@@ -20,7 +20,7 @@ PetscErrorCode DMPlexSetMigrationSF(DM dm, PetscSF migrationSF)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (migrationSF) PetscValidHeaderSpecific(migrationSF, PETSCSF_CLASSID, 2);
+  if (migrationSF != NULL) PetscValidHeaderSpecific(migrationSF, PETSCSF_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)migrationSF));
   PetscCall(PetscSFDestroy(&dm->sfMigration));
   dm->sfMigration = migrationSF;
@@ -78,11 +78,11 @@ PetscErrorCode DMPlexCreateGlobalToNaturalSF(DM dm, PetscSection section, PetscS
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
-  if (!sfMigration) {
+  if (sfMigration == NULL) {
     /* If sfMigration is missing, sfNatural cannot be computed and is set to NULL */
     *sfNatural = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
-  } else if (!section) {
+  } else if (section == NULL) {
     /* If the sequential section is not provided (NULL), it is reconstructed from the parallel section */
     PetscSF      sfMigrationInv;
     PetscSection localSection;
@@ -94,12 +94,12 @@ PetscErrorCode DMPlexCreateGlobalToNaturalSF(DM dm, PetscSection section, PetscS
     PetscCall(PetscSFDestroy(&sfMigrationInv));
     destroyFlag = PETSC_TRUE;
   }
-  if (debug) PetscCall(PetscSFView(sfMigration, NULL));
+  if (debug == PETSC_TRUE) PetscCall(PetscSFView(sfMigration, NULL));
   /* Create a new section from distributing the original section */
   PetscCall(PetscSectionCreate(comm, &sectionDist));
   PetscCall(PetscSFDistributeSection(sfMigration, section, &remoteOffsets, sectionDist));
   PetscCall(PetscObjectSetName((PetscObject)sectionDist, "Migrated Section"));
-  if (debug) PetscCall(PetscSectionView(sectionDist, NULL));
+  if (debug == PETSC_TRUE) PetscCall(PetscSectionView(sectionDist, NULL));
   PetscCall(DMSetLocalSection(dm, sectionDist));
   /* If a sequential section is provided but no dof is affected, sfNatural cannot be computed and is set to NULL */
   PetscCall(PetscSectionGetStorageSize(sectionDist, &maxStorageSize));
@@ -111,7 +111,7 @@ PetscErrorCode DMPlexCreateGlobalToNaturalSF(DM dm, PetscSection section, PetscS
 
     /* Get a pruned version of migration SF */
     PetscCall(DMGetGlobalSection(dm, &gSection));
-    if (debug) PetscCall(PetscSectionView(gSection, NULL));
+    if (debug == PETSC_TRUE) PetscCall(PetscSectionView(gSection, NULL));
     PetscCall(PetscSFGetGraph(sfMigration, NULL, &Nl, &leaves, NULL));
     PetscCall(PetscSectionGetChart(gSection, &pStart, &pEnd));
     for (p = pStart, ssize = 0; p < pEnd; ++p) {
@@ -123,7 +123,7 @@ PetscErrorCode DMPlexCreateGlobalToNaturalSF(DM dm, PetscSection section, PetscS
     }
     PetscCall(PetscMalloc3(ssize, &spoints, Nl, &sortleaves, Nl, &indices));
     for (p = 0; p < Nl; ++p) {
-      sortleaves[p] = leaves ? leaves[p] : p;
+      sortleaves[p] = leaves != NULL ? leaves[p] : p;
       indices[p]    = p;
     }
     PetscCall(PetscSortIntWithArray(Nl, sortleaves, indices));
@@ -141,7 +141,7 @@ PetscErrorCode DMPlexCreateGlobalToNaturalSF(DM dm, PetscSection section, PetscS
     PetscCall(PetscSFCreateEmbeddedLeafSF(sfMigration, ssize, spoints, &sfEmbed));
     PetscCall(PetscObjectSetName((PetscObject)sfEmbed, "Embedded SF"));
     PetscCall(PetscFree3(spoints, sortleaves, indices));
-    if (debug) PetscCall(PetscSFView(sfEmbed, NULL));
+    if (debug == PETSC_TRUE) PetscCall(PetscSFView(sfEmbed, NULL));
     /* Create the SF associated with this section
          Roots are natural dofs, leaves are global dofs */
     PetscCall(DMGetPointSF(dm, &sf));
@@ -150,7 +150,7 @@ PetscErrorCode DMPlexCreateGlobalToNaturalSF(DM dm, PetscSection section, PetscS
     PetscCall(PetscSFDestroy(&sfEmbed));
     PetscCall(PetscSectionDestroy(&gLocSection));
     PetscCall(PetscObjectSetName((PetscObject)sfField, "Natural-to-Global SF"));
-    if (debug) PetscCall(PetscSFView(sfField, NULL));
+    if (debug == PETSC_TRUE) PetscCall(PetscSFView(sfField, NULL));
     /* Invert the field SF
          Roots are global dofs, leaves are natural dofs */
     PetscCall(PetscSFCreateInverseSF(sfField, sfNatural));
@@ -158,12 +158,10 @@ PetscErrorCode DMPlexCreateGlobalToNaturalSF(DM dm, PetscSection section, PetscS
     PetscCall(PetscObjectViewFromOptions((PetscObject)*sfNatural, NULL, "-globaltonatural_sf_view"));
     /* Clean up */
     PetscCall(PetscSFDestroy(&sfField));
-  } else {
-    *sfNatural = NULL;
-  }
+  } else *sfNatural = NULL;
   PetscCall(PetscSectionDestroy(&sectionDist));
   PetscCall(PetscFree(remoteOffsets));
-  if (destroyFlag) PetscCall(PetscSectionDestroy(&section));
+  if (destroyFlag == PETSC_TRUE) PetscCall(PetscSectionDestroy(&section));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -200,12 +198,12 @@ PetscErrorCode DMPlexMigrateGlobalToNaturalSF(DM dmOld, DM dmNew, PetscSF sfNatu
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)dmNew, &comm));
-  if (!sfMigration) {
+  if (sfMigration == NULL) {
     /* If sfMigration is missing, sfNatural cannot be computed and is set to NULL */
     *sfNaturalNew = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (debug) PetscCall(PetscSFView(sfMigration, NULL));
+  if (debug == PETSC_TRUE) PetscCall(PetscSFView(sfMigration, NULL));
 
   { // Create oldGlobalSection and newGlobalSection *with* localOffsets
     PetscSection oldLocalSection, newLocalSection;
@@ -223,13 +221,13 @@ PetscErrorCode DMPlexMigrateGlobalToNaturalSF(DM dmOld, DM dmNew, PetscSF sfNatu
     PetscCall(PetscSectionCreateGlobalSection(newLocalSection, pointSF, PETSC_TRUE, PETSC_TRUE, PETSC_TRUE, &newGlobalSection));
 
     PetscCall(PetscObjectSetName((PetscObject)oldLocalSection, "Old Local Section"));
-    if (debug) PetscCall(PetscSectionView(oldLocalSection, NULL));
+    if (debug == PETSC_TRUE) PetscCall(PetscSectionView(oldLocalSection, NULL));
     PetscCall(PetscObjectSetName((PetscObject)oldGlobalSection, "Old Global Section"));
-    if (debug) PetscCall(PetscSectionView(oldGlobalSection, NULL));
+    if (debug == PETSC_TRUE) PetscCall(PetscSectionView(oldGlobalSection, NULL));
     PetscCall(PetscObjectSetName((PetscObject)newLocalSection, "New Local Section"));
-    if (debug) PetscCall(PetscSectionView(newLocalSection, NULL));
+    if (debug == PETSC_TRUE) PetscCall(PetscSectionView(newLocalSection, NULL));
     PetscCall(PetscObjectSetName((PetscObject)newGlobalSection, "New Global Section"));
-    if (debug) PetscCall(PetscSectionView(newGlobalSection, NULL));
+    if (debug == PETSC_TRUE) PetscCall(PetscSectionView(newGlobalSection, NULL));
     PetscCall(PetscSectionDestroy(&newLocalSection));
   }
 
@@ -243,7 +241,7 @@ PetscErrorCode DMPlexMigrateGlobalToNaturalSF(DM dmOld, DM dmNew, PetscSF sfNatu
     PetscCall(PetscMalloc1(lpEnd - lpStart, &remoteOffsets));
     PetscCall(PetscSFBcastBegin(sfMigration, MPIU_INT, PetscSafePointerPlusOffset(oldGlobalSection->atlasOff, -rpStart), PetscSafePointerPlusOffset(remoteOffsets, -lpStart), MPI_REPLACE));
     PetscCall(PetscSFBcastEnd(sfMigration, MPIU_INT, PetscSafePointerPlusOffset(oldGlobalSection->atlasOff, -rpStart), PetscSafePointerPlusOffset(remoteOffsets, -lpStart), MPI_REPLACE));
-    if (debug) {
+    if (debug == PETSC_TRUE) {
       PetscViewer viewer;
 
       PetscCall(PetscPrintf(comm, "Remote Offsets:\n"));
@@ -257,7 +255,7 @@ PetscErrorCode DMPlexMigrateGlobalToNaturalSF(DM dmOld, DM dmNew, PetscSF sfNatu
 
     PetscCall(PetscSFCreateSectionSF(sfMigration, oldGlobalSection, remoteOffsets, newGlobalSection, &oldglob_to_newglob_sf));
     PetscCall(PetscObjectSetName((PetscObject)oldglob_to_newglob_sf, "OldGlobal-to-NewGlobal SF"));
-    if (debug) PetscCall(PetscSFView(oldglob_to_newglob_sf, NULL));
+    if (debug == PETSC_TRUE) PetscCall(PetscSFView(oldglob_to_newglob_sf, NULL));
 
     PetscCall(PetscSFCreateInverseSF(oldglob_to_newglob_sf, &newglob_to_oldglob_sf));
     PetscCall(PetscObjectSetName((PetscObject)newglob_to_oldglob_sf, "NewGlobal-to-OldGlobal SF"));
@@ -304,7 +302,7 @@ PetscErrorCode DMPlexGlobalToNaturalBegin(DM dm, Vec gv, Vec nv)
   PetscCall(PetscLogEventBegin(DMPLEX_GlobalToNaturalBegin, dm, 0, 0, 0));
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (dm->sfNatural) {
+  if (dm->sfNatural != NULL) {
     if (PetscDefined(USE_DEBUG)) {
       PetscSection gs;
       PetscInt     Nl, n;
@@ -323,10 +321,9 @@ PetscErrorCode DMPlexGlobalToNaturalBegin(DM dm, Vec gv, Vec nv)
     PetscCall(PetscSFBcastBegin(dm->sfNatural, MPIU_SCALAR, (PetscScalar *)inarray, outarray, MPI_REPLACE));
     PetscCall(VecRestoreArrayRead(gv, &inarray));
     PetscCall(VecRestoreArray(nv, &outarray));
-  } else if (size == 1) {
-    PetscCall(VecCopy(gv, nv));
-  } else {
-    PetscCheck(!dm->useNatural, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "DM global to natural SF not present. If DMPlexDistribute() was called and a section was defined, report to petsc-maint@mcs.anl.gov.");
+  } else if (size == 1) PetscCall(VecCopy(gv, nv));
+  else {
+    PetscCheck(dm->useNatural == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "DM global to natural SF not present. If DMPlexDistribute() was called and a section was defined, report to petsc-maint@mcs.anl.gov.");
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM global to natural SF was not created. You must call DMSetUseNatural() before DMPlexDistribute().");
   }
   PetscCall(PetscLogEventEnd(DMPLEX_GlobalToNaturalBegin, dm, 0, 0, 0));
@@ -361,7 +358,7 @@ PetscErrorCode DMPlexGlobalToNaturalEnd(DM dm, Vec gv, Vec nv)
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(DMPLEX_GlobalToNaturalEnd, dm, 0, 0, 0));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
-  if (dm->sfNatural) {
+  if (dm->sfNatural != NULL) {
     PetscCall(VecGetArrayRead(gv, &inarray));
     PetscCall(VecGetArray(nv, &outarray));
     PetscCall(PetscSFBcastEnd(dm->sfNatural, MPIU_SCALAR, (PetscScalar *)inarray, outarray, MPI_REPLACE));
@@ -369,7 +366,7 @@ PetscErrorCode DMPlexGlobalToNaturalEnd(DM dm, Vec gv, Vec nv)
     PetscCall(VecRestoreArray(nv, &outarray));
   } else if (size == 1) {
   } else {
-    PetscCheck(!dm->useNatural, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "DM global to natural SF not present. If DMPlexDistribute() was called and a section was defined, report to petsc-maint@mcs.anl.gov.");
+    PetscCheck(dm->useNatural == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "DM global to natural SF not present. If DMPlexDistribute() was called and a section was defined, report to petsc-maint@mcs.anl.gov.");
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM global to natural SF was not created. You must call DMSetUseNatural() before DMPlexDistribute().");
   }
   PetscCall(PetscLogEventEnd(DMPLEX_GlobalToNaturalEnd, dm, 0, 0, 0));
@@ -404,7 +401,7 @@ PetscErrorCode DMPlexNaturalToGlobalBegin(DM dm, Vec nv, Vec gv)
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(DMPLEX_NaturalToGlobalBegin, dm, 0, 0, 0));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
-  if (dm->sfNatural) {
+  if (dm->sfNatural != NULL) {
     /* We only have access to the SF that goes from Global to Natural.
        Instead of inverting dm->sfNatural, we can call PetscSFReduceBegin/End with MPI_Op MPI_SUM.
        Here the SUM really does nothing since sfNatural is one to one, as long as gV is set to zero first. */
@@ -414,10 +411,9 @@ PetscErrorCode DMPlexNaturalToGlobalBegin(DM dm, Vec nv, Vec gv)
     PetscCall(PetscSFReduceBegin(dm->sfNatural, MPIU_SCALAR, (PetscScalar *)inarray, outarray, MPI_SUM));
     PetscCall(VecRestoreArrayRead(nv, &inarray));
     PetscCall(VecRestoreArray(gv, &outarray));
-  } else if (size == 1) {
-    PetscCall(VecCopy(nv, gv));
-  } else {
-    PetscCheck(!dm->useNatural, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "DM global to natural SF not present. If DMPlexDistribute() was called and a section was defined, report to petsc-maint@mcs.anl.gov.");
+  } else if (size == 1) PetscCall(VecCopy(nv, gv));
+  else {
+    PetscCheck(dm->useNatural == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "DM global to natural SF not present. If DMPlexDistribute() was called and a section was defined, report to petsc-maint@mcs.anl.gov.");
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM global to natural SF was not created. You must call DMSetUseNatural() before DMPlexDistribute().");
   }
   PetscCall(PetscLogEventEnd(DMPLEX_NaturalToGlobalBegin, dm, 0, 0, 0));
@@ -452,7 +448,7 @@ PetscErrorCode DMPlexNaturalToGlobalEnd(DM dm, Vec nv, Vec gv)
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(DMPLEX_NaturalToGlobalEnd, dm, 0, 0, 0));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
-  if (dm->sfNatural) {
+  if (dm->sfNatural != NULL) {
     PetscCall(VecGetArrayRead(nv, &inarray));
     PetscCall(VecGetArray(gv, &outarray));
     PetscCall(PetscSFReduceEnd(dm->sfNatural, MPIU_SCALAR, (PetscScalar *)inarray, outarray, MPI_SUM));
@@ -460,7 +456,7 @@ PetscErrorCode DMPlexNaturalToGlobalEnd(DM dm, Vec nv, Vec gv)
     PetscCall(VecRestoreArray(gv, &outarray));
   } else if (size == 1) {
   } else {
-    PetscCheck(!dm->useNatural, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "DM global to natural SF not present. If DMPlexDistribute() was called and a section was defined, report to petsc-maint@mcs.anl.gov.");
+    PetscCheck(dm->useNatural == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "DM global to natural SF not present. If DMPlexDistribute() was called and a section was defined, report to petsc-maint@mcs.anl.gov.");
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM global to natural SF was not created. You must call DMSetUseNatural() before DMPlexDistribute().");
   }
   PetscCall(PetscLogEventEnd(DMPLEX_NaturalToGlobalEnd, dm, 0, 0, 0));
@@ -491,7 +487,7 @@ PetscErrorCode DMPlexCreateNaturalVector(DM dm, Vec *nv)
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
-  if (dm->sfNatural) {
+  if (dm->sfNatural != NULL) {
     PetscInt nleaves, bs, maxbs;
     Vec      v;
 
@@ -512,10 +508,9 @@ PetscErrorCode DMPlexCreateNaturalVector(DM dm, Vec *nv)
     PetscCall(VecSetBlockSize(*nv, bs));
     PetscCall(VecSetType(*nv, dm->vectype));
     PetscCall(VecSetDM(*nv, dm));
-  } else if (size == 1) {
-    PetscCall(DMCreateLocalVector(dm, nv));
-  } else {
-    PetscCheck(!dm->useNatural, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "DM global to natural SF not present. If DMPlexDistribute() was called and a section was defined, report to petsc-maint@mcs.anl.gov.");
+  } else if (size == 1) PetscCall(DMCreateLocalVector(dm, nv));
+  else {
+    PetscCheck(dm->useNatural == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "DM global to natural SF not present. If DMPlexDistribute() was called and a section was defined, report to petsc-maint@mcs.anl.gov.");
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM global to natural SF was not created. You must call DMSetUseNatural() before DMPlexDistribute().");
   }
   PetscFunctionReturn(PETSC_SUCCESS);

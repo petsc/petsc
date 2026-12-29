@@ -20,18 +20,13 @@ static PetscErrorCode MatView_MPIAIJ_PtAP(Mat A, PetscViewer viewer)
   MatCheckProduct(A, 1);
   ptap = (MatProductCtx_APMPI *)A->product->data;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO || format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
-      if (ptap->algType == 0) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "using scalable MatPtAP() implementation\n"));
-      } else if (ptap->algType == 1) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "using nonscalable MatPtAP() implementation\n"));
-      } else if (ptap->algType == 2) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "using allatonce MatPtAP() implementation\n"));
-      } else if (ptap->algType == 3) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "using merged allatonce MatPtAP() implementation\n"));
-      }
+      if (ptap->algType == 0) PetscCall(PetscViewerASCIIPrintf(viewer, "using scalable MatPtAP() implementation\n"));
+      else if (ptap->algType == 1) PetscCall(PetscViewerASCIIPrintf(viewer, "using nonscalable MatPtAP() implementation\n"));
+      else if (ptap->algType == 2) PetscCall(PetscViewerASCIIPrintf(viewer, "using allatonce MatPtAP() implementation\n"));
+      else if (ptap->algType == 3) PetscCall(PetscViewerASCIIPrintf(viewer, "using merged allatonce MatPtAP() implementation\n"));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -50,7 +45,7 @@ PetscErrorCode MatProductCtxDestroy_MPIAIJ_PtAP(PetscCtxRt data)
   PetscCall(MatDestroy(&ptap->A_loc)); /* used by MatTransposeMatMult() */
   PetscCall(MatDestroy(&ptap->Rd));
   PetscCall(MatDestroy(&ptap->Ro));
-  if (ptap->AP_loc) { /* used by alg_rap */
+  if (ptap->AP_loc != NULL) { /* used by alg_rap */
     Mat_SeqAIJ *ap = (Mat_SeqAIJ *)ptap->AP_loc->data;
     PetscCall(PetscFree(ap->i));
     PetscCall(PetscFree2(ap->j, ap->a));
@@ -66,7 +61,7 @@ PetscErrorCode MatProductCtxDestroy_MPIAIJ_PtAP(PetscCtxRt data)
   PetscCall(MatDestroy(&ptap->Pt));
 
   merge = ptap->merge;
-  if (merge) { /* used by alg_ptap */
+  if (merge != NULL) { /* used by alg_ptap */
     PetscCall(PetscFree(merge->id_r));
     PetscCall(PetscFree(merge->len_s));
     PetscCall(PetscFree(merge->len_r));
@@ -94,11 +89,10 @@ PetscErrorCode MatProductCtxDestroy_MPIAIJ_PtAP(PetscCtxRt data)
 PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, Mat C)
 {
   Mat_MPIAIJ          *a = (Mat_MPIAIJ *)A->data, *p = (Mat_MPIAIJ *)P->data;
-  Mat_SeqAIJ          *ad = (Mat_SeqAIJ *)a->A->data, *ao = (Mat_SeqAIJ *)a->B->data;
-  Mat_SeqAIJ          *ap, *p_loc, *p_oth = NULL, *c_seq;
+  Mat_SeqAIJ          *ad = (Mat_SeqAIJ *)a->A->data, *ao = (Mat_SeqAIJ *)a->B->data, *ap, *p_loc, *p_oth = NULL, *c_seq;
   MatProductCtx_APMPI *ptap;
   Mat                  AP_loc, C_loc, C_oth;
-  PetscInt             i, rstart, rend, cm, ncols, row, *api, *apj, am = A->rmap->n, apnz, nout;
+  PetscInt             rstart, rend, cm, ncols, row, *api, *apj, am = A->rmap->n, apnz, nout;
   PetscScalar         *apa;
   const PetscInt      *cols;
   const PetscScalar   *vals;
@@ -106,8 +100,8 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, Mat C)
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
   ptap = (MatProductCtx_APMPI *)C->product->data;
-  PetscCheck(ptap, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
-  PetscCheck(ptap->AP_loc, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
+  PetscCheck(ptap != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
+  PetscCheck(ptap->AP_loc != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
 
   PetscCall(MatZeroEntries(C));
 
@@ -131,12 +125,12 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, Mat C)
   /* 2-2) compute numeric A_loc*P - dominating part */
   /* get data from symbolic products */
   p_loc = (Mat_SeqAIJ *)ptap->P_loc->data;
-  if (ptap->P_oth) p_oth = (Mat_SeqAIJ *)ptap->P_oth->data;
+  if (ptap->P_oth != NULL) p_oth = (Mat_SeqAIJ *)ptap->P_oth->data;
 
   api = ap->i;
   apj = ap->j;
   PetscCall(ISLocalToGlobalMappingApply(ptap->ltog, api[AP_loc->rmap->n], apj, apj));
-  for (i = 0; i < am; i++) {
+  for (PetscInt i = 0; i < am; i++) {
     /* AP[i,:] = A[i,:]*P = Ad*P_loc Ao*P_oth */
     apnz = api[i + 1] - api[i];
     apa  = ap->a + api[i];
@@ -169,21 +163,19 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, Mat C)
   /* If was_assembled is true, then the statement aj[rowstart_diag+dnz_row] = mat_j[col] - cstart; in MatSetValues_MPIAIJ_CopyFromCSRFormat */
   /* is no longer true. Then the more complex function MatSetValues_MPIAIJ() has to be used, where the column index is looked up from */
   /* a table, and other, more complex stuff has to be done. */
-  if (C->assembled) {
+  if (C->assembled == PETSC_TRUE) {
     C->was_assembled = PETSC_TRUE;
     C->assembled     = PETSC_FALSE;
   }
-  if (C->was_assembled) {
-    for (i = 0; i < cm; i++) {
+  if (C->was_assembled == PETSC_TRUE) {
+    for (PetscInt i = 0; i < cm; i++) {
       ncols = c_seq->i[i + 1] - c_seq->i[i];
       row   = rstart + i;
       PetscCall(MatSetValues_MPIAIJ(C, 1, &row, ncols, cols, vals, ADD_VALUES));
       cols += ncols;
       vals += ncols;
     }
-  } else {
-    PetscCall(MatSetValues_MPIAIJ_CopyFromCSRFormat(C, c_seq->j, c_seq->i, c_seq->a));
-  }
+  } else PetscCall(MatSetValues_MPIAIJ_CopyFromCSRFormat(C, c_seq->j, c_seq->i, c_seq->a));
   PetscCall(ISGlobalToLocalMappingApply(ptap->ltog, IS_GTOLM_DROP, c_seq->i[C_loc->rmap->n], c_seq->j, &nout, c_seq->j));
   PetscCheck(c_seq->i[C_loc->rmap->n] == nout, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Incorrect mapping %" PetscInt_FMT " != %" PetscInt_FMT, c_seq->i[C_loc->rmap->n], nout);
 
@@ -193,7 +185,7 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, Mat C)
   cols  = c_seq->j;
   vals  = c_seq->a;
   PetscCall(ISLocalToGlobalMappingApply(ptap->ltog, c_seq->i[C_oth->rmap->n], c_seq->j, c_seq->j));
-  for (i = 0; i < cm; i++) {
+  for (PetscInt i = 0; i < cm; i++) {
     ncols = c_seq->i[i + 1] - c_seq->i[i];
     row   = p->garray[i];
     PetscCall(MatSetValues(C, 1, &row, ncols, cols, vals, ADD_VALUES));
@@ -215,23 +207,23 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, PetscReal fi
   MatProductCtx_APMPI     *ptap;
   Mat_MPIAIJ              *a = (Mat_MPIAIJ *)A->data, *p = (Mat_MPIAIJ *)P->data;
   MPI_Comm                 comm;
-  PetscMPIInt              size, rank;
+  PetscMPIInt              size, rank, tagi, tagj, nrecv, nsend, proc;
   Mat                      P_loc, P_oth;
   PetscFreeSpaceList       free_space = NULL, current_space = NULL;
-  PetscInt                 am = A->rmap->n, pm = P->rmap->n, pN = P->cmap->N, pn = P->cmap->n;
-  PetscInt                *lnk, i, k, pnz, row;
-  PetscMPIInt              tagi, tagj, *len_si, *len_s, *len_ri, nrecv, nsend, proc;
+  PetscInt                 am = A->rmap->n, pm = P->rmap->n, pN = P->cmap->N, pn = P->cmap->n, i, k, pnz, row;
+  PetscInt                *lnk;
+  PetscMPIInt             *len_si, *len_s, *len_ri;
   PETSC_UNUSED PetscMPIInt icompleted = 0;
-  PetscInt               **buf_rj, **buf_ri, **buf_ri_k;
+  PetscInt               **buf_rj, **buf_ri, **buf_ri_k, **nextrow, **nextci;
   const PetscInt          *owners;
-  PetscInt                 len, *dnz, *onz, nzi, nspacedouble;
-  PetscInt                 nrows, *buf_s, *buf_si, *buf_si_i, **nextrow, **nextci;
+  PetscInt                 len, nzi, nspacedouble, nrows;
+  PetscInt                *dnz, *onz, *buf_s, *buf_si, *buf_si_i;
   MPI_Request             *swaits, *rwaits;
   MPI_Status              *sstatus, rstatus;
   PetscLayout              rowmap;
   PetscInt                *owners_co, *coi, *coj; /* i and j array of (p->B)^T*A*P - used in the communication */
   PetscMPIInt             *len_r, *id_r;          /* array of length of comm->size, store send/recv matrix values */
-  PetscInt                *api, *apj, *Jptr, apnz, *prmap = p->garray, con, j, Crmax, *aj, *ai, *pi, nout;
+  PetscInt                *api, *apj, *Jptr, apnz, *prmap = p->garray, con, Crmax, *aj, *ai, *pi, nout;
   Mat_SeqAIJ              *p_loc, *p_oth = NULL, *ad = (Mat_SeqAIJ *)a->A->data, *ao = NULL, *c_loc, *c_oth;
   PetscScalar             *apv;
   PetscHMapI               ta;
@@ -241,7 +233,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, PetscReal fi
 
   PetscFunctionBegin;
   MatCheckProduct(Cmpi, 4);
-  PetscCheck(!Cmpi->product->data, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(Cmpi->product->data == NULL, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -271,7 +263,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, PetscReal fi
 
   /* (1) compute symbolic AP = A_loc*P = Ad*P_loc + Ao*P_oth (api,apj) */
   p_loc = (Mat_SeqAIJ *)P_loc->data;
-  if (P_oth) p_oth = (Mat_SeqAIJ *)P_oth->data;
+  if (P_oth != NULL) p_oth = (Mat_SeqAIJ *)P_oth->data;
 
   /* create and initialize a linked list */
   PetscCall(PetscHMapICreateWithSize(pn, &ta)); /* for compute AP_loc and Cmpi */
@@ -282,11 +274,8 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, PetscReal fi
   PetscCall(PetscLLCondensedCreate_Scalable(Crmax, &lnk));
 
   /* Initial FreeSpace size is fill*(nnz(A) + nnz(P)) */
-  if (ao) {
-    PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], PetscIntSumTruncate(ao->i[am], p_loc->i[pm]))), &free_space));
-  } else {
-    PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], p_loc->i[pm])), &free_space));
-  }
+  if (ao != NULL) PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], PetscIntSumTruncate(ao->i[am], p_loc->i[pm]))), &free_space));
+  else PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], p_loc->i[pm])), &free_space));
   current_space = free_space;
   nspacedouble  = 0;
 
@@ -298,7 +287,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, PetscReal fi
     pi  = p_loc->i;
     nzi = ai[i + 1] - ai[i];
     aj  = PetscSafePointerPlusOffset(ad->j, ai[i]);
-    for (j = 0; j < nzi; j++) {
+    for (PetscInt j = 0; j < nzi; j++) {
       row  = aj[j];
       pnz  = pi[row + 1] - pi[row];
       Jptr = p_loc->j + pi[row];
@@ -306,12 +295,12 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, PetscReal fi
       PetscCall(PetscLLCondensedAddSorted_Scalable(pnz, Jptr, lnk));
     }
     /* off-diagonal portion: Ao[i,:]*P */
-    if (ao) {
+    if (ao != NULL) {
       ai  = ao->i;
       pi  = p_oth->i;
       nzi = ai[i + 1] - ai[i];
       aj  = PetscSafePointerPlusOffset(ao->j, ai[i]);
-      for (j = 0; j < nzi; j++) {
+      for (PetscInt j = 0; j < nzi; j++) {
         row  = aj[j];
         pnz  = pi[row + 1] - pi[row];
         Jptr = p_oth->j + pi[row];
@@ -345,7 +334,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, PetscReal fi
   PetscCall(MatSeqAIJCompactOutExtraColumns_SeqAIJ(ptap->AP_loc, &ptap->ltog));
 
   if (PetscDefined(USE_INFO)) {
-    if (ao) apfill = (PetscReal)api[am] / (ad->i[am] + ao->i[am] + p_loc->i[pm] + 1);
+    if (ao != NULL) apfill = (PetscReal)api[am] / (ad->i[am] + ao->i[am] + p_loc->i[pm] + 1);
     else apfill = (PetscReal)api[am] / (ad->i[am] + p_loc->i[pm] + 1);
     ptap->AP_loc->info.mallocs           = nspacedouble;
     ptap->AP_loc->info.fill_ratio_given  = fill;
@@ -444,7 +433,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, PetscReal fi
   /* add received column indices into ta to update Crmax */
   for (k = 0; k < nrecv; k++) { /* k-th received message */
     Jptr = buf_rj[k];
-    for (j = 0; j < len_r[k]; j++) PetscCall(PetscHMapISet(ta, *(Jptr + j) + 1, 1));
+    for (PetscInt j = 0; j < len_r[k]; j++) PetscCall(PetscHMapISet(ta, *(Jptr + j) + 1, 1));
   }
   PetscCall(PetscHMapIGetSize(ta, &Crmax));
   PetscCall(PetscHMapIDestroy(&ta));
@@ -565,8 +554,8 @@ static inline PetscErrorCode MatPtAPSymbolicComputeOneRowOfAP_private(Mat A, Mat
 {
   Mat_MPIAIJ *a = (Mat_MPIAIJ *)A->data, *p = (Mat_MPIAIJ *)P->data;
   Mat_SeqAIJ *ad = (Mat_SeqAIJ *)a->A->data, *ao = (Mat_SeqAIJ *)a->B->data, *p_oth = (Mat_SeqAIJ *)P_oth->data, *pd = (Mat_SeqAIJ *)p->A->data, *po = (Mat_SeqAIJ *)p->B->data;
-  PetscInt   *ai, nzi, j, *aj, row, col, *pi, *pj, pnz, nzpi, *p_othcols, k;
-  PetscInt    pcstart, pcend, column, offset;
+  PetscInt   *ai, *aj, *pi, *pj, *p_othcols;
+  PetscInt    nzi, row, pnz, nzpi, pcstart, pcend, column, offset;
 
   PetscFunctionBegin;
   pcstart = P->cmap->rstart;
@@ -577,43 +566,40 @@ static inline PetscErrorCode MatPtAPSymbolicComputeOneRowOfAP_private(Mat A, Mat
   ai  = ad->i;
   nzi = ai[i + 1] - ai[i];
   aj  = ad->j + ai[i];
-  for (j = 0; j < nzi; j++) {
+  for (PetscInt j = 0; j < nzi; j++) {
     row    = aj[j];
     offset = row % dof;
     row /= dof;
     nzpi = pd->i[row + 1] - pd->i[row];
     pj   = pd->j + pd->i[row];
-    for (k = 0; k < nzpi; k++) PetscCall(PetscHSetIAdd(dht, pj[k] * dof + offset + pcstart));
+    for (PetscInt k = 0; k < nzpi; k++) PetscCall(PetscHSetIAdd(dht, pj[k] * dof + offset + pcstart));
   }
   /* off-diagonal P */
-  for (j = 0; j < nzi; j++) {
+  for (PetscInt j = 0; j < nzi; j++) {
     row    = aj[j];
     offset = row % dof;
     row /= dof;
     nzpi = po->i[row + 1] - po->i[row];
     pj   = PetscSafePointerPlusOffset(po->j, po->i[row]);
-    for (k = 0; k < nzpi; k++) PetscCall(PetscHSetIAdd(oht, p->garray[pj[k]] * dof + offset));
+    for (PetscInt k = 0; k < nzpi; k++) PetscCall(PetscHSetIAdd(oht, p->garray[pj[k]] * dof + offset));
   }
 
   /* off-diagonal part: Ao[i, :]*P_oth */
-  if (ao) {
+  if (ao != NULL) {
     ai  = ao->i;
     pi  = p_oth->i;
     nzi = ai[i + 1] - ai[i];
     aj  = ao->j + ai[i];
-    for (j = 0; j < nzi; j++) {
+    for (PetscInt j = 0; j < nzi; j++) {
       row       = aj[j];
       offset    = a->garray[row] % dof;
       row       = map[row];
       pnz       = pi[row + 1] - pi[row];
       p_othcols = p_oth->j + pi[row];
-      for (col = 0; col < pnz; col++) {
+      for (PetscInt col = 0; col < pnz; col++) {
         column = p_othcols[col] * dof + offset;
-        if (column >= pcstart && column < pcend) {
-          PetscCall(PetscHSetIAdd(dht, column));
-        } else {
-          PetscCall(PetscHSetIAdd(oht, column));
-        }
+        if (column >= pcstart && column < pcend) PetscCall(PetscHSetIAdd(dht, column));
+        else PetscCall(PetscHSetIAdd(oht, column));
       }
     }
   } /* end if (ao) */
@@ -624,7 +610,7 @@ static inline PetscErrorCode MatPtAPNumericComputeOneRowOfAP_private(Mat A, Mat 
 {
   Mat_MPIAIJ *a = (Mat_MPIAIJ *)A->data, *p = (Mat_MPIAIJ *)P->data;
   Mat_SeqAIJ *ad = (Mat_SeqAIJ *)a->A->data, *ao = (Mat_SeqAIJ *)a->B->data, *p_oth = (Mat_SeqAIJ *)P_oth->data, *pd = (Mat_SeqAIJ *)p->A->data, *po = (Mat_SeqAIJ *)p->B->data;
-  PetscInt   *ai, nzi, j, *aj, row, col, *pi, pnz, *p_othcols, pcstart, *pj, k, nzpi, offset;
+  PetscInt   *ai, nzi, *aj, row, *pi, pnz, *p_othcols, pcstart, *pj, nzpi, offset;
   PetscScalar ra, *aa, *pa;
 
   PetscFunctionBegin;
@@ -636,7 +622,7 @@ static inline PetscErrorCode MatPtAPNumericComputeOneRowOfAP_private(Mat A, Mat 
   nzi = ai[i + 1] - ai[i];
   aj  = ad->j + ai[i];
   aa  = ad->a + ai[i];
-  for (j = 0; j < nzi; j++) {
+  for (PetscInt j = 0; j < nzi; j++) {
     ra     = aa[j];
     row    = aj[j];
     offset = row % dof;
@@ -644,10 +630,10 @@ static inline PetscErrorCode MatPtAPNumericComputeOneRowOfAP_private(Mat A, Mat 
     nzpi = pd->i[row + 1] - pd->i[row];
     pj   = pd->j + pd->i[row];
     pa   = pd->a + pd->i[row];
-    for (k = 0; k < nzpi; k++) PetscCall(PetscHMapIVAddValue(hmap, pj[k] * dof + offset + pcstart, ra * pa[k]));
+    for (PetscInt k = 0; k < nzpi; k++) PetscCall(PetscHMapIVAddValue(hmap, pj[k] * dof + offset + pcstart, ra * pa[k]));
     PetscCall(PetscLogFlops(2.0 * nzpi));
   }
-  for (j = 0; j < nzi; j++) {
+  for (PetscInt j = 0; j < nzi; j++) {
     ra     = aa[j];
     row    = aj[j];
     offset = row % dof;
@@ -655,18 +641,18 @@ static inline PetscErrorCode MatPtAPNumericComputeOneRowOfAP_private(Mat A, Mat 
     nzpi = po->i[row + 1] - po->i[row];
     pj   = PetscSafePointerPlusOffset(po->j, po->i[row]);
     pa   = PetscSafePointerPlusOffset(po->a, po->i[row]);
-    for (k = 0; k < nzpi; k++) PetscCall(PetscHMapIVAddValue(hmap, p->garray[pj[k]] * dof + offset, ra * pa[k]));
+    for (PetscInt k = 0; k < nzpi; k++) PetscCall(PetscHMapIVAddValue(hmap, p->garray[pj[k]] * dof + offset, ra * pa[k]));
     PetscCall(PetscLogFlops(2.0 * nzpi));
   }
 
   /* off-diagonal part: Ao[i, :]*P_oth */
-  if (ao) {
+  if (ao != NULL) {
     ai  = ao->i;
     pi  = p_oth->i;
     nzi = ai[i + 1] - ai[i];
     aj  = ao->j + ai[i];
     aa  = ao->a + ai[i];
-    for (j = 0; j < nzi; j++) {
+    for (PetscInt j = 0; j < nzi; j++) {
       row       = aj[j];
       offset    = a->garray[row] % dof;
       row       = map[row];
@@ -674,7 +660,7 @@ static inline PetscErrorCode MatPtAPNumericComputeOneRowOfAP_private(Mat A, Mat 
       pnz       = pi[row + 1] - pi[row];
       p_othcols = p_oth->j + pi[row];
       pa        = p_oth->a + pi[row];
-      for (col = 0; col < pnz; col++) PetscCall(PetscHMapIVAddValue(hmap, p_othcols[col] * dof + offset, ra * pa[col]));
+      for (PetscInt col = 0; col < pnz; col++) PetscCall(PetscHMapIVAddValue(hmap, p_othcols[col] * dof + offset, ra * pa[col]));
       PetscCall(PetscLogFlops(2.0 * pnz));
     }
   } /* end if (ao) */
@@ -689,9 +675,9 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt do
   Mat_SeqAIJ          *cd, *co, *po = (Mat_SeqAIJ *)p->B->data, *pd = (Mat_SeqAIJ *)p->A->data;
   MatProductCtx_APMPI *ptap;
   PetscHMapIV          hmap;
-  PetscInt             i, j, jj, kk, nzi, *c_rmtj, voff, *c_othj, pn, pon, pcstart, pcend, ccstart, ccend, row, am, *poj, *pdj, *apindices, cmaxr, *c_rmtc, *c_rmtjj, *dcc, *occ, loc;
+  PetscInt             nzi, voff, pn, pon, pcstart, pcend, ccstart, ccend, row, am, cmaxr, loc, offset, ii, pocol;
+  PetscInt            *c_rmtj, *c_othj, *poj, *pdj, *apindices, *c_rmtc, *c_rmtjj, *dcc, *occ;
   PetscScalar         *c_rmta, *c_otha, *poa, *pda, *apvalues, *apvaluestmp, *c_rmtaa;
-  PetscInt             offset, ii, pocol;
   const PetscInt      *mappingindices;
   IS                   map;
   const PetscBool      nooffprocentries = C->nooffprocentries;
@@ -699,8 +685,8 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt do
   PetscFunctionBegin;
   MatCheckProduct(C, 4);
   ptap = (MatProductCtx_APMPI *)C->product->data;
-  PetscCheck(ptap, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
-  PetscCheck(ptap->P_oth, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
+  PetscCheck(ptap != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
+  PetscCheck(ptap->P_oth != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
 
   PetscCall(MatZeroEntries(C));
 
@@ -716,11 +702,11 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt do
   PetscCall(PetscCalloc2(ptap->c_rmti[pon], &c_rmtj, ptap->c_rmti[pon], &c_rmta));
   PetscCall(MatGetLocalSize(A, &am, NULL));
   cmaxr = 0;
-  for (i = 0; i < pon; i++) cmaxr = PetscMax(cmaxr, ptap->c_rmti[i + 1] - ptap->c_rmti[i]);
+  for (PetscInt i = 0; i < pon; i++) cmaxr = PetscMax(cmaxr, ptap->c_rmti[i + 1] - ptap->c_rmti[i]);
   PetscCall(PetscCalloc4(cmaxr, &apindices, cmaxr, &apvalues, cmaxr, &apvaluestmp, pon, &c_rmtc));
   PetscCall(PetscHMapIVCreateWithSize(cmaxr, &hmap));
   PetscCall(ISGetIndices(map, &mappingindices));
-  for (i = 0; i < am && pon; i++) {
+  for (PetscInt i = 0; i < am && pon; i++) {
     PetscCall(PetscHMapIVClear(hmap));
     offset = i % dof;
     ii     = i / dof;
@@ -734,11 +720,11 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt do
     /* Form C(ii, :) */
     poj = po->j + po->i[ii];
     poa = po->a + po->i[ii];
-    for (j = 0; j < nzi; j++) {
+    for (PetscInt j = 0; j < nzi; j++) {
       pocol   = poj[j] * dof + offset;
       c_rmtjj = c_rmtj + ptap->c_rmti[pocol];
       c_rmtaa = c_rmta + ptap->c_rmti[pocol];
-      for (jj = 0; jj < voff; jj++) {
+      for (PetscInt jj = 0; jj < voff; jj++) {
         apvaluestmp[jj] = apvalues[jj] * poa[j];
         /* If the row is empty */
         if (!c_rmtc[pocol]) {
@@ -753,7 +739,7 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt do
           } else { /* new element */
             loc = -(loc + 1);
             /* Move data backward */
-            for (kk = c_rmtc[pocol]; kk > loc; kk--) {
+            for (PetscInt kk = c_rmtc[pocol]; kk > loc; kk--) {
               c_rmtjj[kk] = c_rmtjj[kk - 1];
               c_rmtaa[kk] = c_rmtaa[kk - 1];
             } /* End kk */
@@ -783,10 +769,10 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt do
   co      = (Mat_SeqAIJ *)c->B->data;
 
   cmaxr = 0;
-  for (i = 0; i < pn; i++) cmaxr = PetscMax(cmaxr, (cd->i[i + 1] - cd->i[i]) + (co->i[i + 1] - co->i[i]));
+  for (PetscInt i = 0; i < pn; i++) cmaxr = PetscMax(cmaxr, (cd->i[i + 1] - cd->i[i]) + (co->i[i + 1] - co->i[i]));
   PetscCall(PetscCalloc5(cmaxr, &apindices, cmaxr, &apvalues, cmaxr, &apvaluestmp, pn, &dcc, pn, &occ));
   PetscCall(PetscHMapIVCreateWithSize(cmaxr, &hmap));
-  for (i = 0; i < am && pn; i++) {
+  for (PetscInt i = 0; i < am && pn; i++) {
     PetscCall(PetscHMapIVClear(hmap));
     offset = i % dof;
     ii     = i / dof;
@@ -799,9 +785,9 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt do
     /* Form C(ii, :) */
     pdj = pd->j + pd->i[ii];
     pda = pd->a + pd->i[ii];
-    for (j = 0; j < nzi; j++) {
+    for (PetscInt j = 0; j < nzi; j++) {
       row = pcstart + pdj[j] * dof + offset;
-      for (jj = 0; jj < voff; jj++) apvaluestmp[jj] = apvalues[jj] * pda[j];
+      for (PetscInt jj = 0; jj < voff; jj++) apvaluestmp[jj] = apvalues[jj] * pda[j];
       PetscCall(PetscLogFlops(voff));
       PetscCall(MatSetValues(C, 1, &row, voff, apindices, apvaluestmp, ADD_VALUES));
     }
@@ -815,7 +801,7 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt do
   PetscCall(PetscFree2(c_rmtj, c_rmta));
 
   /* Add contributions from remote */
-  for (i = 0; i < pn; i++) {
+  for (PetscInt i = 0; i < pn; i++) {
     row = i + pcstart;
     PetscCall(MatSetValues(C, 1, &row, ptap->c_othi[i + 1] - ptap->c_othi[i], PetscSafePointerPlusOffset(c_othj, ptap->c_othi[i]), PetscSafePointerPlusOffset(c_otha, ptap->c_othi[i]), ADD_VALUES));
   }
@@ -843,9 +829,9 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pets
   Mat_SeqAIJ          *cd, *co, *po = (Mat_SeqAIJ *)p->B->data, *pd = (Mat_SeqAIJ *)p->A->data;
   MatProductCtx_APMPI *ptap;
   PetscHMapIV          hmap;
-  PetscInt             i, j, jj, kk, nzi, dnzi, *c_rmtj, voff, *c_othj, pn, pon, pcstart, pcend, row, am, *poj, *pdj, *apindices, cmaxr, *c_rmtc, *c_rmtjj, loc;
+  PetscInt             nzi, dnzi, voff, pn, pon, pcstart, pcend, row, am, cmaxr, loc, offset, ii, pocol;
+  PetscInt            *c_rmtj, *c_othj, *poj, *pdj, *apindices, *c_rmtc, *c_rmtjj;
   PetscScalar         *c_rmta, *c_otha, *poa, *pda, *apvalues, *apvaluestmp, *c_rmtaa;
-  PetscInt             offset, ii, pocol;
   const PetscInt      *mappingindices;
   IS                   map;
   const PetscBool      nooffprocentries = C->nooffprocentries;
@@ -853,8 +839,8 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pets
   PetscFunctionBegin;
   MatCheckProduct(C, 4);
   ptap = (MatProductCtx_APMPI *)C->product->data;
-  PetscCheck(ptap, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
-  PetscCheck(ptap->P_oth, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
+  PetscCheck(ptap != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
+  PetscCheck(ptap->P_oth != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
 
   PetscCall(MatZeroEntries(C));
 
@@ -875,14 +861,14 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pets
   pcstart *= dof;
   pcend *= dof;
   cmaxr = 0;
-  for (i = 0; i < pon; i++) cmaxr = PetscMax(cmaxr, ptap->c_rmti[i + 1] - ptap->c_rmti[i]);
+  for (PetscInt i = 0; i < pon; i++) cmaxr = PetscMax(cmaxr, ptap->c_rmti[i + 1] - ptap->c_rmti[i]);
   cd = (Mat_SeqAIJ *)c->A->data;
   co = (Mat_SeqAIJ *)c->B->data;
-  for (i = 0; i < pn; i++) cmaxr = PetscMax(cmaxr, (cd->i[i + 1] - cd->i[i]) + (co->i[i + 1] - co->i[i]));
+  for (PetscInt i = 0; i < pn; i++) cmaxr = PetscMax(cmaxr, (cd->i[i + 1] - cd->i[i]) + (co->i[i + 1] - co->i[i]));
   PetscCall(PetscCalloc4(cmaxr, &apindices, cmaxr, &apvalues, cmaxr, &apvaluestmp, pon, &c_rmtc));
   PetscCall(PetscHMapIVCreateWithSize(cmaxr, &hmap));
   PetscCall(ISGetIndices(map, &mappingindices));
-  for (i = 0; i < am && (pon || pn); i++) {
+  for (PetscInt i = 0; i < am && (pon || pn); i++) {
     PetscCall(PetscHMapIVClear(hmap));
     offset = i % dof;
     ii     = i / dof;
@@ -897,11 +883,11 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pets
     /* Form remote C(ii, :) */
     poj = PetscSafePointerPlusOffset(po->j, po->i[ii]);
     poa = PetscSafePointerPlusOffset(po->a, po->i[ii]);
-    for (j = 0; j < nzi; j++) {
+    for (PetscInt j = 0; j < nzi; j++) {
       pocol   = poj[j] * dof + offset;
       c_rmtjj = c_rmtj + ptap->c_rmti[pocol];
       c_rmtaa = c_rmta + ptap->c_rmti[pocol];
-      for (jj = 0; jj < voff; jj++) {
+      for (PetscInt jj = 0; jj < voff; jj++) {
         apvaluestmp[jj] = apvalues[jj] * poa[j];
         /* If the row is empty */
         if (!c_rmtc[pocol]) {
@@ -916,7 +902,7 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pets
           } else { /* new element */
             loc = -(loc + 1);
             /* Move data backward */
-            for (kk = c_rmtc[pocol]; kk > loc; kk--) {
+            for (PetscInt kk = c_rmtc[pocol]; kk > loc; kk--) {
               c_rmtjj[kk] = c_rmtjj[kk - 1];
               c_rmtaa[kk] = c_rmtaa[kk - 1];
             } /* End kk */
@@ -932,9 +918,9 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pets
     /* Form local C(ii, :) */
     pdj = pd->j + pd->i[ii];
     pda = pd->a + pd->i[ii];
-    for (j = 0; j < dnzi; j++) {
+    for (PetscInt j = 0; j < dnzi; j++) {
       row = pcstart + pdj[j] * dof + offset;
-      for (jj = 0; jj < voff; jj++) apvaluestmp[jj] = apvalues[jj] * pda[j]; /* End kk */
+      for (PetscInt jj = 0; jj < voff; jj++) apvaluestmp[jj] = apvalues[jj] * pda[j]; /* End kk */
       PetscCall(PetscLogFlops(voff));
       PetscCall(MatSetValues(C, 1, &row, voff, apindices, apvaluestmp, ADD_VALUES));
     } /* End j */
@@ -952,7 +938,7 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pets
   PetscCall(PetscFree2(c_rmtj, c_rmta));
 
   /* Add contributions from remote */
-  for (i = 0; i < pn; i++) {
+  for (PetscInt i = 0; i < pn; i++) {
     row = i + pcstart;
     PetscCall(MatSetValues(C, 1, &row, ptap->c_othi[i + 1] - ptap->c_othi[i], PetscSafePointerPlusOffset(c_othj, ptap->c_othi[i]), PetscSafePointerPlusOffset(c_otha, ptap->c_othi[i]), ADD_VALUES));
   }
@@ -987,9 +973,8 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt d
   PetscInt             rootspacesize, *rootspace, *rootspaceoffsets, nleaves;
   const PetscInt      *rootdegrees;
   PetscHSetI           ht, oht, *hta, *hto;
-  PetscInt             pn, pon, *c_rmtc, i, j, nzi, htsize, htosize, *c_rmtj, off, *c_othj, rcvncols, sendncols, *c_rmtoffsets;
-  PetscInt             lidx, *rdj, col, pcstart, pcend, *dnz, *onz, am, arstart, arend, *poj, *pdj;
-  PetscInt             nalg = 2, alg = 0, offset, ii;
+  PetscInt             pn, pon, nzi, htsize, htosize, off, rcvncols, sendncols, lidx, col, pcstart, pcend, am, arstart, arend, nalg = 2, alg = 0, offset, ii;
+  PetscInt            *c_rmtc, *c_rmtj, *c_othj, *c_rmtoffsets, *rdj, *dnz, *onz, *poj, *pdj;
   PetscMPIInt          owner;
   const PetscInt      *mappingindices;
   PetscBool            flg;
@@ -998,7 +983,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt d
 
   PetscFunctionBegin;
   MatCheckProduct(Cmpi, 5);
-  PetscCheck(!Cmpi->product->data, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(Cmpi->product->data == NULL, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
 
   /* Create symbolic parallel matrix Cmpi */
@@ -1023,7 +1008,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt d
   /* The number of columns we will send to remote ranks */
   PetscCall(PetscMalloc1(pon, &c_rmtc));
   PetscCall(PetscMalloc1(pon, &hta));
-  for (i = 0; i < pon; i++) PetscCall(PetscHSetICreate(&hta[i]));
+  for (PetscInt i = 0; i < pon; i++) PetscCall(PetscHSetICreate(&hta[i]));
   PetscCall(MatGetLocalSize(A, &am, NULL));
   PetscCall(MatGetOwnershipRange(A, &arstart, &arend));
   /* Create hash table to merge all columns for C(i, :) */
@@ -1032,7 +1017,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt d
   PetscCall(ISGetIndices(map, &mappingindices));
   ptap->c_rmti[0] = 0;
   /* 2) Pass 1: calculate the size for C_rmt (a matrix need to be sent to other processors)  */
-  for (i = 0; i < am && pon; i++) {
+  for (PetscInt i = 0; i < am && pon; i++) {
     /* Form one row of AP */
     PetscCall(PetscHSetIClear(ht));
     offset = i % dof;
@@ -1047,10 +1032,10 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt d
     if (!htsize) continue;
     /* Form C(ii, :) */
     poj = po->j + po->i[ii];
-    for (j = 0; j < nzi; j++) PetscCall(PetscHSetIUpdate(hta[poj[j] * dof + offset], ht));
+    for (PetscInt j = 0; j < nzi; j++) PetscCall(PetscHSetIUpdate(hta[poj[j] * dof + offset], ht));
   }
 
-  for (i = 0; i < pon; i++) {
+  for (PetscInt i = 0; i < pon; i++) {
     PetscCall(PetscHSetIGetSize(hta[i], &htsize));
     ptap->c_rmti[i + 1] = ptap->c_rmti[i] + htsize;
     c_rmtc[i]           = htsize;
@@ -1058,7 +1043,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt d
 
   PetscCall(PetscMalloc1(ptap->c_rmti[pon], &c_rmtj));
 
-  for (i = 0; i < pon; i++) {
+  for (PetscInt i = 0; i < pon; i++) {
     off = 0;
     PetscCall(PetscHSetIGetElems(hta[i], &off, c_rmtj + ptap->c_rmti[i]));
     PetscCall(PetscHSetIDestroy(&hta[i]));
@@ -1066,7 +1051,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt d
   PetscCall(PetscFree(hta));
 
   PetscCall(PetscMalloc1(pon, &iremote));
-  for (i = 0; i < pon; i++) {
+  for (PetscInt i = 0; i < pon; i++) {
     owner  = 0;
     lidx   = 0;
     offset = i % dof;
@@ -1086,7 +1071,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt d
   PetscCall(PetscSFComputeDegreeBegin(sf, &rootdegrees));
   PetscCall(PetscSFComputeDegreeEnd(sf, &rootdegrees));
   rootspacesize = 0;
-  for (i = 0; i < pn; i++) rootspacesize += rootdegrees[i];
+  for (PetscInt i = 0; i < pn; i++) rootspacesize += rootdegrees[i];
   PetscCall(PetscMalloc1(rootspacesize, &rootspace));
   PetscCall(PetscMalloc1(rootspacesize + 1, &rootspaceoffsets));
   /* Get information from leaves
@@ -1100,9 +1085,9 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt d
   ptap->c_othi[0]     = 0;
   rootspacesize       = 0;
   rootspaceoffsets[0] = 0;
-  for (i = 0; i < pn; i++) {
+  for (PetscInt i = 0; i < pn; i++) {
     rcvncols = 0;
-    for (j = 0; j < rootdegrees[i]; j++) {
+    for (PetscInt j = 0; j < rootdegrees[i]; j++) {
       rcvncols += rootspace[rootspacesize];
       rootspaceoffsets[rootspacesize + 1] = rootspaceoffsets[rootspacesize] + rootspace[rootspacesize];
       rootspacesize++;
@@ -1119,12 +1104,12 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt d
 
   PetscCall(PetscCalloc1(ptap->c_rmti[pon], &iremote));
   nleaves = 0;
-  for (i = 0; i < pon; i++) {
+  for (PetscInt i = 0; i < pon; i++) {
     owner = 0;
     ii    = i / dof;
     PetscCall(PetscLayoutFindOwnerIndex(P->cmap, p->garray[ii], &owner, NULL));
     sendncols = ptap->c_rmti[i + 1] - ptap->c_rmti[i];
-    for (j = 0; j < sendncols; j++) {
+    for (PetscInt j = 0; j < sendncols; j++) {
       iremote[nleaves].rank    = owner;
       iremote[nleaves++].index = c_rmtoffsets[i] + j;
     }
@@ -1144,13 +1129,13 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt d
   pcstart *= dof;
   pcend *= dof;
   PetscCall(PetscMalloc2(pn, &hta, pn, &hto));
-  for (i = 0; i < pn; i++) {
+  for (PetscInt i = 0; i < pn; i++) {
     PetscCall(PetscHSetICreate(&hta[i]));
     PetscCall(PetscHSetICreate(&hto[i]));
   }
   /* Work on local part */
   /* 4) Pass 1: Estimate memory for C_loc */
-  for (i = 0; i < am && pn; i++) {
+  for (PetscInt i = 0; i < am && pn; i++) {
     PetscCall(PetscHSetIClear(ht));
     PetscCall(PetscHSetIClear(oht));
     offset = i % dof;
@@ -1164,7 +1149,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt d
     if (!(htsize + htosize)) continue;
     /* Form C(ii, :) */
     pdj = pd->j + pd->i[ii];
-    for (j = 0; j < nzi; j++) {
+    for (PetscInt j = 0; j < nzi; j++) {
       PetscCall(PetscHSetIUpdate(hta[pdj[j] * dof + offset], ht));
       PetscCall(PetscHSetIUpdate(hto[pdj[j] * dof + offset], oht));
     }
@@ -1179,17 +1164,14 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt d
   PetscCall(PetscSFReduceEnd(ptap->sf, MPIU_INT, c_rmtj, c_othj, MPI_REPLACE));
   PetscCall(PetscFree(c_rmtj));
 
-  for (i = 0; i < pn; i++) {
+  for (PetscInt i = 0; i < pn; i++) {
     nzi = ptap->c_othi[i + 1] - ptap->c_othi[i];
     rdj = PetscSafePointerPlusOffset(c_othj, ptap->c_othi[i]);
-    for (j = 0; j < nzi; j++) {
+    for (PetscInt j = 0; j < nzi; j++) {
       col = rdj[j];
       /* diag part */
-      if (col >= pcstart && col < pcend) {
-        PetscCall(PetscHSetIAdd(hta[i], col));
-      } else { /* off-diagonal */
-        PetscCall(PetscHSetIAdd(hto[i], col));
-      }
+      if (col >= pcstart && col < pcend) PetscCall(PetscHSetIAdd(hta[i], col));
+      else PetscCall(PetscHSetIAdd(hto[i], col)); // off-diagonal
     }
     PetscCall(PetscHSetIGetSize(hta[i], &htsize));
     dnz[i] = htsize;
@@ -1253,9 +1235,8 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pet
   PetscInt             rootspacesize, *rootspace, *rootspaceoffsets, nleaves;
   const PetscInt      *rootdegrees;
   PetscHSetI           ht, oht, *hta, *hto, *htd;
-  PetscInt             pn, pon, *c_rmtc, i, j, nzi, dnzi, htsize, htosize, *c_rmtj, off, *c_othj, rcvncols, sendncols, *c_rmtoffsets;
-  PetscInt             lidx, *rdj, col, pcstart, pcend, *dnz, *onz, am, arstart, arend, *poj, *pdj;
-  PetscInt             nalg = 2, alg = 0, offset, ii;
+  PetscInt             pn, pon, nzi, dnzi, htsize, htosize, off, rcvncols, sendncols, lidx, col, pcstart, pcend, am, arstart, arend, nalg = 2, alg = 0, offset, ii;
+  PetscInt            *c_rmtc, *c_rmtj, *c_othj, *c_rmtoffsets, *rdj, *dnz, *onz, *poj, *pdj;
   PetscMPIInt          owner;
   PetscBool            flg;
   const char          *algTypes[2] = {"merged", "overlapping"};
@@ -1264,7 +1245,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pet
 
   PetscFunctionBegin;
   MatCheckProduct(Cmpi, 5);
-  PetscCheck(!Cmpi->product->data, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(Cmpi->product->data == NULL, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
 
   /* Create symbolic parallel matrix Cmpi */
@@ -1290,14 +1271,14 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pet
   /* The number of columns we will send to remote ranks */
   PetscCall(PetscMalloc1(pon, &c_rmtc));
   PetscCall(PetscMalloc1(pon, &hta));
-  for (i = 0; i < pon; i++) PetscCall(PetscHSetICreate(&hta[i]));
+  for (PetscInt i = 0; i < pon; i++) PetscCall(PetscHSetICreate(&hta[i]));
   PetscCall(MatGetLocalSize(A, &am, NULL));
   PetscCall(MatGetOwnershipRange(A, &arstart, &arend));
   /* Create hash table to merge all columns for C(i, :) */
   PetscCall(PetscHSetICreate(&ht));
   PetscCall(PetscHSetICreate(&oht));
   PetscCall(PetscMalloc2(pn, &htd, pn, &hto));
-  for (i = 0; i < pn; i++) {
+  for (PetscInt i = 0; i < pn; i++) {
     PetscCall(PetscHSetICreate(&htd[i]));
     PetscCall(PetscHSetICreate(&hto[i]));
   }
@@ -1305,7 +1286,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pet
   PetscCall(ISGetIndices(map, &mappingindices));
   ptap->c_rmti[0] = 0;
   /* 2) Pass 1: calculate the size for C_rmt (a matrix need to be sent to other processors)  */
-  for (i = 0; i < am && (pon || pn); i++) {
+  for (PetscInt i = 0; i < am && (pon || pn); i++) {
     /* Form one row of AP */
     PetscCall(PetscHSetIClear(ht));
     PetscCall(PetscHSetIClear(oht));
@@ -1324,14 +1305,14 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pet
 
     /* Form remote C(ii, :) */
     poj = PetscSafePointerPlusOffset(po->j, po->i[ii]);
-    for (j = 0; j < nzi; j++) {
+    for (PetscInt j = 0; j < nzi; j++) {
       PetscCall(PetscHSetIUpdate(hta[poj[j] * dof + offset], ht));
       PetscCall(PetscHSetIUpdate(hta[poj[j] * dof + offset], oht));
     }
 
     /* Form local C(ii, :) */
     pdj = pd->j + pd->i[ii];
-    for (j = 0; j < dnzi; j++) {
+    for (PetscInt j = 0; j < dnzi; j++) {
       PetscCall(PetscHSetIUpdate(htd[pdj[j] * dof + offset], ht));
       PetscCall(PetscHSetIUpdate(hto[pdj[j] * dof + offset], oht));
     }
@@ -1342,7 +1323,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pet
   PetscCall(PetscHSetIDestroy(&ht));
   PetscCall(PetscHSetIDestroy(&oht));
 
-  for (i = 0; i < pon; i++) {
+  for (PetscInt i = 0; i < pon; i++) {
     PetscCall(PetscHSetIGetSize(hta[i], &htsize));
     ptap->c_rmti[i + 1] = ptap->c_rmti[i] + htsize;
     c_rmtc[i]           = htsize;
@@ -1350,7 +1331,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pet
 
   PetscCall(PetscMalloc1(ptap->c_rmti[pon], &c_rmtj));
 
-  for (i = 0; i < pon; i++) {
+  for (PetscInt i = 0; i < pon; i++) {
     off = 0;
     PetscCall(PetscHSetIGetElems(hta[i], &off, c_rmtj + ptap->c_rmti[i]));
     PetscCall(PetscHSetIDestroy(&hta[i]));
@@ -1358,7 +1339,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pet
   PetscCall(PetscFree(hta));
 
   PetscCall(PetscMalloc1(pon, &iremote));
-  for (i = 0; i < pon; i++) {
+  for (PetscInt i = 0; i < pon; i++) {
     owner  = 0;
     lidx   = 0;
     offset = i % dof;
@@ -1378,7 +1359,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pet
   PetscCall(PetscSFComputeDegreeBegin(sf, &rootdegrees));
   PetscCall(PetscSFComputeDegreeEnd(sf, &rootdegrees));
   rootspacesize = 0;
-  for (i = 0; i < pn; i++) rootspacesize += rootdegrees[i];
+  for (PetscInt i = 0; i < pn; i++) rootspacesize += rootdegrees[i];
   PetscCall(PetscMalloc1(rootspacesize, &rootspace));
   PetscCall(PetscMalloc1(rootspacesize + 1, &rootspaceoffsets));
   /* Get information from leaves
@@ -1392,9 +1373,9 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pet
   ptap->c_othi[0]     = 0;
   rootspacesize       = 0;
   rootspaceoffsets[0] = 0;
-  for (i = 0; i < pn; i++) {
+  for (PetscInt i = 0; i < pn; i++) {
     rcvncols = 0;
-    for (j = 0; j < rootdegrees[i]; j++) {
+    for (PetscInt j = 0; j < rootdegrees[i]; j++) {
       rcvncols += rootspace[rootspacesize];
       rootspaceoffsets[rootspacesize + 1] = rootspaceoffsets[rootspacesize] + rootspace[rootspacesize];
       rootspacesize++;
@@ -1411,12 +1392,12 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pet
 
   PetscCall(PetscCalloc1(ptap->c_rmti[pon], &iremote));
   nleaves = 0;
-  for (i = 0; i < pon; i++) {
+  for (PetscInt i = 0; i < pon; i++) {
     owner = 0;
     ii    = i / dof;
     PetscCall(PetscLayoutFindOwnerIndex(P->cmap, p->garray[ii], &owner, NULL));
     sendncols = ptap->c_rmti[i + 1] - ptap->c_rmti[i];
-    for (j = 0; j < sendncols; j++) {
+    for (PetscInt j = 0; j < sendncols; j++) {
       iremote[nleaves].rank    = owner;
       iremote[nleaves++].index = c_rmtoffsets[i] + j;
     }
@@ -1436,17 +1417,14 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pet
   PetscCall(MatGetOwnershipRangeColumn(P, &pcstart, &pcend));
   pcstart *= dof;
   pcend *= dof;
-  for (i = 0; i < pn; i++) {
+  for (PetscInt i = 0; i < pn; i++) {
     nzi = ptap->c_othi[i + 1] - ptap->c_othi[i];
     rdj = PetscSafePointerPlusOffset(c_othj, ptap->c_othi[i]);
-    for (j = 0; j < nzi; j++) {
+    for (PetscInt j = 0; j < nzi; j++) {
       col = rdj[j];
       /* diagonal part */
-      if (col >= pcstart && col < pcend) {
-        PetscCall(PetscHSetIAdd(htd[i], col));
-      } else { /* off-diagonal */
-        PetscCall(PetscHSetIAdd(hto[i], col));
-      }
+      if (col >= pcstart && col < pcend) PetscCall(PetscHSetIAdd(htd[i], col));
+      else PetscCall(PetscHSetIAdd(hto[i], col)); // off-diagonal
     }
     PetscCall(PetscHSetIGetSize(htd[i], &htsize));
     dnz[i] = htsize;
@@ -1502,22 +1480,22 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Mat C
   MatProductCtx_APMPI     *ptap;
   Mat_MPIAIJ              *a = (Mat_MPIAIJ *)A->data, *p = (Mat_MPIAIJ *)P->data;
   MPI_Comm                 comm;
-  PetscMPIInt              size, rank, nsend, proc;
+  PetscMPIInt              size, rank, nsend, proc, tagi, tagj, nrecv;
   PetscFreeSpaceList       free_space = NULL, current_space = NULL;
-  PetscInt                 am = A->rmap->n, pm = P->rmap->n, pN = P->cmap->N, pn = P->cmap->n;
-  PetscInt                *lnk, i, k, pnz, row;
+  PetscInt                 am = A->rmap->n, pm = P->rmap->n, pN = P->cmap->N, pn = P->cmap->n, i, k, pnz, row;
+  PetscInt                *lnk;
   PetscBT                  lnkbt;
-  PetscMPIInt              tagi, tagj, *len_si, *len_s, *len_ri, nrecv;
+  PetscMPIInt             *len_si, *len_s, *len_ri;
   PETSC_UNUSED PetscMPIInt icompleted = 0;
-  PetscInt               **buf_rj, **buf_ri, **buf_ri_k;
-  PetscInt                 len, *dnz, *onz, *owners, nzi, nspacedouble;
-  PetscInt                 nrows, *buf_s, *buf_si, *buf_si_i, **nextrow, **nextci;
+  PetscInt               **buf_rj, **buf_ri, **buf_ri_k, **nextrow, **nextci;
+  PetscInt                 len, nzi, nspacedouble, nrows;
+  PetscInt                *dnz, *onz, *owners, *buf_s, *buf_si, *buf_si_i;
   MPI_Request             *swaits, *rwaits;
   MPI_Status              *sstatus, rstatus;
   PetscLayout              rowmap;
   PetscInt                *owners_co, *coi, *coj; /* i and j array of (p->B)^T*A*P - used in the communication */
   PetscMPIInt             *len_r, *id_r;          /* array of length of comm->size, store send/recv matrix values */
-  PetscInt                *api, *apj, *Jptr, apnz, *prmap = p->garray, con, j, ap_rmax = 0, Crmax, *aj, *ai, *pi;
+  PetscInt                *api, *apj, *Jptr, apnz, *prmap = p->garray, con, ap_rmax = 0, Crmax, *aj, *ai, *pi;
   Mat_SeqAIJ              *p_loc, *p_oth = NULL, *ad = (Mat_SeqAIJ *)a->A->data, *ao = NULL, *c_loc, *c_oth;
   PetscScalar             *apv;
   PetscHMapI               ta;
@@ -1527,7 +1505,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Mat C
 
   PetscFunctionBegin;
   MatCheckProduct(Cmpi, 4);
-  PetscCheck(!Cmpi->product->data, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(Cmpi->product->data == NULL, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -1557,7 +1535,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Mat C
 
   /* (1) compute symbolic AP = A_loc*P = Ad*P_loc + Ao*P_oth (api,apj) */
   p_loc = (Mat_SeqAIJ *)ptap->P_loc->data;
-  if (ptap->P_oth) p_oth = (Mat_SeqAIJ *)ptap->P_oth->data;
+  if (ptap->P_oth != NULL) p_oth = (Mat_SeqAIJ *)ptap->P_oth->data;
 
   /* create and initialize a linked list */
   PetscCall(PetscHMapICreateWithSize(pn, &ta)); /* for compute AP_loc and Cmpi */
@@ -1569,11 +1547,8 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Mat C
   PetscCall(PetscLLCondensedCreate(Crmax, pN, &lnk, &lnkbt));
 
   /* Initial FreeSpace size is fill*(nnz(A) + nnz(P)) */
-  if (ao) {
-    PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], PetscIntSumTruncate(ao->i[am], p_loc->i[pm]))), &free_space));
-  } else {
-    PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], p_loc->i[pm])), &free_space));
-  }
+  if (ao != NULL) PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], PetscIntSumTruncate(ao->i[am], p_loc->i[pm]))), &free_space));
+  else PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], p_loc->i[pm])), &free_space));
   current_space = free_space;
   nspacedouble  = 0;
 
@@ -1585,7 +1560,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Mat C
     pi  = p_loc->i;
     nzi = ai[i + 1] - ai[i];
     aj  = PetscSafePointerPlusOffset(ad->j, ai[i]);
-    for (j = 0; j < nzi; j++) {
+    for (PetscInt j = 0; j < nzi; j++) {
       row  = aj[j];
       pnz  = pi[row + 1] - pi[row];
       Jptr = p_loc->j + pi[row];
@@ -1593,12 +1568,12 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Mat C
       PetscCall(PetscLLCondensedAddSorted(pnz, Jptr, lnk, lnkbt));
     }
     /* off-diagonal portion: Ao[i,:]*P */
-    if (ao) {
+    if (ao != NULL) {
       ai  = ao->i;
       pi  = p_oth->i;
       nzi = ai[i + 1] - ai[i];
       aj  = PetscSafePointerPlusOffset(ao->j, ai[i]);
-      for (j = 0; j < nzi; j++) {
+      for (PetscInt j = 0; j < nzi; j++) {
         row  = aj[j];
         pnz  = pi[row + 1] - pi[row];
         Jptr = PetscSafePointerPlusOffset(p_oth->j, pi[row]);
@@ -1632,7 +1607,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Mat C
   PetscCall(MatCreateSeqAIJWithArrays(PETSC_COMM_SELF, am, pN, api, apj, apv, &ptap->AP_loc));
   PetscCall(MatSetType(ptap->AP_loc, ((PetscObject)p->A)->type_name));
   if (PetscDefined(USE_INFO)) {
-    if (ao) apfill = (PetscReal)api[am] / (ad->i[am] + ao->i[am] + p_loc->i[pm] + 1);
+    if (ao != NULL) apfill = (PetscReal)api[am] / (ad->i[am] + ao->i[am] + p_loc->i[pm] + 1);
     else apfill = (PetscReal)api[am] / (ad->i[am] + p_loc->i[pm] + 1);
     ptap->AP_loc->info.mallocs           = nspacedouble;
     ptap->AP_loc->info.fill_ratio_given  = fill;
@@ -1732,7 +1707,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Mat C
   /* add received column indices into ta to update Crmax */
   for (k = 0; k < nrecv; k++) { /* k-th received message */
     Jptr = buf_rj[k];
-    for (j = 0; j < len_r[k]; j++) PetscCall(PetscHMapISet(ta, *(Jptr + j) + 1, 1));
+    for (PetscInt j = 0; j < len_r[k]; j++) PetscCall(PetscHMapISet(ta, *(Jptr + j) + 1, 1));
   }
   PetscCall(PetscHMapIGetSize(ta, &Crmax));
   PetscCall(PetscHMapIDestroy(&ta));
@@ -1847,12 +1822,11 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Mat C
 PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ(Mat A, Mat P, Mat C)
 {
   Mat_MPIAIJ          *a = (Mat_MPIAIJ *)A->data, *p = (Mat_MPIAIJ *)P->data;
-  Mat_SeqAIJ          *ad = (Mat_SeqAIJ *)a->A->data, *ao = (Mat_SeqAIJ *)a->B->data;
-  Mat_SeqAIJ          *ap, *p_loc, *p_oth = NULL, *c_seq;
+  Mat_SeqAIJ          *ad = (Mat_SeqAIJ *)a->A->data, *ao = (Mat_SeqAIJ *)a->B->data, *ap, *p_loc, *p_oth = NULL, *c_seq;
   MatProductCtx_APMPI *ptap;
   Mat                  AP_loc, C_loc, C_oth;
-  PetscInt             i, rstart, rend, cm, ncols, row;
-  PetscInt            *api, *apj, am = A->rmap->n, j, col, apnz;
+  PetscInt             rstart, rend, cm, ncols, row, am = A->rmap->n, col, apnz;
+  PetscInt            *api, *apj;
   PetscScalar         *apa;
   const PetscInt      *cols;
   const PetscScalar   *vals, *array, *dummy1, *dummy2, *dummy3, *dummy4;
@@ -1860,8 +1834,8 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ(Mat A, Mat P, Mat C)
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
   ptap = (MatProductCtx_APMPI *)C->product->data;
-  PetscCheck(ptap, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
-  PetscCheck(ptap->AP_loc, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
+  PetscCheck(ptap != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
+  PetscCheck(ptap->AP_loc != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
 
   PetscCall(MatZeroEntries(C));
   /* 1) get R = Pd^T,Ro = Po^T */
@@ -1884,7 +1858,7 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ(Mat A, Mat P, Mat C)
   /* 2-2) compute numeric A_loc*P - dominating part */
   /* get data from symbolic products */
   p_loc = (Mat_SeqAIJ *)ptap->P_loc->data;
-  if (ptap->P_oth) p_oth = (Mat_SeqAIJ *)ptap->P_oth->data;
+  if (ptap->P_oth != NULL) p_oth = (Mat_SeqAIJ *)ptap->P_oth->data;
   api = ap->i;
   apj = ap->j;
 
@@ -1893,12 +1867,12 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ(Mat A, Mat P, Mat C)
   PetscCall(MatSeqAIJGetArrayRead(a->A, &dummy1));
   PetscCall(MatSeqAIJGetArrayRead(a->B, &dummy2));
   PetscCall(MatSeqAIJGetArrayRead(ptap->P_loc, &dummy3));
-  if (ptap->P_oth) PetscCall(MatSeqAIJGetArrayRead(ptap->P_oth, &dummy4));
-  for (i = 0; i < am; i++) {
+  if (ptap->P_oth != NULL) PetscCall(MatSeqAIJGetArrayRead(ptap->P_oth, &dummy4));
+  for (PetscInt i = 0; i < am; i++) {
     /* AP[i,:] = A[i,:]*P = Ad*P_loc + Ao*P_oth */
     AProw_nonscalable(i, ad, ao, p_loc, p_oth, ptap->apa); // Directly access the value arrays from the Mat_SeqAIJ structs
     apnz = api[i + 1] - api[i];
-    for (j = 0; j < apnz; j++) {
+    for (PetscInt j = 0; j < apnz; j++) {
       col               = apj[j + api[i]];
       apa[j + ap->i[i]] = ptap->apa[col];
       ptap->apa[col]    = 0.0;
@@ -1908,7 +1882,7 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ(Mat A, Mat P, Mat C)
   PetscCall(MatSeqAIJRestoreArrayRead(a->A, &dummy1));
   PetscCall(MatSeqAIJRestoreArrayRead(a->B, &dummy2));
   PetscCall(MatSeqAIJRestoreArrayRead(ptap->P_loc, &dummy3));
-  if (ptap->P_oth) PetscCall(MatSeqAIJRestoreArrayRead(ptap->P_oth, &dummy4));
+  if (ptap->P_oth != NULL) PetscCall(MatSeqAIJRestoreArrayRead(ptap->P_oth, &dummy4));
 
   /* We have modified the contents of local matrix AP_loc and must increase its ObjectState, since we are not doing AssemblyBegin/End on it. */
   PetscCall(PetscObjectStateIncrease((PetscObject)AP_loc));
@@ -1935,21 +1909,19 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ(Mat A, Mat P, Mat C)
   /* If was_assembled is true, then the statement aj[rowstart_diag+dnz_row] = mat_j[col] - cstart; in MatSetValues_MPIAIJ_CopyFromCSRFormat */
   /* is no longer true. Then the more complex function MatSetValues_MPIAIJ() has to be used, where the column index is looked up from */
   /* a table, and other, more complex stuff has to be done. */
-  if (C->assembled) {
+  if (C->assembled == PETSC_TRUE) {
     C->was_assembled = PETSC_TRUE;
     C->assembled     = PETSC_FALSE;
   }
-  if (C->was_assembled) {
-    for (i = 0; i < cm; i++) {
+  if (C->was_assembled == PETSC_TRUE) {
+    for (PetscInt i = 0; i < cm; i++) {
       ncols = c_seq->i[i + 1] - c_seq->i[i];
       row   = rstart + i;
       PetscCall(MatSetValues_MPIAIJ(C, 1, &row, ncols, cols, vals, ADD_VALUES));
       cols = PetscSafePointerPlusOffset(cols, ncols);
       vals += ncols;
     }
-  } else {
-    PetscCall(MatSetValues_MPIAIJ_CopyFromCSRFormat(C, c_seq->j, c_seq->i, vals));
-  }
+  } else PetscCall(MatSetValues_MPIAIJ_CopyFromCSRFormat(C, c_seq->j, c_seq->i, vals));
   PetscCall(MatSeqAIJRestoreArrayRead(C_loc, &array));
 
   /* Co -> C, off-processor part */
@@ -1958,7 +1930,7 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ(Mat A, Mat P, Mat C)
   cols  = c_seq->j;
   PetscCall(MatSeqAIJGetArrayRead(C_oth, &array));
   vals = array;
-  for (i = 0; i < cm; i++) {
+  for (PetscInt i = 0; i < cm; i++) {
     ncols = c_seq->i[i + 1] - c_seq->i[i];
     row   = p->garray[i];
     PetscCall(MatSetValues(C, 1, &row, ncols, cols, vals, ADD_VALUES));
@@ -1985,7 +1957,7 @@ PETSC_INTERN PetscErrorCode MatProductSymbolic_PtAP_MPIAIJ_MPIAIJ(Mat C)
   PetscFunctionBegin;
   /* scalable: do R=P^T locally, then C=R*A*P */
   PetscCall(PetscStrcmp(alg, "scalable", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(A, P, product->fill, C));
     C->ops->productnumeric = MatProductNumeric_PtAP;
     goto next;
@@ -1993,28 +1965,28 @@ PETSC_INTERN PetscErrorCode MatProductSymbolic_PtAP_MPIAIJ_MPIAIJ(Mat C)
 
   /* nonscalable: do R=P^T locally, then C=R*A*P */
   PetscCall(PetscStrcmp(alg, "nonscalable", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatPtAPSymbolic_MPIAIJ_MPIAIJ(A, P, fill, C));
     goto next;
   }
 
   /* allatonce */
   PetscCall(PetscStrcmp(alg, "allatonce", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatPtAPSymbolic_MPIAIJ_MPIAIJ_allatonce(A, P, fill, C));
     goto next;
   }
 
   /* allatonce_merged */
   PetscCall(PetscStrcmp(alg, "allatonce_merged", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatPtAPSymbolic_MPIAIJ_MPIAIJ_allatonce_merged(A, P, fill, C));
     goto next;
   }
 
   /* backend general code */
   PetscCall(PetscStrcmp(alg, "backend", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatProductSymbolic_MPIAIJBACKEND(C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -2022,7 +1994,7 @@ PETSC_INTERN PetscErrorCode MatProductSymbolic_PtAP_MPIAIJ_MPIAIJ(Mat C)
   /* hypre */
 #if PetscDefined(HAVE_HYPRE)
   PetscCall(PetscStrcmp(alg, "hypre", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatPtAPSymbolic_AIJ_AIJ_wHYPRE(A, P, fill, C));
     C->ops->productnumeric = MatProductNumeric_PtAP;
     PetscFunctionReturn(PETSC_SUCCESS);

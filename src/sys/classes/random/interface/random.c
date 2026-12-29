@@ -53,7 +53,7 @@ PetscErrorCode PetscRandomGetValue(PetscRandom r, PetscScalar *val)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(r, PETSC_RANDOM_CLASSID, 1);
   PetscValidType(r, 1);
-  if (!r->ops->getvalue) PetscUseTypeMethod(r, getvalues, 1, val);
+  if (r->ops->getvalue == NULL) PetscUseTypeMethod(r, getvalues, 1, val);
   else PetscUseTypeMethod(r, getvalue, val);
   PetscCall(PetscObjectStateIncrease((PetscObject)r));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -92,7 +92,7 @@ PetscErrorCode PetscRandomGetValueReal(PetscRandom r, PetscReal *val)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(r, PETSC_RANDOM_CLASSID, 1);
   PetscValidType(r, 1);
-  if (!r->ops->getvaluereal) PetscUseTypeMethod(r, getvaluesreal, 1, val);
+  if (r->ops->getvaluereal == NULL) PetscUseTypeMethod(r, getvaluesreal, 1, val);
   else PetscUseTypeMethod(r, getvaluereal, val);
   PetscCall(PetscObjectStateIncrease((PetscObject)r));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -126,7 +126,7 @@ PetscErrorCode PetscRandomGetValues(PetscRandom r, PetscInt n, PetscScalar *val)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(r, PETSC_RANDOM_CLASSID, 1);
   PetscValidType(r, 1);
-  if (!r->ops->getvalues) {
+  if (r->ops->getvalues == NULL) {
     PetscErrorCode (*const getvalue)(PetscRandom, PetscScalar *) = r->ops->getvalue;
 
     for (PetscInt i = 0; i < n; ++i) PetscCall(getvalue(r, val + i));
@@ -160,9 +160,9 @@ PetscErrorCode PetscRandomGetValuesReal(PetscRandom r, PetscInt n, PetscReal *va
   PetscFunctionBegin;
   PetscValidHeaderSpecific(r, PETSC_RANDOM_CLASSID, 1);
   PetscValidType(r, 1);
-  if (!r->ops->getvaluesreal) {
+  if (r->ops->getvaluesreal == NULL)
     for (PetscInt i = 0; i < n; i++) PetscUseTypeMethod(r, getvaluereal, val + i);
-  } else PetscUseTypeMethod(r, getvaluesreal, n, val);
+  else PetscUseTypeMethod(r, getvaluesreal, n, val);
   PetscCall(PetscObjectStateIncrease((PetscObject)r));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -188,11 +188,11 @@ PetscErrorCode PetscRandomGetInterval(PetscRandom r, PetscScalar *low, PetscScal
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(r, PETSC_RANDOM_CLASSID, 1);
-  if (low) {
+  if (low != NULL) {
     PetscAssertPointer(low, 2);
     *low = r->low;
   }
-  if (high) {
+  if (high != NULL) {
     PetscAssertPointer(high, 3);
     *high = r->low + r->width;
   }

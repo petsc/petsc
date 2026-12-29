@@ -8,7 +8,7 @@ int main(int argc, char **args)
 {
   Mat       A, B, C;
   PetscBool different = PETSC_FALSE, skip = PETSC_FALSE;
-  PetscInt  m0, m1, n = 128, i;
+  PetscInt  m0, m1, n = 128;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -27,7 +27,7 @@ int main(int argc, char **args)
   PetscCall(MatSetUp(A));
   PetscCall(MatSetUp(B));
   PetscCall(MatGetOwnershipRange(A, &m0, &m1));
-  for (i = m0; i < m1; i++) {
+  for (PetscInt i = m0; i < m1; i++) {
     if (i > 0) PetscCall(MatSetValue(A, i, i - 1, -1.0, INSERT_VALUES));
     if (i < n - 1) PetscCall(MatSetValue(A, i, i + 1, -1.0, INSERT_VALUES));
     PetscCall(MatSetValue(A, i, i, 2.0, INSERT_VALUES));
@@ -40,9 +40,9 @@ int main(int argc, char **args)
 
   PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &C));
   /* Add B */
-  PetscCall(MatAXPY(C, 1.0, B, (different) ? DIFFERENT_NONZERO_PATTERN : SUBSET_NONZERO_PATTERN));
+  PetscCall(MatAXPY(C, 1.0, B, (different == PETSC_TRUE) ? DIFFERENT_NONZERO_PATTERN : SUBSET_NONZERO_PATTERN));
   /* Add A */
-  if (!skip) PetscCall(MatAXPY(C, 1.0, A, SUBSET_NONZERO_PATTERN));
+  if (skip == PETSC_FALSE) PetscCall(MatAXPY(C, 1.0, A, SUBSET_NONZERO_PATTERN));
 
   /*
      Free memory

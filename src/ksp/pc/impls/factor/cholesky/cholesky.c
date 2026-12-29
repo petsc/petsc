@@ -29,23 +29,23 @@ static PetscErrorCode PCSetUp_Cholesky(PC pc)
 
   PetscFunctionBegin;
   pc->failedreason = PC_NOERROR;
-  if (dir->hdr.reusefill && pc->setupcalled) ((PC_Factor *)dir)->info.fill = dir->hdr.actualfill;
+  if (dir->hdr.reusefill == PETSC_TRUE && pc->setupcalled == PETSC_TRUE) ((PC_Factor *)dir)->info.fill = dir->hdr.actualfill;
 
   PetscCall(PCGetOptionsPrefix(pc, &prefix));
   PetscCall(MatSetOptionsPrefixFactor(pc->pmat, prefix));
 
   PetscCall(MatSetErrorIfFailure(pc->pmat, pc->erroriffailure));
-  if (dir->hdr.inplace) {
+  if (dir->hdr.inplace == PETSC_TRUE) {
     MatFactorType ftype;
 
     PetscCall(MatGetFactorType(pc->pmat, &ftype));
     if (ftype == MAT_FACTOR_NONE) {
-      if (dir->row && dir->col && (dir->row != dir->col)) PetscCall(ISDestroy(&dir->row));
+      if (dir->row != NULL && dir->col != NULL && (dir->row != dir->col)) PetscCall(ISDestroy(&dir->row));
       PetscCall(ISDestroy(&dir->col));
       /* This should only get the ordering if needed, but since MatGetFactor() is not called we can't know if it is needed */
       PetscCall(PCFactorSetDefaultOrdering_Factor(pc));
       PetscCall(MatGetOrdering(pc->pmat, ((PC_Factor *)dir)->ordering, &dir->row, &dir->col));
-      if (dir->col && (dir->row != dir->col)) { /* only use row ordering for SBAIJ */
+      if (dir->col != NULL && (dir->row != dir->col)) { /* only use row ordering for SBAIJ */
         PetscCall(ISDestroy(&dir->col));
       }
       PetscCall(MatCholeskyFactor(pc->pmat, dir->row, &((PC_Factor *)dir)->info));
@@ -61,28 +61,28 @@ static PetscErrorCode PCSetUp_Cholesky(PC pc)
     PetscBool reuse;
 
     PetscCall(PCFactorSetUpReuse_Private(pc, &reuse));
-    if (!pc->setupcalled) {
+    if (pc->setupcalled == PETSC_FALSE) {
       PetscBool canuseordering;
 
       PetscCall(PCFactorSetUpMatSolverType(pc));
       PetscCall(MatFactorGetCanUseOrdering(((PC_Factor *)dir)->fact, &canuseordering));
-      if (canuseordering) {
+      if (canuseordering == PETSC_TRUE) {
         PetscBool external;
 
         PetscCall(PCFactorSetDefaultOrdering_Factor(pc));
         PetscCall(PetscStrcmp(((PC_Factor *)dir)->ordering, MATORDERINGEXTERNAL, &external));
-        if (!external) {
+        if (external == PETSC_FALSE) {
           PetscCall(MatGetOrdering(pc->pmat, ((PC_Factor *)dir)->ordering, &dir->row, &dir->col));
           /* check if dir->row == dir->col */
-          if (dir->row) {
+          if (dir->row != NULL) {
             PetscCall(ISEqual(dir->row, dir->col, &flg));
-            PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "row and column permutations must be equal");
+            PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "row and column permutations must be equal");
           }
           PetscCall(ISDestroy(&dir->col)); /* only pass one ordering into CholeskyFactor */
 
           flg = PETSC_FALSE;
           PetscCall(PetscOptionsHasName(((PetscObject)pc)->options, ((PetscObject)pc)->prefix, "-pc_factor_nonzeros_along_diagonal", &flg));
-          if (flg) {
+          if (flg == PETSC_TRUE) {
             PetscReal tol = 1.e-10;
             PetscCall(PetscOptionsGetReal(((PetscObject)pc)->options, ((PetscObject)pc)->prefix, "-pc_factor_nonzeros_along_diagonal", &tol, NULL));
             PetscCall(MatReorderForNonzeroDiagonal(pc->pmat, tol, dir->row, dir->row));
@@ -95,23 +95,23 @@ static PetscErrorCode PCSetUp_Cholesky(PC pc)
     } else if (reuse == PETSC_FALSE) {
       PetscCall(MatDestroy(&((PC_Factor *)dir)->fact));
       PetscCall(PCFactorSetUpMatSolverType(pc));
-      if (!dir->hdr.reuseordering) {
+      if (dir->hdr.reuseordering == PETSC_FALSE) {
         PetscBool canuseordering;
 
         PetscCall(MatFactorGetCanUseOrdering(((PC_Factor *)dir)->fact, &canuseordering));
-        if (canuseordering) {
+        if (canuseordering == PETSC_TRUE) {
           PetscBool external;
 
           PetscCall(ISDestroy(&dir->row));
           PetscCall(PCFactorSetDefaultOrdering_Factor(pc));
           PetscCall(PetscStrcmp(((PC_Factor *)dir)->ordering, MATORDERINGEXTERNAL, &external));
-          if (!external) {
+          if (external == PETSC_FALSE) {
             PetscCall(MatGetOrdering(pc->pmat, ((PC_Factor *)dir)->ordering, &dir->row, &dir->col));
             PetscCall(ISDestroy(&dir->col)); /* only use dir->row ordering in CholeskyFactor */
 
             flg = PETSC_FALSE;
             PetscCall(PetscOptionsHasName(((PetscObject)pc)->options, ((PetscObject)pc)->prefix, "-pc_factor_nonzeros_along_diagonal", &flg));
-            if (flg) {
+            if (flg == PETSC_TRUE) {
               PetscReal tol = 1.e-10;
               PetscCall(PetscOptionsGetReal(((PetscObject)pc)->options, ((PetscObject)pc)->prefix, "-pc_factor_nonzeros_along_diagonal", &tol, NULL));
               PetscCall(MatReorderForNonzeroDiagonal(pc->pmat, tol, dir->row, dir->row));
@@ -138,7 +138,7 @@ static PetscErrorCode PCSetUp_Cholesky(PC pc)
   }
 
   PetscCall(PCFactorGetMatSolverType(pc, &stype));
-  if (!stype) {
+  if (stype == NULL) {
     MatSolverType solverpackage;
     PetscCall(MatFactorGetSolverType(((PC_Factor *)dir)->fact, &solverpackage));
     PetscCall(PCFactorSetMatSolverType(pc, solverpackage));
@@ -152,7 +152,7 @@ static PetscErrorCode PCReset_Cholesky(PC pc)
 
   PetscFunctionBegin;
   dir->hdr.symbolicvalid = PETSC_FALSE;
-  if (!dir->hdr.inplace && ((PC_Factor *)dir)->fact) PetscCall(MatDestroy(&((PC_Factor *)dir)->fact));
+  if (dir->hdr.inplace == PETSC_FALSE && ((PC_Factor *)dir)->fact != NULL) PetscCall(MatDestroy(&((PC_Factor *)dir)->fact));
   PetscCall(ISDestroy(&dir->row));
   PetscCall(ISDestroy(&dir->col));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -176,11 +176,8 @@ static PetscErrorCode PCApply_Cholesky(PC pc, Vec x, Vec y)
   PC_Cholesky *dir = (PC_Cholesky *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace) {
-    PetscCall(MatSolve(pc->pmat, x, y));
-  } else {
-    PetscCall(MatSolve(((PC_Factor *)dir)->fact, x, y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatSolve(pc->pmat, x, y));
+  else PetscCall(MatSolve(((PC_Factor *)dir)->fact, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -189,11 +186,8 @@ static PetscErrorCode PCMatApply_Cholesky(PC pc, Mat X, Mat Y)
   PC_Cholesky *dir = (PC_Cholesky *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace) {
-    PetscCall(MatMatSolve(pc->pmat, X, Y));
-  } else {
-    PetscCall(MatMatSolve(((PC_Factor *)dir)->fact, X, Y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatMatSolve(pc->pmat, X, Y));
+  else PetscCall(MatMatSolve(((PC_Factor *)dir)->fact, X, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -202,11 +196,8 @@ static PetscErrorCode PCApplySymmetricLeft_Cholesky(PC pc, Vec x, Vec y)
   PC_Cholesky *dir = (PC_Cholesky *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace) {
-    PetscCall(MatForwardSolve(pc->pmat, x, y));
-  } else {
-    PetscCall(MatForwardSolve(((PC_Factor *)dir)->fact, x, y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatForwardSolve(pc->pmat, x, y));
+  else PetscCall(MatForwardSolve(((PC_Factor *)dir)->fact, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -215,11 +206,8 @@ static PetscErrorCode PCApplySymmetricRight_Cholesky(PC pc, Vec x, Vec y)
   PC_Cholesky *dir = (PC_Cholesky *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace) {
-    PetscCall(MatBackwardSolve(pc->pmat, x, y));
-  } else {
-    PetscCall(MatBackwardSolve(((PC_Factor *)dir)->fact, x, y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatBackwardSolve(pc->pmat, x, y));
+  else PetscCall(MatBackwardSolve(((PC_Factor *)dir)->fact, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -228,11 +216,8 @@ static PetscErrorCode PCApplyTranspose_Cholesky(PC pc, Vec x, Vec y)
   PC_Cholesky *dir = (PC_Cholesky *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace) {
-    PetscCall(MatSolveTranspose(pc->pmat, x, y));
-  } else {
-    PetscCall(MatSolveTranspose(((PC_Factor *)dir)->fact, x, y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatSolveTranspose(pc->pmat, x, y));
+  else PetscCall(MatSolveTranspose(((PC_Factor *)dir)->fact, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -241,11 +226,8 @@ static PetscErrorCode PCMatApplyTranspose_Cholesky(PC pc, Mat X, Mat Y)
   PC_Cholesky *dir = (PC_Cholesky *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace) {
-    PetscCall(MatMatSolveTranspose(pc->pmat, X, Y));
-  } else {
-    PetscCall(MatMatSolveTranspose(((PC_Factor *)dir)->fact, X, Y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatMatSolveTranspose(pc->pmat, X, Y));
+  else PetscCall(MatMatSolveTranspose(((PC_Factor *)dir)->fact, X, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

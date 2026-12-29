@@ -43,9 +43,9 @@ PetscErrorCode PetscComposedQuantitiesDestroy(PetscObject obj)
 PetscErrorCode PetscObjectDestroy(PetscObject *obj)
 {
   PetscFunctionBegin;
-  if (!obj || !*obj) PetscFunctionReturn(PETSC_SUCCESS);
+  if (obj == NULL || *obj == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeader(*obj, 1);
-  PetscCheck((*obj)->bops->destroy, PETSC_COMM_SELF, PETSC_ERR_PLIB, "This PETSc object of class %s does not have a generic destroy routine", (*obj)->class_name);
+  PetscCheck((*obj)->bops->destroy != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "This PETSc object of class %s does not have a generic destroy routine", (*obj)->class_name);
   PetscCall((*(*obj)->bops->destroy)(obj));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -68,8 +68,8 @@ PetscErrorCode PetscObjectView(PetscObject obj, PetscViewer viewer)
 {
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
-  PetscCheck(obj->bops->view, PETSC_COMM_SELF, PETSC_ERR_SUP, "This PETSc object does not have a generic viewer routine");
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(obj->comm, &viewer));
+  PetscCheck(obj->bops->view != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "This PETSc object does not have a generic viewer routine");
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(obj->comm, &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
 
   PetscCall((*obj->bops->view)(obj, viewer));
@@ -109,12 +109,12 @@ PetscErrorCode PetscObjectViewFromOptions(PetscObject obj, PetscObject bobj, con
 
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
-  if (bobj) PetscValidHeader(bobj, 2);
-  if (incall) PetscFunctionReturn(PETSC_SUCCESS);
+  if (bobj != NULL) PetscValidHeader(bobj, 2);
+  if (incall == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   incall = PETSC_TRUE;
-  prefix = bobj ? bobj->prefix : obj->prefix;
+  prefix = bobj != NULL ? bobj->prefix : obj->prefix;
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm(obj), obj->options, prefix, name, &viewer, &format, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerPushFormat(viewer, format));
     PetscCall(PetscObjectView(obj, viewer));
     PetscCall(PetscViewerFlush(viewer));
@@ -157,10 +157,10 @@ PetscErrorCode PetscObjectViewSynchronizedFromOptions(PetscObject obj, PetscObje
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
   PetscValidHeader(sobj, 2);
-  if (incall) PetscFunctionReturn(PETSC_SUCCESS);
+  if (incall == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   incall = PETSC_TRUE;
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm(sobj), obj->options, obj->prefix, name, &viewer, &format, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscViewer selfviewer;
 
     PetscCall(PetscViewerPushFormat(viewer, format));
@@ -198,10 +198,10 @@ PetscErrorCode PetscObjectTypeCompare(PetscObject obj, const char type_name[], P
 {
   PetscFunctionBegin;
   PetscAssertPointer(same, 3);
-  if (!obj) *same = (PetscBool)!type_name;
+  if (obj == NULL) *same = (PetscBool)(type_name == NULL);
   else {
     PetscValidHeader(obj, 1);
-    if (!type_name || !obj->type_name) *same = (PetscBool)(!obj->type_name == !type_name);
+    if (type_name == NULL || obj->type_name == NULL) *same = (PetscBool)((obj->type_name == NULL) == (type_name == NULL));
     else {
       PetscAssertPointer(type_name, 2);
       PetscCall(PetscStrcmp(obj->type_name, type_name, same));
@@ -259,10 +259,10 @@ PetscErrorCode PetscObjectBaseTypeCompare(PetscObject obj, const char type_name[
 {
   PetscFunctionBegin;
   PetscAssertPointer(same, 3);
-  if (!obj) *same = (PetscBool)!type_name;
+  if (obj == NULL) *same = (PetscBool)(type_name == NULL);
   else {
     PetscValidHeader(obj, 1);
-    if (!type_name || !obj->type_name) *same = (PetscBool)(!obj->type_name == !type_name);
+    if (type_name == NULL || obj->type_name == NULL) *same = (PetscBool)((obj->type_name == NULL) == (type_name == NULL));
     else {
       PetscAssertPointer(type_name, 2);
       PetscCall(PetscStrbeginswith(obj->type_name, type_name, same));
@@ -295,12 +295,12 @@ PetscErrorCode PetscObjectTypeCompareAny(PetscObject obj, PetscBool *match, cons
   PetscFunctionBegin;
   PetscAssertPointer(match, 2);
   *match = PETSC_FALSE;
-  if (!obj) PetscFunctionReturn(PETSC_SUCCESS);
+  if (obj == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   va_start(Argp, type_name);
-  while (type_name && type_name[0]) {
+  while (type_name != NULL && type_name[0]) {
     PetscBool found;
     PetscCall(PetscObjectTypeCompare(obj, type_name, &found));
-    if (found) {
+    if (found == PETSC_TRUE) {
       *match = PETSC_TRUE;
       break;
     }
@@ -335,10 +335,10 @@ PetscErrorCode PetscObjectBaseTypeCompareAny(PetscObject obj, PetscBool *match, 
   PetscAssertPointer(match, 2);
   *match = PETSC_FALSE;
   va_start(Argp, type_name);
-  while (type_name && type_name[0]) {
+  while (type_name != NULL && type_name[0]) {
     PetscBool found;
     PetscCall(PetscObjectBaseTypeCompare(obj, type_name, &found));
-    if (found) {
+    if (found == PETSC_TRUE) {
       *match = PETSC_TRUE;
       break;
     }

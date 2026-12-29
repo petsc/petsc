@@ -6,7 +6,7 @@
 PetscErrorCode MatSetBlockSizes_Default(Mat mat, PetscInt rbs, PetscInt cbs)
 {
   PetscFunctionBegin;
-  if (!mat->preallocated) PetscFunctionReturn(PETSC_SUCCESS);
+  if (mat->preallocated == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(mat->rmap->bs <= 0 || mat->rmap->bs == rbs, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot change row block size %" PetscInt_FMT " to %" PetscInt_FMT, mat->rmap->bs, rbs);
   PetscCheck(mat->cmap->bs <= 0 || mat->cmap->bs == cbs, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot change column block size %" PetscInt_FMT " to %" PetscInt_FMT, mat->cmap->bs, cbs);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -14,7 +14,7 @@ PetscErrorCode MatSetBlockSizes_Default(Mat mat, PetscInt rbs, PetscInt cbs)
 
 PetscErrorCode MatShift_Basic(Mat Y, PetscScalar a)
 {
-  PetscInt        i, start, end, oldValA = 0, oldValB = 0;
+  PetscInt        start, end, oldValA = 0, oldValB = 0;
   PetscScalar     alpha = a;
   PetscBool       isSeqAIJDerived, isMPIAIJDerived; // all classes sharing SEQAIJHEADER or MPIAIJHEADER
   Mat             A = NULL, B = NULL;
@@ -24,32 +24,32 @@ PetscErrorCode MatShift_Basic(Mat Y, PetscScalar a)
   PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)Y, &isSeqAIJDerived, MATSEQAIJ, MATSEQBAIJ, MATSEQSBAIJ, ""));
   PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)Y, &isMPIAIJDerived, MATMPIAIJ, MATMPIBAIJ, MATMPISBAIJ, ""));
 
-  if (isSeqAIJDerived) A = Y;
-  else if (isMPIAIJDerived) {
+  if (isSeqAIJDerived == PETSC_TRUE) A = Y;
+  else if (isMPIAIJDerived == PETSC_TRUE) {
     Mat_MPIAIJ *mpiaij = (Mat_MPIAIJ *)Y->data;
     A                  = mpiaij->A;
     B                  = mpiaij->B;
   }
 
-  if (A) {
+  if (A != NULL) {
     oldValA                        = ((Mat_SeqAIJ *)A->data)->nonew;
     ((Mat_SeqAIJ *)A->data)->nonew = 0; // so that new nonzero locations are allowed
   }
-  if (B) {
+  if (B != NULL) {
     oldValB                        = ((Mat_SeqAIJ *)B->data)->nonew;
     ((Mat_SeqAIJ *)B->data)->nonew = 0;
   }
 
   PetscCall(MatGetOwnershipRange(Y, &start, &end));
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     if (i < Y->cmap->N) PetscCall(MatSetValues(Y, 1, &i, 1, &i, &alpha, ADD_VALUES));
   }
   Y->nooffprocentries = PETSC_TRUE;
   PetscCall(MatAssemblyBegin(Y, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(Y, MAT_FINAL_ASSEMBLY));
   Y->nooffprocentries = nooffprocentries;
-  if (A) ((Mat_SeqAIJ *)A->data)->nonew = oldValA;
-  if (B) ((Mat_SeqAIJ *)B->data)->nonew = oldValB;
+  if (A != NULL) ((Mat_SeqAIJ *)A->data)->nonew = oldValA;
+  if (B != NULL) ((Mat_SeqAIJ *)B->data)->nonew = oldValB;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -154,7 +154,7 @@ PetscErrorCode MatCreateFromOptions(MPI_Comm comm, const char *prefix, PetscInt 
   PetscFunctionBegin;
   PetscAssertPointer(A, 8);
   PetscCall(MatCreate(comm, A));
-  if (prefix) PetscCall(MatSetOptionsPrefix(*A, prefix));
+  if (prefix != NULL) PetscCall(MatSetOptionsPrefix(*A, prefix));
   PetscCall(MatSetBlockSize(*A, bs));
   PetscCall(MatSetSizes(*A, m, n, M, N));
   PetscCall(MatSetFromOptions(*A));
@@ -292,16 +292,16 @@ PetscErrorCode MatSetFromOptions(Mat B)
   PetscObjectOptionsBegin((PetscObject)B);
 
   PetscCall(PetscOptionsInt("-mat_block_size", "Set the blocksize used to store the matrix", "MatSetBlockSize", newbs, &newbs, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscLayoutSetBlockSize(B->rmap, newbs));
     PetscCall(PetscLayoutSetBlockSize(B->cmap, newbs));
   }
 
   PetscCall(PetscOptionsFList("-mat_type", "Matrix type", "MatSetType", MatList, deft, type, sizeof(type), &flg));
-  if (flg) PetscCall(MatSetType(B, type));
-  else if (!((PetscObject)B)->type_name) PetscCall(MatSetType(B, deft));
+  if (flg == PETSC_TRUE) PetscCall(MatSetType(B, type));
+  else if (((PetscObject)B)->type_name == NULL) PetscCall(MatSetType(B, deft));
   PetscCall(PetscOptionsFList("-mat_vec_type", "Vec type used by MatCreateVecs()", "MatSetVecType", VecList, B->defaultvectype, type, sizeof(type), &flg));
-  if (flg) PetscCall(MatSetVecType(B, type));
+  if (flg == PETSC_TRUE) PetscCall(MatSetVecType(B, type));
 
   if (newbs > 0) PetscTryTypeMethod(B, setblocksizes, newbs, newbs);
 
@@ -314,27 +314,27 @@ PetscErrorCode MatSetFromOptions(Mat B)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-mat_spd", "Set whether the matrix is symmetric positive definite", "MatSetOption", flg, &flg, &set));
-  if (set) PetscCall(MatSetOption(B, MAT_SPD, flg));
+  if (set == PETSC_TRUE) PetscCall(MatSetOption(B, MAT_SPD, flg));
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-mat_new_nonzero_location_err", "Generate an error if new nonzeros are created in the matrix nonzero structure (useful to test preallocation)", "MatSetOption", flg, &flg, &set));
-  if (set) PetscCall(MatSetOption(B, MAT_NEW_NONZERO_LOCATION_ERR, flg));
+  if (set == PETSC_TRUE) PetscCall(MatSetOption(B, MAT_NEW_NONZERO_LOCATION_ERR, flg));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-mat_new_nonzero_allocation_err", "Generate an error if new nonzeros are allocated in the matrix nonzero structure (useful to test preallocation)", "MatSetOption", flg, &flg, &set));
-  if (set) PetscCall(MatSetOption(B, MAT_NEW_NONZERO_ALLOCATION_ERR, flg));
+  if (set == PETSC_TRUE) PetscCall(MatSetOption(B, MAT_NEW_NONZERO_ALLOCATION_ERR, flg));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-mat_ignore_zero_entries", "For AIJ/SELL/IS matrices this will stop zero values from creating a zero location in the matrix", "MatSetOption", flg, &flg, &set));
-  if (set) PetscCall(MatSetOption(B, MAT_IGNORE_ZERO_ENTRIES, flg));
+  if (set == PETSC_TRUE) PetscCall(MatSetOption(B, MAT_IGNORE_ZERO_ENTRIES, flg));
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-mat_form_explicit_transpose", "Hint to form an explicit transpose for operations like MatMultTranspose", "MatSetOption", flg, &flg, &set));
-  if (set) PetscCall(MatSetOption(B, MAT_FORM_EXPLICIT_TRANSPOSE, flg));
+  if (set == PETSC_TRUE) PetscCall(MatSetOption(B, MAT_FORM_EXPLICIT_TRANSPOSE, flg));
 
   /* Bind to CPU if below a user-specified size threshold.
    * This perhaps belongs in the options for the GPU Mat types, but MatBindToCPU() does nothing when called on non-GPU types,
    * and putting it here makes is more maintainable than duplicating this for all. */
   PetscCall(PetscOptionsInt("-mat_bind_below", "Set the size threshold (in local rows) below which the Mat is bound to the CPU", "MatBindToCPU", bind_below, &bind_below, &flg));
-  if (flg && B->rmap->n < bind_below) PetscCall(MatBindToCPU(B, PETSC_TRUE));
+  if (flg == PETSC_TRUE && B->rmap->n < bind_below) PetscCall(MatBindToCPU(B, PETSC_TRUE));
 
   /* process any options handlers added with PetscObjectAddOptionsHandler() */
   PetscCall(PetscObjectProcessOptionsHandlers((PetscObject)B, PetscOptionsObject));
@@ -385,8 +385,8 @@ PetscErrorCode MatXAIJSetPreallocation(Mat A, PetscInt bs, const PetscInt dnnz[]
   PetscCall(PetscObjectHasFunction((PetscObject)A, "MatMPIAIJSetPreallocation_C", &aij));
   PetscCall(PetscObjectHasFunction((PetscObject)A, "MatISSetPreallocation_C", &is));
   PetscCall(PetscObjectHasFunction((PetscObject)A, "MatHYPRESetPreallocation_C", &hyp));
-  if (!aij && !is && !hyp) PetscCall(PetscObjectHasFunction((PetscObject)A, "MatSeqAIJSetPreallocation_C", &aij));
-  if (aij || is || hyp) {
+  if (aij == PETSC_FALSE && is == PETSC_FALSE && hyp == PETSC_FALSE) PetscCall(PetscObjectHasFunction((PetscObject)A, "MatSeqAIJSetPreallocation_C", &aij));
+  if (aij == PETSC_TRUE || is == PETSC_TRUE || hyp == PETSC_TRUE) {
     if (bs == cbs && bs == 1) {
       PetscCall(MatSeqAIJSetPreallocation(A, 0, dnnz));
       PetscCall(MatMPIAIJSetPreallocation(A, 0, dnnz, 0, onnz));
@@ -395,18 +395,18 @@ PetscErrorCode MatXAIJSetPreallocation(Mat A, PetscInt bs, const PetscInt dnnz[]
       PetscCall(MatHYPRESetPreallocation(A, 0, dnnz, 0, onnz));
 #endif
     } else { /* Convert block-row precallocation to scalar-row */
-      PetscInt i, m, *sdnnz, *sonnz;
+      PetscInt m, *sdnnz, *sonnz;
       PetscCall(MatGetLocalSize(A, &m, NULL));
-      PetscCall(PetscMalloc2((!!dnnz) * m, &sdnnz, (!!onnz) * m, &sonnz));
-      for (i = 0; i < m; i++) {
-        if (dnnz) sdnnz[i] = dnnz[i / bs] * cbs;
-        if (onnz) sonnz[i] = onnz[i / bs] * cbs;
+      PetscCall(PetscMalloc2((dnnz != NULL) * m, &sdnnz, (onnz != NULL) * m, &sonnz));
+      for (PetscInt i = 0; i < m; i++) {
+        if (dnnz != NULL) sdnnz[i] = dnnz[i / bs] * cbs;
+        if (onnz != NULL) sonnz[i] = onnz[i / bs] * cbs;
       }
-      PetscCall(MatSeqAIJSetPreallocation(A, 0, dnnz ? sdnnz : NULL));
-      PetscCall(MatMPIAIJSetPreallocation(A, 0, dnnz ? sdnnz : NULL, 0, onnz ? sonnz : NULL));
-      PetscCall(MatISSetPreallocation(A, 0, dnnz ? sdnnz : NULL, 0, onnz ? sonnz : NULL));
+      PetscCall(MatSeqAIJSetPreallocation(A, 0, dnnz != NULL ? sdnnz : NULL));
+      PetscCall(MatMPIAIJSetPreallocation(A, 0, dnnz != NULL ? sdnnz : NULL, 0, onnz != NULL ? sonnz : NULL));
+      PetscCall(MatISSetPreallocation(A, 0, dnnz != NULL ? sdnnz : NULL, 0, onnz != NULL ? sonnz : NULL));
 #if PetscDefined(HAVE_HYPRE)
-      PetscCall(MatHYPRESetPreallocation(A, 0, dnnz ? sdnnz : NULL, 0, onnz ? sonnz : NULL));
+      PetscCall(MatHYPRESetPreallocation(A, 0, dnnz != NULL ? sdnnz : NULL, 0, onnz != NULL ? sonnz : NULL));
 #endif
       PetscCall(PetscFree2(sdnnz, sonnz));
     }
@@ -631,21 +631,21 @@ PetscErrorCode MatSetValuesCOO_Basic(Mat A, const PetscScalar coo_v[], InsertMod
 {
   IS              is_coo_i, is_coo_j;
   const PetscInt *coo_i, *coo_j;
-  PetscInt        n, n_i, n_j;
+  PetscInt        n_i, n_j;
   PetscScalar     zero = 0.;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)A, "__PETSc_coo_i", (PetscObject *)&is_coo_i));
   PetscCall(PetscObjectQuery((PetscObject)A, "__PETSc_coo_j", (PetscObject *)&is_coo_j));
-  PetscCheck(is_coo_i, PetscObjectComm((PetscObject)A), PETSC_ERR_COR, "Missing coo_i IS");
-  PetscCheck(is_coo_j, PetscObjectComm((PetscObject)A), PETSC_ERR_COR, "Missing coo_j IS");
+  PetscCheck(is_coo_i != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_COR, "Missing coo_i IS");
+  PetscCheck(is_coo_j != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_COR, "Missing coo_j IS");
   PetscCall(ISGetLocalSize(is_coo_i, &n_i));
   PetscCall(ISGetLocalSize(is_coo_j, &n_j));
   PetscCheck(n_i == n_j, PETSC_COMM_SELF, PETSC_ERR_COR, "Wrong local size %" PetscInt_FMT " != %" PetscInt_FMT, n_i, n_j);
   PetscCall(ISGetIndices(is_coo_i, &coo_i));
   PetscCall(ISGetIndices(is_coo_j, &coo_j));
   if (imode != ADD_VALUES) PetscCall(MatZeroEntries(A));
-  for (n = 0; n < n_i; n++) PetscCall(MatSetValue(A, coo_i[n], coo_j[n], coo_v ? coo_v[n] : zero, ADD_VALUES));
+  for (PetscInt n = 0; n < n_i; n++) PetscCall(MatSetValue(A, coo_i[n], coo_j[n], coo_v != NULL ? coo_v[n] : zero, ADD_VALUES));
   PetscCall(ISRestoreIndices(is_coo_i, &coo_i));
   PetscCall(ISRestoreIndices(is_coo_j, &coo_j));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -725,7 +725,7 @@ PetscErrorCode MatSetPreallocationCOO(Mat A, PetscCount ncoo, PetscInt coo_i[], 
   PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatSetPreallocationCOO_C", &f));
 
   PetscCall(PetscLogEventBegin(MAT_PreallCOO, A, 0, 0, 0));
-  if (f) PetscCall((*f)(A, ncoo, coo_i, coo_j));
+  if (f != NULL) PetscCall((*f)(A, ncoo, coo_i, coo_j));
   else PetscCall(MatSetPreallocationCOO_Basic(A, ncoo, coo_i, coo_j)); /* allow fallback, very slow */
   PetscCall(PetscLogEventEnd(MAT_PreallCOO, A, 0, 0, 0));
   A->preallocated = PETSC_TRUE;
@@ -775,7 +775,7 @@ PetscErrorCode MatSetPreallocationCOOLocal(Mat A, PetscCount ncoo, PetscInt coo_
   PetscCall(PetscLayoutSetUp(A->cmap));
 
   PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatSetPreallocationCOOLocal_C", &f));
-  if (f) {
+  if (f != NULL) {
     PetscCall((*f)(A, ncoo, coo_i, coo_j));
     A->nonzerostate++;
   } else {
@@ -783,11 +783,11 @@ PetscErrorCode MatSetPreallocationCOOLocal(Mat A, PetscCount ncoo, PetscInt coo_
     ISLocalToGlobalMapping ltog_row, ltog_col;
 
     PetscCall(MatGetLocalToGlobalMapping(A, &ltog_row, &ltog_col));
-    if (ltog_row) {
+    if (ltog_row != NULL) {
       PetscCall(PetscIntCast(ncoo, &ncoo_i));
       PetscCall(ISLocalToGlobalMappingApply(ltog_row, ncoo_i, coo_i, coo_i));
     }
-    if (ltog_col) {
+    if (ltog_col != NULL) {
       PetscCall(PetscIntCast(ncoo, &ncoo_i));
       PetscCall(ISLocalToGlobalMappingApply(ltog_col, ncoo_i, coo_j, coo_j));
     }
@@ -837,14 +837,14 @@ PetscErrorCode MatSetValuesCOO(Mat A, const PetscScalar coo_v[], InsertMode imod
   PetscValidLogicalCollectiveEnum(A, imode, 3);
   PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatSetValuesCOO_C", &f));
   PetscCall(PetscLogEventBegin(MAT_SetVCOO, A, 0, 0, 0));
-  if (f) {
-    if (!A->structure_only) PetscCall((*f)(A, coo_v, imode)); // all known COO implementations do not use MatStash. They do their own off-proc communication
+  if (f != NULL) {
+    if (A->structure_only == PETSC_FALSE) PetscCall((*f)(A, coo_v, imode)); // all known COO implementations do not use MatStash. They do their own off-proc communication
     nooffprocentries    = A->nooffprocentries;
     A->nooffprocentries = PETSC_TRUE;
-  } else if (!A->structure_only) PetscCall(MatSetValuesCOO_Basic(A, coo_v, imode)); // MatSetValues() may use MatStash
+  } else if (A->structure_only == PETSC_FALSE) PetscCall(MatSetValuesCOO_Basic(A, coo_v, imode)); // MatSetValues() may use MatStash
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-  if (f) A->nooffprocentries = nooffprocentries;
+  if (f != NULL) A->nooffprocentries = nooffprocentries;
   PetscCall(PetscLogEventEnd(MAT_SetVCOO, A, 0, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -85,7 +85,7 @@ static PetscErrorCode PetscPartitionerView_PTScotch(PetscPartitioner part, Petsc
   PetscValidHeaderSpecific(part, PETSCPARTITIONER_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscPartitionerView_PTScotch_ASCII(part, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscPartitionerView_PTScotch_ASCII(part, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -114,9 +114,9 @@ static PetscErrorCode PetscPartitionerPartition_PTScotch(PetscPartitioner part, 
   PetscInt   *adjncy = adjacency;  /* Edge lists for all vertices */
   PetscInt   *vwgt   = NULL;       /* Vertex weights */
   PetscInt   *adjwgt = NULL;       /* Edge weights */
-  PetscInt    v, i, *assignment, *points;
+  PetscInt    i;
+  PetscInt   *assignment, *points, *tpwgts = NULL;
   PetscMPIInt size, p;
-  PetscInt   *tpwgts = NULL;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)part, &comm));
@@ -134,18 +134,18 @@ static PetscErrorCode PetscPartitionerPartition_PTScotch(PetscPartitioner part, 
   }
 
   /* Calculate vertex weights */
-  if (vertSection) {
+  if (vertSection != NULL) {
     PetscCall(PetscMalloc1(nvtxs, &vwgt));
-    for (v = 0; v < nvtxs; ++v) PetscCall(PetscSectionGetDof(vertSection, v, &vwgt[v]));
+    for (PetscInt v = 0; v < nvtxs; ++v) PetscCall(PetscSectionGetDof(vertSection, v, &vwgt[v]));
   }
   // Weight edges
-  if (edgeSection) {
+  if (edgeSection != NULL) {
     PetscCall(PetscMalloc1(xadj[nvtxs], &adjwgt));
     for (PetscInt e = 0; e < xadj[nvtxs]; ++e) PetscCall(PetscSectionGetDof(edgeSection, e, &adjwgt[e]));
   }
 
   /* Calculate partition weights */
-  if (targetSection) {
+  if (targetSection != NULL) {
     PetscInt sumw;
 
     PetscCall(PetscCalloc1(nparts, &tpwgts));
@@ -169,17 +169,17 @@ static PetscErrorCode PetscPartitionerPartition_PTScotch(PetscPartitioner part, 
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-petscpartititoner_use_vertex_weight", &usevwgt, NULL));
     /* edgeSection is the same on every process, so it reports edge weights where adjwgt cannot:
        a process owning no edges allocates nothing and passes a null array. */
-    PetscCall(PetscPTSCOTCHPartitionGraph_Private(pts->pcomm, vtxdist, xadj, adjncy, usevwgt ? vwgt : NULL, adjwgt, (PetscBool)(edgeSection != NULL), nparts, tpwgts, strat, (double)pts->imbalance, assignment));
+    PetscCall(PetscPTSCOTCHPartitionGraph_Private(pts->pcomm, vtxdist, xadj, adjncy, usevwgt == PETSC_TRUE ? vwgt : NULL, adjwgt, (PetscBool)(edgeSection != NULL), nparts, tpwgts, strat, (double)pts->imbalance, assignment));
   }
   PetscCall(PetscFree(vwgt));
   PetscCall(PetscFree(adjwgt));
   PetscCall(PetscFree(tpwgts));
 
   /* Convert to PetscSection+IS */
-  for (v = 0; v < nvtxs; ++v) PetscCall(PetscSectionAddDof(partSection, assignment[v], 1));
+  for (PetscInt v = 0; v < nvtxs; ++v) PetscCall(PetscSectionAddDof(partSection, assignment[v], 1));
   PetscCall(PetscMalloc1(nvtxs, &points));
   for (p = 0, i = 0; p < nparts; ++p) {
-    for (v = 0; v < nvtxs; ++v) {
+    for (PetscInt v = 0; v < nvtxs; ++v) {
       if (assignment[v] == p) points[i++] = v;
     }
   }

@@ -69,26 +69,22 @@ static PetscErrorCode TSAdaptChoose_DSP(TSAdapt adapt, TS ts, PetscReal h, Petsc
 {
   TSAdapt_DSP *dsp   = (TSAdapt_DSP *)adapt->data;
   PetscInt     order = PETSC_DECIDE;
-  PetscReal    enorm = -1;
-  PetscReal    enorma, enormr;
-  PetscReal    safety = adapt->safety * (PetscReal)0.9;
-  PetscReal    hnew, hfac = PETSC_INFINITY;
-  PetscReal    hmin = adapt->dt_min * (1 + PETSC_SQRT_MACHINE_EPSILON);
+  PetscReal    enorm = -1, enorma, enormr, safety = adapt->safety * (PetscReal)0.9, hnew, hfac = PETSC_INFINITY, hmin = adapt->dt_min * (1 + PETSC_SQRT_MACHINE_EPSILON);
 
   PetscFunctionBegin;
   *next_sc = 0;  /* Reuse the same order scheme */
   *wltea   = -1; /* Weighted absolute local truncation error is not used */
   *wlter   = -1; /* Weighted relative local truncation error is not used */
 
-  if (ts->ops->evaluatewlte) {
+  if (ts->ops->evaluatewlte != NULL) {
     PetscCall(TSEvaluateWLTE(ts, adapt->wnormtype, &order, &enorm));
     PetscCheck(enorm < 0 || order >= 1, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_OUTOFRANGE, "Computed error order %" PetscInt_FMT " must be positive", order);
-  } else if (ts->ops->evaluatestep) {
+  } else if (ts->ops->evaluatestep != NULL) {
     DM  dm;
     Vec Y;
 
     PetscCheck(adapt->candidates.n >= 1, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONGSTATE, "No candidate has been registered");
-    PetscCheck(adapt->candidates.inuse_set, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONGSTATE, "The current in-use scheme is not among the %" PetscInt_FMT " candidates", adapt->candidates.n);
+    PetscCheck(adapt->candidates.inuse_set == PETSC_TRUE, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONGSTATE, "The current in-use scheme is not among the %" PetscInt_FMT " candidates", adapt->candidates.n);
     order = adapt->candidates.order[0];
     PetscCall(TSGetDM(ts, &dm));
     PetscCall(DMGetGlobalVector(dm, &Y));
@@ -108,28 +104,18 @@ static PetscErrorCode TSAdaptChoose_DSP(TSAdapt adapt, TS ts, PetscReal h, Petsc
   PetscCall(PetscCitationsRegister(citation[1], &cited[1]));
 
   /* Update history after rollback */
-  if (!ts->steprollback) dsp->rollback = PETSC_FALSE;
-  else if (!dsp->rollback) {
+  if (ts->steprollback == PETSC_FALSE) dsp->rollback = PETSC_FALSE;
+  else if (dsp->rollback == PETSC_FALSE) {
     dsp->rollback = PETSC_TRUE;
     PetscCall(TSAdaptRollBack_DSP(adapt));
   }
   /* Reset history after restart */
-  if (ts->steprestart) PetscCall(TSAdaptRestart_DSP(adapt));
+  if (ts->steprestart == PETSC_TRUE) PetscCall(TSAdaptRestart_DSP(adapt));
 
   {
-    PetscReal k  = (PetscReal)order;
-    PetscReal b1 = dsp->kBeta[0];
-    PetscReal b2 = dsp->kBeta[1];
-    PetscReal b3 = dsp->kBeta[2];
-    PetscReal a2 = dsp->Alpha[0];
-    PetscReal a3 = dsp->Alpha[1];
+    PetscReal k = (PetscReal)order, b1 = dsp->kBeta[0], b2 = dsp->kBeta[1], b3 = dsp->kBeta[2], a2 = dsp->Alpha[0], a3 = dsp->Alpha[1];
 
-    PetscReal ctr0;
-    PetscReal ctr1 = dsp->cerror[0];
-    PetscReal ctr2 = dsp->cerror[1];
-    PetscReal rho0;
-    PetscReal rho1 = dsp->hratio[0];
-    PetscReal rho2 = dsp->hratio[1];
+    PetscReal ctr0, ctr1 = dsp->cerror[0], ctr2 = dsp->cerror[1], rho0, rho1 = dsp->hratio[0], rho2 = dsp->hratio[1];
 
     /* Compute the step size ratio */
     enorm = PetscMax(enorm, PETSC_SMALL);
@@ -143,12 +129,12 @@ static PetscErrorCode TSAdaptChoose_DSP(TSAdapt adapt, TS ts, PetscReal h, Petsc
 
     /* Determine whether the step is accepted or rejected */
     if (rho0 >= safety) *accept = PETSC_TRUE;
-    else if (adapt->always_accept) *accept = PETSC_TRUE;
+    else if (adapt->always_accept == PETSC_TRUE) *accept = PETSC_TRUE;
     else if (h < hmin) *accept = PETSC_TRUE;
     else *accept = PETSC_FALSE;
 
     /* Update history after accept */
-    if (*accept) {
+    if (*accept == PETSC_TRUE) {
       dsp->cerror[2] = dsp->cerror[1];
       dsp->cerror[1] = dsp->cerror[0];
       dsp->cerror[0] = ctr0;
@@ -183,9 +169,8 @@ static PetscErrorCode TSAdaptView_DSP(TSAdapt adapt, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    double a2 = (double)dsp->Alpha[0], a3 = (double)dsp->Alpha[1];
-    double b1 = (double)dsp->kBeta[0], b2 = (double)dsp->kBeta[1], b3 = (double)dsp->kBeta[2];
+  if (isascii == PETSC_TRUE) {
+    double a2 = (double)dsp->Alpha[0], a3 = (double)dsp->Alpha[1], b1 = (double)dsp->kBeta[0], b2 = (double)dsp->kBeta[1], b3 = (double)dsp->kBeta[2];
     PetscCall(PetscViewerASCIIPrintf(viewer, "filter parameters kBeta=[%g,%g,%g] Alpha=[%g,%g]\n", b1, b2, b3, a2, a3));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -224,20 +209,20 @@ static struct FilterTab filterlist[] = {
 
 static PetscErrorCode TSAdaptDSPSetFilter_DSP(TSAdapt adapt, const char *name)
 {
-  TSAdapt_DSP      *dsp = (TSAdapt_DSP *)adapt->data;
-  PetscInt          i, count = PETSC_STATIC_ARRAY_LENGTH(filterlist);
-  struct FilterTab *tab = NULL;
+  TSAdapt_DSP      *dsp   = (TSAdapt_DSP *)adapt->data;
+  PetscInt          count = PETSC_STATIC_ARRAY_LENGTH(filterlist);
+  struct FilterTab *tab   = NULL;
   PetscBool         match;
 
   PetscFunctionBegin;
-  for (i = 0; i < count; i++) {
+  for (PetscInt i = 0; i < count; i++) {
     PetscCall(PetscStrcasecmp(name, filterlist[i].name, &match));
-    if (match) {
+    if (match == PETSC_TRUE) {
       tab = &filterlist[i];
       break;
     }
   }
-  PetscCheck(tab, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_UNKNOWN_TYPE, "Filter name %s not found", name);
+  PetscCheck(tab != NULL, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_UNKNOWN_TYPE, "Filter name %s not found", name);
   dsp->kBeta[0] = tab->kBeta[0] / tab->scale;
   dsp->kBeta[1] = tab->kBeta[1] / tab->scale;
   dsp->kBeta[2] = tab->kBeta[2] / tab->scale;
@@ -274,20 +259,20 @@ static PetscErrorCode TSAdaptSetFromOptions_DSP(TSAdapt adapt, PetscOptionItems 
   PetscOptionsHeadBegin(PetscOptionsObject, "DSP adaptive controller options");
 
   PetscCall(PetscOptionsEList("-ts_adapt_dsp_filter", "Filter name", "TSAdaptDSPSetFilter", names, count, names[index], &index, &set));
-  if (set) PetscCall(TSAdaptDSPSetFilter(adapt, names[index]));
+  if (set == PETSC_TRUE) PetscCall(TSAdaptDSPSetFilter(adapt, names[index]));
 
   PetscCall(PetscOptionsRealArray("-ts_adapt_dsp_pid", "PID parameters <kkI,kkP,kkD>", "TSAdaptDSPSetPID", pid, (n = 3, &n), &set));
-  PetscCheck(!set || n, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONG, "Must provide at least one value for PID parameters");
-  if (set) PetscCall(TSAdaptDSPSetPID(adapt, pid[0], pid[1], pid[2]));
+  PetscCheck(set == PETSC_FALSE || n, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONG, "Must provide at least one value for PID parameters");
+  if (set == PETSC_TRUE) PetscCall(TSAdaptDSPSetPID(adapt, pid[0], pid[1], pid[2]));
 
   PetscCall(PetscOptionsRealArray("-ts_adapt_dsp_kbeta", "Filter parameters", "", dsp->kBeta, (n = 3, &n), &set));
-  PetscCheck(!set || n, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONG, "Must provide at least one value for parameter kbeta");
-  if (set)
+  PetscCheck(set == PETSC_FALSE || n, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONG, "Must provide at least one value for parameter kbeta");
+  if (set == PETSC_TRUE)
     for (PetscInt i = n; i < 3; i++) dsp->kBeta[i] = 0;
 
   PetscCall(PetscOptionsRealArray("-ts_adapt_dsp_alpha", "Filter parameters", "", dsp->Alpha, (n = 2, &n), &set));
-  PetscCheck(!set || n, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONG, "Must provide at least one value for parameter alpha");
-  if (set)
+  PetscCheck(set == PETSC_FALSE || n, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONG, "Must provide at least one value for parameter alpha");
+  if (set == PETSC_TRUE)
     for (PetscInt i = n; i < 2; i++) dsp->Alpha[i] = 0;
 
   PetscOptionsHeadEnd();

@@ -90,11 +90,10 @@ PetscErrorCode pic_insert_DMPLEX_with_cell_list(PetscInt dim)
   /* Create the background cell DM */
   if (dim == 2) {
     PetscInt   cells_per_dim[2], nx[2];
-    PetscInt   n_tricells;
-    PetscInt   n_trivert;
+    PetscInt   n_tricells, n_trivert;
     PetscInt  *tricells;
     PetscReal *trivert, dx, dy;
-    PetscInt   ii, jj, cnt;
+    PetscInt   cnt;
 
     cells_per_dim[0] = 4;
     cells_per_dim[1] = 4;
@@ -110,8 +109,8 @@ PetscErrorCode pic_insert_DMPLEX_with_cell_list(PetscInt dim)
     cnt = 0;
     dx  = 2.0 / ((PetscReal)cells_per_dim[0]);
     dy  = 1.0 / ((PetscReal)cells_per_dim[1]);
-    for (jj = 0; jj < nx[1]; jj++) {
-      for (ii = 0; ii < nx[0]; ii++) {
+    for (PetscInt jj = 0; jj < nx[1]; jj++) {
+      for (PetscInt ii = 0; ii < nx[0]; ii++) {
         trivert[2 * cnt + 0] = 0.0 + ii * dx;
         trivert[2 * cnt + 1] = 0.0 + jj * dy;
         cnt++;
@@ -120,8 +119,8 @@ PetscErrorCode pic_insert_DMPLEX_with_cell_list(PetscInt dim)
 
     /* connectivity */
     cnt = 0;
-    for (jj = 0; jj < cells_per_dim[1]; jj++) {
-      for (ii = 0; ii < cells_per_dim[0]; ii++) {
+    for (PetscInt jj = 0; jj < cells_per_dim[1]; jj++) {
+      for (PetscInt ii = 0; ii < cells_per_dim[0]; ii++) {
         PetscInt idx, idx0, idx1, idx2, idx3;
 
         idx  = (ii) + (jj)*nx[0];
@@ -149,7 +148,7 @@ PetscErrorCode pic_insert_DMPLEX_with_cell_list(PetscInt dim)
 
   /* Distribute mesh over processes */
   PetscCall(DMPlexDistribute(celldm, 0, NULL, &distributedMesh));
-  if (distributedMesh) {
+  if (distributedMesh != NULL) {
     PetscCall(DMDestroy(&celldm));
     celldm = distributedMesh;
   }
@@ -218,7 +217,7 @@ PetscErrorCode pic_insert_DMPLEX(PetscBool is_simplex, PetscInt dim)
 
   /* Distribute mesh over processes */
   PetscCall(DMPlexDistribute(celldm, 0, NULL, &distributedMesh));
-  if (distributedMesh) {
+  if (distributedMesh != NULL) {
     PetscCall(DMDestroy(&celldm));
     celldm = distributedMesh;
   }
@@ -274,8 +273,7 @@ PetscErrorCode pic_insert_DMPLEX(PetscBool is_simplex, PetscInt dim)
 
 int main(int argc, char **args)
 {
-  PetscInt mode = 0;
-  PetscInt dim  = 2;
+  PetscInt mode = 0, dim = 2;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));

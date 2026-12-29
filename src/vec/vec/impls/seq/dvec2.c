@@ -517,7 +517,7 @@ static PetscErrorCode VecMultiDot_Seq_GEMV(PetscBool conjugate, Vec xin, PetscIn
   PetscInt           i, j, nfail;
   const PetscScalar *xarray, *yarray, *yfirst, *ynext;
   PetscBool          stop  = PETSC_FALSE;
-  const char        *trans = conjugate ? "C" : "T";
+  const char        *trans = conjugate == PETSC_TRUE ? "C" : "T";
   PetscInt64         lda   = 0;
   PetscBLASInt       n, m;
 
@@ -544,7 +544,7 @@ static PetscErrorCode VecMultiDot_Seq_GEMV(PetscBool conjugate, Vec xin, PetscIn
         stop = PETSC_TRUE;
       }
       PetscCall(VecRestoreArrayRead(yin[j], &ynext));
-      if (stop) break;
+      if (stop == PETSC_TRUE) break;
     }
     PetscCall(VecRestoreArrayRead(yin[i], &yfirst));
 
@@ -558,7 +558,7 @@ static PetscErrorCode VecMultiDot_Seq_GEMV(PetscBool conjugate, Vec xin, PetscIn
       PetscCall(PetscLogFlops(PetscMax(m * (2.0 * n - 1), 0.0)));
     } else {
       if (nfail == 0) {
-        if (conjugate) PetscCall(VecDot_Seq(xin, yin[i], z + i));
+        if (conjugate == PETSC_TRUE) PetscCall(VecDot_Seq(xin, yin[i], z + i));
         else PetscCall(VecTDot_Seq(xin, yin[i], z + i));
         nfail++;
       } else break;
@@ -567,7 +567,7 @@ static PetscErrorCode VecMultiDot_Seq_GEMV(PetscBool conjugate, Vec xin, PetscIn
   }
   PetscCall(VecRestoreArrayRead(xin, &xarray));
   if (i < nv) { // finish the remaining if any
-    if (conjugate) PetscCall(VecMDot_Seq(xin, nv - i, yin + i, z + i));
+    if (conjugate == PETSC_TRUE) PetscCall(VecMDot_Seq(xin, nv - i, yin + i, z + i));
     else PetscCall(VecMTDot_Seq(xin, nv - i, yin + i, z + i));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -611,7 +611,7 @@ static PetscErrorCode VecMinMax_Seq(Vec xin, PetscInt *idx, PetscReal *z, PetscR
     PetscCall(VecRestoreArrayRead(xin, &xx));
   }
   *z = minmax;
-  if (idx) *idx = j;
+  if (idx != NULL) *idx = j;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -646,11 +646,9 @@ PetscErrorCode VecSet_Seq(Vec xin, PetscScalar alpha)
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayWrite(xin, &xx));
-  if (alpha == (PetscScalar)0.0) {
-    PetscCall(PetscArrayzero(xx, n));
-  } else {
+  if (alpha == (PetscScalar)0.0) PetscCall(PetscArrayzero(xx, n));
+  else
     for (PetscInt i = 0; i < n; i++) xx[i] = alpha;
-  }
   PetscCall(VecRestoreArrayWrite(xin, &xx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -724,7 +722,7 @@ PetscErrorCode VecMAXPY_Seq_GEMV(Vec yin, PetscInt nv, const PetscScalar alpha[]
         stop = PETSC_TRUE;
       }
       PetscCall(VecRestoreArrayRead(xin[j], &xnext));
-      if (stop) break;
+      if (stop == PETSC_TRUE) break;
     }
     PetscCall(VecRestoreArrayRead(xin[i], &xfirst));
 
@@ -753,11 +751,9 @@ PetscErrorCode VecMAXPY_Seq_GEMV(Vec yin, PetscInt nv, const PetscScalar alpha[]
 PetscErrorCode VecAYPX_Seq(Vec yin, PetscScalar alpha, Vec xin)
 {
   PetscFunctionBegin;
-  if (alpha == (PetscScalar)0.0) {
-    PetscCall(VecCopy(xin, yin));
-  } else if (alpha == (PetscScalar)1.0) {
-    PetscCall(VecAXPY_Seq(yin, alpha, xin));
-  } else {
+  if (alpha == (PetscScalar)0.0) PetscCall(VecCopy(xin, yin));
+  else if (alpha == (PetscScalar)1.0) PetscCall(VecAXPY_Seq(yin, alpha, xin));
+  else {
     const PetscInt     n = yin->map->n;
     const PetscScalar *xx;
     PetscScalar       *yy;
@@ -805,9 +801,8 @@ PetscErrorCode VecWAXPY_Seq(Vec win, PetscScalar alpha, Vec xin, Vec yin)
   } else if (alpha == (PetscScalar)-1.0) {
     PetscCall(PetscLogFlops(n));
     for (PetscInt i = 0; i < n; i++) ww[i] = yy[i] - xx[i];
-  } else if (alpha == (PetscScalar)0.0) {
-    PetscCall(PetscArraycpy(ww, yy, n));
-  } else {
+  } else if (alpha == (PetscScalar)0.0) PetscCall(PetscArraycpy(ww, yy, n));
+  else {
     PetscCall(PetscLogFlops(2.0 * n));
 #if PetscDefined(USE_FORTRAN_KERNEL_WAXPY)
     fortranwaxpy_(&n, &alpha, xx, yy, ww);
@@ -848,7 +843,7 @@ PetscErrorCode VecPlaceArray_Seq(Vec vin, const PetscScalar *a)
   Vec_Seq *v = (Vec_Seq *)vin->data;
 
   PetscFunctionBegin;
-  PetscCheck(!v->unplacedarray, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "VecPlaceArray() was already called on this vector, without a call to VecResetArray()");
+  PetscCheck(v->unplacedarray == NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "VecPlaceArray() was already called on this vector, without a call to VecResetArray()");
   v->unplacedarray = v->array; /* save previous array so reset can bring it back */
   v->array         = (PetscScalar *)a;
   PetscFunctionReturn(PETSC_SUCCESS);

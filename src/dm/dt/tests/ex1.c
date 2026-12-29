@@ -7,14 +7,13 @@ static char help[] = "Tests 1D discretization tools.\n\n";
 static PetscErrorCode CheckPoints(const char *name, PetscInt npoints, const PetscReal *points, PetscInt ndegrees, const PetscInt *degrees)
 {
   PetscReal *B, *D, *D2;
-  PetscInt   i, j;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc3(npoints * ndegrees, &B, npoints * ndegrees, &D, npoints * ndegrees, &D2));
   PetscCall(PetscDTLegendreEval(npoints, points, ndegrees, degrees, B, D, D2));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s\n", name));
-  for (i = 0; i < npoints; i++) {
-    for (j = 0; j < ndegrees; j++) {
+  for (PetscInt i = 0; i < npoints; i++) {
+    for (PetscInt j = 0; j < ndegrees; j++) {
       PetscReal b, d, d2;
       b  = B[i * ndegrees + j];
       d  = D[i * ndegrees + j];
@@ -33,13 +32,11 @@ typedef PetscErrorCode (*quadratureFunc)(PetscInt, PetscReal, PetscReal, PetscRe
 
 static PetscErrorCode CheckQuadrature_Basics(PetscInt npoints, PetscReal alpha, PetscReal beta, const PetscReal x[], const PetscReal w[])
 {
-  PetscInt i;
-
   PetscFunctionBegin;
-  for (i = 1; i < npoints; i++) {
+  for (PetscInt i = 1; i < npoints; i++) {
     PetscCheck(x[i] > x[i - 1], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Quadrature points not monotonically increasing, %" PetscInt_FMT " points, alpha = %g, beta = %g, i = %" PetscInt_FMT ", x[i] = %g, x[i-1] = %g", npoints, (double)alpha, (double)beta, i, (double)x[i], (double)x[i - 1]);
   }
-  for (i = 0; i < npoints; i++) {
+  for (PetscInt i = 0; i < npoints; i++) {
     PetscCheck(w[i] > 0., PETSC_COMM_SELF, PETSC_ERR_PLIB, "Quadrature weight not positive, %" PetscInt_FMT " points, alpha = %g, beta = %g, i = %" PetscInt_FMT ", w[i] = %g", npoints, (double)alpha, (double)beta, i, (double)w[i]);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -47,19 +44,16 @@ static PetscErrorCode CheckQuadrature_Basics(PetscInt npoints, PetscReal alpha, 
 
 static PetscErrorCode CheckQuadrature(PetscInt npoints, PetscReal alpha, PetscReal beta, const PetscReal x[], const PetscReal w[], PetscInt nexact)
 {
-  PetscInt   i, j, k;
   PetscReal *Pi, *Pj;
   PetscReal  eps;
 
   PetscFunctionBegin;
   eps = PETSC_SMALL;
   PetscCall(PetscMalloc2(npoints, &Pi, npoints, &Pj));
-  for (i = 0; i <= nexact; i++) {
+  for (PetscInt i = 0; i <= nexact; i++) {
     PetscCall(PetscDTJacobiEval(npoints, alpha, beta, x, 1, &i, Pi, NULL, NULL));
-    for (j = i; j <= nexact - i; j++) {
-      PetscReal I_quad  = 0.;
-      PetscReal I_exact = 0.;
-      PetscReal err, tol;
+    for (PetscInt j = i; j <= nexact - i; j++) {
+      PetscReal I_quad = 0., I_exact = 0., err, tol;
       PetscCall(PetscDTJacobiEval(npoints, alpha, beta, x, 1, &j, Pj, NULL, NULL));
 
       tol = eps;
@@ -74,7 +68,7 @@ static PetscErrorCode CheckQuadrature(PetscInt npoints, PetscReal alpha, PetscRe
           PetscInt ibeta = (PetscInt)beta;
 
           PetscCheck((PetscReal)ibeta == beta, PETSC_COMM_SELF, PETSC_ERR_SUP, "lgamma() - math routine is unavailable.");
-          for (k = 0; k < ibeta; k++) I_exact *= (i + 1. + k) / (i + alpha + 1. + k);
+          for (PetscInt k = 0; k < ibeta; k++) I_exact *= (i + 1. + k) / (i + alpha + 1. + k);
         }
 #endif
 
@@ -84,7 +78,7 @@ static PetscErrorCode CheckQuadrature(PetscInt npoints, PetscReal alpha, PetscRe
 
         tol = eps * I_exact;
       }
-      for (k = 0; k < npoints; k++) I_quad += w[k] * (Pi[k] * Pj[k]);
+      for (PetscInt k = 0; k < npoints; k++) I_quad += w[k] * (Pi[k] * Pj[k]);
       err = PetscAbsReal(I_exact - I_quad);
       PetscCall(PetscInfo(NULL, "npoints %" PetscInt_FMT ", alpha %g, beta %g, i %" PetscInt_FMT ", j %" PetscInt_FMT ", exact %g, err %g\n", npoints, (double)alpha, (double)beta, i, j, (double)I_exact, (double)err));
       PetscCheck(err <= tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrectly integrated P_%" PetscInt_FMT " * P_%" PetscInt_FMT " using %" PetscInt_FMT " point rule with alpha = %g, beta = %g: exact %g, err %g", i, j, npoints, (double)alpha, (double)beta, (double)I_exact, (double)err);
@@ -105,7 +99,7 @@ static PetscErrorCode CheckJacobiQuadrature(PetscInt npoints, PetscReal alpha, P
   PetscCall(CheckQuadrature(npoints, alpha, beta, x, w, nexact));
 #if defined(PETSCDTGAUSSIANQUADRATURE_EIG)
   /* compare methods of computing quadrature */
-  PetscDTGaussQuadratureNewton_Internal = (PetscBool)!PetscDTGaussQuadratureNewton_Internal;
+  PetscDTGaussQuadratureNewton_Internal = (PetscBool)(PetscDTGaussQuadratureNewton_Internal == PETSC_FALSE);
   {
     PetscReal *x2, *w2;
     PetscReal  eps;
@@ -129,7 +123,7 @@ static PetscErrorCode CheckJacobiQuadrature(PetscInt npoints, PetscReal alpha, P
     PetscCall(PetscFree2(x2, w2));
   }
   /* restore */
-  PetscDTGaussQuadratureNewton_Internal = (PetscBool)!PetscDTGaussQuadratureNewton_Internal;
+  PetscDTGaussQuadratureNewton_Internal = (PetscBool)(PetscDTGaussQuadratureNewton_Internal == PETSC_FALSE);
 #endif
   PetscCall(PetscFree2(x, w));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -152,14 +146,14 @@ int main(int argc, char **argv)
     degrees[2] = 2;
     PetscCall(PetscOptionsIntArray("-degrees", "list of degrees to evaluate", "", degrees, &ndegrees, &flg));
 
-    if (!flg) ndegrees = 3;
+    if (flg == PETSC_FALSE) ndegrees = 3;
     npoints   = 1000;
     points[0] = 0.0;
     points[1] = -0.5;
     points[2] = 1.0;
     PetscCall(PetscOptionsRealArray("-points", "list of points at which to evaluate", "", points, &npoints, &flg));
 
-    if (!flg) npoints = 3;
+    if (flg == PETSC_FALSE) npoints = 3;
     two         = 2;
     interval[0] = -1.;
     interval[1] = 1.;

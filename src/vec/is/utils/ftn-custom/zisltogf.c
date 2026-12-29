@@ -13,7 +13,7 @@ static PetscInt  *sprocs, *snumprocs, **sindices;
 static PetscBool  called;
 PETSC_EXTERN void islocaltoglobalmpnggetinfosize_(ISLocalToGlobalMapping *mapping, PetscInt *size, PetscInt *maxnumprocs, PetscErrorCode *ierr)
 {
-  if (called) {
+  if (called == PETSC_TRUE) {
     *ierr = PETSC_ERR_ARG_WRONGSTATE;
     return;
   }
@@ -26,7 +26,7 @@ PETSC_EXTERN void islocaltoglobalmpnggetinfosize_(ISLocalToGlobalMapping *mappin
 
 PETSC_EXTERN void islocaltoglobalmappinggetinfo_(ISLocalToGlobalMapping *mapping, PetscInt *size, PetscInt *procs, PetscInt *numprocs, PetscInt *indices, PetscErrorCode *ierr)
 {
-  if (!called) {
+  if (called == PETSC_FALSE) {
     *ierr = PETSC_ERR_ARG_WRONGSTATE;
     return;
   }

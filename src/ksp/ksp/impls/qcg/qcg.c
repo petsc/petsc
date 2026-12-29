@@ -146,14 +146,12 @@ static PetscErrorCode KSPSolve_QCG(KSP ksp)
   Mat         Amat, Pmat;
   Vec         W, WA, WA2, R, P, ASP, BS, X, B;
   PetscScalar scal, beta, rntrn, step;
-  PetscReal   q1, q2, xnorm, step1, step2, rnrm = 0.0, btx, xtax;
-  PetscReal   ptasp, rtr, wtasp, bstp;
-  PetscReal   dzero = 0.0, bsnrm = 0.0;
+  PetscReal   q1, q2, xnorm, step1, step2, rnrm = 0.0, btx, xtax, ptasp, rtr, wtasp, bstp, dzero = 0.0, bsnrm = 0.0;
   PetscInt    maxit;
   PC          pc = ksp->pc;
 
   PetscFunctionBegin;
-  PetscCheck(!ksp->transpose_solve, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Currently does not support transpose solve");
+  PetscCheck(ksp->transpose_solve == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Currently does not support transpose solve");
 
   ksp->its = 0;
   maxit    = ksp->max_it;
@@ -229,12 +227,9 @@ static PetscErrorCode KSPSolve_QCG(KSP ksp)
         else PetscCall(VecAXPY(X, step2, P));
       }
       pcgP->ltsnrm = pcgP->delta; /* convergence in direction of */
-      ksp->reason  = ksp->converged_neg_curve ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
-      if (!i) {
-        PetscCall(PetscInfo(ksp, "negative curvature: delta=%g\n", (double)pcgP->delta));
-      } else {
-        PetscCall(PetscInfo(ksp, "negative curvature: step1=%g, step2=%g, delta=%g\n", (double)step1, (double)step2, (double)pcgP->delta));
-      }
+      ksp->reason  = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
+      if (!i) PetscCall(PetscInfo(ksp, "negative curvature: delta=%g\n", (double)pcgP->delta));
+      else PetscCall(PetscInfo(ksp, "negative curvature: step1=%g, step2=%g, delta=%g\n", (double)step1, (double)step2, (double)pcgP->delta));
 
     } else {
       /* Compute step along p */
@@ -260,11 +255,8 @@ static PetscErrorCode KSPSolve_QCG(KSP ksp)
         }
         pcgP->ltsnrm = pcgP->delta;
         ksp->reason  = KSP_CONVERGED_STEP_LENGTH; /* convergence along constrained step */
-        if (!i) {
-          PetscCall(PetscInfo(ksp, "constrained step: delta=%g\n", (double)pcgP->delta));
-        } else {
-          PetscCall(PetscInfo(ksp, "constrained step: step1=%g, step2=%g, delta=%g\n", (double)step1, (double)step2, (double)pcgP->delta));
-        }
+        if (!i) PetscCall(PetscInfo(ksp, "constrained step: delta=%g\n", (double)pcgP->delta));
+        else PetscCall(PetscInfo(ksp, "constrained step: step1=%g, step2=%g, delta=%g\n", (double)step1, (double)step2, (double)pcgP->delta));
 
       } else {
         /* Evaluate the current step */
@@ -360,7 +352,7 @@ static PetscErrorCode KSPSetFromOptions_QCG(KSP ksp, PetscOptionItems PetscOptio
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP QCG Options");
   PetscCall(PetscOptionsReal("-ksp_qcg_trustregionradius", "Trust Region Radius", "KSPQCGSetTrustRegionRadius", cgP->delta, &delta, &flg));
-  if (flg) PetscCall(KSPQCGSetTrustRegionRadius(ksp, delta));
+  if (flg == PETSC_TRUE) PetscCall(KSPQCGSetTrustRegionRadius(ksp, delta));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }

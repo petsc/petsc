@@ -20,7 +20,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-setsizes", &setSizes, NULL));
 
   /* Creation (normal) */
-  if (!setSizes) {
+  if (setSizes == PETSC_FALSE) {
     switch (dim) {
     case 1:
       PetscCall(DMStagCreate1d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, 3, 1, 1, DMSTAG_STENCIL_BOX, 1, NULL, &dmstag));

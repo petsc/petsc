@@ -35,7 +35,7 @@ int main(int argc, char **argv)
   PetscCall(VecSetSizes(x, 2, PETSC_DECIDE));
   PetscCall(VecSetFromOptions(x));
   PetscCall(VecSetUp(x));
-  if (random) {
+  if (random == PETSC_TRUE) {
     PetscCall(VecSetRandom(x, NULL));
     PetscCall(VecRealPart(x));
   } else PetscCall(VecSet(x, 0.5));
@@ -62,7 +62,7 @@ PetscErrorCode IFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, PetscCtx ct
   PetscCall(VecGetArrayRead(Xdot, &xdot));
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArrayWrite(F, &f));
-  if (dae) {
+  if (dae == PETSC_TRUE) {
     f[0] = x[0] * xdot[0] - x[0] * x[1];
     f[1] = x[0] - x[1];
   } else {
@@ -83,7 +83,7 @@ PetscErrorCode IJacobian(TS ts, PetscReal t, Vec X, Vec Xdot, PetscReal shift, M
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(Xdot, &xdot));
   PetscCall(VecGetArrayRead(X, &x));
-  if (dae) {
+  if (dae == PETSC_TRUE) {
     PetscCall(MatSetValue(B, 0, 0, shift * x[0] + xdot[0] - x[1], INSERT_VALUES));
     PetscCall(MatSetValue(B, 0, 1, -x[0], INSERT_VALUES));
     PetscCall(MatSetValue(B, 1, 0, 1.0, INSERT_VALUES));

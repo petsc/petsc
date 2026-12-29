@@ -23,7 +23,7 @@ int main(int argc, char **args)
   KSP           ksp;     /* linear solver context */
   PetscRandom   rctx;    /* random number generator context */
   PetscReal     norm;    /* norm of solution error */
-  PetscInt      i, j, Ii, J, Istart, Iend, m, n, its;
+  PetscInt      i, j, J, Istart, Iend, m, n, its;
   PetscBool     random_exact_sol, view_exact_sol, permute;
   char          ordering[256] = MATORDERINGRCM;
   IS            rowperm = NULL, colperm = NULL;
@@ -46,10 +46,10 @@ int main(int argc, char **args)
     PetscCall(PetscOptionsFList("-permute", "Permute matrix and vector to solving in new ordering", "", MatOrderingList, ordering, ordering, sizeof(ordering), &permute));
   }
   PetscOptionsEnd();
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
   /*
      Create parallel matrix, specifying only its global dimensions.
      When using MatCreate(), the matrix format can be specified at
@@ -89,7 +89,7 @@ int main(int argc, char **args)
    */
   PetscCall(PetscLogStageRegister("Assembly", &stage));
   PetscCall(PetscLogStagePush(stage));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -154,22 +154,20 @@ int main(int argc, char **args)
      elements of 1.0;  Alternatively, using the runtime option
      -random_sol forms a solution vector with random components.
   */
-  if (random_exact_sol) {
+  if (random_exact_sol == PETSC_TRUE) {
     PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rctx));
     PetscCall(PetscRandomSetFromOptions(rctx));
     PetscCall(VecSetRandom(u, rctx));
     PetscCall(PetscRandomDestroy(&rctx));
-  } else {
-    PetscCall(VecSet(u, 1.0));
-  }
+  } else PetscCall(VecSet(u, 1.0));
   PetscCall(MatMult(A, u, b));
 
   /*
      View the exact solution vector if desired
   */
-  if (view_exact_sol) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
+  if (view_exact_sol == PETSC_TRUE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
-  if (permute) {
+  if (permute == PETSC_TRUE) {
     Mat Aperm;
     PetscCall(MatGetOrdering(A, ordering, &rowperm, &colperm));
     PetscCall(MatPermute(A, rowperm, colperm, &Aperm));
@@ -178,9 +176,7 @@ int main(int argc, char **args)
     A = Aperm; /* Replace original operator with permuted version */
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
 
   /*
      Create linear solver context
@@ -214,17 +210,13 @@ int main(int argc, char **args)
   */
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
 
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Check solution and clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
 
-  if (permute) PetscCall(VecPermute(x, colperm, PETSC_TRUE));
+  if (permute == PETSC_TRUE) PetscCall(VecPermute(x, colperm, PETSC_TRUE));
 
   /*
      Check the error

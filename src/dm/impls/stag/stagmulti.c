@@ -28,14 +28,14 @@ PetscErrorCode DMStagRestrictSimple(DM dmf, Vec xf, DM dmc, Vec xc)
   PetscFunctionBegin;
   PetscCall(DMGetDimension(dmf, &dim));
   if (PetscDefined(USE_DEBUG)) {
-    PetscInt d, nf[DMSTAG_MAX_DIM], nc[DMSTAG_MAX_DIM], doff[DMSTAG_MAX_STRATA], dofc[DMSTAG_MAX_STRATA];
+    PetscInt nf[DMSTAG_MAX_DIM], nc[DMSTAG_MAX_DIM], doff[DMSTAG_MAX_STRATA], dofc[DMSTAG_MAX_STRATA];
 
     PetscCall(DMStagGetLocalSizes(dmf, &nf[0], &nf[1], &nf[2]));
     PetscCall(DMStagGetLocalSizes(dmc, &nc[0], &nc[1], &nc[2]));
-    for (d = 0; d < dim; ++d) PetscCheck(nf[d] % nc[d] == 0, PetscObjectComm((PetscObject)dmf), PETSC_ERR_PLIB, "Not implemented for non-integer refinement factor");
+    for (PetscInt d = 0; d < dim; ++d) PetscCheck(nf[d] % nc[d] == 0, PetscObjectComm((PetscObject)dmf), PETSC_ERR_PLIB, "Not implemented for non-integer refinement factor");
     PetscCall(DMStagGetDOF(dmf, &doff[0], &doff[1], &doff[2], &doff[3]));
     PetscCall(DMStagGetDOF(dmc, &dofc[0], &dofc[1], &dofc[2], &dofc[3]));
-    for (d = 0; d < dim + 1; ++d) PetscCheck(doff[d] == dofc[d], PetscObjectComm((PetscObject)dmf), PETSC_ERR_PLIB, "Cannot transfer between DMStag objects with different dof on each stratum");
+    for (PetscInt d = 0; d < dim + 1; ++d) PetscCheck(doff[d] == dofc[d], PetscObjectComm((PetscObject)dmf), PETSC_ERR_PLIB, "Cannot transfer between DMStag objects with different dof on each stratum");
     {
       PetscInt size_local, entries_local;
 
@@ -78,7 +78,7 @@ static PetscErrorCode SetInterpolationCoefficientVertex_Private(PetscInt index, 
 static PetscErrorCode SetInterpolationCoefficientCenter_Private(PetscBool belowHalf, PetscInt index, PetscInt factor, PetscScalar *a)
 {
   PetscFunctionBegin;
-  if (belowHalf) *a = 0.5 + ((index % factor) + 0.5) / (PetscScalar)factor;
+  if (belowHalf == PETSC_TRUE) *a = 0.5 + ((index % factor) + 0.5) / (PetscScalar)factor;
   else *a = ((index % factor) + 0.5) / (PetscScalar)factor - 0.5;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -237,12 +237,11 @@ static PetscErrorCode SetRestrictionCoefficientCenter_Private(PetscInt index, Pe
 
 static PetscErrorCode MergeRestrictionWeightToLeft1d_Private(PetscScalar weight[], PetscInt m)
 {
-  PetscInt       i;
   const PetscInt dst = m / 2;
 
   PetscFunctionBegin;
   PetscCheck(m % 2 == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "dimension must be odd");
-  for (i = m / 2 + 1; i < m; ++i) {
+  for (PetscInt i = m / 2 + 1; i < m; ++i) {
     weight[dst] += weight[i];
     weight[i] = 0.0;
   }
@@ -251,12 +250,11 @@ static PetscErrorCode MergeRestrictionWeightToLeft1d_Private(PetscScalar weight[
 
 static PetscErrorCode MergeRestrictionWeightToRight1d_Private(PetscScalar weight[], PetscInt m)
 {
-  PetscInt       i;
   const PetscInt dst = m / 2;
 
   PetscFunctionBegin;
   PetscCheck(m % 2 == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "dimension must be odd");
-  for (i = 0; i < m / 2; ++i) {
+  for (PetscInt i = 0; i < m / 2; ++i) {
     weight[dst] += weight[i];
     weight[i] = 0.0;
   }
@@ -265,12 +263,12 @@ static PetscErrorCode MergeRestrictionWeightToRight1d_Private(PetscScalar weight
 
 static PetscErrorCode MergeRestrictionWeightToLeft2d_Private(PetscScalar weight[], PetscInt m, PetscInt n)
 {
-  PetscInt i, j, src, dst;
+  PetscInt src, dst;
 
   PetscFunctionBegin;
   PetscCheck(m % 2 == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "dimension must be odd");
-  for (j = 0; j < n; ++j)
-    for (i = m / 2 + 1; i < m; ++i) {
+  for (PetscInt j = 0; j < n; ++j)
+    for (PetscInt i = m / 2 + 1; i < m; ++i) {
       src = m * j + i;
       dst = m * j + m / 2;
       weight[dst] += weight[src];
@@ -281,12 +279,12 @@ static PetscErrorCode MergeRestrictionWeightToLeft2d_Private(PetscScalar weight[
 
 static PetscErrorCode MergeRestrictionWeightToRight2d_Private(PetscScalar weight[], PetscInt m, PetscInt n)
 {
-  PetscInt i, j, src, dst;
+  PetscInt src, dst;
 
   PetscFunctionBegin;
   PetscCheck(m % 2 == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "dimension must be odd");
-  for (j = 0; j < n; ++j)
-    for (i = 0; i < m / 2; ++i) {
+  for (PetscInt j = 0; j < n; ++j)
+    for (PetscInt i = 0; i < m / 2; ++i) {
       src = m * j + i;
       dst = m * j + m / 2;
       weight[dst] += weight[src];
@@ -297,12 +295,12 @@ static PetscErrorCode MergeRestrictionWeightToRight2d_Private(PetscScalar weight
 
 static PetscErrorCode MergeRestrictionWeightToBottom2d_Private(PetscScalar weight[], PetscInt m, PetscInt n)
 {
-  PetscInt i, j, src, dst;
+  PetscInt src, dst;
 
   PetscFunctionBegin;
   PetscCheck(n % 2 == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "dimension must be odd");
-  for (j = n / 2 + 1; j < n; ++j)
-    for (i = 0; i < m; ++i) {
+  for (PetscInt j = n / 2 + 1; j < n; ++j)
+    for (PetscInt i = 0; i < m; ++i) {
       src = m * j + i;
       dst = m * (n / 2) + i;
       weight[dst] += weight[src];
@@ -313,12 +311,12 @@ static PetscErrorCode MergeRestrictionWeightToBottom2d_Private(PetscScalar weigh
 
 static PetscErrorCode MergeRestrictionWeightToTop2d_Private(PetscScalar weight[], PetscInt m, PetscInt n)
 {
-  PetscInt i, j, src, dst;
+  PetscInt src, dst;
 
   PetscFunctionBegin;
   PetscCheck(n % 2 == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "dimension must be odd");
-  for (j = 0; j < n / 2; ++j)
-    for (i = 0; i < m; ++i) {
+  for (PetscInt j = 0; j < n / 2; ++j)
+    for (PetscInt i = 0; i < m; ++i) {
       src = m * j + i;
       dst = m * (n / 2) + i;
       weight[dst] += weight[src];
@@ -329,13 +327,13 @@ static PetscErrorCode MergeRestrictionWeightToTop2d_Private(PetscScalar weight[]
 
 static PetscErrorCode MergeRestrictionWeightToLeft3d_Private(PetscScalar weight[], PetscInt m, PetscInt n, PetscInt p)
 {
-  PetscInt i, j, k, src, dst;
+  PetscInt src, dst;
 
   PetscFunctionBegin;
   PetscCheck(m % 2 == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "dimension must be odd");
-  for (k = 0; k < p; ++k)
-    for (j = 0; j < n; ++j)
-      for (i = m / 2 + 1; i < m; ++i) {
+  for (PetscInt k = 0; k < p; ++k)
+    for (PetscInt j = 0; j < n; ++j)
+      for (PetscInt i = m / 2 + 1; i < m; ++i) {
         src = m * n * k + m * j + i;
         dst = m * n * k + m * j + m / 2;
         weight[dst] += weight[src];
@@ -346,13 +344,13 @@ static PetscErrorCode MergeRestrictionWeightToLeft3d_Private(PetscScalar weight[
 
 static PetscErrorCode MergeRestrictionWeightToRight3d_Private(PetscScalar weight[], PetscInt m, PetscInt n, PetscInt p)
 {
-  PetscInt i, j, k, src, dst;
+  PetscInt src, dst;
 
   PetscFunctionBegin;
   PetscCheck(m % 2 == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "dimension must be odd");
-  for (k = 0; k < p; ++k)
-    for (j = 0; j < n; ++j)
-      for (i = 0; i < m / 2; ++i) {
+  for (PetscInt k = 0; k < p; ++k)
+    for (PetscInt j = 0; j < n; ++j)
+      for (PetscInt i = 0; i < m / 2; ++i) {
         src = m * n * k + m * j + i;
         dst = m * n * k + m * j + m / 2;
         weight[dst] += weight[src];
@@ -363,13 +361,13 @@ static PetscErrorCode MergeRestrictionWeightToRight3d_Private(PetscScalar weight
 
 static PetscErrorCode MergeRestrictionWeightToBottom3d_Private(PetscScalar weight[], PetscInt m, PetscInt n, PetscInt p)
 {
-  PetscInt i, j, k, src, dst;
+  PetscInt src, dst;
 
   PetscFunctionBegin;
   PetscCheck(n % 2 == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "dimension must be odd");
-  for (k = 0; k < p; ++k)
-    for (j = n / 2 + 1; j < n; ++j)
-      for (i = 0; i < m; ++i) {
+  for (PetscInt k = 0; k < p; ++k)
+    for (PetscInt j = n / 2 + 1; j < n; ++j)
+      for (PetscInt i = 0; i < m; ++i) {
         src = m * n * k + m * j + i;
         dst = m * n * k + m * (n / 2) + i;
         weight[dst] += weight[src];
@@ -380,13 +378,13 @@ static PetscErrorCode MergeRestrictionWeightToBottom3d_Private(PetscScalar weigh
 
 static PetscErrorCode MergeRestrictionWeightToTop3d_Private(PetscScalar weight[], PetscInt m, PetscInt n, PetscInt p)
 {
-  PetscInt i, j, k, src, dst;
+  PetscInt src, dst;
 
   PetscFunctionBegin;
   PetscCheck(n % 2 == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "dimension must be odd");
-  for (k = 0; k < p; ++k)
-    for (j = 0; j < n / 2; ++j)
-      for (i = 0; i < m; ++i) {
+  for (PetscInt k = 0; k < p; ++k)
+    for (PetscInt j = 0; j < n / 2; ++j)
+      for (PetscInt i = 0; i < m; ++i) {
         src = m * n * k + m * j + i;
         dst = m * n * k + m * (n / 2) + i;
         weight[dst] += weight[src];
@@ -397,13 +395,13 @@ static PetscErrorCode MergeRestrictionWeightToTop3d_Private(PetscScalar weight[]
 
 static PetscErrorCode MergeRestrictionWeightToBack3d_Private(PetscScalar weight[], PetscInt m, PetscInt n, PetscInt p)
 {
-  PetscInt i, j, k, src, dst;
+  PetscInt src, dst;
 
   PetscFunctionBegin;
   PetscCheck(p % 2 == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "dimension must be odd");
-  for (k = p / 2 + 1; k < p; ++k)
-    for (j = 0; j < n; ++j)
-      for (i = 0; i < m; ++i) {
+  for (PetscInt k = p / 2 + 1; k < p; ++k)
+    for (PetscInt j = 0; j < n; ++j)
+      for (PetscInt i = 0; i < m; ++i) {
         src = m * n * k + m * j + i;
         dst = m * n * (p / 2) + m * j + i;
         weight[dst] += weight[src];
@@ -414,13 +412,13 @@ static PetscErrorCode MergeRestrictionWeightToBack3d_Private(PetscScalar weight[
 
 static PetscErrorCode MergeRestrictionWeightToFront3d_Private(PetscScalar weight[], PetscInt m, PetscInt n, PetscInt p)
 {
-  PetscInt i, j, k, src, dst;
+  PetscInt src, dst;
 
   PetscFunctionBegin;
   PetscCheck(p % 2 == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "dimension must be odd");
-  for (k = 0; k < p / 2; ++k)
-    for (j = 0; j < n; ++j)
-      for (i = 0; i < m; ++i) {
+  for (PetscInt k = 0; k < p / 2; ++k)
+    for (PetscInt j = 0; j < n; ++j)
+      for (PetscInt i = 0; i < m; ++i) {
         src = m * n * k + m * j + i;
         dst = m * n * (p / 2) + m * j + i;
         weight[dst] += weight[src];
@@ -431,11 +429,9 @@ static PetscErrorCode MergeRestrictionWeightToFront3d_Private(PetscScalar weight
 
 static PetscErrorCode RemoveZeroWeights_Private(PetscInt n, DMStagStencil colc[], PetscScalar weight[], PetscInt *count)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   *count = 0;
-  for (i = 0; i < n; ++i)
+  for (PetscInt i = 0; i < n; ++i)
     if (weight[i] != 0.0) {
       colc[*count]   = colc[i];
       weight[*count] = weight[i];
@@ -447,8 +443,8 @@ static PetscErrorCode RemoveZeroWeights_Private(PetscInt n, DMStagStencil colc[]
 /* Code duplication note: the next two functions are nearly identical, save the inclusion of the element terms */
 PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation1d_Internal(DM dmc, DM dmf, Mat A)
 {
-  PetscInt       Mc, Mf, factorx, dof[2];
-  PetscInt       xf, mf, nExtraxf, i, d, count;
+  PetscInt       Mc, Mf, factorx, xf, mf, nExtraxf, count;
+  PetscInt       dof[2];
   DMStagStencil  rowf, colc[2];
   PetscScalar    ax, weight[2];
   PetscInt       ir, ic[2];
@@ -467,8 +463,8 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation1d_Internal(DM dmc, DM dm
   PetscCall(DMStagGetCorners(dmf, &xf, NULL, NULL, &mf, NULL, NULL, &nExtraxf, NULL, NULL));
 
   /* Linear interpolation for vertices */
-  for (d = 0; d < dof[0]; ++d)
-    for (i = xf; i < xf + mf + nExtraxf; ++i) {
+  for (PetscInt d = 0; d < dof[0]; ++d)
+    for (PetscInt i = xf; i < xf + mf + nExtraxf; ++i) {
       rowf.i   = i;
       rowf.c   = d;
       rowf.loc = DMSTAG_LEFT;
@@ -488,8 +484,8 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation1d_Internal(DM dmc, DM dm
     }
 
   /* Nearest neighbor for elements */
-  for (d = 0; d < dof[1]; ++d)
-    for (i = xf; i < xf + mf; ++i) {
+  for (PetscInt d = 0; d < dof[1]; ++d)
+    for (PetscInt i = xf; i < xf + mf; ++i) {
       rowf.i      = i;
       rowf.c      = d;
       rowf.loc    = DMSTAG_ELEMENT;
@@ -506,8 +502,8 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation1d_Internal(DM dmc, DM dm
 
 PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation2d_Internal(DM dmc, DM dmf, Mat A)
 {
-  PetscInt       Mc, Nc, Mf, Nf, factorx, factory, dof[3];
-  PetscInt       xf, yf, mf, nf, nExtraxf, nExtrayf, i, j, d, count;
+  PetscInt       Mc, Nc, Mf, Nf, factorx, factory, xf, yf, mf, nf, nExtraxf, nExtrayf, count;
+  PetscInt       dof[3];
   DMStagStencil  rowf, colc[4];
   PetscScalar    ax, ay, weight[4];
   PetscInt       ir, ic[4];
@@ -527,9 +523,9 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation2d_Internal(DM dmc, DM dm
   PetscCall(DMStagGetCorners(dmf, &xf, &yf, NULL, &mf, &nf, NULL, &nExtraxf, &nExtrayf, NULL));
 
   /* Linear interpolation for vertices */
-  for (d = 0; d < dof[0]; ++d)
-    for (j = yf; j < yf + nf + nExtrayf; ++j)
-      for (i = xf; i < xf + mf + nExtraxf; ++i) {
+  for (PetscInt d = 0; d < dof[0]; ++d)
+    for (PetscInt j = yf; j < yf + nf + nExtrayf; ++j)
+      for (PetscInt i = xf; i < xf + mf + nExtraxf; ++i) {
         rowf.i   = i;
         rowf.j   = j;
         rowf.c   = d;
@@ -554,9 +550,9 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation2d_Internal(DM dmc, DM dm
       }
 
   /* Linear interpolation for left edges */
-  for (d = 0; d < dof[1]; ++d)
-    for (j = yf; j < yf + nf; ++j)
-      for (i = xf; i < xf + mf + nExtraxf; ++i) {
+  for (PetscInt d = 0; d < dof[1]; ++d)
+    for (PetscInt j = yf; j < yf + nf; ++j)
+      for (PetscInt i = xf; i < xf + mf + nExtraxf; ++i) {
         const PetscBool belowHalfy = (PetscBool)(2 * (j % factory) + 1 < factory);
 
         rowf.i   = i;
@@ -566,7 +562,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation2d_Internal(DM dmc, DM dm
         for (count = 0; count < 4; ++count) {
           colc[count].i = i / factorx;
           colc[count].j = j / factory;
-          if (belowHalfy) colc[count].j -= 1;
+          if (belowHalfy == PETSC_TRUE) colc[count].j -= 1;
           if (count / 2 == 1) colc[count].j += 1;
           colc[count].c = d;
         }
@@ -578,8 +574,8 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation2d_Internal(DM dmc, DM dm
         PetscCall(SetInterpolationCoefficientCenter_Private(belowHalfy, j, factory, &ay));
         PetscCall(SetInterpolationWeight2d_Private(ax, ay, weight));
         /* Assume Neumann boundary condition */
-        if (j / factory == 0 && belowHalfy) PetscCall(MergeInterpolationWeightToTop2d_Private(weight));
-        else if (j / factory == Nc - 1 && !belowHalfy) PetscCall(MergeInterpolationWeightToBottom2d_Private(weight));
+        if (j / factory == 0 && belowHalfy == PETSC_TRUE) PetscCall(MergeInterpolationWeightToTop2d_Private(weight));
+        else if (j / factory == Nc - 1 && belowHalfy == PETSC_FALSE) PetscCall(MergeInterpolationWeightToBottom2d_Private(weight));
 
         PetscCall(RemoveZeroWeights_Private(4, colc, weight, &count));
         PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));
@@ -588,9 +584,9 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation2d_Internal(DM dmc, DM dm
       }
 
   /* Linear interpolation for down edges */
-  for (d = 0; d < dof[1]; ++d)
-    for (j = yf; j < yf + nf + nExtrayf; ++j)
-      for (i = xf; i < xf + mf; ++i) {
+  for (PetscInt d = 0; d < dof[1]; ++d)
+    for (PetscInt j = yf; j < yf + nf + nExtrayf; ++j)
+      for (PetscInt i = xf; i < xf + mf; ++i) {
         const PetscBool belowHalfx = (PetscBool)(2 * (i % factorx) + 1 < factorx);
 
         rowf.i   = i;
@@ -600,7 +596,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation2d_Internal(DM dmc, DM dm
         for (count = 0; count < 4; ++count) {
           colc[count].i = i / factorx;
           colc[count].j = j / factory;
-          if (belowHalfx) colc[count].i -= 1;
+          if (belowHalfx == PETSC_TRUE) colc[count].i -= 1;
           if (count % 2 == 1) colc[count].i += 1;
           colc[count].c = d;
         }
@@ -612,8 +608,8 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation2d_Internal(DM dmc, DM dm
         PetscCall(SetInterpolationCoefficientVertex_Private(j, factory, &ay));
         PetscCall(SetInterpolationWeight2d_Private(ax, ay, weight));
         /* Assume Neumann boundary condition */
-        if (i / factorx == 0 && belowHalfx) PetscCall(MergeInterpolationWeightToRight2d_Private(weight));
-        else if (i / factorx == Mc - 1 && !belowHalfx) PetscCall(MergeInterpolationWeightToLeft2d_Private(weight));
+        if (i / factorx == 0 && belowHalfx == PETSC_TRUE) PetscCall(MergeInterpolationWeightToRight2d_Private(weight));
+        else if (i / factorx == Mc - 1 && belowHalfx == PETSC_FALSE) PetscCall(MergeInterpolationWeightToLeft2d_Private(weight));
 
         PetscCall(RemoveZeroWeights_Private(4, colc, weight, &count));
         PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));
@@ -622,9 +618,9 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation2d_Internal(DM dmc, DM dm
       }
 
   /* Nearest neighbor for elements */
-  for (d = 0; d < dof[2]; ++d)
-    for (j = yf; j < yf + nf; ++j)
-      for (i = xf; i < xf + mf; ++i) {
+  for (PetscInt d = 0; d < dof[2]; ++d)
+    for (PetscInt j = yf; j < yf + nf; ++j)
+      for (PetscInt i = xf; i < xf + mf; ++i) {
         rowf.i      = i;
         rowf.j      = j;
         rowf.c      = d;
@@ -643,8 +639,8 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation2d_Internal(DM dmc, DM dm
 
 PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dmf, Mat A)
 {
-  PetscInt       Mc, Nc, Pc, Mf, Nf, Pf, factorx, factory, factorz, dof[4];
-  PetscInt       xf, yf, zf, mf, nf, pf, nExtraxf, nExtrayf, nExtrazf, i, j, k, d, count;
+  PetscInt       Mc, Nc, Pc, Mf, Nf, Pf, factorx, factory, factorz, xf, yf, zf, mf, nf, pf, nExtraxf, nExtrayf, nExtrazf, count;
+  PetscInt       dof[4];
   DMStagStencil  rowf, colc[8];
   PetscScalar    ax, ay, az, weight[8];
   PetscInt       ir, ic[8];
@@ -665,10 +661,10 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
   PetscCall(DMStagGetCorners(dmf, &xf, &yf, &zf, &mf, &nf, &pf, &nExtraxf, &nExtrayf, &nExtrazf));
 
   /* Linear interpolation for vertices */
-  for (d = 0; d < dof[0]; ++d)
-    for (k = zf; k < zf + pf + nExtrazf; ++k)
-      for (j = yf; j < yf + nf + nExtrayf; ++j)
-        for (i = xf; i < xf + mf + nExtraxf; ++i) {
+  for (PetscInt d = 0; d < dof[0]; ++d)
+    for (PetscInt k = zf; k < zf + pf + nExtrazf; ++k)
+      for (PetscInt j = yf; j < yf + nf + nExtrayf; ++j)
+        for (PetscInt i = xf; i < xf + mf + nExtraxf; ++i) {
           rowf.i   = i;
           rowf.j   = j;
           rowf.k   = k;
@@ -700,10 +696,10 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
         }
 
   /* Linear interpolation for down left edges */
-  for (d = 0; d < dof[1]; ++d)
-    for (k = zf; k < zf + pf; ++k)
-      for (j = yf; j < yf + nf + nExtrayf; ++j)
-        for (i = xf; i < xf + mf + nExtraxf; ++i) {
+  for (PetscInt d = 0; d < dof[1]; ++d)
+    for (PetscInt k = zf; k < zf + pf; ++k)
+      for (PetscInt j = yf; j < yf + nf + nExtrayf; ++j)
+        for (PetscInt i = xf; i < xf + mf + nExtraxf; ++i) {
           const PetscBool belowHalfz = (PetscBool)(2 * (k % factorz) + 1 < factorz);
 
           rowf.i   = i;
@@ -715,7 +711,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
             colc[count].i = i / factorx;
             colc[count].j = j / factory;
             colc[count].k = k / factorz;
-            if (belowHalfz) colc[count].k -= 1;
+            if (belowHalfz == PETSC_TRUE) colc[count].k -= 1;
             if (count / 4 == 1) colc[count].k += 1;
             colc[count].c = d;
           }
@@ -732,8 +728,8 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
           PetscCall(SetInterpolationCoefficientCenter_Private(belowHalfz, k, factorz, &az));
           PetscCall(SetInterpolationWeight3d_Private(ax, ay, az, weight));
           /* Assume Neumann boundary condition */
-          if (k / factorz == 0 && belowHalfz) PetscCall(MergeInterpolationWeightToFront3d_Private(weight));
-          else if (k / factorz == Pc - 1 && !belowHalfz) PetscCall(MergeInterpolationWeightToBack3d_Private(weight));
+          if (k / factorz == 0 && belowHalfz == PETSC_TRUE) PetscCall(MergeInterpolationWeightToFront3d_Private(weight));
+          else if (k / factorz == Pc - 1 && belowHalfz == PETSC_FALSE) PetscCall(MergeInterpolationWeightToBack3d_Private(weight));
 
           PetscCall(RemoveZeroWeights_Private(8, colc, weight, &count));
           PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));
@@ -742,10 +738,10 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
         }
 
   /* Linear interpolation for back left edges */
-  for (d = 0; d < dof[1]; ++d)
-    for (k = zf; k < zf + pf + nExtrazf; ++k)
-      for (j = yf; j < yf + nf; ++j)
-        for (i = xf; i < xf + mf + nExtraxf; ++i) {
+  for (PetscInt d = 0; d < dof[1]; ++d)
+    for (PetscInt k = zf; k < zf + pf + nExtrazf; ++k)
+      for (PetscInt j = yf; j < yf + nf; ++j)
+        for (PetscInt i = xf; i < xf + mf + nExtraxf; ++i) {
           const PetscBool belowHalfy = (PetscBool)(2 * (j % factory) + 1 < factory);
 
           rowf.i   = i;
@@ -757,7 +753,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
             colc[count].i = i / factorx;
             colc[count].j = j / factory;
             colc[count].k = k / factorz;
-            if (belowHalfy) colc[count].j -= 1;
+            if (belowHalfy == PETSC_TRUE) colc[count].j -= 1;
             if ((count % 4) / 2 == 1) colc[count].j += 1;
             colc[count].c = d;
           }
@@ -774,8 +770,8 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
           PetscCall(SetInterpolationCoefficientVertex_Private(k, factorz, &az));
           PetscCall(SetInterpolationWeight3d_Private(ax, ay, az, weight));
           /* Assume Neumann boundary condition */
-          if (j / factory == 0 && belowHalfy) PetscCall(MergeInterpolationWeightToTop3d_Private(weight));
-          else if (j / factory == Nc - 1 && !belowHalfy) PetscCall(MergeInterplationWeightToBottom3d_Private(weight));
+          if (j / factory == 0 && belowHalfy == PETSC_TRUE) PetscCall(MergeInterpolationWeightToTop3d_Private(weight));
+          else if (j / factory == Nc - 1 && belowHalfy == PETSC_FALSE) PetscCall(MergeInterplationWeightToBottom3d_Private(weight));
 
           PetscCall(RemoveZeroWeights_Private(8, colc, weight, &count));
           PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));
@@ -784,10 +780,10 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
         }
 
   /* Linear interpolation for down back edges */
-  for (d = 0; d < dof[1]; ++d)
-    for (k = zf; k < zf + pf + nExtrazf; ++k)
-      for (j = yf; j < yf + nf + nExtrayf; ++j)
-        for (i = xf; i < xf + mf; ++i) {
+  for (PetscInt d = 0; d < dof[1]; ++d)
+    for (PetscInt k = zf; k < zf + pf + nExtrazf; ++k)
+      for (PetscInt j = yf; j < yf + nf + nExtrayf; ++j)
+        for (PetscInt i = xf; i < xf + mf; ++i) {
           const PetscBool belowHalfx = (PetscBool)(2 * (i % factorx) + 1 < factorx);
 
           rowf.i   = i;
@@ -799,7 +795,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
             colc[count].i = i / factorx;
             colc[count].j = j / factory;
             colc[count].k = k / factorz;
-            if (belowHalfx) colc[count].i -= 1;
+            if (belowHalfx == PETSC_TRUE) colc[count].i -= 1;
             if (count % 2 == 1) colc[count].i += 1;
             colc[count].c = d;
           }
@@ -816,8 +812,8 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
           PetscCall(SetInterpolationCoefficientVertex_Private(k, factorz, &az));
           PetscCall(SetInterpolationWeight3d_Private(ax, ay, az, weight));
           /* Assume Neumann boundary condition */
-          if (i / factorx == 0 && belowHalfx) PetscCall(MergeInterpolationWeightToRight3d_Private(weight));
-          else if (i / factorx == Mc - 1 && !belowHalfx) PetscCall(MergeInterpolationWeightToLeft3d_Private(weight));
+          if (i / factorx == 0 && belowHalfx == PETSC_TRUE) PetscCall(MergeInterpolationWeightToRight3d_Private(weight));
+          else if (i / factorx == Mc - 1 && belowHalfx == PETSC_FALSE) PetscCall(MergeInterpolationWeightToLeft3d_Private(weight));
 
           PetscCall(RemoveZeroWeights_Private(8, colc, weight, &count));
           PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));
@@ -826,12 +822,11 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
         }
 
   /* Linear interpolation for left faces */
-  for (d = 0; d < dof[2]; ++d)
-    for (k = zf; k < zf + pf; ++k)
-      for (j = yf; j < yf + nf; ++j)
-        for (i = xf; i < xf + mf + nExtraxf; ++i) {
-          const PetscBool belowHalfy = (PetscBool)(2 * (j % factory) + 1 < factory);
-          const PetscBool belowHalfz = (PetscBool)(2 * (k % factorz) + 1 < factorz);
+  for (PetscInt d = 0; d < dof[2]; ++d)
+    for (PetscInt k = zf; k < zf + pf; ++k)
+      for (PetscInt j = yf; j < yf + nf; ++j)
+        for (PetscInt i = xf; i < xf + mf + nExtraxf; ++i) {
+          const PetscBool belowHalfy = (PetscBool)(2 * (j % factory) + 1 < factory), belowHalfz = (PetscBool)(2 * (k % factorz) + 1 < factorz);
 
           rowf.i   = i;
           rowf.j   = j;
@@ -842,9 +837,9 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
             colc[count].i = i / factorx;
             colc[count].j = j / factory;
             colc[count].k = k / factorz;
-            if (belowHalfy) colc[count].j -= 1;
+            if (belowHalfy == PETSC_TRUE) colc[count].j -= 1;
             if ((count % 4) / 2 == 1) colc[count].j += 1;
-            if (belowHalfz) colc[count].k -= 1;
+            if (belowHalfz == PETSC_TRUE) colc[count].k -= 1;
             if (count / 4 == 1) colc[count].k += 1;
             colc[count].c = d;
           }
@@ -861,10 +856,10 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
           PetscCall(SetInterpolationCoefficientCenter_Private(belowHalfz, k, factorz, &az));
           PetscCall(SetInterpolationWeight3d_Private(ax, ay, az, weight));
           /* Assume Neumann boundary condition */
-          if (j / factory == 0 && belowHalfy) PetscCall(MergeInterpolationWeightToTop3d_Private(weight));
-          else if (j / factory == Nc - 1 && !belowHalfy) PetscCall(MergeInterplationWeightToBottom3d_Private(weight));
-          if (k / factorz == 0 && belowHalfz) PetscCall(MergeInterpolationWeightToFront3d_Private(weight));
-          else if (k / factorz == Pc - 1 && !belowHalfz) PetscCall(MergeInterpolationWeightToBack3d_Private(weight));
+          if (j / factory == 0 && belowHalfy == PETSC_TRUE) PetscCall(MergeInterpolationWeightToTop3d_Private(weight));
+          else if (j / factory == Nc - 1 && belowHalfy == PETSC_FALSE) PetscCall(MergeInterplationWeightToBottom3d_Private(weight));
+          if (k / factorz == 0 && belowHalfz == PETSC_TRUE) PetscCall(MergeInterpolationWeightToFront3d_Private(weight));
+          else if (k / factorz == Pc - 1 && belowHalfz == PETSC_FALSE) PetscCall(MergeInterpolationWeightToBack3d_Private(weight));
 
           PetscCall(RemoveZeroWeights_Private(8, colc, weight, &count));
           PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));
@@ -873,12 +868,11 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
         }
 
   /* Linear interpolation for down faces */
-  for (d = 0; d < dof[2]; ++d)
-    for (k = zf; k < zf + pf; ++k)
-      for (j = yf; j < yf + nf + nExtrayf; ++j)
-        for (i = xf; i < xf + mf; ++i) {
-          const PetscBool belowHalfx = (PetscBool)(2 * (i % factorx) + 1 < factorx);
-          const PetscBool belowHalfz = (PetscBool)(2 * (k % factorz) + 1 < factorz);
+  for (PetscInt d = 0; d < dof[2]; ++d)
+    for (PetscInt k = zf; k < zf + pf; ++k)
+      for (PetscInt j = yf; j < yf + nf + nExtrayf; ++j)
+        for (PetscInt i = xf; i < xf + mf; ++i) {
+          const PetscBool belowHalfx = (PetscBool)(2 * (i % factorx) + 1 < factorx), belowHalfz = (PetscBool)(2 * (k % factorz) + 1 < factorz);
 
           rowf.i   = i;
           rowf.j   = j;
@@ -889,9 +883,9 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
             colc[count].i = i / factorx;
             colc[count].j = j / factory;
             colc[count].k = k / factorz;
-            if (belowHalfx) colc[count].i -= 1;
+            if (belowHalfx == PETSC_TRUE) colc[count].i -= 1;
             if (count % 2 == 1) colc[count].i += 1;
-            if (belowHalfz) colc[count].k -= 1;
+            if (belowHalfz == PETSC_TRUE) colc[count].k -= 1;
             if (count / 4 == 1) colc[count].k += 1;
             colc[count].c = d;
           }
@@ -908,10 +902,10 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
           PetscCall(SetInterpolationCoefficientCenter_Private(belowHalfz, k, factorz, &az));
           PetscCall(SetInterpolationWeight3d_Private(ax, ay, az, weight));
           /* Assume Neumann boundary condition */
-          if (i / factorx == 0 && belowHalfx) PetscCall(MergeInterpolationWeightToRight3d_Private(weight));
-          else if (i / factorx == Mc - 1 && !belowHalfx) PetscCall(MergeInterpolationWeightToLeft3d_Private(weight));
-          if (k / factorz == 0 && belowHalfz) PetscCall(MergeInterpolationWeightToFront3d_Private(weight));
-          else if (k / factorz == Pc - 1 && !belowHalfz) PetscCall(MergeInterpolationWeightToBack3d_Private(weight));
+          if (i / factorx == 0 && belowHalfx == PETSC_TRUE) PetscCall(MergeInterpolationWeightToRight3d_Private(weight));
+          else if (i / factorx == Mc - 1 && belowHalfx == PETSC_FALSE) PetscCall(MergeInterpolationWeightToLeft3d_Private(weight));
+          if (k / factorz == 0 && belowHalfz == PETSC_TRUE) PetscCall(MergeInterpolationWeightToFront3d_Private(weight));
+          else if (k / factorz == Pc - 1 && belowHalfz == PETSC_FALSE) PetscCall(MergeInterpolationWeightToBack3d_Private(weight));
 
           PetscCall(RemoveZeroWeights_Private(8, colc, weight, &count));
           PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));
@@ -920,12 +914,11 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
         }
 
   /* Linear interpolation for back faces */
-  for (d = 0; d < dof[2]; ++d)
-    for (k = zf; k < zf + pf + nExtrazf; ++k)
-      for (j = yf; j < yf + nf; ++j)
-        for (i = xf; i < xf + mf; ++i) {
-          const PetscBool belowHalfx = (PetscBool)(2 * (i % factorx) + 1 < factorx);
-          const PetscBool belowHalfy = (PetscBool)(2 * (j % factory) + 1 < factory);
+  for (PetscInt d = 0; d < dof[2]; ++d)
+    for (PetscInt k = zf; k < zf + pf + nExtrazf; ++k)
+      for (PetscInt j = yf; j < yf + nf; ++j)
+        for (PetscInt i = xf; i < xf + mf; ++i) {
+          const PetscBool belowHalfx = (PetscBool)(2 * (i % factorx) + 1 < factorx), belowHalfy = (PetscBool)(2 * (j % factory) + 1 < factory);
 
           rowf.i   = i;
           rowf.j   = j;
@@ -936,9 +929,9 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
             colc[count].i = i / factorx;
             colc[count].j = j / factory;
             colc[count].k = k / factorz;
-            if (belowHalfx) colc[count].i -= 1;
+            if (belowHalfx == PETSC_TRUE) colc[count].i -= 1;
             if (count % 2 == 1) colc[count].i += 1;
-            if (belowHalfy) colc[count].j -= 1;
+            if (belowHalfy == PETSC_TRUE) colc[count].j -= 1;
             if ((count % 4) / 2 == 1) colc[count].j += 1;
             colc[count].c = d;
           }
@@ -955,10 +948,10 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
           PetscCall(SetInterpolationCoefficientVertex_Private(k, factorz, &az));
           PetscCall(SetInterpolationWeight3d_Private(ax, ay, az, weight));
           /* Assume Neumann boundary condition */
-          if (i / factorx == 0 && belowHalfx) PetscCall(MergeInterpolationWeightToRight3d_Private(weight));
-          else if (i / factorx == Mc - 1 && !belowHalfx) PetscCall(MergeInterpolationWeightToLeft3d_Private(weight));
-          if (j / factory == 0 && belowHalfy) PetscCall(MergeInterpolationWeightToTop3d_Private(weight));
-          else if (j / factory == Nc - 1 && !belowHalfy) PetscCall(MergeInterplationWeightToBottom3d_Private(weight));
+          if (i / factorx == 0 && belowHalfx == PETSC_TRUE) PetscCall(MergeInterpolationWeightToRight3d_Private(weight));
+          else if (i / factorx == Mc - 1 && belowHalfx == PETSC_FALSE) PetscCall(MergeInterpolationWeightToLeft3d_Private(weight));
+          if (j / factory == 0 && belowHalfy == PETSC_TRUE) PetscCall(MergeInterpolationWeightToTop3d_Private(weight));
+          else if (j / factory == Nc - 1 && belowHalfy == PETSC_FALSE) PetscCall(MergeInterplationWeightToBottom3d_Private(weight));
 
           PetscCall(RemoveZeroWeights_Private(8, colc, weight, &count));
           PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));
@@ -967,10 +960,10 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
         }
 
   /* Nearest neighbor for elements */
-  for (d = 0; d < dof[3]; ++d)
-    for (k = zf; k < zf + pf; ++k)
-      for (j = yf; j < yf + nf; ++j)
-        for (i = xf; i < xf + mf; ++i) {
+  for (PetscInt d = 0; d < dof[3]; ++d)
+    for (PetscInt k = zf; k < zf + pf; ++k)
+      for (PetscInt j = yf; j < yf + nf; ++j)
+        for (PetscInt i = xf; i < xf + mf; ++i) {
           rowf.i      = i;
           rowf.j      = j;
           rowf.k      = k;
@@ -991,13 +984,11 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
 
 PETSC_INTERN PetscErrorCode DMStagPopulateRestriction1d_Internal(DM dmc, DM dmf, Mat A)
 {
-  PetscInt       Mc, Mf, factorx, dof[2];
-  PetscInt       xc, mc, nExtraxc, i, d, ii, count;
-  PetscInt       maxFinePoints, maxOffRankFinePoints;
+  PetscInt       Mc, Mf, factorx, xc, mc, nExtraxc, count, maxFinePoints, maxOffRankFinePoints, ir;
+  PetscInt       dof[2];
   DMStagStencil  rowc;
   DMStagStencil *colf;
   PetscScalar   *weight;
-  PetscInt       ir;
   PetscInt      *ic;
   const PetscInt dim = 1;
 
@@ -1016,13 +1007,13 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction1d_Internal(DM dmc, DM dmf,
 
   PetscCall(DMStagGetCorners(dmc, &xc, NULL, NULL, &mc, NULL, NULL, &nExtraxc, NULL, NULL));
 
-  for (d = 0; d < dof[0]; ++d)
-    for (i = xc; i < xc + mc + nExtraxc; ++i) {
+  for (PetscInt d = 0; d < dof[0]; ++d)
+    for (PetscInt i = xc; i < xc + mc + nExtraxc; ++i) {
       rowc.i   = i;
       rowc.c   = d;
       rowc.loc = DMSTAG_LEFT;
       count    = 0;
-      for (ii = -(factorx - 1); ii <= factorx - 1; ++ii) {
+      for (PetscInt ii = -(factorx - 1); ii <= factorx - 1; ++ii) {
         colf[count].i   = i * factorx + ii;
         colf[count].c   = d;
         colf[count].loc = DMSTAG_LEFT;
@@ -1038,13 +1029,13 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction1d_Internal(DM dmc, DM dmf,
       PetscCall(MatSetValuesLocal(A, 1, &ir, count, ic, weight, INSERT_VALUES));
     }
 
-  for (d = 0; d < dof[1]; ++d)
-    for (i = xc; i < xc + mc; ++i) {
+  for (PetscInt d = 0; d < dof[1]; ++d)
+    for (PetscInt i = xc; i < xc + mc; ++i) {
       rowc.i   = i;
       rowc.c   = d;
       rowc.loc = DMSTAG_ELEMENT;
       count    = 0;
-      for (ii = 0; ii < factorx; ++ii) {
+      for (PetscInt ii = 0; ii < factorx; ++ii) {
         colf[count].i   = i * factorx + ii;
         colf[count].c   = d;
         colf[count].loc = DMSTAG_ELEMENT;
@@ -1063,14 +1054,12 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction1d_Internal(DM dmc, DM dmf,
 
 PETSC_INTERN PetscErrorCode DMStagPopulateRestriction2d_Internal(DM dmc, DM dmf, Mat A)
 {
-  PetscInt       Mc, Nc, Mf, Nf, factorx, factory, dof[3];
-  PetscInt       xc, yc, mc, nc, nExtraxc, nExtrayc, i, j, d, ii, jj, count;
-  PetscInt       maxFinePoints, maxOffRankFinePoints;
+  PetscInt       Mc, Nc, Mf, Nf, factorx, factory, xc, yc, mc, nc, nExtraxc, nExtrayc, count, maxFinePoints, maxOffRankFinePoints, ir;
+  PetscInt       dof[3];
   DMStagStencil  rowc;
   DMStagStencil *colf;
   PetscScalar    ax, ay;
   PetscScalar   *weight;
-  PetscInt       ir;
   PetscInt      *ic;
   const PetscInt dim = 2;
 
@@ -1091,16 +1080,16 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction2d_Internal(DM dmc, DM dmf,
 
   PetscCall(DMStagGetCorners(dmc, &xc, &yc, NULL, &mc, &nc, NULL, &nExtraxc, &nExtrayc, NULL));
 
-  for (d = 0; d < dof[0]; ++d)
-    for (j = yc; j < yc + nc + nExtrayc; ++j)
-      for (i = xc; i < xc + mc + nExtraxc; ++i) {
+  for (PetscInt d = 0; d < dof[0]; ++d)
+    for (PetscInt j = yc; j < yc + nc + nExtrayc; ++j)
+      for (PetscInt i = xc; i < xc + mc + nExtraxc; ++i) {
         rowc.i   = i;
         rowc.j   = j;
         rowc.c   = d;
         rowc.loc = DMSTAG_DOWN_LEFT;
         count    = 0;
-        for (jj = -(factory - 1); jj <= factory - 1; ++jj)
-          for (ii = -(factorx - 1); ii <= factorx - 1; ++ii) {
+        for (PetscInt jj = -(factory - 1); jj <= factory - 1; ++jj)
+          for (PetscInt ii = -(factorx - 1); ii <= factorx - 1; ++ii) {
             colf[count].i   = i * factorx + ii;
             colf[count].j   = j * factory + jj;
             colf[count].c   = d;
@@ -1121,16 +1110,16 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction2d_Internal(DM dmc, DM dmf,
         PetscCall(MatSetValuesLocal(A, 1, &ir, count, ic, weight, INSERT_VALUES));
       }
 
-  for (d = 0; d < dof[1]; ++d)
-    for (j = yc; j < yc + nc; ++j)
-      for (i = xc; i < xc + mc + nExtraxc; ++i) {
+  for (PetscInt d = 0; d < dof[1]; ++d)
+    for (PetscInt j = yc; j < yc + nc; ++j)
+      for (PetscInt i = xc; i < xc + mc + nExtraxc; ++i) {
         rowc.i   = i;
         rowc.j   = j;
         rowc.c   = d;
         rowc.loc = DMSTAG_LEFT;
         count    = 0;
-        for (jj = 0; jj < factory; ++jj)
-          for (ii = -(factorx - 1); ii <= factorx - 1; ++ii) {
+        for (PetscInt jj = 0; jj < factory; ++jj)
+          for (PetscInt ii = -(factorx - 1); ii <= factorx - 1; ++ii) {
             colf[count].i   = i * factorx + ii;
             colf[count].j   = j * factory + jj;
             colf[count].c   = d;
@@ -1149,16 +1138,16 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction2d_Internal(DM dmc, DM dmf,
         PetscCall(MatSetValuesLocal(A, 1, &ir, count, ic, weight, INSERT_VALUES));
       }
 
-  for (d = 0; d < dof[1]; ++d)
-    for (j = yc; j < yc + nc + nExtrayc; ++j)
-      for (i = xc; i < xc + mc; ++i) {
+  for (PetscInt d = 0; d < dof[1]; ++d)
+    for (PetscInt j = yc; j < yc + nc + nExtrayc; ++j)
+      for (PetscInt i = xc; i < xc + mc; ++i) {
         rowc.i   = i;
         rowc.j   = j;
         rowc.c   = d;
         rowc.loc = DMSTAG_DOWN;
         count    = 0;
-        for (jj = -(factory - 1); jj <= factory - 1; ++jj)
-          for (ii = 0; ii < factorx; ++ii) {
+        for (PetscInt jj = -(factory - 1); jj <= factory - 1; ++jj)
+          for (PetscInt ii = 0; ii < factorx; ++ii) {
             colf[count].i   = i * factorx + ii;
             colf[count].j   = j * factory + jj;
             colf[count].c   = d;
@@ -1177,16 +1166,16 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction2d_Internal(DM dmc, DM dmf,
         PetscCall(MatSetValuesLocal(A, 1, &ir, count, ic, weight, INSERT_VALUES));
       }
 
-  for (d = 0; d < dof[2]; ++d)
-    for (j = yc; j < yc + nc; ++j)
-      for (i = xc; i < xc + mc; ++i) {
+  for (PetscInt d = 0; d < dof[2]; ++d)
+    for (PetscInt j = yc; j < yc + nc; ++j)
+      for (PetscInt i = xc; i < xc + mc; ++i) {
         rowc.i   = i;
         rowc.j   = j;
         rowc.c   = d;
         rowc.loc = DMSTAG_ELEMENT;
         count    = 0;
-        for (jj = 0; jj < factory; ++jj)
-          for (ii = 0; ii < factorx; ++ii) {
+        for (PetscInt jj = 0; jj < factory; ++jj)
+          for (PetscInt ii = 0; ii < factorx; ++ii) {
             colf[count].i   = i * factorx + ii;
             colf[count].j   = j * factory + jj;
             colf[count].c   = d;
@@ -1206,14 +1195,12 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction2d_Internal(DM dmc, DM dmf,
 
 PETSC_INTERN PetscErrorCode DMStagPopulateRestriction3d_Internal(DM dmc, DM dmf, Mat A)
 {
-  PetscInt       Mc, Nc, Pc, Mf, Nf, Pf, factorx, factory, factorz, dof[4];
-  PetscInt       xc, yc, zc, mc, nc, pc, nExtraxc, nExtrayc, nExtrazc, i, j, k, d, ii, jj, kk, count;
-  PetscInt       maxFinePoints, maxOffRankFinePoints;
+  PetscInt       Mc, Nc, Pc, Mf, Nf, Pf, factorx, factory, factorz, xc, yc, zc, mc, nc, pc, nExtraxc, nExtrayc, nExtrazc, count, maxFinePoints, maxOffRankFinePoints, ir;
+  PetscInt       dof[4];
   DMStagStencil  rowc;
   DMStagStencil *colf;
   PetscScalar    ax, ay, az;
   PetscScalar   *weight;
-  PetscInt       ir;
   PetscInt      *ic;
   const PetscInt dim = 3;
 
@@ -1235,19 +1222,19 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction3d_Internal(DM dmc, DM dmf,
 
   PetscCall(DMStagGetCorners(dmc, &xc, &yc, &zc, &mc, &nc, &pc, &nExtraxc, &nExtrayc, &nExtrazc));
 
-  for (d = 0; d < dof[0]; ++d)
-    for (k = zc; k < zc + pc + nExtrazc; ++k)
-      for (j = yc; j < yc + nc + nExtrayc; ++j)
-        for (i = xc; i < xc + mc + nExtraxc; ++i) {
+  for (PetscInt d = 0; d < dof[0]; ++d)
+    for (PetscInt k = zc; k < zc + pc + nExtrazc; ++k)
+      for (PetscInt j = yc; j < yc + nc + nExtrayc; ++j)
+        for (PetscInt i = xc; i < xc + mc + nExtraxc; ++i) {
           rowc.i   = i;
           rowc.j   = j;
           rowc.k   = k;
           rowc.c   = d;
           rowc.loc = DMSTAG_BACK_DOWN_LEFT;
           count    = 0;
-          for (kk = -(factorz - 1); kk <= factorz - 1; ++kk)
-            for (jj = -(factory - 1); jj <= factory - 1; ++jj)
-              for (ii = -(factorx - 1); ii <= factorx - 1; ++ii) {
+          for (PetscInt kk = -(factorz - 1); kk <= factorz - 1; ++kk)
+            for (PetscInt jj = -(factory - 1); jj <= factory - 1; ++jj)
+              for (PetscInt ii = -(factorx - 1); ii <= factorx - 1; ++ii) {
                 colf[count].i   = i * factorx + ii;
                 colf[count].j   = j * factory + jj;
                 colf[count].k   = k * factorz + kk;
@@ -1272,19 +1259,19 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction3d_Internal(DM dmc, DM dmf,
           PetscCall(MatSetValuesLocal(A, 1, &ir, count, ic, weight, INSERT_VALUES));
         }
 
-  for (d = 0; d < dof[1]; ++d)
-    for (k = zc; k < zc + pc; ++k)
-      for (j = yc; j < yc + nc + nExtrayc; ++j)
-        for (i = xc; i < xc + mc + nExtraxc; ++i) {
+  for (PetscInt d = 0; d < dof[1]; ++d)
+    for (PetscInt k = zc; k < zc + pc; ++k)
+      for (PetscInt j = yc; j < yc + nc + nExtrayc; ++j)
+        for (PetscInt i = xc; i < xc + mc + nExtraxc; ++i) {
           rowc.i   = i;
           rowc.j   = j;
           rowc.k   = k;
           rowc.c   = d;
           rowc.loc = DMSTAG_DOWN_LEFT;
           count    = 0;
-          for (kk = 0; kk < factorz; ++kk)
-            for (jj = -(factory - 1); jj <= factory - 1; ++jj)
-              for (ii = -(factorx - 1); ii <= factorx - 1; ++ii) {
+          for (PetscInt kk = 0; kk < factorz; ++kk)
+            for (PetscInt jj = -(factory - 1); jj <= factory - 1; ++jj)
+              for (PetscInt ii = -(factorx - 1); ii <= factorx - 1; ++ii) {
                 colf[count].i   = i * factorx + ii;
                 colf[count].j   = j * factory + jj;
                 colf[count].k   = k * factorz + kk;
@@ -1307,19 +1294,19 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction3d_Internal(DM dmc, DM dmf,
           PetscCall(MatSetValuesLocal(A, 1, &ir, count, ic, weight, INSERT_VALUES));
         }
 
-  for (d = 0; d < dof[1]; ++d)
-    for (k = zc; k < zc + pc + nExtrazc; ++k)
-      for (j = yc; j < yc + nc; ++j)
-        for (i = xc; i < xc + mc + nExtraxc; ++i) {
+  for (PetscInt d = 0; d < dof[1]; ++d)
+    for (PetscInt k = zc; k < zc + pc + nExtrazc; ++k)
+      for (PetscInt j = yc; j < yc + nc; ++j)
+        for (PetscInt i = xc; i < xc + mc + nExtraxc; ++i) {
           rowc.i   = i;
           rowc.j   = j;
           rowc.k   = k;
           rowc.c   = d;
           rowc.loc = DMSTAG_BACK_LEFT;
           count    = 0;
-          for (kk = -(factorz - 1); kk <= factorz - 1; ++kk)
-            for (jj = 0; jj < factory; ++jj)
-              for (ii = -(factorx - 1); ii <= factorx - 1; ++ii) {
+          for (PetscInt kk = -(factorz - 1); kk <= factorz - 1; ++kk)
+            for (PetscInt jj = 0; jj < factory; ++jj)
+              for (PetscInt ii = -(factorx - 1); ii <= factorx - 1; ++ii) {
                 colf[count].i   = i * factorx + ii;
                 colf[count].j   = j * factory + jj;
                 colf[count].k   = k * factorz + kk;
@@ -1337,19 +1324,19 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction3d_Internal(DM dmc, DM dmf,
           else if (k == Pc) PetscCall(MergeRestrictionWeightToBack3d_Private(weight, 2 * factorx - 1, factory, 2 * factorz - 1));
         }
 
-  for (d = 0; d < dof[1]; ++d)
-    for (k = zc; k < zc + pc + nExtrazc; ++k)
-      for (j = yc; j < yc + nc + nExtrayc; ++j)
-        for (i = xc; i < xc + mc; ++i) {
+  for (PetscInt d = 0; d < dof[1]; ++d)
+    for (PetscInt k = zc; k < zc + pc + nExtrazc; ++k)
+      for (PetscInt j = yc; j < yc + nc + nExtrayc; ++j)
+        for (PetscInt i = xc; i < xc + mc; ++i) {
           rowc.i   = i;
           rowc.j   = j;
           rowc.k   = k;
           rowc.c   = d;
           rowc.loc = DMSTAG_BACK_DOWN;
           count    = 0;
-          for (kk = -(factorz - 1); kk <= factorz - 1; ++kk)
-            for (jj = -(factory - 1); jj <= factory - 1; ++jj)
-              for (ii = 0; ii < factorx; ++ii) {
+          for (PetscInt kk = -(factorz - 1); kk <= factorz - 1; ++kk)
+            for (PetscInt jj = -(factory - 1); jj <= factory - 1; ++jj)
+              for (PetscInt ii = 0; ii < factorx; ++ii) {
                 colf[count].i   = i * factorx + ii;
                 colf[count].j   = j * factory + jj;
                 colf[count].k   = k * factorz + kk;
@@ -1372,19 +1359,19 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction3d_Internal(DM dmc, DM dmf,
           PetscCall(MatSetValuesLocal(A, 1, &ir, count, ic, weight, INSERT_VALUES));
         }
 
-  for (d = 0; d < dof[2]; ++d)
-    for (k = zc; k < zc + pc; ++k)
-      for (j = yc; j < yc + nc; ++j)
-        for (i = xc; i < xc + mc + nExtraxc; ++i) {
+  for (PetscInt d = 0; d < dof[2]; ++d)
+    for (PetscInt k = zc; k < zc + pc; ++k)
+      for (PetscInt j = yc; j < yc + nc; ++j)
+        for (PetscInt i = xc; i < xc + mc + nExtraxc; ++i) {
           rowc.i   = i;
           rowc.j   = j;
           rowc.k   = k;
           rowc.c   = d;
           rowc.loc = DMSTAG_LEFT;
           count    = 0;
-          for (kk = 0; kk < factorz; ++kk)
-            for (jj = 0; jj < factory; ++jj)
-              for (ii = -(factorx - 1); ii <= factorx - 1; ++ii) {
+          for (PetscInt kk = 0; kk < factorz; ++kk)
+            for (PetscInt jj = 0; jj < factory; ++jj)
+              for (PetscInt ii = -(factorx - 1); ii <= factorx - 1; ++ii) {
                 colf[count].i   = i * factorx + ii;
                 colf[count].j   = j * factory + jj;
                 colf[count].k   = k * factorz + kk;
@@ -1405,19 +1392,19 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction3d_Internal(DM dmc, DM dmf,
           PetscCall(MatSetValuesLocal(A, 1, &ir, count, ic, weight, INSERT_VALUES));
         }
 
-  for (d = 0; d < dof[2]; ++d)
-    for (k = zc; k < zc + pc; ++k)
-      for (j = yc; j < yc + nc + nExtrayc; ++j)
-        for (i = xc; i < xc + mc; ++i) {
+  for (PetscInt d = 0; d < dof[2]; ++d)
+    for (PetscInt k = zc; k < zc + pc; ++k)
+      for (PetscInt j = yc; j < yc + nc + nExtrayc; ++j)
+        for (PetscInt i = xc; i < xc + mc; ++i) {
           rowc.i   = i;
           rowc.j   = j;
           rowc.k   = k;
           rowc.c   = d;
           rowc.loc = DMSTAG_DOWN;
           count    = 0;
-          for (kk = 0; kk < factorz; ++kk)
-            for (jj = -(factory - 1); jj <= factory - 1; ++jj)
-              for (ii = 0; ii < factorx; ++ii) {
+          for (PetscInt kk = 0; kk < factorz; ++kk)
+            for (PetscInt jj = -(factory - 1); jj <= factory - 1; ++jj)
+              for (PetscInt ii = 0; ii < factorx; ++ii) {
                 colf[count].i   = i * factorx + ii;
                 colf[count].j   = j * factory + jj;
                 colf[count].k   = k * factorz + kk;
@@ -1438,19 +1425,19 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction3d_Internal(DM dmc, DM dmf,
           PetscCall(MatSetValuesLocal(A, 1, &ir, count, ic, weight, INSERT_VALUES));
         }
 
-  for (d = 0; d < dof[2]; ++d)
-    for (k = zc; k < zc + pc + nExtrazc; ++k)
-      for (j = yc; j < yc + nc; ++j)
-        for (i = xc; i < xc + mc; ++i) {
+  for (PetscInt d = 0; d < dof[2]; ++d)
+    for (PetscInt k = zc; k < zc + pc + nExtrazc; ++k)
+      for (PetscInt j = yc; j < yc + nc; ++j)
+        for (PetscInt i = xc; i < xc + mc; ++i) {
           rowc.i   = i;
           rowc.j   = j;
           rowc.k   = k;
           rowc.c   = d;
           rowc.loc = DMSTAG_BACK;
           count    = 0;
-          for (kk = -(factorz - 1); kk <= factorz - 1; ++kk)
-            for (jj = 0; jj < factory; ++jj)
-              for (ii = 0; ii < factorx; ++ii) {
+          for (PetscInt kk = -(factorz - 1); kk <= factorz - 1; ++kk)
+            for (PetscInt jj = 0; jj < factory; ++jj)
+              for (PetscInt ii = 0; ii < factorx; ++ii) {
                 colf[count].i   = i * factorx + ii;
                 colf[count].j   = j * factory + jj;
                 colf[count].k   = k * factorz + kk;
@@ -1471,19 +1458,19 @@ PETSC_INTERN PetscErrorCode DMStagPopulateRestriction3d_Internal(DM dmc, DM dmf,
           PetscCall(MatSetValuesLocal(A, 1, &ir, count, ic, weight, INSERT_VALUES));
         }
 
-  for (d = 0; d < dof[3]; ++d)
-    for (k = zc; k < zc + pc; ++k)
-      for (j = yc; j < yc + nc; ++j)
-        for (i = xc; i < xc + mc; ++i) {
+  for (PetscInt d = 0; d < dof[3]; ++d)
+    for (PetscInt k = zc; k < zc + pc; ++k)
+      for (PetscInt j = yc; j < yc + nc; ++j)
+        for (PetscInt i = xc; i < xc + mc; ++i) {
           rowc.i   = i;
           rowc.j   = j;
           rowc.k   = k;
           rowc.c   = d;
           rowc.loc = DMSTAG_ELEMENT;
           count    = 0;
-          for (kk = 0; kk < factorz; ++kk)
-            for (jj = 0; jj < factory; ++jj)
-              for (ii = 0; ii < factorx; ++ii) {
+          for (PetscInt kk = 0; kk < factorz; ++kk)
+            for (PetscInt jj = 0; jj < factory; ++jj)
+              for (PetscInt ii = 0; ii < factorx; ++ii) {
                 colf[count].i   = i * factorx + ii;
                 colf[count].j   = j * factory + jj;
                 colf[count].k   = k * factorz + kk;

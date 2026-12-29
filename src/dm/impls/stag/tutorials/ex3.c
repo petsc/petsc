@@ -136,7 +136,7 @@ int main(int argc, char **argv)
   PetscCall(CreateSystem(dmSol, &A, &rhs, pinPressure));
 
   /* Attach a constant-pressure nullspace to the operator */
-  if (!pinPressure) PetscCall(AttachNullspace(dmSol, A));
+  if (pinPressure == PETSC_FALSE) PetscCall(AttachNullspace(dmSol, A));
 
   /* Solve */
   PetscCall(DMCreateGlobalVector(dmSol, &sol));
@@ -167,8 +167,8 @@ static PetscErrorCode CreateSystem(DM dmSol, Mat *pA, Vec *pRhs, PetscBool pinPr
 {
   Vec             rhs, coordLocal;
   Mat             A;
-  PetscInt        startx, starty, startz, N[3], nx, ny, nz, ex, ey, ez, d;
-  PetscInt        icp[3], icux[3], icuy[3], icuz[3], icux_right[3], icuy_up[3], icuz_front[3];
+  PetscInt        startx, starty, startz, nx, ny, nz;
+  PetscInt        N[3], icp[3], icux[3], icuy[3], icuz[3], icux_right[3], icuy_up[3], icuz_front[3];
   PetscReal       hx, hy, hz;
   DM              dmCoord;
   PetscScalar ****arrCoord;
@@ -188,7 +188,7 @@ static PetscErrorCode CreateSystem(DM dmSol, Mat *pA, Vec *pRhs, PetscBool pinPr
   PetscCall(DMGetCoordinateDM(dmSol, &dmCoord));
   PetscCall(DMGetCoordinatesLocal(dmSol, &coordLocal));
   PetscCall(DMStagVecGetArrayRead(dmCoord, coordLocal, &arrCoord));
-  for (d = 0; d < 3; ++d) {
+  for (PetscInt d = 0; d < 3; ++d) {
     PetscCall(DMStagGetLocationSlot(dmCoord, ELEMENT, d, &icp[d]));
     PetscCall(DMStagGetLocationSlot(dmCoord, LEFT, d, &icux[d]));
     PetscCall(DMStagGetLocationSlot(dmCoord, DOWN, d, &icuy[d]));
@@ -200,9 +200,9 @@ static PetscErrorCode CreateSystem(DM dmSol, Mat *pA, Vec *pRhs, PetscBool pinPr
 
   /* Loop over all local elements. Note that it may be more efficient in real
      applications to loop over each boundary separately */
-  for (ez = startz; ez < startz + nz; ++ez) { /* With DMStag, always iterate x fastest, y second fastest, z slowest */
-    for (ey = starty; ey < starty + ny; ++ey) {
-      for (ex = startx; ex < startx + nx; ++ex) {
+  for (PetscInt ez = startz; ez < startz + nz; ++ez) { /* With DMStag, always iterate x fastest, y second fastest, z slowest */
+    for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx; ++ex) {
         if (ex == N[0] - 1) {
           /* Right Boundary velocity Dirichlet */
           DMStagStencil     row;
@@ -1686,7 +1686,7 @@ static PetscErrorCode CreateSystem(DM dmSol, Mat *pA, Vec *pRhs, PetscBool pinPr
         /* P equation : u_x + v_y + w_z = g
            Note that this includes an explicit zero on the diagonal. This is only needed for
            direct solvers (not required if using an iterative solver and setting the constant-pressure nullspace) */
-        if (pinPressure && ex == 0 && ey == 0 && ez == 0) { /* Pin the first pressure node, if requested */
+        if (pinPressure == PETSC_TRUE && ex == 0 && ey == 0 && ez == 0) { /* Pin the first pressure node, if requested */
           DMStagStencil row;
           PetscScalar   valA, valRhs;
           row.i   = ex;
@@ -1792,8 +1792,8 @@ static PetscErrorCode AttachNullspace(DM dmSol, Mat A)
 
 static PetscErrorCode CreateReferenceSolution(DM dmSol, Vec *pSolRef)
 {
-  PetscInt        start[3], n[3], nExtra[3], ex, ey, ez, d;
-  PetscInt        ip, iux, iuy, iuz, icp[3], icux[3], icuy[3], icuz[3];
+  PetscInt        start[3], n[3], nExtra[3], icp[3], icux[3], icuy[3], icuz[3];
+  PetscInt        ip, iux, iuy, iuz;
   Vec             solRef, solRefLocal, coord, coordLocal;
   DM              dmCoord;
   PetscScalar ****arrSol, ****arrCoord;
@@ -1810,7 +1810,7 @@ static PetscErrorCode CreateReferenceSolution(DM dmSol, Vec *pSolRef)
   PetscCall(DMStagGetLocationSlot(dmSol, LEFT, 0, &iux));
   PetscCall(DMStagGetLocationSlot(dmSol, DOWN, 0, &iuy));
   PetscCall(DMStagGetLocationSlot(dmSol, BACK, 0, &iuz));
-  for (d = 0; d < 3; ++d) {
+  for (PetscInt d = 0; d < 3; ++d) {
     PetscCall(DMStagGetLocationSlot(dmCoord, ELEMENT, d, &icp[d]));
     PetscCall(DMStagGetLocationSlot(dmCoord, LEFT, d, &icux[d]));
     PetscCall(DMStagGetLocationSlot(dmCoord, DOWN, d, &icuy[d]));
@@ -1819,9 +1819,9 @@ static PetscErrorCode CreateReferenceSolution(DM dmSol, Vec *pSolRef)
   PetscCall(DMStagVecGetArrayRead(dmCoord, coordLocal, &arrCoord));
   PetscCall(DMGetLocalVector(dmSol, &solRefLocal));
   PetscCall(DMStagVecGetArray(dmSol, solRefLocal, &arrSol));
-  for (ez = start[2]; ez < start[2] + n[2] + nExtra[2]; ++ez) {
-    for (ey = start[1]; ey < start[1] + n[1] + nExtra[1]; ++ey) {
-      for (ex = start[0]; ex < start[0] + n[0] + nExtra[0]; ++ex) {
+  for (PetscInt ez = start[2]; ez < start[2] + n[2] + nExtra[2]; ++ez) {
+    for (PetscInt ey = start[1]; ey < start[1] + n[1] + nExtra[1]; ++ey) {
+      for (PetscInt ex = start[0]; ex < start[0] + n[0] + nExtra[0]; ++ex) {
         if (ex < start[0] + n[0] && ey < start[1] + n[1]) arrSol[ez][ey][ex][iuz] = uzRef(arrCoord[ez][ey][ex][icuz[0]], arrCoord[ez][ey][ex][icuz[1]], arrCoord[ez][ey][ex][icuz[2]]);
         if (ex < start[0] + n[0] && ey < start[2] + n[2]) arrSol[ez][ey][ex][iuy] = uyRef(arrCoord[ez][ey][ex][icuy[0]], arrCoord[ez][ey][ex][icuy[1]], arrCoord[ez][ey][ex][icuy[2]]);
         if (ex < start[1] + n[1] && ey < start[2] + n[2]) arrSol[ez][ey][ex][iux] = uxRef(arrCoord[ez][ey][ex][icux[0]], arrCoord[ez][ey][ex][icux[1]], arrCoord[ez][ey][ex][icux[2]]);

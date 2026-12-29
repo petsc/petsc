@@ -159,7 +159,6 @@ PetscErrorCode KSPOrthogonalizationGetCGSRefinementType(KSP ksp, KSPOrthogonaliz
 @*/
 PetscErrorCode KSPOrthogonalizationModifiedGramSchmidt(KSP ksp, Vec V[], PetscInt n, Vec x, PetscScalar h[])
 {
-  PetscInt     j;
   PetscScalar *hh = h;
   Vec          z  = x;
 
@@ -167,11 +166,11 @@ PetscErrorCode KSPOrthogonalizationModifiedGramSchmidt(KSP ksp, Vec V[], PetscIn
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscAssertPointer(V, 2);
   PetscValidLogicalCollectiveInt(ksp, n, 3);
-  if (x) PetscValidHeaderSpecific(x, VEC_CLASSID, 4);
+  if (x != NULL) PetscValidHeaderSpecific(x, VEC_CLASSID, 4);
   PetscAssertPointer(h, 5);
   PetscCall(PetscLogEventBegin(KSP_Orthogonalization, ksp, 0, 0, 0));
-  if (!z) z = V[n];
-  for (j = 0; j < n; j++) {
+  if (z == NULL) z = V[n];
+  for (PetscInt j = 0; j < n; j++) {
     /* (z, v(j)) */
     PetscCall(VecDot(z, V[j], hh));
     KSPCheckDot(ksp, *hh);
@@ -219,7 +218,6 @@ PetscErrorCode KSPOrthogonalizationModifiedGramSchmidt(KSP ksp, Vec V[], PetscIn
 @*/
 PetscErrorCode KSPOrthogonalizationClassicalGramSchmidt(KSP ksp, Vec V[], PetscInt n, Vec x, PetscScalar h[])
 {
-  PetscInt     j;
   PetscScalar *hh = h, *lhh;
   Vec          z  = x;
   PetscReal    hnrm, wnrm;
@@ -229,10 +227,10 @@ PetscErrorCode KSPOrthogonalizationClassicalGramSchmidt(KSP ksp, Vec V[], PetscI
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscAssertPointer(V, 2);
   PetscValidLogicalCollectiveInt(ksp, n, 3);
-  if (x) PetscValidHeaderSpecific(x, VEC_CLASSID, 4);
+  if (x != NULL) PetscValidHeaderSpecific(x, VEC_CLASSID, 4);
   PetscAssertPointer(h, 5);
   PetscCall(PetscLogEventBegin(KSP_Orthogonalization, ksp, 0, 0, 0));
-  if (!z) z = V[n];
+  if (z == NULL) z = V[n];
   if (ksp->lorthogwork < n) {
     PetscCall(PetscFree(ksp->orthogwork));
     ksp->lorthogwork = PetscMax(30, PetscMax(2 * ksp->lorthogwork, n));
@@ -241,14 +239,14 @@ PetscErrorCode KSPOrthogonalizationClassicalGramSchmidt(KSP ksp, Vec V[], PetscI
   lhh = ksp->orthogwork;
 
   /* Clear hh since we will accumulate values into them */
-  for (j = 0; j < n; j++) hh[j] = 0.0;
+  for (PetscInt j = 0; j < n; j++) hh[j] = 0.0;
 
   /*
      This is really a matrix-vector product, with the matrix stored
      as pointer to rows
   */
   PetscCall(VecMDot(z, n, V, lhh)); /* <v,z> */
-  for (j = 0; j < n; j++) {
+  for (PetscInt j = 0; j < n; j++) {
     KSPCheckDot(ksp, lhh[j]);
     if (ksp->reason) goto done;
     lhh[j] = -lhh[j];
@@ -260,7 +258,7 @@ PetscErrorCode KSPOrthogonalizationClassicalGramSchmidt(KSP ksp, Vec V[], PetscI
   */
   PetscCall(VecMAXPY(z, n, lhh, V));
   /* note lhh[j] is -<v,z> , hence the subtraction */
-  for (j = 0; j < n; j++) {
+  for (PetscInt j = 0; j < n; j++) {
     hh[j] -= lhh[j]; /* hh += <v,z> */
   }
 
@@ -270,7 +268,7 @@ PetscErrorCode KSPOrthogonalizationClassicalGramSchmidt(KSP ksp, Vec V[], PetscI
   */
   if (ksp->cgstype == KSP_ORTHOGONALIZATION_CGS_REFINE_IFNEEDED) {
     hnrm = 0.0;
-    for (j = 0; j < n; j++) hnrm += PetscRealPart(lhh[j] * PetscConj(lhh[j]));
+    for (PetscInt j = 0; j < n; j++) hnrm += PetscRealPart(lhh[j] * PetscConj(lhh[j]));
 
     hnrm = PetscSqrtReal(hnrm);
     PetscCall(VecNorm(z, NORM_2, &wnrm));
@@ -282,16 +280,16 @@ PetscErrorCode KSPOrthogonalizationClassicalGramSchmidt(KSP ksp, Vec V[], PetscI
     }
   }
 
-  if (refine) {
+  if (refine == PETSC_TRUE) {
     PetscCall(VecMDot(z, n, V, lhh)); /* <v,z> */
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       KSPCheckDot(ksp, lhh[j]);
       if (ksp->reason) goto done;
       lhh[j] = -lhh[j];
     }
     PetscCall(VecMAXPY(z, n, lhh, V));
     /* note lhh[j] is -<v,z> , hence the subtraction */
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       hh[j] -= lhh[j]; /* hh += <v,z> */
     }
   }

@@ -110,7 +110,7 @@ PetscErrorCode PostStep(TS ts)
   PetscReal    t, **p;
   DMDACoor2d **coors;
   DM           cda;
-  PetscInt     i, j, xs, ys, xm, ym;
+  PetscInt     xs, ys, xm, ym;
 
   PetscFunctionBegin;
   PetscCall(TSGetApplicationContext(ts, &user));
@@ -122,8 +122,8 @@ PetscErrorCode PostStep(TS ts)
   PetscCall(DMGetCoordinates(user->da, &gc));
   PetscCall(DMDAVecGetArrayRead(cda, gc, &coors));
   PetscCall(DMDAVecGetArrayRead(user->da, X, &p));
-  for (i = xs; i < xs + xm; i++) {
-    for (j = ys; j < ys + ym; j++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       if (coors[j][i].y < 5) sum += p[j][i];
     }
   }
@@ -144,14 +144,9 @@ PetscErrorCode ini_bou(Vec X, AppCtx *user)
   DMDACoor2d  **coors;
   PetscScalar **p;
   Vec           gc;
-  PetscInt      i, j;
   PetscInt      xs, ys, xm, ym, M, N;
-  PetscScalar   xi, yi;
-  PetscScalar   sigmax = user->sigmax, sigmay = user->sigmay;
-  PetscScalar   rho = user->rho;
-  PetscScalar   muy = user->muy, mux;
+  PetscScalar   xi, yi, sigmax = user->sigmax, sigmay = user->sigmay, rho = user->rho, muy = user->muy, mux, sum;
   PetscMPIInt   rank;
-  PetscScalar   sum;
 
   PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
@@ -169,9 +164,9 @@ PetscErrorCode ini_bou(Vec X, AppCtx *user)
      in the y-direction. We only modify mux here
   */
   mux = user->mux = coors[0][M / 2 + 10].x; /* For -pi < x < pi, this should be some angle between 0 and pi/2 */
-  if (user->nonoiseinitial) {
-    for (i = xs; i < xs + xm; i++) {
-      for (j = ys; j < ys + ym; j++) {
+  if (user->nonoiseinitial == PETSC_TRUE) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
+      for (PetscInt j = ys; j < ys + ym; j++) {
         xi = coors[j][i].x;
         yi = coors[j][i].y;
         if (xi == mux && yi == muy) p[j][i] = 1.0;
@@ -180,8 +175,8 @@ PetscErrorCode ini_bou(Vec X, AppCtx *user)
   } else {
     /* Change PM_min accordingly */
     user->PM_min = user->Pmax * PetscSinScalar(mux);
-    for (i = xs; i < xs + xm; i++) {
-      for (j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
+      for (PetscInt j = ys; j < ys + ym; j++) {
         xi = coors[j][i].x;
         yi = coors[j][i].y;
         p[j][i] = (0.5 / (PETSC_PI * sigmax * sigmay * PetscSqrtScalar(1.0 - rho * rho))) * PetscExpScalar(-0.5 / (1 - rho * rho) * (PetscPowScalar((xi - mux) / sigmax, 2) + PetscPowScalar((yi - muy) / sigmay, 2) - 2 * rho * (xi - mux) * (yi - muy) / (sigmax * sigmay)));
@@ -204,13 +199,12 @@ PetscErrorCode adv1(PetscScalar **p, PetscScalar y, PetscInt i, PetscInt j, Pets
   f    = (y - user->ws);
   fpos = PetscMax(f, 0);
   fneg = PetscMin(f, 0);
-  if (user->st_width == 1) {
-    *p1 = fpos * (p[j][i] - p[j][i - 1]) / user->dx + fneg * (p[j][i + 1] - p[j][i]) / user->dx;
-  } else if (user->st_width == 2) {
-    *p1 = fpos * (3 * p[j][i] - 4 * p[j][i - 1] + p[j][i - 2]) / (2 * user->dx) + fneg * (-p[j][i + 2] + 4 * p[j][i + 1] - 3 * p[j][i]) / (2 * user->dx);
-  } else if (user->st_width == 3) {
+  if (user->st_width == 1) *p1 = fpos * (p[j][i] - p[j][i - 1]) / user->dx + fneg * (p[j][i + 1] - p[j][i]) / user->dx;
+  else if (user->st_width == 2) *p1 = fpos * (3 * p[j][i] - 4 * p[j][i - 1] + p[j][i - 2]) / (2 * user->dx) + fneg * (-p[j][i + 2] + 4 * p[j][i + 1] - 3 * p[j][i]) / (2 * user->dx);
+  else {
+    PetscCheck(user->st_width == 3, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No support for wider stencils");
     *p1 = fpos * (2 * p[j][i + 1] + 3 * p[j][i] - 6 * p[j][i - 1] + p[j][i - 2]) / (6 * user->dx) + fneg * (-p[j][i + 2] + 6 * p[j][i + 1] - 3 * p[j][i] - 2 * p[j][i - 1]) / (6 * user->dx);
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No support for wider stencils");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -223,13 +217,12 @@ PetscErrorCode adv2(PetscScalar **p, PetscScalar x, PetscInt i, PetscInt j, Pets
   f    = (user->ws / (2 * user->H)) * (user->PM_min - user->Pmax * PetscSinScalar(x));
   fpos = PetscMax(f, 0);
   fneg = PetscMin(f, 0);
-  if (user->st_width == 1) {
-    *p2 = fpos * (p[j][i] - p[j - 1][i]) / user->dy + fneg * (p[j + 1][i] - p[j][i]) / user->dy;
-  } else if (user->st_width == 2) {
-    *p2 = fpos * (3 * p[j][i] - 4 * p[j - 1][i] + p[j - 2][i]) / (2 * user->dy) + fneg * (-p[j + 2][i] + 4 * p[j + 1][i] - 3 * p[j][i]) / (2 * user->dy);
-  } else if (user->st_width == 3) {
+  if (user->st_width == 1) *p2 = fpos * (p[j][i] - p[j - 1][i]) / user->dy + fneg * (p[j + 1][i] - p[j][i]) / user->dy;
+  else if (user->st_width == 2) *p2 = fpos * (3 * p[j][i] - 4 * p[j - 1][i] + p[j - 2][i]) / (2 * user->dy) + fneg * (-p[j + 2][i] + 4 * p[j + 1][i] - 3 * p[j][i]) / (2 * user->dy);
+  else {
+    PetscCheck(user->st_width == 3, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No support for wider stencils");
     *p2 = fpos * (2 * p[j + 1][i] + 3 * p[j][i] - 6 * p[j - 1][i] + p[j - 2][i]) / (6 * user->dy) + fneg * (-p[j + 2][i] + 6 * p[j + 1][i] - 3 * p[j][i] - 2 * p[j - 1][i]) / (6 * user->dy);
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No support for wider stencils");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -237,13 +230,12 @@ PetscErrorCode adv2(PetscScalar **p, PetscScalar x, PetscInt i, PetscInt j, Pets
 PetscErrorCode diffuse(PetscScalar **p, PetscInt i, PetscInt j, PetscReal t, PetscScalar *p_diff, AppCtx *user)
 {
   PetscFunctionBeginUser;
-  if (user->st_width == 1) {
-    *p_diff = user->disper_coe * ((p[j - 1][i] - 2 * p[j][i] + p[j + 1][i]) / (user->dy * user->dy));
-  } else if (user->st_width == 2) {
-    *p_diff = user->disper_coe * ((-p[j - 2][i] + 16 * p[j - 1][i] - 30 * p[j][i] + 16 * p[j + 1][i] - p[j + 2][i]) / (12.0 * user->dy * user->dy));
-  } else if (user->st_width == 3) {
+  if (user->st_width == 1) *p_diff = user->disper_coe * ((p[j - 1][i] - 2 * p[j][i] + p[j + 1][i]) / (user->dy * user->dy));
+  else if (user->st_width == 2) *p_diff = user->disper_coe * ((-p[j - 2][i] + 16 * p[j - 1][i] - 30 * p[j][i] + 16 * p[j + 1][i] - p[j + 2][i]) / (12.0 * user->dy * user->dy));
+  else {
+    PetscCheck(user->st_width == 3, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No support for wider stencils");
     *p_diff = user->disper_coe * ((2 * p[j - 3][i] - 27 * p[j - 2][i] + 270 * p[j - 1][i] - 490 * p[j][i] + 270 * p[j + 1][i] - 27 * p[j + 2][i] + 2 * p[j + 3][i]) / (180.0 * user->dy * user->dy));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No support for wider stencils");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -253,7 +245,6 @@ PetscErrorCode IFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, PetscCtx ct
   DM            cda;
   DMDACoor2d  **coors;
   PetscScalar **p, **f, **pdot;
-  PetscInt      j;
   PetscInt      xs, ys, xm, ym, M, N;
   Vec           localX, gc, localXdot;
   PetscScalar   p_adv1 = 0.0, p_adv2 = 0.0, p_diff; /* initialize to prevent incorrect compiler warnings */
@@ -280,7 +271,7 @@ PetscErrorCode IFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, PetscCtx ct
 
   user->disper_coe = PetscPowScalar((user->lambda * user->ws) / (2 * user->H), 2) * user->q * (1.0 - PetscExpScalar(-t / user->lambda));
   for (PetscInt i = xs; i < xs + xm; i++) {
-    for (j = ys; j < ys + ym; j++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       PetscCall(adv1(p, coors[j][i].y, i, j, M, &p_adv1, user));
       PetscCall(adv2(p, coors[j][i].x, i, j, N, &p_adv2, user));
       PetscCall(diffuse(p, i, j, t, &p_diff, user));

@@ -23,7 +23,7 @@ static PetscErrorCode PFView_Constant(void *value, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
 #if !PetscDefined(USE_COMPLEX)
     PetscCall(PetscViewerASCIIPrintf(viewer, "Constant = %g\n", *(double *)value));
 #else
@@ -57,7 +57,7 @@ PETSC_INTERN PetscErrorCode PFCreate_Constant(PF pf, void *value)
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(2, &loc));
-  if (value) loc[0] = *(PetscScalar *)value;
+  if (value != NULL) loc[0] = *(PetscScalar *)value;
   else loc[0] = 0.0;
   loc[1] = pf->dimout;
   PetscCall(PFSet(pf, PFApply_Constant, PFApplyVec_Constant, PFView_Constant, PFDestroy_Constant, loc));
@@ -98,7 +98,7 @@ static PetscErrorCode PFView_Identity(void *value, PetscViewer viewer)
   PetscFunctionBegin;
   (void)value;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "Identity function\n"));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Identity function\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

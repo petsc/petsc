@@ -47,14 +47,13 @@ PETSC_HASH_MAP(HMapPCBDDCDirichletNode, PCBDDCGraphNode *, PetscInt, PCBDDCGraph
 static PCBDDCGraphComponentType PCBDDCGraphClassifyEntity_Private(PCBDDCGraph graph, const PCBDDCGraphNode *node, PetscInt ndofs)
 {
   if (ndofs <= graph->custom_minimal_size || node->count > graph->maxcount) return PCBDDCGRAPH_COMPONENT_VERTEX;
-  if (!graph->twodim && node->count == 2 && node->special_dof != PCBDDCGRAPH_NEUMANN_MARK) return PCBDDCGRAPH_COMPONENT_FACE;
+  if (graph->twodim == PETSC_FALSE && node->count == 2 && node->special_dof != PCBDDCGRAPH_NEUMANN_MARK) return PCBDDCGRAPH_COMPONENT_FACE;
   return PCBDDCGRAPH_COMPONENT_EDGE;
 }
 
 static PCBDDCGraphComponentType PCBDDCGraphGetComponentType_Private(PCBDDCGraph graph, PetscInt cc)
 {
-  const PetscInt repdof = graph->queue[graph->cptr[cc]];
-  const PetscInt ccsize = graph->cptr[cc + 1] - graph->cptr[cc];
+  const PetscInt repdof = graph->queue[graph->cptr[cc]], ccsize = graph->cptr[cc + 1] - graph->cptr[cc];
 
   return PCBDDCGraphClassifyEntity_Private(graph, &graph->nodes[repdof], ccsize);
 }
@@ -117,20 +116,19 @@ PetscErrorCode PCBDDCDestroyGraphCandidatesIS(PetscCtxRt ctx)
 PetscErrorCode PCBDDCGraphGetDirichletDofsB(PCBDDCGraph graph, IS *dirdofs)
 {
   PetscFunctionBegin;
-  if (graph->dirdofsB) {
-    PetscCall(PetscObjectReference((PetscObject)graph->dirdofsB));
-  } else if (graph->has_dirichlet) {
-    PetscInt  i, size;
+  if (graph->dirdofsB != NULL) PetscCall(PetscObjectReference((PetscObject)graph->dirdofsB));
+  else if (graph->has_dirichlet == PETSC_TRUE) {
+    PetscInt  size;
     PetscInt *dirdofs_idxs;
 
     size = 0;
-    for (i = 0; i < graph->nvtxs; i++) {
+    for (PetscInt i = 0; i < graph->nvtxs; i++) {
       if (graph->nodes[i].count > 1 && graph->nodes[i].special_dof == PCBDDCGRAPH_DIRICHLET_MARK) size++;
     }
 
     PetscCall(PetscMalloc1(size, &dirdofs_idxs));
     size = 0;
-    for (i = 0; i < graph->nvtxs; i++) {
+    for (PetscInt i = 0; i < graph->nvtxs; i++) {
       if (graph->nodes[i].count > 1 && graph->nodes[i].special_dof == PCBDDCGRAPH_DIRICHLET_MARK) dirdofs_idxs[size++] = i;
     }
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, size, dirdofs_idxs, PETSC_OWN_POINTER, &graph->dirdofsB));
@@ -143,20 +141,19 @@ PetscErrorCode PCBDDCGraphGetDirichletDofsB(PCBDDCGraph graph, IS *dirdofs)
 PetscErrorCode PCBDDCGraphGetDirichletDofs(PCBDDCGraph graph, IS *dirdofs)
 {
   PetscFunctionBegin;
-  if (graph->dirdofs) {
-    PetscCall(PetscObjectReference((PetscObject)graph->dirdofs));
-  } else if (graph->has_dirichlet) {
-    PetscInt  i, size;
+  if (graph->dirdofs != NULL) PetscCall(PetscObjectReference((PetscObject)graph->dirdofs));
+  else if (graph->has_dirichlet == PETSC_TRUE) {
+    PetscInt  size;
     PetscInt *dirdofs_idxs;
 
     size = 0;
-    for (i = 0; i < graph->nvtxs; i++) {
+    for (PetscInt i = 0; i < graph->nvtxs; i++) {
       if (graph->nodes[i].special_dof == PCBDDCGRAPH_DIRICHLET_MARK) size++;
     }
 
     PetscCall(PetscMalloc1(size, &dirdofs_idxs));
     size = 0;
-    for (i = 0; i < graph->nvtxs; i++) {
+    for (PetscInt i = 0; i < graph->nvtxs; i++) {
       if (graph->nodes[i].special_dof == PCBDDCGRAPH_DIRICHLET_MARK) dirdofs_idxs[size++] = i;
     }
     PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)graph->l2gmap), size, dirdofs_idxs, PETSC_OWN_POINTER, &graph->dirdofs));
@@ -168,11 +165,11 @@ PetscErrorCode PCBDDCGraphGetDirichletDofs(PCBDDCGraph graph, IS *dirdofs)
 
 PetscErrorCode PCBDDCGraphASCIIView(PCBDDCGraph graph, PetscInt verbosity_level, PetscViewer viewer)
 {
-  PetscInt  i, j, tabs;
+  PetscInt  tabs;
   PetscInt *queue_in_global_numbering;
 
   PetscFunctionBegin;
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(graph->seq_graph ? PETSC_COMM_SELF : PetscObjectComm((PetscObject)graph->l2gmap), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(graph->seq_graph == PETSC_TRUE ? PETSC_COMM_SELF : PetscObjectComm((PetscObject)graph->l2gmap), &viewer));
   PetscCall(PetscViewerASCIIPushSynchronized(viewer));
   PetscCall(PetscViewerASCIIGetTab(viewer, &tabs));
   PetscCall(PetscViewerASCIIPrintf(viewer, "--------------------------------------------------\n"));
@@ -184,7 +181,7 @@ PetscErrorCode PCBDDCGraphASCIIView(PCBDDCGraph graph, PetscInt verbosity_level,
   if (graph->maxcount != PETSC_INT_MAX) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Max count %" PetscInt_FMT "\n", graph->maxcount));
   PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Topological two dim? %s (set %s)\n", PetscBools[graph->twodim], PetscBools[graph->twodimset]));
   if (verbosity_level > 2) {
-    for (i = 0; i < graph->nvtxs; i++) {
+    for (PetscInt i = 0; i < graph->nvtxs; i++) {
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%" PetscInt_FMT ":\n", i));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "   which_dof: %" PetscInt_FMT "\n", graph->nodes[i].which_dof));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "   special_dof: %" PetscInt_FMT "\n", graph->nodes[i].special_dof));
@@ -192,7 +189,7 @@ PetscErrorCode PCBDDCGraphASCIIView(PCBDDCGraph graph, PetscInt verbosity_level,
       PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
       if (graph->nodes[i].count) {
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "     set of neighbours:"));
-        for (j = 0; j < graph->nodes[i].count; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT, graph->nodes[i].neighbours_set[j]));
+        for (PetscInt j = 0; j < graph->nodes[i].count; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT, graph->nodes[i].neighbours_set[j]));
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
       }
       PetscCall(PetscViewerASCIISetTab(viewer, tabs));
@@ -201,47 +198,42 @@ PetscErrorCode PCBDDCGraphASCIIView(PCBDDCGraph graph, PetscInt verbosity_level,
       PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
       if (graph->nodes[i].local_groups_count) {
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "     groups:"));
-        for (j = 0; j < graph->nodes[i].local_groups_count; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT, graph->nodes[i].local_groups[j]));
+        for (PetscInt j = 0; j < graph->nodes[i].local_groups_count; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT, graph->nodes[i].local_groups[j]));
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
       }
       PetscCall(PetscViewerASCIISetTab(viewer, tabs));
       PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_TRUE));
 
       if (verbosity_level > 3) {
-        if (graph->xadj) {
+        if (graph->xadj != NULL) {
           PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "   local adj list:"));
           PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
-          for (j = graph->xadj[i]; j < graph->xadj[i + 1]; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT, graph->adjncy[j]));
+          for (PetscInt j = graph->xadj[i]; j < graph->xadj[i + 1]; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT, graph->adjncy[j]));
           PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
           PetscCall(PetscViewerASCIISetTab(viewer, tabs));
           PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_TRUE));
-        } else {
-          PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "   no adj info\n"));
-        }
+        } else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "   no adj info\n"));
       }
       if (graph->n_local_subs) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "   local sub id: %" PetscInt_FMT "\n", graph->local_subs[i]));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "   interface subset id: %" PetscInt_FMT "\n", graph->nodes[i].subset));
-      if (graph->nodes[i].subset && graph->subset_ncc) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "   ncc for subset: %" PetscInt_FMT "\n", graph->subset_ncc[graph->nodes[i].subset - 1]));
+      if (graph->nodes[i].subset && graph->subset_ncc != NULL) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "   ncc for subset: %" PetscInt_FMT "\n", graph->subset_ncc[graph->nodes[i].subset - 1]));
     }
   }
   PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Total number of connected components %" PetscInt_FMT "\n", graph->ncc));
   PetscCall(PetscMalloc1(graph->cptr[graph->ncc], &queue_in_global_numbering));
   PetscCall(ISLocalToGlobalMappingApply(graph->l2gmap, graph->cptr[graph->ncc], graph->queue, queue_in_global_numbering));
-  for (i = 0; i < graph->ncc; i++) {
+  for (PetscInt i = 0; i < graph->ncc; i++) {
     PetscInt  node_num = graph->queue[graph->cptr[i]];
     PetscBool printcc  = PETSC_FALSE;
     PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "  cc %" PetscInt_FMT " (size %" PetscInt_FMT ", fid %" PetscInt_FMT ", neighs:", i, graph->cptr[i + 1] - graph->cptr[i], graph->nodes[node_num].which_dof));
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
-    for (j = 0; j < graph->nodes[node_num].count; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT, graph->nodes[node_num].neighbours_set[j]));
+    for (PetscInt j = 0; j < graph->nodes[node_num].count; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT, graph->nodes[node_num].neighbours_set[j]));
     if (verbosity_level > 1) {
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "):"));
-      if (verbosity_level > 2 || graph->twodim || graph->nodes[node_num].count > 2 || (graph->nodes[node_num].count == 2 && graph->nodes[node_num].special_dof == PCBDDCGRAPH_NEUMANN_MARK)) printcc = PETSC_TRUE;
-      if (printcc) {
-        for (j = graph->cptr[i]; j < graph->cptr[i + 1]; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT " (%" PetscInt_FMT ")", graph->queue[j], queue_in_global_numbering[j]));
-      }
-    } else {
-      PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, ")"));
-    }
+      if (verbosity_level > 2 || graph->twodim == PETSC_TRUE || graph->nodes[node_num].count > 2 || (graph->nodes[node_num].count == 2 && graph->nodes[node_num].special_dof == PCBDDCGRAPH_NEUMANN_MARK)) printcc = PETSC_TRUE;
+      if (printcc == PETSC_TRUE)
+        for (PetscInt j = graph->cptr[i]; j < graph->cptr[i + 1]; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT " (%" PetscInt_FMT ")", graph->queue[j], queue_in_global_numbering[j]));
+    } else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, ")"));
     PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
     PetscCall(PetscViewerASCIISetTab(viewer, tabs));
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_TRUE));
@@ -253,53 +245,52 @@ PetscErrorCode PCBDDCGraphASCIIView(PCBDDCGraph graph, PetscInt verbosity_level,
 
 PetscErrorCode PCBDDCGraphRestoreCandidatesIS(PCBDDCGraph graph, PetscInt *n_faces, IS *FacesIS[], PetscInt *n_edges, IS *EdgesIS[], IS *VerticesIS)
 {
-  PetscInt       i;
   PetscContainer gcand;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)graph->l2gmap, "_PCBDDCGraphCandidatesIS", (PetscObject *)&gcand));
-  if (gcand) {
-    if (n_faces) *n_faces = 0;
-    if (n_edges) *n_edges = 0;
-    if (FacesIS) *FacesIS = NULL;
-    if (EdgesIS) *EdgesIS = NULL;
-    if (VerticesIS) *VerticesIS = NULL;
+  if (gcand != NULL) {
+    if (n_faces != NULL) *n_faces = 0;
+    if (n_edges != NULL) *n_edges = 0;
+    if (FacesIS != NULL) *FacesIS = NULL;
+    if (EdgesIS != NULL) *EdgesIS = NULL;
+    if (VerticesIS != NULL) *VerticesIS = NULL;
   }
-  if (n_faces) {
-    if (FacesIS) {
-      for (i = 0; i < *n_faces; i++) PetscCall(ISDestroy(&(*FacesIS)[i]));
+  if (n_faces != NULL) {
+    if (FacesIS != NULL) {
+      for (PetscInt i = 0; i < *n_faces; i++) PetscCall(ISDestroy(&(*FacesIS)[i]));
       PetscCall(PetscFree(*FacesIS));
     }
     *n_faces = 0;
   }
-  if (n_edges) {
-    if (EdgesIS) {
-      for (i = 0; i < *n_edges; i++) PetscCall(ISDestroy(&(*EdgesIS)[i]));
+  if (n_edges != NULL) {
+    if (EdgesIS != NULL) {
+      for (PetscInt i = 0; i < *n_edges; i++) PetscCall(ISDestroy(&(*EdgesIS)[i]));
       PetscCall(PetscFree(*EdgesIS));
     }
     *n_edges = 0;
   }
-  if (VerticesIS) PetscCall(ISDestroy(VerticesIS));
+  if (VerticesIS != NULL) PetscCall(ISDestroy(VerticesIS));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode PCBDDCGraphGetCandidatesIS(PCBDDCGraph graph, PetscInt *n_faces, IS *FacesIS[], PetscInt *n_edges, IS *EdgesIS[], IS *VerticesIS)
 {
   IS            *ISForFaces, *ISForEdges, ISForVertices;
-  PetscInt       i, nfc, nec, nvc, *idx, *mark;
+  PetscInt       nfc, nec, nvc, *idx, *mark;
   PetscContainer gcand;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)graph->l2gmap, "_PCBDDCGraphCandidatesIS", (PetscObject *)&gcand));
-  if (gcand) {
+  if (gcand != NULL) {
     PCBDDCGraphCandidates cand;
 
     PetscCall(PetscContainerGetPointer(gcand, &cand));
-    if (n_faces) *n_faces = cand->nfc;
-    if (FacesIS) *FacesIS = cand->Faces;
-    if (n_edges) *n_edges = cand->nec;
-    if (EdgesIS) *EdgesIS = cand->Edges;
-    if (VerticesIS) *VerticesIS = cand->Vertices;
+    if (n_faces != NULL) *n_faces = cand->nfc;
+    if (FacesIS != NULL) *FacesIS = cand->Faces;
+    if (n_edges != NULL) *n_edges = cand->nec;
+    if (EdgesIS != NULL) *EdgesIS = cand->Edges;
+    if (VerticesIS != NULL) *VerticesIS = cand->Vertices;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscCalloc1(graph->ncc, &mark));
@@ -307,7 +298,7 @@ PetscErrorCode PCBDDCGraphGetCandidatesIS(PCBDDCGraph graph, PetscInt *n_faces, 
   nfc = 0;
   nec = 0;
   nvc = 0;
-  for (i = 0; i < graph->ncc; i++) {
+  for (PetscInt i = 0; i < graph->ncc; i++) {
     const PCBDDCGraphComponentType type = PCBDDCGraphGetComponentType_Private(graph, i);
 
     if (type == PCBDDCGRAPH_COMPONENT_FACE) {
@@ -316,42 +307,40 @@ PetscErrorCode PCBDDCGraphGetCandidatesIS(PCBDDCGraph graph, PetscInt *n_faces, 
     } else if (type == PCBDDCGRAPH_COMPONENT_EDGE) {
       nec++;
       mark[i] = 1;
-    } else {
-      nvc += graph->cptr[i + 1] - graph->cptr[i];
-    }
+    } else nvc += graph->cptr[i + 1] - graph->cptr[i];
   }
 
   /* allocate IS arrays for faces, edges. Vertices need a single index set. */
-  if (FacesIS) PetscCall(PetscMalloc1(nfc, &ISForFaces));
-  if (EdgesIS) PetscCall(PetscMalloc1(nec, &ISForEdges));
-  if (VerticesIS) PetscCall(PetscMalloc1(nvc, &idx));
+  if (FacesIS != NULL) PetscCall(PetscMalloc1(nfc, &ISForFaces));
+  if (EdgesIS != NULL) PetscCall(PetscMalloc1(nec, &ISForEdges));
+  if (VerticesIS != NULL) PetscCall(PetscMalloc1(nvc, &idx));
 
   /* loop on ccs to compute index sets for faces and edges */
-  if (!graph->queue_sorted) {
+  if (graph->queue_sorted == PETSC_FALSE) {
     PetscInt *queue_global;
 
     PetscCall(PetscMalloc1(graph->cptr[graph->ncc], &queue_global));
     PetscCall(ISLocalToGlobalMappingApply(graph->l2gmap, graph->cptr[graph->ncc], graph->queue, queue_global));
-    for (i = 0; i < graph->ncc; i++) PetscCall(PetscSortIntWithArray(graph->cptr[i + 1] - graph->cptr[i], &queue_global[graph->cptr[i]], &graph->queue[graph->cptr[i]]));
+    for (PetscInt i = 0; i < graph->ncc; i++) PetscCall(PetscSortIntWithArray(graph->cptr[i + 1] - graph->cptr[i], &queue_global[graph->cptr[i]], &graph->queue[graph->cptr[i]]));
     PetscCall(PetscFree(queue_global));
     graph->queue_sorted = PETSC_TRUE;
   }
   nfc = 0;
   nec = 0;
-  for (i = 0; i < graph->ncc; i++) {
+  for (PetscInt i = 0; i < graph->ncc; i++) {
     if (mark[i] == 2) {
-      if (FacesIS) PetscCall(ISCreateGeneral(PETSC_COMM_SELF, graph->cptr[i + 1] - graph->cptr[i], &graph->queue[graph->cptr[i]], PETSC_USE_POINTER, &ISForFaces[nfc]));
+      if (FacesIS != NULL) PetscCall(ISCreateGeneral(PETSC_COMM_SELF, graph->cptr[i + 1] - graph->cptr[i], &graph->queue[graph->cptr[i]], PETSC_USE_POINTER, &ISForFaces[nfc]));
       nfc++;
     } else if (mark[i] == 1) {
-      if (EdgesIS) PetscCall(ISCreateGeneral(PETSC_COMM_SELF, graph->cptr[i + 1] - graph->cptr[i], &graph->queue[graph->cptr[i]], PETSC_USE_POINTER, &ISForEdges[nec]));
+      if (EdgesIS != NULL) PetscCall(ISCreateGeneral(PETSC_COMM_SELF, graph->cptr[i + 1] - graph->cptr[i], &graph->queue[graph->cptr[i]], PETSC_USE_POINTER, &ISForEdges[nec]));
       nec++;
     }
   }
 
   /* index set for vertices */
-  if (VerticesIS) {
+  if (VerticesIS != NULL) {
     nvc = 0;
-    for (i = 0; i < graph->ncc; i++) {
+    for (PetscInt i = 0; i < graph->ncc; i++) {
       if (!mark[i]) {
         for (PetscInt j = graph->cptr[i]; j < graph->cptr[i + 1]; j++) {
           idx[nvc] = graph->queue[j];
@@ -366,11 +355,11 @@ PetscErrorCode PCBDDCGraphGetCandidatesIS(PCBDDCGraph graph, PetscInt *n_faces, 
   PetscCall(PetscFree(mark));
 
   /* get back info */
-  if (n_faces) *n_faces = nfc;
-  if (FacesIS) *FacesIS = ISForFaces;
-  if (n_edges) *n_edges = nec;
-  if (EdgesIS) *EdgesIS = ISForEdges;
-  if (VerticesIS) *VerticesIS = ISForVertices;
+  if (n_faces != NULL) *n_faces = nfc;
+  if (FacesIS != NULL) *FacesIS = ISForFaces;
+  if (n_edges != NULL) *n_edges = nec;
+  if (EdgesIS != NULL) *EdgesIS = ISForEdges;
+  if (VerticesIS != NULL) *VerticesIS = ISForVertices;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -388,9 +377,9 @@ PetscErrorCode PCBDDCGraphCreateLocalSubdomainAdjacency(PCBDDCGraph graph, Petsc
   PetscAssertPointer(n_subs, 2);
   PetscAssertPointer(xadj, 3);
   PetscAssertPointer(adjncy, 4);
-  PetscCheck(graph->setupcalled, PetscObjectComm((PetscObject)graph->l2gmap), PETSC_ERR_ORDER, "PCBDDCGraphSetUp() should be called first");
-  PetscCheck(graph->multi_element, PetscObjectComm((PetscObject)graph->l2gmap), PETSC_ERR_ARG_WRONGSTATE, "Local subdomain adjacency is only available for multi-element graphs");
-  PetscCheck(!graph->nvtxs || graph->local_subs, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing local subdomain information");
+  PetscCheck(graph->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)graph->l2gmap), PETSC_ERR_ORDER, "PCBDDCGraphSetUp() should be called first");
+  PetscCheck(graph->multi_element == PETSC_TRUE, PetscObjectComm((PetscObject)graph->l2gmap), PETSC_ERR_ARG_WRONGSTATE, "Local subdomain adjacency is only available for multi-element graphs");
+  PetscCheck(!graph->nvtxs || graph->local_subs != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing local subdomain information");
   *n_subs = n_local_subs;
 
   /*
@@ -419,9 +408,9 @@ PetscErrorCode PCBDDCGraphCreateLocalSubdomainAdjacency(PCBDDCGraph graph, Petsc
     PetscInt         entity;
     PetscBool        missing;
 
-    if (node->special_dof != PCBDDCGRAPH_DIRICHLET_MARK || !PCBDDCGraphNodeIsCanonical_Private(node)) continue;
+    if (node->special_dof != PCBDDCGRAPH_DIRICHLET_MARK || PCBDDCGraphNodeIsCanonical_Private(node) == PETSC_FALSE) continue;
     PetscCall(PetscHMapPCBDDCDirichletNodePut(dirichlet_nodes, node, &iter, &missing));
-    if (missing) {
+    if (missing == PETSC_TRUE) {
       entity = graph->ncc + n_dirichlet_entities++;
       PetscCall(PetscHMapPCBDDCDirichletNodeIterSet(dirichlet_nodes, iter, entity));
       entities[entity].repdof = i;
@@ -439,7 +428,7 @@ PetscErrorCode PCBDDCGraphCreateLocalSubdomainAdjacency(PCBDDCGraph graph, Petsc
     const PetscInt         repdof = entities[entity].repdof;
     const PCBDDCGraphNode *node   = &graph->nodes[repdof];
 
-    if (!PCBDDCGraphNodeIsCanonical_Private(node)) continue;
+    if (PCBDDCGraphNodeIsCanonical_Private(node) == PETSC_FALSE) continue;
     for (PetscInt i = 0; i < node->local_groups_count; i++) {
       const PetscInt group = node->local_groups[i];
 
@@ -454,7 +443,7 @@ PetscErrorCode PCBDDCGraphCreateLocalSubdomainAdjacency(PCBDDCGraph graph, Petsc
     const PetscInt         repdof = entities[entity].repdof;
     const PCBDDCGraphNode *node   = &graph->nodes[repdof];
 
-    if (!PCBDDCGraphNodeIsCanonical_Private(node)) continue;
+    if (PCBDDCGraphNodeIsCanonical_Private(node) == PETSC_FALSE) continue;
     for (PetscInt i = 0; i < node->local_groups_count; i++) sub_entities[sub_entity_cursor[node->local_groups[i]]++] = entity;
   }
   /* Fold a Dirichlet fragment back into an unconstrained component with the same field and incidence. */
@@ -472,7 +461,7 @@ PetscErrorCode PCBDDCGraphCreateLocalSubdomainAdjacency(PCBDDCGraph graph, Petsc
       onode = &graph->nodes[entities[other].repdof];
       if (node->which_dof != onode->which_dof || ng != onode->local_groups_count) continue;
       PetscCall(PetscArraycmp(groups, onode->local_groups, ng, &same));
-      if (same) {
+      if (same == PETSC_TRUE) {
         entities[other].ndofs += entities[entity].ndofs;
         entities[entity].subset = entities[other].subset;
         entities[entity].ndofs  = 0;
@@ -487,18 +476,17 @@ PetscErrorCode PCBDDCGraphCreateLocalSubdomainAdjacency(PCBDDCGraph graph, Petsc
     const PetscInt          *groups = node->local_groups;
     const PetscInt           ng     = node->local_groups_count;
 
-    if (!entities[entity].ndofs || !PCBDDCGraphNodeIsCanonical_Private(node)) continue;
+    if (!entities[entity].ndofs || PCBDDCGraphNodeIsCanonical_Private(node) == PETSC_FALSE) continue;
     if (type == PCBDDCGRAPH_COMPONENT_VERTEX && ng > 2) {
       PetscInt container_subset = -1;
 
       /* A one-dof high-order edge looks like a vertex by size; its incidence lies in two distinct endpoint subsets. */
       for (PetscInt p = sub_entity_ptr[groups[0]]; p < sub_entity_ptr[groups[0] + 1]; p++) {
-        const PetscInt         other   = sub_entities[p];
-        const PetscInt         orepdof = entities[other].repdof;
-        const PCBDDCGraphNode *onode   = &graph->nodes[orepdof];
+        const PetscInt         other = sub_entities[p], orepdof = entities[other].repdof;
+        const PCBDDCGraphNode *onode = &graph->nodes[orepdof];
 
         if (!entities[other].ndofs) continue;
-        if (node->which_dof == onode->which_dof && PCBDDCGraphIncidenceStrictSubset_Private(ng, groups, onode->local_groups_count, onode->local_groups)) {
+        if (node->which_dof == onode->which_dof && PCBDDCGraphIncidenceStrictSubset_Private(ng, groups, onode->local_groups_count, onode->local_groups) == PETSC_TRUE) {
           if (container_subset < 0) container_subset = entities[other].subset;
           else if (entities[other].subset != container_subset) {
             type = PCBDDCGRAPH_COMPONENT_EDGE;
@@ -514,14 +502,13 @@ PetscErrorCode PCBDDCGraphCreateLocalSubdomainAdjacency(PCBDDCGraph graph, Petsc
         if (ng == 2) PetscCall(PetscHSetIJAdd(adjacency, pair));
         else {
           PetscHMapIJK    evidence;
-          PetscHashIJKKey entity_pair = {groups[i], groups[j], entities[entity].subset};
-          PetscHashIJKKey field_pair  = {groups[i], groups[j], node->which_dof};
+          PetscHashIJKKey entity_pair = {groups[i], groups[j], entities[entity].subset}, field_pair = {groups[i], groups[j], node->which_dof};
           PetscHashIter   iter;
           PetscInt        count;
           PetscBool       missing;
 
           PetscCall(PetscHMapIJKPut(entity_pair_seen, entity_pair, &iter, &missing));
-          if (!missing) continue;
+          if (missing == PETSC_FALSE) continue;
           evidence = type == PCBDDCGRAPH_COMPONENT_EDGE ? edge_evidence : vertex_evidence;
           PetscCall(PetscHMapIJKGetWithDefault(evidence, field_pair, 0, &count));
           PetscCall(PetscHMapIJKSet(evidence, field_pair, count + 1));
@@ -534,7 +521,7 @@ PetscErrorCode PCBDDCGraphCreateLocalSubdomainAdjacency(PCBDDCGraph graph, Petsc
   PetscCall(PetscFree(entities));
 
   /* With only vertex dofs, the usual component-size test cannot distinguish 2D from 3D. */
-  if (two_dimensional) {
+  if (two_dimensional == PETSC_TRUE) {
     PetscHashIter iter;
 
     PetscHashIterBegin(vertex_evidence, iter);
@@ -549,8 +536,8 @@ PetscErrorCode PCBDDCGraphCreateLocalSubdomainAdjacency(PCBDDCGraph graph, Petsc
       PetscHashIterNext(vertex_evidence, iter);
     }
   }
-  PetscCall(PCBDDCGraphAddAdjacencyEvidence_Private(edge_evidence, two_dimensional ? 1 : 3, adjacency));
-  PetscCall(PCBDDCGraphAddAdjacencyEvidence_Private(vertex_evidence, two_dimensional ? 2 : 3, adjacency));
+  PetscCall(PCBDDCGraphAddAdjacencyEvidence_Private(edge_evidence, two_dimensional == PETSC_TRUE ? 1 : 3, adjacency));
+  PetscCall(PCBDDCGraphAddAdjacencyEvidence_Private(vertex_evidence, two_dimensional == PETSC_TRUE ? 2 : 3, adjacency));
   PetscCall(PetscHMapIJKDestroy(&edge_evidence));
   PetscCall(PetscHMapIJKDestroy(&vertex_evidence));
   PetscCall(PetscHMapIJKDestroy(&entity_pair_seen));
@@ -657,13 +644,14 @@ PetscErrorCode PCBDDCGraphComputeConnectedComponents(PCBDDCGraph graph)
   PetscCall(PetscObjectGetComm((PetscObject)graph->l2gmap, &interface_comm));
   /* compute connected components locally */
   PetscCall(PCBDDCGraphComputeConnectedComponentsLocal(graph));
-  if (graph->seq_graph) PetscFunctionReturn(PETSC_SUCCESS);
+  if (graph->seq_graph == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (graph->active_coords && !graph->multi_element) { /* face based corner selection XXX multi_element */
+  if (graph->active_coords == PETSC_TRUE && graph->multi_element == PETSC_FALSE) { /* face based corner selection XXX multi_element */
     PetscBT    excluded;
     PetscReal *wdist;
-    PetscInt   n_neigh, *neigh, *n_shared, **shared;
-    PetscInt   maxc, ns;
+    PetscInt   n_neigh, maxc, ns;
+    PetscInt  *neigh, *n_shared;
+    PetscInt **shared;
 
     PetscCall(PetscBTCreate(graph->nvtxs, &cornerp));
     PetscCall(ISLocalToGlobalMappingGetInfo(graph->l2gmap, &n_neigh, &neigh, &n_shared, &shared));
@@ -673,19 +661,18 @@ PetscErrorCode PCBDDCGraphComputeConnectedComponents(PCBDDCGraph graph)
 
     for (ns = 1; ns < n_neigh; ns++) { /* first proc is self */
       PetscReal *anchor, mdist;
-      PetscInt   fst, j, k, d, cdim = graph->cdim, n = n_shared[ns];
-      PetscInt   point1, point2, point3, point4;
+      PetscInt   fst, j, k, cdim = graph->cdim, n = n_shared[ns], point1, point2, point3, point4;
 
       /* import coordinates on shared interface */
       PetscCall(PetscBTMemzero(n, excluded));
       for (j = 0, fst = -1, k = 0; j < n; j++) {
         PetscBool skip = PETSC_FALSE;
-        for (d = 0; d < cdim; d++) {
+        for (PetscInt d = 0; d < cdim; d++) {
           PetscReal c = graph->coords[shared[ns][j] * cdim + d];
-          skip        = (PetscBool)(skip || c == PETSC_MAX_REAL);
+          skip        = (PetscBool)(skip == PETSC_TRUE || c == PETSC_MAX_REAL);
           wdist[k++]  = c;
         }
-        if (skip) PetscCall(PetscBTSet(excluded, j));
+        if (skip == PETSC_TRUE) PetscCall(PetscBTSet(excluded, j));
         else if (fst == -1) fst = j;
       }
       if (fst == -1) continue;
@@ -701,7 +688,7 @@ PetscErrorCode PCBDDCGraphComputeConnectedComponents(PCBDDCGraph graph)
         PetscReal dist = 0.0;
 
         if (PetscUnlikely(PetscBTLookup(excluded, j))) continue;
-        for (d = 0; d < cdim; d++) dist += (wdist[j * cdim + d] - anchor[d]) * (wdist[j * cdim + d] - anchor[d]);
+        for (PetscInt d = 0; d < cdim; d++) dist += (wdist[j * cdim + d] - anchor[d]) * (wdist[j * cdim + d] - anchor[d]);
         if (dist > mdist) {
           mdist  = dist;
           point1 = j;
@@ -716,7 +703,7 @@ PetscErrorCode PCBDDCGraphComputeConnectedComponents(PCBDDCGraph graph)
         PetscReal dist = 0.0;
 
         if (PetscUnlikely(PetscBTLookup(excluded, j))) continue;
-        for (d = 0; d < cdim; d++) dist += (wdist[j * cdim + d] - anchor[d]) * (wdist[j * cdim + d] - anchor[d]);
+        for (PetscInt d = 0; d < cdim; d++) dist += (wdist[j * cdim + d] - anchor[d]) * (wdist[j * cdim + d] - anchor[d]);
         if (dist > mdist) {
           mdist  = dist;
           point2 = j;
@@ -728,14 +715,14 @@ PetscErrorCode PCBDDCGraphComputeConnectedComponents(PCBDDCGraph graph)
       if (cdim > 2) {
         PetscReal a = 0.0;
 
-        for (d = 0; d < cdim; d++) a += (wdist[point1 * cdim + d] - wdist[point2 * cdim + d]) * (wdist[point1 * cdim + d] - wdist[point2 * cdim + d]);
+        for (PetscInt d = 0; d < cdim; d++) a += (wdist[point1 * cdim + d] - wdist[point2 * cdim + d]) * (wdist[point1 * cdim + d] - wdist[point2 * cdim + d]);
         a     = PetscSqrtReal(a);
         mdist = -1.0;
         for (j = fst; j < n; j++) {
           PetscReal area, b = 0.0, c = 0.0, s;
 
           if (PetscUnlikely(PetscBTLookup(excluded, j))) continue;
-          for (d = 0; d < cdim; d++) {
+          for (PetscInt d = 0; d < cdim; d++) {
             b += (wdist[point1 * cdim + d] - wdist[j * cdim + d]) * (wdist[point1 * cdim + d] - wdist[j * cdim + d]);
             c += (wdist[point2 * cdim + d] - wdist[j * cdim + d]) * (wdist[point2 * cdim + d] - wdist[j * cdim + d]);
           }
@@ -760,7 +747,7 @@ PetscErrorCode PCBDDCGraphComputeConnectedComponents(PCBDDCGraph graph)
         PetscReal dist = 0.0;
 
         if (PetscUnlikely(PetscBTLookup(excluded, j)) || j == point1 || j == point2 || j == point3) continue;
-        for (d = 0; d < cdim; d++) dist += (wdist[j * cdim + d] - anchor[d]) * (wdist[j * cdim + d] - anchor[d]);
+        for (PetscInt d = 0; d < cdim; d++) dist += (wdist[j * cdim + d] - anchor[d]) * (wdist[j * cdim + d] - anchor[d]);
         if (dist > mdist) {
           mdist  = dist;
           point4 = j;
@@ -777,13 +764,13 @@ PetscErrorCode PCBDDCGraphComputeConnectedComponents(PCBDDCGraph graph)
         PetscBool same[] = {PETSC_TRUE, PETSC_TRUE, PETSC_TRUE, PETSC_TRUE};
 
         if (PetscUnlikely(PetscBTLookup(excluded, j))) continue;
-        for (d = 0; d < cdim; d++) {
-          same[0] = (PetscBool)(same[0] && (PetscAbsReal(wdist[j * cdim + d] - wdist[point1 * cdim + d]) < PETSC_SMALL));
-          same[1] = (PetscBool)(same[1] && (PetscAbsReal(wdist[j * cdim + d] - wdist[point2 * cdim + d]) < PETSC_SMALL));
-          same[2] = (PetscBool)(same[2] && (PetscAbsReal(wdist[j * cdim + d] - wdist[point3 * cdim + d]) < PETSC_SMALL));
-          same[3] = (PetscBool)(same[3] && (PetscAbsReal(wdist[j * cdim + d] - wdist[point4 * cdim + d]) < PETSC_SMALL));
+        for (PetscInt d = 0; d < cdim; d++) {
+          same[0] = (PetscBool)(same[0] == PETSC_TRUE && (PetscAbsReal(wdist[j * cdim + d] - wdist[point1 * cdim + d]) < PETSC_SMALL));
+          same[1] = (PetscBool)(same[1] == PETSC_TRUE && (PetscAbsReal(wdist[j * cdim + d] - wdist[point2 * cdim + d]) < PETSC_SMALL));
+          same[2] = (PetscBool)(same[2] == PETSC_TRUE && (PetscAbsReal(wdist[j * cdim + d] - wdist[point3 * cdim + d]) < PETSC_SMALL));
+          same[3] = (PetscBool)(same[3] == PETSC_TRUE && (PetscAbsReal(wdist[j * cdim + d] - wdist[point4 * cdim + d]) < PETSC_SMALL));
         }
-        if (same[0] || same[1] || same[2] || same[3]) PetscCall(PetscBTSet(cornerp, shared[ns][j]));
+        if (same[0] == PETSC_TRUE || same[1] == PETSC_TRUE || same[2] == PETSC_TRUE || same[3] == PETSC_TRUE) PetscCall(PetscBTSet(cornerp, shared[ns][j]));
       }
     }
     PetscCall(PetscBTDestroy(&excluded));
@@ -792,12 +779,12 @@ PetscErrorCode PCBDDCGraphComputeConnectedComponents(PCBDDCGraph graph)
   }
 
   /* Adapt connected components if needed */
-  adapt_interface = (cornerp || graph->multi_element) ? PETSC_TRUE : PETSC_FALSE;
-  for (PetscInt i = 0; i < graph->n_subsets && !adapt_interface; i++) {
+  adapt_interface = (cornerp != NULL || graph->multi_element == PETSC_TRUE) ? PETSC_TRUE : PETSC_FALSE;
+  for (PetscInt i = 0; i < graph->n_subsets && adapt_interface == PETSC_FALSE; i++) {
     if (graph->subset_ncc[i] > 1) adapt_interface = PETSC_TRUE;
   }
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &adapt_interface, 1, MPI_C_BOOL, MPI_LOR, interface_comm));
-  if (adapt_interface) {
+  if (adapt_interface == PETSC_TRUE) {
     PetscSF         msf;
     const PetscInt *n_ref_sharing;
     PetscInt       *labels, *rootlabels, *mrlabels;
@@ -808,12 +795,10 @@ PetscErrorCode PCBDDCGraphComputeConnectedComponents(PCBDDCGraph graph)
     for (PetscInt i = 0, k = 0; i < graph->ncc; i++) {
       PetscInt s = 1;
       for (PetscInt j = graph->cptr[i]; j < graph->cptr[i + 1]; j++) {
-        if (cornerp && PetscBTLookup(cornerp, graph->queue[j])) {
+        if (cornerp != NULL && PetscBTLookup(cornerp, graph->queue[j])) {
           labels[graph->queue[j]] = -(k + s + 1);
           s += 1;
-        } else {
-          labels[graph->queue[j]] = -(k + 1);
-        }
+        } else labels[graph->queue[j]] = -(k + 1);
       }
       k += s;
     }
@@ -843,9 +828,8 @@ PetscErrorCode PCBDDCGraphComputeConnectedComponents(PCBDDCGraph graph)
        rootlabels 0 1 2 3 2
     */
     for (PetscInt i = 0, rcumlabels = 0, mcumlabels = 0; i < nr; i++) {
-      const PetscInt  subset_size    = graph->interface_ref_rsize[i];
-      const PetscInt *n_sharing      = n_ref_sharing + rcumlabels;
-      const PetscInt *mrbuffer       = mrlabels + mcumlabels;
+      const PetscInt  subset_size = graph->interface_ref_rsize[i];
+      const PetscInt *n_sharing = n_ref_sharing + rcumlabels, *mrbuffer = mrlabels + mcumlabels;
       PetscInt       *rbuffer        = rootlabels + rcumlabels;
       PetscInt        subset_counter = 0;
 
@@ -864,7 +848,7 @@ PetscErrorCode PCBDDCGraphComputeConnectedComponents(PCBDDCGraph graph)
                 break;
               }
             }
-            if (same_set) rbuffer[k] = subset_counter;
+            if (same_set == PETSC_TRUE) rbuffer[k] = subset_counter;
           }
         }
       }
@@ -915,11 +899,10 @@ PetscErrorCode PCBDDCGraphComputeConnectedComponents(PCBDDCGraph graph)
   PetscCall(PetscBTDestroy(&cornerp));
 
   /* Determine if we are in 2D or 3D */
-  if (!graph->twodimset) {
+  if (graph->twodimset == PETSC_FALSE) {
     graph->twodim = PETSC_TRUE;
     for (PetscInt i = 0; i < graph->ncc; i++) {
-      PetscInt repdof = graph->queue[graph->cptr[i]];
-      PetscInt ccsize = graph->cptr[i + 1] - graph->cptr[i];
+      PetscInt repdof = graph->queue[graph->cptr[i]], ccsize = graph->cptr[i + 1] - graph->cptr[i];
       if (graph->nodes[repdof].count > 2 && ccsize > graph->custom_minimal_size) {
         graph->twodim = PETSC_FALSE;
         break;
@@ -933,40 +916,36 @@ PetscErrorCode PCBDDCGraphComputeConnectedComponents(PCBDDCGraph graph)
 
 static inline PetscErrorCode PCBDDCGraphComputeCC_Private(PCBDDCGraph graph, PetscInt pid, PetscInt *PETSC_RESTRICT queue_tip, PetscInt n_prev, PetscInt *n_added)
 {
-  PetscInt i, j, n = 0;
+  PetscInt n = 0;
 
-  const PetscInt *PETSC_RESTRICT xadj        = graph->xadj;
-  const PetscInt *PETSC_RESTRICT adjncy      = graph->adjncy;
-  const PetscInt *PETSC_RESTRICT subset_idxs = graph->subset_idxs[pid - 1];
-  const PetscInt *PETSC_RESTRICT local_subs  = graph->local_subs;
-  const PetscInt                 subset_size = graph->subset_size[pid - 1];
+  const PetscInt *PETSC_RESTRICT xadj = graph->xadj, *PETSC_RESTRICT adjncy = graph->adjncy, *PETSC_RESTRICT subset_idxs = graph->subset_idxs[pid - 1], *PETSC_RESTRICT local_subs = graph->local_subs;
+  const PetscInt subset_size = graph->subset_size[pid - 1];
 
   PCBDDCGraphNode *PETSC_RESTRICT nodes = graph->nodes;
 
-  const PetscBool havecsr  = (PetscBool)(!!xadj);
-  const PetscBool havesubs = (PetscBool)(!!graph->n_local_subs);
+  const PetscBool havecsr = (PetscBool)(xadj != NULL), havesubs = (PetscBool)(!!graph->n_local_subs);
 
   PetscFunctionBegin;
-  if (havecsr && !havesubs) {
-    for (i = -n_prev; i < 0; i++) {
+  if (havecsr == PETSC_TRUE && havesubs == PETSC_FALSE) {
+    for (PetscInt i = -n_prev; i < 0; i++) {
       const PetscInt start_dof = queue_tip[i];
 
       /* we assume that if a dof has a size 1 adjacency list and the corresponding entry is negative, it is connected to all dofs */
       if (xadj[start_dof + 1] - xadj[start_dof] == 1 && adjncy[xadj[start_dof]] < 0) {
-        for (j = 0; j < subset_size; j++) { /* pid \in [1,graph->n_subsets] */
+        for (PetscInt j = 0; j < subset_size; j++) { /* pid \in [1,graph->n_subsets] */
           const PetscInt dof = subset_idxs[j];
 
-          if (!nodes[dof].touched && nodes[dof].subset == pid) {
+          if (nodes[dof].touched == PETSC_FALSE && nodes[dof].subset == pid) {
             nodes[dof].touched = PETSC_TRUE;
             queue_tip[n]       = dof;
             n++;
           }
         }
       } else {
-        for (j = xadj[start_dof]; j < xadj[start_dof + 1]; j++) {
+        for (PetscInt j = xadj[start_dof]; j < xadj[start_dof + 1]; j++) {
           const PetscInt dof = adjncy[j];
 
-          if (!nodes[dof].touched && nodes[dof].subset == pid) {
+          if (nodes[dof].touched == PETSC_FALSE && nodes[dof].subset == pid) {
             nodes[dof].touched = PETSC_TRUE;
             queue_tip[n]       = dof;
             n++;
@@ -974,28 +953,28 @@ static inline PetscErrorCode PCBDDCGraphComputeCC_Private(PCBDDCGraph graph, Pet
         }
       }
     }
-  } else if (havecsr && havesubs) {
+  } else if (havecsr == PETSC_TRUE && havesubs == PETSC_TRUE) {
     const PetscInt sid = local_subs[queue_tip[-n_prev]];
 
-    for (i = -n_prev; i < 0; i++) {
+    for (PetscInt i = -n_prev; i < 0; i++) {
       const PetscInt start_dof = queue_tip[i];
 
       /* we assume that if a dof has a size 1 adjacency list and the corresponding entry is negative, it is connected to all dofs belonging to the local sub */
       if (xadj[start_dof + 1] - xadj[start_dof] == 1 && adjncy[xadj[start_dof]] < 0) {
-        for (j = 0; j < subset_size; j++) { /* pid \in [1,graph->n_subsets] */
+        for (PetscInt j = 0; j < subset_size; j++) { /* pid \in [1,graph->n_subsets] */
           const PetscInt dof = subset_idxs[j];
 
-          if (!nodes[dof].touched && nodes[dof].subset == pid && local_subs[dof] == sid) {
+          if (nodes[dof].touched == PETSC_FALSE && nodes[dof].subset == pid && local_subs[dof] == sid) {
             nodes[dof].touched = PETSC_TRUE;
             queue_tip[n]       = dof;
             n++;
           }
         }
       } else {
-        for (j = xadj[start_dof]; j < xadj[start_dof + 1]; j++) {
+        for (PetscInt j = xadj[start_dof]; j < xadj[start_dof + 1]; j++) {
           const PetscInt dof = adjncy[j];
 
-          if (!nodes[dof].touched && nodes[dof].subset == pid && local_subs[dof] == sid) {
+          if (nodes[dof].touched == PETSC_FALSE && nodes[dof].subset == pid && local_subs[dof] == sid) {
             nodes[dof].touched = PETSC_TRUE;
             queue_tip[n]       = dof;
             n++;
@@ -1003,23 +982,23 @@ static inline PetscErrorCode PCBDDCGraphComputeCC_Private(PCBDDCGraph graph, Pet
         }
       }
     }
-  } else if (havesubs) { /* sub info only */
+  } else if (havesubs == PETSC_TRUE) { /* sub info only */
     const PetscInt sid = local_subs[queue_tip[-n_prev]];
 
-    for (j = 0; j < subset_size; j++) { /* pid \in [1,graph->n_subsets] */
+    for (PetscInt j = 0; j < subset_size; j++) { /* pid \in [1,graph->n_subsets] */
       const PetscInt dof = subset_idxs[j];
 
-      if (!nodes[dof].touched && nodes[dof].subset == pid && local_subs[dof] == sid) {
+      if (nodes[dof].touched == PETSC_FALSE && nodes[dof].subset == pid && local_subs[dof] == sid) {
         nodes[dof].touched = PETSC_TRUE;
         queue_tip[n]       = dof;
         n++;
       }
     }
   } else {
-    for (j = 0; j < subset_size; j++) { /* pid \in [1,graph->n_subsets] */
+    for (PetscInt j = 0; j < subset_size; j++) { /* pid \in [1,graph->n_subsets] */
       const PetscInt dof = subset_idxs[j];
 
-      if (!nodes[dof].touched && nodes[dof].subset == pid) {
+      if (nodes[dof].touched == PETSC_FALSE && nodes[dof].subset == pid) {
         nodes[dof].touched = PETSC_TRUE;
         queue_tip[n]       = dof;
         n++;
@@ -1035,13 +1014,13 @@ PetscErrorCode PCBDDCGraphComputeConnectedComponentsLocal(PCBDDCGraph graph)
   PetscInt ncc, cum_queue;
 
   PetscFunctionBegin;
-  PetscCheck(graph->setupcalled, PetscObjectComm((PetscObject)graph->l2gmap), PETSC_ERR_ORDER, "PCBDDCGraphSetUp should be called first");
+  PetscCheck(graph->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)graph->l2gmap), PETSC_ERR_ORDER, "PCBDDCGraphSetUp should be called first");
   /* quiet return if there isn't any local info */
-  if (!graph->xadj && !graph->n_local_subs) PetscFunctionReturn(PETSC_SUCCESS);
+  if (graph->xadj == NULL && !graph->n_local_subs) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* reset any previous search of connected components */
   for (PetscInt i = 0; i < graph->nvtxs; i++) graph->nodes[i].touched = PETSC_FALSE;
-  if (!graph->seq_graph) {
+  if (graph->seq_graph == PETSC_FALSE) {
     for (PetscInt i = 0; i < graph->nvtxs; i++) {
       if (graph->nodes[i].special_dof == PCBDDCGRAPH_DIRICHLET_MARK || graph->nodes[i].count < 2) graph->nodes[i].touched = PETSC_TRUE;
     }
@@ -1060,7 +1039,7 @@ PetscErrorCode PCBDDCGraphComputeConnectedComponentsLocal(PCBDDCGraph graph)
       PetscInt added = 0;
 
       if (!prev) { /* search for new starting dof */
-        while (graph->nodes[subset_idxs[first]].touched) first++;
+        while (graph->nodes[subset_idxs[first]].touched == PETSC_TRUE) first++;
         graph->nodes[subset_idxs[first]].touched = PETSC_TRUE;
         graph->queue[cum_queue]                  = subset_idxs[first];
         graph->cptr[ncc]                         = cum_queue;
@@ -1101,12 +1080,12 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
 
   PetscFunctionBegin;
   PetscValidLogicalCollectiveInt(graph->l2gmap, custom_minimal_size, 2);
-  if (neumann_is) {
+  if (neumann_is != NULL) {
     PetscValidHeaderSpecific(neumann_is, IS_CLASSID, 3);
     PetscCheckSameComm(graph->l2gmap, 1, neumann_is, 3);
   }
   graph->has_dirichlet = PETSC_FALSE;
-  if (dirichlet_is) {
+  if (dirichlet_is != NULL) {
     PetscValidHeaderSpecific(dirichlet_is, IS_CLASSID, 4);
     PetscCheckSameComm(graph->l2gmap, 1, dirichlet_is, 4);
     graph->has_dirichlet = PETSC_TRUE;
@@ -1116,7 +1095,7 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
     PetscValidHeaderSpecific(ISForDofs[i], IS_CLASSID, 6);
     PetscCheckSameComm(graph->l2gmap, 1, ISForDofs[i], 6);
   }
-  if (custom_primal_vertices) {
+  if (custom_primal_vertices != NULL) {
     PetscValidHeaderSpecific(custom_primal_vertices, IS_CLASSID, 7);
     PetscCheckSameComm(graph->l2gmap, 1, custom_primal_vertices, 7);
   }
@@ -1136,32 +1115,30 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
   graph->multi_element = PETSC_FALSE;
   for (i = 0; i < nvtxs; i++) {
     graph->nodes[i].count = nodecount[i];
-    if (!graph->seq_graph) {
+    if (graph->seq_graph == PETSC_FALSE) {
       PetscCall(PetscMalloc1(nodecount[i], &graph->nodes[i].neighbours_set));
       PetscCall(PetscArraycpy(graph->nodes[i].neighbours_set, nodeneighs[i], nodecount[i]));
 
-      if (!graph->multi_element) {
+      if (graph->multi_element == PETSC_FALSE) {
         PetscInt nself;
         for (j = 0, nself = 0; j < graph->nodes[i].count; j++)
           if (graph->nodes[i].neighbours_set[j] == rank) nself++;
         if (nself > 1) graph->multi_element = PETSC_TRUE;
       }
-    } else {
-      PetscCall(PetscCalloc1(nodecount[i], &graph->nodes[i].neighbours_set));
-    }
+    } else PetscCall(PetscCalloc1(nodecount[i], &graph->nodes[i].neighbours_set));
   }
   PetscCall(ISLocalToGlobalMappingRestoreNodeInfo(graph->l2gmap, NULL, &nodecount, &nodeneighs));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &graph->multi_element, 1, MPI_C_BOOL, MPI_LOR, comm));
 
   /* compute local groups */
-  if (graph->multi_element) {
+  if (graph->multi_element == PETSC_TRUE) {
     const PetscInt *idxs, *indegree;
     IS              is, lis;
     PetscLayout     layout;
     PetscSF         sf, multisf;
     PetscInt        n, nmulti, c, *multi_root_subs, *start;
 
-    PetscCheck(!nvtxs || graph->local_subs, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing local subdomain information");
+    PetscCheck(!nvtxs || graph->local_subs != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing local subdomain information");
 
     PetscCall(ISLocalToGlobalMappingGetIndices(graph->l2gmap, &idxs));
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, nvtxs, idxs, PETSC_USE_POINTER, &is));
@@ -1234,7 +1211,7 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
   }
 
   /* Take into account Neumann nodes */
-  if (neumann_is) {
+  if (neumann_is != NULL) {
     PetscCall(ISGetLocalSize(neumann_is, &is_size));
     PetscCall(ISGetIndices(neumann_is, &is_indices));
     for (i = 0; i < is_size; i++) {
@@ -1246,12 +1223,12 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
   }
 
   /* Take into account Dirichlet nodes (they overwrite any mark previously set) */
-  if (dirichlet_is) {
+  if (dirichlet_is != NULL) {
     PetscCall(ISGetLocalSize(dirichlet_is, &is_size));
     PetscCall(ISGetIndices(dirichlet_is, &is_indices));
     for (i = 0; i < is_size; i++) {
       if (is_indices[i] > -1 && is_indices[i] < nvtxs) { /* out of bounds indices (if any) are skipped */
-        if (!graph->seq_graph) {                         /* dirichlet nodes treated as internal */
+        if (graph->seq_graph == PETSC_FALSE) {           /* dirichlet nodes treated as internal */
           graph->nodes[is_indices[i]].touched = PETSC_TRUE;
           graph->nodes[is_indices[i]].subset  = 0;
         }
@@ -1262,7 +1239,7 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
   }
 
   /* mark special nodes (if any) -> each will become a single dof equivalence class (i.e. point constraint for BDDC) */
-  if (custom_primal_vertices) {
+  if (custom_primal_vertices != NULL) {
     PetscCall(ISGetLocalSize(custom_primal_vertices, &is_size));
     PetscCall(ISGetIndices(custom_primal_vertices, &is_indices));
     for (i = 0, j = 0; i < is_size; i++) {
@@ -1275,23 +1252,21 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
   }
 
   /* mark interior nodes as touched and belonging to partition number 0 */
-  if (!graph->seq_graph) {
+  if (graph->seq_graph == PETSC_FALSE) {
     for (i = 0; i < nvtxs; i++) {
       const PetscInt icount = graph->nodes[i].count;
       if (graph->nodes[i].count < 2) {
         graph->nodes[i].touched = PETSC_TRUE;
         graph->nodes[i].subset  = 0;
       } else {
-        if (graph->multi_element) {
+        if (graph->multi_element == PETSC_TRUE) {
           graph->nodes[i].shared = PETSC_FALSE;
           for (k = 0; k < icount; k++)
             if (graph->nodes[i].neighbours_set[k] != rank) {
               graph->nodes[i].shared = PETSC_TRUE;
               break;
             }
-        } else {
-          graph->nodes[i].shared = PETSC_TRUE;
-        }
+        } else graph->nodes[i].shared = PETSC_TRUE;
       }
     }
   } else {
@@ -1301,12 +1276,11 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
   /* init graph structure and compute default subsets */
   nodes_touched = 0;
   for (i = 0; i < nvtxs; i++)
-    if (graph->nodes[i].touched) nodes_touched++;
+    if (graph->nodes[i].touched == PETSC_TRUE) nodes_touched++;
 
   /* allocated space for queues */
-  if (graph->seq_graph) {
-    PetscCall(PetscMalloc2(nvtxs + 1, &graph->cptr, nvtxs, &graph->queue));
-  } else {
+  if (graph->seq_graph == PETSC_TRUE) PetscCall(PetscMalloc2(nvtxs + 1, &graph->cptr, nvtxs, &graph->queue));
+  else {
     PetscInt nused = nvtxs - nodes_touched;
     PetscCall(PetscMalloc2(nused + 1, &graph->cptr, nused, &graph->queue));
   }
@@ -1319,10 +1293,10 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
     PetscBool     missing;
     PetscInt      subset;
 
-    if (graph->nodes[i].touched) continue;
+    if (graph->nodes[i].touched == PETSC_TRUE) continue;
     graph->nodes[i].touched = PETSC_TRUE;
     PetscCall(PetscHMapPCBDDCGraphNodePut(subsetmaps, &graph->nodes[i], &iter, &missing));
-    if (missing) {
+    if (missing == PETSC_TRUE) {
       graph->ncc++;
       PetscCall(PetscHMapPCBDDCGraphNodeIterSet(subsetmaps, iter, graph->ncc));
       subset = graph->ncc;
@@ -1355,7 +1329,7 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
   PetscCall(PetscMalloc1(graph->ncc, &graph->subset_ref_node));
   PetscCall(PetscMalloc1(graph->cptr[graph->ncc], &queue_global));
   PetscCall(PetscMalloc2(graph->ncc, &graph->subset_size, graph->ncc, &graph->subset_idxs));
-  if (graph->multi_element) PetscCall(PetscMalloc1(graph->ncc, &graph->gsubset_size));
+  if (graph->multi_element == PETSC_TRUE) PetscCall(PetscMalloc1(graph->ncc, &graph->gsubset_size));
   else graph->gsubset_size = graph->subset_size;
   PetscCall(ISLocalToGlobalMappingApply(graph->l2gmap, graph->cptr[graph->ncc], graph->queue, queue_global));
 
@@ -1367,18 +1341,18 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
 
     for (k = graph->cptr[j]; k < graph->cptr[j + 1]; k++) {
       ref_node = PetscMin(ref_node, queue_global[k]);
-      if (graph->multi_element) {
+      if (graph->multi_element == PETSC_TRUE) {
         PetscBool     missing;
         PetscHashIter iter;
 
         PetscCall(PetscHMapIPut(cnt_unique, queue_global[k], &iter, &missing));
-        if (missing) c++;
+        if (missing == PETSC_TRUE) c++;
       }
     }
     graph->gsubset_size[j]    = c;
     graph->subset_size[j]     = graph->cptr[j + 1] - graph->cptr[j];
     graph->subset_ref_node[j] = ref_node;
-    if (graph->multi_element) PetscCall(PetscHMapIClear(cnt_unique));
+    if (graph->multi_element == PETSC_TRUE) PetscCall(PetscHMapIClear(cnt_unique));
   }
   PetscCall(PetscHMapIDestroy(&cnt_unique));
 
@@ -1391,15 +1365,14 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
   }
 
   /* check consistency and create SF to analyze components on the interface between subdomains */
-  if (!graph->seq_graph) {
+  if (graph->seq_graph == PETSC_FALSE) {
     PetscSF         msf;
     PetscLayout     map;
-    const PetscInt *degree;
-    PetscInt        nr, nmr, *rdata;
+    const PetscInt *degree, *idxs;
+    PetscInt        nr, nmr, subset_N;
+    PetscInt       *rdata;
     PetscBool       valid = PETSC_TRUE;
-    PetscInt        subset_N;
     IS              subset_n;
-    const PetscInt *idxs;
 
     PetscCall(ISCreateGeneral(comm, graph->n_subsets, graph->subset_ref_node, PETSC_USE_POINTER, &subset));
     PetscCall(ISRenumber(subset, NULL, &subset_N, &subset_n));
@@ -1421,7 +1394,7 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
     PetscCall(PetscCalloc1(nmr, &rdata));
     PetscCall(PetscSFGatherBegin(graph->interface_ref_sf, MPIU_INT, graph->gsubset_size, rdata));
     PetscCall(PetscSFGatherEnd(graph->interface_ref_sf, MPIU_INT, graph->gsubset_size, rdata));
-    for (PetscInt i = 0, c = 0; i < nr && valid; i++) {
+    for (PetscInt i = 0, c = 0; i < nr && valid == PETSC_TRUE; i++) {
       for (PetscInt j = 0; j < degree[i]; j++) {
         if (rdata[j + c] != rdata[c]) valid = PETSC_FALSE;
       }
@@ -1429,7 +1402,7 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
     }
     PetscCall(PetscFree(rdata));
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &valid, 1, MPI_C_BOOL, MPI_LAND, comm));
-    PetscCheck(valid, comm, PETSC_ERR_PLIB, "Initial local subsets are not consistent");
+    PetscCheck(valid == PETSC_TRUE, comm, PETSC_ERR_PLIB, "Initial local subsets are not consistent");
 
     /* Now create SF with each root extended to gsubset_size roots */
     PetscInt           mss = 0;
@@ -1465,12 +1438,9 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
     PetscCall(PetscMalloc1(nli, &iremote));
     PetscCall(PetscMalloc2(mss, &queue_global_uniq, mss, &touched));
     for (PetscInt i = 0, nli = 0; i < graph->n_subsets; i++) {
-      const PetscMPIInt rr                = (PetscMPIInt)subs_remote[i].rank;
-      const PetscInt    start             = start_rsize[i];
-      const PetscInt    subset_size       = graph->subset_size[i];
-      const PetscInt    gsubset_size      = graph->gsubset_size[i];
-      const PetscInt   *subset_idxs       = graph->subset_idxs[i];
-      const PetscInt   *lsub_queue_global = queue_global + graph->cptr[i];
+      const PetscMPIInt rr    = (PetscMPIInt)subs_remote[i].rank;
+      const PetscInt    start = start_rsize[i], subset_size = graph->subset_size[i], gsubset_size = graph->gsubset_size[i];
+      const PetscInt   *subset_idxs = graph->subset_idxs[i], *lsub_queue_global = queue_global + graph->cptr[i];
 
       k = subset_size;
       PetscCall(PetscArrayzero(touched, subset_size));
@@ -1480,7 +1450,7 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
 
       PetscInt t = 0, j = 0;
       while (t < subset_size) {
-        while (j < subset_size && touched[j]) j++;
+        while (j < subset_size && touched[j] == PETSC_TRUE) j++;
         PetscCheck(j < subset_size, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected %" PetscInt_FMT " >= %" PetscInt_FMT, j, subset_size);
         const PetscInt ls = graph->nodes[subset_idxs[j]].local_sub;
 
@@ -1514,7 +1484,7 @@ PetscErrorCode PCBDDCGraphSetUp(PCBDDCGraph graph, PetscInt custom_minimal_size,
 PetscErrorCode PCBDDCGraphResetCoords(PCBDDCGraph graph)
 {
   PetscFunctionBegin;
-  if (!graph) PetscFunctionReturn(PETSC_SUCCESS);
+  if (graph == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFree(graph->coords));
   graph->cdim  = 0;
   graph->cnloc = 0;
@@ -1525,8 +1495,8 @@ PetscErrorCode PCBDDCGraphResetCoords(PCBDDCGraph graph)
 PetscErrorCode PCBDDCGraphResetCSR(PCBDDCGraph graph)
 {
   PetscFunctionBegin;
-  if (!graph) PetscFunctionReturn(PETSC_SUCCESS);
-  if (graph->freecsr) {
+  if (graph == NULL) PetscFunctionReturn(PETSC_SUCCESS);
+  if (graph->freecsr == PETSC_TRUE) {
     PetscCall(PetscFree(graph->xadj));
     PetscCall(PetscFree(graph->adjncy));
   } else {
@@ -1541,7 +1511,7 @@ PetscErrorCode PCBDDCGraphResetCSR(PCBDDCGraph graph)
 PetscErrorCode PCBDDCGraphReset(PCBDDCGraph graph)
 {
   PetscFunctionBegin;
-  if (!graph) PetscFunctionReturn(PETSC_SUCCESS);
+  if (graph == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(ISLocalToGlobalMappingDestroy(&graph->l2gmap));
   PetscCall(PetscFree(graph->subset_ncc));
   PetscCall(PetscFree(graph->subset_ref_node));
@@ -1551,9 +1521,9 @@ PetscErrorCode PCBDDCGraphReset(PCBDDCGraph graph)
   }
   PetscCall(PetscFree(graph->nodes));
   PetscCall(PetscFree2(graph->cptr, graph->queue));
-  if (graph->subset_idxs) PetscCall(PetscFree(graph->subset_idxs[0]));
+  if (graph->subset_idxs != NULL) PetscCall(PetscFree(graph->subset_idxs[0]));
   PetscCall(PetscFree2(graph->subset_size, graph->subset_idxs));
-  if (graph->multi_element) PetscCall(PetscFree(graph->gsubset_size));
+  if (graph->multi_element == PETSC_TRUE) PetscCall(PetscFree(graph->gsubset_size));
   PetscCall(PetscFree(graph->interface_ref_rsize));
   PetscCall(PetscSFDestroy(&graph->interface_subset_sf));
   PetscCall(PetscSFDestroy(&graph->interface_ref_sf));

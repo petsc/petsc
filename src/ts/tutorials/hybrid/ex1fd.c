@@ -32,11 +32,8 @@ PetscErrorCode EventFunction(TS ts, PetscReal t, Vec U, PetscReal *fvalue, Petsc
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(U, &u));
-  if (actx->mode == 1) {
-    fvalue[0] = PetscRealPart(u[1] - actx->lambda1 * u[0]);
-  } else if (actx->mode == 2) {
-    fvalue[0] = PetscRealPart(u[1] - actx->lambda2 * u[0]);
-  }
+  if (actx->mode == 1) fvalue[0] = PetscRealPart(u[1] - actx->lambda1 * u[0]);
+  else if (actx->mode == 2) fvalue[0] = PetscRealPart(u[1] - actx->lambda2 * u[0]);
   PetscCall(VecRestoreArrayRead(U, &u));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -103,7 +100,7 @@ PetscErrorCode PostEventFunction(TS ts, PetscInt nevents, PetscInt event_list[],
   AppCtx *actx = (AppCtx *)ctx;
 
   PetscFunctionBegin;
-  if (!forwardsolve) PetscCall(ShiftGradients(ts, U, actx));
+  if (forwardsolve == PETSC_FALSE) PetscCall(ShiftGradients(ts, U, actx));
   if (actx->mode == 1) {
     actx->mode = 2;
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Change from mode 1 to 2 at t = %f \n", (double)t));
@@ -199,9 +196,7 @@ int main(int argc, char **argv)
 
   delta = 1e-8;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -216,9 +211,7 @@ int main(int argc, char **argv)
   }
   PetscOptionsEnd();
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, n, n, PETSC_DETERMINE, PETSC_DETERMINE));
   PetscCall(MatSetType(A, MATDENSE));
@@ -238,23 +231,17 @@ int main(int argc, char **argv)
   u[0] = 0;
   u[1] = 1;
   PetscCall(VecRestoreArray(U, &u));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetType(ts, TSCN));
   PetscCall(TSSetIFunction(ts, NULL, (TSIFunctionFn *)IFunction, &app));
   PetscCall(TSSetIJacobian(ts, A, A, (TSIJacobianFn *)IJacobian, &app));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(TSSetSolution(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetMaxTime(ts, 0.125));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
   PetscCall(TSSetTimeStep(ts, 1. / 256.));
@@ -265,9 +252,7 @@ int main(int argc, char **argv)
   terminate[0] = PETSC_FALSE;
   PetscCall(TSSetEventHandler(ts, 1, direction, terminate, EventFunction, PostEventFunction, (void *)&app));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Run timestepping solver
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Run timestepping solver
   PetscCall(TSSolve(ts, U));
 
   PetscCall(VecGetArray(U, &u));
@@ -307,9 +292,7 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "Final gradients: d x1(tf) /d p = %f d x2(tf) / d p = %f \n", (double)sensi[0], (double)sensi[1]));
   PetscCall(VecRestoreArray(U, &u));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.  All PETSc objects should be destroyed when they are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.  All PETSc objects should be destroyed when they are no longer needed.
   PetscCall(MatDestroy(&A));
   PetscCall(VecDestroy(&U));
   PetscCall(TSDestroy(&ts));
@@ -329,9 +312,7 @@ PetscErrorCode FWDRun(TS ts, Vec U0, PetscCtx ctx0)
   PetscCall(VecCopy(U0, U));
 
   ctx->mode = 1;
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Run timestepping solver
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Run timestepping solver
   PetscCall(TSSetTime(ts, 0.0));
 
   PetscCall(TSSolve(ts, U));

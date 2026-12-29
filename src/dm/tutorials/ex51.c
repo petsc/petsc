@@ -10,10 +10,7 @@ int main(int argc, char *argv[])
   Vec             basisX, basisY;
   PetscScalar   **arrayX, **arrayY;
   const PetscInt *lx, *ly;
-  PetscInt        M = 3, N = 3;
-  PetscInt        p     = 1;
-  PetscInt        numGP = 3;
-  PetscInt        dof   = 2 * (p + 1) * numGP;
+  PetscInt        M = 3, N = 3, p = 1, numGP = 3, dof = 2 * (p + 1) * numGP;
   PetscMPIInt     rank, subsize, subrank;
 
   PetscFunctionBeginUser;

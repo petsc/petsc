@@ -142,7 +142,7 @@ PetscErrorCode PetscDualSpaceSumSetSubspace(PetscDualSpace sp, PetscInt s, Petsc
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
-  if (subsp) PetscValidHeaderSpecific(subsp, PETSCDUALSPACE_CLASSID, 3);
+  if (subsp != NULL) PetscValidHeaderSpecific(subsp, PETSCDUALSPACE_CLASSID, 3);
   PetscTryMethod(sp, "PetscDualSpaceSumSetSubspace_C", (PetscDualSpace, PetscInt, PetscDualSpace), (sp, s, subsp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -162,7 +162,7 @@ static PetscErrorCode PetscDualSpaceSumSetNumSubspaces_Sum(PetscDualSpace space,
   PetscInt            Ns  = sum->numSumSpaces;
 
   PetscFunctionBegin;
-  PetscCheck(!sum->setupcalled, PetscObjectComm((PetscObject)space), PETSC_ERR_ARG_WRONGSTATE, "Cannot change number of subspaces after setup called");
+  PetscCheck(sum->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)space), PETSC_ERR_ARG_WRONGSTATE, "Cannot change number of subspaces after setup called");
   if (numSumSpaces == Ns) PetscFunctionReturn(PETSC_SUCCESS);
   for (PetscInt s = 0; s < Ns; ++s) PetscCall(PetscDualSpaceDestroy(&sum->sumspaces[s]));
   PetscCall(PetscFree(sum->sumspaces));
@@ -186,7 +186,7 @@ static PetscErrorCode PetscDualSpaceSumSetConcatenate_Sum(PetscDualSpace sp, Pet
   PetscDualSpace_Sum *sum = (PetscDualSpace_Sum *)sp->data;
 
   PetscFunctionBegin;
-  PetscCheck(!sum->setupcalled, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONGSTATE, "Cannot change space concatenation after setup called.");
+  PetscCheck(sum->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONGSTATE, "Cannot change space concatenation after setup called.");
 
   sum->concatenate = concatenate;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -211,7 +211,7 @@ static PetscErrorCode PetscDualSpaceSumSetSubspace_Sum(PetscDualSpace space, Pet
   PetscInt            Ns  = sum->numSumSpaces;
 
   PetscFunctionBegin;
-  PetscCheck(!sum->setupcalled, PetscObjectComm((PetscObject)space), PETSC_ERR_ARG_WRONGSTATE, "Cannot change subspace after setup called");
+  PetscCheck(sum->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)space), PETSC_ERR_ARG_WRONGSTATE, "Cannot change subspace after setup called");
   PetscCheck(Ns >= 0, PetscObjectComm((PetscObject)space), PETSC_ERR_ARG_WRONGSTATE, "Must call PetscDualSpaceSumSetNumSubspaces() first");
   PetscCheck(s >= 0 && s < Ns, PetscObjectComm((PetscObject)space), PETSC_ERR_ARG_OUTOFRANGE, "Invalid subspace number %" PetscInt_FMT, s);
 
@@ -225,8 +225,7 @@ static PetscErrorCode PetscDualSpaceDuplicate_Sum(PetscDualSpace sp, PetscDualSp
 {
   PetscInt       num_subspaces, Nc;
   PetscBool      concatenate, interleave_basis, interleave_components;
-  PetscDualSpace subsp_first     = NULL;
-  PetscDualSpace subsp_dup_first = NULL;
+  PetscDualSpace subsp_first = NULL, subsp_dup_first = NULL;
   DM             K;
 
   PetscFunctionBegin;
@@ -251,9 +250,7 @@ static PetscErrorCode PetscDualSpaceDuplicate_Sum(PetscDualSpace sp, PetscDualSp
     } else if (subsp == subsp_first) {
       PetscCall(PetscObjectReference((PetscObject)subsp_dup_first));
       subspNew = subsp_dup_first;
-    } else {
-      PetscCall(PetscDualSpaceDuplicate(subsp, &subspNew));
-    }
+    } else PetscCall(PetscDualSpaceDuplicate(subsp, &subspNew));
     PetscCall(PetscDualSpaceSumSetSubspace(spNew, s, subspNew));
     PetscCall(PetscDualSpaceDestroy(&subspNew));
   }
@@ -266,7 +263,7 @@ static PetscErrorCode PetscDualSpaceSumCreateQuadrature(PetscInt Ns, PetscInt cd
   PetscInt   Npoints;
 
   PetscFunctionBegin;
-  if (uniform_points) {
+  if (uniform_points == PETSC_TRUE) {
     PetscCall(PetscObjectReference((PetscObject)subquads[0]));
     *fullquad = subquads[0];
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -275,7 +272,7 @@ static PetscErrorCode PetscDualSpaceSumCreateQuadrature(PetscInt Ns, PetscInt cd
   for (PetscInt s = 0; s < Ns; s++) {
     PetscInt subNpoints;
 
-    if (!subquads[s]) continue;
+    if (subquads[s] == NULL) continue;
     PetscCall(PetscQuadratureGetData(subquads[s], NULL, NULL, &subNpoints, NULL, NULL));
     Npoints += subNpoints;
   }
@@ -300,9 +297,7 @@ static PetscErrorCode PetscDualSpaceSumCreateMatrix(PetscDualSpace sp, Mat subma
   Mat          mat;
   PetscInt    *i = NULL, *j = NULL;
   PetscScalar *v = NULL;
-  PetscInt     npoints;
-  PetscInt     nrows = 0, ncols, nnz = 0;
-  PetscInt     Nc, num_subspaces;
+  PetscInt     npoints, nrows = 0, ncols, nnz = 0, Nc, num_subspaces;
 
   PetscFunctionBegin;
   PetscCall(PetscDualSpaceGetNumComponents(sp, &Nc));
@@ -311,22 +306,14 @@ static PetscErrorCode PetscDualSpaceSumCreateMatrix(PetscDualSpace sp, Mat subma
   ncols = Nc * npoints;
   for (PetscInt s = 0; s < num_subspaces; s++) {
     // Get the COO data for each matrix, map the is and js, and append to growing COO data
-    PetscInt        sNrows, sNcols;
+    PetscInt        sNrows, sNcols, snz, snz_actual;
     Mat             smat;
-    const PetscInt *si;
-    const PetscInt *sj;
-    PetscScalar    *sv;
+    const PetscInt *si, *sj;
+    PetscScalar    *sv, *coov, *v_new;
     PetscMemType    memtype;
-    PetscInt        snz;
-    PetscInt        snz_actual;
-    PetscInt       *cooi;
-    PetscInt       *cooj;
-    PetscScalar    *coov;
-    PetscScalar    *v_new;
-    PetscInt       *i_new;
-    PetscInt       *j_new;
+    PetscInt       *cooi, *cooj, *i_new, *j_new;
 
-    if (!submats[s]) continue;
+    if (submats[s] == NULL) continue;
     PetscCall(MatGetSize(submats[s], &sNrows, &sNcols));
     nrows += sNrows;
     PetscCall(MatConvert(submats[s], MATSEQAIJ, MAT_INITIAL_MATRIX, &smat));
@@ -386,17 +373,13 @@ static PetscErrorCode PetscDualSpaceSumCreateMatrix(PetscDualSpace sp, Mat subma
 static PetscErrorCode PetscDualSpaceSumCreateMappings(PetscDualSpace sp, PetscBool interior, PetscBool uniform_points, ISLocalToGlobalMapping map_row[], ISLocalToGlobalMapping map_col[])
 {
   PetscSection section;
-  PetscInt     pStart, pEnd, Ns, Nc;
-  PetscInt     num_points = 0;
+  PetscInt     pStart, pEnd, Ns, Nc, num_points = 0;
   PetscBool    interleave_basis, interleave_components, concatenate;
   PetscInt    *roffset;
 
   PetscFunctionBegin;
-  if (interior) {
-    PetscCall(PetscDualSpaceGetInteriorSection(sp, &section));
-  } else {
-    PetscCall(PetscDualSpaceGetSection(sp, &section));
-  }
+  if (interior == PETSC_TRUE) PetscCall(PetscDualSpaceGetInteriorSection(sp, &section));
+  else PetscCall(PetscDualSpaceGetSection(sp, &section));
   PetscCall(PetscDualSpaceGetNumComponents(sp, &Nc));
   PetscCall(PetscDualSpaceSumGetNumSubspaces(sp, &Ns));
   PetscCall(PetscDualSpaceSumGetInterleave(sp, &interleave_basis, &interleave_components));
@@ -413,13 +396,12 @@ static PetscErrorCode PetscDualSpaceSumCreateMappings(PetscDualSpace sp, PetscBo
     PetscDualSpace  subsp;
     PetscSection    subsection;
     IS              is_row, is_col;
-    PetscInt        subNb;
-    PetscInt        sNc, sNpoints, sNcols;
+    PetscInt        subNb, sNc, sNpoints, sNcols;
     PetscQuadrature quad;
 
     PetscCall(PetscDualSpaceSumGetSubspace(sp, s, &subsp));
     PetscCall(PetscDualSpaceGetNumComponents(subsp, &sNc));
-    if (interior) {
+    if (interior == PETSC_TRUE) {
       PetscCall(PetscDualSpaceGetInteriorSection(subsp, &subsection));
       PetscCall(PetscDualSpaceGetInteriorData(subsp, &quad, NULL));
     } else {
@@ -430,9 +412,9 @@ static PetscErrorCode PetscDualSpaceSumCreateMappings(PetscDualSpace sp, PetscBo
     if (num_points == 1) {
       PetscInt rstride;
 
-      rstride = interleave_basis ? Ns : 1;
+      rstride = interleave_basis == PETSC_TRUE ? Ns : 1;
       PetscCall(ISCreateStride(PETSC_COMM_SELF, subNb, roffset[0], rstride, &is_row));
-      roffset[0] += interleave_basis ? 1 : subNb;
+      roffset[0] += interleave_basis == PETSC_TRUE ? 1 : subNb;
     } else {
       PetscInt *rows;
 
@@ -444,23 +426,23 @@ static PetscErrorCode PetscDualSpaceSumCreateMappings(PetscDualSpace sp, PetscBo
         PetscCall(PetscSectionGetDof(subsection, p, &subdof));
         PetscCall(PetscSectionGetOffset(section, p, &off));
         PetscCall(PetscSectionGetDof(section, p, &dof));
-        PetscCheck(subdof * Ns == dof || !interleave_basis, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Basis cannot be interleaved");
-        stride = interleave_basis ? Ns : 1;
+        PetscCheck(subdof * Ns == dof || interleave_basis == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Basis cannot be interleaved");
+        stride = interleave_basis == PETSC_TRUE ? Ns : 1;
         for (PetscInt k = 0; k < subdof; k++) rows[suboff + k] = off + roffset[p - pStart] + k * stride;
-        roffset[p - pStart] += interleave_basis ? 1 : subdof;
+        roffset[p - pStart] += interleave_basis == PETSC_TRUE ? 1 : subdof;
       }
       PetscCall(ISCreateGeneral(PETSC_COMM_SELF, subNb, rows, PETSC_OWN_POINTER, &is_row));
     }
 
     sNpoints = 0;
-    if (quad) PetscCall(PetscQuadratureGetData(quad, NULL, NULL, &sNpoints, NULL, NULL));
+    if (quad != NULL) PetscCall(PetscQuadratureGetData(quad, NULL, NULL, &sNpoints, NULL, NULL));
     sNcols = sNpoints * sNc;
 
-    if (!concatenate) {
+    if (concatenate == PETSC_FALSE) {
       PetscCall(ISCreateStride(PETSC_COMM_SELF, sNcols, coffset, 1, &is_col));
-      coffset += uniform_points ? 0 : sNcols;
+      coffset += uniform_points == PETSC_TRUE ? 0 : sNcols;
     } else {
-      if (uniform_points && interleave_components) {
+      if (uniform_points == PETSC_TRUE && interleave_components == PETSC_TRUE) {
         PetscCall(ISCreateStride(PETSC_COMM_SELF, sNcols, coffset, Ns, &is_col));
         coffset += 1;
       } else {
@@ -470,7 +452,7 @@ static PetscErrorCode PetscDualSpaceSumCreateMappings(PetscDualSpace sp, PetscBo
         for (PetscInt p = 0, r = 0; p < sNpoints; p++) {
           for (PetscInt c = 0; c < sNc; c++, r++) cols[r] = coffset + p * Nc + c;
         }
-        coffset += uniform_points ? sNc : Nc * sNpoints + sNc;
+        coffset += uniform_points == PETSC_TRUE ? sNc : Nc * sNpoints + sNc;
         PetscCall(ISCreateGeneral(PETSC_COMM_SELF, sNcols, cols, PETSC_OWN_POINTER, &is_col));
       }
     }
@@ -485,9 +467,7 @@ static PetscErrorCode PetscDualSpaceSumCreateMappings(PetscDualSpace sp, PetscBo
 
 static PetscErrorCode PetscDualSpaceCreateFacetSubspace_Sum(PetscDualSpace sp, PetscInt f, PetscDualSpace *bdsp)
 {
-  PetscInt       k, Nc, Nk, Nknew, Ncnew, Ns;
-  PetscInt       dim, pointDim = -1;
-  PetscInt       depth, Ncopies;
+  PetscInt       k, Nc, Nk, Nknew, Ncnew, Ns, dim, pointDim = -1, depth, Ncopies;
   PetscBool      any;
   DM             dm, K;
   DMPolytopeType ct;
@@ -500,9 +480,9 @@ static PetscErrorCode PetscDualSpaceCreateFacetSubspace_Sum(PetscDualSpace sp, P
 
     PetscCall(PetscDualSpaceSumGetSubspace(sp, s, &subsp));
     PetscCall(PetscDualSpaceGetPointSubspace(subsp, f, &subpointsp));
-    if (subpointsp) any = PETSC_TRUE;
+    if (subpointsp != NULL) any = PETSC_TRUE;
   }
-  if (!any) {
+  if (any == PETSC_FALSE) {
     *bdsp = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -527,9 +507,8 @@ static PetscErrorCode PetscDualSpaceCreateFacetSubspace_Sum(PetscDualSpace sp, P
 
     PetscCall(PetscDualSpaceSumGetSubspace(sp, s, &subsp));
     PetscCall(PetscDualSpaceGetPointSubspace(subsp, f, &subpointsp));
-    if (subpointsp) {
-      PetscCall(PetscObjectReference((PetscObject)subpointsp));
-    } else {
+    if (subpointsp != NULL) PetscCall(PetscObjectReference((PetscObject)subpointsp));
+    else {
       // make an empty dual space
       PetscInt subNc, subNcopies, subpointNc;
 
@@ -576,12 +555,11 @@ static PetscErrorCode PetscDualSpaceGetSymmetries_Sum(PetscDualSpace sp, const P
   PetscDualSpace_Sum *sum = (PetscDualSpace_Sum *)sp->data;
 
   PetscFunctionBegin;
-  if (!sum->symComputed) {
+  if (sum->symComputed == PETSC_FALSE) {
     PetscInt       Ns;
-    PetscBool      any_perms = PETSC_FALSE;
-    PetscBool      any_flips = PETSC_FALSE;
-    PetscInt    ***symperms  = NULL;
-    PetscScalar ***symflips  = NULL;
+    PetscBool      any_perms = PETSC_FALSE, any_flips = PETSC_FALSE;
+    PetscInt    ***symperms = NULL;
+    PetscScalar ***symflips = NULL;
 
     sum->symComputed = PETSC_TRUE;
     PetscCall(PetscDualSpaceSumGetNumSubspaces(sp, &Ns));
@@ -592,13 +570,12 @@ static PetscErrorCode PetscDualSpaceGetSymmetries_Sum(PetscDualSpace sp, const P
 
       PetscCall(PetscDualSpaceSumGetSubspace(sp, s, &subsp));
       PetscCall(PetscDualSpaceGetSymmetries(subsp, &sub_perms, &sub_flips));
-      if (sub_perms) any_perms = PETSC_TRUE;
-      if (sub_flips) any_flips = PETSC_TRUE;
+      if (sub_perms != NULL) any_perms = PETSC_TRUE;
+      if (sub_flips != NULL) any_flips = PETSC_TRUE;
     }
-    if (any_perms || any_flips) {
+    if (any_perms == PETSC_TRUE || any_flips == PETSC_TRUE) {
       DM       K;
-      PetscInt pStart, pEnd, numPoints;
-      PetscInt spintdim;
+      PetscInt pStart, pEnd, numPoints, spintdim;
 
       PetscCall(PetscDualSpaceGetDM(sp, &K));
       PetscCall(DMPlexGetChart(K, &pStart, &pEnd));
@@ -623,8 +600,7 @@ static PetscErrorCode PetscDualSpaceGetSymmetries_Sum(PetscDualSpace sp, const P
         symperms[0] = &cellPerms[groupSize / 2];
         symflips[0] = &cellFlips[groupSize / 2];
         for (PetscInt o = -groupSize / 2; o < groupSize / 2; o++) {
-          PetscBool any_o_perms = PETSC_FALSE;
-          PetscBool any_o_flips = PETSC_FALSE;
+          PetscBool any_o_perms = PETSC_FALSE, any_o_flips = PETSC_FALSE;
 
           for (PetscInt s = 0; s < Ns; s++) {
             PetscDualSpace       subsp;
@@ -633,10 +609,10 @@ static PetscErrorCode PetscDualSpaceGetSymmetries_Sum(PetscDualSpace sp, const P
 
             PetscCall(PetscDualSpaceSumGetSubspace(sp, s, &subsp));
             PetscCall(PetscDualSpaceGetSymmetries(subsp, &sub_perms, &sub_flips));
-            if (sub_perms && sub_perms[0] && sub_perms[0][o]) any_o_perms = PETSC_TRUE;
-            if (sub_flips && sub_flips[0] && sub_flips[0][o]) any_o_flips = PETSC_TRUE;
+            if (sub_perms != NULL && sub_perms[0] != NULL && sub_perms[0][o] != NULL) any_o_perms = PETSC_TRUE;
+            if (sub_flips != NULL && sub_flips[0] != NULL && sub_flips[0][o] != NULL) any_o_flips = PETSC_TRUE;
           }
-          if (any_o_perms) {
+          if (any_o_perms == PETSC_TRUE) {
             PetscInt *o_perm;
 
             PetscCall(PetscMalloc1(spintdim, &o_perm));
@@ -648,10 +624,9 @@ static PetscErrorCode PetscDualSpaceGetSymmetries_Sum(PetscDualSpace sp, const P
 
               PetscCall(PetscDualSpaceSumGetSubspace(sp, s, &subsp));
               PetscCall(PetscDualSpaceGetSymmetries(subsp, &sub_perms, &sub_flips));
-              if (sub_perms && sub_perms[0] && sub_perms[0][o]) {
+              if (sub_perms != NULL && sub_perms[0] != NULL && sub_perms[0][o] != NULL) {
                 PetscInt  subspdim;
-                PetscInt *range, *domain;
-                PetscInt *range_mapped, *domain_mapped;
+                PetscInt *range, *domain, *range_mapped, *domain_mapped;
 
                 PetscCall(PetscDualSpaceGetInteriorDimension(subsp, &subspdim));
                 PetscCall(PetscMalloc4(subspdim, &range, subspdim, &range_mapped, subspdim, &domain, subspdim, &domain_mapped));
@@ -665,7 +640,7 @@ static PetscErrorCode PetscDualSpaceGetSymmetries_Sum(PetscDualSpace sp, const P
             }
             symperms[0][o] = o_perm;
           }
-          if (any_o_flips) {
+          if (any_o_flips == PETSC_TRUE) {
             PetscScalar *o_flip;
 
             PetscCall(PetscMalloc1(spintdim, &o_flip));
@@ -677,10 +652,9 @@ static PetscErrorCode PetscDualSpaceGetSymmetries_Sum(PetscDualSpace sp, const P
 
               PetscCall(PetscDualSpaceSumGetSubspace(sp, s, &subsp));
               PetscCall(PetscDualSpaceGetSymmetries(subsp, &sub_perms, &sub_flips));
-              if (sub_perms && sub_perms[0] && sub_perms[0][o]) {
+              if (sub_perms != NULL && sub_perms[0] != NULL && sub_perms[0][o] != NULL) {
                 PetscInt  subspdim;
-                PetscInt *domain;
-                PetscInt *domain_mapped;
+                PetscInt *domain, *domain_mapped;
 
                 PetscCall(PetscDualSpaceGetInteriorDimension(subsp, &subspdim));
                 PetscCall(PetscMalloc2(subspdim, &domain, subspdim, &domain_mapped));
@@ -694,49 +668,43 @@ static PetscErrorCode PetscDualSpaceGetSymmetries_Sum(PetscDualSpace sp, const P
           }
         }
         {
-          PetscBool any_perms = PETSC_FALSE;
-          PetscBool any_flips = PETSC_FALSE;
+          PetscBool any_perms = PETSC_FALSE, any_flips = PETSC_FALSE;
           for (PetscInt o = -groupSize / 2; o < groupSize / 2; o++) {
-            if (symperms[0][o]) any_perms = PETSC_TRUE;
-            if (symflips[0][o]) any_flips = PETSC_TRUE;
+            if (symperms[0][o] != NULL) any_perms = PETSC_TRUE;
+            if (symflips[0][o] != NULL) any_flips = PETSC_TRUE;
           }
-          if (!any_perms) {
+          if (any_perms == PETSC_FALSE) {
             PetscCall(PetscFree(cellPerms));
             symperms[0] = NULL;
           }
-          if (!any_flips) {
+          if (any_flips == PETSC_FALSE) {
             PetscCall(PetscFree(cellFlips));
             symflips[0] = NULL;
           }
         }
       }
-      if (!any_perms) PetscCall(PetscFree(symperms));
-      if (!any_flips) PetscCall(PetscFree(symflips));
+      if (any_perms == PETSC_FALSE) PetscCall(PetscFree(symperms));
+      if (any_flips == PETSC_FALSE) PetscCall(PetscFree(symflips));
     }
     sum->symperms = symperms;
     sum->symflips = symflips;
   }
-  if (perms) *perms = (const PetscInt ***)sum->symperms;
-  if (flips) *flips = (const PetscScalar ***)sum->symflips;
+  if (perms != NULL) *perms = (const PetscInt ***)sum->symperms;
+  if (flips != NULL) *flips = (const PetscScalar ***)sum->symflips;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode PetscDualSpaceSetUp_Sum(PetscDualSpace sp)
 {
   PetscDualSpace_Sum *sum         = (PetscDualSpace_Sum *)sp->data;
-  PetscBool           concatenate = PETSC_TRUE;
-  PetscBool           uniform;
-  PetscInt            Ns, Nc, i, sum_Nc = 0;
-  PetscInt            minNc, maxNc;
-  PetscInt            minForm, maxForm, cdim, depth;
+  PetscBool           concatenate = PETSC_TRUE, uniform;
+  PetscInt            Ns, Nc, sum_Nc = 0, minNc, maxNc, minForm, maxForm, cdim, depth;
   DM                  K;
-  PetscQuadrature    *all_quads = NULL;
-  PetscQuadrature    *int_quads = NULL;
-  Mat                *all_mats  = NULL;
-  Mat                *int_mats  = NULL;
+  PetscQuadrature    *all_quads = NULL, *int_quads = NULL;
+  Mat                *all_mats = NULL, *int_mats = NULL;
 
   PetscFunctionBegin;
-  if (sum->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (sum->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   sum->setupcalled = PETSC_TRUE;
 
   PetscCall(PetscDualSpaceSumGetNumSubspaces(sp, &Ns));
@@ -771,14 +739,14 @@ static PetscErrorCode PetscDualSpaceSetUp_Sum(PetscDualSpace sp)
   maxNc   = Nc;
   minForm = sp->k == PETSC_FORM_DEGREE_UNDEFINED ? PETSC_INT_MAX : sp->k;
   maxForm = sp->k == PETSC_FORM_DEGREE_UNDEFINED ? PETSC_INT_MIN : sp->k;
-  for (i = 0; i < Ns; ++i) {
+  for (PetscInt i = 0; i < Ns; ++i) {
     PetscInt       sNc, formDegree;
     PetscDualSpace si;
 
     PetscCall(PetscDualSpaceSumGetSubspace(sp, i, &si));
     PetscCall(PetscDualSpaceSetUp(si));
     PetscCall(PetscDualSpaceGetNumComponents(si, &sNc));
-    if (sNc != Nc) PetscCheck(concatenate, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONGSTATE, "Subspace as a different number of components but space does not concatenate components");
+    if (sNc != Nc) PetscCheck(concatenate == PETSC_TRUE, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONGSTATE, "Subspace as a different number of components but space does not concatenate components");
     minNc = PetscMin(minNc, sNc);
     maxNc = PetscMax(maxNc, sNc);
     sum_Nc += sNc;
@@ -788,7 +756,8 @@ static PetscErrorCode PetscDualSpaceSetUp_Sum(PetscDualSpace sp)
   }
   sp->k = (minForm != maxForm) ? PETSC_FORM_DEGREE_UNDEFINED : minForm;
 
-  if (concatenate) PetscCheck(sum_Nc == Nc, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_OUTOFRANGE, "Total number of subspace components (%" PetscInt_FMT ") does not match number of target space components (%" PetscInt_FMT ").", sum_Nc, Nc);
+  if (concatenate == PETSC_TRUE)
+    PetscCheck(sum_Nc == Nc, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_OUTOFRANGE, "Total number of subspace components (%" PetscInt_FMT ") does not match number of target space components (%" PetscInt_FMT ").", sum_Nc, Nc);
   else PetscCheck(minNc == Nc && maxNc == Nc, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_OUTOFRANGE, "Subspaces must have same number of components as the target space.");
 
   /* A PetscDualSpace should have a fixed number of components, but
@@ -833,13 +802,10 @@ static PetscErrorCode PetscDualSpaceSetUp_Sum(PetscDualSpace sp)
       PetscInt hd = depth - h;
 
       for (PetscInt p = pStratStart[hd]; p < pStratEnd[hd]; p++) {
-        PetscInt        suppSize;
-        const PetscInt *supp;
+        PetscInt        suppSize, c, coneSize, q;
+        const PetscInt *supp, *cone, *refCone;
         DM              qdm;
         PetscDualSpace  qsp, psp;
-        PetscInt        c, coneSize, q;
-        const PetscInt *cone;
-        const PetscInt *refCone;
 
         PetscCall(DMPlexGetSupportSize(K, p, &suppSize));
         PetscCall(DMPlexGetSupport(K, p, &supp));
@@ -850,7 +816,7 @@ static PetscErrorCode PetscDualSpaceSetUp_Sum(PetscDualSpace sp)
         for (c = 0; c < coneSize; c++)
           if (cone[c] == p) break;
         PetscCheck(c != coneSize, PetscObjectComm((PetscObject)K), PETSC_ERR_PLIB, "cone/support mismatch");
-        if (!qsp) {
+        if (qsp == NULL) {
           sp->pointSpaces[p] = NULL;
           continue;
         }
@@ -873,10 +839,8 @@ static PetscErrorCode PetscDualSpaceSetUp_Sum(PetscDualSpace sp)
   PetscCall(PetscMalloc4(Ns, &all_quads, Ns, &all_mats, Ns, &int_quads, Ns, &int_mats));
   {
     // test for uniform all points and uniform interior points
-    PetscBool       uniform_all         = PETSC_TRUE;
-    PetscBool       uniform_interior    = PETSC_TRUE;
-    PetscQuadrature quad_all_first      = NULL;
-    PetscQuadrature quad_interior_first = NULL;
+    PetscBool       uniform_all = PETSC_TRUE, uniform_interior = PETSC_TRUE;
+    PetscQuadrature quad_all_first = NULL, quad_interior_first = NULL;
     PetscInt        pStart, pEnd;
 
     PetscCall(DMPlexGetChart(K, &pStart, &pEnd));
@@ -901,10 +865,8 @@ static PetscErrorCode PetscDualSpaceSetUp_Sum(PetscDualSpace sp)
 
     for (PetscInt s = 0; s < Ns; s++) {
       PetscDualSpace  subsp;
-      PetscQuadrature subquad_all;
-      PetscQuadrature subquad_interior;
-      Mat             submat_all;
-      Mat             submat_interior;
+      PetscQuadrature subquad_all, subquad_interior;
+      Mat             submat_all, submat_interior;
 
       PetscCall(PetscDualSpaceSumGetSubspace(sp, s, &subsp));
       PetscCall(PetscDualSpaceGetAllData(subsp, &subquad_all, &submat_all));
@@ -926,11 +888,11 @@ static PetscErrorCode PetscDualSpaceSetUp_Sum(PetscDualSpace sp)
 
     PetscCall(PetscDualSpaceSumCreateMappings(sp, PETSC_TRUE, uniform_interior, sum->int_rows, sum->int_cols));
     PetscCall(PetscDualSpaceSumCreateQuadrature(Ns, cdim, uniform_interior, int_quads, &sp->intNodes));
-    if (sp->intNodes) PetscCall(PetscDualSpaceSumCreateMatrix(sp, int_mats, sum->int_rows, sum->int_cols, sp->intNodes, &sp->intMat));
+    if (sp->intNodes != NULL) PetscCall(PetscDualSpaceSumCreateMatrix(sp, int_mats, sum->int_rows, sum->int_cols, sp->intNodes, &sp->intMat));
 
     PetscCall(PetscDualSpaceSumCreateMappings(sp, PETSC_FALSE, uniform_all, sum->all_rows, sum->all_cols));
     PetscCall(PetscDualSpaceSumCreateQuadrature(Ns, cdim, uniform_all, all_quads, &sp->allNodes));
-    if (sp->allNodes) PetscCall(PetscDualSpaceSumCreateMatrix(sp, all_mats, sum->all_rows, sum->all_cols, sp->allNodes, &sp->allMat));
+    if (sp->allNodes != NULL) PetscCall(PetscDualSpaceSumCreateMatrix(sp, all_mats, sum->all_rows, sum->all_cols, sp->allNodes, &sp->allMat));
   }
   PetscCall(PetscFree4(all_quads, all_mats, int_quads, int_mats));
   PetscCall(PetscDualSpaceComputeFunctionalsFromAllData(sp));
@@ -941,12 +903,12 @@ static PetscErrorCode PetscDualSpaceSumView_Ascii(PetscDualSpace sp, PetscViewer
 {
   PetscDualSpace_Sum *sum         = (PetscDualSpace_Sum *)sp->data;
   PetscBool           concatenate = sum->concatenate;
-  PetscInt            i, Ns = sum->numSumSpaces;
+  PetscInt            Ns          = sum->numSumSpaces;
 
   PetscFunctionBegin;
-  if (concatenate) PetscCall(PetscViewerASCIIPrintf(v, "Sum dual space of %" PetscInt_FMT " concatenated subspaces%s\n", Ns, sum->uniform ? " (all identical)" : ""));
-  else PetscCall(PetscViewerASCIIPrintf(v, "Sum dual space of %" PetscInt_FMT " subspaces%s\n", Ns, sum->uniform ? " (all identical)" : ""));
-  for (i = 0; i < (sum->uniform ? (Ns > 0 ? 1 : 0) : Ns); ++i) {
+  if (concatenate == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(v, "Sum dual space of %" PetscInt_FMT " concatenated subspaces%s\n", Ns, sum->uniform == PETSC_TRUE ? " (all identical)" : ""));
+  else PetscCall(PetscViewerASCIIPrintf(v, "Sum dual space of %" PetscInt_FMT " subspaces%s\n", Ns, sum->uniform == PETSC_TRUE ? " (all identical)" : ""));
+  for (PetscInt i = 0; i < (sum->uniform == PETSC_TRUE ? (Ns > 0 ? 1 : 0) : Ns); ++i) {
     PetscCall(PetscViewerASCIIPushTab(v));
     PetscCall(PetscDualSpaceView(sum->sumspaces[i], v));
     PetscCall(PetscViewerASCIIPopTab(v));
@@ -960,7 +922,7 @@ static PetscErrorCode PetscDualSpaceView_Sum(PetscDualSpace sp, PetscViewer view
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscDualSpaceSumView_Ascii(sp, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscDualSpaceSumView_Ascii(sp, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -970,21 +932,21 @@ static PetscErrorCode PetscDualSpaceDestroy_Sum(PetscDualSpace sp)
   PetscInt            Ns  = sum->numSumSpaces;
 
   PetscFunctionBegin;
-  if (sum->symperms) {
+  if (sum->symperms != NULL) {
     PetscInt **selfSyms = sum->symperms[0];
 
-    if (selfSyms) {
-      PetscInt i, **allocated = &selfSyms[-sum->selfSymOff];
+    if (selfSyms != NULL) {
+      PetscInt **allocated = &selfSyms[-sum->selfSymOff];
 
-      for (i = 0; i < sum->numSelfSym; i++) PetscCall(PetscFree(allocated[i]));
+      for (PetscInt i = 0; i < sum->numSelfSym; i++) PetscCall(PetscFree(allocated[i]));
       PetscCall(PetscFree(allocated));
     }
     PetscCall(PetscFree(sum->symperms));
   }
-  if (sum->symflips) {
+  if (sum->symflips != NULL) {
     PetscScalar **selfSyms = sum->symflips[0];
 
-    if (selfSyms) {
+    if (selfSyms != NULL) {
       PetscScalar **allocated = &selfSyms[-sum->selfSymOff];
 
       for (PetscInt i = 0; i < sum->numSelfSym; i++) PetscCall(PetscFree(allocated[i]));
@@ -994,10 +956,10 @@ static PetscErrorCode PetscDualSpaceDestroy_Sum(PetscDualSpace sp)
   }
   for (PetscInt i = 0; i < Ns; ++i) {
     PetscCall(PetscDualSpaceDestroy(&sum->sumspaces[i]));
-    if (sum->all_rows) PetscCall(ISLocalToGlobalMappingDestroy(&sum->all_rows[i]));
-    if (sum->all_cols) PetscCall(ISLocalToGlobalMappingDestroy(&sum->all_cols[i]));
-    if (sum->int_rows) PetscCall(ISLocalToGlobalMappingDestroy(&sum->int_rows[i]));
-    if (sum->int_cols) PetscCall(ISLocalToGlobalMappingDestroy(&sum->int_cols[i]));
+    if (sum->all_rows != NULL) PetscCall(ISLocalToGlobalMappingDestroy(&sum->all_rows[i]));
+    if (sum->all_cols != NULL) PetscCall(ISLocalToGlobalMappingDestroy(&sum->all_cols[i]));
+    if (sum->int_rows != NULL) PetscCall(ISLocalToGlobalMappingDestroy(&sum->int_rows[i]));
+    if (sum->int_cols != NULL) PetscCall(ISLocalToGlobalMappingDestroy(&sum->int_cols[i]));
   }
   PetscCall(PetscFree(sum->sumspaces));
   PetscCall(PetscFree(sum->all_rows));
@@ -1082,8 +1044,8 @@ PetscErrorCode PetscDualSpaceSumGetInterleave(PetscDualSpace sp, PeOp PetscBool 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
-  if (interleave_basis) PetscAssertPointer(interleave_basis, 2);
-  if (interleave_components) PetscAssertPointer(interleave_components, 3);
+  if (interleave_basis != NULL) PetscAssertPointer(interleave_basis, 2);
+  if (interleave_components != NULL) PetscAssertPointer(interleave_components, 3);
   PetscTryMethod(sp, "PetscDualSpaceSumGetInterleave_C", (PetscDualSpace, PetscBool *, PetscBool *), (sp, interleave_basis, interleave_components));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1093,8 +1055,8 @@ static PetscErrorCode PetscDualSpaceSumGetInterleave_Sum(PetscDualSpace sp, Pets
   PetscDualSpace_Sum *sum = (PetscDualSpace_Sum *)sp->data;
 
   PetscFunctionBegin;
-  if (interleave_basis) *interleave_basis = sum->interleave_basis;
-  if (interleave_components) *interleave_components = sum->interleave_components;
+  if (interleave_basis != NULL) *interleave_basis = sum->interleave_basis;
+  if (interleave_components != NULL) *interleave_components = sum->interleave_components;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1103,7 +1065,7 @@ static PetscErrorCode PetscDualSpaceSumGetInterleave_Sum(PetscDualSpace sp, Pets
     PetscDualSpace_Sum *sum = (PetscDualSpace_Sum *)(sp)->data; \
     PetscBool           is_uniform; \
     PetscCall(PetscDualSpaceSumIsUniform(sp, &is_uniform)); \
-    if (is_uniform && sum->numSumSpaces > 0) { \
+    if (is_uniform == PETSC_TRUE && sum->numSumSpaces > 0) { \
       PetscDualSpace subsp; \
       PetscCall(PetscDualSpaceSumGetSubspace(sp, 0, &subsp)); \
       PetscCall(func(subsp, __VA_ARGS__)); \
@@ -1280,19 +1242,19 @@ PETSC_EXTERN PetscErrorCode PetscDualSpaceCreate_Sum(PetscDualSpace sp)
 @*/
 PetscErrorCode PetscDualSpaceCreateSum(PetscInt numSubspaces, const PetscDualSpace subspaces[], PetscBool concatenate, PetscDualSpace *sumSpace)
 {
-  PetscInt i, Nc = 0;
+  PetscInt Nc = 0;
 
   PetscFunctionBegin;
   PetscCall(PetscDualSpaceCreate(PetscObjectComm((PetscObject)subspaces[0]), sumSpace));
   PetscCall(PetscDualSpaceSetType(*sumSpace, PETSCDUALSPACESUM));
   PetscCall(PetscDualSpaceSumSetNumSubspaces(*sumSpace, numSubspaces));
   PetscCall(PetscDualSpaceSumSetConcatenate(*sumSpace, concatenate));
-  for (i = 0; i < numSubspaces; ++i) {
+  for (PetscInt i = 0; i < numSubspaces; ++i) {
     PetscInt sNc;
 
     PetscCall(PetscDualSpaceSumSetSubspace(*sumSpace, i, subspaces[i]));
     PetscCall(PetscDualSpaceGetNumComponents(subspaces[i], &sNc));
-    if (concatenate) Nc += sNc;
+    if (concatenate == PETSC_TRUE) Nc += sNc;
     else Nc = sNc;
 
     if (i == 0) {

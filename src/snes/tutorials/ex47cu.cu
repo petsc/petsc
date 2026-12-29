@@ -33,9 +33,9 @@ int main(int argc, char **argv)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-dm_vec_type", typeName, sizeof(typeName), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscStrstr(typeName, "cuda", &tmp));
-    if (tmp) useCUDA = PETSC_TRUE;
+    if (tmp != nullptr) useCUDA = PETSC_TRUE;
   }
 
   PetscCall(DMDACreate1d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, 8, 1, 1, NULL, &da));
@@ -67,26 +67,22 @@ struct ApplyStencil {
   {
     /* f = (2*x_i - x_(i+1) - x_(i-1))/h - h*exp(x_i) */
     thrust::get<0>(t) = 1;
-    if ((thrust::get<4>(t) > 0) && (thrust::get<4>(t) < thrust::get<5>(t) - 1)) {
-      thrust::get<0>(t) = (((PetscScalar)2.0) * thrust::get<1>(t) - thrust::get<2>(t) - thrust::get<3>(t)) / (thrust::get<6>(t)) - (thrust::get<6>(t)) * exp(thrust::get<1>(t));
-    } else if (thrust::get<4>(t) == 0) {
-      thrust::get<0>(t) = thrust::get<1>(t) / (thrust::get<6>(t));
-    } else if (thrust::get<4>(t) == thrust::get<5>(t) - 1) {
-      thrust::get<0>(t) = thrust::get<1>(t) / (thrust::get<6>(t));
-    }
+    if ((thrust::get<4>(t) > 0) && (thrust::get<4>(t) < thrust::get<5>(t) - 1)) thrust::get<0>(t) = (((PetscScalar)2.0) * thrust::get<1>(t) - thrust::get<2>(t) - thrust::get<3>(t)) / (thrust::get<6>(t)) - (thrust::get<6>(t)) * exp(thrust::get<1>(t));
+    else if (thrust::get<4>(t) == 0) thrust::get<0>(t) = thrust::get<1>(t) / (thrust::get<6>(t));
+    else if (thrust::get<4>(t) == thrust::get<5>(t) - 1) thrust::get<0>(t) = thrust::get<1>(t) / (thrust::get<6>(t));
   }
 };
 
 PetscErrorCode ComputeFunction(SNES, Vec x, Vec f, PetscCtx ctx)
 {
-  PetscInt           i, Mx, xs, xm, xstartshift, xendshift, fstart, lsize;
-  PetscScalar       *xx, *ff, hx;
+  PetscInt           Mx, xs, xm, xstartshift, xendshift, fstart, lsize;
+  PetscScalar       *xx, *ff, *farray;
+  PetscScalar        hx;
   DM                 da = (DM)ctx;
   Vec                xlocal;
   PetscMPIInt        rank, size;
   MPI_Comm           comm;
   PetscScalar const *xarray;
-  PetscScalar       *farray;
 
   PetscFunctionBeginUser;
   PetscCall(DMDAGetInfo(da, PETSC_IGNORE, &Mx, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE));
@@ -95,7 +91,7 @@ PetscErrorCode ComputeFunction(SNES, Vec x, Vec f, PetscCtx ctx)
   PetscCall(DMGlobalToLocalBegin(da, x, INSERT_VALUES, xlocal));
   PetscCall(DMGlobalToLocalEnd(da, x, INSERT_VALUES, xlocal));
 
-  if (useCUDA) {
+  if (useCUDA == PETSC_TRUE) {
     PetscCall(PetscObjectGetComm((PetscObject)da, &comm));
     PetscCallMPI(MPI_Comm_size(comm, &size));
     PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -153,7 +149,7 @@ PetscErrorCode ComputeFunction(SNES, Vec x, Vec f, PetscCtx ctx)
     PetscCall(DMDAVecGetArray(da, f, &ff));
     PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       if (i == 0 || i == Mx - 1) ff[i] = xx[i] / hx;
       else ff[i] = (2.0 * xx[i] - xx[i - 1] - xx[i + 1]) / hx - hx * PetscExpScalar(xx[i]);
     }
@@ -166,7 +162,7 @@ PetscErrorCode ComputeFunction(SNES, Vec x, Vec f, PetscCtx ctx)
 PetscErrorCode ComputeJacobian(SNES, Vec x, Mat J, Mat, PetscCtx ctx)
 {
   DM          da = (DM)ctx;
-  PetscInt    i, Mx, xm, xs;
+  PetscInt    Mx, xm, xs;
   PetscScalar hx, *xx;
   Vec         xlocal;
 
@@ -179,7 +175,7 @@ PetscErrorCode ComputeJacobian(SNES, Vec x, Mat J, Mat, PetscCtx ctx)
   PetscCall(DMDAVecGetArray(da, xlocal, &xx));
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     if (i == 0 || i == Mx - 1) PetscCall(MatSetValue(J, i, i, 1.0 / hx, INSERT_VALUES));
     else {
       PetscCall(MatSetValue(J, i, i - 1, -1.0 / hx, INSERT_VALUES));

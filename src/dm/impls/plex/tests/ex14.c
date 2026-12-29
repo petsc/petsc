@@ -24,7 +24,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscCall(DMSetType(*dm, DMPLEX));
   PetscCall(DMSetFromOptions(*dm));
   PetscCall(DMViewFromOptions(*dm, NULL, "-orig_dm_view"));
-  if (user->uninterpolate) {
+  if (user->uninterpolate == PETSC_TRUE) {
     DM udm = NULL;
 
     PetscCall(DMPlexUninterpolate(*dm, &udm));

@@ -28,21 +28,21 @@ PetscErrorCode TaoSetHessian(Tao tao, Mat H, Mat Hpre, PetscErrorCode (*func)(Ta
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (H) {
+  if (H != NULL) {
     PetscValidHeaderSpecific(H, MAT_CLASSID, 2);
     PetscCheckSameComm(tao, 1, H, 2);
   }
-  if (Hpre) {
+  if (Hpre != NULL) {
     PetscValidHeaderSpecific(Hpre, MAT_CLASSID, 3);
     PetscCheckSameComm(tao, 1, Hpre, 3);
   }
   PetscCall(TaoTermCallbacksSetHessian(tao->callbacks, func, ctx));
-  if (H) {
+  if (H != NULL) {
     PetscCall(PetscObjectReference((PetscObject)H));
     PetscCall(MatDestroy(&tao->hessian));
     tao->hessian = H;
   }
-  if (Hpre) {
+  if (Hpre != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Hpre));
     PetscCall(MatDestroy(&tao->hessian_pre));
     tao->hessian_pre = Hpre;
@@ -89,7 +89,7 @@ PetscErrorCode TaoGetHessian(Tao tao, Mat *H, Mat *Hpre, PetscErrorCode (**func)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   PetscCall(TaoGetHessianMatrices(tao, H, Hpre));
-  if (func || ctx) PetscCall(TaoTermCallbacksGetHessian(tao->callbacks, func, ctx));
+  if (func != NULL || ctx != NULL) PetscCall(TaoTermCallbacksGetHessian(tao->callbacks, func, ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -113,8 +113,8 @@ PetscErrorCode TaoGetHessianMatrices(Tao tao, Mat *H, Mat *Hpre)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (H) *H = tao->hessian;
-  if (Hpre) *Hpre = tao->hessian_pre;
+  if (H != NULL) *H = tao->hessian;
+  if (Hpre != NULL) *Hpre = tao->hessian_pre;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -145,8 +145,7 @@ PetscErrorCode TaoTestHessian(Tao tao)
 {
   Mat               A, B, C, D, hessian;
   Vec               x = tao->solution;
-  PetscReal         nrm, gnorm;
-  PetscReal         threshold      = 1.e-5;
+  PetscReal         nrm, gnorm, threshold = 1.e-5;
   PetscBool         complete_print = PETSC_FALSE, test = PETSC_FALSE, flg;
   PetscViewer       viewer, mviewer;
   MPI_Comm          comm;
@@ -160,37 +159,35 @@ PetscErrorCode TaoTestHessian(Tao tao)
   PetscCall(PetscOptionsReal("-tao_test_hessian", "Threshold for element difference between hand-coded and finite difference being meaningful", "None", threshold, &threshold, NULL));
   PetscCall(PetscOptionsViewer("-tao_test_hessian_view", "View difference between hand-coded and finite difference Hessians element entries", "None", &mviewer, &format, &complete_print));
   PetscOptionsEnd();
-  if (!test) PetscFunctionReturn(PETSC_SUCCESS);
+  if (test == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscObjectGetComm((PetscObject)tao, &comm));
   PetscCall(PetscViewerASCIIGetStdout(comm, &viewer));
   PetscCall(PetscViewerASCIIGetTab(viewer, &tabs));
   PetscCall(PetscViewerASCIISetTab(viewer, ((PetscObject)tao)->tablevel));
   PetscCall(PetscViewerASCIIPrintf(viewer, "  ---------- Testing Hessian -------------\n"));
-  if (!complete_print && !directionsprinted) {
+  if (complete_print == PETSC_FALSE && directionsprinted == PETSC_FALSE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Run with -tao_test_hessian_view and optionally -tao_test_hessian threshold to show difference\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    of hand-coded and finite difference Hessian entries greater than threshold.\n"));
   }
-  if (!directionsprinted) {
+  if (directionsprinted == PETSC_FALSE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Testing hand-coded Hessian, if (for double precision runs) ||J - Jfd||_F/||J||_F is\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    O(1.e-8), the hand-coded Hessian is probably correct.\n"));
     directionsprinted = PETSC_TRUE;
   }
-  if (complete_print) PetscCall(PetscViewerPushFormat(mviewer, format));
+  if (complete_print == PETSC_TRUE) PetscCall(PetscViewerPushFormat(mviewer, format));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)tao->hessian, MATMFFD, &flg));
-  if (!flg) hessian = tao->hessian;
+  if (flg == PETSC_FALSE) hessian = tao->hessian;
   else hessian = tao->hessian_pre;
 
-  while (hessian) {
+  while (hessian != NULL) {
     PetscLayout rmap, cmap;
     PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)hessian, &flg, MATSEQAIJ, MATMPIAIJ, MATSEQDENSE, MATMPIDENSE, MATSEQBAIJ, MATMPIBAIJ, MATSEQSBAIJ, MATMPISBAIJ, ""));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       A = hessian;
       PetscCall(PetscObjectReference((PetscObject)A));
-    } else {
-      PetscCall(MatComputeOperator(hessian, MATAIJ, &A));
-    }
+    } else PetscCall(MatComputeOperator(hessian, MATAIJ, &A));
 
     PetscCall(MatCreate(PetscObjectComm((PetscObject)A), &B));
     PetscCall(MatGetLayouts(A, &rmap, &cmap));
@@ -209,15 +206,15 @@ PetscErrorCode TaoTestHessian(Tao tao)
     if (!gnorm) gnorm = 1; /* just in case */
     PetscCall(PetscViewerASCIIPrintf(viewer, "  ||H - Hfd||_F/||H||_F = %g, ||H - Hfd||_F = %g\n", (double)(nrm / gnorm), (double)nrm));
 
-    if (complete_print) {
+    if (complete_print == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Hand-coded Hessian ----------\n"));
       PetscCall(MatView(A, mviewer));
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Finite difference Hessian ----------\n"));
       PetscCall(MatView(B, mviewer));
     }
 
-    if (complete_print) {
-      PetscInt           Istart, Iend, *ccols, bncols, cncols, j, row;
+    if (complete_print == PETSC_TRUE) {
+      PetscInt           Istart, Iend, *ccols, bncols, cncols, j;
       PetscScalar       *cvals;
       const PetscInt    *bcols;
       const PetscScalar *bvals;
@@ -230,7 +227,7 @@ PetscErrorCode TaoTestHessian(Tao tao)
       PetscCall(MatSetOption(C, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
       PetscCall(MatGetOwnershipRange(B, &Istart, &Iend));
 
-      for (row = Istart; row < Iend; row++) {
+      for (PetscInt row = Istart; row < Iend; row++) {
         PetscCall(MatGetRow(B, row, &bncols, &bcols, &bvals));
         PetscCall(PetscMalloc2(bncols, &ccols, bncols, &cvals));
         for (j = 0, cncols = 0; j < bncols; j++) {
@@ -258,7 +255,7 @@ PetscErrorCode TaoTestHessian(Tao tao)
       PetscCall(PetscViewerASCIIPrintf(viewer, "  ---------- Testing Hessian for preconditioner -------------\n"));
     } else hessian = NULL;
   }
-  if (complete_print) {
+  if (complete_print == PETSC_TRUE) {
     PetscCall(PetscViewerPopFormat(mviewer));
     PetscCall(PetscViewerDestroy(&mviewer));
   }
@@ -499,22 +496,22 @@ PetscErrorCode TaoSetJacobianRoutine(Tao tao, Mat J, Mat Jpre, PetscErrorCode (*
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (J) {
+  if (J != NULL) {
     PetscValidHeaderSpecific(J, MAT_CLASSID, 2);
     PetscCheckSameComm(tao, 1, J, 2);
   }
-  if (Jpre) {
+  if (Jpre != NULL) {
     PetscValidHeaderSpecific(Jpre, MAT_CLASSID, 3);
     PetscCheckSameComm(tao, 1, Jpre, 3);
   }
-  if (ctx) tao->user_jacP = ctx;
-  if (func) tao->ops->computejacobian = func;
-  if (J) {
+  if (ctx != NULL) tao->user_jacP = ctx;
+  if (func != NULL) tao->ops->computejacobian = func;
+  if (J != NULL) {
     PetscCall(PetscObjectReference((PetscObject)J));
     PetscCall(MatDestroy(&tao->jacobian));
     tao->jacobian = J;
   }
-  if (Jpre) {
+  if (Jpre != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Jpre));
     PetscCall(MatDestroy(&tao->jacobian_pre));
     tao->jacobian_pre = Jpre;
@@ -551,22 +548,22 @@ PetscErrorCode TaoSetJacobianResidualRoutine(Tao tao, Mat J, Mat Jpre, PetscErro
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (J) {
+  if (J != NULL) {
     PetscValidHeaderSpecific(J, MAT_CLASSID, 2);
     PetscCheckSameComm(tao, 1, J, 2);
   }
-  if (Jpre) {
+  if (Jpre != NULL) {
     PetscValidHeaderSpecific(Jpre, MAT_CLASSID, 3);
     PetscCheckSameComm(tao, 1, Jpre, 3);
   }
-  if (ctx) tao->user_lsjacP = ctx;
-  if (func) tao->ops->computeresidualjacobian = func;
-  if (J) {
+  if (ctx != NULL) tao->user_lsjacP = ctx;
+  if (func != NULL) tao->ops->computeresidualjacobian = func;
+  if (J != NULL) {
     PetscCall(PetscObjectReference((PetscObject)J));
     PetscCall(MatDestroy(&tao->ls_jac));
     tao->ls_jac = J;
   }
-  if (Jpre) {
+  if (Jpre != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Jpre));
     PetscCall(MatDestroy(&tao->ls_jac_pre));
     tao->ls_jac_pre = Jpre;
@@ -606,31 +603,31 @@ PetscErrorCode TaoSetJacobianStateRoutine(Tao tao, Mat J, Mat Jpre, Mat Jinv, Pe
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (J) {
+  if (J != NULL) {
     PetscValidHeaderSpecific(J, MAT_CLASSID, 2);
     PetscCheckSameComm(tao, 1, J, 2);
   }
-  if (Jpre) {
+  if (Jpre != NULL) {
     PetscValidHeaderSpecific(Jpre, MAT_CLASSID, 3);
     PetscCheckSameComm(tao, 1, Jpre, 3);
   }
-  if (Jinv) {
+  if (Jinv != NULL) {
     PetscValidHeaderSpecific(Jinv, MAT_CLASSID, 4);
     PetscCheckSameComm(tao, 1, Jinv, 4);
   }
-  if (ctx) tao->user_jac_stateP = ctx;
-  if (func) tao->ops->computejacobianstate = func;
-  if (J) {
+  if (ctx != NULL) tao->user_jac_stateP = ctx;
+  if (func != NULL) tao->ops->computejacobianstate = func;
+  if (J != NULL) {
     PetscCall(PetscObjectReference((PetscObject)J));
     PetscCall(MatDestroy(&tao->jacobian_state));
     tao->jacobian_state = J;
   }
-  if (Jpre) {
+  if (Jpre != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Jpre));
     PetscCall(MatDestroy(&tao->jacobian_state_pre));
     tao->jacobian_state_pre = Jpre;
   }
-  if (Jinv) {
+  if (Jinv != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Jinv));
     PetscCall(MatDestroy(&tao->jacobian_state_inv));
     tao->jacobian_state_inv = Jinv;
@@ -666,13 +663,13 @@ PetscErrorCode TaoSetJacobianDesignRoutine(Tao tao, Mat J, PetscErrorCode (*func
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (J) {
+  if (J != NULL) {
     PetscValidHeaderSpecific(J, MAT_CLASSID, 2);
     PetscCheckSameComm(tao, 1, J, 2);
   }
-  if (ctx) tao->user_jac_designP = ctx;
-  if (func) tao->ops->computejacobiandesign = func;
-  if (J) {
+  if (ctx != NULL) tao->user_jac_designP = ctx;
+  if (func != NULL) tao->ops->computejacobiandesign = func;
+  if (J != NULL) {
     PetscCall(PetscObjectReference((PetscObject)J));
     PetscCall(MatDestroy(&tao->jacobian_design));
     tao->jacobian_design = J;
@@ -812,22 +809,22 @@ PetscErrorCode TaoSetJacobianEqualityRoutine(Tao tao, Mat J, Mat Jpre, PetscErro
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (J) {
+  if (J != NULL) {
     PetscValidHeaderSpecific(J, MAT_CLASSID, 2);
     PetscCheckSameComm(tao, 1, J, 2);
   }
-  if (Jpre) {
+  if (Jpre != NULL) {
     PetscValidHeaderSpecific(Jpre, MAT_CLASSID, 3);
     PetscCheckSameComm(tao, 1, Jpre, 3);
   }
-  if (ctx) tao->user_jac_equalityP = ctx;
-  if (func) tao->ops->computejacobianequality = func;
-  if (J) {
+  if (ctx != NULL) tao->user_jac_equalityP = ctx;
+  if (func != NULL) tao->ops->computejacobianequality = func;
+  if (J != NULL) {
     PetscCall(PetscObjectReference((PetscObject)J));
     PetscCall(MatDestroy(&tao->jacobian_equality));
     tao->jacobian_equality = J;
   }
-  if (Jpre) {
+  if (Jpre != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Jpre));
     PetscCall(MatDestroy(&tao->jacobian_equality_pre));
     tao->jacobian_equality_pre = Jpre;
@@ -864,10 +861,10 @@ PetscErrorCode TaoGetJacobianEqualityRoutine(Tao tao, Mat *J, Mat *Jpre, PetscEr
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (J) *J = tao->jacobian_equality;
-  if (Jpre) *Jpre = tao->jacobian_equality_pre;
-  if (func) *func = tao->ops->computejacobianequality;
-  if (ctx) *(void **)ctx = tao->user_jac_equalityP;
+  if (J != NULL) *J = tao->jacobian_equality;
+  if (Jpre != NULL) *Jpre = tao->jacobian_equality_pre;
+  if (func != NULL) *func = tao->ops->computejacobianequality;
+  if (ctx != NULL) *(void **)ctx = tao->user_jac_equalityP;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -901,22 +898,22 @@ PetscErrorCode TaoSetJacobianInequalityRoutine(Tao tao, Mat J, Mat Jpre, PetscEr
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (J) {
+  if (J != NULL) {
     PetscValidHeaderSpecific(J, MAT_CLASSID, 2);
     PetscCheckSameComm(tao, 1, J, 2);
   }
-  if (Jpre) {
+  if (Jpre != NULL) {
     PetscValidHeaderSpecific(Jpre, MAT_CLASSID, 3);
     PetscCheckSameComm(tao, 1, Jpre, 3);
   }
-  if (ctx) tao->user_jac_inequalityP = ctx;
-  if (func) tao->ops->computejacobianinequality = func;
-  if (J) {
+  if (ctx != NULL) tao->user_jac_inequalityP = ctx;
+  if (func != NULL) tao->ops->computejacobianinequality = func;
+  if (J != NULL) {
     PetscCall(PetscObjectReference((PetscObject)J));
     PetscCall(MatDestroy(&tao->jacobian_inequality));
     tao->jacobian_inequality = J;
   }
-  if (Jpre) {
+  if (Jpre != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Jpre));
     PetscCall(MatDestroy(&tao->jacobian_inequality_pre));
     tao->jacobian_inequality_pre = Jpre;
@@ -953,9 +950,9 @@ PetscErrorCode TaoGetJacobianInequalityRoutine(Tao tao, Mat *J, Mat *Jpre, Petsc
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (J) *J = tao->jacobian_inequality;
-  if (Jpre) *Jpre = tao->jacobian_inequality_pre;
-  if (func) *func = tao->ops->computejacobianinequality;
-  if (ctx) *(void **)ctx = tao->user_jac_inequalityP;
+  if (J != NULL) *J = tao->jacobian_inequality;
+  if (Jpre != NULL) *Jpre = tao->jacobian_inequality_pre;
+  if (func != NULL) *func = tao->ops->computejacobianinequality;
+  if (ctx != NULL) *(void **)ctx = tao->user_jac_inequalityP;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

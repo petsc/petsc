@@ -69,7 +69,7 @@ extern PetscErrorCode AdjointMonitor(TS, PetscInt, PetscReal, Vec, PetscInt, Vec
 */
 
 typedef struct {
-  /*------------- Forward solve data structures --------------*/
+  // Forward solve data structures
   PetscInt  max_steps;  /* number of steps to run ts for */
   PetscReal final_time; /* final time to integrate to*/
   PetscReal time_step;  /* ts integration time step */
@@ -78,12 +78,12 @@ typedef struct {
   Vec       U;          /* solution vector */
   Mat       A;          /* Jacobian matrix */
 
-  /*------------- Adjoint solve data structures --------------*/
+  // Adjoint solve data structures
   Mat Jacp;   /* JacobianP matrix */
   Vec lambda; /* adjoint variable */
   Vec mup;    /* adjoint variable */
 
-  /*------------- Global accumation vecs for monitor based tracking --------------*/
+  // Global accumation vecs for monitor based tracking
   Vec      sens_mu1; /* global sensitivity accumulation */
   Vec      sens_mu2; /* global sensitivity accumulation */
   PetscInt adj_idx;  /* to keep track of adjoint solve index */
@@ -95,16 +95,14 @@ typedef enum {
 } SAMethod;
 static const char *const SAMethods[] = {"TRACK", "GLOBAL", "SAMethod", "SA_", NULL};
 
-/* ----------------------- Explicit form of the ODE  -------------------- */
+// Explicit form of the ODE
 
 PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec F, PetscCtx ctx)
 {
   AppCtx            *user = (AppCtx *)ctx;
   PetscScalar       *f;
   PetscInt           curr_step;
-  const PetscScalar *u;
-  const PetscScalar *mu1;
-  const PetscScalar *mu2;
+  const PetscScalar *u, *mu1, *mu2;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetStepNumber(ts, &curr_step));
@@ -127,9 +125,7 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec U, Mat A, Mat B, PetscCtx ctx
   PetscInt           rowcol[] = {0, 1};
   PetscScalar        J[2][2];
   PetscInt           curr_step;
-  const PetscScalar *u;
-  const PetscScalar *mu1;
-  const PetscScalar *mu2;
+  const PetscScalar *u, *mu1, *mu2;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetStepNumber(ts, &curr_step));
@@ -149,7 +145,7 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec U, Mat A, Mat B, PetscCtx ctx
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------ Jacobian wrt parameters for tracking method ------------------ */
+// Jacobian wrt parameters for tracking method
 
 PetscErrorCode RHSJacobianP_track(TS ts, PetscReal t, Vec U, Mat A, PetscCtx ctx)
 {
@@ -170,7 +166,7 @@ PetscErrorCode RHSJacobianP_track(TS ts, PetscReal t, Vec U, Mat A, PetscCtx ctx
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------ Jacobian wrt parameters for global method ------------------ */
+// Jacobian wrt parameters for global method
 
 PetscErrorCode RHSJacobianP_global(TS ts, PetscReal t, Vec U, Mat A, PetscCtx ctx)
 {
@@ -211,8 +207,7 @@ PetscErrorCode AdjointMonitor(TS ts, PetscInt steps, PetscReal time, Vec u, Pets
 {
   AppCtx            *user = (AppCtx *)ctx;
   PetscInt           curr_step;
-  PetscScalar       *sensmu1_glob;
-  PetscScalar       *sensmu2_glob;
+  PetscScalar       *sensmu1_glob, *sensmu2_glob;
   const PetscScalar *sensmu_loc;
 
   PetscFunctionBeginUser;
@@ -224,9 +219,8 @@ PetscErrorCode AdjointMonitor(TS ts, PetscInt steps, PetscReal time, Vec u, Pets
      twice, once at the step it is integrating from and once at the step
      it integrates to. Only the second call is useful for transferring
      local sensitivities to the global array. */
-  if (curr_step == user->adj_idx) {
-    PetscFunctionReturn(PETSC_SUCCESS);
-  } else {
+  if (curr_step == user->adj_idx) PetscFunctionReturn(PETSC_SUCCESS);
+  else {
     PetscCall(VecGetArrayRead(*mu, &sensmu_loc));
     PetscCall(VecGetArray(user->sens_mu1, &sensmu1_glob));
     PetscCall(VecGetArray(user->sens_mu2, &sensmu2_glob));
@@ -248,17 +242,13 @@ int main(int argc, char **argv)
   PetscBool    monitor = PETSC_FALSE;
   SAMethod     sa      = SA_GLOBAL;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This is a uniprocessor example only!");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "SA analysis options.", "");
   {
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-monitor", &monitor, NULL));
@@ -270,19 +260,19 @@ int main(int argc, char **argv)
   user.max_steps  = 5;
   user.time_step  = user.final_time / user.max_steps;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Create necessary matrix and vectors for forward solve.
      Create Jacp matrix for adjoint solve.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(VecCreateSeq(PETSC_COMM_WORLD, user.max_steps, &user.mu1));
   PetscCall(VecCreateSeq(PETSC_COMM_WORLD, user.max_steps, &user.mu2));
   PetscCall(VecSet(user.mu1, 1.25));
   PetscCall(VecSet(user.mu2, 1.0e2));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-      For tracking method : create the global sensitivity array to
-      accumulate sensitivity with respect to parameters at each step.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     For tracking method : create the global sensitivity array to
+     accumulate sensitivity with respect to parameters at each step.
+  */
   if (sa == SA_TRACK) {
     PetscCall(VecCreateSeq(PETSC_COMM_WORLD, user.max_steps, &user.sens_mu1));
     PetscCall(VecCreateSeq(PETSC_COMM_WORLD, user.max_steps, &user.sens_mu2));
@@ -294,19 +284,17 @@ int main(int argc, char **argv)
   PetscCall(MatSetUp(user.A));
   PetscCall(MatCreateVecs(user.A, &user.U, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-      Note that the dimensions of the Jacp matrix depend upon the
-      sensitivity analysis method being used !
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Note that the dimensions of the Jacp matrix depend upon the
+     sensitivity analysis method being used !
+  */
   PetscCall(MatCreate(PETSC_COMM_WORLD, &user.Jacp));
   if (sa == SA_TRACK) PetscCall(MatSetSizes(user.Jacp, PETSC_DECIDE, PETSC_DECIDE, 2, 2));
   if (sa == SA_GLOBAL) PetscCall(MatSetSizes(user.Jacp, PETSC_DECIDE, PETSC_DECIDE, 2, user.max_steps * 2));
   PetscCall(MatSetFromOptions(user.Jacp));
   PetscCall(MatSetUp(user.Jacp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetEquationType(ts, TS_EQ_ODE_EXPLICIT));
   PetscCall(TSSetType(ts, TSCN));
@@ -320,44 +308,32 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, user.final_time));
   PetscCall(TSSetTimeStep(ts, user.final_time / user.max_steps));
 
-  if (monitor) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
+  if (monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
   if (sa == SA_TRACK) PetscCall(TSAdjointMonitorSet(ts, AdjointMonitor, &user, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(VecGetArray(user.U, &x_ptr));
   x_ptr[0] = 2.0;
   x_ptr[1] = -2.0 / 3.0;
   PetscCall(VecRestoreArray(user.U, &x_ptr));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Save trajectory of solution so that TSAdjointSolve() may be used
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Save trajectory of solution so that TSAdjointSolve() may be used
   PetscCall(TSSetSaveTrajectory(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Execute forward model and print solution.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Execute forward model and print solution.
   PetscCall(TSSolve(ts, user.U));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n Solution of forward TS :\n"));
   PetscCall(VecView(user.U, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n Forward TS solve successful! Adjoint run begins!\n"));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Adjoint model starts here! Create adjoint vectors.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Adjoint model starts here! Create adjoint vectors.
   PetscCall(MatCreateVecs(user.A, &user.lambda, NULL));
   PetscCall(MatCreateVecs(user.Jacp, &user.mup, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions for the adjoint vector
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions for the adjoint vector
   PetscCall(VecGetArray(user.U, &u_ptr));
   PetscCall(VecGetArray(user.lambda, &y_ptr));
   y_ptr[0] = 2 * (u_ptr[0] - 1.5967);
@@ -366,19 +342,17 @@ int main(int argc, char **argv)
   PetscCall(VecRestoreArray(user.U, &y_ptr));
   PetscCall(VecSet(user.mup, 0));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set number of cost functions.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set number of cost functions.
   PetscCall(TSSetCostGradients(ts, 1, &user.lambda, &user.mup));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      The adjoint vector mup has to be reset for each adjoint step when
      using the tracking method as we want to treat the parameters at each
      time step one at a time and prevent accumulation of the sensitivities
      from parameters at previous time steps.
      This is not necessary for the global method as each time dependent
      parameter is treated as an independent parameter.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   if (sa == SA_TRACK) {
     for (user.adj_idx = user.max_steps; user.adj_idx > 0; user.adj_idx--) {
       PetscCall(VecSet(user.mup, 0));
@@ -388,9 +362,7 @@ int main(int argc, char **argv)
   }
   if (sa == SA_GLOBAL) PetscCall(TSAdjointSolve(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Display adjoint sensitivities wrt parameters and initial conditions
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Display adjoint sensitivities wrt parameters and initial conditions
   if (sa == SA_TRACK) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n sensitivity wrt  mu1: d[cost]/d[mu1]\n"));
     PetscCall(VecView(user.sens_mu1, PETSC_VIEWER_STDOUT_WORLD));
@@ -406,10 +378,10 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n sensitivity wrt initial conditions: d[cost]/d[u(t=0)]\n"));
   PetscCall(VecView(user.lambda, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space!
      All PETSc objects should be destroyed when they are no longer needed.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(MatDestroy(&user.A));
   PetscCall(MatDestroy(&user.Jacp));
   PetscCall(VecDestroy(&user.U));

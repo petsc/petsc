@@ -31,11 +31,11 @@ static inline PetscErrorCode PetscErrorMemoryMessage(PetscErrorCode n)
   if (ierr) return ierr;
   ierr = PetscOptionsHasName(NULL, NULL, "-malloc_view_threshold", &flg3);
   if (ierr) return ierr;
-  if (flg2 || flg3) ierr = PetscMallocView(stdout);
+  if (flg2 == PETSC_TRUE || flg3 == PETSC_TRUE) ierr = PetscMallocView(stdout);
   else {
     ierr = (*PetscErrorPrintf)("Memory allocated %.0f Memory used by process %.0f\n", mem, rss);
     if (ierr) return ierr;
-    if (flg1) ierr = PetscMallocDump(stdout);
+    if (flg1 == PETSC_TRUE) ierr = PetscMallocDump(stdout);
     else ierr = (*PetscErrorPrintf)("Try running with -on_error_malloc_dump or -malloc_view for info.\n");
   }
   return ierr;

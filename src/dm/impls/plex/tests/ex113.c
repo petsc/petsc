@@ -9,19 +9,21 @@ The discrete solution is the exact interpolant of u = 1 + x + 2y, so grad u_h = 
 
 static PetscErrorCode u_func(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
+  PetscFunctionBeginUser;
   u[0] = 1.0 + x[0] + 2.0 * x[1];
-  return PETSC_SUCCESS;
+  PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 // Exact gradient of u along n, or the full gradient when n is NULL
 static PetscErrorCode grad_u_func(PetscInt dim, PetscReal time, const PetscReal x[], const PetscReal n[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
+  PetscFunctionBeginUser;
   if (n != NULL) u[0] = 1.0 * n[0] + 2.0 * n[1];
   else {
     u[0] = 1.0;
     u[1] = 2.0;
   }
-  return PETSC_SUCCESS;
+  PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode SetupDM(DM dm, PetscBool essential)

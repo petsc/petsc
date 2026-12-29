@@ -38,7 +38,7 @@ typedef struct {
 
 PetscErrorCode ProcessOptions(AppCtx *options)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   options->subdim = 2;
 
   PetscOptionsBegin(PETSC_COMM_SELF, "", "Filtering Problem Options", "DMPLEX");

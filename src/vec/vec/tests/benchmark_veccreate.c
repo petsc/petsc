@@ -6,7 +6,7 @@ static char help[] = "Benchmark VecCreate() for GPU vectors.\n\
 
 int main(int argc, char **argv)
 {
-  PetscInt           i, n = 5, iter = 10;
+  PetscInt           n = 5, iter = 10;
   Vec                x;
   PetscLogDouble     v0, v1;
   PetscMemType       memtype;
@@ -18,7 +18,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-iter", &iter, NULL));
 
-  for (i = 0; i < iter; i++) {
+  for (PetscInt i = 0; i < iter; i++) {
     PetscCall(PetscTime(&v0));
     PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
     PetscCall(VecSetSizes(x, PETSC_DECIDE, n));

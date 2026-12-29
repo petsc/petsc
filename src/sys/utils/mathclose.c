@@ -18,11 +18,11 @@ PetscBool PetscIsCloseAtTol(PetscReal a, PetscReal b, PetscReal rtol, PetscReal 
 {
   PetscReal diff;
   /* NaN is not considered close to any other value, including NaN */
-  if (PetscIsNanReal(a) || PetscIsNanReal(b)) return PETSC_FALSE;
+  if (PetscIsNanReal(a) == PETSC_TRUE || PetscIsNanReal(b) == PETSC_TRUE) return PETSC_FALSE;
   /* Fast path for exact equality or two infinities of same sign */
   if (a == b) return PETSC_TRUE;
   /* Handle two infinities of opposite sign */
-  if (PetscIsInfReal(a) || PetscIsInfReal(b)) return PETSC_FALSE;
+  if (PetscIsInfReal(a) == PETSC_TRUE || PetscIsInfReal(b) == PETSC_TRUE) return PETSC_FALSE;
   /* Cannot error if tolerances are negative */
   rtol = PetscAbsReal(rtol);
   atol = PetscAbsReal(atol);

@@ -383,7 +383,7 @@ int main(int argc, char **argv)
   PetscSF          sfVert, sfMig, sfPart;
   PetscPartitioner part;
   PetscSection     s;
-  PetscInt        *cells, c;
+  PetscInt        *cells;
   PetscMPIInt      size, rank;
   PetscBool        box = PETSC_FALSE, field = PETSC_FALSE, quadsmesh = PETSC_FALSE, trisquadsmesh = PETSC_FALSE, prismsmesh = PETSC_FALSE, hexprismmesh = PETSC_FALSE;
 
@@ -398,40 +398,38 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-trisquadsmesh", &trisquadsmesh, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-prismsmesh", &prismsmesh, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-hexprismmesh", &hexprismmesh, NULL));
-  PetscCheck(1 == (box ? 1 : 0) + (quadsmesh ? 1 : 0) + (trisquadsmesh ? 1 : 0) + (prismsmesh ? 1 : 0) + (hexprismmesh ? 1 : 0), PETSC_COMM_WORLD, PETSC_ERR_SUP, "Specify one and only one of -box, -quadsmesh or -prismsmesh");
+  PetscCheck(1 == (box == PETSC_TRUE ? 1 : 0) + (quadsmesh == PETSC_TRUE ? 1 : 0) + (trisquadsmesh == PETSC_TRUE ? 1 : 0) + (prismsmesh == PETSC_TRUE ? 1 : 0) + (hexprismmesh == PETSC_TRUE ? 1 : 0), PETSC_COMM_WORLD, PETSC_ERR_SUP, "Specify one and only one of -box, -quadsmesh or -prismsmesh");
 
   PetscCall(DMPlexCreate(PETSC_COMM_WORLD, &dm));
-  if (box) {
+  if (box == PETSC_TRUE) {
     PetscCall(DMSetType(dm, DMPLEX));
     PetscCall(DMSetFromOptions(dm));
   } else {
-    if (quadsmesh) {
+    if (quadsmesh == PETSC_TRUE) {
       Nc                        = sNLoclCells2x5Mesh; //Same on each rank for this example...
       PetscInt Nv               = sNGlobVerts2x5Mesh;
       InitPartForRank[0]        = &sInitialPartition2x5Mesh[0][0];
       InitPartForRank[1]        = &sInitialPartition2x5Mesh[1][0];
       const PetscInt (*Conn)[4] = sConnectivity2x5Mesh;
 
-      const PetscInt Ncor = 4;
-      const PetscInt dim  = 2;
+      const PetscInt Ncor = 4, dim = 2;
 
       PetscCall(PetscMalloc1(Nc * Ncor, &cells));
-      for (c = 0; c < Nc; ++c) {
-        PetscInt cell = (InitPartForRank[rank])[c], cor;
+      for (PetscInt c = 0; c < Nc; ++c) {
+        PetscInt cell = (InitPartForRank[rank])[c];
 
-        for (cor = 0; cor < Ncor; ++cor) cells[c * Ncor + cor] = Conn[cell][cor];
+        for (PetscInt cor = 0; cor < Ncor; ++cor) cells[c * Ncor + cor] = Conn[cell][cor];
       }
       PetscCall(DMSetDimension(dm, dim));
       PetscCall(DMPlexBuildFromCellListParallel(dm, Nc, PETSC_DECIDE, Nv, Ncor, cells, &sfVert, NULL));
-    } else if (trisquadsmesh) {
+    } else if (trisquadsmesh == PETSC_TRUE) {
       Nc                        = sNLoclCellsMixedTQMesh; //Same on each rank for this example...
       PetscInt Nv               = sNGlobVertsMixedTQMesh;
       InitPartForRank[0]        = &sInitialPartitionMixedTQMesh[0][0];
       InitPartForRank[1]        = &sInitialPartitionMixedTQMesh[1][0];
       const PetscInt (*Conn)[4] = sConnectivityMixedTQMesh;
 
-      const PetscInt NcorMax = 4;
-      const PetscInt dim     = 2;
+      const PetscInt NcorMax = 4, dim = 2;
 
       /* Create a PetscSection and taking care to exclude nodes with "-1" into element connectivity: */
       PetscSection s;
@@ -443,10 +441,9 @@ int main(int argc, char **argv)
 
       PetscCall(PetscMalloc1(Nc * NcorMax, &cells));
       PetscInt count = 0;
-      for (c = 0; c < Nc; ++c) {
-        PetscInt cell         = (InitPartForRank[rank])[c], cor;
-        PetscInt nbElemVertex = ((-1 == Conn[cell][NcorMax - 1]) ? 3 : 4);
-        for (cor = 0; cor < nbElemVertex; ++cor) {
+      for (PetscInt c = 0; c < Nc; ++c) {
+        PetscInt cell = (InitPartForRank[rank])[c], nbElemVertex = ((-1 == Conn[cell][NcorMax - 1]) ? 3 : 4);
+        for (PetscInt cor = 0; cor < nbElemVertex; ++cor) {
           cells[count] = Conn[cell][cor];
           ++count;
         }
@@ -458,33 +455,31 @@ int main(int argc, char **argv)
       PetscCall(PetscSectionView(s, PETSC_VIEWER_STDOUT_WORLD));
       PetscCall(DMPlexBuildFromCellSectionParallel(dm, Nc, PETSC_DECIDE, Nv, s, cells, &sfVert, NULL));
       PetscCall(PetscSectionDestroy(&s));
-    } else if (prismsmesh) {
+    } else if (prismsmesh == PETSC_TRUE) {
       Nc                        = sNLoclCellsPrismsMesh; //Same on each rank for this example...
       PetscInt Nv               = sNGlobVertsPrismsMesh;
       InitPartForRank[0]        = &sInitialPartitionPrismsMesh[0][0];
       InitPartForRank[1]        = &sInitialPartitionPrismsMesh[1][0];
       const PetscInt (*Conn)[6] = sConnectivityPrismsMesh;
 
-      const PetscInt Ncor = 6;
-      const PetscInt dim  = 3;
+      const PetscInt Ncor = 6, dim = 3;
 
       PetscCall(PetscMalloc1(Nc * Ncor, &cells));
-      for (c = 0; c < Nc; ++c) {
-        PetscInt cell = (InitPartForRank[rank])[c], cor;
+      for (PetscInt c = 0; c < Nc; ++c) {
+        PetscInt cell = (InitPartForRank[rank])[c];
 
-        for (cor = 0; cor < Ncor; ++cor) cells[c * Ncor + cor] = Conn[cell][cor];
+        for (PetscInt cor = 0; cor < Ncor; ++cor) cells[c * Ncor + cor] = Conn[cell][cor];
       }
       PetscCall(DMSetDimension(dm, dim));
       PetscCall(DMPlexBuildFromCellListParallel(dm, Nc, PETSC_DECIDE, Nv, Ncor, cells, &sfVert, NULL));
-    } else if (hexprismmesh) {
+    } else if (hexprismmesh == PETSC_TRUE) {
       Nc                        = sNLoclCellsHexPrismMesh[rank]; //Same on each rank for this example...
       PetscInt Nv               = sNGlobVertsHexPrismMesh;
       InitPartForRank[0]        = &sInitialPartitionHexPrismMesh[0][0];
       InitPartForRank[1]        = &sInitialPartitionHexPrismMesh[1][0];
       const PetscInt (*Conn)[8] = sConnectivityHexPrismMesh;
 
-      const PetscInt NcorMax = 8;
-      const PetscInt dim     = 3;
+      const PetscInt NcorMax = 8, dim = 3;
 
       /* Create a PetscSection and taking care to exclude nodes with "-1" into element connectivity: */
       PetscSection s;
@@ -496,10 +491,9 @@ int main(int argc, char **argv)
 
       PetscCall(PetscMalloc1(Nc * NcorMax, &cells));
       PetscInt count = 0;
-      for (c = 0; c < Nc; ++c) {
-        PetscInt cell         = (InitPartForRank[rank])[c], cor;
-        PetscInt nbElemVertex = ((-1 == Conn[cell][NcorMax - 1]) ? 6 : 8);
-        for (cor = 0; cor < nbElemVertex; ++cor) {
+      for (PetscInt c = 0; c < Nc; ++c) {
+        PetscInt cell = (InitPartForRank[rank])[c], nbElemVertex = ((-1 == Conn[cell][NcorMax - 1]) ? 6 : 8);
+        for (PetscInt cor = 0; cor < nbElemVertex; ++cor) {
           cells[count] = Conn[cell][cor];
           ++count;
         }
@@ -522,9 +516,8 @@ int main(int argc, char **argv)
   PetscCall(DMSetUseNatural(dm, PETSC_TRUE));
   PetscCall(DMViewFromOptions(dm, NULL, "-dm_view"));
 
-  if (field) {
-    const PetscInt Nf         = 1;
-    const PetscInt numBC      = 0;
+  if (field == PETSC_TRUE) {
+    const PetscInt Nf = 1, numBC = 0;
     const PetscInt numComp[1] = {1};
     PetscInt       numDof[4]  = {0, 0, 0, 0};
     PetscInt       dim;
@@ -563,7 +556,7 @@ int main(int argc, char **argv)
   //Copying the initial partition into the "natural" vector:
   PetscCall(VecZeroEntries(lNatVec));
   PetscCall(VecGetArray(lNatVec, &lNatVecArray));
-  for (c = 0; c < Nc; ++c) lNatVecArray[c] = (InitPartForRank[rank])[c];
+  for (PetscInt c = 0; c < Nc; ++c) lNatVecArray[c] = (InitPartForRank[rank])[c];
   PetscCall(VecRestoreArray(lNatVec, &lNatVecArray));
 
   PetscCall(DMGetGlobalVector(ddm, &lGlobalVec));
@@ -617,8 +610,7 @@ int main(int argc, char **argv)
   PetscCall(DMRestoreGlobalVector(dm, &lNatVec));
   PetscCall(DMRestoreGlobalVector(ddm, &lGlobalVec));
 
-  const PetscBool lUseCone    = PETSC_FALSE;
-  const PetscBool lUseClosure = PETSC_TRUE;
+  const PetscBool lUseCone = PETSC_FALSE, lUseClosure = PETSC_TRUE;
   PetscCall(DMSetBasicAdjacency(ddm, lUseCone, lUseClosure));
   const PetscInt lNbCellsInOverlap = 1;
   PetscSF        lSFMigrationOvl;

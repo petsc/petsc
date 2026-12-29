@@ -12,11 +12,13 @@
 PetscErrorCode MatSolve_SeqBAIJ_2_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  const PetscInt     n = a->mbs, *vi, *ai = a->i, *aj = a->j, *diag = a->diag;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *vi, *ai = a->i, *aj = a->j, *diag = a->diag;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar       *x, s1, s2, x1, x2;
+  PetscScalar        s1, s2, x1, x2;
+  PetscScalar       *x;
   const PetscScalar *b;
-  PetscInt           jdx, idt, idx, nz, i;
+  PetscInt           jdx, idt, idx, nz;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(bb, &b));
@@ -26,7 +28,7 @@ PetscErrorCode MatSolve_SeqBAIJ_2_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx)
   idx  = 0;
   x[0] = b[0];
   x[1] = b[1];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v  = aa + 4 * ai[i];
     vi = aj + ai[i];
     nz = diag[i] - ai[i];
@@ -45,7 +47,7 @@ PetscErrorCode MatSolve_SeqBAIJ_2_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx)
     x[1 + idx] = s2;
   }
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 4 * diag[i] + 4;
     vi  = aj + diag[i] + 1;
     nz  = ai[i + 1] - diag[i] - 1;
@@ -74,10 +76,12 @@ PetscErrorCode MatSolve_SeqBAIJ_2_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx)
 PetscErrorCode MatSolve_SeqBAIJ_2_NaturalOrdering(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  const PetscInt     n = a->mbs, *vi, *ai = a->i, *aj = a->j, *adiag = a->diag;
-  PetscInt           i, k, nz, idx, idt, jdx;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *vi, *ai = a->i, *aj = a->j, *adiag = a->diag;
+  PetscInt           nz, idx, idt, jdx;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar       *x, s1, s2, x1, x2;
+  PetscScalar        s1, s2, x1, x2;
+  PetscScalar       *x;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -87,7 +91,7 @@ PetscErrorCode MatSolve_SeqBAIJ_2_NaturalOrdering(Mat A, Vec bb, Vec xx)
   idx  = 0;
   x[0] = b[idx];
   x[1] = b[1 + idx];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + 4 * ai[i];
     vi  = aj + ai[i];
     nz  = ai[i + 1] - ai[i];
@@ -96,7 +100,7 @@ PetscErrorCode MatSolve_SeqBAIJ_2_NaturalOrdering(Mat A, Vec bb, Vec xx)
     s2  = b[1 + idx];
     PetscPrefetchBlock(vi + nz, nz, 0, PETSC_PREFETCH_HINT_NTA);
     PetscPrefetchBlock(v + 4 * nz, 4 * nz, 0, PETSC_PREFETCH_HINT_NTA);
-    for (k = 0; k < nz; k++) {
+    for (PetscInt k = 0; k < nz; k++) {
       jdx = 2 * vi[k];
       x1  = x[jdx];
       x2  = x[1 + jdx];
@@ -109,7 +113,7 @@ PetscErrorCode MatSolve_SeqBAIJ_2_NaturalOrdering(Mat A, Vec bb, Vec xx)
   }
 
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 4 * (adiag[i + 1] + 1);
     vi  = aj + adiag[i + 1] + 1;
     nz  = adiag[i] - adiag[i + 1] - 1;
@@ -118,7 +122,7 @@ PetscErrorCode MatSolve_SeqBAIJ_2_NaturalOrdering(Mat A, Vec bb, Vec xx)
     s2  = x[1 + idt];
     PetscPrefetchBlock(vi + nz, nz, 0, PETSC_PREFETCH_HINT_NTA);
     PetscPrefetchBlock(v + 4 * nz, 4 * nz, 0, PETSC_PREFETCH_HINT_NTA);
-    for (k = 0; k < nz; k++) {
+    for (PetscInt k = 0; k < nz; k++) {
       idx = 2 * vi[k];
       x1  = x[idx];
       x2  = x[1 + idx];
@@ -140,10 +144,12 @@ PetscErrorCode MatSolve_SeqBAIJ_2_NaturalOrdering(Mat A, Vec bb, Vec xx)
 PetscErrorCode MatForwardSolve_SeqBAIJ_2_NaturalOrdering(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  const PetscInt     n = a->mbs, *vi, *ai = a->i, *aj = a->j;
-  PetscInt           i, k, nz, idx, jdx;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *vi, *ai = a->i, *aj = a->j;
+  PetscInt           nz, idx, jdx;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar       *x, s1, s2, x1, x2;
+  PetscScalar        s1, s2, x1, x2;
+  PetscScalar       *x;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -153,7 +159,7 @@ PetscErrorCode MatForwardSolve_SeqBAIJ_2_NaturalOrdering(Mat A, Vec bb, Vec xx)
   idx  = 0;
   x[0] = b[idx];
   x[1] = b[1 + idx];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + 4 * ai[i];
     vi  = aj + ai[i];
     nz  = ai[i + 1] - ai[i];
@@ -162,7 +168,7 @@ PetscErrorCode MatForwardSolve_SeqBAIJ_2_NaturalOrdering(Mat A, Vec bb, Vec xx)
     s2  = b[1 + idx];
     PetscPrefetchBlock(vi + nz, nz, 0, PETSC_PREFETCH_HINT_NTA);
     PetscPrefetchBlock(v + 4 * nz, 4 * nz, 0, PETSC_PREFETCH_HINT_NTA);
-    for (k = 0; k < nz; k++) {
+    for (PetscInt k = 0; k < nz; k++) {
       jdx = 2 * vi[k];
       x1  = x[jdx];
       x2  = x[1 + jdx];
@@ -183,10 +189,12 @@ PetscErrorCode MatForwardSolve_SeqBAIJ_2_NaturalOrdering(Mat A, Vec bb, Vec xx)
 PetscErrorCode MatBackwardSolve_SeqBAIJ_2_NaturalOrdering(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  const PetscInt     n = a->mbs, *vi, *aj = a->j, *adiag = a->diag;
-  PetscInt           i, k, nz, idx, idt;
+  const PetscInt     n = a->mbs;
+  const PetscInt    *vi, *aj = a->j, *adiag = a->diag;
+  PetscInt           nz, idx, idt;
   const MatScalar   *aa = a->a, *v;
-  PetscScalar       *x, s1, s2, x1, x2;
+  PetscScalar        s1, s2, x1, x2;
+  PetscScalar       *x;
   const PetscScalar *b;
 
   PetscFunctionBegin;
@@ -194,7 +202,7 @@ PetscErrorCode MatBackwardSolve_SeqBAIJ_2_NaturalOrdering(Mat A, Vec bb, Vec xx)
   PetscCall(VecGetArray(xx, &x));
 
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 4 * (adiag[i + 1] + 1);
     vi  = aj + adiag[i + 1] + 1;
     nz  = adiag[i] - adiag[i + 1] - 1;
@@ -203,7 +211,7 @@ PetscErrorCode MatBackwardSolve_SeqBAIJ_2_NaturalOrdering(Mat A, Vec bb, Vec xx)
     s2  = b[1 + idt];
     PetscPrefetchBlock(vi + nz, nz, 0, PETSC_PREFETCH_HINT_NTA);
     PetscPrefetchBlock(v + 4 * nz, 4 * nz, 0, PETSC_PREFETCH_HINT_NTA);
-    for (k = 0; k < nz; k++) {
+    for (PetscInt k = 0; k < nz; k++) {
       idx = 2 * vi[k];
       x1  = x[idx];
       x2  = x[1 + idx];

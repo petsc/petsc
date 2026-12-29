@@ -10,13 +10,14 @@ int main(int argc, char **args)
 {
   PetscCommShared scomm;
   MPI_Comm        comm;
-  PetscMPIInt     lrank, rank, size, i;
+  PetscMPIInt     lrank, rank, size;
   Vec             x, y;
   VecScatter      vscat;
   IS              isstride, isblock;
   PetscViewer     singleton;
   PetscInt        indices[] = {0, 1, 2};
 
+  PetscFunctionBeginUser;
   PetscInitialize(&argc, &args, NULL, help);
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -25,7 +26,7 @@ int main(int argc, char **args)
   PetscCall(PetscCommDuplicate(PETSC_COMM_WORLD, &comm, NULL));
   PetscCall(PetscCommSharedGet(comm, &scomm));
 
-  for (i = 0; i < size; i++) {
+  for (PetscMPIInt i = 0; i < size; i++) {
     PetscCall(PetscCommSharedGlobalToLocal(scomm, i, &lrank));
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d] Global rank %d shared memory comm rank %d\n", rank, i, lrank));
   }

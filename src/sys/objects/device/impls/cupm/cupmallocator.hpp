@@ -18,9 +18,7 @@ namespace device
 namespace cupm
 {
 
-// ==========================================================================================
 // CUPM Host Allocator
-// ==========================================================================================
 
 template <DeviceType T, typename PetscType = char>
 class HostAllocator;
@@ -72,9 +70,7 @@ inline PetscErrorCode HostAllocator<T, P>::uninitialized_copy(value_type *dest, 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // CUPM Device Allocator
-// ==========================================================================================
 
 template <DeviceType T, typename PetscType = char>
 class DeviceAllocator;

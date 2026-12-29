@@ -27,7 +27,7 @@ int main(int argc, char **argv)
   Mat         J, B;                /* Jacobian matrix-free, explicit preconditioner */
   AppCtx      user;                /* user-defined work context */
   PetscScalar h, xp  = 0.0, v;
-  PetscInt    its, n = 5, i;
+  PetscInt    its, n = 5;
   PetscBool   puremf = PETSC_FALSE;
 
   PetscFunctionBeginUser;
@@ -48,7 +48,7 @@ int main(int argc, char **argv)
   PetscCall(MatCreateSeqAIJ(PETSC_COMM_SELF, n, n, 3, NULL, &B));
 
   /* Store right-hand side of PDE and exact solution */
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v = 6.0 * xp + PetscPowScalar(xp + 1.e-12, 6.0); /* +1.e-12 is to prevent 0^6 */
     PetscCall(VecSetValues(F, 1, &i, &v, INSERT_VALUES));
     v = xp * xp * xp;
@@ -91,7 +91,7 @@ int main(int argc, char **argv)
 
   /* Set various routines and options */
   PetscCall(SNESSetFunction(snes, r, FormFunction, F));
-  if (user.variant) {
+  if (user.variant == PETSC_TRUE) {
     /* this approach is not normally needed, one should use the MatCreateSNESMF() below usually */
     PetscCall(MatCreateMFFD(PETSC_COMM_WORLD, n, n, n, n, &J));
     PetscCall(MatMFFDSetFunction(J, (PetscErrorCode (*)(void *, Vec, Vec))SNESComputeFunction, snes));
@@ -114,7 +114,7 @@ int main(int argc, char **argv)
   }
 
   /* Set various routines and options */
-  PetscCall(SNESSetJacobian(snes, J, puremf ? J : B, puremf ? FormJacobianNoMatrix : FormJacobian, &user));
+  PetscCall(SNESSetJacobian(snes, J, puremf == PETSC_TRUE ? J : B, puremf == PETSC_TRUE ? FormJacobianNoMatrix : FormJacobian, &user));
   PetscCall(SNESSetFromOptions(snes));
 
   /* Solve nonlinear system */
@@ -160,7 +160,7 @@ int main(int argc, char **argv)
     PetscCall(VecSet(U, 2.0));
     PetscCall(MatMFFDSetBase(J, U, NULL));
     PetscCall(MatMult(J, U, yref));
-    for (i = 0; i < 2; i++) {
+    for (PetscInt i = 0; i < 2; i++) {
       PetscCall(MatSNESMFSetReuseBase(J, i ? PETSC_TRUE : PETSC_FALSE));
       PetscCall(MatSNESMFGetReuseBase(J, &reuse));
       PetscCheck(reuse == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected forced reuse of the SNES residual with a manual base");
@@ -196,13 +196,13 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* --------------------  Evaluate Function F(x) --------------------- */
+// Evaluate Function F(x)
 
 PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, void *dummy)
 {
   const PetscScalar *xx, *FF;
   PetscScalar       *ff, d;
-  PetscInt           i, n;
+  PetscInt           n;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(x, &xx));
@@ -212,7 +212,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, void *dummy)
   d     = (PetscReal)(n - 1);
   d     = d * d;
   ff[0] = xx[0];
-  for (i = 1; i < n - 1; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - FF[i];
+  for (PetscInt i = 1; i < n - 1; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - FF[i];
   ff[n - 1] = xx[n - 1] - 1.0;
   PetscCall(VecRestoreArrayRead(x, &xx));
   PetscCall(VecRestoreArray(f, &ff));
@@ -235,13 +235,9 @@ PetscErrorCode FormFunctioni(void *dummy, PetscInt i, Vec x, PetscScalar *s)
   PetscCall(VecGetSize(x, &n));
   d = (PetscReal)(n - 1);
   d = d * d;
-  if (i == 0) {
-    *s = xx[0];
-  } else if (i == n - 1) {
-    *s = xx[n - 1] - 1.0;
-  } else {
-    *s = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - FF[i];
-  }
+  if (i == 0) *s = xx[0];
+  else if (i == n - 1) *s = xx[n - 1] - 1.0;
+  else *s = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - FF[i];
   PetscCall(VecRestoreArrayRead(x, &xx));
   PetscCall(VecRestoreArrayRead(F, &FF));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -260,7 +256,7 @@ PetscErrorCode OtherFunctionForDifferencing(void *dummy, Vec x, Vec f)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------  Form initial approximation ----------------- */
+// Form initial approximation
 
 PetscErrorCode FormInitialGuess(SNES snes, Vec x)
 {
@@ -268,7 +264,7 @@ PetscErrorCode FormInitialGuess(SNES snes, Vec x)
   PetscCall(VecSet(x, 0.5));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------  Evaluate Jacobian F'(x) -------------------- */
+// Evaluate Jacobian F'(x)
 /*  Evaluates a matrix that is used to precondition the matrix-free
     jacobian. In this case, the explicit matrix used to compute the preconditioner is
     also EXACTLY the Jacobian. In general, it would be some lower
@@ -306,7 +302,7 @@ PetscErrorCode FormJacobian(SNES snes, Vec x, Mat jac, Mat B, void *dummy)
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
   PetscCall(VecRestoreArrayRead(x, &xx));
 
-  if (user->variant) PetscCall(MatMFFDSetBase(jac, x, NULL));
+  if (user->variant == PETSC_TRUE) PetscCall(MatMFFDSetBase(jac, x, NULL));
   PetscCall(MatAssemblyBegin(jac, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(jac, MAT_FINAL_ASSEMBLY));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -317,13 +313,13 @@ PetscErrorCode FormJacobianNoMatrix(SNES snes, Vec x, Mat jac, Mat B, void *dumm
   AppCtx *user = (AppCtx *)dummy;
 
   PetscFunctionBeginUser;
-  if (user->variant) PetscCall(MatMFFDSetBase(jac, x, NULL));
+  if (user->variant == PETSC_TRUE) PetscCall(MatMFFDSetBase(jac, x, NULL));
   PetscCall(MatAssemblyBegin(jac, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(jac, MAT_FINAL_ASSEMBLY));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------  User-defined monitor ----------------------- */
+// User-defined monitor
 
 PetscErrorCode Monitor(SNES snes, PetscInt its, PetscReal fnorm, void *dummy)
 {

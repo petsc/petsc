@@ -71,7 +71,7 @@ int main(int argc, char **args)
   PetscCall(MatDenseGetSubMatrix(A, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, &S));
   PetscCall(MatGetLayouts(S, NULL, &scmap));
   PetscCall(PetscLayoutCompare(scmap, cmap, &same));
-  PetscCheck(same, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Submatrix did not adopt the new column layout");
+  PetscCheck(same == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Submatrix did not adopt the new column layout");
   PetscCall(MatMult(S, x, y));
   PetscCall(MatDenseRestoreSubMatrix(A, &S));
   PetscCall(VecAXPY(y, -1.0, yref));

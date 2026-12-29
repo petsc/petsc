@@ -9,7 +9,7 @@ static PetscErrorCode CheckSnapshot(Vec x, VecState *saved, PetscBool expected)
 
   PetscFunctionBeginUser;
   PetscCall(VecStateCompareUpdate(x, saved, &same));
-  PetscCheck(same == expected, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Snapshot unexpectedly %s", same ? "matched" : "did not match");
+  PetscCheck(same == expected, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Snapshot unexpectedly %s", same == PETSC_TRUE ? "matched" : "did not match");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -127,7 +127,7 @@ int main(int argc, char **argv)
   PetscCall(VecGetState(W, &wstate));
   wstate.state = vstate.state;
   PetscCall(VecStateCompare(vstate, wstate, &same));
-  PetscCheck(!same, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Snapshots of different vectors matched");
+  PetscCheck(same == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Snapshots of different vectors matched");
 
   /*
    * Copy while data is invalid

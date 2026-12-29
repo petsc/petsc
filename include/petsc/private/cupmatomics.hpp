@@ -1,8 +1,6 @@
 #pragma once
 
-/*====================================================================================*/
-/*                             Atomic operations on device                            */
-/*====================================================================================*/
+// Atomic operations on device
 #include <petscdevice_cupm.h>
 #include <petscpkg_version.h>
 

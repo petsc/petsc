@@ -29,11 +29,9 @@ int main(int argc, char **argv)
   HalfL2Ctx   *ctx;
   MPI_Comm     comm;
   PetscInt     n = 10, m = 10;
-  Mat          A;
-  Vec          target;
+  Mat          A, H2;
+  Vec          target, x_term, x_callback, x2, diff;
   CallbackCtx *cb_ctx;
-  Vec          x_term, x_callback, x2, diff;
-  Mat          H2;
   PetscReal    norm_diff, diag_val = 1.1;
   PetscBool    opt, is_diag, is_cdiag, is_aij, is_dense, fd_notpossible;
   const char  *mtype         = MATAIJ;
@@ -58,14 +56,14 @@ int main(int argc, char **argv)
   PetscCall(PetscNew(&ctx));
 
   /* Initialize typeName to default if option was not set */
-  if (!opt) PetscCall(PetscStrcpy(typeName, mtype));
+  if (opt == PETSC_FALSE) PetscCall(PetscStrcpy(typeName, mtype));
 
   PetscCall(PetscStrcmp(typeName, MATDIAGONAL, &is_diag));
   PetscCall(PetscStrcmp(typeName, MATCONSTANTDIAGONAL, &is_cdiag));
   PetscCall(PetscStrcmp(typeName, MATAIJ, &is_aij));
   PetscCall(PetscStrcmp(typeName, MATDENSE, &is_dense));
   /* Create mapping matrix A: m x n (maps from solution space to term space) */
-  if (is_diag) {
+  if (is_diag == PETSC_TRUE) {
     /* Create a diagonal matrix */
     Vec      diag_vec;
     PetscInt diag_size;
@@ -78,11 +76,11 @@ int main(int argc, char **argv)
     PetscCall(VecSetRandom(diag_vec, NULL));
     PetscCall(MatCreateDiagonal(diag_vec, &A));
     PetscCall(VecDestroy(&diag_vec));
-  } else if (is_cdiag) {
+  } else if (is_cdiag == PETSC_TRUE) {
     /* Create a constant diagonal matrix */
     PetscCheck(m == n, comm, PETSC_ERR_ARG_INCOMP, "For constant diagonal matrix, m and n must be equal (got m=%" PetscInt_FMT ", n=%" PetscInt_FMT ")", m, n);
     PetscCall(MatCreateConstantDiagonal(comm, PETSC_DECIDE, PETSC_DECIDE, m, n, diag_val, &A));
-  } else if (is_dense) {
+  } else if (is_dense == PETSC_TRUE) {
     /* Create a dense matrix */
     PetscCall(MatCreateDense(comm, PETSC_DECIDE, PETSC_DECIDE, m, n, NULL, &A));
     PetscCall(MatSetFromOptions(A));
@@ -110,7 +108,7 @@ int main(int argc, char **argv)
   PetscCall(TaoTermSetCreateHessianMode(objective, PETSC_TRUE /* H == Hpre */, MATAIJ, NULL));
   PetscCall(TaoTermShellSetHessian(objective, FormHessian));
   PetscCall(TaoTermSetFromOptions(objective));
-  if (fd_notpossible) PetscCall(TaoTermShellSetIsComputeHessianFDPossible(objective, PETSC_BOOL3_FALSE));
+  if (fd_notpossible == PETSC_TRUE) PetscCall(TaoTermShellSetIsComputeHessianFDPossible(objective, PETSC_BOOL3_FALSE));
 
   PetscCall(TaoTermSetUp(objective));
 
@@ -140,7 +138,7 @@ int main(int argc, char **argv)
   PetscCall(MatCreateVecs(A, &x2, NULL));
 
   /* Create Hessian matrix A^T * A */
-  if (is_diag) {
+  if (is_diag == PETSC_TRUE) {
     Vec A_diag, H2_diag;
 
     PetscCall(MatCreateVecs(A, &A_diag, NULL));
@@ -150,9 +148,8 @@ int main(int argc, char **argv)
     PetscCall(MatCreateDiagonal(H2_diag, &H2));
     PetscCall(VecDestroy(&A_diag));
     PetscCall(VecDestroy(&H2_diag));
-  } else if (is_cdiag) {
-    PetscCall(MatCreateConstantDiagonal(comm, PETSC_DECIDE, PETSC_DECIDE, m, n, diag_val * diag_val, &H2));
-  } else {
+  } else if (is_cdiag == PETSC_TRUE) PetscCall(MatCreateConstantDiagonal(comm, PETSC_DECIDE, PETSC_DECIDE, m, n, diag_val * diag_val, &H2));
+  else {
     Mat       Htest, Hpretest;
     PetscBool is_h_dense;
 
@@ -162,7 +159,7 @@ int main(int argc, char **argv)
 
     PetscCall(TaoGetHessianMatrices(tao, &Htest, &Hpretest));
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)Htest, MATSEQDENSE, &is_h_dense));
-    if (is_h_dense) PetscCall(MatConvert(H2, MATDENSE, MAT_INPLACE_MATRIX, &H2));
+    if (is_h_dense == PETSC_TRUE) PetscCall(MatConvert(H2, MATDENSE, MAT_INPLACE_MATRIX, &H2));
   }
   /* Create second TAO solver */
   PetscCall(TaoCreate(comm, &tao2));
@@ -220,7 +217,7 @@ static PetscErrorCode FormFunctionGradient(TaoTerm term, Vec x, Vec params, Pets
 
   PetscFunctionBeginUser;
   PetscCall(TaoTermShellGetContext(term, &ctx));
-  if (params) {
+  if (params != NULL) {
     PetscCall(VecWAXPY(G, -1.0, params, x));
     PetscCall(VecDot(G, G, &v));
   } else {
@@ -250,13 +247,13 @@ static PetscErrorCode FormFunctionGradient(TaoTerm term, Vec x, Vec params, Pets
 static PetscErrorCode FormHessian(TaoTerm term, Vec x, Vec params, Mat H, Mat Hpre)
 {
   PetscFunctionBeginUser;
-  if (H) {
+  if (H != NULL) {
     PetscCall(MatZeroEntries(H));
     PetscCall(MatAssemblyBegin(H, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(H, MAT_FINAL_ASSEMBLY));
     PetscCall(MatShift(H, 1.0));
   }
-  if (Hpre && Hpre != H) {
+  if (Hpre != NULL && Hpre != H) {
     PetscCall(MatZeroEntries(Hpre));
     PetscCall(MatAssemblyBegin(Hpre, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(Hpre, MAT_FINAL_ASSEMBLY));
@@ -270,7 +267,7 @@ static PetscErrorCode CtxDestroy(PetscCtxRt ctx_ptr)
   HalfL2Ctx *ctx = *(HalfL2Ctx **)ctx_ptr;
 
   PetscFunctionBeginUser;
-  if (ctx) {
+  if (ctx != NULL) {
     PetscCall(VecDestroy(&ctx->pdiff_work));
     PetscCall(PetscFree(ctx));
     *(void **)ctx_ptr = NULL;
@@ -333,7 +330,7 @@ static PetscErrorCode FormHessian_Callback(Tao tao, Vec x, Mat H, Mat Hpre, void
 {
   PetscFunctionBeginUser;
   /* Hessian is constant: A^T * A, which should already be set in H */
-  if (Hpre && Hpre != H) PetscCall(MatCopy(H, Hpre, SAME_NONZERO_PATTERN));
+  if (Hpre != NULL && Hpre != H) PetscCall(MatCopy(H, Hpre, SAME_NONZERO_PATTERN));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

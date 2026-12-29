@@ -8,15 +8,15 @@ static PetscInt       project(PetscInt, PetscReal *, PetscReal, PetscReal *, Pet
 
 static PetscErrorCode solve(TAO_DF *df)
 {
-  PetscInt    i, j, innerIter, it, it2, luv, info;
-  PetscReal   gd, max, ak, bk, akold, bkold, lamnew, alpha, kktlam = 0.0, lam_ext;
-  PetscReal   DELTAsv, ProdDELTAsv;
-  PetscReal   c, *tempQ;
-  PetscReal  *x = df->x, *a = df->a, b = df->b, *l = df->l, *u = df->u, tol = df->tol;
-  PetscReal  *tempv = df->tempv, *y = df->y, *g = df->g, *d = df->d, *Qd = df->Qd;
-  PetscReal  *xplus = df->xplus, *tplus = df->tplus, *sk = df->sk, *yk = df->yk;
+  PetscReal   gd, max, ak, bk, akold, bkold, lamnew, alpha, kktlam = 0.0, lam_ext, DELTAsv, ProdDELTAsv, c;
+  PetscReal  *tempQ, *x = df->x, *a = df->a;
+  PetscReal   b = df->b;
+  PetscReal  *l = df->l, *u = df->u;
+  PetscReal   tol   = df->tol;
+  PetscReal  *tempv = df->tempv, *y = df->y, *g = df->g, *d = df->d, *Qd = df->Qd, *xplus = df->xplus, *tplus = df->tplus, *sk = df->sk, *yk = df->yk;
   PetscReal **Q = df->Q, *f = df->f, *t = df->t;
-  PetscInt    dim = df->dim, *ipt = df->ipt, *ipt2 = df->ipt2, *uv = df->uv;
+  PetscInt    it, it2, luv, info, dim = df->dim;
+  PetscInt   *ipt = df->ipt, *ipt2 = df->ipt2, *uv = df->uv;
 
   PetscCheck(dim >= 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected dim %" PetscInt_FMT " >= 0", dim);
   /* variables for the adaptive nonmonotone linesearch */
@@ -29,7 +29,7 @@ static PetscErrorCode solve(TAO_DF *df)
   if (tol <= 1.0e-5 || dim <= 20) ProdDELTAsv = 0.0F;
   else ProdDELTAsv = EPS_SV;
 
-  for (i = 0; i < dim; i++) tempv[i] = -x[i];
+  for (PetscInt i = 0; i < dim; i++) tempv[i] = -x[i];
 
   lam_ext = 0.0;
 
@@ -40,26 +40,26 @@ static PetscErrorCode solve(TAO_DF *df)
      g = Q*x + f; */
 
   it = 0;
-  for (i = 0; i < dim; i++) {
+  for (PetscInt i = 0; i < dim; i++) {
     if (PetscAbsReal(x[i]) > ProdDELTAsv) ipt[it++] = i;
   }
 
   PetscCall(PetscArrayzero(t, dim));
-  for (i = 0; i < it; i++) {
+  for (PetscInt i = 0; i < it; i++) {
     tempQ = Q[ipt[i]];
-    for (j = 0; j < dim; j++) t[j] += (tempQ[j] * x[ipt[i]]);
+    for (PetscInt j = 0; j < dim; j++) t[j] += (tempQ[j] * x[ipt[i]]);
   }
-  for (i = 0; i < dim; i++) g[i] = t[i] + f[i];
+  for (PetscInt i = 0; i < dim; i++) g[i] = t[i] + f[i];
 
   /* y = -(x_{k} - g_{k}) */
-  for (i = 0; i < dim; i++) y[i] = g[i] - x[i];
+  for (PetscInt i = 0; i < dim; i++) y[i] = g[i] - x[i];
 
   /* Project x_{k} - g_{k} */
   project(dim, a, b, y, l, u, tempv, &lam_ext, df);
 
   /* y = P(x_{k} - g_{k}) - x_{k} */
   max = ALPHA_MIN;
-  for (i = 0; i < dim; i++) {
+  for (PetscInt i = 0; i < dim; i++) {
     y[i] = tempv[i] - x[i];
     if (PetscAbsReal(y[i]) > max) max = PetscAbsReal(y[i]);
   }
@@ -70,7 +70,7 @@ static PetscErrorCode solve(TAO_DF *df)
 
   /* fv0 = f(x_{0}). Recall t = Q x_{k}  */
   fv0 = 0.0;
-  for (i = 0; i < dim; i++) fv0 += x[i] * (0.5 * t[i] + f[i]);
+  for (PetscInt i = 0; i < dim; i++) fv0 += x[i] * (0.5 * t[i] + f[i]);
 
   /* adaptive nonmonotone linesearch */
   L     = 2;
@@ -81,9 +81,9 @@ static PetscErrorCode solve(TAO_DF *df)
   akold = bkold = 0.0;
 
   /*     Iterator begins     */
-  for (innerIter = 1; innerIter <= df->maxPGMIter; innerIter++) {
+  for (PetscInt innerIter = 1; innerIter <= df->maxPGMIter; innerIter++) {
     /* tempv = -(x_{k} - alpha*g_{k}) */
-    for (i = 0; i < dim; i++) tempv[i] = alpha * g[i] - x[i];
+    for (PetscInt i = 0; i < dim; i++) tempv[i] = alpha * g[i] - x[i];
 
     /* Project x_{k} - alpha*g_{k} */
     project(dim, a, b, tempv, l, u, y, &lam_ext, df);
@@ -92,7 +92,7 @@ static PetscErrorCode solve(TAO_DF *df)
         d = P(x_{k} - alpha*g_{k}) - x_{k}
     */
     gd = 0.0;
-    for (i = 0; i < dim; i++) {
+    for (PetscInt i = 0; i < dim; i++) {
       d[i] = y[i] - x[i];
       gd += d[i] * g[i];
     }
@@ -102,41 +102,41 @@ static PetscErrorCode solve(TAO_DF *df)
     /* compute Qd = Q*d  or  Qd = Q*y - t depending on their sparsity */
 
     it = it2 = 0;
-    for (i = 0; i < dim; i++) {
+    for (PetscInt i = 0; i < dim; i++) {
       if (PetscAbsReal(d[i]) > (ProdDELTAsv * 1.0e-2)) ipt[it++] = i;
     }
-    for (i = 0; i < dim; i++) {
+    for (PetscInt i = 0; i < dim; i++) {
       if (PetscAbsReal(y[i]) > ProdDELTAsv) ipt2[it2++] = i;
     }
 
     PetscCall(PetscArrayzero(Qd, dim));
     /* compute Qd = Q*d */
     if (it < it2) {
-      for (i = 0; i < it; i++) {
+      for (PetscInt i = 0; i < it; i++) {
         tempQ = Q[ipt[i]];
-        for (j = 0; j < dim; j++) Qd[j] += (tempQ[j] * d[ipt[i]]);
+        for (PetscInt j = 0; j < dim; j++) Qd[j] += (tempQ[j] * d[ipt[i]]);
       }
     } else { /* compute Qd = Q*y-t */
-      for (i = 0; i < it2; i++) {
+      for (PetscInt i = 0; i < it2; i++) {
         tempQ = Q[ipt2[i]];
-        for (j = 0; j < dim; j++) Qd[j] += (tempQ[j] * y[ipt2[i]]);
+        for (PetscInt j = 0; j < dim; j++) Qd[j] += (tempQ[j] * y[ipt2[i]]);
       }
-      for (j = 0; j < dim; j++) Qd[j] -= t[j];
+      for (PetscInt j = 0; j < dim; j++) Qd[j] -= t[j];
     }
 
     /* ak = inner{d_{k}}{d_{k}} */
     ak = 0.0;
-    for (i = 0; i < dim; i++) ak += d[i] * d[i];
+    for (PetscInt i = 0; i < dim; i++) ak += d[i] * d[i];
 
     bk = 0.0;
-    for (i = 0; i < dim; i++) bk += d[i] * Qd[i];
+    for (PetscInt i = 0; i < dim; i++) bk += d[i] * Qd[i];
 
     if (bk > EPS * ak && gd < 0.0) lamnew = -gd / bk;
     else lamnew = 1.0;
 
     /* fv is computing f(x_{k} + d_{k}) */
     fv = 0.0;
-    for (i = 0; i < dim; i++) {
+    for (PetscInt i = 0; i < dim; i++) {
       xplus[i] = x[i] + d[i];
       tplus[i] = t[i] + Qd[i];
       fv += xplus[i] * (0.5 * tplus[i] + f[i]);
@@ -145,14 +145,14 @@ static PetscErrorCode solve(TAO_DF *df)
     /* fr is fref */
     if ((innerIter == 1 && fv >= fv0) || (innerIter > 1 && fv >= fr)) {
       fv = 0.0;
-      for (i = 0; i < dim; i++) {
+      for (PetscInt i = 0; i < dim; i++) {
         xplus[i] = x[i] + lamnew * d[i];
         tplus[i] = t[i] + lamnew * Qd[i];
         fv += xplus[i] * (0.5 * tplus[i] + f[i]);
       }
     }
 
-    for (i = 0; i < dim; i++) {
+    for (PetscInt i = 0; i < dim; i++) {
       sk[i] = xplus[i] - x[i];
       yk[i] = tplus[i] - t[i];
       x[i]  = xplus[i];
@@ -176,7 +176,7 @@ static PetscErrorCode solve(TAO_DF *df)
     }
 
     ak = bk = 0.0;
-    for (i = 0; i < dim; i++) {
+    for (PetscInt i = 0; i < dim; i++) {
       ak += sk[i] * sk[i];
       bk += sk[i] * yk[i];
     }
@@ -197,13 +197,13 @@ static PetscErrorCode solve(TAO_DF *df)
     /* at optimal, gradient of lagrangian w.r.t. x is zero */
 
     bk = 0.0;
-    for (i = 0; i < dim; i++) bk += x[i] * x[i];
+    for (PetscInt i = 0; i < dim; i++) bk += x[i] * x[i];
 
     if (PetscSqrtReal(ak) < tol * 10 * PetscSqrtReal(bk)) {
       it     = 0;
       luv    = 0;
       kktlam = 0.0;
-      for (i = 0; i < dim; i++) {
+      for (PetscInt i = 0; i < dim; i++) {
         /* x[i] is active hence lagrange multipliers for box constraints
                 are zero. The lagrange multiplier for ineq. const. is then
                 defined as below
@@ -218,14 +218,14 @@ static PetscErrorCode solve(TAO_DF *df)
       else {
         kktlam = kktlam / it;
         info   = 1;
-        for (i = 0; i < it; i++) {
+        for (PetscInt i = 0; i < it; i++) {
           if (PetscAbsReal(a[ipt[i]] * g[ipt[i]] + kktlam) > tol) {
             info = 0;
             break;
           }
         }
         if (info == 1) {
-          for (i = 0; i < luv; i++) {
+          for (PetscInt i = 0; i < luv; i++) {
             if (x[uv[i]] <= DELTAsv) {
               /* x[i] == lower bound, hence, lagrange multiplier (say, beta) for lower bound may
                      not be zero. So, the gradient without beta is > 0
@@ -276,7 +276,7 @@ static PetscErrorCode destroy_grad_list(Vec_Chain *head)
   Vec_Chain *p = head->next, *q;
 
   PetscFunctionBegin;
-  while (p) {
+  while (p != NULL) {
     q = p->next;
     PetscCall(VecDestroy(&p->V));
     PetscCall(PetscFree(p));
@@ -292,18 +292,13 @@ static PetscErrorCode TaoSolve_BMRM(Tao tao)
   TAO_BMRM *bmrm = (TAO_BMRM *)tao->data;
 
   /* Values and pointers to parts of the optimization problem */
-  PetscReal   f = 0.0;
-  Vec         W = tao->solution;
-  Vec         G = tao->gradient;
-  PetscReal   lambda;
-  PetscReal   bt;
+  PetscReal   f = 0.0, lambda, bt;
+  Vec         W = tao->solution, G = tao->gradient;
   Vec_Chain   grad_list, *tail_glist, *pgrad;
   PetscMPIInt rank;
 
   /* Used in converged criteria check */
-  PetscReal reg;
-  PetscReal jtwt = 0.0, max_jtwt, pre_epsilon, epsilon, jw, min_jw;
-  PetscReal innerSolverTol;
+  PetscReal reg, jtwt = 0.0, max_jtwt, pre_epsilon, epsilon, jw, min_jw, innerSolverTol;
   MPI_Comm  comm;
 
   PetscFunctionBegin;
@@ -327,7 +322,7 @@ static PetscErrorCode TaoSolve_BMRM(Tao tao)
   df.tol      = 1e-6;
   tao->reason = TAO_CONTINUE_ITERATING;
 
-  /*-----------------Algorithm Begins------------------------*/
+  // Algorithm Begins
   /* make the scatter */
   PetscCall(VecScatterCreateToZero(W, &bmrm->scatter, &bmrm->local_w));
   PetscCall(VecAssemblyBegin(bmrm->local_w));
@@ -366,7 +361,7 @@ static PetscErrorCode TaoSolve_BMRM(Tao tao)
       /* set up the Q */
       pgrad = grad_list.next;
       for (PetscInt i = 0; i <= tao->niter; i++) {
-        PetscCheck(pgrad, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Assert that there are at least tao->niter+1 pgrad available");
+        PetscCheck(pgrad != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Assert that there are at least tao->niter+1 pgrad available");
         PetscCall(VecDot(pgrad->V, bmrm->local_w, &reg));
         df.Q[i][tao->niter] = df.Q[tao->niter][i] = reg / lambda;
         pgrad                                     = pgrad->next;
@@ -439,7 +434,7 @@ static PetscErrorCode TaoSetup_BMRM(Tao tao)
 {
   PetscFunctionBegin;
   /* Allocate some arrays */
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -467,7 +462,7 @@ static PetscErrorCode TaoView_BMRM(Tao tao, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPopTab(viewer));
   }
@@ -511,7 +506,7 @@ PETSC_EXTERN PetscErrorCode TaoCreate_BMRM(Tao tao)
 
 static PetscErrorCode init_df_solver(TAO_DF *df)
 {
-  PetscInt i, n = INCRE_DIM;
+  PetscInt n = INCRE_DIM;
 
   PetscFunctionBegin;
   /* default values */
@@ -528,7 +523,7 @@ static PetscErrorCode init_df_solver(TAO_DF *df)
   PetscCall(PetscMalloc1(n, &df->x));
   PetscCall(PetscMalloc1(n, &df->Q));
 
-  for (i = 0; i < n; i++) PetscCall(PetscMalloc1(n, &df->Q[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall(PetscMalloc1(n, &df->Q[i]));
 
   PetscCall(PetscMalloc1(n, &df->g));
   PetscCall(PetscMalloc1(n, &df->y));
@@ -550,7 +545,7 @@ static PetscErrorCode init_df_solver(TAO_DF *df)
 static PetscErrorCode ensure_df_space(PetscInt dim, TAO_DF *df)
 {
   PetscReal *tmp, **tmp_Q;
-  PetscInt   i, n, old_n;
+  PetscInt   n, old_n;
 
   PetscFunctionBegin;
   df->dim = dim;
@@ -587,7 +582,7 @@ static PetscErrorCode ensure_df_space(PetscInt dim, TAO_DF *df)
   df->x = tmp;
 
   PetscCall(PetscMalloc1(n, &tmp_Q));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscCall(PetscMalloc1(n, &tmp_Q[i]));
     if (i < old_n) {
       PetscCall(PetscArraycpy(tmp_Q[i], df->Q[i], old_n));
@@ -690,8 +685,7 @@ static PetscReal phi(PetscReal *x, PetscInt n, PetscReal lambda, PetscReal *a, P
  */
 static PetscInt project(PetscInt n, PetscReal *a, PetscReal b, PetscReal *c, PetscReal *l, PetscReal *u, PetscReal *x, PetscReal *lam_ext, TAO_DF *df)
 {
-  PetscReal lambda, lambdal, lambdau, dlambda, lambda_new;
-  PetscReal r, rl, ru, s;
+  PetscReal lambda, lambdal, lambdau, dlambda, lambda_new, r, rl, ru, s;
   PetscInt  innerIter;
   PetscBool nonNegativeSlack = PETSC_FALSE;
 
@@ -712,7 +706,7 @@ static PetscInt project(PetscInt n, PetscReal *a, PetscReal b, PetscReal *c, Pet
   /* Bracketing Phase */
   r = phi(x, n, lambda, a, b, c, l, u);
 
-  if (nonNegativeSlack) {
+  if (nonNegativeSlack == PETSC_TRUE) {
     /* inequality constraint, i.e., with \xi >= 0 constraint */
     if (r < TOL_R) return PETSC_SUCCESS;
   } else {

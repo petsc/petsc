@@ -58,13 +58,13 @@ struct Functor_TestBatchedTeamVectorGMRES {
   KrylovHandleType     _handle;
 
   KOKKOS_INLINE_FUNCTION
-  Functor_TestBatchedTeamVectorGMRES(const ValuesViewType &D, const IntView &r, const IntView &c, const VectorViewType &X, const VectorViewType &B, const int N_team, const int team_size, const int vector_length, const int N_iteration, const double tol, const int ortho_strategy, const int scratch_pad_level, KrylovHandleType &handle) :
+  Functor_TestBatchedTeamVectorGMRES(const ValuesViewType &D, const IntView &r, const IntView &c, const VectorViewType &X, const VectorViewType &B, int N_team, int team_size, int vector_length, int N_iteration, double tol, int ortho_strategy, int scratch_pad_level, KrylovHandleType &handle) :
     _D(D), _r(r), _c(c), _X(X), _B(B), _N_team(N_team), _team_size(team_size), _vector_length(vector_length), _N_iteration(N_iteration), _tol(tol), _ortho_strategy(ortho_strategy), _scratch_pad_level(scratch_pad_level), _handle(handle)
   {
   }
 
   KOKKOS_INLINE_FUNCTION
-  Functor_TestBatchedTeamVectorGMRES(const ValuesViewType &D, const ValuesViewType &diag, const IntView &r, const IntView &c, const VectorViewType &X, const VectorViewType &B, const int N_team, const int team_size, const int vector_length, const int N_iteration, const double tol, int ortho_strategy, const int scratch_pad_level, KrylovHandleType &handle) :
+  Functor_TestBatchedTeamVectorGMRES(const ValuesViewType &D, const ValuesViewType &diag, const IntView &r, const IntView &c, const VectorViewType &X, const VectorViewType &B, int N_team, int team_size, int vector_length, int N_iteration, double tol, int ortho_strategy, int scratch_pad_level, KrylovHandleType &handle) :
     _D(D), _diag(diag), _r(r), _c(c), _X(X), _B(B), _N_team(N_team), _team_size(team_size), _vector_length(vector_length), _N_iteration(N_iteration), _tol(tol), _ortho_strategy(ortho_strategy), _scratch_pad_level(scratch_pad_level), _handle(handle)
   {
   }
@@ -72,9 +72,7 @@ struct Functor_TestBatchedTeamVectorGMRES {
   template <typename MemberType>
   KOKKOS_INLINE_FUNCTION void operator()(const MemberType &member) const
   {
-    const int first_matrix = static_cast<int>(member.league_rank()) * _N_team;
-    const int N            = _D.extent(0);
-    const int last_matrix  = (static_cast<int>(member.league_rank() + 1) * _N_team < N ? static_cast<int>(member.league_rank() + 1) * _N_team : N);
+    const int first_matrix = static_cast<int>(member.league_rank()) * _N_team, N = _D.extent(0), last_matrix = (static_cast<int>(member.league_rank() + 1) * _N_team < N ? static_cast<int>(member.league_rank() + 1) * _N_team : N);
     const int graphID      = static_cast<int>(member.league_rank());
     using TeamVectorCopy1D = KokkosBatched::TeamVectorCopy<MemberType, KokkosBatched::Trans::NoTranspose, 1>;
 
@@ -130,14 +128,10 @@ struct Functor_TestBatchedTeamVectorGMRES {
     using ViewType2D    = Kokkos::View<ScalarType **, Layout, EXSP>;
     using IntViewType1D = Kokkos::View<PetscInt *, Layout, EXSP>;
 
-    size_t bytes_1D      = ViewType2D::shmem_size(_N_team, 1);
-    size_t bytes_row_ptr = IntViewType1D::shmem_size(_r.extent(1));
-    size_t bytes_col_idc = IntViewType1D::shmem_size(_c.extent(1));
-    size_t bytes_2D_1    = ViewType2D::shmem_size(_N_team, _X.extent(1));
-    size_t bytes_2D_2    = ViewType2D::shmem_size(_N_team, maximum_iteration + 1);
+    size_t bytes_1D = ViewType2D::shmem_size(_N_team, 1), bytes_row_ptr = IntViewType1D::shmem_size(_r.extent(1)), bytes_col_idc = IntViewType1D::shmem_size(_c.extent(1)), bytes_2D_1 = ViewType2D::shmem_size(_N_team, _X.extent(1));
+    size_t bytes_2D_2 = ViewType2D::shmem_size(_N_team, maximum_iteration + 1);
 
-    size_t bytes_diag = bytes_2D_1;
-    size_t bytes_tmp  = 2 * bytes_2D_1 + 2 * bytes_1D + bytes_2D_2;
+    size_t bytes_diag = bytes_2D_1, bytes_tmp = 2 * bytes_2D_1 + 2 * bytes_1D + bytes_2D_2;
 
     policy.set_scratch_size(0, Kokkos::PerTeam(bytes_tmp));
     policy.set_scratch_size(1, Kokkos::PerTeam(bytes_col_idc + bytes_row_ptr + bytes_diag));
@@ -152,7 +146,7 @@ struct Functor_TestBatchedTeamVectorGMRES {
   }
 };
 
-PETSC_INTERN PetscErrorCode PCApply_BJKOKKOSKERNELS(PC pc, const PetscScalar *glb_bdata, PetscScalar *glb_xdata, const PetscInt *glb_Aai, const PetscInt *glb_Aaj, const PetscScalar *glb_Aaa, const PetscInt team_size, MatInfo info, const PetscInt batch_sz, PCFailedReason *pcreason)
+PETSC_INTERN PetscErrorCode PCApply_BJKOKKOSKERNELS(PC pc, const PetscScalar *glb_bdata, PetscScalar *glb_xdata, const PetscInt *glb_Aai, const PetscInt *glb_Aaj, const PetscScalar *glb_Aaa, PetscInt team_size, MatInfo info, PetscInt batch_sz, PCFailedReason *pcreason)
 {
   PC_PCBJKOKKOS     *jac   = (PC_PCBJKOKKOS *)pc->data;
   Mat                A     = pc->pmat;
@@ -163,8 +157,7 @@ PETSC_INTERN PetscErrorCode PCApply_BJKOKKOSKERNELS(PC pc, const PetscScalar *gl
   const int          nnz            = (int)info.nz_used / Nsolves; // fix for variable grid size
   PetscReal          rtol           = jac->ksp->rtol;
   const PetscScalar *glb_idiag      = jac->d_idiag_k->data();
-  const PetscInt    *d_bid_eqOffset = jac->d_bid_eqOffset_k->data();
-  const PetscInt    *d_isicol = jac->d_isicol_k->data(), *d_isrow = jac->d_isrow_k->data();
+  const PetscInt    *d_bid_eqOffset = jac->d_bid_eqOffset_k->data(), *d_isicol = jac->d_isicol_k->data(), *d_isrow = jac->d_isrow_k->data();
 
   PetscFunctionBegin;
   if (Nsolves_team > batch_sz) Nsolves_team = batch_sz; // silently fix this
@@ -175,7 +168,7 @@ PETSC_INTERN PetscErrorCode PCApply_BJKOKKOSKERNELS(PC pc, const PetscScalar *gl
   nvtxRangePushA("gmres-kk");
   #endif
   Kokkos::View<PetscScalar **, layout, exec_space, Kokkos::MemoryTraits<Kokkos::Unmanaged>> inv_diag((PetscScalar *)glb_idiag, Nsolves, Nloc); // in correct order
-  if (!jac->rowOffsets) {
+  if (jac->rowOffsets == nullptr) {
     jac->rowOffsets   = new IntView("rowOffsets", Nsolves / Nsolves_team, Nloc + 1); // same grids
     jac->colIndices   = new IntView("colIndices", Nsolves / Nsolves_team, nnz);
     jac->batch_b      = new XYType("batch rhs", Nsolves, Nloc);
@@ -184,10 +177,8 @@ PETSC_INTERN PetscErrorCode PCApply_BJKOKKOSKERNELS(PC pc, const PetscScalar *gl
     fill_idx          = 1;
     PetscCall(PetscInfo(pc, "Setup indices Nloc=%d, nnz=%d\n", Nloc, nnz));
   }
-  IntView          &rowOffsets   = *jac->rowOffsets;
-  IntView          &colIndices   = *jac->colIndices;
-  XYType           &batch_b      = *jac->batch_b;
-  XYType           &batch_x      = *jac->batch_x;
+  IntView          &rowOffsets = *jac->rowOffsets, &colIndices = *jac->colIndices;
+  XYType           &batch_b = *jac->batch_b, &batch_x = *jac->batch_x;
   AMatrixValueView &batch_values = *jac->batch_values;
 
   Kokkos::deep_copy(batch_x, 0.);
@@ -196,10 +187,9 @@ PETSC_INTERN PetscErrorCode PCApply_BJKOKKOSKERNELS(PC pc, const PetscScalar *gl
     "rowOffsets+map", Kokkos::TeamPolicy<>(Nsolves, team_size, PCBJKOKKOS_VEC_SIZE), KOKKOS_LAMBDA(const team_member team) {
       const int blkID = team.league_rank(), start = d_bid_eqOffset[blkID], end = d_bid_eqOffset[blkID + 1];
       if (fill_idx) {
-        if (blkID % Nsolves_team == 0) {                                                        // first matrix on this member
-          Kokkos::parallel_for(Kokkos::TeamVectorRange(team, start, end), [=](const int rowb) { // Nloc
-            int rowa                                           = d_isicol[rowb];
-            int n                                              = glb_Aai[rowa + 1] - glb_Aai[rowa];
+        if (blkID % Nsolves_team == 0) {                                                  // first matrix on this member
+          Kokkos::parallel_for(Kokkos::TeamVectorRange(team, start, end), [=](int rowb) { // Nloc
+            int rowa = d_isicol[rowb], n = glb_Aai[rowa + 1] - glb_Aai[rowa];
             rowOffsets(blkID / Nsolves_team, rowb + 1 - start) = n; // save sizes
           });
         }
@@ -223,11 +213,10 @@ PETSC_INTERN PetscErrorCode PCApply_BJKOKKOSKERNELS(PC pc, const PetscScalar *gl
   Kokkos::parallel_for(
     "copy matrix", Kokkos::TeamPolicy<>(Nsolves /* /batch_sz */, team_size, PCBJKOKKOS_VEC_SIZE), KOKKOS_LAMBDA(const team_member team) {
       const int blkID = team.league_rank(), start = d_bid_eqOffset[blkID], end = d_bid_eqOffset[blkID + 1], graphID = blkID / Nsolves_team;
-      Kokkos::parallel_for(Kokkos::TeamThreadRange(team, start, end), [=](const int rowb) {
-        int                rowa = d_isicol[rowb];
-        int                n    = glb_Aai[rowa + 1] - glb_Aai[rowa];
-        const PetscInt    *aj   = glb_Aaj + glb_Aai[rowa]; // global index
-        const PetscScalar *aa   = glb_Aaa + glb_Aai[rowa];
+      Kokkos::parallel_for(Kokkos::TeamThreadRange(team, start, end), [=](int rowb) {
+        int                rowa = d_isicol[rowb], n = glb_Aai[rowa + 1] - glb_Aai[rowa];
+        const PetscInt    *aj = glb_Aaj + glb_Aai[rowa]; // global index
+        const PetscScalar *aa = glb_Aaa + glb_Aai[rowa];
         Kokkos::parallel_for(Kokkos::ThreadVectorRange(team, n), [=](const int &i) {
           PetscScalar val = aa[i];
           if (fill_idx && blkID % Nsolves_team == 0) colIndices(graphID, rowOffsets(graphID, rowb - start) + i) = d_isrow[aj[i]] - blkID * Nloc; // local" global - block start
@@ -309,7 +298,7 @@ PETSC_INTERN PetscErrorCode PCApply_BJKOKKOSKERNELS(PC pc, const PetscScalar *gl
   }
   // output - assume species major order
   for (int blkID = 0; blkID < nBlk; blkID++) {
-    if (jac->reason) { // -pc_bjkokkos_ksp_converged_reason
+    if (jac->reason == PETSC_TRUE) { // -pc_bjkokkos_ksp_converged_reason
       if (jac->batch_target == blkID) {
         if (batch_sz != 1)
           PetscCall(PetscPrintf(PetscObjectComm((PetscObject)A), "    Linear solve %s in %d iterations, batch %" PetscInt_FMT ", species %" PetscInt_FMT "\n", handle.is_converged_host(blkID) ? "converged" : "diverged", handle.get_iteration_host(blkID), blkID % batch_sz, blkID / batch_sz));
@@ -321,7 +310,7 @@ PETSC_INTERN PetscErrorCode PCApply_BJKOKKOSKERNELS(PC pc, const PetscScalar *gl
       if (!handle.is_converged_host(blkID)) PetscCall(PetscPrintf(PETSC_COMM_SELF, "ERROR species %d, batch %d did not converge with %d iterations\n", (int)(blkID / batch_sz), (int)blkID % batch_sz, handle.get_iteration_host(blkID)));
     }
   }
-  if (jac->batch_target == -1 && jac->reason) {
+  if (jac->batch_target == -1 && jac->reason == PETSC_TRUE) {
     if (batch_sz != 1)
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)A), "    Linear solve %s in %d iteration, batch %" PetscInt_FMT ", specie %" PetscInt_FMT "\n", handle.is_converged_host(mbid) ? "converged" : "diverged", jac->max_nits, mbid % batch_sz, mbid / batch_sz));
     else PetscCall(PetscPrintf(PetscObjectComm((PetscObject)A), "    Linear solve %s in %d iteration, block %" PetscInt_FMT "\n", handle.is_converged_host(mbid) ? "converged" : "diverged", jac->max_nits, mbid));

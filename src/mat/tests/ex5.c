@@ -7,7 +7,7 @@ int main(int argc, char **args)
 {
   Mat         C;
   Vec         s, u, w, x, y, z;
-  PetscInt    i, j, m = 8, n, rstart, rend, vstart, vend;
+  PetscInt    m   = 8, n, rstart, rend, vstart, vend;
   PetscScalar one = 1.0, negone = -1.0, v, alpha = 0.1;
   PetscReal   norm, tol = PETSC_SQRT_MACHINE_EPSILON;
   PetscBool   flg;
@@ -18,11 +18,11 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, NULL));
   n = m;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-rectA", &flg));
-  if (flg) n += 2;
+  if (flg == PETSC_TRUE) n += 2;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-rectB", &flg));
-  if (flg) n -= 2;
+  if (flg == PETSC_TRUE) n -= 2;
 
-  /* ---------- Assemble matrix and vectors ----------- */
+  // Assemble matrix and vectors
 
   PetscCall(MatCreate(PETSC_COMM_WORLD, &C));
   PetscCall(MatSetSizes(C, PETSC_DECIDE, PETSC_DECIDE, m, n));
@@ -42,10 +42,10 @@ int main(int argc, char **args)
   PetscCall(VecGetOwnershipRange(y, &vstart, &vend));
 
   /* Assembly */
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     v = 100 * (i + 1);
     PetscCall(VecSetValues(z, 1, &i, &v, INSERT_VALUES));
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       v = 10 * (i + 1) + j + 1;
       PetscCall(MatSetValues(C, 1, &i, 1, &j, &v, INSERT_VALUES));
     }
@@ -53,7 +53,7 @@ int main(int argc, char **args)
 
   /* Flush off proc Vec values and do more assembly */
   PetscCall(VecAssemblyBegin(z));
-  for (i = vstart; i < vend; i++) {
+  for (PetscInt i = vstart; i < vend; i++) {
     v = one * ((PetscReal)i);
     PetscCall(VecSetValues(y, 1, &i, &v, INSERT_VALUES));
     v = 100.0 * i;
@@ -62,8 +62,8 @@ int main(int argc, char **args)
 
   /* Flush off proc Mat values and do more assembly */
   PetscCall(MatAssemblyBegin(C, MAT_FLUSH_ASSEMBLY));
-  for (i = rstart; i < rend; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = rstart; i < rend; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v = 10 * (i + 1) + j + 1;
       PetscCall(MatSetValues(C, 1, &i, 1, &j, &v, INSERT_VALUES));
     }
@@ -93,9 +93,9 @@ int main(int argc, char **args)
   PetscCall(VecNorm(x, NORM_2, &norm));
   if (norm > tol) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Norm of error difference = %g\n", (double)norm));
 
-  /* ------- Test MatMultTranspose(), MatMultTransposeAdd() ------- */
+  // Test MatMultTranspose(), MatMultTransposeAdd()
 
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     v = one * ((PetscReal)i);
     PetscCall(VecSetValues(x, 1, &i, &v, INSERT_VALUES));
   }
@@ -112,27 +112,27 @@ int main(int argc, char **args)
   PetscCall(VecNorm(y, NORM_2, &norm));
   if (norm > tol) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Norm of error difference = %g\n", (double)norm));
 
-  /* -------------------- Test MatGetDiagonal() ------------------ */
+  // Test MatGetDiagonal()
 
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "testing MatGetDiagonal(), MatDiagonalScale()\n"));
   PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(VecSet(x, one));
   PetscCall(MatGetDiagonal(C, x));
   PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
-  for (i = vstart; i < vend; i++) {
+  for (PetscInt i = vstart; i < vend; i++) {
     v = one * ((PetscReal)(i + 1));
     PetscCall(VecSetValues(y, 1, &i, &v, INSERT_VALUES));
   }
 
-  /* -------------------- Test () MatDiagonalScale ------------------ */
+  // Test () MatDiagonalScale
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_diagonalscale", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatDiagonalScale(C, x, y));
     PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
   }
-  /* -------------------- Test () MatZeroEntries() and MatDuplicate() ------------------ */
+  // Test () MatZeroEntries() and MatDuplicate()
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_zeroentries", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat D;
     PetscCall(MatDuplicate(C, MAT_COPY_VALUES, &D));
     PetscCall(MatZeroEntries(D));

@@ -5,14 +5,13 @@ static char help[] = "Test PetscSFCompose() when the ilocal array is not the ide
 int main(int argc, char **argv)
 {
   PetscSF            sfA, sfB, sfBA;
-  PetscInt           nrootsA, nleavesA, nrootsB, nleavesB;
+  PetscInt           nrootsA, nleavesA, nrootsB, nleavesB, maxleafB;
   PetscInt          *ilocalA, *ilocalB;
   PetscSFNode       *iremoteA, *iremoteB;
   Vec                a, b, ba;
   const PetscScalar *arrayR;
   PetscScalar       *arrayW;
   PetscMPIInt        size;
-  PetscInt           maxleafB;
   PetscBool          flag = PETSC_FALSE;
 
   PetscFunctionBeginUser;
@@ -27,7 +26,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-sparse_sfB", &flag, NULL));
 
-  if (flag) {
+  if (flag == PETSC_TRUE) {
     /* sfA permutes indices, sfB has sparse leaf space. */
     nrootsA  = 3;
     nleavesA = 3;
@@ -45,16 +44,13 @@ int main(int argc, char **argv)
   for (PetscInt i = 0; i < nleavesA; i++) {
     iremoteA[i].rank  = 0;
     iremoteA[i].index = i;
-    if (flag) {
-      ilocalA[i] = (i + 1) % nleavesA;
-    } else {
-      ilocalA[i] = nleavesA - i - 1;
-    }
+    if (flag == PETSC_TRUE) ilocalA[i] = (i + 1) % nleavesA;
+    else ilocalA[i] = nleavesA - i - 1;
   }
 
   for (PetscInt i = 0; i < nleavesB; i++) {
     iremoteB[i].rank = 0;
-    if (flag) {
+    if (flag == PETSC_TRUE) {
       ilocalB[i]        = nleavesB - i;
       iremoteB[i].index = nleavesB - i - 1;
     } else {

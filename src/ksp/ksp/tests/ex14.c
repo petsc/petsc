@@ -17,8 +17,7 @@ The command line options include:\n\
   -Nx <npx>, where <npx> = number of processors in the x-direction\n\
   -Ny <npy>, where <npy> = number of processors in the y-direction\n\n";
 
-/* ------------------------------------------------------------------------
-
+/*
     Solid Fuel Ignition (SFI) problem.  This problem is modeled by
     the partial differential equation
 
@@ -36,8 +35,7 @@ The command line options include:\n\
     We urge users to employ the SNES component for solving nonlinear
     problems whenever possible, as it offers many advantages over coding
     nonlinear solvers independently.
-
-  ------------------------------------------------------------------------- */
+*/
 
 /*
    Include "petscdmda.h" so that we can use distributed arrays (DMDAs).
@@ -73,7 +71,7 @@ extern PetscErrorCode ComputeJacobian(AppCtx *, Vec, Mat);
 
 int main(int argc, char **argv)
 {
-  /* -------------- Data to define application problem ---------------- */
+  // Data to define application problem
   MPI_Comm    comm;    /* communicator */
   KSP         ksp;     /* linear solver */
   Vec         X, Y, F; /* solution, update, residual vectors */
@@ -84,7 +82,7 @@ int main(int argc, char **argv)
   PetscReal   bratu_lambda_max = 6.81, bratu_lambda_min = 0.;
   PetscInt    m, N;
 
-  /* --------------- Data to define nonlinear solver -------------- */
+  // Data to define nonlinear solver
   PetscReal rtol = 1.e-8;            /* relative convergence tolerance */
   PetscReal xtol = 1.e-8;            /* step convergence tolerance */
   PetscReal ttol;                    /* convergence tolerance */
@@ -113,15 +111,11 @@ int main(int argc, char **argv)
   PetscCheck(user.param < bratu_lambda_max && user.param > bratu_lambda_min, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Lambda is out of range");
   N = user.mx * user.my;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create linear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create linear solver context
 
   PetscCall(KSPCreate(comm, &ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create vector data structures
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create vector data structures
 
   /*
      Create distributed array (DMDA) to manage parallel grid and vectors
@@ -145,9 +139,7 @@ int main(int argc, char **argv)
   PetscCall(VecDuplicate(X, &F));
   PetscCall(VecDuplicate(X, &Y));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create matrix data structure for Jacobian
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix data structure for Jacobian
   /*
      Note:  For the parallel case, vectors and matrices MUST be partitioned
      accordingly.  When using distributed arrays (DMDAs) to create vectors,
@@ -163,28 +155,22 @@ int main(int argc, char **argv)
   PetscCall(VecGetLocalSize(X, &m));
   PetscCall(MatCreateFromOptions(comm, NULL, 1, m, m, N, N, &J));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize linear solver; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize linear solver; set runtime options
 
   /*
      Set runtime options (e.g.,-ksp_monitor -ksp_rtol <rtol> -ksp_type <type>)
   */
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Evaluate initial guess
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Evaluate initial guess
 
   PetscCall(FormInitialGuess(&user, X));
   PetscCall(ComputeFunction(&user, X, F)); /* Compute F(X)    */
   PetscCall(VecNorm(F, NORM_2, &fnorm));   /* fnorm = || F || */
   ttol = fnorm * rtol;
-  if (!no_output) PetscCall(PetscPrintf(comm, "Initial function norm = %g\n", (double)fnorm));
+  if (no_output == PETSC_FALSE) PetscCall(PetscPrintf(comm, "Initial function norm = %g\n", (double)fnorm));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system with a user-defined method
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system with a user-defined method
 
   /*
       This solver is a very simplistic inexact Newton method, with no
@@ -222,37 +208,37 @@ int main(int argc, char **argv)
     PetscCall(VecAYPX(Y, -1.0, X));        /* Y <- X - Y      */
     PetscCall(VecCopy(Y, X));              /* X <- Y          */
     PetscCall(VecNorm(X, NORM_2, &xnorm)); /* xnorm = || X || */
-    if (!no_output) PetscCall(PetscPrintf(comm, "   linear solve iterations = %" PetscInt_FMT ", xnorm=%g, ynorm=%g\n", lin_its, (double)xnorm, (double)ynorm));
+    if (no_output == PETSC_FALSE) PetscCall(PetscPrintf(comm, "   linear solve iterations = %" PetscInt_FMT ", xnorm=%g, ynorm=%g\n", lin_its, (double)xnorm, (double)ynorm));
 
     /*
        Evaluate new nonlinear function
      */
     PetscCall(ComputeFunction(&user, X, F)); /* Compute F(X)    */
     PetscCall(VecNorm(F, NORM_2, &fnorm));   /* fnorm = || F || */
-    if (!no_output) PetscCall(PetscPrintf(comm, "Iteration %" PetscInt_FMT ", function norm = %g\n", i + 1, (double)fnorm));
+    if (no_output == PETSC_FALSE) PetscCall(PetscPrintf(comm, "Iteration %" PetscInt_FMT ", function norm = %g\n", i + 1, (double)fnorm));
 
     /*
        Test for convergence
      */
     if (fnorm <= ttol) {
-      if (!no_output) PetscCall(PetscPrintf(comm, "Converged due to function norm %g < %g (relative tolerance)\n", (double)fnorm, (double)ttol));
+      if (no_output == PETSC_FALSE) PetscCall(PetscPrintf(comm, "Converged due to function norm %g < %g (relative tolerance)\n", (double)fnorm, (double)ttol));
       break;
     }
     if (ynorm < xtol * (xnorm)) {
-      if (!no_output) PetscCall(PetscPrintf(comm, "Converged due to small update length: %g < %g * %g\n", (double)ynorm, (double)xtol, (double)xnorm));
+      if (no_output == PETSC_FALSE) PetscCall(PetscPrintf(comm, "Converged due to small update length: %g < %g * %g\n", (double)ynorm, (double)xtol, (double)xnorm));
       break;
     }
     if (i > max_functions) {
-      if (!no_output) PetscCall(PetscPrintf(comm, "Exceeded maximum number of function evaluations: %" PetscInt_FMT " > %" PetscInt_FMT "\n", i, max_functions));
+      if (no_output == PETSC_FALSE) PetscCall(PetscPrintf(comm, "Exceeded maximum number of function evaluations: %" PetscInt_FMT " > %" PetscInt_FMT "\n", i, max_functions));
       break;
     }
   }
   PetscCall(PetscPrintf(comm, "Number of nonlinear iterations = %" PetscInt_FMT "\n", i));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(MatDestroy(&J));
   PetscCall(VecDestroy(&Y));
@@ -264,7 +250,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* ------------------------------------------------------------------- */
+
 /*
    FormInitialGuess - Forms initial approximation.
 
@@ -277,7 +263,7 @@ int main(int argc, char **argv)
  */
 PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
 {
-  PetscInt     i, j, row, mx, my, xs, ys, xm, ym, gxm, gym, gxs, gys;
+  PetscInt     row, mx, my, xs, ys, xm, ym, gxm, gym, gxs, gys;
   PetscReal    one = 1.0, lambda, temp1, temp, hx, hy;
   PetscScalar *x;
 
@@ -310,9 +296,9 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
   /*
      Compute initial guess over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     temp = (PetscReal)(PetscMin(j, my - j - 1)) * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       row = i - gxs + (j - gys) * gxm;
       if (i == 0 || j == 0 || i == mx - 1 || j == my - 1) {
         x[row] = 0.0;
@@ -328,7 +314,7 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
   PetscCall(VecRestoreArray(X, &x));
   return PETSC_SUCCESS;
 }
-/* ------------------------------------------------------------------- */
+
 /*
    ComputeFunction - Evaluates nonlinear function, F(x).
 
@@ -341,7 +327,7 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
  */
 PetscErrorCode ComputeFunction(AppCtx *user, Vec X, Vec F)
 {
-  PetscInt    i, j, row, mx, my, xs, ys, xm, ym, gxs, gys, gxm, gym;
+  PetscInt    row, mx, my, xs, ys, xm, ym, gxs, gys, gxm, gym;
   PetscReal   two = 2.0, one = 1.0, lambda, hx, hy, hxdhy, hydhx, sc;
   PetscScalar u, uxx, uyy, *x, *f;
   Vec         localX = user->localX;
@@ -379,9 +365,9 @@ PetscErrorCode ComputeFunction(AppCtx *user, Vec X, Vec F)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     row = (j - gys) * gxm + xs - gxs - 1;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       row++;
       if (i == 0 || j == 0 || i == mx - 1 || j == my - 1) {
         f[row] = x[row];
@@ -424,8 +410,8 @@ PetscErrorCode ComputeJacobian(AppCtx *user, Vec X, Mat jac)
 {
   Vec                    localX = user->localX; /* local vector */
   const PetscInt        *ltog;                  /* local-to-global mapping */
-  PetscInt               i, j, row, mx, my, col[5];
-  PetscInt               xs, ys, xm, ym, gxs, gys, gxm, gym, grow;
+  PetscInt               row, mx, my, xs, ys, xm, ym, gxs, gys, gxm, gym, grow;
+  PetscInt               col[5];
   PetscScalar            two = 2.0, one = 1.0, lambda, v[5], hx, hy, hxdhy, hydhx, sc, *x;
   ISLocalToGlobalMapping ltogm;
 
@@ -476,9 +462,9 @@ PetscErrorCode ComputeJacobian(AppCtx *user, Vec X, Mat jac)
       - Always specify global row and columns of matrix entries.
       - Here, we set all entries for a particular row at once.
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     row = (j - gys) * gxm + xs - gxs - 1;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       row++;
       grow = ltog[row];
       /* boundary points */

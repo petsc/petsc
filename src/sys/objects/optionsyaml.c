@@ -38,35 +38,35 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
   if (node->type == YAML_SCALAR_NODE && !STR(node)[0]) PetscFunctionReturn(PETSC_SUCCESS); /* empty */
   PetscCheck(node->type == YAML_MAPPING_NODE, comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected mapping");
   for (yaml_node_pair_t *pair = MAP(node).start; pair < MAP(node).top; pair++) {
-    yaml_node_t *keynode = yaml_document_get_node(doc, pair->key);
-    yaml_node_t *valnode = yaml_document_get_node(doc, pair->value);
+    yaml_node_t *keynode = yaml_document_get_node(doc, pair->key), *valnode = yaml_document_get_node(doc, pair->value);
     PetscBool    isMergeKey, isDummyKey, isIncludeTag;
 
-    PetscCheck(keynode, comm, PETSC_ERR_LIB, "Corrupt YAML document");
-    PetscCheck(valnode, comm, PETSC_ERR_LIB, "Corrupt YAML document");
+    PetscCheck(keynode != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
+    PetscCheck(valnode != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
     PetscCheck(keynode->type == YAML_SCALAR_NODE, comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected scalar");
 
     /* "<<" is the merge key: don't increment the prefix */
     PetscCall(PetscStrcmp(STR(keynode), "<<", &isMergeKey));
-    if (isMergeKey) {
+    if (isMergeKey == PETSC_TRUE) {
       if (valnode->type == YAML_SEQUENCE_NODE) {
         for (yaml_node_item_t *item = SEQ(valnode).start; item < SEQ(valnode).top; item++) {
           yaml_node_t *itemnode = yaml_document_get_node(doc, *item);
-          PetscCheck(itemnode, comm, PETSC_ERR_LIB, "Corrupt YAML document");
+          PetscCheck(itemnode != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
           PetscCheck(itemnode->type == YAML_MAPPING_NODE, comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected mapping");
           PetscCall(PetscParseLayerYAML(options, doc, itemnode, source));
         }
-      } else if (valnode->type == YAML_MAPPING_NODE) {
+      } else {
+        PetscCheck(valnode->type == YAML_MAPPING_NODE, comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected sequence or mapping");
         PetscCall(PetscParseLayerYAML(options, doc, valnode, source));
-      } else SETERRQ(comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected sequence or mapping");
+      }
       continue; /* to next pair */
     }
 
     /* "$$*" are treated as dummy keys, we use them for !include tags and to define anchors */
     PetscCall(PetscStrbeginswith(STR(keynode), "$$", &isDummyKey));
-    if (isDummyKey) {
+    if (isDummyKey == PETSC_TRUE) {
       PetscCall(PetscStrendswith(TAG(valnode), "!include", &isIncludeTag));
-      if (isIncludeTag) { /* TODO: add proper support relative paths */
+      if (isIncludeTag == PETSC_TRUE) { /* TODO: add proper support relative paths */
         PetscCall(PetscOptionsInsertFileYAML(comm, options, STR(valnode), PETSC_TRUE));
       }
       continue; /* to next pair */
@@ -87,29 +87,28 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
         const char  *itemstr  = NULL;
         size_t       itemlen;
 
-        PetscCheck(itemnode, comm, PETSC_ERR_LIB, "Corrupt YAML document");
+        PetscCheck(itemnode != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
 
-        if (itemnode->type == YAML_SCALAR_NODE) {
-          itemstr = STR(itemnode);
+        if (itemnode->type == YAML_SCALAR_NODE) itemstr = STR(itemnode);
+        else {
+          yaml_node_pair_t *kvn, *top;
 
-        } else if (itemnode->type == YAML_MAPPING_NODE) {
-          yaml_node_pair_t *kvn = itemnode->data.mapping.pairs.start;
-          yaml_node_pair_t *top = itemnode->data.mapping.pairs.top;
-
+          PetscCheck(itemnode->type == YAML_MAPPING_NODE, comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected scalar or mapping");
+          kvn = itemnode->data.mapping.pairs.start;
+          top = itemnode->data.mapping.pairs.top;
           PetscCheck(top - kvn <= 1, comm, PETSC_ERR_SUP, "Unsupported YAML node value: expected a single key:value pair");
           if (top - kvn > 0) {
-            yaml_node_t *kn = yaml_document_get_node(doc, kvn->key);
-            yaml_node_t *vn = yaml_document_get_node(doc, kvn->value);
+            yaml_node_t *kn = yaml_document_get_node(doc, kvn->key), *vn = yaml_document_get_node(doc, kvn->value);
 
-            PetscCheck(kn, comm, PETSC_ERR_LIB, "Corrupt YAML document");
-            PetscCheck(vn, comm, PETSC_ERR_LIB, "Corrupt YAML document");
+            PetscCheck(kn != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
+            PetscCheck(vn != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
             PetscCheck(kn->type == YAML_SCALAR_NODE, comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected scalar");
 
             PetscCall(PetscStrcmp(STR(kn), "<<", &isMergeKey));
-            PetscCheck(!isMergeKey, comm, PETSC_ERR_SUP, "Unsupported YAML node value: merge key '<<' not supported here");
+            PetscCheck(isMergeKey == PETSC_FALSE, comm, PETSC_ERR_SUP, "Unsupported YAML node value: merge key '<<' not supported here");
 
             PetscCall(PetscStrbeginswith(STR(kn), "$$", &isDummyKey));
-            if (isDummyKey) continue;
+            if (isDummyKey == PETSC_TRUE) continue;
             itemstr = STR(kn);
           }
 
@@ -117,12 +116,11 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
           PetscCall(PetscOptionsPrefixPush(options, prefix));
           PetscCall(PetscParseLayerYAML(options, doc, itemnode, source));
           PetscCall(PetscOptionsPrefixPop(options));
-
-        } else SETERRQ(comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected scalar or mapping");
+        }
 
         PetscCall(PetscStrlen(itemstr, &itemlen));
         if (itemlen) {
-          if (addSep) {
+          if (addSep == PETSC_TRUE) {
             PetscCall(PetscSegBufferGet(seg, 1, &buf));
             PetscCall(PetscArraycpy(buf, ",", 1));
           }
@@ -140,13 +138,13 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
       PetscCall(PetscOptionsSetValue_Private(options, name, strlist, NULL, source));
       PetscCall(PetscFree(strlist));
 
-    } else if (valnode->type == YAML_MAPPING_NODE) {
+    } else {
+      PetscCheck(valnode->type == YAML_MAPPING_NODE, comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected scalar, sequence or mapping");
       PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%s_", STR(keynode)));
       PetscCall(PetscOptionsPrefixPush(options, prefix));
       PetscCall(PetscParseLayerYAML(options, doc, valnode, source));
       PetscCall(PetscOptionsPrefixPop(options));
-
-    } else SETERRQ(comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected scalar, sequence or mapping");
+    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -160,7 +158,7 @@ PetscErrorCode PetscOptionsInsertStringYAML_Private(PetscOptions options, const 
   int             err;
 
   PetscFunctionBegin;
-  if (!in_str) in_str = "";
+  if (in_str == NULL) in_str = "";
   err = !yaml_parser_initialize(&parser);
   PetscCheck(!err, comm, PETSC_ERR_LIB, "YAML parser initialization error");
   yaml_parser_set_input_string(&parser, (const unsigned char *)in_str, strlen(in_str));
@@ -168,9 +166,9 @@ PetscErrorCode PetscOptionsInsertStringYAML_Private(PetscOptions options, const 
     err = !yaml_parser_load(&parser, &doc);
     PetscCheck(!err, comm, PETSC_ERR_LIB, "YAML parser loading error");
     root = yaml_document_get_root_node(&doc);
-    if (root) PetscCall(PetscParseLayerYAML(options, &doc, root, source));
+    if (root != NULL) PetscCall(PetscParseLayerYAML(options, &doc, root, source));
     yaml_document_delete(&doc);
-  } while (root);
+  } while (root != NULL);
   yaml_parser_delete(&parser);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -237,8 +235,7 @@ PetscErrorCode PetscOptionsInsertFileYAML(MPI_Comm comm, PetscOptions options, c
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (rank == 0) {
-    char   fpath[PETSC_MAX_PATH_LEN];
-    char   fname[PETSC_MAX_PATH_LEN];
+    char   fpath[PETSC_MAX_PATH_LEN], fname[PETSC_MAX_PATH_LEN];
     FILE  *fd;
     size_t rd;
 
@@ -246,7 +243,7 @@ PetscErrorCode PetscOptionsInsertFileYAML(MPI_Comm comm, PetscOptions options, c
     PetscCall(PetscFixFilename(fpath, fname));
 
     fd = fopen(fname, "r");
-    if (fd) {
+    if (fd != NULL) {
       fseek(fd, 0, SEEK_END);
       yamlLength = (int)ftell(fd);
       fseek(fd, 0, SEEK_SET);
@@ -260,7 +257,7 @@ PetscErrorCode PetscOptionsInsertFileYAML(MPI_Comm comm, PetscOptions options, c
   }
 
   PetscCallMPI(MPI_Bcast(&yamlLength, 1, MPI_INT, 0, comm));
-  PetscCheck(!require || yamlLength >= 0, comm, PETSC_ERR_FILE_OPEN, "Unable to open YAML option file: %s", file);
+  PetscCheck(require == PETSC_FALSE || yamlLength >= 0, comm, PETSC_ERR_FILE_OPEN, "Unable to open YAML option file: %s", file);
   if (yamlLength < 0) PetscFunctionReturn(PETSC_SUCCESS);
 
   if (rank) PetscCall(PetscMalloc1(yamlLength + 1, &yamlString));

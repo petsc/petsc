@@ -8,7 +8,7 @@ int main(int argc, char **args)
   Mat         A;        /* linear system matrix */
   KSP         ksp;      /* linear solver context */
   PC          pc;       /* preconditioner */
-  PetscInt    i, Istart, Iend, n = 40, s = 0;
+  PetscInt    Istart, Iend, n = 40, s = 0;
   PetscReal   nrm;
   PetscRandom rctx;
 
@@ -23,7 +23,7 @@ int main(int argc, char **args)
   PetscCall(MatSetUp(A));
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
 
-  for (i = Istart; i < Iend; i++) {
+  for (PetscInt i = Istart; i < Iend; i++) {
     PetscCall(MatSetValue(A, i, i, 2.0, INSERT_VALUES));
     if (i < n - 1) PetscCall(MatSetValue(A, i, i + 1, 1.0 / (i + 1), INSERT_VALUES));
   }

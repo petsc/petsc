@@ -31,7 +31,7 @@ int main(int argc, char **args)
   PC          pc;
   PetscRandom rctx; /* random number generator context */
   PetscReal   norm; /* norm of solution error */
-  PetscInt    i, j, Ii, J, Istart, Iend, m = 8, n = 7, its;
+  PetscInt    i, j, J, Istart, Iend, m = 8, n = 7, its;
   PetscBool   flg = PETSC_FALSE, flg_ilu = PETSC_FALSE, flg_ch = PETSC_FALSE;
 #if PetscDefined(HAVE_MUMPS)
   char      tmpdir[PETSC_MAX_PATH_LEN];
@@ -56,10 +56,10 @@ int main(int argc, char **args)
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, m * n, m * n));
   PetscCall(MatSetFromOptions(A));
@@ -89,7 +89,7 @@ int main(int argc, char **args)
    */
   PetscCall(PetscLogStageRegister("Assembly", &stage));
   PetscCall(PetscLogStagePush(stage));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -137,14 +137,12 @@ int main(int argc, char **args)
      -random_sol forms a solution vector with random components.
   */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-random_exact_sol", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rctx));
     PetscCall(PetscRandomSetFromOptions(rctx));
     PetscCall(VecSetRandom(u, rctx));
     PetscCall(PetscRandomDestroy(&rctx));
-  } else {
-    PetscCall(VecSet(u, 1.0));
-  }
+  } else PetscCall(VecSet(u, 1.0));
   PetscCall(MatMult(A, u, b));
 
   /*
@@ -152,11 +150,9 @@ int main(int argc, char **args)
   */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_exact_sol", &flg, NULL));
-  if (flg) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
+  if (flg == PETSC_TRUE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
 
   /*
      Create linear solver context
@@ -175,13 +171,13 @@ int main(int argc, char **args)
   flg_mumps_ch = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_mumps_lu", &flg_mumps, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_mumps_ch", &flg_mumps_ch, NULL));
-  if (flg_mumps || flg_mumps_ch) {
+  if (flg_mumps == PETSC_TRUE || flg_mumps_ch == PETSC_TRUE) {
     PetscCall(KSPSetType(ksp, KSPPREONLY));
     PetscInt  ival, icntl;
     PetscReal val;
     PetscCall(KSPGetPC(ksp, &pc));
-    if (flg_mumps) PetscCall(PCSetType(pc, PCLU));
-    else if (flg_mumps_ch) {
+    if (flg_mumps == PETSC_TRUE) PetscCall(PCSetType(pc, PCLU));
+    else if (flg_mumps_ch == PETSC_TRUE) {
       PetscCall(MatSetOption(A, MAT_SPD, PETSC_TRUE)); /* set MUMPS id%SYM=1 */
       PetscCall(PCSetType(pc, PCCHOLESKY));
     }
@@ -193,13 +189,13 @@ int main(int argc, char **args)
     PetscCheck(ival == 1, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "ICNTL(24) = %" PetscInt_FMT " (!= 1)", ival);
     PetscCall(MatMumpsSetCntl(F, 3, 1e-6));
     PetscCall(MatMumpsGetCntl(F, 3, &val));
-    PetscCheck(PetscEqualReal(val, 1e-6), PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CNTL(3) = %g (!= %g)", (double)val, 1e-6);
-    if (flg_mumps) {
+    PetscCheck(PetscEqualReal(val, 1e-6) == PETSC_TRUE, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CNTL(3) = %g (!= %g)", (double)val, 1e-6);
+    if (flg_mumps == PETSC_TRUE) {
       /* Zero the first and last rows in the rank, they should then show up in corresponding null pivot rows output via
          MatMumpsGetNullPivots */
       flg = PETSC_FALSE;
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-zero_first_and_last_rows", &flg, NULL));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         PetscInt rows[2];
         rows[0] = Istart;   /* first row of the rank */
         rows[1] = Iend - 1; /* last row of the rank */
@@ -212,7 +208,7 @@ int main(int argc, char **args)
       PetscCall(MatLUFactorSymbolic(F, A, NULL, NULL, &info));
       flg = PETSC_FALSE;
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-print_mumps_memory", &flg, NULL));
-      if (flg) PetscCall(printMumpsMemoryInfo(F));
+      if (flg == PETSC_TRUE) PetscCall(printMumpsMemoryInfo(F));
     }
 
     /* sequential ordering */
@@ -225,7 +221,7 @@ int main(int argc, char **args)
     PetscCheck(ival == 1, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "ICNTL(24) = %" PetscInt_FMT " (!= 1)", ival);
     icntl = 3;
     PetscCall(MatMumpsGetCntl(F, icntl, &val));
-    PetscCheck(PetscEqualReal(val, 1e-6), PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CNTL(3) = %g (!= %g)", (double)val, 1e-6);
+    PetscCheck(PetscEqualReal(val, 1e-6) == PETSC_TRUE, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CNTL(3) = %g (!= %g)", (double)val, 1e-6);
 
     /* compute determinant of A */
     PetscCall(MatMumpsSetIcntl(F, 33, 1));
@@ -243,11 +239,11 @@ int main(int argc, char **args)
   flg_superlu = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_superlu_lu", &flg_superlu, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_superlu_ilu", &flg_ilu, NULL));
-  if (flg_superlu || flg_ilu) {
+  if (flg_superlu == PETSC_TRUE || flg_ilu == PETSC_TRUE) {
     PetscCall(KSPSetType(ksp, KSPPREONLY));
     PetscCall(KSPGetPC(ksp, &pc));
-    if (flg_superlu) PetscCall(PCSetType(pc, PCLU));
-    else if (flg_ilu) PetscCall(PCSetType(pc, PCILU));
+    if (flg_superlu == PETSC_TRUE) PetscCall(PCSetType(pc, PCLU));
+    else if (flg_ilu == PETSC_TRUE) PetscCall(PCSetType(pc, PCILU));
     if (size == 1) {
   #if !PetscDefined(HAVE_SUPERLU)
       SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "This test requires SUPERLU");
@@ -291,11 +287,11 @@ int main(int argc, char **args)
   flg_strumpack = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_strumpack_lu", &flg_strumpack, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_strumpack_ilu", &flg_ilu, NULL));
-  if (flg_strumpack || flg_ilu) {
+  if (flg_strumpack == PETSC_TRUE || flg_ilu == PETSC_TRUE) {
     PetscCall(KSPSetType(ksp, KSPPREONLY));
     PetscCall(KSPGetPC(ksp, &pc));
-    if (flg_strumpack) PetscCall(PCSetType(pc, PCLU));
-    else if (flg_ilu) PetscCall(PCSetType(pc, PCILU));
+    if (flg_strumpack == PETSC_TRUE) PetscCall(PCSetType(pc, PCLU));
+    else if (flg_ilu == PETSC_TRUE) PetscCall(PCSetType(pc, PCILU));
   #if !PetscDefined(HAVE_STRUMPACK)
     SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "This test requires STRUMPACK");
   #endif
@@ -321,7 +317,7 @@ int main(int argc, char **args)
     /* nonzero, and there is no need for the extra MC64 permutation.  */
     PetscCall(MatSTRUMPACKSetColPerm(F, PETSC_FALSE));
 
-    if (flg_ilu) {
+    if (flg_ilu == PETSC_TRUE) {
       /* The compression tolerance used when doing low-rank compression */
       /* in the preconditioner. This is problem specific!               */
       PetscCall(MatSTRUMPACKSetCompRelTol(F, 1.e-3));
@@ -352,14 +348,14 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_petsc_lu", &flg, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_petsc_ilu", &flg_ilu, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_petsc_ch", &flg_ch, NULL));
-  if (flg || flg_ilu || flg_ch) {
+  if (flg == PETSC_TRUE || flg_ilu == PETSC_TRUE || flg_ch == PETSC_TRUE) {
     Vec diag;
 
     PetscCall(KSPSetType(ksp, KSPPREONLY));
     PetscCall(KSPGetPC(ksp, &pc));
-    if (flg) PetscCall(PCSetType(pc, PCLU));
-    else if (flg_ilu) PetscCall(PCSetType(pc, PCILU));
-    else if (flg_ch) PetscCall(PCSetType(pc, PCCHOLESKY));
+    if (flg == PETSC_TRUE) PetscCall(PCSetType(pc, PCLU));
+    else if (flg_ilu == PETSC_TRUE) PetscCall(PCSetType(pc, PCILU));
+    else if (flg_ch == PETSC_TRUE) PetscCall(PCSetType(pc, PCCHOLESKY));
     PetscCall(PCFactorSetMatSolverType(pc, MATSOLVERPETSC));
     PetscCall(PCFactorSetUpMatSolverType(pc)); /* call MatGetFactor() to create F */
     PetscCall(PCFactorGetMatrix(pc, &F));
@@ -376,9 +372,9 @@ int main(int argc, char **args)
 
 #if PetscDefined(HAVE_MUMPS)
   // The OOC options must be set before PCSetUp()/KSPSetUp(), as MUMPS requires them be set after the initialization phase and before the (numeric) factorization phase.
-  if (flg_mumps || flg_mumps_ch) {
+  if (flg_mumps == PETSC_TRUE || flg_mumps_ch == PETSC_TRUE) {
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_mumps_ooc_api", &test_mumps_ooc_api, NULL));
-    if (test_mumps_ooc_api) {
+    if (test_mumps_ooc_api == PETSC_TRUE) {
       PetscCall(PetscStrncpy(tmpdir, "OOC_XXXXXX", sizeof(tmpdir)));
       if (rank == 0) PetscCall(PetscMkdtemp(tmpdir));
       PetscCallMPI(MPI_Bcast(tmpdir, 11, MPI_CHAR, 0, PETSC_COMM_WORLD));
@@ -392,7 +388,7 @@ int main(int argc, char **args)
   PetscCall(KSPSetUp(ksp));
 
 #if PetscDefined(HAVE_MUMPS)
-  if (flg_mumps || flg_mumps_ch) {
+  if (flg_mumps == PETSC_TRUE || flg_mumps_ch == PETSC_TRUE) {
     PetscInt  icntl, infog34, num_null_pivots, *null_pivots;
     PetscReal cntl, rinfo12, rinfo13;
     icntl = 3;
@@ -416,14 +412,10 @@ int main(int argc, char **args)
   }
 #endif
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Check solution and clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
   PetscCall(VecAXPY(x, -1.0, u));
   PetscCall(VecNorm(x, NORM_2, &norm));
   PetscCall(KSPGetIterationNumber(ksp, &its));
@@ -437,7 +429,7 @@ int main(int argc, char **args)
 
 #if PetscDefined(HAVE_MUMPS)
   // Get the OCC tmpdir via F before it is destroyed in KSPDestroy().
-  if (test_mumps_ooc_api) {
+  if (test_mumps_ooc_api == PETSC_TRUE) {
     const char *dir;
 
     PetscCall(MatMumpsGetOocTmpDir(F, &dir));
@@ -454,7 +446,7 @@ int main(int argc, char **args)
 #if PetscDefined(HAVE_MUMPS)
   // Files created by MUMPS under the OOC tmpdir were automatically deleted by MUMPS with JOB_END (-2)
   // during KSP/PCDestroy(), but we need to remove the tmpdir created by us.
-  if (test_mumps_ooc_api && rank == 0) PetscCall(PetscRMTree(tmpdir));
+  if (test_mumps_ooc_api == PETSC_TRUE && rank == 0) PetscCall(PetscRMTree(tmpdir));
 #endif
 
   PetscCall(VecDestroy(&u));

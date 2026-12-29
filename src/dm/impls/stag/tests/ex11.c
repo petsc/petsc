@@ -17,9 +17,7 @@ int main(int argc, char **argv)
   Mat            A;
   KSP            ksp;
   PC             pc;
-  PetscInt       startx, starty, nx, ny, ex, ey, nExtrax, nExtray;
-  PetscInt       iux, iuy, ip;
-  PetscInt       dof0, dof1, dof2;
+  PetscInt       startx, starty, nx, ny, nExtrax, nExtray, iux, iuy, ip, dof0, dof1, dof2;
   PetscScalar ***arrSol, ***arrRHS;
 
   PetscFunctionBeginUser;
@@ -48,8 +46,8 @@ int main(int argc, char **argv)
   PetscCall(DMStagGetLocationSlot(dmSol, DMSTAG_LEFT, 0, &iux));
   PetscCall(DMStagGetLocationSlot(dmSol, DMSTAG_DOWN, 0, &iuy));
   PetscCall(DMStagGetLocationSlot(dmSol, DMSTAG_ELEMENT, 0, &ip));
-  for (ey = starty; ey < starty + ny + nExtray; ++ey) {
-    for (ex = startx; ex < startx + nx + nExtrax; ++ex) {
+  for (PetscInt ey = starty; ey < starty + ny + nExtray; ++ey) {
+    for (PetscInt ex = startx; ex < startx + nx + nExtrax; ++ex) {
       arrSol[ey][ex][iux] = 2 * PRESSURE_CONST;
       arrRHS[ey][ex][iux] = 0.0;
       arrSol[ey][ex][iuy] = 2 * PRESSURE_CONST;
@@ -115,9 +113,8 @@ PetscErrorCode ApplyOperator(Mat A, Vec in, Vec out)
 {
   DM             dm;
   Vec            inLocal, outLocal;
-  PetscScalar ***arrIn;
-  PetscScalar ***arrOut;
-  PetscInt       startx, starty, nx, ny, nExtrax, nExtray, ex, ey, idxP, idxUx, idxUy, startGhostx, startGhosty, nGhostx, nGhosty;
+  PetscScalar ***arrIn, ***arrOut;
+  PetscInt       startx, starty, nx, ny, nExtrax, nExtray, idxP, idxUx, idxUy, startGhostx, startGhosty, nGhostx, nGhosty;
   PetscBool      isFirstx, isFirsty, isFirstz, isLastx, isLasty, isLastz;
 
   PetscFunctionBeginUser;
@@ -137,22 +134,18 @@ PetscErrorCode ApplyOperator(Mat A, Vec in, Vec out)
   PetscCall(DMStagGetIsLastRank(dm, &isLastx, &isLasty, &isLastz));
 
   /* Set "pressures" on ghost boundaries by copying neighboring values*/
-  if (isFirstx) {
-    for (ey = starty; ey < starty + ny + nExtray; ++ey) arrIn[ey][-1][idxP] = arrIn[ey][0][idxP];
-  }
-  if (isLastx) {
-    for (ey = starty; ey < starty + ny + nExtray; ++ey) arrIn[ey][startx + nx][idxP] = arrIn[ey][startx + nx - 1][idxP];
-  }
-  if (isFirsty) {
-    for (ex = startx; ex < startx + nx + nExtrax; ++ex) arrIn[-1][ex][idxP] = arrIn[0][ex][idxP];
-  }
-  if (isLasty) {
-    for (ex = startx; ex < startx + nx + nExtrax; ++ex) arrIn[starty + ny][ex][idxP] = arrIn[starty + ny - 1][ex][idxP];
-  }
+  if (isFirstx == PETSC_TRUE)
+    for (PetscInt ey = starty; ey < starty + ny + nExtray; ++ey) arrIn[ey][-1][idxP] = arrIn[ey][0][idxP];
+  if (isLastx == PETSC_TRUE)
+    for (PetscInt ey = starty; ey < starty + ny + nExtray; ++ey) arrIn[ey][startx + nx][idxP] = arrIn[ey][startx + nx - 1][idxP];
+  if (isFirsty == PETSC_TRUE)
+    for (PetscInt ex = startx; ex < startx + nx + nExtrax; ++ex) arrIn[-1][ex][idxP] = arrIn[0][ex][idxP];
+  if (isLasty == PETSC_TRUE)
+    for (PetscInt ex = startx; ex < startx + nx + nExtrax; ++ex) arrIn[starty + ny][ex][idxP] = arrIn[starty + ny - 1][ex][idxP];
 
   /* Apply operator on physical points */
-  for (ey = starty; ey < starty + ny + nExtray; ++ey) {
-    for (ex = startx; ex < startx + nx + nExtrax; ++ex) {
+  for (PetscInt ey = starty; ey < starty + ny + nExtray; ++ey) {
+    for (PetscInt ex = startx; ex < startx + nx + nExtrax; ++ex) {
       if (ex < startx + nx && ey < starty + ny) { /* Don't compute pressure outside domain */
         arrOut[ey][ex][idxP] = arrIn[ey][ex][idxP];
       }

@@ -31,11 +31,11 @@ PetscErrorCode DMDASetUniformCoordinates(DM da, PetscReal xmin, PetscReal xmax, 
   Vec            xcoor;
   PetscScalar   *coors;
   PetscReal      hx = 0., hy = 0., hz_ = 0.;
-  PetscInt       i, j, k, M, N, P, istart, isize, jstart, jsize, kstart, ksize, dim, cnt;
+  PetscInt       M, N, P, istart, isize, jstart, jsize, kstart, ksize, dim, cnt;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  PetscCheck(dd->gtol, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Cannot set coordinates until after DMDA has been setup");
+  PetscCheck(dd->gtol != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Cannot set coordinates until after DMDA has been setup");
   PetscCall(DMDAGetInfo(da, &dim, &M, &N, &P, NULL, NULL, NULL, NULL, NULL, &bx, &by, &bz, NULL));
   PetscCheck(xmax >= xmin, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_INCOMP, "xmax must be larger than xmin %g %g", (double)xmin, (double)xmax);
   PetscCheck(!(dim > 1) || !(ymax < ymin), PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_INCOMP, "ymax must be larger than ymin %g %g", (double)ymin, (double)ymax);
@@ -48,7 +48,7 @@ PetscErrorCode DMDASetUniformCoordinates(DM da, PetscReal xmin, PetscReal xmax, 
     if (bx == DM_BOUNDARY_PERIODIC) hx = (xmax - xmin) / M;
     else hx = (xmax - xmin) / (M - 1);
     PetscCall(VecGetArray(xcoor, &coors));
-    for (i = 0; i < isize; i++) coors[i] = xmin + hx * (i + istart);
+    for (PetscInt i = 0; i < isize; i++) coors[i] = xmin + hx * (i + istart);
     PetscCall(VecRestoreArray(xcoor, &coors));
   } else if (dim == 2) {
     if (bx == DM_BOUNDARY_PERIODIC) hx = (xmax - xmin) / M;
@@ -57,14 +57,15 @@ PetscErrorCode DMDASetUniformCoordinates(DM da, PetscReal xmin, PetscReal xmax, 
     else hy = (ymax - ymin) / (N - 1);
     PetscCall(VecGetArray(xcoor, &coors));
     cnt = 0;
-    for (j = 0; j < jsize; j++) {
-      for (i = 0; i < isize; i++) {
+    for (PetscInt j = 0; j < jsize; j++) {
+      for (PetscInt i = 0; i < isize; i++) {
         coors[cnt++] = xmin + hx * (i + istart);
         coors[cnt++] = ymin + hy * (j + jstart);
       }
     }
     PetscCall(VecRestoreArray(xcoor, &coors));
-  } else if (dim == 3) {
+  } else {
+    PetscCheck(dim == 3, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Cannot create uniform coordinates for this dimension %" PetscInt_FMT, dim);
     if (bx == DM_BOUNDARY_PERIODIC) hx = (xmax - xmin) / M;
     else hx = (xmax - xmin) / (M - 1);
     if (by == DM_BOUNDARY_PERIODIC) hy = (ymax - ymin) / N;
@@ -73,9 +74,9 @@ PetscErrorCode DMDASetUniformCoordinates(DM da, PetscReal xmin, PetscReal xmax, 
     else hz_ = (zmax - zmin) / (P - 1);
     PetscCall(VecGetArray(xcoor, &coors));
     cnt = 0;
-    for (k = 0; k < ksize; k++) {
-      for (j = 0; j < jsize; j++) {
-        for (i = 0; i < isize; i++) {
+    for (PetscInt k = 0; k < ksize; k++) {
+      for (PetscInt j = 0; j < jsize; j++) {
+        for (PetscInt i = 0; i < isize; i++) {
           coors[cnt++] = xmin + hx * (i + istart);
           coors[cnt++] = ymin + hy * (j + jstart);
           coors[cnt++] = zmin + hz_ * (k + kstart);
@@ -83,14 +84,12 @@ PetscErrorCode DMDASetUniformCoordinates(DM da, PetscReal xmin, PetscReal xmax, 
       }
     }
     PetscCall(VecRestoreArray(xcoor, &coors));
-  } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Cannot create uniform coordinates for this dimension %" PetscInt_FMT, dim);
+  }
   PetscCall(DMSetCoordinates(da, xcoor));
   PetscCall(VecDestroy(&xcoor));
   // Handle periodicity
   if (bx == DM_BOUNDARY_PERIODIC || by == DM_BOUNDARY_PERIODIC || bz == DM_BOUNDARY_PERIODIC) {
-    PetscReal maxCell[3] = {hx, hy, hz_};
-    PetscReal Lstart[3]  = {xmin, ymin, zmin};
-    PetscReal L[3]       = {xmax - xmin, ymax - ymin, zmax - zmin};
+    PetscReal maxCell[3] = {hx, hy, hz_}, Lstart[3] = {xmin, ymin, zmin}, L[3] = {xmax - xmin, ymax - ymin, zmax - zmin};
 
     PetscCall(DMSetPeriodicity(da, maxCell, Lstart, L));
   }
@@ -102,36 +101,36 @@ PetscErrorCode DMDASetUniformCoordinates(DM da, PetscReal xmin, PetscReal xmax, 
 */
 PetscErrorCode DMDASelectFields(DM da, PetscInt *outfields, PetscInt **fields)
 {
-  PetscInt  step, ndisplayfields, *displayfields, k, j;
+  PetscInt  step, ndisplayfields, *displayfields, j;
   PetscBool flg;
 
   PetscFunctionBegin;
   PetscCall(DMDAGetInfo(da, NULL, NULL, NULL, NULL, NULL, NULL, NULL, &step, NULL, NULL, NULL, NULL, NULL));
   PetscCall(PetscMalloc1(step, &displayfields));
-  for (k = 0; k < step; k++) displayfields[k] = k;
+  for (PetscInt k = 0; k < step; k++) displayfields[k] = k;
   ndisplayfields = step;
   PetscCall(PetscOptionsGetIntArray(NULL, NULL, "-draw_fields", displayfields, &ndisplayfields, &flg));
   if (!ndisplayfields) ndisplayfields = step;
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     char      **fields;
     const char *fieldname;
     PetscInt    nfields = step;
     PetscCall(PetscMalloc1(step, &fields));
     PetscCall(PetscOptionsGetStringArray(NULL, NULL, "-draw_fields_by_name", fields, &nfields, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       ndisplayfields = 0;
-      for (k = 0; k < nfields; k++) {
+      for (PetscInt k = 0; k < nfields; k++) {
         for (j = 0; j < step; j++) {
           PetscCall(DMDAGetFieldName(da, j, &fieldname));
           PetscCall(PetscStrcmp(fieldname, fields[k], &flg));
-          if (flg) goto found;
+          if (flg == PETSC_TRUE) goto found;
         }
         SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_USER, "Unknown fieldname %s", fields[k]);
       found:
         displayfields[ndisplayfields++] = j;
       }
     }
-    for (k = 0; k < nfields; k++) PetscCall(PetscFree(fields[k]));
+    for (PetscInt k = 0; k < nfields; k++) PetscCall(PetscFree(fields[k]));
     PetscCall(PetscFree(fields));
   }
   *fields    = displayfields;
@@ -149,12 +148,12 @@ PetscErrorCode VecView_MPI_Draw_DA1d(Vec xin, PetscViewer v)
 {
   DM                  da;
   PetscMPIInt         rank, size, tag;
-  PetscInt            i, n, N, dof, istart, isize, j, nbounds;
+  PetscInt            n, N, dof, istart, isize, j, nbounds, ndisplayfields;
   MPI_Status          status;
   PetscReal           min, max, xmin = 0.0, xmax = 0.0, tmp = 0.0, xgtmp = 0.0;
   const PetscScalar  *array, *xg;
   PetscDraw           draw;
-  PetscBool           isnull, useports = PETSC_FALSE, showmarkers = PETSC_FALSE;
+  PetscBool           isnull, useports = PETSC_FALSE, showmarkers = PETSC_FALSE, hold;
   MPI_Comm            comm;
   PetscDrawAxis       axis;
   Vec                 xcoor;
@@ -162,19 +161,17 @@ PetscErrorCode VecView_MPI_Draw_DA1d(Vec xin, PetscViewer v)
   const char         *tlabel = NULL, *xlabel = NULL;
   const PetscReal    *bounds;
   PetscInt           *displayfields;
-  PetscInt            ndisplayfields;
-  PetscBool           hold;
   PetscDrawViewPorts *ports = NULL;
   PetscViewerFormat   format;
 
   PetscFunctionBegin;
   PetscCall(PetscViewerDrawGetDraw(v, 0, &draw));
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscViewerDrawGetBounds(v, &nbounds, &bounds));
 
   PetscCall(VecGetDM(xin, &da));
-  PetscCheck(da, PetscObjectComm((PetscObject)xin), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMDA");
+  PetscCheck(da != NULL, PetscObjectComm((PetscObject)xin), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMDA");
   PetscCall(PetscObjectGetComm((PetscObject)xin, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -189,7 +186,7 @@ PetscErrorCode VecView_MPI_Draw_DA1d(Vec xin, PetscViewer v)
 
   /* Get coordinates of nodes */
   PetscCall(DMGetCoordinates(da, &xcoor));
-  if (!xcoor) {
+  if (xcoor == NULL) {
     PetscCall(DMDASetUniformCoordinates(da, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0));
     PetscCall(DMGetCoordinates(da, &xcoor));
   }
@@ -206,7 +203,7 @@ PetscErrorCode VecView_MPI_Draw_DA1d(Vec xin, PetscViewer v)
   PetscCall(PetscViewerGetFormat(v, &format));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-draw_ports", &useports, NULL));
   if (format == PETSC_VIEWER_DRAW_PORTS) useports = PETSC_TRUE;
-  if (useports) {
+  if (useports == PETSC_TRUE) {
     PetscCall(PetscViewerDrawGetDraw(v, 0, &draw));
     PetscCall(PetscViewerDrawGetDrawAxis(v, 0, &axis));
     PetscCall(PetscDrawCheckResizedWindow(draw));
@@ -230,7 +227,7 @@ PetscErrorCode VecView_MPI_Draw_DA1d(Vec xin, PetscViewer v)
       max += 1.e-5;
     }
 
-    if (useports) {
+    if (useports == PETSC_TRUE) {
       PetscCall(PetscDrawViewPortsSet(ports, k));
       PetscCall(DMDAGetFieldName(da, j, &tlabel));
     } else {
@@ -239,9 +236,9 @@ PetscErrorCode VecView_MPI_Draw_DA1d(Vec xin, PetscViewer v)
       PetscCall(PetscViewerDrawGetDraw(v, k, &draw));
       PetscCall(PetscViewerDrawGetDrawAxis(v, k, &axis));
       PetscCall(DMDAGetFieldName(da, j, &title));
-      if (title) PetscCall(PetscDrawSetTitle(draw, title));
+      if (title != NULL) PetscCall(PetscDrawSetTitle(draw, title));
       PetscCall(PetscDrawCheckResizedWindow(draw));
-      if (!hold) PetscCall(PetscDrawClear(draw));
+      if (hold == PETSC_FALSE) PetscCall(PetscDrawClear(draw));
     }
     PetscCall(PetscDrawAxisSetLabels(axis, tlabel, xlabel, NULL));
     PetscCall(PetscDrawAxisSetLimits(axis, xmin, xmax, min, max));
@@ -260,21 +257,21 @@ PetscErrorCode VecView_MPI_Draw_DA1d(Vec xin, PetscViewer v)
     PetscDrawCollectiveBegin(draw);
     if (rank) {
       PetscCall(PetscDrawLine(draw, xgtmp, tmp, PetscRealPart(xg[0]), PetscRealPart(array[j]), PETSC_DRAW_RED));
-      if (showmarkers) PetscCall(PetscDrawPoint(draw, xgtmp, tmp, PETSC_DRAW_BLACK));
+      if (showmarkers == PETSC_TRUE) PetscCall(PetscDrawPoint(draw, xgtmp, tmp, PETSC_DRAW_BLACK));
     }
-    for (i = 1; i < n; i++) {
+    for (PetscInt i = 1; i < n; i++) {
       PetscCall(PetscDrawLine(draw, PetscRealPart(xg[i - 1]), PetscRealPart(array[j + dof * (i - 1)]), PetscRealPart(xg[i]), PetscRealPart(array[j + dof * i]), PETSC_DRAW_RED));
-      if (showmarkers) PetscCall(PetscDrawMarker(draw, PetscRealPart(xg[i - 1]), PetscRealPart(array[j + dof * (i - 1)]), PETSC_DRAW_BLACK));
+      if (showmarkers == PETSC_TRUE) PetscCall(PetscDrawMarker(draw, PetscRealPart(xg[i - 1]), PetscRealPart(array[j + dof * (i - 1)]), PETSC_DRAW_BLACK));
     }
     if (rank == size - 1) {
-      if (showmarkers) PetscCall(PetscDrawMarker(draw, PetscRealPart(xg[n - 1]), PetscRealPart(array[j + dof * (n - 1)]), PETSC_DRAW_BLACK));
+      if (showmarkers == PETSC_TRUE) PetscCall(PetscDrawMarker(draw, PetscRealPart(xg[n - 1]), PetscRealPart(array[j + dof * (n - 1)]), PETSC_DRAW_BLACK));
     }
     PetscDrawCollectiveEnd(draw);
     PetscCall(PetscDrawFlush(draw));
     PetscCall(PetscDrawPause(draw));
-    if (!useports) PetscCall(PetscDrawSave(draw));
+    if (useports == PETSC_FALSE) PetscCall(PetscDrawSave(draw));
   }
-  if (useports) {
+  if (useports == PETSC_TRUE) {
     PetscCall(PetscViewerDrawGetDraw(v, 0, &draw));
     PetscCall(PetscDrawSave(draw));
   }

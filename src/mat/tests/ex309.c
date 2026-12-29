@@ -13,7 +13,7 @@ static PetscErrorCode CheckAB(Mat X, Mat Y, const char *what)
   PetscFunctionBeginUser;
   PetscCall(MatMatMult(X, Y, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &result));
   PetscCall(MatMatMultEqual(X, Y, result, 10, &equal));
-  PetscCheck(equal, PetscObjectComm((PetscObject)X), PETSC_ERR_PLIB, "MatMatMult %s gives the wrong result", what);
+  PetscCheck(equal == PETSC_TRUE, PetscObjectComm((PetscObject)X), PETSC_ERR_PLIB, "MatMatMult %s gives the wrong result", what);
   PetscCall(MatDestroy(&result));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -91,7 +91,7 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_copies", &check_copies, NULL));
   // -dense_ab 0 skips the D * B and CD * B checks, since MatMatMultEqual() fails for a VECKOKKOS diagonal with a CUPM dense matrix
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-dense_ab", &dense_ab, NULL));
-  if (check_copies) PetscCall(PetscLogDefaultBegin());
+  if (check_copies == PETSC_TRUE) PetscCall(PetscLogDefaultBegin());
   PetscCall(PetscLogEventRegister("ProductCheck", MAT_CLASSID, &event));
 
   // A genuinely non-diagonal sparse matrix with a parallel-safe layout; its type
@@ -145,13 +145,13 @@ int main(int argc, char **args)
   PetscCall(CheckAB(CD, A, "CD * A (MATCONSTANTDIAGONAL * aij)"));
 
   // MATDIAGONAL against a dense matrix
-  if (dense_ab) PetscCall(CheckAB(D, B, "D * B (MATDIAGONAL * dense)"));
+  if (dense_ab == PETSC_TRUE) PetscCall(CheckAB(D, B, "D * B (MATDIAGONAL * dense)"));
   PetscCall(MatTransposeMatMult(D, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Cr));
   PetscCall(CheckDiagonalAtB(D, B, Cr, "D^T * B (MATDIAGONAL^T * dense)"));
   PetscCall(MatDestroy(&Cr));
 
   // MATCONSTANTDIAGONAL against a dense matrix
-  if (dense_ab) PetscCall(CheckAB(CD, B, "CD * B (MATCONSTANTDIAGONAL * dense)"));
+  if (dense_ab == PETSC_TRUE) PetscCall(CheckAB(CD, B, "CD * B (MATCONSTANTDIAGONAL * dense)"));
   PetscCall(MatTransposeMatMult(CD, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Cr));
   PetscCall(CheckConstantDiagonalAtB(CD, B, Cr, "CD^T * B (MATCONSTANTDIAGONAL^T * dense)"));
   PetscCall(MatDestroy(&Cr));
@@ -170,14 +170,14 @@ int main(int argc, char **args)
   PetscCall(MatProductSetFromOptions(result));
   PetscCall(MatProductSymbolic(result));
   PetscCall(PetscObjectTypeCompare((PetscObject)result, atype, &issame));
-  PetscCheck(issame, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Symbolic AB product has an unexpected type");
+  PetscCheck(issame == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Symbolic AB product has an unexpected type");
   PetscCall(MatProductNumeric(result));
   PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &ref));
   PetscCall(MatDiagonalGetDiagonal(D, &rdiag));
   PetscCall(MatDiagonalScale(ref, NULL, rdiag));
   PetscCall(MatDiagonalRestoreDiagonal(D, &rdiag));
   PetscCall(MatEqual(result, ref, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Symbolic+numeric AB product does not match column scaling");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Symbolic+numeric AB product does not match column scaling");
   PetscCall(MatDestroy(&ref));
   PetscCall(MatDestroy(&result));
 
@@ -186,13 +186,13 @@ int main(int argc, char **args)
   // First the anytype-output orientations (D * A, A * D, A * CD).
   PetscCall(MatMatMult(D, A, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Cr));
   PetscCall(MatMatMultEqual(D, A, Cr, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "D * A (initial) gives the wrong result");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "D * A (initial) gives the wrong result");
   PetscCall(MatDiagonalGetDiagonal(D, &dg));
   PetscCall(VecScale(dg, -2.5));
   PetscCall(MatDiagonalRestoreDiagonal(D, &dg));
   PetscCall(MatMatMult(D, A, MAT_REUSE_MATRIX, PETSC_DETERMINE, &Cr));
   PetscCall(MatMatMultEqual(D, A, Cr, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "D * A (reuse, diagonal changed) gives the wrong result");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "D * A (reuse, diagonal changed) gives the wrong result");
   PetscCall(MatDestroy(&Cr));
 
   PetscCall(MatMatMult(A, D, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Cr));
@@ -201,14 +201,14 @@ int main(int argc, char **args)
   PetscCall(MatDiagonalRestoreDiagonal(D, &dg));
   PetscCall(MatMatMult(A, D, MAT_REUSE_MATRIX, PETSC_DETERMINE, &Cr));
   PetscCall(MatMatMultEqual(A, D, Cr, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A * D (reuse, diagonal changed) gives the wrong result");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A * D (reuse, diagonal changed) gives the wrong result");
   PetscCall(MatDestroy(&Cr));
 
   PetscCall(MatMatMult(A, CD, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Cr));
   PetscCall(MatScale(CD, 2.0));
   PetscCall(MatMatMult(A, CD, MAT_REUSE_MATRIX, PETSC_DETERMINE, &Cr));
   PetscCall(MatMatMultEqual(A, CD, Cr, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A * CD (reuse, constant scaled) gives the wrong result");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A * CD (reuse, constant scaled) gives the wrong result");
   PetscCall(MatDestroy(&Cr));
 
   // Then the MATDIAGONAL/MATCONSTANTDIAGONAL-output combinations (D * D, CD * CD,
@@ -219,14 +219,14 @@ int main(int argc, char **args)
   PetscCall(MatDiagonalRestoreDiagonal(D, &dg));
   PetscCall(MatMatMult(D, D2, MAT_REUSE_MATRIX, PETSC_DETERMINE, &Cr));
   PetscCall(MatMatMultEqual(D, D2, Cr, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "D * D (reuse, diagonal changed) gives the wrong result");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "D * D (reuse, diagonal changed) gives the wrong result");
   PetscCall(MatDestroy(&Cr));
 
   PetscCall(MatMatMult(CD, CD2, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Cr));
   PetscCall(MatScale(CD, 1.5));
   PetscCall(MatMatMult(CD, CD2, MAT_REUSE_MATRIX, PETSC_DETERMINE, &Cr));
   PetscCall(MatMatMultEqual(CD, CD2, Cr, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "CD * CD (reuse, constant scaled) gives the wrong result");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "CD * CD (reuse, constant scaled) gives the wrong result");
   PetscCall(MatDestroy(&Cr));
 
   PetscCall(MatMatMult(CD, D, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Cr));
@@ -235,14 +235,14 @@ int main(int argc, char **args)
   PetscCall(MatDiagonalRestoreDiagonal(D, &dg));
   PetscCall(MatMatMult(CD, D, MAT_REUSE_MATRIX, PETSC_DETERMINE, &Cr));
   PetscCall(MatMatMultEqual(CD, D, Cr, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "CD * D (reuse, diagonal changed) gives the wrong result");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "CD * D (reuse, diagonal changed) gives the wrong result");
   PetscCall(MatDestroy(&Cr));
 
   PetscCall(MatMatMult(D, CD, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Cr));
   PetscCall(MatScale(CD, 0.5));
   PetscCall(MatMatMult(D, CD, MAT_REUSE_MATRIX, PETSC_DETERMINE, &Cr));
   PetscCall(MatMatMultEqual(D, CD, Cr, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "D * CD (reuse, constant scaled) gives the wrong result");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "D * CD (reuse, constant scaled) gives the wrong result");
   PetscCall(MatDestroy(&Cr));
 
   // Reuse D^T * B and CD^T * B after the diagonals change and check them, then reuse them again with the copies logged
@@ -266,7 +266,7 @@ int main(int argc, char **args)
   PetscCall(MatDestroy(&result));
 #if PetscDefined(HAVE_DEVICE)
   // With device matrices, the logged reuse must not copy between host and device
-  if (check_copies) {
+  if (check_copies == PETSC_TRUE) {
     PetscEventPerfInfo info;
 
     PetscCall(PetscLogEventGetPerfInfo(PETSC_DETERMINE, event, &info));

@@ -50,7 +50,7 @@ int main(int argc, char **argv)
   PetscCall(DMCreateGlobalVector(da, &b));
   PetscCall(ComputeRHS(da, b));
   PetscCall(DMSetMatType(da, MATBAIJ));
-  if (sbaij) PetscCall(DMSetMatType(da, MATSBAIJ));
+  if (sbaij == PETSC_TRUE) PetscCall(DMSetMatType(da, MATSBAIJ));
   PetscCall(DMCreateMatrix(da, &A));
   PetscCall(ComputeMatrix(da, A));
 
@@ -63,11 +63,11 @@ int main(int argc, char **argv)
   /* Test sbaij matrix */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_sbaij1", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat       sA;
     PetscBool issymm;
     PetscCall(MatIsTranspose(A, A, 0.0, &issymm));
-    if (issymm) PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_TRUE));
+    if (issymm == PETSC_TRUE) PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_TRUE));
     else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Warning: A is non-symmetric\n"));
     PetscCall(MatConvert(A, MATSBAIJ, MAT_INITIAL_MATRIX, &sA));
     PetscCall(MatDestroy(&A));
@@ -80,16 +80,13 @@ int main(int argc, char **argv)
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCSetDM(pc, da));
 
-  if (trans) {
-    PetscCall(KSPSolveTranspose(ksp, b, x));
-  } else {
-    PetscCall(KSPSolve(ksp, b, x));
-  }
+  if (trans == PETSC_TRUE) PetscCall(KSPSolveTranspose(ksp, b, x));
+  else PetscCall(KSPSolve(ksp, b, x));
 
   /* check final residual */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_final_residual", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Vec       b1;
     PetscReal norm;
     PetscCall(KSPGetSolution(ksp, &x));
@@ -124,7 +121,7 @@ PetscErrorCode ComputeRHS(DM da, Vec b)
 
 PetscErrorCode ComputeMatrix(DM da, Mat B)
 {
-  PetscInt     i, j, k, mx, my, mz, xm, ym, zm, xs, ys, zs, dof, k1, k2, k3;
+  PetscInt     mx, my, mz, xm, ym, zm, xs, ys, zs, dof, k3;
   PetscScalar *v, *v_neighbor, Hx, Hy, Hz, HxHydHz, HyHzdHx, HxHzdHy;
   MatStencil   row, col;
 
@@ -144,8 +141,8 @@ PetscErrorCode ComputeMatrix(DM da, Mat B)
   v_neighbor = v + dof * dof;
   PetscCall(PetscArrayzero(v, 2 * dof * dof + 1));
   k3 = 0;
-  for (k1 = 0; k1 < dof; k1++) {
-    for (k2 = 0; k2 < dof; k2++) {
+  for (PetscInt k1 = 0; k1 < dof; k1++) {
+    for (PetscInt k2 = 0; k2 < dof; k2++) {
       if (k1 == k2) {
         v[k3]          = 2.0 * (HxHydHz + HxHzdHy + HyHzdHx);
         v_neighbor[k3] = -HxHydHz;
@@ -158,9 +155,9 @@ PetscErrorCode ComputeMatrix(DM da, Mat B)
   }
   PetscCall(DMDAGetCorners(da, &xs, &ys, &zs, &xm, &ym, &zm));
 
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         row.i = i;
         row.j = j;
         row.k = k;

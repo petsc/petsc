@@ -51,14 +51,13 @@ int main(int argc, char **args)
   char           matTypeStr[64], prodTypeStr[32];
   char           fileA[PETSC_MAX_PATH_LEN], fileP[PETSC_MAX_PATH_LEN];
   PetscViewer    fdA, fdP;
-  PetscBool      flg, flgA, flgP, equal = PETSC_FALSE;
+  PetscBool      flg, flgA, flgP, equal = PETSC_FALSE, isAP, isAtP, isAPt, isPtAP, isPAPt;
   PetscLogStage  stage;
-  PetscInt       i, n = 100, nskip = 2, M, N;
+  PetscInt       n = 100, nskip = 2, M, N;
   MatInfo        info;
   PetscLogDouble tstart = 0, tend = 0, avgTime;
   PetscMPIInt    size;
   MatProductType prodType;
-  PetscBool      isAP, isAtP, isAPt, isPtAP, isPAPt;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, nullptr, help));
@@ -70,13 +69,13 @@ int main(int argc, char **args)
   /* Load the matrix from a binary file */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-A", fileA, PETSC_MAX_PATH_LEN, &flgA));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-P", fileP, PETSC_MAX_PATH_LEN, &flgP));
-  PetscCheck(flgA, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must give a PETSc matrix binary file with the -A option");
+  PetscCheck(flgA == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must give a PETSc matrix binary file with the -A option");
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-mat_type", matTypeStr, sizeof(matTypeStr), &flg));
-  if (!flg) PetscCall(PetscStrncpy(matTypeStr, MATAIJ, sizeof(matTypeStr))); /* Inject the default if not provided */
+  if (flg == PETSC_FALSE) PetscCall(PetscStrncpy(matTypeStr, MATAIJ, sizeof(matTypeStr))); /* Inject the default if not provided */
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-prod_type", prodTypeStr, sizeof(prodTypeStr), &flg));
-  if (!flg) PetscCall(PetscStrncpy(prodTypeStr, "AP", sizeof(prodTypeStr))); /* Inject the default if not provided */
+  if (flg == PETSC_FALSE) PetscCall(PetscStrncpy(prodTypeStr, "AP", sizeof(prodTypeStr))); /* Inject the default if not provided */
 
   PetscCall(PetscStrcmp(prodTypeStr, "AP", &isAP));
   PetscCall(PetscStrcmp(prodTypeStr, "AtP", &isAtP));
@@ -84,12 +83,14 @@ int main(int argc, char **args)
   PetscCall(PetscStrcmp(prodTypeStr, "PtAP", &isPtAP));
   PetscCall(PetscStrcmp(prodTypeStr, "PAPt", &isPAPt));
 
-  if (isAP) prodType = MATPRODUCT_AB;
-  else if (isAtP) prodType = MATPRODUCT_AtB;
-  else if (isAPt) prodType = MATPRODUCT_ABt;
-  else if (isPtAP) prodType = MATPRODUCT_PtAP;
-  else if (isPAPt) prodType = MATPRODUCT_RARt;
-  else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_USER, "Unsupported product type %s", prodTypeStr);
+  if (isAP == PETSC_TRUE) prodType = MATPRODUCT_AB;
+  else if (isAtP == PETSC_TRUE) prodType = MATPRODUCT_AtB;
+  else if (isAPt == PETSC_TRUE) prodType = MATPRODUCT_ABt;
+  else if (isPtAP == PETSC_TRUE) prodType = MATPRODUCT_PtAP;
+  else {
+    PetscCheck(isPAPt == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Unsupported product type %s", prodTypeStr);
+    prodType = MATPRODUCT_RARt;
+  }
 
   /* Read the matrix file to A2 */
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, fileA, FILE_MODE_READ, &fdA));
@@ -107,7 +108,7 @@ int main(int argc, char **args)
   PetscCall(MatConvert(A, matTypeStr, MAT_INPLACE_MATRIX, &A));
 
   /* Init P, P2 similarly */
-  if (flgP) { /* If user provided P */
+  if (flgP == PETSC_TRUE) { /* If user provided P */
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, fileP, FILE_MODE_READ, &fdP));
     PetscCall(MatCreate(PETSC_COMM_WORLD, &P2));
     PetscCall(MatSetType(P2, MATAIJ));
@@ -160,7 +161,7 @@ int main(int argc, char **args)
 
   /* Measure  MatProductNumeric */
   PetscCall(PetscLogStageRegister("MatProductNumeric", &stage));
-  for (i = 0; i < n + nskip; i++) {
+  for (PetscInt i = 0; i < n + nskip; i++) {
     if (i == nskip) {
       SyncDevice();
       PetscCall(PetscLogStagePush(stage));
@@ -178,15 +179,15 @@ int main(int argc, char **args)
 
   PetscCall(MatMultEqual(C, C2, 8, &equal)); /* Not MatEqual() since C and C2 are not necessarily bitwise equal */
 
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Matrix production error");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Matrix production error");
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatProductNumeric()  average time (us) with %d MPI ranks = %8.2f\n", size, avgTime));
 
   PetscCall(MatDestroy(&A));
-  if (flgP) PetscCall(MatDestroy(&P));
+  if (flgP == PETSC_TRUE) PetscCall(MatDestroy(&P));
   PetscCall(MatDestroy(&C));
 
   PetscCall(MatDestroy(&A2));
-  if (flgP) PetscCall(MatDestroy(&P2));
+  if (flgP == PETSC_TRUE) PetscCall(MatDestroy(&P2));
   PetscCall(MatDestroy(&C2));
 
   PetscCall(PetscFinalize());

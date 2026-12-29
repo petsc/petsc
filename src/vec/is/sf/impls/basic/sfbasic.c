@@ -16,7 +16,7 @@ static PetscErrorCode PetscSFLinkInitMPIRequests_Persistent_Basic(PetscSF sf, Pe
   const PetscInt     rootdirect_mpi = link->rootdirect_mpi, leafdirect_mpi = link->leafdirect_mpi;
 
   PetscFunctionBegin;
-  if (bas->rootbuflen[PETSCSF_REMOTE] && !link->rootreqsinited[direction][rootmtype_mpi][rootdirect_mpi]) {
+  if (bas->rootbuflen[PETSCSF_REMOTE] && link->rootreqsinited[direction][rootmtype_mpi][rootdirect_mpi] == PETSC_FALSE) {
     PetscCall(PetscSFGetRootInfo_Basic(sf, &nrootranks, &ndrootranks, NULL, &rootoffset, NULL));
     if (direction == PETSCSF_LEAF2ROOT) {
       for (PetscMPIInt i = ndrootranks, j = 0; i < nrootranks; i++, j++) {
@@ -34,7 +34,7 @@ static PetscErrorCode PetscSFLinkInitMPIRequests_Persistent_Basic(PetscSF sf, Pe
     link->rootreqsinited[direction][rootmtype_mpi][rootdirect_mpi] = PETSC_TRUE;
   }
 
-  if (sf->leafbuflen[PETSCSF_REMOTE] && !link->leafreqsinited[direction][leafmtype_mpi][leafdirect_mpi]) {
+  if (sf->leafbuflen[PETSCSF_REMOTE] && link->leafreqsinited[direction][leafmtype_mpi][leafdirect_mpi] == PETSC_FALSE) {
     PetscCall(PetscSFGetLeafInfo_Basic(sf, &nleafranks, &ndleafranks, NULL, &leafoffset, NULL, NULL));
     if (direction == PETSCSF_LEAF2ROOT) {
       for (PetscMPIInt i = ndleafranks, j = 0; i < nleafranks; i++, j++) {
@@ -97,7 +97,6 @@ static PetscErrorCode PetscSFLinkStartCommunication_Persistent_Basic(PetscSF sf,
 static PetscErrorCode PetscSFLinkStartCommunication_MPIX_Stream(PetscSF sf, PetscSFLink link, PetscSFDirection direction)
 {
   PetscSF_Basic     *bas = (PetscSF_Basic *)sf->data;
-  PetscInt           i, j;
   PetscMPIInt        nrootranks, ndrootranks, nleafranks, ndleafranks, cnt;
   const PetscInt    *rootoffset, *leafoffset;
   MPI_Aint           disp;
@@ -110,13 +109,13 @@ static PetscErrorCode PetscSFLinkStartCommunication_MPIX_Stream(PetscSF sf, Pets
   if (bas->rootbuflen[PETSCSF_REMOTE]) {
     PetscCall(PetscSFGetRootInfo_Basic(sf, &nrootranks, &ndrootranks, NULL, &rootoffset, NULL));
     if (direction == PETSCSF_LEAF2ROOT) {
-      for (i = ndrootranks, j = 0; i < nrootranks; i++, j++) {
+      for (PetscInt i = ndrootranks, j = 0; i < nrootranks; i++, j++) {
         disp = (rootoffset[i] - rootoffset[ndrootranks]) * link->unitbytes;
         cnt  = (PetscMPIInt)(rootoffset[i + 1] - rootoffset[i]);
         PetscCallMPI(MPIX_Irecv_enqueue(link->rootbuf[PETSCSF_REMOTE][rootmtype_mpi] + disp, cnt, unit, bas->iranks[i], link->tag, stream_comm, link->rootreqs[direction][rootmtype_mpi][rootdirect_mpi] + j));
       }
     } else { // PETSCSF_ROOT2LEAF
-      for (i = ndrootranks, j = 0; i < nrootranks; i++, j++) {
+      for (PetscInt i = ndrootranks, j = 0; i < nrootranks; i++, j++) {
         disp = (rootoffset[i] - rootoffset[ndrootranks]) * link->unitbytes;
         cnt  = (PetscMPIInt)(rootoffset[i + 1] - rootoffset[i]);
         // no need to sync the gpu stream!
@@ -128,14 +127,14 @@ static PetscErrorCode PetscSFLinkStartCommunication_MPIX_Stream(PetscSF sf, Pets
   if (sf->leafbuflen[PETSCSF_REMOTE]) {
     PetscCall(PetscSFGetLeafInfo_Basic(sf, &nleafranks, &ndleafranks, NULL, &leafoffset, NULL, NULL));
     if (direction == PETSCSF_LEAF2ROOT) {
-      for (i = ndleafranks, j = 0; i < nleafranks; i++, j++) {
+      for (PetscInt i = ndleafranks, j = 0; i < nleafranks; i++, j++) {
         disp = (leafoffset[i] - leafoffset[ndleafranks]) * link->unitbytes;
         cnt  = (PetscMPIInt)(leafoffset[i + 1] - leafoffset[i]);
         // no need to sync the gpu stream!
         PetscCallMPI(MPIX_Isend_enqueue(link->leafbuf[PETSCSF_REMOTE][leafmtype_mpi] + disp, cnt, unit, sf->ranks[i], link->tag, stream_comm, link->leafreqs[direction][leafmtype_mpi][leafdirect_mpi] + j));
       }
     } else { // PETSCSF_ROOT2LEAF
-      for (i = ndleafranks, j = 0; i < nleafranks; i++, j++) {
+      for (PetscInt i = ndleafranks, j = 0; i < nleafranks; i++, j++) {
         disp = (leafoffset[i] - leafoffset[ndleafranks]) * link->unitbytes;
         cnt  = (PetscMPIInt)(leafoffset[i + 1] - leafoffset[i]);
         PetscCallMPI(MPIX_Irecv_enqueue(link->leafbuf[PETSCSF_REMOTE][leafmtype_mpi] + disp, cnt, unit, sf->ranks[i], link->tag, stream_comm, link->leafreqs[direction][leafmtype_mpi][leafdirect_mpi] + j));
@@ -165,7 +164,7 @@ static PetscErrorCode PetscSFSetCommunicationOps_Basic(PetscSF sf, PetscSFLink l
   link->StartCommunication = PetscSFLinkStartCommunication_Persistent_Basic;
 #if PetscDefined(HAVE_MPIX_STREAM)
   const PetscMemType rootmtype_mpi = link->rootmtype_mpi, leafmtype_mpi = link->leafmtype_mpi;
-  if (sf->use_stream_aware_mpi && (PetscMemTypeDevice(rootmtype_mpi) || PetscMemTypeDevice(leafmtype_mpi))) {
+  if (sf->use_stream_aware_mpi == PETSC_TRUE && (PetscMemTypeDevice(rootmtype_mpi) == PETSC_TRUE || PetscMemTypeDevice(leafmtype_mpi) == PETSC_TRUE)) {
     link->StartCommunication  = PetscSFLinkStartCommunication_MPIX_Stream;
     link->FinishCommunication = PetscSFLinkFinishCommunication_MPIX_Stream;
   }
@@ -173,15 +172,13 @@ static PetscErrorCode PetscSFSetCommunicationOps_Basic(PetscSF sf, PetscSFLink l
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*===================================================================================*/
-/*              SF public interface implementations                                  */
-/*===================================================================================*/
+// SF public interface implementations
 PETSC_INTERN PetscErrorCode PetscSFSetUp_Basic(PetscSF sf)
 {
   PetscSF_Basic *bas = (PetscSF_Basic *)sf->data;
   PetscInt      *rlengths, *ilengths;
-  PetscMPIInt    nRemoteRootRanks, nRemoteLeafRanks;
-  PetscMPIInt    rank, niranks, *iranks, tag;
+  PetscMPIInt    nRemoteRootRanks, nRemoteLeafRanks, rank, niranks, tag;
+  PetscMPIInt   *iranks;
   MPI_Comm       comm;
   MPI_Group      group;
   MPI_Request   *rootreqs, *leafreqs;
@@ -261,7 +258,7 @@ PETSC_INTERN PetscErrorCode PetscSFReset_Basic(PetscSF sf)
   PetscSFLink    link = bas->avail, next;
 
   PetscFunctionBegin;
-  PetscCheck(!bas->inuse, PetscObjectComm((PetscObject)sf), PETSC_ERR_ARG_WRONGSTATE, "Outstanding operation has not been completed");
+  PetscCheck(bas->inuse == NULL, PetscObjectComm((PetscObject)sf), PETSC_ERR_ARG_WRONGSTATE, "Outstanding operation has not been completed");
   PetscCall(PetscFree2(bas->iranks, bas->ioffset));
   PetscCall(PetscFree(bas->irootloc));
 
@@ -273,7 +270,7 @@ PETSC_INTERN PetscErrorCode PetscSFReset_Basic(PetscSF sf)
   PetscCall(PetscSFReset_Basic_NVSHMEM(sf));
 #endif
 
-  for (; link; link = next) {
+  for (; link != NULL; link = next) {
     next = link->next;
     PetscCall(PetscSFLinkDestroy(sf, link));
   }
@@ -296,9 +293,8 @@ PETSC_INTERN PetscErrorCode PetscSFDestroy_Basic(PetscSF sf)
 PETSC_INTERN PetscErrorCode PetscSFView_Basic_PatternAndSizes(PetscSF sf, PetscViewer viewer)
 {
   PetscSF_Basic     *bas = (PetscSF_Basic *)sf->data;
-  PetscMPIInt        nrootranks, ndrootranks;
+  PetscMPIInt        nrootranks, ndrootranks, rank, size;
   const PetscInt    *rootoffset;
-  PetscMPIInt        rank, size;
   const PetscMPIInt *rootranks;
   MPI_Comm           comm = PetscObjectComm((PetscObject)sf);
   PetscScalar        unitbytes;
@@ -337,13 +333,13 @@ PETSC_INTERN PetscErrorCode PetscSFView_Basic(PetscSF sf, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii && viewer->format != PETSC_VIEWER_ASCII_MATLAB) PetscCall(PetscViewerASCIIPrintf(viewer, "  MultiSF sort=%s\n", sf->rankorder ? "rank-order" : "unordered"));
+  if (isascii == PETSC_TRUE && viewer->format != PETSC_VIEWER_ASCII_MATLAB) PetscCall(PetscViewerASCIIPrintf(viewer, "  MultiSF sort=%s\n", sf->rankorder == PETSC_TRUE ? "rank-order" : "unordered"));
 #if PetscDefined(USE_SINGLE_LIBRARY)
   else {
     PetscBool isdraw, isbinary;
     PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
     PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-    if ((isascii && viewer->format == PETSC_VIEWER_ASCII_MATLAB) || isdraw || isbinary) PetscCall(PetscSFView_Basic_PatternAndSizes(sf, viewer));
+    if ((isascii == PETSC_TRUE && viewer->format == PETSC_VIEWER_ASCII_MATLAB) || isdraw == PETSC_TRUE || isbinary == PETSC_TRUE) PetscCall(PetscSFView_Basic_PatternAndSizes(sf, viewer));
   }
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -451,10 +447,10 @@ PETSC_INTERN PetscErrorCode PetscSFGetLeafRanks_Basic(PetscSF sf, PetscMPIInt *n
   PetscSF_Basic *bas = (PetscSF_Basic *)sf->data;
 
   PetscFunctionBegin;
-  if (niranks) *niranks = bas->niranks;
-  if (iranks) *iranks = bas->iranks;
-  if (ioffset) *ioffset = bas->ioffset;
-  if (irootloc) *irootloc = bas->irootloc;
+  if (niranks != NULL) *niranks = bas->niranks;
+  if (iranks != NULL) *iranks = bas->iranks;
+  if (ioffset != NULL) *ioffset = bas->ioffset;
+  if (irootloc != NULL) *irootloc = bas->irootloc;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -465,8 +461,8 @@ PETSC_INTERN PetscErrorCode PetscSFGetLeafRanks_Basic(PetscSF sf, PetscMPIInt *n
 PETSC_INTERN PetscErrorCode PetscSFCreateEmbeddedRootSF_Basic(PetscSF sf, PetscInt nselected, const PetscInt *selected, PetscSF *newsf)
 {
   PetscSF            esf;
-  PetscInt          *esf_roffset, *esf_rmine, *esf_rremote;
-  PetscInt           j, p, q, nroots, esf_nleaves, *new_ilocal, minleaf, maxleaf, maxlocal;
+  PetscInt          *esf_roffset, *esf_rmine, *esf_rremote, *new_ilocal;
+  PetscInt           p, q, nroots, esf_nleaves, minleaf, maxleaf, maxlocal;
   char              *rootdata, *leafdata, *leafmem; /* Only stores 0 or 1, so we can save memory with char */
   PetscMPIInt       *esf_ranks, nranks, ndranks, niranks, esf_nranks, esf_ndranks, ndiranks;
   const PetscMPIInt *ranks, *iranks;
@@ -495,13 +491,13 @@ PETSC_INTERN PetscErrorCode PetscSFCreateEmbeddedRootSF_Basic(PetscSF sf, PetscI
   esf_nranks = esf_ndranks = esf_nleaves = 0;
   for (PetscMPIInt i = 0; i < nranks; i++) {
     connected = PETSC_FALSE; /* Is this process still connected to this remote root rank? */
-    for (j = roffset[i]; j < roffset[i + 1]; j++) {
+    for (PetscInt j = roffset[i]; j < roffset[i + 1]; j++) {
       if (leafdata[rmine[j]]) {
         esf_nleaves++;
         connected = PETSC_TRUE;
       }
     }
-    if (connected) {
+    if (connected == PETSC_TRUE) {
       esf_nranks++;
       if (i < ndranks) esf_ndranks++;
     }
@@ -516,7 +512,7 @@ PETSC_INTERN PetscErrorCode PetscSFCreateEmbeddedRootSF_Basic(PetscSF sf, PetscI
   esf_roffset[0] = 0;
   for (PetscMPIInt i = 0; i < nranks; i++) { /* Scan leaf data again to fill esf arrays */
     connected = PETSC_FALSE;
-    for (j = roffset[i]; j < roffset[i + 1]; j++) {
+    for (PetscInt j = roffset[i]; j < roffset[i + 1]; j++) {
       if (leafdata[rmine[j]]) {
         esf_rmine[q] = new_ilocal[q] = rmine[j];
         esf_rremote[q]               = rremote[j];
@@ -526,7 +522,7 @@ PETSC_INTERN PetscErrorCode PetscSFCreateEmbeddedRootSF_Basic(PetscSF sf, PetscI
         q++;
       }
     }
-    if (connected) {
+    if (connected == PETSC_TRUE) {
       esf_ranks[p]       = ranks[i];
       esf_roffset[p + 1] = q;
       p++;
@@ -556,13 +552,13 @@ PETSC_INTERN PetscErrorCode PetscSFCreateEmbeddedRootSF_Basic(PetscSF sf, PetscI
   q                                              = 0; /* Counter for connected roots */
   for (PetscMPIInt i = 0; i < niranks; i++) {
     connected = PETSC_FALSE; /* Is the current process still connected to this remote leaf rank? */
-    for (j = ioffset[i]; j < ioffset[i + 1]; j++) {
+    for (PetscInt j = ioffset[i]; j < ioffset[i + 1]; j++) {
       if (rootdata[irootloc[j]]) {
         bas->irootloc[q++] = irootloc[j];
         connected          = PETSC_TRUE;
       }
     }
-    if (connected) {
+    if (connected == PETSC_TRUE) {
       bas->niranks++;
       if (i < ndiranks) bas->ndiranks++; /* Note that order of ranks (including distinguished ranks) is kept */
       bas->iranks[p]      = iranks[i];

@@ -38,7 +38,7 @@ int main(int argc, char **argv)
   Vec         x, r, F, U; /* vectors */
   Mat         J;          /* Jacobian matrix */
   MonitorCtx  monP;       /* monitoring context */
-  PetscInt    its, n = 5, i, maxit, maxf;
+  PetscInt    its, n = 5, maxit, maxf;
   PetscMPIInt size;
   PetscBool   test_set_pc_type_lu = PETSC_FALSE;
   PetscScalar h, xp, v, none = -1.0;
@@ -51,15 +51,11 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
   h = 1.0 / (n - 1);
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
 
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create vector data structures; set function evaluation routine
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create vector data structures; set function evaluation routine
   /*
      Note that we form 1 vector from scratch and then duplicate as needed.
   */
@@ -75,9 +71,7 @@ int main(int argc, char **argv)
   */
   PetscCall(SNESSetFunction(snes, r, FormFunction, (void *)F));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create matrix data structure; set Jacobian evaluation routine
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix data structure; set Jacobian evaluation routine
 
   PetscCall(MatCreate(PETSC_COMM_WORLD, &J));
   PetscCall(MatSetSizes(J, PETSC_DECIDE, PETSC_DECIDE, n, n));
@@ -97,9 +91,7 @@ int main(int argc, char **argv)
 
   PetscCall(SNESSetJacobian(snes, J, J, FormJacobian, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize nonlinear solver; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver; set runtime options
 
   /*
      Set an optional user-defined monitoring routine
@@ -114,7 +106,7 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectSetName((PetscObject)U, "Exact Solution"));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_set_pc_type_lu", &test_set_pc_type_lu, NULL));
-  if (test_set_pc_type_lu) {
+  if (test_set_pc_type_lu == PETSC_TRUE) {
     PetscCall(SNESGetKSP(snes, &ksp));
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCSetType(pc, PCLU));
@@ -134,13 +126,13 @@ int main(int argc, char **argv)
   PetscCall(SNESGetTolerances(snes, &abstol, &rtol, &stol, &maxit, &maxf));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "atol=%g, rtol=%g, stol=%g, maxit=%" PetscInt_FMT ", maxf=%" PetscInt_FMT "\n", (double)abstol, (double)rtol, (double)stol, maxit, maxf));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Initialize application:
      Store right-hand side of PDE and exact solution
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   xp = 0.0;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v = 6.0 * xp + PetscPowScalar(xp + 1.e-12, 6.0); /* +1.e-12 is to prevent 0^6 */
     PetscCall(VecSetValues(F, 1, &i, &v, INSERT_VALUES));
     v = xp * xp * xp;
@@ -148,9 +140,7 @@ int main(int argc, char **argv)
     xp += h;
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Evaluate initial guess; then solve nonlinear system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Evaluate initial guess; then solve nonlinear system
   /*
      Note: The user should initialize the vector, x, with the initial guess
      for the nonlinear solver prior to calling SNESSolve().  In particular,
@@ -162,9 +152,7 @@ int main(int argc, char **argv)
   PetscCall(SNESGetIterationNumber(snes, &its));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "number of SNES iterations = %" PetscInt_FMT "\n\n", its));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Check solution and clean up
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
 
   /*
      Check the error
@@ -187,7 +175,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* ------------------------------------------------------------------- */
+
 /*
    FormInitialGuess - Computes initial guess.
 
@@ -200,7 +188,7 @@ PetscErrorCode FormInitialGuess(Vec x)
   PetscCall(VecSet(x, 0.5));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 /*
    FormFunction - Evaluates nonlinear function, F(x).
 
@@ -224,7 +212,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
   Vec                g = (Vec)ctx;
   const PetscScalar *xx, *gg;
   PetscScalar       *ff, d;
-  PetscInt           i, n;
+  PetscInt           n;
 
   PetscFunctionBeginUser;
   /*
@@ -245,7 +233,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
   d     = (PetscReal)(n - 1);
   d     = d * d;
   ff[0] = xx[0];
-  for (i = 1; i < n - 1; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - gg[i];
+  for (PetscInt i = 1; i < n - 1; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - gg[i];
   ff[n - 1] = xx[n - 1] - 1.0;
 
   /*
@@ -256,7 +244,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
   PetscCall(VecRestoreArrayRead(g, &gg));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 /*
    FormJacobian - Evaluates Jacobian matrix.
 
@@ -333,7 +321,7 @@ PetscErrorCode FormJacobian(SNES snes, Vec x, Mat jac, Mat B, void *dummy)
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 /*
    Monitor - User-defined monitoring routine that views the
    current iterate with an x-window plot.

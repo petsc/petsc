@@ -38,7 +38,6 @@ static PetscErrorCode FormRHSFunction(TS ts, PetscReal t, Vec U, Vec F, PetscCtx
   Field             *f;
   const Field       *u;
   const PetscScalar *x;
-  PetscInt           i;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &dm));
@@ -48,7 +47,7 @@ static PetscErrorCode FormRHSFunction(TS ts, PetscReal t, Vec U, Vec F, PetscCtx
   PetscCall(DMDAVecGetArrayRead(dm, U, (void *)&u));
   PetscCall(DMDAVecGetArray(dm, F, &f));
   PetscCall(DMDAVecGetArrayRead(cdm, C, (void *)&x));
-  for (i = info.xs; i < info.xs + info.xm; ++i) {
+  for (PetscInt i = info.xs; i < info.xs + info.xm; ++i) {
     const PetscScalar hx = i + 1 == info.xs + info.xm ? x[i] - x[i - 1] : x[i + 1] - x[i];
 
     f[i].u  = hx * (u[i].v);

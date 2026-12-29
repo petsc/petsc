@@ -23,16 +23,15 @@ static PetscErrorCode PetscLoadDynamicLibrary(const char *name, PetscBool *found
   PetscCall(PetscStrlcat(libs, PETSC_LIB_NAME_SUFFIX, sizeof(libs)));
   #endif
   PetscCall(PetscDLLibraryRetrieve(PETSC_COMM_WORLD, libs, dlib, 1024, found));
-  if (*found) {
-    PetscCall(PetscDLLibraryAppend(PETSC_COMM_WORLD, &PetscDLLibrariesLoaded, dlib));
-  } else {
+  if (*found == PETSC_TRUE) PetscCall(PetscDLLibraryAppend(PETSC_COMM_WORLD, &PetscDLLibrariesLoaded, dlib));
+  else {
     PetscCall(PetscStrncpy(libs, "${PETSC_DIR}/${PETSC_ARCH}/lib/libpetsc", sizeof(libs)));
     PetscCall(PetscStrlcat(libs, name, sizeof(libs)));
   #if defined(PETSC_LIB_NAME_SUFFIX)
     PetscCall(PetscStrlcat(libs, PETSC_LIB_NAME_SUFFIX, sizeof(libs)));
   #endif
     PetscCall(PetscDLLibraryRetrieve(PETSC_COMM_WORLD, libs, dlib, 1024, found));
-    if (*found) PetscCall(PetscDLLibraryAppend(PETSC_COMM_WORLD, &PetscDLLibrariesLoaded, dlib));
+    if (*found == PETSC_TRUE) PetscCall(PetscDLLibraryAppend(PETSC_COMM_WORLD, &PetscDLLibrariesLoaded, dlib));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -82,31 +81,30 @@ PETSC_INTERN PetscErrorCode PetscInitialize_DynamicLibraries(void)
   }
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-library_preload", &preload, NULL));
-  if (!preload) {
-    PetscCall(PetscSysInitializePackage());
-  } else {
+  if (preload == PETSC_FALSE) PetscCall(PetscSysInitializePackage());
+  else {
 #if PetscDefined(HAVE_DYNAMIC_LIBRARIES) && PetscDefined(USE_SHARED_LIBRARIES)
     PetscBool found;
   #if PetscDefined(USE_SINGLE_LIBRARY)
     PetscCall(PetscLoadDynamicLibrary("", &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc dynamic library. You cannot move the dynamic libraries!");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc dynamic library. You cannot move the dynamic libraries!");
   #else
     PetscCall(PetscLoadDynamicLibrary("sys", &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc Sys dynamic library. You cannot move the dynamic libraries!");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc Sys dynamic library. You cannot move the dynamic libraries!");
     PetscCall(PetscLoadDynamicLibrary("vec", &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc Vec dynamic library. You cannot move the dynamic libraries!");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc Vec dynamic library. You cannot move the dynamic libraries!");
     PetscCall(PetscLoadDynamicLibrary("mat", &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc Mat dynamic library. You cannot move the dynamic libraries!");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc Mat dynamic library. You cannot move the dynamic libraries!");
     PetscCall(PetscLoadDynamicLibrary("dm", &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc DM dynamic library. You cannot move the dynamic libraries!");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc DM dynamic library. You cannot move the dynamic libraries!");
     PetscCall(PetscLoadDynamicLibrary("ksp", &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc KSP dynamic library. You cannot move the dynamic libraries!");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc KSP dynamic library. You cannot move the dynamic libraries!");
     PetscCall(PetscLoadDynamicLibrary("snes", &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc SNES dynamic library. You cannot move the dynamic libraries!");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc SNES dynamic library. You cannot move the dynamic libraries!");
     PetscCall(PetscLoadDynamicLibrary("ts", &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc TS dynamic library. You cannot move the dynamic libraries!");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc TS dynamic library. You cannot move the dynamic libraries!");
     PetscCall(PetscLoadDynamicLibrary("tao", &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate Tao dynamic library. You cannot move the dynamic libraries!");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate Tao dynamic library. You cannot move the dynamic libraries!");
   #endif
 #else /* PetscDefined(HAVE_DYNAMIC_LIBRARIES) && PetscDefined(USE_SHARED_LIBRARIES) */
   #if PetscDefined(USE_SINGLE_LIBRARY)
@@ -134,14 +132,14 @@ PETSC_INTERN PetscErrorCode PetscInitialize_DynamicLibraries(void)
   {
     PetscBool found;
     PetscCall(PetscLoadDynamicLibrary("bamg", &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc BAMG dynamic library. You cannot move the dynamic libraries!");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc BAMG dynamic library. You cannot move the dynamic libraries!");
   }
 #endif
 #if PetscDefined(HAVE_DYNAMIC_LIBRARIES) && PetscDefined(USE_SHARED_LIBRARIES) && PetscDefined(HAVE_PFLARE)
   {
     PetscBool found;
     PetscCall(PetscLoadDynamicLibrary("pflare", &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PFLARE dynamic library. You cannot move the dynamic libraries!");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PFLARE dynamic library. You cannot move the dynamic libraries!");
   }
 #endif
 
@@ -171,7 +169,7 @@ PETSC_INTERN PetscErrorCode PetscFinalize_DynamicLibraries(void)
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-dll_view", &flg, NULL));
-  if (flg) PetscCall(PetscDLLibraryPrintPath(PetscDLLibrariesLoaded));
+  if (flg == PETSC_TRUE) PetscCall(PetscDLLibraryPrintPath(PetscDLLibrariesLoaded));
   PetscCall(PetscDLLibraryClose(PetscDLLibrariesLoaded));
   PetscDLLibrariesLoaded = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -213,11 +211,11 @@ static PetscErrorCode PetscFunctionListDLAllPop_Private(PetscFunctionList fl)
     PetscFunctionListDLAll current = dlallhead, prev = NULL;
 
     /* Remove this entry from the main DL list (if it is in it) */
-    while (current) {
+    while (current != NULL) {
       const PetscFunctionListDLAll next = current->next;
 
       if (current->data == fl) {
-        if (prev) {
+        if (prev != NULL) {
           // somewhere in the middle (or end) of the list
           prev->next = next;
         } else {
@@ -241,18 +239,17 @@ static PetscErrorCode PetscHMapFuncInsert_Private(PetscHMapFunc map, const char 
 
   PetscFunctionBegin;
   PetscAssertPointer(name, 2);
-  if (fnc) PetscValidFunction(fnc, 3);
+  if (fnc != NULL) PetscValidFunction(fnc, 3);
   PetscCall(PetscHMapFuncFind(map, name, &it, &found));
-  if (fnc) {
-    if (found) {
-      PetscCall(PetscHMapFuncIterSet(map, it, fnc));
-    } else {
+  if (fnc != NULL) {
+    if (found == PETSC_TRUE) PetscCall(PetscHMapFuncIterSet(map, it, fnc));
+    else {
       char *tmp_name;
 
       PetscCall(PetscStrallocpy(name, &tmp_name));
       PetscCall(PetscHMapFuncSet(map, tmp_name, fnc));
     }
-  } else if (found) {
+  } else if (found == PETSC_TRUE) {
     const char *tmp_name;
 
     PetscHashIterGetKey(map, it, tmp_name);
@@ -265,7 +262,7 @@ static PetscErrorCode PetscHMapFuncInsert_Private(PetscHMapFunc map, const char 
 static PetscErrorCode PetscFunctionListCreate_Private(PetscInt size, PetscFunctionList *fl)
 {
   PetscFunctionBegin;
-  if (*fl) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*fl != NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscNew(fl));
   PetscCall(PetscHMapFuncCreateWithSize(size, &(*fl)->map));
   PetscCall(PetscFunctionListDLAllPush_Private(*fl));
@@ -276,9 +273,9 @@ PetscErrorCode PetscFunctionListAdd_Private(PetscFunctionList *fl, const char na
 {
   PetscFunctionBegin;
   PetscAssertPointer(fl, 1);
-  if (name) PetscAssertPointer(name, 2);
-  if (fptr) PetscValidFunction(fptr, 3);
-  if (!fptr && !*fl) PetscFunctionReturn(PETSC_SUCCESS);
+  if (name != NULL) PetscAssertPointer(name, 2);
+  if (fptr != NULL) PetscValidFunction(fptr, 3);
+  if (fptr == NULL && *fl == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFunctionListCreate_Private(0, fl));
   PetscCall(PetscHMapFuncInsert_Private((*fl)->map, name, fptr));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -297,7 +294,7 @@ PetscErrorCode PetscFunctionListAdd_Private(PetscFunctionList *fl, const char na
 PetscErrorCode PetscFunctionListDestroy(PetscFunctionList *fl)
 {
   PetscFunctionBegin;
-  if (!*fl) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*fl == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFunctionListDLAllPop_Private(*fl));
   /* free this list */
   PetscCall(PetscFunctionListClear(*fl));
@@ -343,7 +340,7 @@ PetscErrorCode PetscFunctionListDestroy(PetscFunctionList *fl)
 PetscErrorCode PetscFunctionListClear(PetscFunctionList fl)
 {
   PetscFunctionBegin;
-  if (fl) {
+  if (fl != NULL) {
     PetscHMapFuncForEach(fl, name, func, PetscCall(PetscFree(name)));
     PetscCall(PetscHMapFuncClear(fl->map));
   }
@@ -368,8 +365,8 @@ PetscErrorCode PetscFunctionListPrintAll(void)
   PetscFunctionListDLAll current = dlallhead;
 
   PetscFunctionBegin;
-  if (current) PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Registered PetscFunctionLists\n", PetscGlobalRank));
-  while (current) {
+  if (current != NULL) PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Registered PetscFunctionLists\n", PetscGlobalRank));
+  while (current != NULL) {
     PetscCall(PetscFunctionListPrintNonEmpty(current->data));
     current = current->next;
   }
@@ -391,7 +388,7 @@ PetscErrorCode PetscFunctionListPrintAll(void)
 PetscErrorCode PetscFunctionListPrintNonEmpty(PetscFunctionList fl)
 {
   PetscFunctionBegin;
-  if (fl) {
+  if (fl != NULL) {
     // clang-format off
     PetscHMapFuncForEach(
       fl,
@@ -409,7 +406,7 @@ PetscErrorCode PetscFunctionListFind_Private(PetscFunctionList fl, const char na
   PetscAssertPointer(name, 2);
   PetscAssertPointer(fptr, 3);
   *fptr = NULL;
-  if (fl) PetscCall(PetscHMapFuncGet(fl->map, name, fptr));
+  if (fl != NULL) PetscCall(PetscHMapFuncGet(fl->map, name, fptr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -432,11 +429,11 @@ PetscErrorCode PetscFunctionListView(PetscFunctionList list, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscAssertPointer(list, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PETSC_COMM_SELF, &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PETSC_COMM_SELF, &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  PetscCheck(isascii, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only ASCII viewer supported");
+  PetscCheck(isascii == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only ASCII viewer supported");
   {
     PetscInt size;
 
@@ -484,7 +481,7 @@ PetscErrorCode PetscFunctionListGet(PetscFunctionList list, const char ***array,
   PetscFunctionBegin;
   PetscAssertPointer(array, 2);
   *array = NULL;
-  if (list) {
+  if (list != NULL) {
     const PetscHMapFunc map = list->map;
     PetscInt            off = 0;
 
@@ -523,10 +520,10 @@ PetscErrorCode PetscFunctionListPrintTypes(MPI_Comm comm, FILE *fd, const char p
   PetscFunctionBegin;
   (void)fd;
   PetscCall(PetscStrncpy(p, "-", sizeof(p)));
-  if (prefix) PetscCall(PetscStrlcat(p, prefix, sizeof(p)));
+  if (prefix != NULL) PetscCall(PetscStrlcat(p, prefix, sizeof(p)));
   PetscCall((*PetscHelpPrintf)(comm, "  %s%s <now %s : formerly %s>: %s (one of)", p, name + 1, newv, def, text));
 
-  if (list) PetscHMapFuncForEach(list, name, func, PetscCall((*PetscHelpPrintf)(comm, " %s", name)));
+  if (list != NULL) PetscHMapFuncForEach(list, name, func, PetscCall((*PetscHelpPrintf)(comm, " %s", name)));
   PetscCall((*PetscHelpPrintf)(comm, " (%s)\n", man));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -547,10 +544,10 @@ PetscErrorCode PetscFunctionListPrintTypes(MPI_Comm comm, FILE *fd, const char p
 PetscErrorCode PetscFunctionListDuplicate(PetscFunctionList fl, PetscFunctionList *nl)
 {
   PetscFunctionBegin;
-  if (fl) {
+  if (fl != NULL) {
     PetscHMapFunc dup_map;
 
-    if (!*nl) {
+    if (*nl == NULL) {
       PetscInt n;
 
       PetscCall(PetscHMapFuncGetSize(fl->map, &n));

@@ -85,7 +85,7 @@ PetscErrorCode PetscDrawBarSetData(PetscDrawBar bar, PetscInt bins, const PetscR
   }
   PetscCall(PetscArraycpy(bar->values, data, bins));
   PetscCall(PetscCIntCast(bins, &bar->numBins));
-  if (labels) PetscCall(PetscStrArrayallocpy(labels, &bar->labels));
+  if (labels != NULL) PetscCall(PetscStrArrayallocpy(labels, &bar->labels));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -104,7 +104,7 @@ PetscErrorCode PetscDrawBarSetData(PetscDrawBar bar, PetscInt bins, const PetscR
 PetscErrorCode PetscDrawBarDestroy(PetscDrawBar *bar)
 {
   PetscFunctionBegin;
-  if (!*bar) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*bar == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*bar, PETSC_DRAWBAR_CLASSID, 1);
   if (--((PetscObject)*bar)->refct > 0) PetscFunctionReturn(PETSC_SUCCESS);
 
@@ -133,7 +133,7 @@ PetscErrorCode PetscDrawBarDraw(PetscDrawBar bar)
   PetscDraw   draw;
   PetscBool   isnull;
   PetscReal   xmin, xmax, ymin, ymax, *values, binLeft, binRight;
-  PetscInt    numValues, i, idx, *perm, nplot;
+  PetscInt    numValues, idx, *perm, nplot;
   PetscMPIInt rank;
   char      **labels;
   int         bcolor, color;
@@ -141,7 +141,7 @@ PetscErrorCode PetscDrawBarDraw(PetscDrawBar bar)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(bar, PETSC_DRAWBAR_CLASSID, 1);
   PetscCall(PetscDrawIsNull(bar->win, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)bar), &rank));
 
   if (bar->numBins < 1) PetscFunctionReturn(PETSC_SUCCESS);
@@ -156,7 +156,7 @@ PetscErrorCode PetscDrawBarDraw(PetscDrawBar bar)
     /* user has not set bounds on bars so set them based on the data */
     ymin = PETSC_MAX_REAL;
     ymax = PETSC_MIN_REAL;
-    for (i = 0; i < numValues; i++) {
+    for (PetscInt i = 0; i < numValues; i++) {
       ymin = PetscMin(ymin, values[i]);
       ymax = PetscMax(ymax, values[i]);
     }
@@ -169,12 +169,12 @@ PetscErrorCode PetscDrawBarDraw(PetscDrawBar bar)
   xmax   = (PetscReal)nplot;
   labels = bar->labels;
 
-  if (bar->sort) {
+  if (bar->sort == PETSC_TRUE) {
     PetscCall(PetscMalloc1(numValues, &perm));
-    for (i = 0; i < numValues; i++) perm[i] = i;
+    for (PetscInt i = 0; i < numValues; i++) perm[i] = i;
     PetscCall(PetscSortRealWithPermutation(numValues, values, perm));
     if (bar->sorttolerance) {
-      for (i = 0; i < numValues; i++) {
+      for (PetscInt i = 0; i < numValues; i++) {
         if (values[perm[numValues - i - 1]] < bar->sorttolerance) {
           nplot = i;
           break;
@@ -192,15 +192,15 @@ PetscErrorCode PetscDrawBarDraw(PetscDrawBar bar)
 
   PetscDrawCollectiveBegin(draw);
   if (rank == 0) { /* Draw bins */
-    for (i = 0; i < nplot; i++) {
-      idx      = (bar->sort ? perm[numValues - i - 1] : i);
+    for (PetscInt i = 0; i < nplot; i++) {
+      idx      = (bar->sort == PETSC_TRUE ? perm[numValues - i - 1] : i);
       binLeft  = xmin + (PetscReal)i;
       binRight = xmin + (PetscReal)i + 1;
       PetscCall(PetscDrawRectangle(draw, binLeft, ymin, binRight, values[idx], bcolor, bcolor, bcolor, bcolor));
       PetscCall(PetscDrawLine(draw, binLeft, ymin, binLeft, values[idx], PETSC_DRAW_BLACK));
       PetscCall(PetscDrawLine(draw, binRight, ymin, binRight, values[idx], PETSC_DRAW_BLACK));
       PetscCall(PetscDrawLine(draw, binLeft, values[idx], binRight, values[idx], PETSC_DRAW_BLACK));
-      if (labels) {
+      if (labels != NULL) {
         PetscReal h;
 
         PetscCall(PetscDrawStringGetSize(draw, NULL, &h));
@@ -211,7 +211,7 @@ PetscErrorCode PetscDrawBarDraw(PetscDrawBar bar)
     }
   }
   PetscDrawCollectiveEnd(draw);
-  if (bar->sort) PetscCall(PetscFree(perm));
+  if (bar->sort == PETSC_TRUE) PetscCall(PetscFree(perm));
 
   PetscCall(PetscDrawFlush(draw));
   PetscCall(PetscDrawPause(draw));
@@ -385,7 +385,7 @@ PetscErrorCode PetscDrawBarSetFromOptions(PetscDrawBar bar)
   PetscValidHeaderSpecific(bar, PETSC_DRAWBAR_CLASSID, 1);
 
   PetscCall(PetscOptionsHasName(((PetscObject)bar)->options, ((PetscObject)bar)->prefix, "-bar_sort", &set));
-  if (set) {
+  if (set == PETSC_TRUE) {
     PetscReal tol = bar->sorttolerance;
     PetscCall(PetscOptionsGetReal(((PetscObject)bar)->options, ((PetscObject)bar)->prefix, "-bar_sort", &tol, NULL));
     PetscCall(PetscDrawBarSort(bar, PETSC_TRUE, tol));

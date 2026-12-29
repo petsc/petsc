@@ -11,7 +11,7 @@ typedef struct {
 
 static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   options->test = 0;
   PetscOptionsBegin(comm, "", "Zero-sized DMPlexGetCellFields Test Options", "DMPLEX");
   PetscCall(PetscOptionsBoundedInt("-test", "Test to run", FILENAME, options->test, &options->test, NULL, 0));
@@ -21,7 +21,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 
 static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *options, DM *dm)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
   PetscCall(DMSetFromOptions(*dm));
@@ -34,7 +34,7 @@ static PetscErrorCode test0(DM dm, AppCtx *options)
 {
   Vec locX;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMGetLocalVector(dm, &locX));
   PetscCall(DMRestoreLocalVector(dm, &locX));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -47,7 +47,7 @@ static PetscErrorCode test1(DM dm, AppCtx *options)
   Vec          locX, locX_t, locA;
   PetscScalar *u, *u_t, *a;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(ISCreateStride(PETSC_COMM_SELF, 0, 0, 1, &cells));
   PetscCall(DMGetLocalVector(dm, &locX));
   PetscCall(DMGetLocalVector(dm, &locX_t));
@@ -69,7 +69,7 @@ static PetscErrorCode test2(DM dm, AppCtx *options)
   PetscScalar *u, *u_t, *a;
   PetscMPIInt  rank;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
   PetscCall(ISCreateStride(PETSC_COMM_SELF, rank ? 0 : 1, 0, 1, &cells));
   PetscCall(DMGetLocalVector(dm, &locX));
@@ -91,7 +91,7 @@ static PetscErrorCode test3(DM dm, AppCtx *options)
   PetscInt  dim;
   PetscBool simplex;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   PetscCall(DMGetDS(dm, &ds));
@@ -108,7 +108,7 @@ static PetscErrorCode test4(DM dm, AppCtx *options)
   PetscInt  dim;
   PetscBool simplex;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   PetscCall(PetscFECreateDefault(PetscObjectComm((PetscObject)dm), dim, 1, simplex, NULL, -1, &fe));
@@ -125,7 +125,7 @@ static PetscErrorCode test5(DM dm, AppCtx *options)
   Vec          locX, locX_t, locA;
   PetscScalar *u, *u_t, *a;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   locX_t = NULL;
   locA   = NULL;
   PetscCall(ISCreateStride(PETSC_COMM_SELF, 0, 0, 1, &cells));
@@ -144,7 +144,7 @@ static PetscErrorCode test6(DM dm, AppCtx *options)
   PetscScalar *u, *u_t, *a;
   PetscMPIInt  rank;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
   locX_t = NULL;
   locA   = NULL;
@@ -163,7 +163,7 @@ static PetscErrorCode test7(DM dm, AppCtx *options)
   PetscInt  dim;
   PetscBool simplex;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   PetscCall(PetscFECreateDefault(PetscObjectComm((PetscObject)dm), dim, 1, simplex, NULL, -1, &fe));
@@ -180,7 +180,7 @@ static PetscErrorCode test8(DM dm, AppCtx *options)
   PetscInt  dim;
   PetscBool simplex;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   PetscCall(PetscFECreateDefault(PetscObjectComm((PetscObject)dm), dim, 1, simplex, NULL, -1, &fe));

@@ -33,8 +33,8 @@ int main(int argc, char **argv)
 
   PetscCall(PetscObjectTypeCompare((PetscObject)sym, MATLMVMSYMBROYDEN, &is_sym));
   PetscCall(PetscObjectTypeCompare((PetscObject)sym, MATLMVMSYMBADBROYDEN, &is_symbad));
-  if (is_sym) PetscCall(MatLMVMSymBroydenSetPhi(sym, phi));
-  if (is_symbad) PetscCall(MatLMVMSymBadBroydenSetPsi(sym, phi));
+  if (is_sym == PETSC_TRUE) PetscCall(MatLMVMSymBroydenSetPhi(sym, phi));
+  if (is_symbad == PETSC_TRUE) PetscCall(MatLMVMSymBadBroydenSetPsi(sym, phi));
   PetscCall(MatLMVMSymBroydenSetScaleType(sym, MAT_LMVM_SYMBROYDEN_SCALE_NONE));
 
   PetscCall(MatSetOptionsPrefix(diag, "diag_"));
@@ -51,9 +51,7 @@ int main(int argc, char **argv)
     PetscScalar i = PetscSqrtScalar(-1.0);
 
     PetscCall(PetscRandomSetInterval(rand, -1.0 - i, 1.0 + i));
-  } else {
-    PetscCall(PetscRandomSetInterval(rand, -1.0, 1.0));
-  }
+  } else PetscCall(PetscRandomSetInterval(rand, -1.0, 1.0));
 
   PetscCall(VecSetRandom(x, rand));
   PetscCall(VecSetRandom(g, rand));

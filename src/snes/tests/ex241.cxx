@@ -1,10 +1,6 @@
 static char help[] = "Artificial test to check that snes->functiondomainerror is being reset appropriately";
 
-/* ------------------------------------------------------------------------
-
-    Artificial test to check that snes->functiondomainerror is being reset appropriately
-
-  ------------------------------------------------------------------------- */
+// Artificial test to check that snes->functiondomainerror is being reset appropriately
 
 #define PETSC_SKIP_COMPLEX
 #include <petscmacros.h>
@@ -71,7 +67,7 @@ int main(int argc, char **argv)
 PetscErrorCode UserFunction(SNES snes, Vec X, Vec F, void *ptr)
 {
   AppCtx            *user = (AppCtx *)ptr;
-  PetscInt           N, i;
+  PetscInt           N;
   PetscScalar       *f;
   PetscReal          half = 0.5;
   const PetscScalar *x;
@@ -82,7 +78,7 @@ PetscErrorCode UserFunction(SNES snes, Vec X, Vec F, void *ptr)
   PetscCall(VecGetArray(F, &f));
 
   /* Calculate residual */
-  for (i = 0; i < N; ++i) {
+  for (PetscInt i = 0; i < N; ++i) {
     /*
        Test for domain error.
        Artificial test is applied.  With starting value 1.0, first iterate will be 0.5 + user->value/2.
@@ -105,7 +101,7 @@ PetscErrorCode UserFunction(SNES snes, Vec X, Vec F, void *ptr)
 */
 PetscErrorCode UserJacobian(PETSC_UNUSED SNES snes, Vec X, Mat J, Mat jac, PETSC_UNUSED void *ptr)
 {
-  PetscInt           N, i, row, col;
+  PetscInt           N, row, col;
   const PetscScalar *x;
   PetscScalar        v;
 
@@ -114,7 +110,7 @@ PetscErrorCode UserJacobian(PETSC_UNUSED SNES snes, Vec X, Mat J, Mat jac, PETSC
   PetscCall(VecGetArrayRead(X, &x));
 
   /* Calculate Jacobian */
-  for (i = 0; i < N; ++i) {
+  for (PetscInt i = 0; i < N; ++i) {
     row = i;
     col = i;
     v   = 2 * x[i];

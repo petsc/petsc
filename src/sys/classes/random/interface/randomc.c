@@ -31,7 +31,7 @@ PetscClassId PETSC_RANDOM_CLASSID;
 PetscErrorCode PetscRandomDestroy(PetscRandom *r)
 {
   PetscFunctionBegin;
-  if (!*r) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*r == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*r, PETSC_RANDOM_CLASSID, 1);
   if (--((PetscObject)*r)->refct > 0) {
     *r = NULL;
@@ -61,7 +61,7 @@ PetscErrorCode PetscRandomGetSeed(PetscRandom r, PetscInt64 *seed)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(r, PETSC_RANDOM_CLASSID, 1);
-  if (seed) {
+  if (seed != NULL) {
     PetscAssertPointer(seed, 2);
     *seed = (PetscInt64)r->seed;
   }
@@ -119,19 +119,13 @@ static PetscErrorCode PetscRandomSetTypeFromOptions_Private(PetscRandom rnd, Pet
   char        typeName[256];
 
   PetscFunctionBegin;
-  if (((PetscObject)rnd)->type_name) {
-    defaultType = ((PetscObject)rnd)->type_name;
-  } else {
-    defaultType = PETSCRANDER48;
-  }
+  if (((PetscObject)rnd)->type_name != NULL) defaultType = ((PetscObject)rnd)->type_name;
+  else defaultType = PETSCRANDER48;
 
   PetscCall(PetscRandomRegisterAll());
   PetscCall(PetscOptionsFList("-random_type", "PetscRandom type", "PetscRandomSetType", PetscRandomList, defaultType, typeName, sizeof(typeName), &opt));
-  if (opt) {
-    PetscCall(PetscRandomSetType(rnd, typeName));
-  } else {
-    PetscCall(PetscRandomSetType(rnd, defaultType));
-  }
+  if (opt == PETSC_TRUE) PetscCall(PetscRandomSetType(rnd, typeName));
+  else PetscCall(PetscRandomSetType(rnd, defaultType));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -171,14 +165,14 @@ PetscErrorCode PetscRandomSetFromOptions(PetscRandom rnd)
   /* Handle specific random generator's options */
   PetscTryTypeMethod(rnd, setfromoptions, PetscOptionsObject);
   PetscCall(PetscOptionsInt("-random_seed", "Seed to use to generate random numbers", "PetscRandomSetSeed", 0, &seed, &set));
-  if (set) {
+  if (set == PETSC_TRUE) {
     PetscCall(PetscRandomSetSeed(rnd, (unsigned long int)seed));
     PetscCall(PetscRandomSeed(rnd));
   }
   PetscCall(PetscOptionsBool("-random_no_imaginary_part", "The imaginary part of the random number will be zero", "PetscRandomSetInterval", noimaginary, &noimaginary, &set));
 #if PetscDefined(HAVE_COMPLEX)
-  if (set) {
-    if (noimaginary) {
+  if (set == PETSC_TRUE) {
+    if (noimaginary == PETSC_TRUE) {
       PetscScalar low, high;
       PetscCall(PetscRandomGetInterval(rnd, &low, &high));
       low  = low - PetscImaginaryPart(low);
@@ -332,14 +326,14 @@ PetscErrorCode PetscRandomView(PetscRandom rnd, PetscViewer viewer)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(rnd, PETSC_RANDOM_CLASSID, 1);
   PetscValidType(rnd, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)rnd), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)rnd), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(rnd, 1, viewer, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
 #if PetscDefined(HAVE_SAWS)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSAWS, &issaws));
 #endif
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscMPIInt rank;
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)rnd, viewer));
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)rnd), &rank));
@@ -348,13 +342,13 @@ PetscErrorCode PetscRandomView(PetscRandom rnd, PetscViewer viewer)
     PetscCall(PetscViewerFlush(viewer));
     PetscCall(PetscViewerASCIIPopSynchronized(viewer));
 #if PetscDefined(HAVE_SAWS)
-  } else if (issaws) {
+  } else if (issaws == PETSC_TRUE) {
     PetscMPIInt rank;
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)rnd, &name));
     PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
-    if (!((PetscObject)rnd)->amsmem && rank == 0) {
+    if (((PetscObject)rnd)->amsmem == PETSC_FALSE && rank == 0) {
       char dir[1024];
 
       PetscCall(PetscObjectViewSAWs((PetscObject)rnd, viewer));

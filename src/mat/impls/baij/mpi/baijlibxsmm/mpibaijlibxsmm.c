@@ -20,8 +20,8 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIBAIJLIBXSMM_MPIBAIJ(Mat A, MatType typ
   PetscFunctionBegin;
   if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));
   baij = (Mat_MPIBAIJ *)B->data;
-  if (baij->A) PetscCall(MatConvert(baij->A, MATSEQBAIJ, MAT_INPLACE_MATRIX, &baij->A));
-  if (baij->B) PetscCall(MatConvert(baij->B, MATSEQBAIJ, MAT_INPLACE_MATRIX, &baij->B));
+  if (baij->A != NULL) PetscCall(MatConvert(baij->A, MATSEQBAIJ, MAT_INPLACE_MATRIX, &baij->A));
+  if (baij->B != NULL) PetscCall(MatConvert(baij->B, MATSEQBAIJ, MAT_INPLACE_MATRIX, &baij->B));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMPIBAIJSetPreallocation_C", MatMPIBAIJSetPreallocation_MPIBAIJ));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatProductSetFromOptions_mpibaijlibxsmm_mpidense_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatConvert_mpibaijlibxsmm_mpibaij_C", NULL));
@@ -39,10 +39,10 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIBAIJ_MPIBAIJLIBXSMM(Mat A, MatType typ
   PetscFunctionBegin;
   if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATMPIBAIJLIBXSMM, &sametype));
-  if (!sametype) {
+  if (sametype == PETSC_FALSE) {
     baij = (Mat_MPIBAIJ *)B->data;
-    if (baij->A) PetscCall(MatConvert(baij->A, MATSEQBAIJLIBXSMM, MAT_INPLACE_MATRIX, &baij->A));
-    if (baij->B) PetscCall(MatConvert(baij->B, MATSEQBAIJLIBXSMM, MAT_INPLACE_MATRIX, &baij->B));
+    if (baij->A != NULL) PetscCall(MatConvert(baij->A, MATSEQBAIJLIBXSMM, MAT_INPLACE_MATRIX, &baij->A));
+    if (baij->B != NULL) PetscCall(MatConvert(baij->B, MATSEQBAIJLIBXSMM, MAT_INPLACE_MATRIX, &baij->B));
     PetscCall(PetscObjectChangeTypeName((PetscObject)B, MATMPIBAIJLIBXSMM));
     PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMPIBAIJSetPreallocation_C", MatMPIBAIJSetPreallocation_MPIBAIJLIBXSMM));
     PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatProductSetFromOptions_mpibaijlibxsmm_mpidense_C", MatProductSetFromOptions_MPIXAIJ_MPIDense));

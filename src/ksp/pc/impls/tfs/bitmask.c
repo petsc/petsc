@@ -17,13 +17,13 @@ Last Modification:
 /*********************************bit_mask.c***********************************/
 PetscErrorCode PCTFS_bm_to_proc(char *ptr, PetscInt p_mask, PetscInt *msg_list)
 {
-  PetscInt i, tmp;
+  PetscInt tmp;
 
   PetscFunctionBegin;
-  if (msg_list) {
+  if (msg_list != NULL) {
     /* low to high */
     ptr += (p_mask - 1);
-    for (i = p_mask - 1; i >= 0; i--) {
+    for (PetscInt i = p_mask - 1; i >= 0; i--) {
       tmp = BYTE * (p_mask - i - 1);
       if (*ptr & BIT_0) {
         *msg_list = tmp;
@@ -66,9 +66,9 @@ PetscErrorCode PCTFS_bm_to_proc(char *ptr, PetscInt p_mask, PetscInt *msg_list)
 /*********************************bit_mask.c***********************************/
 PetscInt PCTFS_ct_bits(char *ptr, PetscInt n)
 {
-  PetscInt i, tmp = 0;
+  PetscInt tmp = 0;
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if (*ptr & 128) tmp++;
     if (*ptr & 64) tmp++;
     if (*ptr & 32) tmp++;

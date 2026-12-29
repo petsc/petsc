@@ -55,7 +55,7 @@ typedef struct {
 static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 {
   char     name[PETSC_MAX_PATH_LEN] = "constant";
-  PetscInt Nfunc                    = PETSC_STATIC_ARRAY_LENGTH(names), i;
+  PetscInt Nfunc                    = PETSC_STATIC_ARRAY_LENGTH(names);
 
   PetscFunctionBeginUser;
   options->exactSol = NULL;
@@ -68,16 +68,16 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsReal("-flatten", "Factor by which to flatten", "", options->flatten, &options->flatten, NULL));
   PetscOptionsEnd();
 
-  for (i = 0; i < Nfunc; ++i) {
+  for (PetscInt i = 0; i < Nfunc; ++i) {
     PetscBool flg;
 
     PetscCall(PetscStrcmp(name, names[i], &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       options->exactSol = functions[i];
       break;
     }
   }
-  PetscCheck(options->exactSol, comm, PETSC_ERR_ARG_WRONG, "Invalid test function %s", name);
+  PetscCheck(options->exactSol != NULL, comm, PETSC_ERR_ARG_WRONG, "Invalid test function %s", name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -126,14 +126,14 @@ static PetscErrorCode SetupDiscretization(DM dm, const char name[], AppCtx *user
   char    prefix[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBeginUser;
-  if (name) PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%s_", name));
-  PetscCall(DMCreateFEDefault(dm, 1, name ? prefix : NULL, -1, &fe));
-  PetscCall(PetscObjectSetName((PetscObject)fe, name ? name : "Solution"));
+  if (name != NULL) PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%s_", name));
+  PetscCall(DMCreateFEDefault(dm, 1, name != NULL ? prefix : NULL, -1, &fe));
+  PetscCall(PetscObjectSetName((PetscObject)fe, name != NULL ? name : "Solution"));
   /* Set discretization and boundary conditions for each mesh */
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe));
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
@@ -203,14 +203,14 @@ static PetscErrorCode DistortMesh(DM dm, AppCtx *user)
 {
   Vec          coordinates;
   PetscScalar *ca;
-  PetscInt     dE, n, i;
+  PetscInt     dE, n;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetCoordinateDim(dm, &dE));
   PetscCall(DMGetCoordinates(dm, &coordinates));
   PetscCall(VecGetLocalSize(coordinates, &n));
   PetscCall(VecGetArray(coordinates, &ca));
-  for (i = 0; i < (n / dE); ++i) {
+  for (PetscInt i = 0; i < (n / dE); ++i) {
     ca[i * dE + 0] += user->shear * ca[i * dE + 0];
     ca[i * dE + 1] *= user->flatten;
   }

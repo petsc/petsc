@@ -16,7 +16,7 @@ int main(int argc, char **args)
   Mat         A;       /* linear system matrix */
   KSP         ksp;     /* linear solver context */
   PetscReal   norm;    /* norm of solution error */
-  PetscInt    i, j, Ii, J, Istart, Iend, m = 8, n = 7, its, bs = 1, II, JJ, jj;
+  PetscInt    i, j, J, Istart, Iend, m = 8, n = 7, its, bs = 1, II, JJ;
   PetscBool   flg, test = PETSC_FALSE, reuse = PETSC_FALSE, viewexpl = PETSC_FALSE;
   PetscScalar v;
   PC          pc;
@@ -42,13 +42,13 @@ int main(int argc, char **args)
 
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
 
-  for (Ii = Istart / bs; Ii < Iend / bs; Ii++) {
+  for (PetscInt Ii = Istart / bs; Ii < Iend / bs; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
     if (i > 0) {
       J = Ii - n;
-      for (jj = 0; jj < bs; jj++) {
+      for (PetscInt jj = 0; jj < bs; jj++) {
         II = Ii * bs + jj;
         JJ = J * bs + jj;
         PetscCall(MatSetValues(A, 1, &II, 1, &JJ, &v, ADD_VALUES));
@@ -56,7 +56,7 @@ int main(int argc, char **args)
     }
     if (i < m - 1) {
       J = Ii + n;
-      for (jj = 0; jj < bs; jj++) {
+      for (PetscInt jj = 0; jj < bs; jj++) {
         II = Ii * bs + jj;
         JJ = J * bs + jj;
         PetscCall(MatSetValues(A, 1, &II, 1, &JJ, &v, ADD_VALUES));
@@ -64,7 +64,7 @@ int main(int argc, char **args)
     }
     if (j > 0) {
       J = Ii - 1;
-      for (jj = 0; jj < bs; jj++) {
+      for (PetscInt jj = 0; jj < bs; jj++) {
         II = Ii * bs + jj;
         JJ = J * bs + jj;
         PetscCall(MatSetValues(A, 1, &II, 1, &JJ, &v, ADD_VALUES));
@@ -72,14 +72,14 @@ int main(int argc, char **args)
     }
     if (j < n - 1) {
       J = Ii + 1;
-      for (jj = 0; jj < bs; jj++) {
+      for (PetscInt jj = 0; jj < bs; jj++) {
         II = Ii * bs + jj;
         JJ = J * bs + jj;
         PetscCall(MatSetValues(A, 1, &II, 1, &JJ, &v, ADD_VALUES));
       }
     }
     v = 4.0;
-    for (jj = 0; jj < bs; jj++) {
+    for (PetscInt jj = 0; jj < bs; jj++) {
       II = Ii * bs + jj;
       PetscCall(MatSetValues(A, 1, &II, 1, &II, &v, ADD_VALUES));
     }
@@ -87,7 +87,7 @@ int main(int argc, char **args)
 
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-  if (viewexpl) {
+  if (viewexpl == PETSC_TRUE) {
     Mat E;
     PetscCall(MatComputeOperator(A, MATAIJ, &E));
     PetscCall(MatView(E, NULL));
@@ -104,13 +104,13 @@ int main(int argc, char **args)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_exact_sol", &flg, NULL));
-  if (flg) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
+  if (flg == PETSC_TRUE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   PetscCall(KSPSetOperators(ksp, A, A));
   PetscCall(KSPSetTolerances(ksp, 1.e-2 / ((m + 1) * (n + 1)), 1.e-50, PETSC_CURRENT, PETSC_CURRENT));
 
-  if (test) {
+  if (test == PETSC_TRUE) {
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCSetType(pc, PCHMG));
     PetscCall(PCHMGSetInnerPCType(pc, PCGAMG));
@@ -123,7 +123,7 @@ int main(int argc, char **args)
   PetscCall(KSPSetFromOptions(ksp));
   PetscCall(KSPSolve(ksp, b, x));
 
-  if (reuse) {
+  if (reuse == PETSC_TRUE) {
     PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
     PetscCall(KSPSolve(ksp, b, x));

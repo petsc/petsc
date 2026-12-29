@@ -36,7 +36,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsIntArray("-ornt_bounds", "Bounds for orientation checks", "ex11.c", options->orntBounds, &n, NULL));
   n = 48;
   PetscCall(PetscOptionsIntArray("-ornts", "Specific orientations for checks", "ex11.c", options->ornts, &n, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     options->numOrnt = n;
     PetscCall(PetscSortInt(n, options->ornts));
   }
@@ -82,7 +82,7 @@ static PetscErrorCode CheckCellVertices(DM dm, PetscInt cell, PetscInt o)
   DMPolytopeType  ct;
   PetscInt       *closure = NULL;
   const PetscInt *arrVerts;
-  PetscInt        Ncl, cl, Nv, vStart, vEnd, v, ct_param = -1;
+  PetscInt        Ncl, cl, Nv, vStart, vEnd, ct_param = -1;
   MPI_Comm        comm;
 
   PetscFunctionBeginUser;
@@ -106,7 +106,7 @@ static PetscErrorCode CheckCellVertices(DM dm, PetscInt cell, PetscInt o)
   }
   PetscCheck(Nv == DMPolytopeTypeParameterizedGetNumVertices(ct, ct_param), comm, PETSC_ERR_ARG_WRONG, "Cell %" PetscInt_FMT " has %" PetscInt_FMT " vertices != %" PetscInt_FMT " vertices in a %s", cell, Nv, DMPolytopeTypeParameterizedGetNumVertices(ct, ct_param), DMPolytopeTypes[ct]);
   PetscCall(DMPolytopeTypeParameterizedGetVertexArrangement(ct, ct_param, o, &arrVerts));
-  for (v = 0; v < Nv; ++v) {
+  for (PetscInt v = 0; v < Nv; ++v) {
     PetscCheck(closure[v] == arrVerts[v] + vStart, comm, PETSC_ERR_ARG_WRONG, "Cell %" PetscInt_FMT " vertex[%" PetscInt_FMT "]: %" PetscInt_FMT " should be %" PetscInt_FMT " for arrangement %" PetscInt_FMT, cell, v, closure[v], arrVerts[v] + vStart, o);
   }
   PetscCall(DMPlexRestoreTransitiveClosure(dm, cell, PETSC_TRUE, &Ncl, &closure));
@@ -120,7 +120,7 @@ static PetscErrorCode ReorientCell(DM dm, PetscInt cell, PetscInt o, PetscBool s
   Vec          coordinates;
   PetscScalar *coords, *ccoords = NULL;
   PetscInt    *closure = NULL;
-  PetscInt     cdim, d, Nc, Ncl, cl, vStart, vEnd, Nv;
+  PetscInt     cdim, Nc, Ncl, vStart, vEnd;
 
   PetscFunctionBegin;
   /* Change vertex coordinates so that it plots as we expect */
@@ -131,17 +131,17 @@ static PetscErrorCode ReorientCell(DM dm, PetscInt cell, PetscInt o, PetscBool s
   /* Reorient cone */
   PetscCall(DMPlexOrientPoint(dm, cell, o));
   /* Finish resetting coordinates */
-  if (swapCoords) {
+  if (swapCoords == PETSC_TRUE) {
     PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
     PetscCall(VecGetArrayWrite(coordinates, &coords));
     PetscCall(DMPlexGetTransitiveClosure(dm, cell, PETSC_TRUE, &Ncl, &closure));
-    for (cl = 0, Nv = 0; cl < Ncl * 2; cl += 2) {
+    for (PetscInt cl = 0, Nv = 0; cl < Ncl * 2; cl += 2) {
       const PetscInt vertex = closure[cl];
       PetscScalar   *vcoords;
 
       if (vertex < vStart || vertex >= vEnd) continue;
       PetscCall(DMPlexPointLocalRef(cdm, vertex, coords, &vcoords));
-      for (d = 0; d < cdim; ++d) vcoords[d] = ccoords[Nv * cdim + d];
+      for (PetscInt d = 0; d < cdim; ++d) vcoords[d] = ccoords[Nv * cdim + d];
       ++Nv;
     }
     PetscCall(DMPlexRestoreTransitiveClosure(dm, cell, PETSC_TRUE, &Ncl, &closure));
@@ -155,16 +155,16 @@ static PetscErrorCode GenerateArrangements(DM dm, AppCtx *user)
 {
   DM             odm;
   DMPolytopeType ct;
-  PetscInt       No, o;
+  PetscInt       No;
   const char    *name;
 
   PetscFunctionBeginUser;
-  if (!user->genArr) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->genArr == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectGetName((PetscObject)dm, &name));
   PetscCall(DMPlexGetCellType(dm, 0, &ct));
   No = DMPolytopeTypeParameterizedGetNumArrangements(ct, user->ct_param) / 2;
-  for (o = PetscMax(-No, user->orntBounds[0]); o < PetscMin(No, user->orntBounds[1]); ++o) {
-    if (ignoreOrnt(user, o)) continue;
+  for (PetscInt o = PetscMax(-No, user->orntBounds[0]); o < PetscMin(No, user->orntBounds[1]); ++o) {
+    if (ignoreOrnt(user, o) == PETSC_TRUE) continue;
     PetscCall(CreateMesh(PetscObjectComm((PetscObject)dm), user, &odm));
     PetscCall(ReorientCell(odm, 0, o, PETSC_TRUE));
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "%s orientation %" PetscInt_FMT "\n", name, o));
@@ -180,20 +180,20 @@ static PetscErrorCode VerifyCayleyTable(DM dm, AppCtx *user)
   DM              dm1, dm2;
   DMPolytopeType  ct;
   const PetscInt *refcone, *cone;
-  PetscInt        No, o1, o2, o3, o4, coneSize;
+  PetscInt        No, o3, o4, coneSize;
   PetscBool       equal;
   const char     *name;
 
   PetscFunctionBeginUser;
-  if (!user->genArr) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->genArr == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectGetName((PetscObject)dm, &name));
   PetscCall(DMPlexGetCellType(dm, 0, &ct));
   PetscCall(DMPlexGetCone(dm, 0, &refcone));
   PetscCall(DMPlexGetConeSize(dm, 0, &coneSize));
   No = DMPolytopeTypeParameterizedGetNumArrangements(ct, coneSize) / 2;
-  if (user->printTable) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Cayley Table for %s\n", DMPolytopeTypes[ct]));
-  for (o1 = PetscMax(-No, user->orntBounds[0]); o1 < PetscMin(No, user->orntBounds[1]); ++o1) {
-    for (o2 = PetscMax(-No, user->orntBounds[0]); o2 < PetscMin(No, user->orntBounds[1]); ++o2) {
+  if (user->printTable == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Cayley Table for %s\n", DMPolytopeTypes[ct]));
+  for (PetscInt o1 = PetscMax(-No, user->orntBounds[0]); o1 < PetscMin(No, user->orntBounds[1]); ++o1) {
+    for (PetscInt o2 = PetscMax(-No, user->orntBounds[0]); o2 < PetscMin(No, user->orntBounds[1]); ++o2) {
       PetscCall(CreateMesh(PetscObjectComm((PetscObject)dm), user, &dm1));
       PetscCall(PetscObjectSetName((PetscObject)dm1, "dm1"));
       PetscCall(DMPlexOrientPoint(dm1, 0, o2));
@@ -207,7 +207,7 @@ static PetscErrorCode VerifyCayleyTable(DM dm, AppCtx *user)
       PetscCall(DMPlexOrientPoint(dm2, 0, o3));
       PetscCall(DMPlexCheckFaces(dm2, 0));
       PetscCall(DMPlexEqual(dm1, dm2, &equal));
-      if (!equal) {
+      if (equal == PETSC_FALSE) {
         PetscCall(DMViewFromOptions(dm1, NULL, "-error_dm_view"));
         PetscCall(DMViewFromOptions(dm2, NULL, "-error_dm_view"));
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cayley table error for %s: %" PetscInt_FMT " * %" PetscInt_FMT " != %" PetscInt_FMT, DMPolytopeTypes[ct], o1, o2, o3);
@@ -215,12 +215,12 @@ static PetscErrorCode VerifyCayleyTable(DM dm, AppCtx *user)
       /* Second verification */
       PetscCall(DMPlexGetCone(dm1, 0, &cone));
       PetscCall(DMPolytopeGetOrientation(ct, coneSize, refcone, cone, &o4));
-      if (user->printTable) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT ", ", o4));
+      if (user->printTable == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT ", ", o4));
       PetscCheck(o3 == o4, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cayley table error for %s: %" PetscInt_FMT " * %" PetscInt_FMT " = %" PetscInt_FMT " != %" PetscInt_FMT, DMPolytopeTypes[ct], o1, o2, o3, o4);
       PetscCall(DMDestroy(&dm1));
       PetscCall(DMDestroy(&dm2));
     }
-    if (user->printTable) PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n"));
+    if (user->printTable == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -230,20 +230,20 @@ static PetscErrorCode VerifyInverse(DM dm, AppCtx *user)
   DM              dm1, dm2;
   DMPolytopeType  ct;
   const PetscInt *refcone, *cone;
-  PetscInt        No, o, oi, o2, coneSize;
+  PetscInt        No, oi, o2, coneSize;
   PetscBool       equal;
   const char     *name;
 
   PetscFunctionBeginUser;
-  if (!user->genArr) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->genArr == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectGetName((PetscObject)dm, &name));
   PetscCall(DMPlexGetCellType(dm, 0, &ct));
   PetscCall(DMPlexGetCone(dm, 0, &refcone));
   PetscCall(DMPlexGetConeSize(dm, 0, &coneSize));
   No = DMPolytopeTypeParameterizedGetNumArrangements(ct, coneSize) / 2;
-  if (user->printTable) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Inverse table for %s\n", DMPolytopeTypes[ct]));
-  for (o = PetscMax(-No, user->orntBounds[0]); o < PetscMin(No, user->orntBounds[1]); ++o) {
-    if (ignoreOrnt(user, o)) continue;
+  if (user->printTable == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Inverse table for %s\n", DMPolytopeTypes[ct]));
+  for (PetscInt o = PetscMax(-No, user->orntBounds[0]); o < PetscMin(No, user->orntBounds[1]); ++o) {
+    if (ignoreOrnt(user, o) == PETSC_TRUE) continue;
     oi = DMPolytopeTypeParameterizedComposeOrientationInv(ct, coneSize, 0, o);
     PetscCall(CreateMesh(PetscObjectComm((PetscObject)dm), user, &dm1));
     PetscCall(DMPlexOrientPoint(dm1, 0, o));
@@ -253,7 +253,7 @@ static PetscErrorCode VerifyInverse(DM dm, AppCtx *user)
     /* First verification */
     PetscCall(CreateMesh(PetscObjectComm((PetscObject)dm), user, &dm2));
     PetscCall(DMPlexEqual(dm1, dm2, &equal));
-    if (!equal) {
+    if (equal == PETSC_FALSE) {
       PetscCall(DMViewFromOptions(dm1, NULL, "-error_dm_view"));
       PetscCall(DMViewFromOptions(dm2, NULL, "-error_dm_view"));
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Inverse error for %s: %" PetscInt_FMT " * %" PetscInt_FMT " != 0", DMPolytopeTypes[ct], o, oi);
@@ -261,12 +261,12 @@ static PetscErrorCode VerifyInverse(DM dm, AppCtx *user)
     /* Second verification */
     PetscCall(DMPlexGetCone(dm1, 0, &cone));
     PetscCall(DMPolytopeGetOrientation(ct, coneSize, refcone, cone, &o2));
-    if (user->printTable) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT ", ", oi));
+    if (user->printTable == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT ", ", oi));
     PetscCheck(o2 == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Inverse error for %s: %" PetscInt_FMT " * %" PetscInt_FMT " = %" PetscInt_FMT " != 0", DMPolytopeTypes[ct], o, oi, o2);
     PetscCall(DMDestroy(&dm1));
     PetscCall(DMDestroy(&dm2));
   }
-  if (user->printTable) PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n"));
+  if (user->printTable == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -278,7 +278,7 @@ static PetscErrorCode CheckSubcells(DM dm, DM odm, PetscInt p, PetscInt o, AppCt
   DMPolytopeType *rct;
   const PetscInt *cone, *ornt, *ocone, *oornt;
   PetscInt       *rsize, *rcone, *rornt;
-  PetscInt        Nct, n, oi, coneSize, debug = 0;
+  PetscInt        Nct, oi, coneSize, debug = 0;
 
   PetscFunctionBeginUser;
   PetscCall(DMPlexTransformCreate(PetscObjectComm((PetscObject)dm), &tr));
@@ -298,10 +298,10 @@ static PetscErrorCode CheckSubcells(DM dm, DM odm, PetscInt p, PetscInt o, AppCt
   PetscCall(DMPlexGetConeOrientation(odm, p, &oornt));
   PetscCall(DMPlexGetConeSize(dm, p, &coneSize));
   oi = DMPolytopeTypeParameterizedComposeOrientationInv(ct, coneSize, 0, o);
-  if (user->printTable) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Orientation %" PetscInt_FMT "\n", oi));
+  if (user->printTable == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Orientation %" PetscInt_FMT "\n", oi));
 
   PetscCall(DMPlexTransformCellTransform(tr, ct, p, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-  for (n = 0; n < Nct; ++n) {
+  for (PetscInt n = 0; n < Nct; ++n) {
     DMPolytopeType ctNew = rct[n];
     PetscInt       ro;
 
@@ -325,7 +325,7 @@ static PetscErrorCode CheckSubcells(DM dm, DM odm, PetscInt p, PetscInt o, AppCt
         PetscCall(DMPlexTransformGetTargetPoint(otr, ct, ctNew, p, ro, &opNew));
         PetscCall(DMPlexTransformGetConeOriented(otr, opNew, o, &oqcone, &oqornt));
         PetscCall(DMPolytopeMatchOrientation(ctNew, qConeSize, oqcone, qcone, &oo, &found));
-        if (found) break;
+        if (found == PETSC_TRUE) break;
         PetscCall(DMPlexTransformRestoreCone(otr, pNew, &oqcone, &oqornt));
       }
       if (debug) {
@@ -356,18 +356,18 @@ static PetscErrorCode CheckSubcells(DM dm, DM odm, PetscInt p, PetscInt o, AppCt
             oo      = 0;
           }
         }
-        PetscCheck(!restore, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to find matching %s %" PetscInt_FMT " orientation for cell orientation %" PetscInt_FMT, DMPolytopeTypes[ctNew], r, o);
+        PetscCheck(restore == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to find matching %s %" PetscInt_FMT " orientation for cell orientation %" PetscInt_FMT, DMPolytopeTypes[ctNew], r, o);
       }
-      if (user->printTable) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT ", %" PetscInt_FMT ", ", ro, oo));
+      if (user->printTable == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT ", %" PetscInt_FMT ", ", ro, oo));
       PetscCall(DMPlexTransformGetSubcellOrientation(tr, ct, p, oi, ctNew, r, 0, &pr, &fo));
-      if (!user->printTable) {
+      if (user->printTable == PETSC_FALSE) {
         PetscCheck(pr == ro, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Choose wrong replica %" PetscInt_FMT " != %" PetscInt_FMT, pr, ro);
         PetscCheck(fo == oo, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Choose wrong orientation %" PetscInt_FMT " != %" PetscInt_FMT, fo, oo);
       }
       PetscCall(DMPlexTransformRestoreCone(tr, pNew, &qcone, &qornt));
-      if (restore) PetscCall(DMPlexTransformRestoreCone(otr, pNew, &oqcone, &oqornt));
+      if (restore == PETSC_TRUE) PetscCall(DMPlexTransformRestoreCone(otr, pNew, &oqcone, &oqornt));
     }
-    if (user->printTable) PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n"));
+    if (user->printTable == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n"));
   }
   PetscCall(DMPlexTransformDestroy(&tr));
   PetscCall(DMPlexTransformDestroy(&otr));
@@ -378,16 +378,16 @@ static PetscErrorCode RefineArrangements(DM dm, AppCtx *user)
 {
   DM             odm, rdm;
   DMPolytopeType ct;
-  PetscInt       No, o;
+  PetscInt       No;
   const char    *name;
 
   PetscFunctionBeginUser;
-  if (!user->refArr) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->refArr == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectGetName((PetscObject)dm, &name));
   PetscCall(DMPlexGetCellType(dm, 0, &ct));
   No = DMPolytopeTypeParameterizedGetNumArrangements(ct, user->ct_param) / 2;
-  for (o = PetscMax(-No, user->orntBounds[0]); o < PetscMin(No, user->orntBounds[1]); ++o) {
-    if (ignoreOrnt(user, o)) continue;
+  for (PetscInt o = PetscMax(-No, user->orntBounds[0]); o < PetscMin(No, user->orntBounds[1]); ++o) {
+    if (ignoreOrnt(user, o) == PETSC_TRUE) continue;
     PetscCall(CreateMesh(PetscObjectComm((PetscObject)dm), user, &odm));
     if (user->initOrnt) PetscCall(ReorientCell(odm, 0, user->initOrnt, PETSC_FALSE));
     PetscCall(ReorientCell(odm, 0, o, PETSC_TRUE));

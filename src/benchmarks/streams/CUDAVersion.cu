@@ -217,13 +217,10 @@ __global__ void STREAM_Triad_Optimized_double(double *a, double *b, double *c, d
 /* Host side verification routines */
 bool STREAM_Copy_verify(float *a, float *b, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    float expectedResult     = a[idx];
-    float diffResultExpected = (b[idx] - expectedResult);
-    float relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    float expectedResult = a[idx], diffResultExpected = (b[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 2.f);
   }
@@ -233,13 +230,10 @@ bool STREAM_Copy_verify(float *a, float *b, size_t len)
 
 bool STREAM_Copy_verify_double(double *a, double *b, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    double expectedResult     = a[idx];
-    double diffResultExpected = (b[idx] - expectedResult);
-    double relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / dbl_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    double expectedResult = a[idx], diffResultExpected = (b[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / dbl_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 2.);
   }
@@ -249,13 +243,10 @@ bool STREAM_Copy_verify_double(double *a, double *b, size_t len)
 
 bool STREAM_Scale_verify(float *a, float *b, float scale, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    float expectedResult     = scale * a[idx];
-    float diffResultExpected = (b[idx] - expectedResult);
-    float relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    float expectedResult = scale * a[idx], diffResultExpected = (b[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 2.f);
   }
@@ -265,13 +256,10 @@ bool STREAM_Scale_verify(float *a, float *b, float scale, size_t len)
 
 bool STREAM_Scale_verify_double(double *a, double *b, double scale, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    double expectedResult     = scale * a[idx];
-    double diffResultExpected = (b[idx] - expectedResult);
-    double relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    double expectedResult = scale * a[idx], diffResultExpected = (b[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 2.);
   }
@@ -281,13 +269,10 @@ bool STREAM_Scale_verify_double(double *a, double *b, double scale, size_t len)
 
 bool STREAM_Add_verify(float *a, float *b, float *c, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    float expectedResult     = a[idx] + b[idx];
-    float diffResultExpected = (c[idx] - expectedResult);
-    float relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    float expectedResult = a[idx] + b[idx], diffResultExpected = (c[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 2.f);
   }
@@ -297,13 +282,10 @@ bool STREAM_Add_verify(float *a, float *b, float *c, size_t len)
 
 bool STREAM_Add_verify_double(double *a, double *b, double *c, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    double expectedResult     = a[idx] + b[idx];
-    double diffResultExpected = (c[idx] - expectedResult);
-    double relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    double expectedResult = a[idx] + b[idx], diffResultExpected = (c[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 2.);
   }
@@ -313,13 +295,10 @@ bool STREAM_Add_verify_double(double *a, double *b, double *c, size_t len)
 
 bool STREAM_Triad_verify(float *a, float *b, float *c, float scalar, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    float expectedResult     = a[idx] + scalar * b[idx];
-    float diffResultExpected = (c[idx] - expectedResult);
-    float relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    float expectedResult = a[idx] + scalar * b[idx], diffResultExpected = (c[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 3.f);
   }
@@ -329,13 +308,10 @@ bool STREAM_Triad_verify(float *a, float *b, float *c, float scalar, size_t len)
 
 bool STREAM_Triad_verify_double(double *a, double *b, double *c, double scalar, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    double expectedResult     = a[idx] + scalar * b[idx];
-    double diffResultExpected = (c[idx] - expectedResult);
-    double relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    double expectedResult = a[idx] + scalar * b[idx], diffResultExpected = (c[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 3.);
   }
@@ -345,8 +321,8 @@ bool STREAM_Triad_verify_double(double *a, double *b, double *c, double scalar, 
 
 /* forward declarations */
 PetscErrorCode setupStream(PetscInt device, PetscBool runDouble, PetscBool cpuTiming);
-PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming);
-PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming);
+PetscErrorCode runStream(PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming);
+PetscErrorCode runStreamDouble(PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming);
 PetscErrorCode printResultsReadable(float times[][NTIMES], size_t);
 
 int main(int argc, char *argv[])
@@ -371,9 +347,7 @@ int main(int argc, char *argv[])
   return 0;
 }
 
-///////////////////////////////////////////////////////////////////////////////
 //Run the appropriate tests
-///////////////////////////////////////////////////////////////////////////////
 PetscErrorCode setupStream(PetscInt deviceNum, PetscBool runDouble, PetscBool cpuTiming)
 {
   PetscInt iNumThreadsPerBlock = 128;
@@ -403,25 +377,22 @@ PetscErrorCode setupStream(PetscInt deviceNum, PetscBool runDouble, PetscBool cp
     return -1;
   }
 
-  if (runDouble && deviceProp.major == 1 && deviceProp.minor < 3) {
+  if (runDouble == PETSC_TRUE && deviceProp.major == 1 && deviceProp.minor < 3) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, " Unable to run double-precision STREAM benchmark on a compute capability GPU less than 1.3\n"));
     return -1;
   }
   if (deviceProp.major == 2 && deviceProp.minor == 1) iNumThreadsPerBlock = 192; /* GF104 architecture / 48 CUDA Cores per MP */
   else iNumThreadsPerBlock = 128;                                                /* GF100 architecture / 32 CUDA Cores per MP */
 
-  if (runDouble) PetscCall(runStreamDouble(iNumThreadsPerBlock, cpuTiming));
+  if (runDouble == PETSC_TRUE) PetscCall(runStreamDouble(iNumThreadsPerBlock, cpuTiming));
   else PetscCall(runStream(iNumThreadsPerBlock, cpuTiming));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-///////////////////////////////////////////////////////////////////////////
 // runStream
-///////////////////////////////////////////////////////////////////////////
-PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming)
+PetscErrorCode runStream(PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming)
 {
   float *d_a, *d_b, *d_c;
-  int    k;
   float  times[8][NTIMES];
   float  scalar;
 
@@ -446,13 +417,13 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
   PetscLogDouble cpuTimer = 0.0;
 
   scalar = 3.0f;
-  for (k = 0; k < NTIMES; ++k) {
+  for (int k = 0; k < NTIMES; ++k) {
     PetscTimeSubtract(&cpuTimer);
     STREAM_Copy<<<dimGrid, dimBlock>>>(d_a, d_c, N);
     cudaStreamSynchronize(NULL);
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[0][k] = cpuTimer * 1.e3; // millisec
+    if (bDontUseGPUTiming == PETSC_TRUE) times[0][k] = cpuTimer * 1.e3; // millisec
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -461,7 +432,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[1][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[1][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -470,7 +441,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[2][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[2][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -479,7 +450,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[3][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[3][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -491,7 +462,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
     // PetscCallCUDA(cudaEventSynchronize(stop));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[4][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[4][k] = cpuTimer * 1.e3;
     else {
       // PetscCallCUDA(cudaEventElapsedTime(&times[4][k], start, stop));
     }
@@ -503,7 +474,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[5][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[5][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -512,7 +483,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[6][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[6][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -521,7 +492,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[7][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[7][k] = cpuTimer * 1.e3;
   }
 
   if (1) { /* verify kernels */
@@ -633,10 +604,9 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming)
+PetscErrorCode runStreamDouble(PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming)
 {
   double *d_a, *d_b, *d_c;
-  int     k;
   float   times[8][NTIMES];
   double  scalar;
 
@@ -661,13 +631,13 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
   PetscLogDouble cpuTimer = 0.0;
 
   scalar = 3.0;
-  for (k = 0; k < NTIMES; ++k) {
+  for (int k = 0; k < NTIMES; ++k) {
     PetscTimeSubtract(&cpuTimer);
     STREAM_Copy_double<<<dimGrid, dimBlock>>>(d_a, d_c, N);
     cudaStreamSynchronize(NULL);
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
-    if (bDontUseGPUTiming) {
+    if (bDontUseGPUTiming == PETSC_TRUE) {
       PetscTimeAdd(&cpuTimer);
       times[0][k] = cpuTimer * 1.e3;
     }
@@ -678,7 +648,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
     cudaStreamSynchronize(NULL);
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
-    if (bDontUseGPUTiming) {
+    if (bDontUseGPUTiming == PETSC_TRUE) {
       PetscTimeAdd(&cpuTimer);
       times[1][k] = cpuTimer * 1.e3;
     }
@@ -690,7 +660,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[2][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[2][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -699,7 +669,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[3][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[3][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -708,7 +678,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[4][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[4][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -717,7 +687,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[5][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[5][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -726,7 +696,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[6][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[6][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -735,7 +705,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[7][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[7][k] = cpuTimer * 1.e3;
   }
 
   if (1) { /* verify kernels */
@@ -846,16 +816,12 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-///////////////////////////////////////////////////////////////////////////
 //Print Results to Screen and File
-///////////////////////////////////////////////////////////////////////////
-PetscErrorCode printResultsReadable(float times[][NTIMES], const size_t bsize)
+PetscErrorCode printResultsReadable(float times[][NTIMES], size_t bsize)
 {
   PetscErrorCode ierr;
-  PetscInt       j, k;
-  float          avgtime[8] = {0., 0., 0., 0., 0., 0., 0., 0.};
-  float          maxtime[8] = {0., 0., 0., 0., 0., 0., 0., 0.};
-  float          mintime[8] = {1e30, 1e30, 1e30, 1e30, 1e30, 1e30, 1e30, 1e30};
+  PetscInt       j;
+  float          avgtime[8] = {0., 0., 0., 0., 0., 0., 0., 0.}, maxtime[8] = {0., 0., 0., 0., 0., 0., 0., 0.}, mintime[8] = {1e30, 1e30, 1e30, 1e30, 1e30, 1e30, 1e30, 1e30};
   // char           *label[8]           = {"Copy:      ", "Copy Opt.: ", "Scale:     ", "Scale Opt: ", "Add:       ", "Add Opt:   ", "Triad:     ", "Triad Opt: "};
   const float bytes_per_kernel[8] = {2. * bsize * N, 2. * bsize * N, 2. * bsize * N, 2. * bsize * N, 3. * bsize * N, 3. * bsize * N, 3. * bsize * N, 3. * bsize * N};
   double      rate, irate;
@@ -865,7 +831,7 @@ PetscErrorCode printResultsReadable(float times[][NTIMES], const size_t bsize)
   PetscCallMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
   PetscCallMPI(MPI_Comm_size(MPI_COMM_WORLD, &size));
   /* --- SUMMARY --- */
-  for (k = 0; k < NTIMES; ++k) {
+  for (PetscInt k = 0; k < NTIMES; ++k) {
     for (j = 0; j < (PetscInt)PETSC_STATIC_ARRAY_LENGTH(avgtime); ++j) {
       avgtime[j] = avgtime[j] + (1.e-03f * times[j][k]); // millisec --> sec
       mintime[j] = MIN(mintime[j], 1.e-03f * times[j][k]);

@@ -17,18 +17,12 @@ static PetscErrorCode PCApply_Galerkin(PC pc, Vec x, Vec y)
   PC_Galerkin *jac = (PC_Galerkin *)pc->data;
 
   PetscFunctionBegin;
-  if (jac->R) {
-    PetscCall(MatRestrict(jac->R, x, jac->b));
-  } else {
-    PetscCall(MatRestrict(jac->P, x, jac->b));
-  }
+  if (jac->R != NULL) PetscCall(MatRestrict(jac->R, x, jac->b));
+  else PetscCall(MatRestrict(jac->P, x, jac->b));
   PetscCall(KSPSolve(jac->ksp, jac->b, jac->x));
   PetscCall(KSPCheckSolve(jac->ksp, pc, jac->x));
-  if (jac->P) {
-    PetscCall(MatInterpolate(jac->P, jac->x, y));
-  } else {
-    PetscCall(MatInterpolate(jac->R, jac->x, y));
-  }
+  if (jac->P != NULL) PetscCall(MatInterpolate(jac->P, jac->x, y));
+  else PetscCall(MatInterpolate(jac->R, jac->x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -39,9 +33,9 @@ static PetscErrorCode PCSetUp_Galerkin(PC pc)
   Vec         *xx, *yy;
 
   PetscFunctionBegin;
-  if (jac->computeasub) {
+  if (jac->computeasub != NULL) {
     Mat Ap;
-    if (!pc->setupcalled) {
+    if (pc->setupcalled == PETSC_FALSE) {
       PetscCall((*jac->computeasub)(pc, pc->pmat, NULL, &Ap, jac->computeasub_ctx));
       PetscCall(KSPSetOperators(jac->ksp, Ap, Ap));
       PetscCall(MatDestroy(&Ap));
@@ -51,16 +45,16 @@ static PetscErrorCode PCSetUp_Galerkin(PC pc)
     }
   }
 
-  if (!jac->x) {
+  if (jac->x == NULL) {
     PetscCall(KSPGetOperatorsSet(jac->ksp, &a, NULL));
-    PetscCheck(a, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set operator of PCGALERKIN KSP with PCGalerkinGetKSP()/KSPSetOperators()");
+    PetscCheck(a == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set operator of PCGALERKIN KSP with PCGalerkinGetKSP()/KSPSetOperators()");
     PetscCall(KSPCreateVecs(jac->ksp, 1, &xx, 1, &yy));
     jac->x = *xx;
     jac->b = *yy;
     PetscCall(PetscFree(xx));
     PetscCall(PetscFree(yy));
   }
-  PetscCheck(jac->R || jac->P, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set restriction or interpolation of PCGALERKIN with PCGalerkinSetRestriction()/Interpolation()");
+  PetscCheck(jac->R != NULL || jac->P != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set restriction or interpolation of PCGALERKIN with PCGalerkinSetRestriction()/Interpolation()");
   /* should check here that sizes of R/P match size of a */
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -96,7 +90,7 @@ static PetscErrorCode PCView_Galerkin(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  KSP on Galerkin follow\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  ---------------------------------\n"));
   }
@@ -274,14 +268,14 @@ static PetscErrorCode PCSetFromOptions_Galerkin(PC pc, PetscOptionItems PetscOpt
   PetscFunctionBegin;
   PetscCall(KSPGetOptionsPrefix(jac->ksp, &prefix));
   PetscCall(PetscStrendswith(prefix, "galerkin_", &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(PCGetOptionsPrefix(pc, &prefix));
     PetscCall(KSPSetOptionsPrefix(jac->ksp, prefix));
     PetscCall(KSPAppendOptionsPrefix(jac->ksp, "galerkin_"));
   }
 
   PetscOptionsHeadBegin(PetscOptionsObject, "Galerkin options");
-  if (jac->ksp) PetscCall(KSPSetFromOptions(jac->ksp));
+  if (jac->ksp != NULL) PetscCall(KSPSetFromOptions(jac->ksp));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }

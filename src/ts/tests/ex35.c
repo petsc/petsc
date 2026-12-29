@@ -48,7 +48,7 @@ PetscReal erfinv(PetscReal x)
 
 int main(int argc, char **argv)
 {
-  PetscInt      p, dim, Np;
+  PetscInt      dim, Np;
   PetscScalar  *randVecNums;
   PetscReal     speed, value, *x, *v;
   PetscRandom   rngx, rng1, rng2;
@@ -90,7 +90,7 @@ int main(int argc, char **argv)
 
   /* Set particle positions and velocities */
   if (user.dim_inp == 1) {
-    for (p = 0; p < Np; ++p) {
+    for (PetscInt p = 0; p < Np; ++p) {
       PetscReal temp;
       PetscCall(PetscRandomGetValueReal(rngx, &value));
       x[p * dim]     = value;
@@ -99,7 +99,8 @@ int main(int argc, char **argv)
       v[p * dim]     = temp;
       v[p * dim + 1] = 0.;
     }
-  } else if (user.dim_inp == 2) {
+  } else {
+    PetscCheck(user.dim_inp == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Do not support dimension %" PetscInt_FMT, dim);
     /*
      Use Box-Muller to sample a distribution of velocities for the maxwellian.
      https://en.wikipedia.org/wiki/Box%E2%80%93Muller_transform
@@ -118,7 +119,7 @@ int main(int argc, char **argv)
     PetscCall(VecRestoreSubVector(randVec, isvy, &subvecvy));
     PetscCall(VecGetArray(randVec, &randVecNums));
 
-    for (p = 0; p < Np; ++p) {
+    for (PetscInt p = 0; p < Np; ++p) {
       PetscReal u1, u2, mag, zx, zy;
 
       u1 = PetscRealPart(randVecNums[p * dim]);
@@ -140,7 +141,7 @@ int main(int argc, char **argv)
     PetscCall(VecDestroy(&subvecvx));
     PetscCall(VecDestroy(&subvecvy));
     PetscCall(VecDestroy(&randVec));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Do not support dimension %" PetscInt_FMT, dim);
+  }
 
   PetscCall(PetscDrawCreate(comm, NULL, "monitor_particle_positions", 0, 0, 400, 300, &positionDraw));
   PetscCall(PetscDrawSetFromOptions(positionDraw));
@@ -152,7 +153,7 @@ int main(int argc, char **argv)
   PetscCall(PetscDrawSetSave(positionDraw, "ex35_pos.ppm"));
   PetscCall(PetscDrawSPReset(positionDrawSP));
   PetscCall(PetscDrawSPSetLimits(positionDrawSP, 0, 1, 0, 1));
-  for (p = 0; p < Np; ++p) {
+  for (PetscInt p = 0; p < Np; ++p) {
     speed = PetscSqrtReal(PetscSqr(v[p * dim]) + PetscSqr(v[p * dim + 1]));
     PetscCall(PetscDrawSPAddPointColorized(positionDrawSP, &x[p * dim], &x[p * dim + 1], &speed));
   }

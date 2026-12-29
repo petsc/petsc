@@ -13,17 +13,14 @@ PetscErrorCode MatILUFactorNumeric_SeqBAIJ_5_inplace(Mat C, Mat A, const MatFact
   IS               isrow = b->row, isicol = b->icol;
   const PetscInt  *r, *ic;
   PetscInt        *bi = b->i, *bj = b->j, *ajtmpold, *ajtmp;
-  PetscInt         i, j, n = a->mbs, nz, row, idx, ipvt[5];
+  PetscInt         n = a->mbs, nz, row, idx, ipvt[5];
   const PetscInt  *diag_offset;
   PetscInt        *ai = a->i, *aj = a->j, *pj;
-  MatScalar       *w, *pv, *rtmp, *x, *pc;
-  const MatScalar *v, *aa = a->a;
-  MatScalar        p1, p2, p3, p4, m1, m2, m3, m4, m5, m6, m7, m8, m9, x1, x2, x3, x4;
-  MatScalar        p5, p6, p7, p8, p9, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16;
-  MatScalar        x17, x18, x19, x20, x21, x22, x23, x24, x25, p10, p11, p12, p13, p14;
-  MatScalar        p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25, m10, m11, m12;
-  MatScalar        m13, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24, m25;
-  MatScalar       *ba    = b->a, work[25];
+  const MatScalar *v, *aa         = a->a;
+  MatScalar        p1, p2, p3, p4, m1, m2, m3, m4, m5, m6, m7, m8, m9, x1, x2, x3, x4, p5, p6, p7, p8, p9, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18, x19, x20, x21, x22, x23, x24, x25, p10, p11, p12, p13, p14;
+  MatScalar        p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24, m25;
+  MatScalar       *w, *pv, *rtmp, *x, *pc, *ba = b->a;
+  MatScalar        work[25];
   PetscReal        shift = info->shiftamount;
   PetscBool        allowzeropivot, zeropivotdetected;
 
@@ -40,10 +37,10 @@ PetscErrorCode MatILUFactorNumeric_SeqBAIJ_5_inplace(Mat C, Mat A, const MatFact
 #define PETSC_USE_MEMZERO 1
 #define PETSC_USE_MEMCPY  1
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     nz    = bi[i + 1] - bi[i];
     ajtmp = bj + bi[i];
-    for (j = 0; j < nz; j++) {
+    for (PetscInt j = 0; j < nz; j++) {
       if (PetscDefined(USE_MEMZERO)) PetscCall(PetscArrayzero(rtmp + 25 * ajtmp[j], 25));
       else {
         x    = rtmp + 25 * ajtmp[j];
@@ -57,7 +54,7 @@ PetscErrorCode MatILUFactorNumeric_SeqBAIJ_5_inplace(Mat C, Mat A, const MatFact
     nz       = ai[idx + 1] - ai[idx];
     ajtmpold = aj + ai[idx];
     v        = aa + 25 * ai[idx];
-    for (j = 0; j < nz; j++) {
+    for (PetscInt j = 0; j < nz; j++) {
       if (PetscDefined(USE_MEMCPY)) PetscCall(PetscArraycpy(rtmp + 25 * ic[ajtmpold[j]], v, 25));
       else {
         x     = rtmp + 25 * ic[ajtmpold[j]];
@@ -177,7 +174,7 @@ PetscErrorCode MatILUFactorNumeric_SeqBAIJ_5_inplace(Mat C, Mat A, const MatFact
 
         nz = bi[row + 1] - diag_offset[row] - 1;
         pv += 25;
-        for (j = 0; j < nz; j++) {
+        for (PetscInt j = 0; j < nz; j++) {
           x1  = pv[0];
           x2  = pv[1];
           x3  = pv[2];
@@ -244,7 +241,7 @@ PetscErrorCode MatILUFactorNumeric_SeqBAIJ_5_inplace(Mat C, Mat A, const MatFact
     pv = ba + 25 * bi[i];
     pj = bj + bi[i];
     nz = bi[i + 1] - bi[i];
-    for (j = 0; j < nz; j++) {
+    for (PetscInt j = 0; j < nz; j++) {
       if (PetscDefined(USE_MEMCPY)) PetscCall(PetscArraycpy(pv, rtmp + 25 * pj[j], 25));
       else {
         x      = rtmp + 25 * pj[j];
@@ -279,7 +276,7 @@ PetscErrorCode MatILUFactorNumeric_SeqBAIJ_5_inplace(Mat C, Mat A, const MatFact
     /* invert diagonal block */
     w = ba + 25 * diag_offset[i];
     PetscCall(PetscKernel_A_gets_inverse_A_5(w, ipvt, work, shift, allowzeropivot, &zeropivotdetected));
-    if (zeropivotdetected) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+    if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
   }
 
   PetscCall(PetscFree(rtmp));
@@ -306,10 +303,10 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_5(Mat B, Mat A, const MatFactorInfo *i
   Mat             C = B;
   Mat_SeqBAIJ    *a = (Mat_SeqBAIJ *)A->data, *b = (Mat_SeqBAIJ *)C->data;
   IS              isrow = b->row, isicol = b->icol;
-  const PetscInt *r, *ic;
-  PetscInt        i, j, k, nz, nzL, row;
-  const PetscInt  n = a->mbs, *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j;
-  const PetscInt *ajtmp, *bjtmp, *bdiag = b->diag, *pj, bs2 = a->bs2;
+  PetscInt        j, nz, nzL, row;
+  const PetscInt  n = a->mbs;
+  const PetscInt *r, *ic, *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j, *ajtmp, *bjtmp, *bdiag = b->diag, *pj;
+  const PetscInt  bs2 = a->bs2;
   MatScalar      *rtmp, *pc, *mwork, *v, *pv, *aa = a->a, work[25];
   PetscInt        flg, ipvt[5];
   PetscReal       shift = info->shiftamount;
@@ -324,7 +321,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_5(Mat B, Mat A, const MatFactorInfo *i
   PetscCall(PetscMalloc2(bs2 * n, &rtmp, bs2, &mwork));
   PetscCall(PetscArrayzero(rtmp, bs2 * n));
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     /* zero rtmp */
     /* L part */
     nz    = bi[i + 1] - bi[i];
@@ -345,7 +342,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_5(Mat B, Mat A, const MatFactorInfo *i
     /* elimination */
     bjtmp = bj + bi[i];
     nzL   = bi[i + 1] - bi[i];
-    for (k = 0; k < nzL; k++) {
+    for (PetscInt k = 0; k < nzL; k++) {
       row = bjtmp[k];
       pc  = rtmp + bs2 * row;
       for (flg = 0, j = 0; j < bs2; j++) {
@@ -385,7 +382,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_5(Mat B, Mat A, const MatFactorInfo *i
     pj = b->j + bdiag[i];
     PetscCall(PetscArraycpy(pv, rtmp + bs2 * pj[0], bs2));
     PetscCall(PetscKernel_A_gets_inverse_A_5(pv, ipvt, work, shift, allowzeropivot, &zeropivotdetected));
-    if (zeropivotdetected) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+    if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
 
     /* U part */
     pv = b->a + bs2 * (bdiag[i + 1] + 1);
@@ -412,27 +409,24 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_5(Mat B, Mat A, const MatFactorInfo *i
 PetscErrorCode MatILUFactorNumeric_SeqBAIJ_5_NaturalOrdering_inplace(Mat C, Mat A, const MatFactorInfo *info)
 {
   Mat_SeqBAIJ *a = (Mat_SeqBAIJ *)A->data, *b = (Mat_SeqBAIJ *)C->data;
-  PetscInt     i, j, n = a->mbs, *bi = b->i, *bj = b->j, ipvt[5];
-  PetscInt    *ajtmpold, *ajtmp, nz, row;
+  PetscInt     n  = a->mbs, nz, row;
+  PetscInt    *bi = b->i, *bj = b->j, *ajtmpold, *ajtmp;
+  PetscInt     ipvt[5];
   PetscInt    *diag_offset = b->diag, *ai = a->i, *aj = a->j, *pj;
-  MatScalar   *pv, *v, *rtmp, *pc, *w, *x;
-  MatScalar    x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15;
-  MatScalar    x16, x17, x18, x19, x20, x21, x22, x23, x24, x25;
-  MatScalar    p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15;
-  MatScalar    p16, p17, p18, p19, p20, p21, p22, p23, p24, p25;
-  MatScalar    m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15;
-  MatScalar    m16, m17, m18, m19, m20, m21, m22, m23, m24, m25;
-  MatScalar   *ba = b->a, *aa = a->a, work[25];
+  MatScalar   *pv, *v, *rtmp, *pc, *w, *x, *ba = b->a, *aa = a->a;
+  MatScalar    x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18, x19, x20, x21, x22, x23, x24, x25, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25;
+  MatScalar    m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24, m25;
+  MatScalar    work[25];
   PetscReal    shift = info->shiftamount;
   PetscBool    allowzeropivot, zeropivotdetected;
 
   PetscFunctionBegin;
   allowzeropivot = PetscNot(A->erroriffailure);
   PetscCall(PetscMalloc1(25 * (n + 1), &rtmp));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     nz    = bi[i + 1] - bi[i];
     ajtmp = bj + bi[i];
-    for (j = 0; j < nz; j++) {
+    for (PetscInt j = 0; j < nz; j++) {
       x    = rtmp + 25 * ajtmp[j];
       x[0] = x[1] = x[2] = x[3] = x[4] = x[5] = x[6] = x[7] = x[8] = x[9] = 0.0;
       x[10] = x[11] = x[12] = x[13] = x[14] = x[15] = 0.0;
@@ -442,7 +436,7 @@ PetscErrorCode MatILUFactorNumeric_SeqBAIJ_5_NaturalOrdering_inplace(Mat C, Mat 
     nz       = ai[i + 1] - ai[i];
     ajtmpold = aj + ai[i];
     v        = aa + 25 * ai[i];
-    for (j = 0; j < nz; j++) {
+    for (PetscInt j = 0; j < nz; j++) {
       x     = rtmp + 25 * ajtmpold[j];
       x[0]  = v[0];
       x[1]  = v[1];
@@ -559,7 +553,7 @@ PetscErrorCode MatILUFactorNumeric_SeqBAIJ_5_NaturalOrdering_inplace(Mat C, Mat 
 
         nz = bi[row + 1] - diag_offset[row] - 1;
         pv += 25;
-        for (j = 0; j < nz; j++) {
+        for (PetscInt j = 0; j < nz; j++) {
           x1  = pv[0];
           x2  = pv[1];
           x3  = pv[2];
@@ -625,7 +619,7 @@ PetscErrorCode MatILUFactorNumeric_SeqBAIJ_5_NaturalOrdering_inplace(Mat C, Mat 
     pv = ba + 25 * bi[i];
     pj = bj + bi[i];
     nz = bi[i + 1] - bi[i];
-    for (j = 0; j < nz; j++) {
+    for (PetscInt j = 0; j < nz; j++) {
       x      = rtmp + 25 * pj[j];
       pv[0]  = x[0];
       pv[1]  = x[1];
@@ -657,7 +651,7 @@ PetscErrorCode MatILUFactorNumeric_SeqBAIJ_5_NaturalOrdering_inplace(Mat C, Mat 
     /* invert diagonal block */
     w = ba + 25 * diag_offset[i];
     PetscCall(PetscKernel_A_gets_inverse_A_5(w, ipvt, work, shift, allowzeropivot, &zeropivotdetected));
-    if (zeropivotdetected) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+    if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
   }
 
   PetscCall(PetscFree(rtmp));
@@ -674,9 +668,10 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_5_NaturalOrdering(Mat B, Mat A, const 
 {
   Mat             C = B;
   Mat_SeqBAIJ    *a = (Mat_SeqBAIJ *)A->data, *b = (Mat_SeqBAIJ *)C->data;
-  PetscInt        i, j, k, nz, nzL, row;
-  const PetscInt  n = a->mbs, *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j;
-  const PetscInt *ajtmp, *bjtmp, *bdiag = b->diag, *pj, bs2 = a->bs2;
+  PetscInt        j, nz, nzL, row;
+  const PetscInt  n  = a->mbs;
+  const PetscInt *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j, *ajtmp, *bjtmp, *bdiag = b->diag, *pj;
+  const PetscInt  bs2 = a->bs2;
   MatScalar      *rtmp, *pc, *mwork, *v, *vv, *pv, *aa = a->a, work[25];
   PetscInt        flg, ipvt[5];
   PetscReal       shift = info->shiftamount;
@@ -689,7 +684,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_5_NaturalOrdering(Mat B, Mat A, const 
   PetscCall(PetscMalloc2(bs2 * n, &rtmp, bs2, &mwork));
   PetscCall(PetscArrayzero(rtmp, bs2 * n));
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     /* zero rtmp */
     /* L part */
     nz    = bi[i + 1] - bi[i];
@@ -710,7 +705,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_5_NaturalOrdering(Mat B, Mat A, const 
     /* elimination */
     bjtmp = bj + bi[i];
     nzL   = bi[i + 1] - bi[i];
-    for (k = 0; k < nzL; k++) {
+    for (PetscInt k = 0; k < nzL; k++) {
       row = bjtmp[k];
       pc  = rtmp + bs2 * row;
       for (flg = 0, j = 0; j < bs2; j++) {
@@ -750,7 +745,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_5_NaturalOrdering(Mat B, Mat A, const 
     pj = b->j + bdiag[i];
     PetscCall(PetscArraycpy(pv, rtmp + bs2 * pj[0], bs2));
     PetscCall(PetscKernel_A_gets_inverse_A_5(pv, ipvt, work, shift, allowzeropivot, &zeropivotdetected));
-    if (zeropivotdetected) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+    if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
 
     /* U part */
     pv = b->a + bs2 * (bdiag[i + 1] + 1);
@@ -777,11 +772,11 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_9_NaturalOrdering(Mat B, Mat A, const 
 {
   Mat             C = B;
   Mat_SeqBAIJ    *a = (Mat_SeqBAIJ *)A->data, *b = (Mat_SeqBAIJ *)C->data;
-  PetscInt        i, j, k, nz, nzL, row;
-  const PetscInt  n = a->mbs, *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j;
-  const PetscInt *ajtmp, *bjtmp, *bdiag = b->diag, *pj, bs2 = a->bs2;
+  PetscInt        j, nz, nzL, row, flg;
+  const PetscInt  n  = a->mbs;
+  const PetscInt *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j, *ajtmp, *bjtmp, *bdiag = b->diag, *pj;
+  const PetscInt  bs2 = a->bs2;
   MatScalar      *rtmp, *pc, *mwork, *v, *pv, *aa = a->a;
-  PetscInt        flg;
   PetscReal       shift = info->shiftamount;
   PetscBool       allowzeropivot, zeropivotdetected;
 
@@ -792,7 +787,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_9_NaturalOrdering(Mat B, Mat A, const 
   PetscCall(PetscMalloc2(bs2 * n, &rtmp, bs2, &mwork));
   PetscCall(PetscArrayzero(rtmp, bs2 * n));
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     /* zero rtmp */
     /* L part */
     nz    = bi[i + 1] - bi[i];
@@ -813,7 +808,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_9_NaturalOrdering(Mat B, Mat A, const 
     /* elimination */
     bjtmp = bj + bi[i];
     nzL   = bi[i + 1] - bi[i];
-    for (k = 0; k < nzL; k++) {
+    for (PetscInt k = 0; k < nzL; k++) {
       row = bjtmp[k];
       pc  = rtmp + bs2 * row;
       for (flg = 0, j = 0; j < bs2; j++) {
@@ -853,7 +848,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_9_NaturalOrdering(Mat B, Mat A, const 
     pj = b->j + bdiag[i];
     PetscCall(PetscArraycpy(pv, rtmp + bs2 * pj[0], bs2));
     PetscCall(PetscKernel_A_gets_inverse_A_9(pv, shift, allowzeropivot, &zeropivotdetected));
-    if (zeropivotdetected) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+    if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
 
     /* U part */
     pv = b->a + bs2 * (bdiag[i + 1] + 1);
@@ -875,8 +870,7 @@ PetscErrorCode MatSolve_SeqBAIJ_9_NaturalOrdering(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a  = (Mat_SeqBAIJ *)A->data;
   const PetscInt    *ai = a->i, *aj = a->j, *adiag = a->diag, *vi;
-  PetscInt           i, k, n                       = a->mbs;
-  PetscInt           nz, bs = A->rmap->bs, bs2 = a->bs2;
+  PetscInt           n = a->mbs, nz, bs = A->rmap->bs, bs2 = a->bs2;
   const MatScalar   *aa = a->a, *v;
   PetscScalar       *x, *s, *t, *ls;
   const PetscScalar *b;
@@ -890,7 +884,7 @@ PetscErrorCode MatSolve_SeqBAIJ_9_NaturalOrdering(Mat A, Vec bb, Vec xx)
   /* forward solve the lower triangular */
   PetscCall(PetscArraycpy(t, b, bs)); /* copy 1st block of b to t */
 
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v  = aa + bs2 * ai[i];
     vi = aj + ai[i];
     nz = ai[i + 1] - ai[i];
@@ -902,7 +896,7 @@ PetscErrorCode MatSolve_SeqBAIJ_9_NaturalOrdering(Mat A, Vec bb, Vec xx)
     s1 = _mm256_loadu_pd(s + 4);
     s2 = _mm256_maskload_pd(s + 8, _mm256_set_epi64x(0LL, 0LL, 0LL, 1LL << 63));
 
-    for (k = 0; k < nz; k++) {
+    for (PetscInt k = 0; k < nz; k++) {
       w0 = _mm256_set1_pd((t + bs * vi[k])[0]);
       a0 = _mm256_loadu_pd(&v[0]);
       s0 = _mm256_fnmadd_pd(a0, w0, s0);
@@ -983,7 +977,7 @@ PetscErrorCode MatSolve_SeqBAIJ_9_NaturalOrdering(Mat A, Vec bb, Vec xx)
 
   /* backward solve the upper triangular */
   ls = a->solve_work + A->cmap->n;
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v  = aa + bs2 * (adiag[i + 1] + 1);
     vi = aj + adiag[i + 1] + 1;
     nz = adiag[i] - adiag[i + 1] - 1;
@@ -993,7 +987,7 @@ PetscErrorCode MatSolve_SeqBAIJ_9_NaturalOrdering(Mat A, Vec bb, Vec xx)
     s1 = _mm256_loadu_pd(ls + 4);
     s2 = _mm256_maskload_pd(ls + 8, _mm256_set_epi64x(0LL, 0LL, 0LL, 1LL << 63));
 
-    for (k = 0; k < nz; k++) {
+    for (PetscInt k = 0; k < nz; k++) {
       w0 = _mm256_set1_pd((t + bs * vi[k])[0]);
       a0 = _mm256_loadu_pd(&v[0]);
       s0 = _mm256_fnmadd_pd(a0, w0, s0);

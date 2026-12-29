@@ -1,8 +1,6 @@
 /* Program usage: mpiexec -n 1 maros1 [-help] [all TAO options] */
 
-/* ----------------------------------------------------------------------
-TODO Explain maros example
----------------------------------------------------------------------- */
+// TODO Explain maros example
 
 #include <petsctao.h>
 
@@ -36,7 +34,7 @@ typedef struct {
   Vec      beq, bin, d;
 } AppCtx;
 
-/* -------- User-defined Routines --------- */
+// User-defined Routines
 
 PetscErrorCode InitializeProblem(AppCtx *);
 PetscErrorCode DestroyProblem(AppCtx *);
@@ -98,11 +96,8 @@ int main(int argc, char **argv)
   PetscCall(TaoSetFromOptions(tao));
   PetscCall(TaoSolve(tao));
   PetscCall(TaoGetConvergedReason(tao, &reason));
-  if (reason < 0) {
-    PetscCall(PetscPrintf(MPI_COMM_WORLD, "TAO failed to converge due to %s.\n", TaoConvergedReasons[reason]));
-  } else {
-    PetscCall(PetscPrintf(MPI_COMM_WORLD, "Optimization completed with status %s.\n", TaoConvergedReasons[reason]));
-  }
+  if (reason < 0) PetscCall(PetscPrintf(MPI_COMM_WORLD, "TAO failed to converge due to %s.\n", TaoConvergedReasons[reason]));
+  else PetscCall(PetscPrintf(MPI_COMM_WORLD, "Optimization completed with status %s.\n", TaoConvergedReasons[reason]));
 
   PetscCall(DestroyProblem(&user));
   PetscCall(VecDestroy(&x));
@@ -118,10 +113,9 @@ PetscErrorCode InitializeProblem(AppCtx *user)
 {
   PetscViewer loader;
   MPI_Comm    comm;
-  PetscInt    nrows, ncols, i;
+  PetscInt    nrows, ncols;
   PetscScalar one = 1.0;
-  char        filebase[128];
-  char        filename[128];
+  char        filebase[128], filename[128];
 
   PetscFunctionBegin;
   comm = PETSC_COMM_WORLD;
@@ -181,7 +175,7 @@ PetscErrorCode InitializeProblem(AppCtx *user)
   PetscCall(MatMPIAIJSetPreallocation(user->Ain, 1, NULL, 0, NULL));
   PetscCall(MatSeqAIJSetPreallocation(user->Ain, 1, NULL));
 
-  for (i = 0; i < user->mi; i++) PetscCall(MatSetValues(user->Ain, 1, &i, 1, &i, &one, INSERT_VALUES));
+  for (PetscInt i = 0; i < user->mi; i++) PetscCall(MatSetValues(user->Ain, 1, &i, 1, &i, &one, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(user->Ain, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(user->Ain, MAT_FINAL_ASSEMBLY));
   PetscCall(MatSetFromOptions(user->Ain));

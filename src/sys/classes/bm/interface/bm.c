@@ -32,7 +32,7 @@ static PetscErrorCode PetscBenchFinalizePackage(void)
 PetscErrorCode PetscBenchInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (PetscBenchPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscBenchPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscBenchPackageInitialized = PETSC_TRUE;
   PetscCall(PetscClassIdRegister("PetscBench", &BM_CLASSID));
   PetscCall(PetscRegisterFinalize(PetscBenchFinalizePackage));
@@ -104,7 +104,7 @@ PetscErrorCode PetscBenchDestroy(PetscBench *bm)
 {
   PetscFunctionBegin;
   PetscAssertPointer(bm, 1);
-  if (!*bm) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*bm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*bm, BM_CLASSID, 1);
   if (--((PetscObject)*bm)->refct > 0) {
     *bm = NULL;
@@ -133,7 +133,7 @@ PetscErrorCode PetscBenchSetUp(PetscBench bm)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(bm, BM_CLASSID, 1);
-  if (bm->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (bm->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogHandlerCreate(PETSC_COMM_WORLD, &bm->lhdlr)); // Temporarily here until PetscLogHandlerReset() exists
   PetscCall(PetscLogHandlerSetType(bm->lhdlr, PETSCLOGHANDLERDEFAULT));
   PetscTryTypeMethod(bm, setup);
@@ -159,7 +159,7 @@ PetscErrorCode PetscBenchRun(PetscBench bm)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(bm, BM_CLASSID, 1);
-  if (!bm->setupcalled) PetscCall(PetscBenchSetUp(bm));
+  if (bm->setupcalled == PETSC_FALSE) PetscCall(PetscBenchSetUp(bm));
   PetscCall(PetscLogHandlerStart(bm->lhdlr));
   PetscTryTypeMethod(bm, run);
   PetscCall(PetscLogHandlerStop(bm->lhdlr));
@@ -189,10 +189,10 @@ PetscErrorCode PetscBenchSetFromOptions(PetscBench bm)
   PetscValidHeaderSpecific(bm, BM_CLASSID, 1);
   PetscObjectOptionsBegin((PetscObject)bm);
   PetscCall(PetscOptionsFList("-bm_type", "PetscBench", "PetscBenchSetType", PetscBenchList, ((PetscObject)bm)->type_name, type, sizeof(type), &flg));
-  if (flg) PetscCall(PetscBenchSetType(bm, type));
-  PetscCheck(((PetscObject)bm)->type_name, PetscObjectComm((PetscObject)bm), PETSC_ERR_ARG_WRONGSTATE, "No PetscBenchType provided for PetscBench");
+  if (flg == PETSC_TRUE) PetscCall(PetscBenchSetType(bm, type));
+  PetscCheck(((PetscObject)bm)->type_name != NULL, PetscObjectComm((PetscObject)bm), PETSC_ERR_ARG_WRONGSTATE, "No PetscBenchType provided for PetscBench");
   PetscCall(PetscOptionsInt("-bm_size", "Size of benchmark", "PetscBenchSetSize", bm->size, &m, &flg));
-  if (flg) PetscCall(PetscBenchSetSize(bm, m));
+  if (flg == PETSC_TRUE) PetscCall(PetscBenchSetSize(bm, m));
   PetscTryTypeMethod(bm, setfromoptions, PetscOptionsObject);
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -318,7 +318,7 @@ PetscErrorCode PetscBenchSetSize(PetscBench bm, PetscInt n)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(bm, BM_CLASSID, 1);
-  if (bm->size > 0 && bm->size != n && bm->setupcalled) {
+  if (bm->size > 0 && bm->size != n && bm->setupcalled == PETSC_TRUE) {
     PetscCall(PetscBenchReset(bm));
     bm->setupcalled = PETSC_FALSE;
   }
@@ -382,10 +382,10 @@ PetscErrorCode PetscBenchSetType(PetscBench bm, PetscBenchType type)
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)bm, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(PetscBenchList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)bm), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PetscBench type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)bm), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PetscBench type %s", type);
   /* Destroy the previous private BM context */
   PetscTryTypeMethod(bm, destroy);
   bm->ops->destroy = NULL;

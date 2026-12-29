@@ -144,7 +144,7 @@ static PetscErrorCode Check(Vec x, Vec ref, const char name[])
   PetscCall(PetscObjectTypeCompareAny((PetscObject)x, &skip_reductions, VECSEQHIP, VECMPIHIP, ""));
   #endif
 #endif
-  if (!skip_reductions) {
+  if (skip_reductions == PETSC_FALSE) {
     PetscScalar dot, expected_dot;
     PetscReal   norm, expected_norm;
 
@@ -303,7 +303,7 @@ static PetscErrorCode TestExplicitBackendContext(Vec x, PetscDeviceType type, Pe
   PetscCall(VecRestoreArrayAndMemType(x, &a));
   PetscCall(VecRestoreArrayReadAndMemType(src, &s));
   PetscCall(PetscObjectQueryFunction((PetscObject)x, VecAsyncFnName(Shift), &shift));
-  PetscCheck(shift, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing asynchronous shift implementation");
+  PetscCheck(shift != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing asynchronous shift implementation");
   PetscCall((*shift)(x, 3, other));
   PetscCall(PetscDeviceContextWaitForContext(current, other));
   PetscCall(Check(x, ref, "explicit context"));
@@ -322,14 +322,14 @@ static PetscErrorCode DeviceArray(Vec x, PetscDeviceType type, PetscMemoryAccess
 #if PetscDefined(HAVE_CUDA)
   case PETSC_DEVICE_CUDA:
     if (mode == PETSC_MEMORY_ACCESS_READ) {
-      if (restore) PetscCall(VecCUDARestoreArrayRead(x, &r));
+      if (restore == PETSC_TRUE) PetscCall(VecCUDARestoreArrayRead(x, &r));
       else PetscCall(VecCUDAGetArrayRead(x, &r));
       *a = (PetscScalar *)r;
     } else if (mode == PETSC_MEMORY_ACCESS_WRITE) {
-      if (restore) PetscCall(VecCUDARestoreArrayWrite(x, a));
+      if (restore == PETSC_TRUE) PetscCall(VecCUDARestoreArrayWrite(x, a));
       else PetscCall(VecCUDAGetArrayWrite(x, a));
     } else {
-      if (restore) PetscCall(VecCUDARestoreArray(x, a));
+      if (restore == PETSC_TRUE) PetscCall(VecCUDARestoreArray(x, a));
       else PetscCall(VecCUDAGetArray(x, a));
     }
     break;
@@ -337,14 +337,14 @@ static PetscErrorCode DeviceArray(Vec x, PetscDeviceType type, PetscMemoryAccess
 #if PetscDefined(HAVE_HIP)
   case PETSC_DEVICE_HIP:
     if (mode == PETSC_MEMORY_ACCESS_READ) {
-      if (restore) PetscCall(VecHIPRestoreArrayRead(x, &r));
+      if (restore == PETSC_TRUE) PetscCall(VecHIPRestoreArrayRead(x, &r));
       else PetscCall(VecHIPGetArrayRead(x, &r));
       *a = (PetscScalar *)r;
     } else if (mode == PETSC_MEMORY_ACCESS_WRITE) {
-      if (restore) PetscCall(VecHIPRestoreArrayWrite(x, a));
+      if (restore == PETSC_TRUE) PetscCall(VecHIPRestoreArrayWrite(x, a));
       else PetscCall(VecHIPGetArrayWrite(x, a));
     } else {
-      if (restore) PetscCall(VecHIPRestoreArray(x, a));
+      if (restore == PETSC_TRUE) PetscCall(VecHIPRestoreArray(x, a));
       else PetscCall(VecHIPGetArray(x, a));
     }
     break;
@@ -440,7 +440,7 @@ static PetscErrorCode TestPlacedAllocation(Vec x, PetscDeviceType type, PetscDev
   for (PetscInt pass = 0; pass < 4; ++pass) {
     PetscBool cross = (PetscBool)(pass % 2);
 
-    alloc = cross ? standard : current;
+    alloc = cross == PETSC_TRUE ? standard : current;
     PetscCall(VecSet(x, 1));
     PetscCall(VecSet(y, 1));
     PetscCall(PetscDeviceMalloc(alloc, PETSC_MEMTYPE_HOST, n, sizeof(PetscScalar), &host));
@@ -453,7 +453,7 @@ static PetscErrorCode TestPlacedAllocation(Vec x, PetscDeviceType type, PetscDev
     PetscCall(PetscDeviceContextDelay(alloc, 0.05));
     if (pass < 2) PetscCall(PetscDeviceMalloc(alloc, PETSC_MEMTYPE_DEVICE, n, sizeof(PetscScalar), &p));
     else PetscCall(PetscDeviceCalloc(alloc, PETSC_MEMTYPE_DEVICE, n, sizeof(PetscScalar), &p));
-    if (cross) PetscCall(PetscDeviceContextWaitForContext(current, alloc));
+    if (cross == PETSC_TRUE) PetscCall(PetscDeviceContextWaitForContext(current, alloc));
 #if PetscDefined(HAVE_CUDA)
     if (type == PETSC_DEVICE_CUDA) PetscCall(VecCUDAPlaceArray(x, p));
 #endif
@@ -470,7 +470,7 @@ static PetscErrorCode TestPlacedAllocation(Vec x, PetscDeviceType type, PetscDev
     // Vec writes must complete before a copy on another context reads the buffer.
     PetscCall(PetscDeviceContextDelay(current, 0.05));
     PetscCall(VecSet(x, 7));
-    if (cross) PetscCall(PetscDeviceContextWaitForContext(alloc, current));
+    if (cross == PETSC_TRUE) PetscCall(PetscDeviceContextWaitForContext(alloc, current));
     PetscCall(PetscDeviceArrayCopy(alloc, host, p, n));
     PetscCall(PetscDeviceContextSynchronize(alloc));
     for (PetscInt i = 0; i < n; ++i) PetscCheck(host[i] == 7, PETSC_COMM_SELF, PETSC_ERR_PLIB, "VecSet() then memory copy: expected 7 at entry %" PetscInt_FMT ", got %g", i, (double)PetscRealPart(host[i]));
@@ -484,7 +484,7 @@ static PetscErrorCode TestPlacedAllocation(Vec x, PetscDeviceType type, PetscDev
 #if PetscDefined(HAVE_HIP)
     if (type == PETSC_DEVICE_HIP) PetscCall(VecHIPResetArray(x));
 #endif
-    if (cross) PetscCall(PetscDeviceContextWaitForContext(alloc, current));
+    if (cross == PETSC_TRUE) PetscCall(PetscDeviceContextWaitForContext(alloc, current));
     PetscCall(PetscDeviceFree(alloc, p));
     PetscCall(PetscDeviceCalloc(alloc, PETSC_MEMTYPE_DEVICE, n, sizeof(PetscScalar), &p));
     PetscCall(PetscDeviceContextSynchronize(alloc));
@@ -525,9 +525,9 @@ int main(int argc, char **argv)
     PetscCall(PetscDeviceContextSetUp(current));
     PetscCall(PetscDeviceContextSetCurrentContext(current));
     PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
-    PetscCall(VecSetSizes(x, empty && rank ? 0 : (placed ? 32769 : 4), PETSC_DECIDE));
+    PetscCall(VecSetSizes(x, empty == PETSC_TRUE && rank ? 0 : (placed == PETSC_TRUE ? 32769 : 4), PETSC_DECIDE));
     PetscCall(VecSetFromOptions(x));
-    if (placed) PetscCall(TestPlacedAllocation(x, type, current));
+    if (placed == PETSC_TRUE) PetscCall(TestPlacedAllocation(x, type, current));
     else {
       PetscCall(TestMAXPYCoefficients(x, current));
       PetscCall(TestOperations(x, type, current));

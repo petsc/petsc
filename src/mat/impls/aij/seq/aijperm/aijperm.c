@@ -96,7 +96,7 @@ static PetscErrorCode MatDestroy_SeqAIJPERM(Mat A)
   Mat_SeqAIJPERM *aijperm = (Mat_SeqAIJPERM *)A->spptr;
 
   PetscFunctionBegin;
-  if (aijperm) {
+  if (aijperm != NULL) {
     /* If MatHeaderMerge() was used then this SeqAIJPERM matrix will not have a spprt. */
     PetscCall(PetscFree(aijperm->xgroup));
     PetscCall(PetscFree(aijperm->nzgroup));
@@ -116,14 +116,13 @@ static PetscErrorCode MatDestroy_SeqAIJPERM(Mat A)
 
 static PetscErrorCode MatDuplicate_SeqAIJPERM(Mat A, MatDuplicateOption op, Mat *M)
 {
-  Mat_SeqAIJPERM *aijperm = (Mat_SeqAIJPERM *)A->spptr;
-  Mat_SeqAIJPERM *aijperm_dest;
+  Mat_SeqAIJPERM *aijperm = (Mat_SeqAIJPERM *)A->spptr, *aijperm_dest;
   PetscBool       perm;
 
   PetscFunctionBegin;
   PetscCall(MatDuplicate_SeqAIJ(A, op, M));
   PetscCall(PetscObjectTypeCompare((PetscObject)*M, MATSEQAIJPERM, &perm));
-  if (perm) {
+  if (perm == PETSC_TRUE) {
     aijperm_dest = (Mat_SeqAIJPERM *)(*M)->spptr;
     PetscCall(PetscFree(aijperm_dest->xgroup));
     PetscCall(PetscFree(aijperm_dest->nzgroup));
@@ -166,7 +165,7 @@ static PetscErrorCode MatSeqAIJPERM_create_perm(Mat A)
   /* When constructing the iperm permutation vector,
    * ipnz[nz] is used to point to the next place in the permutation vector
    * that a row with nz nonzero elements should be placed.*/
-  PetscInt i, ngroup, istart, ipos;
+  PetscInt ngroup, istart, ipos;
 
   PetscFunctionBegin;
   if (aijperm->nonzerostate == A->nonzerostate) PetscFunctionReturn(PETSC_SUCCESS); /* permutation exists and matches current nonzero structure */
@@ -192,15 +191,15 @@ static PetscErrorCode MatSeqAIJPERM_create_perm(Mat A)
    * number of nonzeros in any row, and how many rows fall into each
    * "bucket" of rows with same number of nonzeros. */
   maxnz = 0;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     nz_in_row[i] = ia[i + 1] - ia[i];
     if (nz_in_row[i] > maxnz) maxnz = nz_in_row[i];
   }
   PetscCall(PetscMalloc1(PetscMax(maxnz, m) + 1, &rows_in_bucket));
   PetscCall(PetscMalloc1(PetscMax(maxnz, m) + 1, &ipnz));
 
-  for (i = 0; i <= maxnz; i++) rows_in_bucket[i] = 0;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i <= maxnz; i++) rows_in_bucket[i] = 0;
+  for (PetscInt i = 0; i < m; i++) {
     nz = nz_in_row[i];
     rows_in_bucket[nz]++;
   }
@@ -220,7 +219,7 @@ static PetscErrorCode MatSeqAIJPERM_create_perm(Mat A)
    * Note that it is OK to have a group of rows with no non-zero values. */
   ngroup = 0;
   istart = 0;
-  for (i = 0; i <= maxnz; i++) {
+  for (PetscInt i = 0; i <= maxnz; i++) {
     if (rows_in_bucket[i] > 0) {
       aijperm->nzgroup[ngroup] = i;
       aijperm->xgroup[ngroup]  = istart;
@@ -234,9 +233,9 @@ static PetscErrorCode MatSeqAIJPERM_create_perm(Mat A)
 
   /* Now fill in the permutation vector iperm. */
   ipnz[0] = 0;
-  for (i = 0; i < maxnz; i++) ipnz[i + 1] = ipnz[i] + rows_in_bucket[i];
+  for (PetscInt i = 0; i < maxnz; i++) ipnz[i + 1] = ipnz[i] + rows_in_bucket[i];
 
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     nz                   = nz_in_row[i];
     ipos                 = ipnz[nz];
     aijperm->iperm[ipos] = i;
@@ -280,7 +279,6 @@ static PetscErrorCode MatMult_SeqAIJPERM(Mat A, Vec xx, Vec yy)
   PetscScalar       *y;
   const MatScalar   *aa;
   const PetscInt    *aj, *ai;
-  PetscInt           i, j;
 #if PetscDefined(USE_AVX512_KERNELS) && PetscDefined(HAVE_IMMINTRIN_H) && defined(__AVX512F__) && PetscDefined(USE_REAL_DOUBLE) && !PetscDefined(USE_COMPLEX) && !PetscDefined(USE_64BIT_INDICES)
   __m512d  vec_x, vec_y, vec_vals;
   __m256i  vec_idx, vec_ipos, vec_j;
@@ -294,14 +292,11 @@ static PetscErrorCode MatMult_SeqAIJPERM(Mat A, Vec xx, Vec yy)
   /* Denotes where groups of rows with same number of nonzeros
    * begin and end in iperm. */
   PetscInt *nzgroup;
-  PetscInt  ngroup;
-  PetscInt  jstart, jend;
+  PetscInt  ngroup, jstart, jend;
   /* jstart is used in loops to denote the position in iperm where a
    * group starts; jend denotes the position where it ends.
    * (jend + 1 is where the next group starts.) */
-  PetscInt    iold, nz;
-  PetscInt    istart, iend, isize;
-  PetscInt    ipos;
+  PetscInt    iold, nz, iend, isize, ipos;
   PetscScalar yp[NDIM];
   PetscInt    ip[NDIM]; /* yp[] and ip[] are treated as vector "registers" for performing the mat-vec. */
 
@@ -329,10 +324,10 @@ static PetscErrorCode MatMult_SeqAIJPERM(Mat A, Vec xx, Vec yy)
 
     /* Handle the special cases where the number of nonzeros per row
      * in the group is either 0 or 1. */
-    if (nz == 0) {
-      for (i = jstart; i <= jend; i++) y[iperm[i]] = 0.0;
-    } else if (nz == 1) {
-      for (i = jstart; i <= jend; i++) {
+    if (nz == 0)
+      for (PetscInt i = jstart; i <= jend; i++) y[iperm[i]] = 0.0;
+    else if (nz == 1) {
+      for (PetscInt i = jstart; i <= jend; i++) {
         iold    = iperm[i];
         ipos    = ai[iold];
         y[iold] = aa[ipos] * x[aj[ipos]];
@@ -341,7 +336,7 @@ static PetscErrorCode MatMult_SeqAIJPERM(Mat A, Vec xx, Vec yy)
       /* We work our way through the current group in chunks of NDIM rows
        * at a time. */
 
-      for (istart = jstart; istart <= jend; istart += NDIM) {
+      for (PetscInt istart = jstart; istart <= jend; istart += NDIM) {
         /* Figure out where the chunk of 'isize' rows ends in iperm.
          * 'isize may of course be less than NDIM for the last chunk. */
         iend = istart + (NDIM - 1);
@@ -353,7 +348,7 @@ static PetscErrorCode MatMult_SeqAIJPERM(Mat A, Vec xx, Vec yy)
         /* Initialize the yp[] array that will be used to hold part of
          * the permuted results vector, and figure out where in aa each
          * row of the chunk will begin. */
-        for (i = 0; i < isize; i++) {
+        for (PetscInt i = 0; i < isize; i++) {
           iold = iperm[istart + i];
           /* iold is a row number from the matrix A *before* reordering. */
           ip[i] = ai[iold];
@@ -368,7 +363,7 @@ static PetscErrorCode MatMult_SeqAIJPERM(Mat A, Vec xx, Vec yy)
 #if PetscDefined(HAVE_CRAY_VECTOR)
   #pragma _CRI preferstream
 #endif
-          for (i = 0; i < isize; i++) {
+          for (PetscInt i = 0; i < isize; i++) {
 #if PetscDefined(HAVE_CRAY_VECTOR)
   #pragma _CRI prefervector
 #endif
@@ -376,7 +371,7 @@ static PetscErrorCode MatMult_SeqAIJPERM(Mat A, Vec xx, Vec yy)
 #if PetscDefined(USE_AVX512_KERNELS) && PetscDefined(HAVE_IMMINTRIN_H) && defined(__AVX512F__) && PetscDefined(USE_REAL_DOUBLE) && !PetscDefined(USE_COMPLEX) && !PetscDefined(USE_64BIT_INDICES)
             vec_y = _mm512_setzero_pd();
             ipos  = ip[i];
-            for (j = 0; j < (nz >> 3); j++) {
+            for (PetscInt j = 0; j < (nz >> 3); j++) {
               vec_idx  = _mm256_loadu_si256((__m256i const *)&aj[ipos]);
               vec_vals = _mm512_loadu_pd(&aa[ipos]);
               vec_x    = _mm512_i32gather_pd(vec_idx, x, _MM_SCALE_8);
@@ -392,12 +387,10 @@ static PetscErrorCode MatMult_SeqAIJPERM(Mat A, Vec xx, Vec yy)
             } else if ((nz & 0x07) == 2) {
               yp[i] += aa[ipos] * x[aj[ipos]];
               yp[i] += aa[ipos + 1] * x[aj[ipos + 1]];
-            } else if ((nz & 0x07) == 1) {
-              yp[i] += aa[ipos] * x[aj[ipos]];
-            }
+            } else if ((nz & 0x07) == 1) yp[i] += aa[ipos] * x[aj[ipos]];
             yp[i] += _mm512_reduce_add_pd(vec_y);
 #else
-            for (j = 0; j < nz; j++) {
+            for (PetscInt j = 0; j < nz; j++) {
               ipos = ip[i] + j;
               yp[i] += aa[ipos] * x[aj[ipos]];
             }
@@ -407,10 +400,10 @@ static PetscErrorCode MatMult_SeqAIJPERM(Mat A, Vec xx, Vec yy)
           /* Otherwise, there are enough rows in the chunk to make it
            * worthwhile to vectorize across the rows, that is, to do the
            * matvec by operating with "columns" of the chunk. */
-          for (j = 0; j < nz; j++) {
+          for (PetscInt j = 0; j < nz; j++) {
 #if PetscDefined(USE_AVX512_KERNELS) && PetscDefined(HAVE_IMMINTRIN_H) && defined(__AVX512F__) && PetscDefined(USE_REAL_DOUBLE) && !PetscDefined(USE_COMPLEX) && !PetscDefined(USE_64BIT_INDICES)
             vec_j = _mm256_set1_epi32(j);
-            for (i = 0; i < ((isize >> 3) << 3); i += 8) {
+            for (PetscInt i = 0; i < ((isize >> 3) << 3); i += 8) {
               vec_y    = _mm512_loadu_pd(&yp[i]);
               vec_ipos = _mm256_loadu_si256((__m256i const *)&ip[i]);
               vec_ipos = _mm256_add_epi32(vec_ipos, vec_j);
@@ -420,12 +413,12 @@ static PetscErrorCode MatMult_SeqAIJPERM(Mat A, Vec xx, Vec yy)
               vec_y    = _mm512_fmadd_pd(vec_x, vec_vals, vec_y);
               _mm512_storeu_pd(&yp[i], vec_y);
             }
-            for (i = isize - (isize & 0x07); i < isize; i++) {
+            for (PetscInt i = isize - (isize & 0x07); i < isize; i++) {
               ipos = ip[i] + j;
               yp[i] += aa[ipos] * x[aj[ipos]];
             }
 #else
-            for (i = 0; i < isize; i++) {
+            for (PetscInt i = 0; i < isize; i++) {
               ipos = ip[i] + j;
               yp[i] += aa[ipos] * x[aj[ipos]];
             }
@@ -437,7 +430,7 @@ static PetscErrorCode MatMult_SeqAIJPERM(Mat A, Vec xx, Vec yy)
   #pragma _CRI ivdep
 #endif
         /* Put results from yp[] into non-permuted result vector y. */
-        for (i = 0; i < isize; i++) y[iperm[istart + i]] = yp[i];
+        for (PetscInt i = 0; i < isize; i++) y[iperm[istart + i]] = yp[i];
       } /* End processing chunk of isize rows of a group. */
     } /* End handling matvec for chunk with nz > 1. */
   } /* End loop over igroup. */
@@ -461,7 +454,6 @@ static PetscErrorCode MatMultAdd_SeqAIJPERM(Mat A, Vec xx, Vec ww, Vec yy)
   PetscScalar       *y, *w;
   const MatScalar   *aa;
   const PetscInt    *aj, *ai;
-  PetscInt           i, j;
 
   /* Variables that don't appear in MatMultAdd_SeqAIJ. */
   Mat_SeqAIJPERM *aijperm;
@@ -470,14 +462,11 @@ static PetscErrorCode MatMultAdd_SeqAIJPERM(Mat A, Vec xx, Vec ww, Vec yy)
   /* Denotes where groups of rows with same number of nonzeros
    * begin and end in iperm. */
   PetscInt *nzgroup;
-  PetscInt  ngroup;
-  PetscInt  jstart, jend;
+  PetscInt  ngroup, jstart, jend;
   /* jstart is used in loops to denote the position in iperm where a
    * group starts; jend denotes the position where it ends.
    * (jend + 1 is where the next group starts.) */
-  PetscInt    iold, nz;
-  PetscInt    istart, iend, isize;
-  PetscInt    ipos;
+  PetscInt    iold, nz, iend, isize, ipos;
   PetscScalar yp[NDIM];
   PetscInt    ip[NDIM];
   /* yp[] and ip[] are treated as vector "registers" for performing
@@ -511,12 +500,12 @@ static PetscErrorCode MatMultAdd_SeqAIJPERM(Mat A, Vec xx, Vec ww, Vec yy)
     /* Handle the special cases where the number of nonzeros per row
      * in the group is either 0 or 1. */
     if (nz == 0) {
-      for (i = jstart; i <= jend; i++) {
+      for (PetscInt i = jstart; i <= jend; i++) {
         iold    = iperm[i];
         y[iold] = w[iold];
       }
     } else if (nz == 1) {
-      for (i = jstart; i <= jend; i++) {
+      for (PetscInt i = jstart; i <= jend; i++) {
         iold    = iperm[i];
         ipos    = ai[iold];
         y[iold] = w[iold] + aa[ipos] * x[aj[ipos]];
@@ -527,7 +516,7 @@ static PetscErrorCode MatMultAdd_SeqAIJPERM(Mat A, Vec xx, Vec ww, Vec yy)
       /* We work our way through the current group in chunks of NDIM rows
        * at a time. */
 
-      for (istart = jstart; istart <= jend; istart += NDIM) {
+      for (PetscInt istart = jstart; istart <= jend; istart += NDIM) {
         /* Figure out where the chunk of 'isize' rows ends in iperm.
          * 'isize may of course be less than NDIM for the last chunk. */
         iend = istart + (NDIM - 1);
@@ -537,7 +526,7 @@ static PetscErrorCode MatMultAdd_SeqAIJPERM(Mat A, Vec xx, Vec ww, Vec yy)
         /* Initialize the yp[] array that will be used to hold part of
          * the permuted results vector, and figure out where in aa each
          * row of the chunk will begin. */
-        for (i = 0; i < isize; i++) {
+        for (PetscInt i = 0; i < isize; i++) {
           iold = iperm[istart + i];
           /* iold is a row number from the matrix A *before* reordering. */
           ip[i] = ai[iold];
@@ -552,11 +541,11 @@ static PetscErrorCode MatMultAdd_SeqAIJPERM(Mat A, Vec xx, Vec ww, Vec yy)
 #if PetscDefined(HAVE_CRAY_VECTOR)
   #pragma _CRI preferstream
 #endif
-          for (i = 0; i < isize; i++) {
+          for (PetscInt i = 0; i < isize; i++) {
 #if PetscDefined(HAVE_CRAY_VECTOR)
   #pragma _CRI prefervector
 #endif
-            for (j = 0; j < nz; j++) {
+            for (PetscInt j = 0; j < nz; j++) {
               ipos = ip[i] + j;
               yp[i] += aa[ipos] * x[aj[ipos]];
             }
@@ -566,8 +555,8 @@ static PetscErrorCode MatMultAdd_SeqAIJPERM(Mat A, Vec xx, Vec ww, Vec yy)
          * worthwhile to vectorize across the rows, that is, to do the
          * matvec by operating with "columns" of the chunk. */
         else {
-          for (j = 0; j < nz; j++) {
-            for (i = 0; i < isize; i++) {
+          for (PetscInt j = 0; j < nz; j++) {
+            for (PetscInt i = 0; i < isize; i++) {
               ipos = ip[i] + j;
               yp[i] += aa[ipos] * x[aj[ipos]];
             }
@@ -578,7 +567,7 @@ static PetscErrorCode MatMultAdd_SeqAIJPERM(Mat A, Vec xx, Vec ww, Vec yy)
   #pragma _CRI ivdep
 #endif
         /* Put results from yp[] into non-permuted result vector y. */
-        for (i = 0; i < isize; i++) y[iperm[istart + i]] = yp[i];
+        for (PetscInt i = 0; i < isize; i++) y[iperm[istart + i]] = yp[i];
       } /* End processing chunk of isize rows of a group. */
 
     } /* End handling matvec for chunk with nz > 1. */
@@ -603,7 +592,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJPERM(Mat A, MatType type, Ma
   PetscFunctionBegin;
   if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));
   PetscCall(PetscObjectTypeCompare((PetscObject)A, type, &sametype));
-  if (sametype) PetscFunctionReturn(PETSC_SUCCESS);
+  if (sametype == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscNew(&aijperm));
   B->spptr = (void *)aijperm;
@@ -617,7 +606,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJPERM(Mat A, MatType type, Ma
 
   aijperm->nonzerostate = -1; /* this will trigger the generation of the permutation information the first time through MatAssembly()*/
   /* If A has already been assembled, compute the permutation. */
-  if (A->assembled) PetscCall(MatSeqAIJPERM_create_perm(B));
+  if (A->assembled == PETSC_TRUE) PetscCall(MatSeqAIJPERM_create_perm(B));
 
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatConvert_seqaijperm_seqaij_C", MatConvert_SeqAIJPERM_SeqAIJ));
 

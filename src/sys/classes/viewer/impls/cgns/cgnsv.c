@@ -15,7 +15,7 @@ PetscErrorCode PetscViewerCGNSRegisterLogEvents_Internal()
   static PetscBool is_initialized = PETSC_FALSE;
 
   PetscFunctionBegin;
-  if (is_initialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (is_initialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogEventRegister("CGNSOpen", PETSC_VIEWER_CLASSID, &PETSC_VIEWER_CGNS_Open));
   PetscCall(PetscLogEventRegister("CGNSClose", PETSC_VIEWER_CLASSID, &PETSC_VIEWER_CGNS_Close));
   PetscCall(PetscLogEventRegister("CGNSReadMeta", PETSC_VIEWER_CLASSID, &PETSC_VIEWER_CGNS_ReadMeta));
@@ -42,7 +42,7 @@ static PetscErrorCode PetscViewerView_CGNS(PetscViewer v, PetscViewer viewer)
   PetscViewer_CGNS *cgv = (PetscViewer_CGNS *)v->data;
 
   PetscFunctionBegin;
-  if (cgv->filename) PetscCall(PetscViewerASCIIPrintf(viewer, "Filename: %s\n", cgv->filename));
+  if (cgv->filename != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Filename: %s\n", cgv->filename));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -63,7 +63,7 @@ static PetscErrorCode PetscViewerFileClose_CGNS(PetscViewer viewer)
     } else if (cgns_ier != CG_NODE_NOT_FOUND) PetscCallCGNS(cgns_ier);
   }
 
-  if (cgv->output_times) {
+  if (cgv->output_times != NULL) {
     PetscCount size, width = 32, *steps;
     char      *solnames;
     PetscReal *times;
@@ -118,7 +118,7 @@ PetscErrorCode PetscViewerCGNSFileOpen_Internal(PetscViewer viewer, PetscInt seq
 
   PetscFunctionBegin;
   PetscCheck((cgv->filename == NULL) ^ (sequence_number < 0), PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Expect either a template filename or non-negative sequence number");
-  if (!cgv->filename) {
+  if (cgv->filename == NULL) {
     char filename_numbered[PETSC_MAX_PATH_LEN];
     // Cast sequence_number so %d can be used also when PetscInt is 64-bit. We could upgrade the format string if users
     // run more than 2B time steps.
@@ -152,7 +152,7 @@ PetscErrorCode PetscViewerCGNSCheckBatch_Internal(PetscViewer viewer)
   PetscCount        num_steps;
 
   PetscFunctionBegin;
-  if (!cgv->filename_template) PetscFunctionReturn(PETSC_SUCCESS); // Batches are closed when viewer is destroyed
+  if (cgv->filename_template == NULL) PetscFunctionReturn(PETSC_SUCCESS); // Batches are closed when viewer is destroyed
   PetscCall(PetscSegBufferGetSize(cgv->output_times, &num_steps));
   if (num_steps >= (PetscCount)cgv->batch_size) PetscCall(PetscViewerFileClose_CGNS(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -212,7 +212,7 @@ static PetscErrorCode PetscViewerFileSetName_CGNS(PetscViewer viewer, const char
   PetscCall(PetscFree(cgv->filename));
   PetscCall(PetscFree(cgv->filename_template));
   PetscCall(PetscStrchr(filename, '%', &has_pattern));
-  if (has_pattern) {
+  if (has_pattern != NULL) {
     PetscCall(PetscStrallocpy(filename, &cgv->filename_template));
     // Templated file names open lazily, once we know DMGetOutputSequenceNumber()
   } else {
@@ -289,16 +289,16 @@ static inline PetscErrorCode CGNS_Find_Array(MPI_Comm comm, const char name[], i
   for (int i = 1; i <= narrays; i++) {
     PetscCallCGNSRead(cg_array_info(i, array_name, &data_type_local, &_dim, _size), 0, 0);
     PetscCall(PetscStrcmp(name, array_name, &matches_name));
-    if (matches_name) {
+    if (matches_name == PETSC_TRUE) {
       *A_index = i;
-      if (data_type) *data_type = data_type_local;
-      if (dim) *dim = _dim;
-      if (size) PetscArraycpy(size, _size, _dim);
-      if (found) *found = PETSC_TRUE;
+      if (data_type != NULL) *data_type = data_type_local;
+      if (dim != NULL) *dim = _dim;
+      if (size != NULL) PetscArraycpy(size, _size, _dim);
+      if (found != NULL) *found = PETSC_TRUE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
-  if (found) *found = PETSC_FALSE;
+  if (found != NULL) *found = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -438,7 +438,7 @@ PetscErrorCode PetscViewerCGNSGetSolutionFileIndex_Internal(PetscViewer viewer, 
       PetscBool found_array;
 
       PetscCall(CGNS_Find_Array(comm, "FlowSolutionPointers", &A_index, NULL, &dim, size, &found_array));
-      PetscCheck(found_array, comm, PETSC_ERR_SUP, "Cannot find FlowSolutionPointers array under current CGNS node");
+      PetscCheck(found_array == PETSC_TRUE, comm, PETSC_ERR_SUP, "Cannot find FlowSolutionPointers array under current CGNS node");
       PetscCheck(cgv->solution_index == -1 || cgv->solution_index <= size[1], comm, PETSC_ERR_ARG_OUTOFRANGE, "CGNS Solution index (%" PetscInt_FMT ") not in range of FlowSolutionPointers [1, %" PRIdCGSIZE "]", cgv->solution_index, size[1]);
       PetscCall(PetscCalloc1(size[0] * size[1] + 1, &pointer_names)); // Need the +1 for (possibly) setting \0 for the last pointer name if it's full
       PetscCallCGNSRead(cg_array_read_as(1, CGNS_ENUMV(Character), pointer_names), viewer, 0);
@@ -459,9 +459,9 @@ PetscErrorCode PetscViewerCGNSGetSolutionFileIndex_Internal(PetscViewer viewer, 
     for (sol_id = 1; sol_id <= nsols; sol_id++) {
       PetscCallCGNSRead(cg_sol_info(cgv->file_num, cgv->base, cgv->zone, sol_id, buffer, &gridloc), viewer, 0);
       PetscCall(PetscStrcmp(pointer_id_name, buffer, &matches_name));
-      if (matches_name) break;
+      if (matches_name == PETSC_TRUE) break;
     }
-    PetscCheck(matches_name, comm, PETSC_ERR_LIB, "Cannot find FlowSolution_t node %s in file", pointer_id_name);
+    PetscCheck(matches_name == PETSC_TRUE, comm, PETSC_ERR_LIB, "Cannot find FlowSolution_t node %s in file", pointer_id_name);
     cgv->solution_file_index = sol_id;
     PetscCall(PetscFree(pointer_id_name));
   }
@@ -506,7 +506,7 @@ PetscErrorCode PetscViewerCGNSGetSolutionTime(PetscViewer viewer, PetscReal *tim
     PetscFunctionReturn(PETSC_SUCCESS);
   } else PetscCallCGNS(cgns_ier);
   PetscCall(CGNS_Find_Array(PetscObjectComm((PetscObject)viewer), "TimeValues", &A_index, NULL, NULL, size, set));
-  if (!*set) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*set == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscMalloc1(size[0], &times));
   PetscCallCGNSRead(cg_array_read_as(A_index, CGNS_ENUMV(RealDouble), times), viewer, 0);
   PetscCall(PetscViewerCGNSGetSolutionFileIndex_Internal(viewer, &sol_id)); // Call to set file pointer index
@@ -551,7 +551,7 @@ PetscErrorCode PetscViewerCGNSGetSolutionIteration(PetscViewer viewer, PetscInt 
     PetscFunctionReturn(PETSC_SUCCESS);
   } else PetscCallCGNS(cgns_ier);
   PetscCall(CGNS_Find_Array(PetscObjectComm((PetscObject)viewer), "IterationValues", &A_index, NULL, NULL, size, set));
-  if (!*set) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*set == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscMalloc1(size[0], &steps));
   PetscCallCGNSRead(cg_array_read_as(A_index, CGNS_ENUMV(Integer), steps), viewer, 0);
   PetscCall(PetscViewerCGNSGetSolutionFileIndex_Internal(viewer, &sol_id)); // Call to set file pointer index
@@ -728,7 +728,7 @@ PetscErrorCode PetscViewerCGNSSetDescriptor(PetscViewer viewer, const char name[
   PetscCheck(name_len < PETSC_MAX_OPTION_NAME, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_OUTOFRANGE, "Descriptor name must be shorter than %" PetscInt_FMT, (PetscInt)PETSC_MAX_OPTION_NAME);
 
   PetscCall(PetscEListFind(cgv->num_descriptors, (const char *const *)cgv->descriptor_names, name, &name_idx, &found));
-  if (found) {
+  if (found == PETSC_TRUE) {
     PetscCall(PetscFree(cgv->descriptor_values[name_idx]));
     PetscCall(PetscStrallocpy(value, &cgv->descriptor_values[name_idx]));
   } else {

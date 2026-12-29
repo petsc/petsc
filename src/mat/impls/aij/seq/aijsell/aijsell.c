@@ -57,7 +57,7 @@ static PetscErrorCode MatDestroy_SeqAIJSELL(Mat A)
   PetscFunctionBegin;
   /* If MatHeaderMerge() was used, then this SeqAIJSELL matrix will not have an
    * spptr pointer. */
-  if (aijsell) {
+  if (aijsell != NULL) {
     /* Clean up everything in the Mat_SeqAIJSELL data structure, then free A->spptr. */
     PetscCall(MatDestroy(&aijsell->S));
     PetscCall(PetscFree(A->spptr));
@@ -83,17 +83,14 @@ PETSC_INTERN PetscErrorCode MatSeqAIJSELL_build_shadow(Mat A)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectStateGet((PetscObject)A, &state));
-  if (aijsell->S && aijsell->state == state) {
+  if (aijsell->S != NULL && aijsell->state == state) {
     /* The existing shadow matrix is up-to-date, so simply exit. */
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   PetscCall(PetscLogEventBegin(MAT_Convert, A, 0, 0, 0));
-  if (aijsell->S) {
-    PetscCall(MatConvert_SeqAIJ_SeqSELL(A, MATSEQSELL, MAT_REUSE_MATRIX, &aijsell->S));
-  } else {
-    PetscCall(MatConvert_SeqAIJ_SeqSELL(A, MATSEQSELL, MAT_INITIAL_MATRIX, &aijsell->S));
-  }
+  if (aijsell->S != NULL) PetscCall(MatConvert_SeqAIJ_SeqSELL(A, MATSEQSELL, MAT_REUSE_MATRIX, &aijsell->S));
+  else PetscCall(MatConvert_SeqAIJ_SeqSELL(A, MATSEQSELL, MAT_INITIAL_MATRIX, &aijsell->S));
   PetscCall(PetscLogEventEnd(MAT_Convert, A, 0, 0, 0));
 
   /* Record the ObjectState so that we can tell when the shadow matrix needs updating */
@@ -103,8 +100,7 @@ PETSC_INTERN PetscErrorCode MatSeqAIJSELL_build_shadow(Mat A)
 
 static PetscErrorCode MatDuplicate_SeqAIJSELL(Mat A, MatDuplicateOption op, Mat *M)
 {
-  Mat_SeqAIJSELL *aijsell;
-  Mat_SeqAIJSELL *aijsell_dest;
+  Mat_SeqAIJSELL *aijsell, *aijsell_dest;
 
   PetscFunctionBegin;
   PetscCall(MatDuplicate_SeqAIJ(A, op, M));
@@ -113,7 +109,7 @@ static PetscErrorCode MatDuplicate_SeqAIJSELL(Mat A, MatDuplicateOption op, Mat 
   PetscCall(PetscArraycpy(aijsell_dest, aijsell, 1));
   /* We don't duplicate the shadow matrix -- that will be constructed as needed. */
   aijsell_dest->S = NULL;
-  if (aijsell->eager_shadow) PetscCall(MatSeqAIJSELL_build_shadow(A));
+  if (aijsell->eager_shadow == PETSC_TRUE) PetscCall(MatSeqAIJSELL_build_shadow(A));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -140,7 +136,7 @@ static PetscErrorCode MatAssemblyEnd_SeqAIJSELL(Mat A, MatAssemblyType mode)
 
   /* If the user has requested "eager" shadowing, create the SELL shadow matrix (if needed; the function checks).
    * (The default is to take a "lazy" approach, deferring this until something like MatMult() is called.) */
-  if (aijsell->eager_shadow) PetscCall(MatSeqAIJSELL_build_shadow(A));
+  if (aijsell->eager_shadow == PETSC_TRUE) PetscCall(MatSeqAIJSELL_build_shadow(A));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -203,14 +199,13 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJSELL(Mat A, MatType type, Ma
   Mat             B = *newmat;
   Mat_SeqAIJ     *b;
   Mat_SeqAIJSELL *aijsell;
-  PetscBool       set;
-  PetscBool       sametype;
+  PetscBool       set, sametype;
 
   PetscFunctionBegin;
   if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)A, type, &sametype));
-  if (sametype) PetscFunctionReturn(PETSC_SUCCESS);
+  if (sametype == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscNew(&aijsell));
   b        = (Mat_SeqAIJ *)B->data;
@@ -236,7 +231,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJSELL(Mat A, MatType type, Ma
   PetscOptionsEnd();
 
   /* If A has already been assembled and eager shadowing is specified, build the shadow matrix. */
-  if (A->assembled && aijsell->eager_shadow) PetscCall(MatSeqAIJSELL_build_shadow(A));
+  if (A->assembled == PETSC_TRUE && aijsell->eager_shadow == PETSC_TRUE) PetscCall(MatSeqAIJSELL_build_shadow(A));
 
   B->ops->mult             = MatMult_SeqAIJSELL;
   B->ops->multtranspose    = MatMultTranspose_SeqAIJSELL;

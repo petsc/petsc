@@ -154,7 +154,7 @@ PetscErrorCode PetscDrawHGReset(PetscDrawHG hist)
 PetscErrorCode PetscDrawHGDestroy(PetscDrawHG *hist)
 {
   PetscFunctionBegin;
-  if (!*hist) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*hist == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*hist, PETSC_DRAWHG_CLASSID, 1);
   if (--((PetscObject)*hist)->refct > 0) {
     *hist = NULL;
@@ -305,16 +305,15 @@ PetscErrorCode PetscDrawHGDraw(PetscDrawHG hist)
   PetscDraw   draw;
   PetscBool   isnull, usewt = PETSC_FALSE;
   PetscReal   xmin, xmax, ymin, ymax, *bins, *values, *weights, binSize, binLeft, binRight, maxHeight, mean, var, totwt = 0.;
-  char        title[256];
-  char        xlabel[256];
-  PetscInt    numValues, initSize, i, p;
+  char        title[256], xlabel[256];
+  PetscInt    numValues, initSize;
   int         bcolor, color, numBins, numBinsOld;
   PetscMPIInt rank;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(hist, PETSC_DRAWHG_CLASSID, 1);
   PetscCall(PetscDrawIsNull(hist->win, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)hist), &rank));
 
   if (hist->xmin >= hist->xmax || hist->ymin >= hist->ymax) PetscFunctionReturn(PETSC_SUCCESS);
@@ -342,7 +341,7 @@ PetscErrorCode PetscDrawHGDraw(PetscDrawHG hist)
     /* Calculate number of points in each bin */
     bins    = hist->bins;
     bins[0] = 0.;
-    for (p = 0; p < numValues; p++) {
+    for (PetscInt p = 0; p < numValues; p++) {
       if (values[p] == xmin) bins[0] += weights[0];
       mean += values[p] * weights[p];
       var += values[p] * values[p] * weights[p];
@@ -353,8 +352,8 @@ PetscErrorCode PetscDrawHGDraw(PetscDrawHG hist)
     if (maxHeight > ymax) ymax = hist->ymax = maxHeight;
     xmax = xmin + 1;
     PetscCall(PetscDrawAxisSetLimits(hist->axis, xmin, xmax, ymin, ymax));
-    if (hist->calcStats) {
-      if (usewt) {
+    if (hist->calcStats == PETSC_TRUE) {
+      if (usewt == PETSC_TRUE) {
         mean /= totwt;
         var = (var - totwt * mean * mean) / totwt;
 
@@ -383,7 +382,7 @@ PetscErrorCode PetscDrawHGDraw(PetscDrawHG hist)
   } else {
     numBins    = hist->numBins;
     numBinsOld = hist->numBins;
-    if (hist->integerBins && (((int)xmax - xmin) + 1.0e-05 > xmax - xmin)) {
+    if (hist->integerBins == PETSC_TRUE && (((int)xmax - xmin) + 1.0e-05 > xmax - xmin)) {
       initSize = ((int)(xmax - xmin)) / numBins;
       while (initSize * numBins != (int)xmax - xmin) {
         initSize = PetscMax(initSize - 1, 1);
@@ -397,10 +396,10 @@ PetscErrorCode PetscDrawHGDraw(PetscDrawHG hist)
     PetscCall(PetscArrayzero(bins, numBins));
 
     maxHeight = 0.0;
-    for (i = 0; i < numBins; i++) {
+    for (PetscInt i = 0; i < numBins; i++) {
       binLeft  = xmin + binSize * i;
       binRight = xmin + binSize * (i + 1);
-      for (p = 0; p < numValues; p++) {
+      for (PetscInt p = 0; p < numValues; p++) {
         if (values[p] >= binLeft && values[p] < binRight) bins[i] += weights[p];
         /* Handle last bin separately */
         if (i == numBins - 1 && values[p] == binRight) bins[i] += weights[p];
@@ -416,8 +415,8 @@ PetscErrorCode PetscDrawHGDraw(PetscDrawHG hist)
     if (maxHeight > ymax) ymax = hist->ymax = maxHeight;
 
     PetscCall(PetscDrawAxisSetLimits(hist->axis, xmin, xmax, ymin, ymax));
-    if (hist->calcStats) {
-      if (usewt) {
+    if (hist->calcStats == PETSC_TRUE) {
+      if (usewt == PETSC_TRUE) {
         mean /= totwt;
         var = (var - totwt * mean * mean) / totwt;
 
@@ -435,7 +434,7 @@ PetscErrorCode PetscDrawHGDraw(PetscDrawHG hist)
     PetscCall(PetscDrawAxisDraw(hist->axis));
     PetscDrawCollectiveBegin(draw);
     if (rank == 0) { /* Draw bins */
-      for (i = 0; i < numBins; i++) {
+      for (PetscInt i = 0; i < numBins; i++) {
         binLeft  = xmin + binSize * i;
         binRight = xmin + binSize * (i + 1);
         PetscCall(PetscDrawRectangle(draw, binLeft, ymin, binRight, bins[i], bcolor, bcolor, bcolor, bcolor));
@@ -491,7 +490,7 @@ PetscErrorCode PetscDrawHGSave(PetscDrawHG hg)
 PetscErrorCode PetscDrawHGView(PetscDrawHG hist, PetscViewer viewer)
 {
   PetscReal xmax, xmin, *bins, *values, *weights, binSize, binLeft, binRight, mean, var, totwt = 0.;
-  PetscInt  numBins, numBinsOld, numValues, initSize, i, p;
+  PetscInt  numBins, numBinsOld, numValues, initSize;
   PetscBool usewt = PETSC_FALSE;
   int       inumBins;
 
@@ -501,7 +500,7 @@ PetscErrorCode PetscDrawHGView(PetscDrawHG hist, PetscViewer viewer)
   if (hist->xmin > hist->xmax || hist->ymin >= hist->ymax) PetscFunctionReturn(PETSC_SUCCESS);
   if (hist->numValues < 1) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)hist), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)hist), &viewer));
   PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)hist, viewer));
   xmax      = hist->xmax;
   xmin      = hist->xmin;
@@ -514,7 +513,7 @@ PetscErrorCode PetscDrawHGView(PetscDrawHG hist, PetscViewer viewer)
     /* Calculate number of points in the bin */
     bins    = hist->bins;
     bins[0] = 0.;
-    for (p = 0; p < numValues; p++) {
+    for (PetscInt p = 0; p < numValues; p++) {
       if (values[p] == xmin) bins[0] += weights[0];
       mean += values[p] * weights[p];
       var += values[p] * values[p] * weights[p];
@@ -526,7 +525,7 @@ PetscErrorCode PetscDrawHGView(PetscDrawHG hist, PetscViewer viewer)
   } else {
     numBins    = hist->numBins;
     numBinsOld = hist->numBins;
-    if (hist->integerBins && (((int)xmax - xmin) + 1.0e-05 > xmax - xmin)) {
+    if (hist->integerBins == PETSC_TRUE && (((int)xmax - xmin) + 1.0e-05 > xmax - xmin)) {
       initSize = (int)((int)xmax - xmin) / numBins;
       while (initSize * numBins != (int)xmax - xmin) {
         initSize = PetscMax(initSize - 1, 1);
@@ -540,10 +539,10 @@ PetscErrorCode PetscDrawHGView(PetscDrawHG hist, PetscViewer viewer)
 
     /* Calculate number of points in each bin */
     PetscCall(PetscArrayzero(bins, numBins));
-    for (i = 0; i < numBins; i++) {
+    for (PetscInt i = 0; i < numBins; i++) {
       binLeft  = xmin + binSize * i;
       binRight = xmin + binSize * (i + 1);
-      for (p = 0; p < numValues; p++) {
+      for (PetscInt p = 0; p < numValues; p++) {
         if (values[p] >= binLeft && values[p] < binRight) bins[i] += weights[p];
         /* Handle last bin separately */
         if (i == numBins - 1 && values[p] == binRight) bins[i] += weights[p];
@@ -556,7 +555,7 @@ PetscErrorCode PetscDrawHGView(PetscDrawHG hist, PetscViewer viewer)
       }
     }
     /* Draw bins */
-    for (i = 0; i < numBins; i++) {
+    for (PetscInt i = 0; i < numBins; i++) {
       binLeft  = xmin + binSize * i;
       binRight = xmin + binSize * (i + 1);
       PetscCall(PetscViewerASCIIPrintf(viewer, "Bin %2" PetscInt_FMT " (%6.2g - %6.2g): %.0g\n", i, (double)binLeft, (double)binRight, (double)bins[i]));
@@ -565,8 +564,8 @@ PetscErrorCode PetscDrawHGView(PetscDrawHG hist, PetscViewer viewer)
     PetscCall(PetscDrawHGSetNumberBins(hist, inumBins));
   }
 
-  if (hist->calcStats) {
-    if (usewt) {
+  if (hist->calcStats == PETSC_TRUE) {
+    if (usewt == PETSC_TRUE) {
       mean /= totwt;
       var = (var - totwt * mean * mean) / totwt;
 

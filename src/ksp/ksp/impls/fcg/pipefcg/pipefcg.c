@@ -237,9 +237,7 @@ static PetscErrorCode KSPSolve_PIPEFCG_cycle(KSP ksp)
       pipefcg->norm_breakdown = PETSC_TRUE;
       PetscCall(PetscInfo(ksp, "Restart due to square root breakdown at it = %" PetscInt_FMT "\n", ksp->its));
       break;
-    } else {
-      alpha = gamma / (*eta); /* alpha = gamma/etai */
-    }
+    } else alpha = gamma / (*eta); /* alpha = gamma/etai */
 
     /* project out stored search directions using classical G-S */
     PetscCall(VecCopy(Z, Pcurr));
@@ -279,12 +277,10 @@ static PetscErrorCode KSPSolve_PIPEFCG(KSP ksp)
 
   /* Compute initial residual needed for convergence check*/
   ksp->its = 0;
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R));
     PetscCall(VecAYPX(R, -1.0, B)); /* r <- b - Ax                             */
-  } else {
-    PetscCall(VecCopy(B, R)); /* r <- b (x is 0)                         */
-  }
+  } else PetscCall(VecCopy(B, R));  /* r <- b (x is 0)                         */
   switch (ksp->normtype) {
   case KSP_NORM_PRECONDITIONED:
     PetscCall(KSP_PCApply(ksp, R, Z));  /* z <- Br                                 */
@@ -318,7 +314,7 @@ static PetscErrorCode KSPSolve_PIPEFCG(KSP ksp)
        (see KSPFCDGetNumOldDirections()) */
     PetscCall(KSPSolve_PIPEFCG_cycle(ksp));
     if (ksp->reason) PetscFunctionReturn(PETSC_SUCCESS);
-    if (pipefcg->norm_breakdown) {
+    if (pipefcg->norm_breakdown == PETSC_TRUE) {
       pipefcg->n_restarts++;
       pipefcg->norm_breakdown = PETSC_FALSE;
     }
@@ -366,22 +362,18 @@ static PetscErrorCode KSPView_PIPEFCG(KSP ksp, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
 
-  if (pipefcg->truncstrat == KSP_FCD_TRUNC_TYPE_STANDARD) {
-    truncstr = "Using standard truncation strategy";
-  } else if (pipefcg->truncstrat == KSP_FCD_TRUNC_TYPE_NOTAY) {
+  if (pipefcg->truncstrat == KSP_FCD_TRUNC_TYPE_STANDARD) truncstr = "Using standard truncation strategy";
+  else {
+    PetscCheck(pipefcg->truncstrat == KSP_FCD_TRUNC_TYPE_NOTAY, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Undefined FCD truncation strategy");
     truncstr = "Using Notay's truncation strategy";
-  } else {
-    SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Undefined FCD truncation strategy");
   }
 
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  max previous directions = %" PetscInt_FMT "\n", pipefcg->mmax));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  preallocated %" PetscInt_FMT " directions\n", PetscMin(pipefcg->nprealloc, pipefcg->mmax + 1)));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  %s\n", truncstr));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  restarts performed = %" PetscInt_FMT " \n", pipefcg->n_restarts));
-  } else if (isstring) {
-    PetscCall(PetscViewerStringSPrintf(viewer, "max previous directions = %" PetscInt_FMT ", preallocated %" PetscInt_FMT " directions, %s truncation strategy", pipefcg->mmax, pipefcg->nprealloc, truncstr));
-  }
+  } else if (isstring == PETSC_TRUE) PetscCall(PetscViewerStringSPrintf(viewer, "max previous directions = %" PetscInt_FMT ", preallocated %" PetscInt_FMT " directions, %s truncation strategy", pipefcg->mmax, pipefcg->nprealloc, truncstr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -558,9 +550,9 @@ static PetscErrorCode KSPSetFromOptions_PIPEFCG(KSP ksp, PetscOptionItems PetscO
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP PIPEFCG options");
   PetscCall(PetscOptionsInt("-ksp_pipefcg_mmax", "Number of search directions to storue", "KSPPIPEFCGSetMmax", pipefcg->mmax, &mmax, &flg));
-  if (flg) PetscCall(KSPPIPEFCGSetMmax(ksp, mmax));
+  if (flg == PETSC_TRUE) PetscCall(KSPPIPEFCGSetMmax(ksp, mmax));
   PetscCall(PetscOptionsInt("-ksp_pipefcg_nprealloc", "Number of directions to preallocate", "KSPPIPEFCGSetNprealloc", pipefcg->nprealloc, &nprealloc, &flg));
-  if (flg) PetscCall(KSPPIPEFCGSetNprealloc(ksp, nprealloc));
+  if (flg == PETSC_TRUE) PetscCall(KSPPIPEFCGSetNprealloc(ksp, nprealloc));
   PetscCall(PetscOptionsEnum("-ksp_pipefcg_truncation_type", "Truncation approach for directions", "KSPFCGSetTruncationType", KSPFCDTruncationTypes, (PetscEnum)pipefcg->truncstrat, (PetscEnum *)&pipefcg->truncstrat, NULL));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);

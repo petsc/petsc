@@ -69,9 +69,7 @@ static PetscErrorCode ShallowWaterStep2D(Mat ensemble, PetscCtx ctx)
 */
 static PetscErrorCode CreateObservationMatrix2D(PetscInt nx, PetscInt ny, PetscInt ndof, PetscInt obs_stride, PetscInt local_state_size, Mat *H, Mat *H1, PetscInt *nobs_out)
 {
-  PetscInt i, j, obs_idx;
-  PetscInt nobs_x, nobs_y, nobs;
-  PetscInt rstart, rend;
+  PetscInt obs_idx, nobs_x, nobs_y, nobs, rstart, rend;
 
   PetscFunctionBeginUser;
   /* Calculate number of observations */
@@ -94,8 +92,8 @@ static PetscErrorCode CreateObservationMatrix2D(PetscInt nx, PetscInt ny, PetscI
 
   /* Observe water height (h) at sparse grid locations - only set local rows */
   obs_idx = 0;
-  for (j = 0; j < ny; j += obs_stride) {
-    for (i = 0; i < nx; i += obs_stride) {
+  for (PetscInt j = 0; j < ny; j += obs_stride) {
+    for (PetscInt i = 0; i < nx; i += obs_stride) {
       if (obs_idx >= rstart && obs_idx < rend) {
         PetscInt grid_idx = j * nx + i;
         /* H1: select grid point */
@@ -137,8 +135,7 @@ static PetscErrorCode InitializeBalancedEnsemble(PetscDA da, DM da_state, Shallo
   PetscRandom coef_rng;
   PetscInt    nx = sw_ctx->nx, ny = sw_ctx->ny;
   PetscReal  *alpha_x, *alpha_y, *beta_x, *beta_y;
-  PetscReal   mean_ax = 0.0, mean_ay = 0.0, mean_bx = 0.0, mean_by = 0.0;
-  PetscReal   Lx = sw_ctx->Lx, Ly = sw_ctx->Ly, g = sw_ctx->g, h0 = sw_ctx->h0, Ax = sw_ctx->Ax, Ay = sw_ctx->Ay;
+  PetscReal   mean_ax = 0.0, mean_ay = 0.0, mean_bx = 0.0, mean_by = 0.0, Lx = sw_ctx->Lx, Ly = sw_ctx->Ly, g = sw_ctx->g, h0 = sw_ctx->h0, Ax = sw_ctx->Ax, Ay = sw_ctx->Ay;
 
   PetscFunctionBeginUser;
   PetscCall(PetscMalloc4(ensemble_size, &alpha_x, ensemble_size, &alpha_y, ensemble_size, &beta_x, ensemble_size, &beta_y));
@@ -178,30 +175,14 @@ static PetscErrorCode InitializeBalancedEnsemble(PetscDA da, DM da_state, Shallo
   for (PetscInt e = 0; e < ensemble_size; e++) {
     PetscScalar ***x_array;
     PetscInt       xs, ys, xm, ym;
-    PetscReal      axp = alpha_x[e] - mean_ax;
-    PetscReal      ayp = alpha_y[e] - mean_ay;
-    PetscReal      bxp = beta_x[e] - mean_bx;
-    PetscReal      byp = beta_y[e] - mean_by;
-    PetscReal      dx  = Lx / nx;
-    PetscReal      dy  = Ly / ny;
-    PetscReal      kx  = 2.0 * PETSC_PI / Lx;
-    PetscReal      ky  = 2.0 * PETSC_PI / Ly;
-    PetscReal      c   = PetscSqrtReal(g * h0);
+    PetscReal      axp = alpha_x[e] - mean_ax, ayp = alpha_y[e] - mean_ay, bxp = beta_x[e] - mean_bx, byp = beta_y[e] - mean_by, dx = Lx / nx, dy = Ly / ny, kx = 2.0 * PETSC_PI / Lx, ky = 2.0 * PETSC_PI / Ly, c = PetscSqrtReal(g * h0);
 
     PetscCall(DMDAGetCorners(da_state, &xs, &ys, NULL, &xm, &ym, NULL));
     PetscCall(DMDAVecGetArrayDOFWrite(da_state, member, &x_array));
     for (PetscInt j = ys; j < ys + ym; j++) {
       for (PetscInt i = xs; i < xs + xm; i++) {
-        PetscReal x  = ((PetscReal)i + 0.5) * dx;
-        PetscReal y  = ((PetscReal)j + 0.5) * dy;
-        PetscReal sx = PetscSinReal(kx * x), cx = PetscCosReal(kx * x);
-        PetscReal sy = PetscSinReal(ky * y), cy = PetscCosReal(ky * y);
-        PetscReal eta_x = axp * sx + bxp * cx;
-        PetscReal eta_y = ayp * sy + byp * cy;
-        PetscReal eta   = eta_x + eta_y;
-        PetscReal u     = (c / h0) * (axp * cx - bxp * sx);
-        PetscReal v     = (c / h0) * (ayp * cy - byp * sy);
-        PetscReal hbase, hubase, hvbase;
+        PetscReal x = ((PetscReal)i + 0.5) * dx, y = ((PetscReal)j + 0.5) * dy, sx = PetscSinReal(kx * x), cx = PetscCosReal(kx * x), sy = PetscSinReal(ky * y), cy = PetscCosReal(ky * y), eta_x = axp * sx + bxp * cx, eta_y = ayp * sy + byp * cy;
+        PetscReal eta = eta_x + eta_y, u = (c / h0) * (axp * cx - bxp * sx), v = (c / h0) * (ayp * cy - byp * sy), hbase, hubase, hvbase;
 
         ShallowWaterSolution_Wave2D(Lx, Ly, x, y, 0.0, g, h0, Ax, Ay, &hbase, &hubase, &hvbase);
         x_array[j][i][0] = hbase + init_h_bias + eta;
@@ -236,7 +217,7 @@ static PetscErrorCode ValidateParameters(PetscInt *nx, PetscInt *ny, PetscInt *s
 
   PetscCheck(*dt > 0.0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Time step must be positive");
   PetscCheck(*obs_error_std > 0.0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Observation error std must be positive");
-  PetscCheck(PetscIsNormalReal(*g), PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Gravitational constant must be a normal real number");
+  PetscCheck(PetscIsNormalReal(*g) == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Gravitational constant must be a normal real number");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -276,7 +257,7 @@ static PetscErrorCode ConfigureLETKFLocalization(PetscDA da, DM da_state, PetscI
 
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)da, &da_prefix));
   PetscCall(PetscOptionsHasName(NULL, da_prefix, "-petscda_letkf_localization_radius", &radius_set));
-  if (!radius_set) PetscCall(PetscDALETKFSetLocalizationRadius(da, *localization_radius));
+  if (radius_set == PETSC_FALSE) PetscCall(PetscDALETKFSetLocalizationRadius(da, *localization_radius));
   PetscCall(PetscDALETKFGetLocalizationRadius(da, localization_radius));
   PetscCall(PetscDALETKFSetLocalizationCoordinates(da, xyz, bd, H1));
   for (PetscInt d = 0; d < 2; d++) PetscCall(VecDestroy(&xyz[d]));
@@ -295,7 +276,7 @@ static PetscErrorCode ConfigureLETKFLocalization(PetscDA da, DM da_state, PetscI
   case PETSCDA_LETKF_LOC_NUM_TYPES:
     break;
   }
-  PetscCheck(kname, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Unexpected localization type %d", (int)loc_type);
+  PetscCheck(kname != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Unexpected localization type %d", (int)loc_type);
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Using %s localization with radius %g\n", kname, (double)*localization_radius));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -306,31 +287,18 @@ int main(int argc, char **argv)
   ShallowWater2DConfig cfg;
   DM                   da_state;
   PetscDA              da;
-  Vec                  x0, x_mean, x_forecast;
-  Vec                  truth_state, rmse_work;
-  Vec                  observation, obs_noise, obs_error_var;
+  Vec                  x0, x_mean, x_forecast, truth_state, rmse_work, observation, obs_noise, obs_error_var;
   Mat                  H, H1;
   PetscRandom          rng;
   FILE                *fp = NULL;
   char                 output_file[PETSC_MAX_PATH_LEN];
   const PetscInt       ndof = 3; /* h, hu, hv */
-  PetscInt             nx = DEFAULT_NX, ny = DEFAULT_NY;
-  PetscInt             steps = DEFAULT_STEPS, obs_freq = DEFAULT_OBS_FREQ, obs_stride = DEFAULT_OBS_STRIDE;
-  PetscInt             ensemble_size = DEFAULT_ENSEMBLE_SIZE, n_spin = SPINUP_STEPS, random_seed = DEFAULT_RANDOM_SEED;
-  PetscInt             progress_freq = DEFAULT_PROGRESS_FREQ;
-  PetscInt             nobs = 0, n_stat_steps = 0, obs_count = 0, step;
-  PetscInt             local_state_size, local_obs_size;
-  PetscReal            g = DEFAULT_G, dt = DEFAULT_DT;
-  PetscReal            Lx = DEFAULT_LX, Ly = DEFAULT_LY, h0 = DEFAULT_H0;
-  PetscReal            Ax = DEFAULT_AX, Ay = DEFAULT_AY;
-  PetscReal            init_perturb_amplitude = DEFAULT_INIT_PERTURB_AMPLITUDE, init_h_bias = DEFAULT_INIT_H_BIAS;
-  PetscReal            obs_error_std       = DEFAULT_OBS_ERROR_STD;
-  PetscReal            localization_radius = DEFAULT_LOCALIZATION_RADIUS;
-  PetscReal            rmse_initial = 0.0, rmse_forecast = 0.0, rmse_analysis = 0.0, truth_time = 0.0;
-  PetscReal            sum_rmse_forecast = 0.0, sum_rmse_analysis = 0.0;
-  PetscReal            dx, dy, c, cfl;
-  PetscBool            output_enabled = PETSC_FALSE;
-  PetscMPIInt          rank;
+  PetscInt             nx = DEFAULT_NX, ny = DEFAULT_NY, steps = DEFAULT_STEPS, obs_freq = DEFAULT_OBS_FREQ, obs_stride = DEFAULT_OBS_STRIDE, ensemble_size = DEFAULT_ENSEMBLE_SIZE, n_spin = SPINUP_STEPS, random_seed = DEFAULT_RANDOM_SEED;
+  PetscInt             progress_freq = DEFAULT_PROGRESS_FREQ, nobs = 0, n_stat_steps = 0, obs_count = 0, local_state_size, local_obs_size;
+  PetscReal            g = DEFAULT_G, dt = DEFAULT_DT, Lx = DEFAULT_LX, Ly = DEFAULT_LY, h0 = DEFAULT_H0, Ax = DEFAULT_AX, Ay = DEFAULT_AY, init_perturb_amplitude = DEFAULT_INIT_PERTURB_AMPLITUDE, init_h_bias = DEFAULT_INIT_H_BIAS;
+  PetscReal   obs_error_std = DEFAULT_OBS_ERROR_STD, localization_radius = DEFAULT_LOCALIZATION_RADIUS, rmse_initial = 0.0, rmse_forecast = 0.0, rmse_analysis = 0.0, truth_time = 0.0, sum_rmse_forecast = 0.0, sum_rmse_analysis = 0.0, dx, dy, c, cfl;
+  PetscBool   output_enabled = PETSC_FALSE;
+  PetscMPIInt rank;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -472,7 +440,7 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n"));
 
   /* Open output file if requested - only in serial mode */
-  if (output_enabled) {
+  if (output_enabled == PETSC_TRUE) {
     PetscMPIInt size;
 
     PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -496,22 +464,21 @@ int main(int argc, char **argv)
   PetscCall(ComputeRMSE(x_mean, truth_state, rmse_work, nx * ny * ndof, &rmse_initial));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Step %4" PetscInt_FMT ", time %6.3f  RMSE_forecast %.5f  RMSE_analysis %.5f [initial]\n", (PetscInt)0, 0.0, (double)rmse_initial, (double)rmse_initial));
 
-  if (output_enabled && fp) {
+  if (output_enabled == PETSC_TRUE && fp != NULL) {
     const PetscScalar *truth_array, *mean_array;
-    PetscInt           i;
     PetscCall(VecGetArrayRead(truth_state, &truth_array));
     PetscCall(VecGetArrayRead(x_mean, &mean_array));
     PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, "0 0.000000"));
-    for (i = 0; i < nx * ny * ndof; i++) PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " %.8e", (double)PetscRealPart(truth_array[i])));
-    for (i = 0; i < nx * ny * ndof; i++) PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " %.8e", (double)PetscRealPart(mean_array[i])));
-    for (i = 0; i < nobs; i++) PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " nan"));
+    for (PetscInt i = 0; i < nx * ny * ndof; i++) PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " %.8e", (double)PetscRealPart(truth_array[i])));
+    for (PetscInt i = 0; i < nx * ny * ndof; i++) PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " %.8e", (double)PetscRealPart(mean_array[i])));
+    for (PetscInt i = 0; i < nobs; i++) PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " nan"));
     PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " %.8e %.8e\n", (double)rmse_initial, (double)rmse_initial));
     PetscCall(VecRestoreArrayRead(truth_state, &truth_array));
     PetscCall(VecRestoreArrayRead(x_mean, &mean_array));
   }
 
   /* Main simulation loop */
-  for (step = 1; step <= steps; step++) {
+  for (PetscInt step = 1; step <= steps; step++) {
     PetscReal time = step * dt;
 
     /* Propagate ensemble and truth trajectory */
@@ -558,20 +525,19 @@ int main(int argc, char **argv)
     n_stat_steps++;
 
     /* Write data to output file */
-    if (output_enabled && fp) {
+    if (output_enabled == PETSC_TRUE && fp != NULL) {
       const PetscScalar *truth_array, *mean_array, *obs_array;
-      PetscInt           i;
       PetscCall(VecGetArrayRead(truth_state, &truth_array));
       PetscCall(VecGetArrayRead(x_mean, &mean_array));
       PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, "%" PetscInt_FMT " %.6f", step, (double)time));
-      for (i = 0; i < nx * ny * ndof; i++) PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " %.8e", (double)PetscRealPart(truth_array[i])));
-      for (i = 0; i < nx * ny * ndof; i++) PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " %.8e", (double)PetscRealPart(mean_array[i])));
+      for (PetscInt i = 0; i < nx * ny * ndof; i++) PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " %.8e", (double)PetscRealPart(truth_array[i])));
+      for (PetscInt i = 0; i < nx * ny * ndof; i++) PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " %.8e", (double)PetscRealPart(mean_array[i])));
       if (step % obs_freq == 0) {
         PetscCall(VecGetArrayRead(observation, &obs_array));
-        for (i = 0; i < nobs; i++) PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " %.8e", (double)PetscRealPart(obs_array[i])));
+        for (PetscInt i = 0; i < nobs; i++) PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " %.8e", (double)PetscRealPart(obs_array[i])));
         PetscCall(VecRestoreArrayRead(observation, &obs_array));
       } else
-        for (i = 0; i < nobs; i++) PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " nan"));
+        for (PetscInt i = 0; i < nobs; i++) PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " nan"));
       PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, " %.8e %.8e\n", (double)rmse_forecast, (double)rmse_analysis));
       PetscCall(VecRestoreArrayRead(truth_state, &truth_array));
       PetscCall(VecRestoreArrayRead(x_mean, &mean_array));
@@ -584,8 +550,7 @@ int main(int argc, char **argv)
 
   /* Report final statistics */
   if (n_stat_steps > 0) {
-    PetscReal avg_rmse_forecast = sum_rmse_forecast / n_stat_steps;
-    PetscReal avg_rmse_analysis = sum_rmse_analysis / n_stat_steps;
+    PetscReal avg_rmse_forecast = sum_rmse_forecast / n_stat_steps, avg_rmse_analysis = sum_rmse_analysis / n_stat_steps;
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nStatistics (%" PetscInt_FMT " steps):\n", n_stat_steps));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "==================================================\n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Mean RMSE (forecast) : %.5f\n", (double)avg_rmse_forecast));
@@ -594,7 +559,7 @@ int main(int argc, char **argv)
   }
 
   /* Close output file */
-  if (output_enabled && fp) {
+  if (output_enabled == PETSC_TRUE && fp != NULL) {
     PetscCall(PetscFClose(PETSC_COMM_WORLD, fp));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Output written to: %s\n", output_file));
   }

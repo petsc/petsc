@@ -21,21 +21,19 @@ typedef struct {
 
 static PetscErrorCode linear(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, void *a_ctx)
 {
-  AppCtx  *ctx = (AppCtx *)a_ctx;
-  PetscInt d;
+  AppCtx *ctx = (AppCtx *)a_ctx;
 
   u[0] = 0.0;
-  for (d = 0; d < dim; ++d) u[0] += x[d] / (ctx->L[d]);
+  for (PetscInt d = 0; d < dim; ++d) u[0] += x[d] / (ctx->L[d]);
   return PETSC_SUCCESS;
 }
 
 static PetscErrorCode x2_x4(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, void *a_ctx)
 {
-  AppCtx  *ctx = (AppCtx *)a_ctx;
-  PetscInt d;
+  AppCtx *ctx = (AppCtx *)a_ctx;
 
   u[0] = 1;
-  for (d = 0; d < dim; ++d) u[0] *= PetscSqr(x[d]) * PetscSqr(ctx->L[d]) - PetscPowRealInt(x[d], 4);
+  for (PetscInt d = 0; d < dim; ++d) u[0] *= PetscSqr(x[d]) * PetscSqr(ctx->L[d]) - PetscPowRealInt(x[d], 4);
   return PETSC_SUCCESS;
 }
 
@@ -68,16 +66,14 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsReal("-mesh_perturbation", "Relative perturbation of mesh points (0,1)", "ex2.c", options->meshRelDx, &options->meshRelDx, NULL));
   PetscCall(PetscOptionsString("-function", "Name of test function", "ex2.c", fstring, fstring, sizeof(fstring), NULL));
   PetscCall(PetscStrcmp(fstring, "linear", &flag));
-  if (flag) {
-    options->func = linear;
-  } else {
+  if (flag == PETSC_TRUE) options->func = linear;
+  else {
     PetscCall(PetscStrcmp(fstring, "sin", &flag));
-    if (flag) {
-      options->func = sinx;
-    } else {
+    if (flag == PETSC_TRUE) options->func = sinx;
+    else {
       PetscCall(PetscStrcmp(fstring, "x2_x4", &flag));
       options->func = x2_x4;
-      PetscCheck(flag, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown function %s", fstring);
+      PetscCheck(flag == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown function %s", fstring);
     }
   }
   PetscCall(PetscOptionsReal("-moment_tol", "Tolerance for moment checks", "ex2.c", options->momentTol, &options->momentTol, NULL));
@@ -92,7 +88,7 @@ static PetscErrorCode PerturbVertices(DM dm, AppCtx *user)
   Vec          coordinates;
   PetscScalar *coords;
   PetscReal   *hh, low[3], high[3];
-  PetscInt     d, cdim, cEnd, N, p, bs;
+  PetscInt     cdim, cEnd, N, bs;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetBoundingBox(dm, low, high));
@@ -103,15 +99,15 @@ static PetscErrorCode PerturbVertices(DM dm, AppCtx *user)
   PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
   PetscCall(DMGetCoordinateDim(dm, &cdim));
   PetscCall(PetscCalloc1(cdim, &hh));
-  for (d = 0; d < cdim; ++d) hh[d] = (user->L[d]) / PetscPowReal(cEnd, 1. / cdim);
+  for (PetscInt d = 0; d < cdim; ++d) hh[d] = (user->L[d]) / PetscPowReal(cEnd, 1. / cdim);
   PetscCall(VecGetLocalSize(coordinates, &N));
   PetscCall(VecGetBlockSize(coordinates, &bs));
   PetscCheck(bs == cdim, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_SIZ, "Coordinate vector has wrong block size %" PetscInt_FMT " != %" PetscInt_FMT, bs, cdim);
   PetscCall(VecGetArray(coordinates, &coords));
-  for (p = 0; p < N; p += cdim) {
+  for (PetscInt p = 0; p < N; p += cdim) {
     PetscScalar *coord = &coords[p], value;
 
-    for (d = 0; d < cdim; ++d) {
+    for (PetscInt d = 0; d < cdim; ++d) {
       PetscCall(PetscRandomGetValue(rnd, &value));
       coord[d] = PetscMax(low[d], PetscMin(high[d], PetscRealPart(coord[d] + value * hh[d])));
     }
@@ -125,7 +121,7 @@ static PetscErrorCode PerturbVertices(DM dm, AppCtx *user)
 static PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm, AppCtx *user)
 {
   PetscReal low[3], high[3];
-  PetscInt  cdim, d;
+  PetscInt  cdim;
 
   PetscFunctionBeginUser;
   PetscCall(DMCreate(comm, dm));
@@ -135,7 +131,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm, AppCtx *user)
 
   PetscCall(DMGetCoordinateDim(*dm, &cdim));
   PetscCall(DMGetBoundingBox(*dm, low, high));
-  for (d = 0; d < cdim; ++d) user->L[d] = high[d] - low[d];
+  for (PetscInt d = 0; d < cdim; ++d) user->L[d] = high[d] - low[d];
   PetscCall(PerturbVertices(*dm, user));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -177,7 +173,7 @@ static PetscErrorCode CreateParticles(DM dm, DM *sw, AppCtx *user)
   PetscScalar    value, *vals;
   PetscReal     *centroid, *coords, *xi0, *v0, *J, *invJ, detJ;
   PetscInt      *swarm_cellid;
-  PetscInt       Ncell, Np = user->particlesPerCell, p, cStart, c, dim, d, Nfc;
+  PetscInt       Ncell, Np = user->particlesPerCell, cStart, dim, Nfc;
   const char   **coordFields, *cellid;
 
   PetscFunctionBeginUser;
@@ -214,36 +210,36 @@ static PetscErrorCode CreateParticles(DM dm, DM *sw, AppCtx *user)
   PetscCall(DMSwarmGetField(*sw, "w_q", NULL, NULL, (void **)&vals));
 
   PetscCall(PetscMalloc5(dim, &centroid, dim, &xi0, dim, &v0, dim * dim, &J, dim * dim, &invJ));
-  for (c = 0; c < Ncell; ++c) {
+  for (PetscInt c = 0; c < Ncell; ++c) {
     if (Np == 1) {
       PetscCall(DMPlexComputeCellGeometryFVM(dm, c, NULL, centroid, NULL));
       swarm_cellid[c] = c;
-      for (d = 0; d < dim; ++d) coords[c * dim + d] = centroid[d];
+      for (PetscInt d = 0; d < dim; ++d) coords[c * dim + d] = centroid[d];
     } else {
       PetscCall(DMPlexComputeCellGeometryFEM(dm, c, NULL, v0, J, invJ, &detJ)); /* affine */
-      for (d = 0; d < dim; ++d) xi0[d] = -1.0;
-      for (p = 0; p < Np; ++p) {
+      for (PetscInt d = 0; d < dim; ++d) xi0[d] = -1.0;
+      for (PetscInt p = 0; p < Np; ++p) {
         const PetscInt n   = c * Np + p;
         PetscReal      sum = 0.0, refcoords[3];
 
         swarm_cellid[n] = c;
-        for (d = 0; d < dim; ++d) {
+        for (PetscInt d = 0; d < dim; ++d) {
           PetscCall(PetscRandomGetValue(rnd, &value));
           refcoords[d] = PetscRealPart(value);
           sum += refcoords[d];
         }
-        if (simplex && sum > 0.0)
-          for (d = 0; d < dim; ++d) refcoords[d] -= PetscSqrtReal(dim) * sum;
+        if (simplex == PETSC_TRUE && sum > 0.0)
+          for (PetscInt d = 0; d < dim; ++d) refcoords[d] -= PetscSqrtReal(dim) * sum;
         CoordinatesRefToReal(dim, dim, xi0, v0, J, refcoords, &coords[n * dim]);
       }
     }
   }
   PetscCall(PetscFree5(centroid, xi0, v0, J, invJ));
-  for (c = 0; c < Ncell; ++c) {
-    for (p = 0; p < Np; ++p) {
+  for (PetscInt c = 0; c < Ncell; ++c) {
+    for (PetscInt p = 0; p < Np; ++p) {
       const PetscInt n = c * Np + p;
 
-      for (d = 0; d < dim; ++d) {
+      for (PetscInt d = 0; d < dim; ++d) {
         PetscCall(PetscRandomGetValue(rndp, &value));
         coords[n * dim + d] += PetscRealPart(value);
       }
@@ -271,7 +267,7 @@ static PetscErrorCode CreateParticles_Shape(DM dm, DM *sw, AppCtx *user)
   PetscReal       *v0, *J, *invJ, detJ, *coords, *xi0;
   PetscInt        *swarm_cellid;
   const PetscReal *qpoints, *qweights;
-  PetscInt         cStart, cEnd, c, Nq, q, dim, Nfc;
+  PetscInt         cStart, cEnd, Nq, dim, Nfc;
   const char     **coordFields, *cellid;
 
   PetscFunctionBeginUser;
@@ -295,12 +291,12 @@ static PetscErrorCode CreateParticles_Shape(DM dm, DM *sw, AppCtx *user)
   PetscCall(DMSwarmSetLocalSizes(*sw, (cEnd - cStart) * Nq, 0));
   PetscCall(DMSetFromOptions(*sw));
   PetscCall(PetscMalloc4(dim, &xi0, dim, &v0, dim * dim, &J, dim * dim, &invJ));
-  for (c = 0; c < dim; c++) xi0[c] = -1.;
+  for (PetscInt c = 0; c < dim; c++) xi0[c] = -1.;
   PetscCall(DMSwarmGetField(*sw, coordFields[0], NULL, NULL, (void **)&coords));
   PetscCall(DMSwarmGetField(*sw, cellid, NULL, NULL, (void **)&swarm_cellid));
   PetscCall(DMSwarmGetField(*sw, "w_q", NULL, NULL, (void **)&vals));
-  for (c = cStart; c < cEnd; ++c) {
-    for (q = 0; q < Nq; ++q) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
+    for (PetscInt q = 0; q < Nq; ++q) {
       PetscCall(DMPlexComputeCellGeometryFEM(dm, c, NULL, v0, J, invJ, &detJ));
       swarm_cellid[c * Nq + q] = c;
       CoordinatesRefToReal(dim, dim, xi0, v0, J, &qpoints[q * dim], &coords[(c * Nq + q) * dim]);
@@ -324,7 +320,7 @@ static PetscErrorCode computeParticleMoments(DM sw, PetscReal moments[3], AppCtx
   DM                 dm;
   const PetscReal   *coords;
   const PetscScalar *w;
-  PetscInt           cell, cStart, cEnd, dim;
+  PetscInt           cStart, cEnd, dim;
 
   PetscFunctionBeginUser;
   moments[0] = moments[1] = moments[2] = 0.0;
@@ -334,18 +330,18 @@ static PetscErrorCode computeParticleMoments(DM sw, PetscReal moments[3], AppCtx
   PetscCall(DMSwarmSortGetAccess(sw));
   PetscCall(DMSwarmGetField(sw, DMSwarmPICField_coor, NULL, NULL, (void **)&coords));
   PetscCall(DMSwarmGetField(sw, "w_q", NULL, NULL, (void **)&w));
-  for (cell = cStart; cell < cEnd; ++cell) {
+  for (PetscInt cell = cStart; cell < cEnd; ++cell) {
     PetscInt *pidx;
-    PetscInt  Np, p, d;
+    PetscInt  Np;
 
     PetscCall(DMSwarmSortGetPointsPerCell(sw, cell, &Np, &pidx));
-    for (p = 0; p < Np; ++p) {
+    for (PetscInt p = 0; p < Np; ++p) {
       const PetscInt   idx = pidx[p];
       const PetscReal *c   = &coords[idx * dim];
 
       moments[0] += PetscRealPart(w[idx]);
       moments[1] += PetscRealPart(w[idx]) * c[0];
-      for (d = 0; d < dim; ++d) moments[2] += PetscRealPart(w[idx]) * c[d] * c[d];
+      for (PetscInt d = 0; d < dim; ++d) moments[2] += PetscRealPart(w[idx]) * c[d] * c[d];
     }
     PetscCall(DMSwarmSortRestorePointsPerCell(sw, cell, &Np, &pidx));
   }
@@ -368,10 +364,8 @@ static void f0_x(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
 
 static void f0_r2(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt d;
-
   f0[0] = 0.0;
-  for (d = 0; d < dim; ++d) f0[0] += PetscSqr(x[d]) * u[0];
+  for (PetscInt d = 0; d < dim; ++d) f0[0] += PetscSqr(x[d]) * u[0];
 }
 
 static PetscErrorCode computeFEMMoments(DM dm, Vec u, PetscReal moments[3], AppCtx *user)
@@ -447,7 +441,7 @@ static PetscErrorCode InterpolateGradient(DM dm, Vec locX, Vec locC)
   PetscFEGeom      fegeom;
   PetscReal       *coords;
   const PetscReal *quadPoints, *quadWeights;
-  PetscInt         dim, coordDim, numFields, numComponents = 0, qNc, Nq, cStart, cEnd, vStart, vEnd, v, field, fieldOffset;
+  PetscInt         dim, coordDim, numFields, numComponents = 0, qNc, Nq, cStart, cEnd, vStart, vEnd;
 
   PetscFunctionBegin;
   PetscCall(VecGetDM(locC, &dmC));
@@ -457,7 +451,7 @@ static PetscErrorCode InterpolateGradient(DM dm, Vec locX, Vec locC)
   fegeom.dimEmbed = coordDim;
   PetscCall(DMGetLocalSection(dm, &section));
   PetscCall(PetscSectionGetNumFields(section, &numFields));
-  for (field = 0; field < numFields; ++field) {
+  for (PetscInt field = 0; field < numFields; ++field) {
     PetscObject  obj;
     PetscClassId id;
     PetscInt     Nc;
@@ -469,12 +463,13 @@ static PetscErrorCode InterpolateGradient(DM dm, Vec locX, Vec locC)
 
       PetscCall(PetscFEGetQuadrature(fe, &quad));
       PetscCall(PetscFEGetNumComponents(fe, &Nc));
-    } else if (id == PETSCFV_CLASSID) {
+    } else {
       PetscFV fv = (PetscFV)obj;
 
+      PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
       PetscCall(PetscFVGetQuadrature(fv, &quad));
       PetscCall(PetscFVGetNumComponents(fv, &Nc));
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+    }
     numComponents += Nc;
   }
   PetscCall(PetscQuadratureGetData(quad, NULL, &qNc, &Nq, &quadPoints, &quadWeights));
@@ -482,24 +477,23 @@ static PetscErrorCode InterpolateGradient(DM dm, Vec locX, Vec locC)
   PetscCall(PetscMalloc6(coordDim * numComponents * 2, &gradsum, coordDim * numComponents, &interpolant, coordDim * Nq, &coords, Nq, &fegeom.detJ, coordDim * coordDim * Nq, &fegeom.J, coordDim * coordDim * Nq, &fegeom.invJ));
   PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
   PetscCall(DMPlexGetSimplexOrBoxCells(dm, 0, &cStart, &cEnd));
-  for (v = vStart; v < vEnd; ++v) {
+  for (PetscInt v = vStart; v < vEnd; ++v) {
     PetscInt *star = NULL;
-    PetscInt  starSize, st, d, fc;
+    PetscInt  starSize;
 
     PetscCall(PetscArrayzero(gradsum, coordDim * numComponents));
     PetscCall(DMPlexGetTransitiveClosure(dm, v, PETSC_FALSE, &starSize, &star));
-    for (st = 0; st < starSize * 2; st += 2) {
+    for (PetscInt st = 0; st < starSize * 2; st += 2) {
       const PetscInt cell = star[st];
-      PetscScalar   *grad = &gradsum[coordDim * numComponents];
-      PetscScalar   *x    = NULL;
+      PetscScalar   *grad = &gradsum[coordDim * numComponents], *x = NULL;
 
       if (cell < cStart || cell >= cEnd) continue;
       PetscCall(DMPlexComputeCellGeometryFEM(dm, cell, quad, coords, fegeom.J, fegeom.invJ, fegeom.detJ));
       PetscCall(DMPlexVecGetClosure(dm, NULL, locX, cell, NULL, &x));
-      for (field = 0, fieldOffset = 0; field < numFields; ++field) {
+      for (PetscInt field = 0, fieldOffset = 0; field < numFields; ++field) {
         PetscObject  obj;
         PetscClassId id;
-        PetscInt     Nb, Nc, q, qc = 0;
+        PetscInt     Nb, Nc, qc = 0;
 
         PetscCall(PetscArrayzero(grad, coordDim * numComponents));
         PetscCall(DMGetField(dm, field, NULL, &obj));
@@ -507,30 +501,31 @@ static PetscErrorCode InterpolateGradient(DM dm, Vec locX, Vec locC)
         if (id == PETSCFE_CLASSID) {
           PetscCall(PetscFEGetNumComponents((PetscFE)obj, &Nc));
           PetscCall(PetscFEGetDimension((PetscFE)obj, &Nb));
-        } else if (id == PETSCFV_CLASSID) {
+        } else {
+          PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
           PetscCall(PetscFVGetNumComponents((PetscFV)obj, &Nc));
           Nb = 1;
-        } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
-        for (q = 0; q < Nq; ++q) {
+        }
+        for (PetscInt q = 0; q < Nq; ++q) {
           PetscCheck(fegeom.detJ[q] > 0.0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid determinant %g for element %" PetscInt_FMT ", quadrature points %" PetscInt_FMT, (double)fegeom.detJ[q], cell, q);
-          if (id == PETSCFE_CLASSID) PetscCall(PetscFEInterpolateGradient_Static((PetscFE)obj, 1, &x[fieldOffset], &fegeom, q, interpolant));
-          else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
-          for (fc = 0; fc < Nc; ++fc) {
+          PetscCheck(id == PETSCFE_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+          PetscCall(PetscFEInterpolateGradient_Static((PetscFE)obj, 1, &x[fieldOffset], &fegeom, q, interpolant));
+          for (PetscInt fc = 0; fc < Nc; ++fc) {
             const PetscReal wt = quadWeights[q * qNc + qc + fc];
 
-            for (d = 0; d < coordDim; ++d) grad[fc * coordDim + d] += interpolant[fc * dim + d] * wt * fegeom.detJ[q];
+            for (PetscInt d = 0; d < coordDim; ++d) grad[fc * coordDim + d] += interpolant[fc * dim + d] * wt * fegeom.detJ[q];
           }
         }
         fieldOffset += Nb;
       }
       PetscCall(DMPlexVecRestoreClosure(dm, NULL, locX, cell, NULL, &x));
-      for (fc = 0; fc < numComponents; ++fc) {
-        for (d = 0; d < coordDim; ++d) gradsum[fc * coordDim + d] += grad[fc * coordDim + d];
+      for (PetscInt fc = 0; fc < numComponents; ++fc) {
+        for (PetscInt d = 0; d < coordDim; ++d) gradsum[fc * coordDim + d] += grad[fc * coordDim + d];
       }
       if (debug) {
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "Cell %" PetscInt_FMT " gradient: [", cell));
-        for (fc = 0; fc < numComponents; ++fc) {
-          for (d = 0; d < coordDim; ++d) {
+        for (PetscInt fc = 0; fc < numComponents; ++fc) {
+          for (PetscInt d = 0; d < coordDim; ++d) {
             if (fc || d > 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, ", "));
             PetscCall(PetscPrintf(PETSC_COMM_SELF, "%g", (double)PetscRealPart(grad[fc * coordDim + d])));
           }
@@ -656,7 +651,7 @@ int main(int argc, char *argv[])
   PetscCall(ProcessOptions(comm, &user));
   PetscCall(CreateMesh(comm, &dm, &user));
   PetscCall(CreateFEM(dm, &user));
-  if (!user.shape) {
+  if (user.shape == PETSC_FALSE) {
     Vec fhat;
 
     PetscCall(CreateParticles(dm, &sw, &user));

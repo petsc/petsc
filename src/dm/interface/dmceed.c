@@ -26,7 +26,7 @@ PetscErrorCode DMGetCeed(DM dm, Ceed *ceed)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(ceed, 2);
-  if (!dm->ceed) {
+  if (dm->ceed == NULL) {
     char        ceedresource[PETSC_MAX_PATH_LEN]; /* libCEED resource specifier */
     const char *prefix;
 
@@ -41,7 +41,7 @@ PetscErrorCode DMGetCeed(DM dm, Ceed *ceed)
 
 static CeedMemType PetscMemType2Ceed(PetscMemType mem_type)
 {
-  return PetscMemTypeDevice(mem_type) ? CEED_MEM_DEVICE : CEED_MEM_HOST;
+  return PetscMemTypeDevice(mem_type) == PETSC_TRUE ? CEED_MEM_DEVICE : CEED_MEM_HOST;
 }
 
 PetscErrorCode VecGetCeedVector(Vec X, Ceed ceed, CeedVector *cx)
@@ -88,7 +88,7 @@ PetscErrorCode VecRestoreCeedVectorRead(Vec X, CeedVector *cx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-CEED_QFUNCTION(Geometry2D)(PetscCtx ctx, const CeedInt Q, const CeedScalar *const *in, CeedScalar *const *out)
+CEED_QFUNCTION(Geometry2D)(PetscCtx ctx, CeedInt Q, const CeedScalar *const *in, CeedScalar *const *out)
 {
   const CeedScalar *x = in[0], *Jac = in[1], *w = in[2];
   CeedScalar       *qdata = out[0];
@@ -112,7 +112,7 @@ CEED_QFUNCTION(Geometry2D)(PetscCtx ctx, const CeedInt Q, const CeedScalar *cons
   return CEED_ERROR_SUCCESS;
 }
 
-CEED_QFUNCTION(Geometry3D)(PetscCtx ctx, const CeedInt Q, const CeedScalar *const *in, CeedScalar *const *out)
+CEED_QFUNCTION(Geometry3D)(PetscCtx ctx, CeedInt Q, const CeedScalar *const *in, CeedScalar *const *out)
 {
   const CeedScalar *Jac = in[1], *w = in[2];
   CeedScalar       *qdata = out[0];
@@ -151,7 +151,7 @@ static PetscErrorCode DMCeedCreateGeometry(DM dm, IS cellIS, PetscInt *Nqdata, C
   PetscCall(ISGetPointRange(cellIS, &cStart, &cEnd, &cells));
   Ncell = cEnd - cStart;
 
-  PetscCall(DMGetCellDS(dm, cells ? cells[cStart] : cStart, &ds, NULL));
+  PetscCall(DMGetCellDS(dm, cells != NULL ? cells[cStart] : cStart, &ds, NULL));
   PetscCall(PetscDSGetDiscretization(ds, 0, (PetscObject *)&fe));
   PetscCall(PetscFEGetCeedBasis(fe, &sd->basis));
   PetscCall(CeedBasisGetNumQuadraturePoints(sd->basis, &Nq));
@@ -190,7 +190,7 @@ static PetscErrorCode DMCeedCreateGeometry(DM dm, IS cellIS, PetscInt *Nqdata, C
 PetscErrorCode DMRefineHook_Ceed(DM coarse, DM fine, PetscCtx ctx)
 {
   PetscFunctionBegin;
-  if (coarse->dmceed) PetscCall(DMCeedCreate(fine, coarse->dmceed->geom ? PETSC_TRUE : PETSC_FALSE, coarse->dmceed->func, coarse->dmceed->funcSource));
+  if (coarse->dmceed != NULL) PetscCall(DMCeedCreate(fine, coarse->dmceed->geom != NULL ? PETSC_TRUE : PETSC_FALSE, coarse->dmceed->func, coarse->dmceed->funcSource));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -214,14 +214,14 @@ PetscErrorCode DMCeedCreate_Internal(DM dm, IS cellIS, PetscBool createGeometry,
   PetscCall(CeedBasisGetNumQuadraturePoints(sd->basis, &Nq));
   PetscCall(DMPlexGetCeedRestriction(dm, NULL, 0, 0, 0, &sd->er));
 
-  if (createGeometry) {
+  if (createGeometry == PETSC_TRUE) {
     DM cdm;
 
     PetscCall(DMGetCoordinateDM(dm, &cdm));
     PetscCall(DMCeedCreateGeometry(cdm, cellIS, &Nqdata, &sd->erq, &sd->qd, &sd->geom));
   }
 
-  if (sd->geom) {
+  if (sd->geom != NULL) {
     PetscInt cdim;
     CeedInt  Nqx;
 
@@ -339,14 +339,14 @@ PetscErrorCode DMCeedCreateFVM_Internal(DM dm, IS faceIS, PetscBool createGeomet
   PetscCall(PetscFVGetNumComponents(fv, &Nc));
   PetscCall(DMPlexCreateCeedRestrictionFVM(dm, &sd->erL, &sd->erR));
 
-  if (createGeometry) {
+  if (createGeometry == PETSC_TRUE) {
     DM cdm;
 
     PetscCall(DMGetCoordinateDM(dm, &cdm));
     PetscCall(DMCeedCreateGeometryFVM(cdm, faceIS, &Nqdata, &sd->erq, &sd->qd, &sd->geom));
   }
 
-  if (createInfo) {
+  if (createInfo == PETSC_TRUE) {
     DM cdm;
 
     PetscCall(DMGetCoordinateDM(dm, &cdm));
@@ -358,7 +358,7 @@ PetscErrorCode DMCeedCreateFVM_Internal(DM dm, IS faceIS, PetscBool createGeomet
   PetscCallCEED(CeedQFunctionAddInput(sd->qf, "uL", Nc, CEED_EVAL_NONE));
   PetscCallCEED(CeedQFunctionAddInput(sd->qf, "uR", Nc, CEED_EVAL_NONE));
   PetscCallCEED(CeedQFunctionAddInput(sd->qf, "geom", Nqdata, CEED_EVAL_NONE));
-  if (createInfo) PetscCallCEED(CeedQFunctionAddInput(sd->qf, "info", Nqinfo, CEED_EVAL_NONE));
+  if (createInfo == PETSC_TRUE) PetscCallCEED(CeedQFunctionAddInput(sd->qf, "info", Nqinfo, CEED_EVAL_NONE));
   PetscCallCEED(CeedQFunctionAddOutput(sd->qf, "cL", Nc, CEED_EVAL_NONE));
   PetscCallCEED(CeedQFunctionAddOutput(sd->qf, "cR", Nc, CEED_EVAL_NONE));
 
@@ -368,7 +368,7 @@ PetscErrorCode DMCeedCreateFVM_Internal(DM dm, IS faceIS, PetscBool createGeomet
   PetscCallCEED(CeedOperatorSetField(sd->op, "uL", sd->erL, CEED_BASIS_NONE, CEED_VECTOR_ACTIVE));
   PetscCallCEED(CeedOperatorSetField(sd->op, "uR", sd->erR, CEED_BASIS_NONE, CEED_VECTOR_ACTIVE));
   PetscCallCEED(CeedOperatorSetField(sd->op, "geom", sd->erq, CEED_BASIS_NONE, sd->qd));
-  if (createInfo) PetscCallCEED(CeedOperatorSetField(sd->op, "info", sd->eri, CEED_BASIS_NONE, sd->qi));
+  if (createInfo == PETSC_TRUE) PetscCallCEED(CeedOperatorSetField(sd->op, "info", sd->eri, CEED_BASIS_NONE, sd->qi));
   PetscCallCEED(CeedOperatorSetField(sd->op, "cL", sd->erL, CEED_BASIS_NONE, CEED_VECTOR_ACTIVE));
   PetscCallCEED(CeedOperatorSetField(sd->op, "cR", sd->erR, CEED_BASIS_NONE, CEED_VECTOR_ACTIVE));
 
@@ -404,17 +404,17 @@ PetscErrorCode DMCeedDestroy(DMCeed *pceed)
   DMCeed p = *pceed;
 
   PetscFunctionBegin;
-  if (!p) PetscFunctionReturn(PETSC_SUCCESS);
+  if (p == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 #if PetscDefined(HAVE_LIBCEED)
   PetscCall(PetscFree(p->funcSource));
-  if (p->qd) PetscCallCEED(CeedVectorDestroy(&p->qd));
-  if (p->qi) PetscCallCEED(CeedVectorDestroy(&p->qi));
-  if (p->op) PetscCallCEED(CeedOperatorDestroy(&p->op));
-  if (p->qf) PetscCallCEED(CeedQFunctionDestroy(&p->qf));
-  if (p->erL) PetscCallCEED(CeedElemRestrictionDestroy(&p->erL));
-  if (p->erR) PetscCallCEED(CeedElemRestrictionDestroy(&p->erR));
-  if (p->erq) PetscCallCEED(CeedElemRestrictionDestroy(&p->erq));
-  if (p->eri) PetscCallCEED(CeedElemRestrictionDestroy(&p->eri));
+  if (p->qd != NULL) PetscCallCEED(CeedVectorDestroy(&p->qd));
+  if (p->qi != NULL) PetscCallCEED(CeedVectorDestroy(&p->qi));
+  if (p->op != NULL) PetscCallCEED(CeedOperatorDestroy(&p->op));
+  if (p->qf != NULL) PetscCallCEED(CeedQFunctionDestroy(&p->qf));
+  if (p->erL != NULL) PetscCallCEED(CeedElemRestrictionDestroy(&p->erL));
+  if (p->erR != NULL) PetscCallCEED(CeedElemRestrictionDestroy(&p->erR));
+  if (p->erq != NULL) PetscCallCEED(CeedElemRestrictionDestroy(&p->erq));
+  if (p->eri != NULL) PetscCallCEED(CeedElemRestrictionDestroy(&p->eri));
   PetscCall(DMCeedDestroy(&p->geom));
   PetscCall(DMCeedDestroy(&p->info));
 #endif
@@ -436,7 +436,7 @@ PetscErrorCode DMCeedComputeGeometry(DM dm, DMCeed sd)
   PetscCall(DMGetCeed(dm, &ceed));
   PetscCall(DMGetCoordinatesLocal(dm, &coords));
   PetscCall(VecGetCeedVectorRead(coords, ceed, &ccoords));
-  if (sd->geom->op) PetscCallCEED(CeedOperatorApply(sd->geom->op, ccoords, sd->qd, CEED_REQUEST_IMMEDIATE));
+  if (sd->geom->op != NULL) PetscCallCEED(CeedOperatorApply(sd->geom->op, ccoords, sd->qd, CEED_REQUEST_IMMEDIATE));
   else PetscCall(DMPlexCeedComputeGeometryFVM(dm, sd->qd));
   //PetscCallCEED(CeedVectorView(sd->qd, "%g", stdout));
   PetscCall(VecRestoreCeedVectorRead(coords, &ccoords));
@@ -460,16 +460,14 @@ PetscErrorCode DMCeedComputeInfo(DM dm, DMCeed sd)
   PetscInt        value = 0, height = 1, NfInt = 0, Nf = 0;
 
   PetscCall(DMGetPoints_Internal(dm, label, value, height, &iterIS));
-  if (iterIS) {
+  if (iterIS != NULL) {
     PetscCall(ISGetIndices(iterIS, &indices));
     PetscCall(ISGetLocalSize(iterIS, &Nf));
     for (PetscInt p = 0, Ns; p < Nf; ++p) {
       PetscCall(DMPlexGetSupportSize(dm, indices[p], &Ns));
       if (Ns == 2) ++NfInt;
     }
-  } else {
-    indices = NULL;
-  }
+  } else indices = NULL;
 
   PetscInt infoOffset = 0;
 
@@ -489,7 +487,7 @@ PetscErrorCode DMCeedComputeInfo(DM dm, DMCeed sd)
     }
   }
   PetscCheck(infoOffset == NfInt * 3, PETSC_COMM_SELF, PETSC_ERR_SUP, "Shape mismatch, info offsets array of shape (%" PetscInt_FMT ") initialized for %" PetscInt_FMT " nodes", infoOffset, NfInt * 3);
-  if (iterIS) PetscCall(ISRestoreIndices(iterIS, &indices));
+  if (iterIS != NULL) PetscCall(ISRestoreIndices(iterIS, &indices));
   PetscCall(ISDestroy(&iterIS));
 
   PetscCallCEED(CeedVectorRestoreArray(sd->qi, &a));

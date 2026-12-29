@@ -38,10 +38,9 @@ struct _UserCtx {
 static PetscErrorCode FormFunctionLocal_U(User user, DMDALocalInfo *info, const PetscScalar u[], const PetscScalar k[], PetscScalar f[])
 {
   PetscReal hx = 1. / info->mx;
-  PetscInt  i;
 
   PetscFunctionBeginUser;
-  for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
     if (i == 0) f[i] = 1. / hx * u[i];
     else if (i == info->mx - 1) f[i] = 1. / hx * (u[i] - 1.0);
     else f[i] = hx * ((k[i - 1] * (u[i] - u[i - 1]) - k[i] * (u[i + 1] - u[i])) / (hx * hx) - 1.0);
@@ -52,10 +51,9 @@ static PetscErrorCode FormFunctionLocal_U(User user, DMDALocalInfo *info, const 
 static PetscErrorCode FormFunctionLocal_K(User user, DMDALocalInfo *info, const PetscScalar u[], const PetscScalar k[], PetscScalar f[])
 {
   PetscReal hx = 1. / info->mx;
-  PetscInt  i;
 
   PetscFunctionBeginUser;
-  for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
     const PetscScalar ubar = 0.5 * (u[i + 1] + u[i]), gradu = (u[i + 1] - u[i]) / hx, g = 1. + gradu * gradu, w = 1. / (1. + ubar) + 1. / g;
     f[i] = hx * (PetscExpScalar(k[i] - 1.0) + k[i] - 1. / w);
   }
@@ -67,8 +65,7 @@ static PetscErrorCode FormFunction_All(SNES snes, Vec X, Vec F, PetscCtx ctx)
   User          user = (User)ctx;
   DM            dau, dak;
   DMDALocalInfo infou, infok;
-  PetscScalar  *u, *k;
-  PetscScalar  *fu, *fk;
+  PetscScalar  *u, *k, *fu, *fk;
   Vec           Uloc, Kloc, Fu, Fk;
 
   PetscFunctionBeginUser;
@@ -122,17 +119,14 @@ static PetscErrorCode FormFunction_All(SNES snes, Vec X, Vec F, PetscCtx ctx)
 static PetscErrorCode FormJacobianLocal_U(User user, DMDALocalInfo *info, const PetscScalar u[], const PetscScalar k[], Mat Buu)
 {
   PetscReal hx = 1. / info->mx;
-  PetscInt  i;
 
   PetscFunctionBeginUser;
-  for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
     PetscInt    row = i - info->gxs, cols[] = {row - 1, row, row + 1};
     PetscScalar val = 1. / hx;
-    if (i == 0) {
-      PetscCall(MatSetValuesLocal(Buu, 1, &row, 1, &row, &val, INSERT_VALUES));
-    } else if (i == info->mx - 1) {
-      PetscCall(MatSetValuesLocal(Buu, 1, &row, 1, &row, &val, INSERT_VALUES));
-    } else {
+    if (i == 0) PetscCall(MatSetValuesLocal(Buu, 1, &row, 1, &row, &val, INSERT_VALUES));
+    else if (i == info->mx - 1) PetscCall(MatSetValuesLocal(Buu, 1, &row, 1, &row, &val, INSERT_VALUES));
+    else {
       PetscScalar vals[] = {-k[i - 1] / hx, (k[i - 1] + k[i]) / hx, -k[i] / hx};
       PetscCall(MatSetValuesLocal(Buu, 1, &row, 3, cols, vals, INSERT_VALUES));
     }
@@ -143,10 +137,9 @@ static PetscErrorCode FormJacobianLocal_U(User user, DMDALocalInfo *info, const 
 static PetscErrorCode FormJacobianLocal_K(User user, DMDALocalInfo *info, const PetscScalar u[], const PetscScalar k[], Mat Bkk)
 {
   PetscReal hx = 1. / info->mx;
-  PetscInt  i;
 
   PetscFunctionBeginUser;
-  for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
     PetscInt    row    = i - info->gxs;
     PetscScalar vals[] = {hx * (PetscExpScalar(k[i] - 1.) + (PetscScalar)1.)};
     PetscCall(MatSetValuesLocal(Bkk, 1, &row, 1, &row, vals, INSERT_VALUES));
@@ -161,7 +154,7 @@ static PetscErrorCode FormJacobianLocal_UK(User user, DMDALocalInfo *info, DMDAL
   PetscScalar vals[2];
 
   PetscFunctionBeginUser;
-  if (!Buk) PetscFunctionReturn(PETSC_SUCCESS); /* Not assembling this block */
+  if (Buk == NULL) PetscFunctionReturn(PETSC_SUCCESS); /* Not assembling this block */
   for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
     if (i == 0 || i == info->mx - 1) continue;
     row     = i - info->gxs;
@@ -179,7 +172,7 @@ static PetscErrorCode FormJacobianLocal_KU(User user, DMDALocalInfo *info, DMDAL
   PetscReal hx = 1. / (info->mx - 1);
 
   PetscFunctionBeginUser;
-  if (!Bku) PetscFunctionReturn(PETSC_SUCCESS); /* Not assembling this block */
+  if (Bku == NULL) PetscFunctionReturn(PETSC_SUCCESS); /* Not assembling this block */
   for (PetscInt i = infok->xs; i < infok->xs + infok->xm; i++) {
     PetscInt    row = i - infok->gxs, cols[2];
     PetscScalar vals[2];
@@ -239,7 +232,7 @@ static PetscErrorCode FormJacobian_All(SNES snes, Vec X, Mat J, Mat B, PetscCtx 
     PetscCall(MatGetLocalSubMatrix(B, is[1], is[1], &Bkk));
     PetscCall(FormJacobianLocal_U(user, &infou, u, k, Buu));
     PetscCall(PetscObjectTypeCompare((PetscObject)B, MATNEST, &nest));
-    if (!nest) {
+    if (nest == PETSC_FALSE) {
       /*
          DMCreateMatrix_Composite()  for a nested matrix does not generate off-block matrices that one can call MatSetValuesLocal() on, it just creates dummy
          matrices with no entries; there cannot insert values into them. Commit b6480e041dd2293a65f96222772d68cdb4ed6306
@@ -396,7 +389,7 @@ int main(int argc, char *argv[])
     PetscCall(SNESSetFunction(snes, F, FormFunction_All, user));
     PetscCall(SNESSetJacobian(snes, B, B, FormJacobian_All, user));
     PetscCall(SNESSetFromOptions(snes));
-    if (!pass_dm) { /* Manually provide index sets and names for the splits */
+    if (pass_dm == PETSC_FALSE) { /* Manually provide index sets and names for the splits */
       KSP ksp;
       PC  pc;
       PetscCall(SNESGetKSP(snes, &ksp));
@@ -431,8 +424,8 @@ int main(int argc, char *argv[])
     PetscCall(VecSetValue(X, col, 1.0, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(X));
     PetscCall(VecAssemblyEnd(X));
-    PetscCall(MatMult(mult_dup ? D : B, X, Y));
-    PetscCall(MatView(view_dup ? D : B, PETSC_VIEWER_STDOUT_WORLD));
+    PetscCall(MatMult(mult_dup == PETSC_TRUE ? D : B, X, Y));
+    PetscCall(MatView(view_dup == PETSC_TRUE ? D : B, PETSC_VIEWER_STDOUT_WORLD));
     /* PetscCall(VecView(X,PETSC_VIEWER_STDOUT_WORLD)); */
     PetscCall(VecView(Y, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(MatDestroy(&D));

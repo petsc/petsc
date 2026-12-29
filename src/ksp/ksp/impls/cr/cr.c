@@ -11,8 +11,7 @@ static PetscErrorCode KSPSolve_CR(KSP ksp)
 {
   PetscInt    i = 0;
   PetscReal   dp;
-  PetscScalar ai, bi;
-  PetscScalar apq, btop, bbot;
+  PetscScalar ai, bi, apq, btop, bbot;
   Vec         X, B, R, RT, P, AP, ART, Q;
   Mat         Amat, Pmat;
 
@@ -28,12 +27,10 @@ static PetscErrorCode KSPSolve_CR(KSP ksp)
 
   /* R is the true residual norm, RT is the preconditioned residual norm */
   PetscCall(PCGetOperators(ksp->pc, &Amat, &Pmat));
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R)); /*   R <- A*X           */
     PetscCall(VecAYPX(R, -1.0, B));          /*   R <- B-R == B-A*X  */
-  } else {
-    PetscCall(VecCopy(B, R)); /*   R <- B (X is 0)    */
-  }
+  } else PetscCall(VecCopy(B, R));           /*   R <- B (X is 0)    */
   /* This may be true only on a subset of MPI processes; setting it here so it will be detected by the first norm computation below */
   PetscCall(VecFlag(R, ksp->reason == KSP_DIVERGED_PC_FAILED));
   PetscCall(KSP_PCApply(ksp, R, P));        /*   P   <- B*R         */
@@ -55,10 +52,11 @@ static PetscErrorCode KSPSolve_CR(KSP ksp)
     PetscCall(VecDotEnd(RT, ART, &btop));    /*   (RT,ART)           */
     PetscCall(VecNormEnd(R, NORM_2, &dp));   /*   dp <- RT'*RT       */
     KSPCheckNorm(ksp, dp);
-  } else if (ksp->normtype == KSP_NORM_NATURAL) {
+  } else {
+    PetscCheck(ksp->normtype == KSP_NORM_NATURAL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "KSPNormType of %d not supported", (int)ksp->normtype);
     PetscCall(VecDotEnd(RT, ART, &btop));     /*   (RT,ART)           */
     dp = PetscSqrtReal(PetscAbsScalar(btop)); /* dp = sqrt(R,AR)      */
-  } else SETERRQ(PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "KSPNormType of %d not supported", (int)ksp->normtype);
+  }
   if (PetscAbsScalar(btop) < 0.0) {
     ksp->reason = KSP_DIVERGED_INDEFINITE_MAT;
     PetscCall(PetscInfo(ksp, "diverging due to indefinite or negative definite matrix\n"));
@@ -104,13 +102,14 @@ static PetscErrorCode KSPSolve_CR(KSP ksp)
     } else if (ksp->normtype == KSP_NORM_NONE) {
       PetscCall(VecDotEnd(RT, ART, &btop));
       dp = 0.0; /* meaningless value that is passed to monitor and convergence test */
-    } else if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) {
+    } else {
+      PetscCheck(ksp->normtype == KSP_NORM_UNPRECONDITIONED, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "KSPNormType of %d not supported", (int)ksp->normtype);
       PetscCall(VecAXPY(R, ai, AP));           /*   R   <- R - ai*AP    */
       PetscCall(VecNormBegin(R, NORM_2, &dp)); /*   dp <- R'*R          */
       PetscCall(VecDotEnd(RT, ART, &btop));
       PetscCall(VecNormEnd(R, NORM_2, &dp)); /*   dp <- R'*R          */
       KSPCheckNorm(ksp, dp);
-    } else SETERRQ(PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "KSPNormType of %d not supported", (int)ksp->normtype);
+    }
     if (PetscAbsScalar(btop) < 0.0) {
       ksp->reason = KSP_DIVERGED_INDEFINITE_MAT;
       PetscCall(PetscInfo(ksp, "diverging due to indefinite or negative definite PC\n"));

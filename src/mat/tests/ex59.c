@@ -5,7 +5,7 @@ static char help[] = "Tests MatCreateSubmatrix() in parallel.";
 int main(int argc, char **args)
 {
   Mat         C, A;
-  PetscInt    i, j, m = 3, n = 2, rstart, rend;
+  PetscInt    m = 3, n = 2, rstart, rend;
   PetscMPIInt size, rank;
   PetscScalar v;
   IS          isrow, iscol;
@@ -29,8 +29,8 @@ int main(int argc, char **args)
     the entire matrix. This is not something one would ever do in practice.
   */
   PetscCall(MatGetOwnershipRange(C, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
-    for (j = 0; j < m * n; j++) {
+  for (PetscInt i = rstart; i < rend; i++) {
+    for (PetscInt j = 0; j < m * n; j++) {
       v = i + j + 1;
       PetscCall(MatSetValues(C, 1, &i, 1, &j, &v, INSERT_VALUES));
     }
@@ -55,7 +55,7 @@ int main(int argc, char **args)
   PetscCall(MatCreateSubMatrix(C, isrow, iscol, MAT_REUSE_MATRIX, &A));
   PetscCall(MatView(A, PETSC_VIEWER_STDOUT_WORLD));
 
-  if (test_matmatmult) {
+  if (test_matmatmult == PETSC_TRUE) {
     PetscCall(MatDestroy(&C));
     PetscCall(MatMatMult(A, A, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
     PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));

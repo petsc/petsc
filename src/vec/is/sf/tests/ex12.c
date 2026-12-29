@@ -5,7 +5,7 @@ uses block index sets\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt     bs = 1, n = 5, i, low;
+  PetscInt     bs = 1, n = 5, low;
   PetscInt     ix0[3] = {5, 7, 9}, iy0[3] = {1, 2, 4}, ix1[3] = {2, 3, 4}, iy1[3] = {0, 1, 3};
   PetscMPIInt  size, rank;
   PetscScalar *array;
@@ -30,7 +30,7 @@ int main(int argc, char **argv)
 
   PetscCall(VecGetOwnershipRange(x, &low, NULL));
   PetscCall(VecGetArray(x, &array));
-  for (i = 0; i < n; i++) array[i] = (PetscScalar)(i + low);
+  for (PetscInt i = 0; i < n; i++) array[i] = (PetscScalar)(i + low);
   PetscCall(VecRestoreArray(x, &array));
 
   /* Create a sequential vector y */

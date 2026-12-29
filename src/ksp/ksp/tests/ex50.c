@@ -9,7 +9,7 @@ int main(int argc, char **args)
   KSP         ksp;  /* linear solver context */
   PetscRandom rctx; /* random number generator context */
   PetscReal   norm; /* norm of solution error */
-  PetscInt    i, j, k, l, n = 27, its, bs = 2, Ii, J;
+  PetscInt    n = 27, its, bs = 2, Ii, J;
   PetscScalar v;
 
   PetscFunctionBeginUser;
@@ -27,12 +27,12 @@ int main(int argc, char **args)
      Don't bother to preallocate matrix
   */
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &rctx));
-  for (i = 0; i < n; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = 0; i < n; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       PetscCall(PetscRandomGetValue(rctx, &v));
       if (PetscRealPart(v) < .25 || i == j) {
-        for (k = 0; k < bs; k++) {
-          for (l = 0; l < bs; l++) {
+        for (PetscInt k = 0; k < bs; k++) {
+          for (PetscInt l = 0; l < bs; l++) {
             PetscCall(PetscRandomGetValue(rctx, &v));
             Ii = i * bs + k;
             J  = j * bs + l;
@@ -51,9 +51,7 @@ int main(int argc, char **args)
   PetscCall(VecSet(u, 1.0));
   PetscCall(MatMult(A, u, b));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
 
   /*
      Create linear solver context
@@ -68,15 +66,11 @@ int main(int argc, char **args)
 
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
 
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Check solution and clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
 
   /*
      Check the error

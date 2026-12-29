@@ -46,7 +46,6 @@ PetscErrorCode TaskWorker(AppCtx *user);
 PetscErrorCode StopWorkers(AppCtx *user);
 PetscErrorCode RunSimulation(PetscReal *x, PetscInt i, PetscReal *f, AppCtx *user);
 
-/*--------------------------------------------------------------------*/
 int main(int argc, char **argv)
 {
   Vec    x, f; /* solution, function */
@@ -90,14 +89,11 @@ int main(int argc, char **argv)
     PetscCall(VecDestroy(&x));
     PetscCall(VecDestroy(&f));
     PetscCall(StopWorkers(&user));
-  } else {
-    PetscCall(TaskWorker(&user));
-  }
+  } else PetscCall(TaskWorker(&user));
   PetscCall(PetscFinalize());
   return 0;
 }
 
-/*--------------------------------------------------------------------*/
 PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
 {
   AppCtx    *user = (AppCtx *)ptr;
@@ -122,9 +118,8 @@ PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
 
     while (finishedtasks < NOBSERVATIONS || checkedin < user->size - 1) {
       PetscCallMPI(MPI_Recv(&f_i, 1, MPIU_REAL, MPI_ANY_SOURCE, MPI_ANY_TAG, PETSC_COMM_WORLD, &status));
-      if (status.MPI_TAG == IDLE_TAG) {
-        checkedin++;
-      } else {
+      if (status.MPI_TAG == IDLE_TAG) checkedin++;
+      else {
         tag    = status.MPI_TAG;
         f[tag] = (PetscReal)f_i;
         finishedtasks++;
@@ -146,7 +141,6 @@ PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------ */
 PetscErrorCode FormStartingPoint(Vec X)
 {
   PetscReal *x;
@@ -160,7 +154,6 @@ PetscErrorCode FormStartingPoint(Vec X)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ---------------------------------------------------------------------- */
 PetscErrorCode InitializeData(AppCtx *user)
 {
   PetscReal *t = user->t, *y = user->y;
@@ -624,8 +617,7 @@ PetscErrorCode TaskWorker(AppCtx *user)
 
 PetscErrorCode RunSimulation(PetscReal *x, PetscInt i, PetscReal *f, AppCtx *user)
 {
-  PetscReal *t = user->t;
-  PetscReal *y = user->y;
+  PetscReal *t = user->t, *y = user->y;
 
   PetscFunctionBeginUser;
 #if PetscDefined(USE_REAL_SINGLE)

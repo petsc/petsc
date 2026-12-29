@@ -7,13 +7,12 @@ extern PetscErrorCode OutputTransformFFT(Mat, Vec, Vec);
 int                   main(int argc, char **args)
 {
   PetscMPIInt rank, size;
-  PetscInt    N0 = 3, N1 = 3, N2 = 3, N3 = 3, N4 = 3, N = N0 * N1 * N2 * N3;
+  PetscInt    N0 = 3, N1 = 3, N2 = 3, N3 = 3, N4 = 3, N = N0 * N1 * N2 * N3, DIM, vsize;
   PetscRandom rdm;
-  PetscReal   enorm;
+  PetscReal   enorm, fac;
   Vec         x, y, z, input, output;
   Mat         A;
-  PetscInt    DIM, dim[5], vsize;
-  PetscReal   fac;
+  PetscInt    dim[5];
   PetscScalar one = 1;
 
   PetscFunctionBeginUser;

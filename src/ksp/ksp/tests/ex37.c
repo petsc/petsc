@@ -15,12 +15,11 @@ int main(int argc, char **args)
   PetscViewer  fd;
   char         file[PETSC_MAX_PATH_LEN];
   PetscBool    flg;
-  PetscInt     i, m, n, its;
   PetscReal    norm;
   PetscMPIInt  rank, size;
   MPI_Comm     comm, subcomm;
   PetscSubcomm psubcomm;
-  PetscInt     nsubcomm = 1, id;
+  PetscInt     m, n, its, nsubcomm = 1, id;
   PetscScalar *barray, *xarray, *uarray, *array, one = 1.0;
   PetscInt     type = 1;
 
@@ -28,7 +27,7 @@ int main(int argc, char **args)
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   /* Load the matrix */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f option");
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
 
   /* Load the matrix; then destroy the viewer.*/
@@ -64,11 +63,11 @@ int main(int argc, char **args)
     color   = duprank / subsize;
     subrank = duprank - color * subsize;
     PetscCall(PetscSubcommSetTypeGeneral(psubcomm, color, subrank));
-  } else if (type == PETSC_SUBCOMM_CONTIGUOUS) {
-    PetscCall(PetscSubcommSetType(psubcomm, PETSC_SUBCOMM_CONTIGUOUS));
-  } else if (type == PETSC_SUBCOMM_INTERLACED) {
+  } else if (type == PETSC_SUBCOMM_CONTIGUOUS) PetscCall(PetscSubcommSetType(psubcomm, PETSC_SUBCOMM_CONTIGUOUS));
+  else {
+    PetscCheck(type == PETSC_SUBCOMM_INTERLACED, psubcomm->parent, PETSC_ERR_SUP, "PetscSubcommType %" PetscInt_FMT " is not supported yet", type);
     PetscCall(PetscSubcommSetType(psubcomm, PETSC_SUBCOMM_INTERLACED));
-  } else SETERRQ(psubcomm->parent, PETSC_ERR_SUP, "PetscSubcommType %" PetscInt_FMT " is not supported yet", type);
+  }
   PetscCall(PetscSubcommSetFromOptions(psubcomm));
   subcomm = PetscSubcommChild(psubcomm);
 
@@ -149,14 +148,14 @@ int main(int argc, char **args)
   PetscCall(VecResetArray(subu));
 
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-subvec_view", &id, &flg));
-  if (flg && rank == id) {
+  if (flg == PETSC_TRUE && rank == id) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] subb:\n", rank));
     PetscCall(VecGetArray(subb, &array));
-    for (i = 0; i < m; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%g\n", (double)PetscRealPart(array[i])));
+    for (PetscInt i = 0; i < m; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%g\n", (double)PetscRealPart(array[i])));
     PetscCall(VecRestoreArray(subb, &array));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] subx:\n", rank));
     PetscCall(VecGetArray(subx, &array));
-    for (i = 0; i < m; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%g\n", (double)PetscRealPart(array[i])));
+    for (PetscInt i = 0; i < m; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%g\n", (double)PetscRealPart(array[i])));
     PetscCall(VecRestoreArray(subx, &array));
   }
 

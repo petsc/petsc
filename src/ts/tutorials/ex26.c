@@ -41,8 +41,7 @@ The flow can be driven with the lid or with buoyancy or both:\n\
       See also https://mailman.cels.anl.gov/archives/list/petsc-dev@lists.mcs.anl.gov/message/6YXJJQBZCWRTJSW3E3FWA6YB7SRRCP3A/
 */
 
-/* ------------------------------------------------------------------------
-
+/*
     We thank David E. Keyes for contributing the driven cavity discretization
     within this example code.
 
@@ -74,8 +73,7 @@ The flow can be driven with the lid or with buoyancy or both:\n\
       * applied matrix-free via the option -snes_mf
         (for larger grid problems this variant may not converge
         without a preconditioner due to ill-conditioning).
-
-  ------------------------------------------------------------------------- */
+*/
 
 /*
    Include "petscdmda.h" so that we can use distributed arrays (DMDAs).
@@ -150,14 +148,12 @@ int main(int argc, char **argv)
   PetscCall(DMDASetFieldName(da, 2, "Omega"));
   PetscCall(DMDASetFieldName(da, 3, "temperature"));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Create user context, set problem data, create vector data structures.
      Also, compute the initial guess.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create time integration context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create time integration context
   PetscCall(DMSetApplicationContext(da, &user));
   PetscCall(DMDATSSetIFunctionLocal(da, INSERT_VALUES, (DMDATSIFunctionLocalFn *)FormIFunctionLocal, &user));
   PetscCall(TSSetMaxSteps(ts, 10000));
@@ -168,9 +164,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%" PetscInt_FMT "x%" PetscInt_FMT " grid, lid velocity = %g, prandtl # = %g, grashof # = %g\n", mx, my, (double)user.lidvelocity, (double)user.prandtl, (double)user.grashof));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve the nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the nonlinear system
 
   PetscCall(DMCreateGlobalVector(da, &X));
   PetscCall(FormInitialSolution(ts, X, &user));
@@ -182,10 +176,10 @@ int main(int argc, char **argv)
 
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s at time %g after %" PetscInt_FMT " steps\n", TSConvergedReasons[reason], (double)ftime, steps));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(VecDestroy(&X));
   PetscCall(DMDestroy(&da));
   PetscCall(TSDestroy(&ts));
@@ -193,8 +187,6 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-
-/* ------------------------------------------------------------------- */
 
 /*
    FormInitialSolution - Forms initial approximation.
@@ -209,7 +201,7 @@ int main(int argc, char **argv)
 PetscErrorCode FormInitialSolution(TS ts, Vec X, AppCtx *user)
 {
   DM        da;
-  PetscInt  i, j, mx, xs, ys, xm, ym;
+  PetscInt  mx, xs, ys, xm, ym;
   PetscReal grashof, dx;
   Field   **x;
 
@@ -239,8 +231,8 @@ PetscErrorCode FormInitialSolution(TS ts, Vec X, AppCtx *user)
      Compute initial guess over the locally owned part of the grid
      Initial condition is motionless fluid and equilibrium temperature
   */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x[j][i].u     = 0.0;
       x[j][i].v     = 0.0;
       x[j][i].omega = 0.0;
@@ -259,8 +251,7 @@ PetscErrorCode FormIFunctionLocal(DMDALocalInfo *info, PetscReal ptime, Field **
 {
   AppCtx     *user = (AppCtx *)ptr;
   PetscInt    xints, xinte, yints, yinte, i, j;
-  PetscReal   hx, hy, dhx, dhy, hxdhy, hydhx;
-  PetscReal   grashof, prandtl, lid;
+  PetscReal   hx, hy, dhx, dhy, hxdhy, hydhx, grashof, prandtl, lid;
   PetscScalar u, udot, uxx, uyy, vx, vy, avx, avy, vxp, vxm, vyp, vym;
 
   PetscFunctionBeginUser;
@@ -356,14 +347,14 @@ PetscErrorCode FormIFunctionLocal(DMDALocalInfo *info, PetscReal ptime, Field **
 
       /* U velocity */
       u         = x[j][i].u;
-      udot      = user->parabolic ? xdot[j][i].u : 0.;
+      udot      = user->parabolic == PETSC_TRUE ? xdot[j][i].u : 0.;
       uxx       = (2.0 * u - x[j][i - 1].u - x[j][i + 1].u) * hydhx;
       uyy       = (2.0 * u - x[j - 1][i].u - x[j + 1][i].u) * hxdhy;
       f[j][i].u = udot + uxx + uyy - .5 * (x[j + 1][i].omega - x[j - 1][i].omega) * hx;
 
       /* V velocity */
       u         = x[j][i].v;
-      udot      = user->parabolic ? xdot[j][i].v : 0.;
+      udot      = user->parabolic == PETSC_TRUE ? xdot[j][i].v : 0.;
       uxx       = (2.0 * u - x[j][i - 1].v - x[j][i + 1].v) * hydhx;
       uyy       = (2.0 * u - x[j - 1][i].v - x[j + 1][i].v) * hxdhy;
       f[j][i].v = udot + uxx + uyy + .5 * (x[j][i + 1].omega - x[j][i - 1].omega) * hy;

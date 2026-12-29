@@ -53,10 +53,10 @@ static PetscErrorCode SNESNEWTONLSCheckLocalMin_Private(SNES snes, Mat A, Vec F,
   PetscFunctionBegin;
   *ismin = PETSC_FALSE;
   PetscCall(SNESGetObjective(snes, &objective, NULL));
-  if (!objective) {
+  if (objective == NULL) {
     PetscCall(MatHasOperation(A, MATOP_MULT_TRANSPOSE, &hastranspose));
     PetscCall(VecDuplicate(F, &W));
-    if (hastranspose) {
+    if (hastranspose == PETSC_TRUE) {
       /* Compute || J^T F|| */
       PetscCall(MatMultTranspose(A, F, W));
       PetscCall(VecNorm(W, NORM_2, &a1));
@@ -94,7 +94,7 @@ static PetscErrorCode SNESNEWTONLSCheckResidual_Private(SNES snes, Mat A, Vec F,
   PetscFunctionBegin;
   PetscCall(MatHasOperation(A, MATOP_MULT_TRANSPOSE, &hastranspose));
   PetscCall(SNESGetObjective(snes, &objective, NULL));
-  if (hastranspose && !objective) {
+  if (hastranspose == PETSC_TRUE && objective == NULL) {
     Vec W1, W2;
 
     PetscCall(VecDuplicate(F, &W1));
@@ -124,7 +124,7 @@ static PetscErrorCode SNESNEWTONLSCheckResidual_Private(SNES snes, Mat A, Vec F,
 */
 static PetscErrorCode SNESSolve_NEWTONLS(SNES snes)
 {
-  PetscInt             maxits, i, lits;
+  PetscInt             maxits, lits;
   SNESLineSearchReason lsreason;
   PetscReal            fnorm, xnorm, ynorm;
   Vec                  Y, X, F;
@@ -136,7 +136,7 @@ static PetscErrorCode SNESSolve_NEWTONLS(SNES snes)
 #endif
 
   PetscFunctionBegin;
-  PetscCheck(!snes->xl && !snes->xu && !snes->ops->computevariablebounds, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
 
   snes->numFailures            = 0;
   snes->numLinearSolveFailures = 0;
@@ -154,7 +154,7 @@ static PetscErrorCode SNESSolve_NEWTONLS(SNES snes)
   PetscCall(SNESGetLineSearch(snes, &linesearch));
 
   /* compute the preconditioned function first in the case of left preconditioning with preconditioned function */
-  if (snes->npc && snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_PRECONDITIONED) {
+  if (snes->npc != NULL && snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_PRECONDITIONED) {
     PetscCall(SNESApplyNPC(snes, X, NULL, F));
     PetscCall(SNESGetConvergedReason(snes->npc, &reason));
     if (reason < 0 && reason != SNES_DIVERGED_MAX_IT && reason != SNES_DIVERGED_TR_DELTA) {
@@ -165,7 +165,7 @@ static PetscErrorCode SNESSolve_NEWTONLS(SNES snes)
     PetscCall(VecNormBegin(F, NORM_2, &fnorm));
     PetscCall(VecNormEnd(F, NORM_2, &fnorm));
   } else {
-    if (!snes->vec_func_init_set) PetscCall(SNESComputeFunction(snes, X, F));
+    if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
     else snes->vec_func_init_set = PETSC_FALSE;
   }
 
@@ -185,13 +185,13 @@ static PetscErrorCode SNESSolve_NEWTONLS(SNES snes)
   PetscCall(KSPGetPC(snes->ksp, &pc));
   PetscCall(PCLMVMSetUpdateVec(pc, X));
 
-  for (i = 0; i < maxits; i++) {
+  for (PetscInt i = 0; i < maxits; i++) {
     /* Call general purpose update function */
     PetscTryTypeMethod(snes, update, snes->iter);
     PetscCall(VecNorm(snes->vec_func, NORM_2, &fnorm)); /* no-op unless update() function changed f() */
 
     /* apply the nonlinear preconditioner */
-    if (snes->npc) {
+    if (snes->npc != NULL) {
       if (snes->npcside == PC_RIGHT) {
         PetscCall(SNESSetInitialFunction(snes->npc, F));
         PetscCall(PetscLogEventBegin(SNES_NPCSolve, snes->npc, X, snes->vec_rhs, 0));
@@ -222,7 +222,7 @@ static PetscErrorCode SNESSolve_NEWTONLS(SNES snes)
     PetscCall(KSPGetIterationNumber(snes->ksp, &lits));
     PetscCall(PetscInfo(snes, "iter=%" PetscInt_FMT ", linear solve iterations=%" PetscInt_FMT "\n", snes->iter, lits));
 
-    if (PetscLogPrintInfo) PetscCall(SNESNEWTONLSCheckResidual_Private(snes, snes->jacobian, F, Y));
+    if (PetscLogPrintInfo == PETSC_TRUE) PetscCall(SNESNEWTONLSCheckResidual_Private(snes, snes->jacobian, F, Y));
 
 #if PetscDefined(USE_INFO)
     gnorm = fnorm;
@@ -258,7 +258,7 @@ static PetscErrorCode SNESSolve_NEWTONLS(SNES snes)
 
         snes->reason = SNES_DIVERGED_LINE_SEARCH;
         PetscCall(SNESNEWTONLSCheckLocalMin_Private(snes, snes->jacobian, F, fnorm, &ismin));
-        if (ismin) snes->reason = SNES_DIVERGED_LOCAL_MIN;
+        if (ismin == PETSC_TRUE) snes->reason = SNES_DIVERGED_LOCAL_MIN;
         break;
       }
     }
@@ -350,7 +350,7 @@ PETSC_EXTERN PetscErrorCode SNESCreate_NEWTONLS(SNES snes)
   snes->usesnpc = PETSC_TRUE;
 
   PetscCall(SNESGetLineSearch(snes, &linesearch));
-  if (!((PetscObject)linesearch)->type_name) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHBT));
+  if (((PetscObject)linesearch)->type_name == NULL) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHBT));
 
   snes->alwayscomputesfinalresidual = PETSC_TRUE;
 

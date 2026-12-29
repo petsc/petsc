@@ -16,39 +16,40 @@ Use the options
 PetscErrorCode PrintVecWithGhosts(DM da, Vec v)
 {
   PetscScalar **p;
-  PetscInt      i, j;
   MPI_Comm      com;
   PetscMPIInt   rank;
   DMDALocalInfo info;
 
+  PetscFunctionBeginUser;
   com = PetscObjectComm((PetscObject)da);
   PetscCallMPI(MPI_Comm_rank(com, &rank));
   PetscCall(DMDAGetLocalInfo(da, &info));
   PetscCall(PetscSynchronizedPrintf(com, "begin rank %d portion (with ghosts, %" PetscInt_FMT " x %" PetscInt_FMT ")\n", rank, info.gxm, info.gym));
   PetscCall(DMDAVecGetArray(da, v, &p));
-  for (i = info.gxs; i < info.gxs + info.gxm; i++) {
-    for (j = info.gys; j < info.gys + info.gym; j++) PetscCall(PetscSynchronizedPrintf(com, "%g, ", (double)PetscRealPart(p[j][i])));
+  for (PetscInt i = info.gxs; i < info.gxs + info.gxm; i++) {
+    for (PetscInt j = info.gys; j < info.gys + info.gym; j++) PetscCall(PetscSynchronizedPrintf(com, "%g, ", (double)PetscRealPart(p[j][i])));
     PetscCall(PetscSynchronizedPrintf(com, "\n"));
   }
   PetscCall(DMDAVecRestoreArray(da, v, &p));
   PetscCall(PetscSynchronizedPrintf(com, "end rank %d portion\n", rank));
   PetscCall(PetscSynchronizedFlush(com, PETSC_STDOUT));
-  return PETSC_SUCCESS;
+  PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /* Set a Vec v to value, but do not touch ghosts. */
 PetscErrorCode VecSetOwned(DM da, Vec v, PetscScalar value)
 {
   PetscScalar **p;
-  PetscInt      i, j, xs, xm, ys, ym;
+  PetscInt      xs, xm, ys, ym;
 
+  PetscFunctionBeginUser;
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
   PetscCall(DMDAVecGetArray(da, v, &p));
-  for (i = xs; i < xs + xm; i++) {
-    for (j = ys; j < ys + ym; j++) p[j][i] = value;
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) p[j][i] = value;
   }
   PetscCall(DMDAVecRestoreArray(da, v, &p));
-  return PETSC_SUCCESS;
+  PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 int main(int argc, char **argv)

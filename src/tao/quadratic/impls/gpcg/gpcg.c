@@ -46,7 +46,7 @@ static PetscErrorCode TaoView_GPCG(Tao tao, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Total PG its: %" PetscInt_FMT ",", gpcg->total_gp_its));
     PetscCall(PetscViewerASCIIPrintf(viewer, "PG tolerance: %g \n", (double)gpcg->pg_ftol));
   }
@@ -79,8 +79,8 @@ static PetscErrorCode TaoSetup_GPCG(Tao tao)
 
   PetscFunctionBegin;
   /* Allocate some arrays */
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
 
   PetscCall(VecDuplicate(tao->solution, &gpcg->B));
   PetscCall(VecDuplicate(tao->solution, &gpcg->Work));
@@ -96,8 +96,7 @@ static PetscErrorCode TaoSolve_GPCG(Tao tao)
 {
   TAO_GPCG                    *gpcg = (TAO_GPCG *)tao->data;
   PetscInt                     its;
-  PetscReal                    actred, f, f_new, gnorm, gdx, stepsize, xtb;
-  PetscReal                    xtHx;
+  PetscReal                    actred, f, f_new, gnorm, gdx, stepsize, xtb, xtHx;
   TaoLineSearchConvergedReason ls_status = TAOLINESEARCH_CONTINUE_ITERATING;
 
   PetscFunctionBegin;
@@ -158,9 +157,7 @@ static PetscErrorCode TaoSolve_GPCG(Tao tao)
         PetscCall(MatDestroy(&gpcg->Hsub_pre));
         PetscCall(PetscObjectReference((PetscObject)gpcg->Hsub));
         gpcg->Hsub_pre = gpcg->Hsub;
-      } else {
-        PetscCall(TaoMatGetSubMat(tao->hessian_pre, gpcg->Free_Local, gpcg->Work, tao->subset_type, &gpcg->Hsub_pre));
-      }
+      } else PetscCall(TaoMatGetSubMat(tao->hessian_pre, gpcg->Free_Local, gpcg->Work, tao->subset_type, &gpcg->Hsub_pre));
 
       PetscCall(KSPReset(tao->ksp));
       PetscCall(KSPSetOperators(tao->ksp, gpcg->Hsub, gpcg->Hsub_pre));
@@ -206,10 +203,8 @@ static PetscErrorCode TaoSolve_GPCG(Tao tao)
 static PetscErrorCode GPCGGradProjections(Tao tao)
 {
   TAO_GPCG                    *gpcg   = (TAO_GPCG *)tao->data;
-  PetscReal                    actred = -1.0, actred_max = 0.0, gAg, gtg = gpcg->gnorm, alpha;
-  PetscReal                    f_new, gdx, stepsize;
-  Vec                          DX = tao->stepdirection, XL = tao->XL, XU = tao->XU, Work = gpcg->Work;
-  Vec                          X = tao->solution, G = tao->gradient;
+  PetscReal                    actred = -1.0, actred_max = 0.0, gAg, gtg = gpcg->gnorm, alpha, f_new, gdx, stepsize;
+  Vec                          DX = tao->stepdirection, XL = tao->XL, XU = tao->XU, Work = gpcg->Work, X = tao->solution, G = tao->gradient;
   TaoLineSearchConvergedReason lsflag = TAOLINESEARCH_CONTINUE_ITERATING;
 
   /*
@@ -229,11 +224,8 @@ static PetscErrorCode GPCGGradProjections(Tao tao)
     gpcg->total_gp_its++;
 
     gtg = -gdx;
-    if (PetscAbsReal(gAg) == 0.0) {
-      alpha = 1.0;
-    } else {
-      alpha = PetscAbsReal(gtg / gAg);
-    }
+    if (PetscAbsReal(gAg) == 0.0) alpha = 1.0;
+    else alpha = PetscAbsReal(gtg / gAg);
     PetscCall(TaoLineSearchSetInitialStepLength(tao->linesearch, alpha));
     f_new = gpcg->f;
     PetscCall(TaoLineSearchApply(tao->linesearch, X, &f_new, G, DX, &stepsize, &lsflag));

@@ -23,7 +23,7 @@ static PetscErrorCode PetscSpaceView_WXY(PetscSpace sp, PetscViewer viewer)
   PetscValidHeaderSpecific(sp, PETSCSPACE_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscSpacePolynomialView_Ascii(sp, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscSpacePolynomialView_Ascii(sp, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -41,7 +41,7 @@ static PetscErrorCode PetscSpaceSetUp_WXY(PetscSpace sp)
   PetscSpace_WXY *wxy = (PetscSpace_WXY *)sp->data;
 
   PetscFunctionBegin;
-  if (wxy->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (wxy->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(sp->degree >= 0, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_OUTOFRANGE, "Negative degree %" PetscInt_FMT " invalid", sp->degree);
   sp->maxDegree    = sp->degree;
   wxy->setupcalled = PETSC_TRUE;
@@ -58,26 +58,20 @@ static PetscErrorCode PetscSpaceGetDimension_WXY(PetscSpace sp, PetscInt *dim)
 static PetscErrorCode PetscSpaceEvaluate_WXY(PetscSpace sp, PetscInt npoints, const PetscReal points[], PetscReal B[], PetscReal D[], PetscReal H[])
 {
   PetscSpace_WXY *wxy = (PetscSpace_WXY *)sp->data;
-  PetscInt        dim = sp->Nv;
-  PetscInt        Nb  = 6;
-  PetscInt        Nc  = 3;
+  PetscInt        dim = sp->Nv, Nb = 6, Nc = 3;
 
   PetscFunctionBegin;
-  if (!wxy->setupcalled) {
+  if (wxy->setupcalled == PETSC_FALSE) {
     PetscCall(PetscSpaceSetUp(sp));
     PetscCall(PetscSpaceEvaluate(sp, npoints, points, B, D, H));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCheck((sp->Nc == 3) && (sp->Nv == 3), PETSC_COMM_SELF, PETSC_ERR_PLIB, "WXY space must have 3 variables and 3 components");
-  if (B) {
-    PetscInt p_inc = Nb * Nc;
-    PetscInt b_inc = Nc;
-    PetscInt c_inc = 1;
+  if (B != NULL) {
+    PetscInt p_inc = Nb * Nc, b_inc = Nc, c_inc = 1;
 
     for (PetscInt p = 0; p < npoints; p++) {
-      const PetscReal x = points[p * dim + 0];
-      const PetscReal y = points[p * dim + 1];
-      const PetscReal z = points[p * dim + 2];
+      const PetscReal x = points[p * dim + 0], y = points[p * dim + 1], z = points[p * dim + 2];
 
       /* {2 y z, 0, 0} */
       B[p * p_inc + 0 * b_inc + 0 * c_inc] = 2. * y * z;
@@ -105,15 +99,11 @@ static PetscErrorCode PetscSpaceEvaluate_WXY(PetscSpace sp, PetscInt npoints, co
       B[p * p_inc + 5 * b_inc + 2 * c_inc] = -3. * y * z;
     }
   }
-  if (D) {
-    PetscInt p_inc = Nb * Nc * dim;
-    PetscInt b_inc = Nc * dim;
-    PetscInt c_inc = dim;
+  if (D != NULL) {
+    PetscInt p_inc = Nb * Nc * dim, b_inc = Nc * dim, c_inc = dim;
 
     for (PetscInt p = 0; p < npoints; p++) {
-      const PetscReal x = points[p * dim + 0];
-      const PetscReal y = points[p * dim + 1];
-      const PetscReal z = points[p * dim + 2];
+      const PetscReal x = points[p * dim + 0], y = points[p * dim + 1], z = points[p * dim + 2];
 
       /* {2 y z, 0, 0} */
       D[p * p_inc + 0 * b_inc + 0 * c_inc + 0] = 0.;
@@ -177,10 +167,8 @@ static PetscErrorCode PetscSpaceEvaluate_WXY(PetscSpace sp, PetscInt npoints, co
       D[p * p_inc + 5 * b_inc + 2 * c_inc + 2] = -3. * y;
     }
   }
-  if (H) {
-    PetscInt p_inc = Nb * Nc * dim * dim;
-    PetscInt b_inc = Nc * dim * dim;
-    PetscInt c_inc = dim * dim;
+  if (H != NULL) {
+    PetscInt p_inc = Nb * Nc * dim * dim, b_inc = Nc * dim * dim, c_inc = dim * dim;
 
     for (PetscInt p = 0; p < npoints; p++) {
       /* {2 y z, 0, 0} */

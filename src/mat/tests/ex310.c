@@ -59,24 +59,24 @@ int main(int argc, char **argv)
   type = size == 1 ? MATSEQBAIJ : MATMPIBAIJ;
   PetscCall(PetscObjectTypeCompare((PetscObject)A, type, &match));
   PetscCall(MatGetType(A, &actual));
-  PetscCheck(match, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected BAIJ matrix type %s", actual);
+  PetscCheck(match == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected BAIJ matrix type %s", actual);
   PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &Aref));
-  if (testlibxsmm) {
+  if (testlibxsmm == PETSC_TRUE) {
     PetscCall(MatConvert(A, MATBAIJLIBXSMM, MAT_INITIAL_MATRIX, &Alibxsmm));
     type = size == 1 ? MATSEQBAIJLIBXSMM : MATMPIBAIJLIBXSMM;
     PetscCall(PetscObjectTypeCompare((PetscObject)Alibxsmm, type, &match));
     PetscCall(MatGetType(Alibxsmm, &actual));
-    PetscCheck(match, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected converted matrix type %s", actual);
+    PetscCheck(match == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected converted matrix type %s", actual);
     PetscCall(MatDuplicate(Alibxsmm, MAT_COPY_VALUES, &AlibxsmmDuplicate));
     PetscCall(PetscObjectTypeCompare((PetscObject)AlibxsmmDuplicate, type, &match));
     PetscCall(MatGetType(AlibxsmmDuplicate, &actual));
-    PetscCheck(match, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected duplicated matrix type %s", actual);
+    PetscCheck(match == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected duplicated matrix type %s", actual);
   }
 
   PetscCall(MatMatMult(Aref, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Cref));
   PetscCall(MatMatMult(A, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Cbaij));
   PetscCall(CheckEqual(Cbaij, Cref));
-  if (testlibxsmm) {
+  if (testlibxsmm == PETSC_TRUE) {
     PetscCall(MatMatMult(AlibxsmmDuplicate, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Clibxsmm));
     PetscCall(CheckEqual(Clibxsmm, Cref));
   }
@@ -84,17 +84,17 @@ int main(int argc, char **argv)
   PetscCall(MatMatMult(Aref, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &Cref));
   PetscCall(MatMatMult(A, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &Cbaij));
   PetscCall(CheckEqual(Cbaij, Cref));
-  if (testlibxsmm) {
+  if (testlibxsmm == PETSC_TRUE) {
     PetscCall(MatMatMult(AlibxsmmDuplicate, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &Clibxsmm));
     PetscCall(CheckEqual(Clibxsmm, Cref));
   }
 
-  if (testlibxsmm) {
+  if (testlibxsmm == PETSC_TRUE) {
     type = size == 1 ? MATSEQBAIJ : MATMPIBAIJ;
     PetscCall(MatConvert(Alibxsmm, type, MAT_INPLACE_MATRIX, &Alibxsmm));
     PetscCall(PetscObjectTypeCompare((PetscObject)Alibxsmm, type, &match));
     PetscCall(MatGetType(Alibxsmm, &actual));
-    PetscCheck(match, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected reverted matrix type %s", actual);
+    PetscCheck(match == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected reverted matrix type %s", actual);
   }
 
   PetscCall(MatDestroy(&Cbaij));

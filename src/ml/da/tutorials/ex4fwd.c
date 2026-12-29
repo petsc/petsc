@@ -36,10 +36,8 @@ static char help[] = "2D Shallow water equations forward model with MMS verifica
 static PetscErrorCode ComputeManufacturedError(Vec numerical, DM da, PetscReal time, PetscReal Lx, PetscReal Ly, PetscReal h0, PetscReal A, PetscReal *L1_error, PetscReal *L2_error, PetscReal *Linf_error)
 {
   const PetscScalar ***x_num;
-  PetscInt             xs, ys, xm, ym;
-  PetscInt             nx, ny;
-  PetscReal            dx, dy, dA;
-  PetscReal            L1_local = 0.0, L2_local = 0.0;
+  PetscInt             xs, ys, xm, ym, nx, ny;
+  PetscReal            dx, dy, dA, L1_local = 0.0, L2_local = 0.0;
   PetscReal            sums[2];
 
   PetscFunctionBeginUser;
@@ -53,10 +51,7 @@ static PetscErrorCode ComputeManufacturedError(Vec numerical, DM da, PetscReal t
 
   for (PetscInt j = ys; j < ys + ym; j++) {
     for (PetscInt i = xs; i < xs + xm; i++) {
-      PetscReal x = ((PetscReal)i + 0.5) * dx;
-      PetscReal y = ((PetscReal)j + 0.5) * dy;
-      PetscReal h_exact, hu_exact, hv_exact;
-      PetscReal error;
+      PetscReal x = ((PetscReal)i + 0.5) * dx, y = ((PetscReal)j + 0.5) * dy, h_exact, hu_exact, hv_exact, error;
 
       ManufacturedSolution2D(Lx, Ly, x, y, time, h0, A, &h_exact, &hu_exact, &hv_exact);
       error = PetscAbsReal(PetscRealPart(x_num[j][i][0]) - h_exact);
@@ -126,8 +121,8 @@ int main(int argc, char **argv)
   PetscCheck(nx > 0 && ny > 0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Grid dimensions must be positive");
   PetscCheck(steps >= 0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Number of steps must be non-negative");
   PetscCheck(dt > 0.0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Time step must be positive");
-  PetscCheck(!test_mms_spatial_order || steps > 0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "-test_mms_spatial_order requires -steps > 0 (got %" PetscInt_FMT ")", steps);
-  PetscCheck(!test_mms_spatial_order || conv_refine >= 2, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "-conv_refine must be >= 2 for spatial-order check (got %" PetscInt_FMT ")", conv_refine);
+  PetscCheck(test_mms_spatial_order == PETSC_FALSE || steps > 0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "-test_mms_spatial_order requires -steps > 0 (got %" PetscInt_FMT ")", steps);
+  PetscCheck(test_mms_spatial_order == PETSC_FALSE || conv_refine >= 2, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "-conv_refine must be >= 2 for spatial-order check (got %" PetscInt_FMT ")", conv_refine);
   PetscCheck(verification_freq > 0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "-verification_freq must be positive (got %" PetscInt_FMT ")", verification_freq);
 
   cfg.Lx         = Lx;
@@ -139,11 +134,9 @@ int main(int argc, char **argv)
   cfg.Ay         = Ay;
   cfg.verify_mms = verify_mms;
 
-  if (test_mms_spatial_order) {
+  if (test_mms_spatial_order == PETSC_TRUE) {
     PetscInt  medium_nx = conv_refine * conv_nx_coarse, medium_ny = conv_refine * conv_ny_coarse, fine_nx = conv_refine * medium_nx, fine_ny = conv_refine * medium_ny;
-    PetscReal coarse_L1, coarse_L2, coarse_Linf, medium_L1, medium_L2, medium_Linf, fine_L1, fine_L2, fine_Linf;
-    PetscReal order_cm_L1, order_cm_L2, order_cm_Linf;
-    PetscReal order_mf_L1, order_mf_L2, order_mf_Linf;
+    PetscReal coarse_L1, coarse_L2, coarse_Linf, medium_L1, medium_L2, medium_Linf, fine_L1, fine_L2, fine_Linf, order_cm_L1, order_cm_L2, order_cm_Linf, order_mf_L1, order_mf_L2, order_mf_Linf;
 
     /* MMS spatial-order check: each refinement reuses cfg with Ay=Ax=A and verify_mms=TRUE
        so the manufactured source is symmetric in x/y. */
@@ -191,14 +184,14 @@ int main(int argc, char **argv)
     for (PetscInt step = 1; step <= steps; step++) {
       PetscReal time = step * dt;
       PetscCall(ShallowWaterStep2DVec(sw_ctx, (step - 1) * dt, x_numerical));
-      if (verify_mms && (step % verification_freq == 0 || step == steps)) {
+      if (verify_mms == PETSC_TRUE && (step % verification_freq == 0 || step == steps)) {
         PetscReal L1_err, L2_err, Linf_err;
         PetscCall(ComputeManufacturedError(x_numerical, da_state, time, Lx, Ly, h0, Ax, &L1_err, &L2_err, &Linf_err));
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Step %4" PetscInt_FMT ", time %6.3f  L1=%.5e  L2=%.5e  Linf=%.5e\n", step, (double)time, (double)L1_err, (double)L2_err, (double)Linf_err));
       } else if (step == steps || (progress_freq > 0 && step % progress_freq == 0)) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Step %4" PetscInt_FMT ", time %6.3f  Forward step complete\n", step, (double)time));
     }
 
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, verify_mms ? "\nMMS forward run complete.\n" : "\nForward simulation complete.\n"));
+    PetscCall(PetscPrintf(PETSC_COMM_WORLD, verify_mms == PETSC_TRUE ? "\nMMS forward run complete.\n" : "\nForward simulation complete.\n"));
     PetscCall(VecDestroy(&x_numerical));
     PetscCall(ShallowWater2DContextDestroy(&sw_ctx));
     PetscCall(DMDestroy(&da_state));

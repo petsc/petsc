@@ -128,11 +128,10 @@ static void g0_1(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
  * variable right */
 static void g1_phi_right(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  PetscInt           i, j;
   const PetscScalar *pphiDer = &u_x[uOff_x[PHI]]; // get derivative of the 'right' ("dg") and apply to
                                                   // live var "df"
-  for (i = 0; i < dim; ++i)
-    for (j = 0; j < dim; ++j)
+  for (PetscInt i = 0; i < dim; ++i)
+    for (PetscInt j = 0; j < dim; ++j)
       //  indexing with inner, j, index generates the left live variable [dy,-]
       //  by convention, put j index on right, with i destination: [ d/dy,
       //  -d/dx]'
@@ -142,38 +141,34 @@ static void g1_phi_right(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscI
  * data variable left */
 static void g1_njz_left(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  PetscInt           i, j;
   const PetscScalar *jzDer = &u_x[uOff_x[JZ]]; // get derivative of the 'left' ("df") and apply to live
                                                // var "dg"
-  for (i = 0; i < dim; ++i)
-    for (j = 0; j < dim; ++j)
+  for (PetscInt i = 0; i < dim; ++i)
+    for (PetscInt j = 0; j < dim; ++j)
       // live right: Der[i] * K: Der[j] --> j: [d/dy, -d/dx]'
       g1[j] += -jzDer[i] * s_K[i][j];
 }
 /* 'left' Poisson bracket -< . , psi> */
 static void g1_npsi_right(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  PetscInt           i, j;
   const PetscScalar *psiDer = &u_x[uOff_x[PSI]];
-  for (i = 0; i < dim; ++i)
-    for (j = 0; j < dim; ++j) g1[i] += -s_K[i][j] * psiDer[j];
+  for (PetscInt i = 0; i < dim; ++i)
+    for (PetscInt j = 0; j < dim; ++j) g1[i] += -s_K[i][j] * psiDer[j];
 }
 
 /* < Omega , . > */
 static void g1_omega_left(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  PetscInt           i;
   const PetscScalar *pOmegaDer = &u_x[uOff_x[OMEGA]];
-  for (i = 0; i < dim; ++i)
+  for (PetscInt i = 0; i < dim; ++i)
     for (PetscInt j = 0; j < dim; ++j) g1[j] += pOmegaDer[i] * s_K[i][j];
 }
 
 /* < psi , . > */
 static void g1_psi_left(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  PetscInt           i;
   const PetscScalar *pPsiDer = &u_x[uOff_x[PSI]];
-  for (i = 0; i < dim; ++i)
+  for (PetscInt i = 0; i < dim; ++i)
     for (PetscInt j = 0; j < dim; ++j) g1[j] += pPsiDer[i] * s_K[i][j];
 }
 
@@ -203,14 +198,11 @@ static PetscScalar poissonBracket(PetscInt dim, const PetscScalar df[], const Pe
 //
 static void f0_Omega(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscScalar *omegaDer = &u_x[uOff_x[OMEGA]];
-  const PetscScalar *psiDer   = &u_x[uOff_x[PSI]];
-  const PetscScalar *phiDer   = &u_x[uOff_x[PHI]];
-  const PetscScalar *jzDer    = &u_x[uOff_x[JZ]];
+  const PetscScalar *omegaDer = &u_x[uOff_x[OMEGA]], *psiDer = &u_x[uOff_x[PSI]], *phiDer = &u_x[uOff_x[PHI]], *jzDer = &u_x[uOff_x[JZ]];
 
   f0[0] += poissonBracket(dim, omegaDer, phiDer) - poissonBracket(dim, jzDer, psiDer);
 
-  if (u_t) f0[0] += u_t[OMEGA];
+  if (u_t != NULL) f0[0] += u_t[OMEGA];
 }
 
 static void f1_Omega(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
@@ -224,14 +216,13 @@ static void f1_Omega(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt u
 // d/dt + {psi,phi} - eta j_z
 static void f0_psi_4f(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscScalar *psiDer = &u_x[uOff_x[PSI]];
-  const PetscScalar *phiDer = &u_x[uOff_x[PHI]];
-  PetscReal          eta    = PetscRealPart(constants[ETA_CONST]);
+  const PetscScalar *psiDer = &u_x[uOff_x[PSI]], *phiDer = &u_x[uOff_x[PHI]];
+  PetscReal          eta = PetscRealPart(constants[ETA_CONST]);
 
   f0[0] = -eta * u[uOff[JZ]];
   f0[0] += poissonBracket(dim, psiDer, phiDer);
 
-  if (u_t) f0[0] += u_t[PSI];
+  if (u_t != NULL) f0[0] += u_t[PSI];
   // printf("psiDer = %20.15e %20.15e psi = %20.15e
 }
 
@@ -242,7 +233,7 @@ static void f0_psi_2f(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt 
 
   f0[0] = -eta * u[uOff[JZ]];
 
-  if (u_t) f0[0] += u_t[PSI];
+  if (u_t != NULL) f0[0] += u_t[PSI];
   // printf("psiDer = %20.15e %20.15e psi = %20.15e
 }
 
@@ -311,7 +302,7 @@ static PetscErrorCode Monitor(TS ts, PetscInt stepi, PetscReal time, Vec X, void
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "\t\t ***************** Monitor: SNES diverged with reason %d.\n", (int)reason));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (stepi > ctx->plotStep && ctx->plotting) {
+  if (stepi > ctx->plotStep && ctx->plotting == PETSC_TRUE) {
     ctx->plotting = PETSC_FALSE; /* was doing diagnostics, now done */
     ctx->plotIdx++;
   }
@@ -323,7 +314,7 @@ static PetscErrorCode Monitor(TS ts, PetscInt stepi, PetscReal time, Vec X, void
     PetscReal   val;
     PetscScalar tt[12]; // FE integral seems to need a large array
     PetscDS     prob;
-    if (!ctx->plotting) { /* first step of possible backtracks */
+    if (ctx->plotting == PETSC_FALSE) { /* first step of possible backtracks */
       ctx->plotting = PETSC_TRUE;
     } else {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\t\t ?????? ------\n"));
@@ -378,9 +369,8 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *ctx, DM *dm)
 
   PetscFunctionBeginUser;
   PetscCall(PetscStrlen(filename, &len));
-  if (len) {
-    PetscCall(DMPlexCreateFromFile(comm, filename, "", PETSC_TRUE, dm));
-  } else {
+  if (len) PetscCall(DMPlexCreateFromFile(comm, filename, "", PETSC_TRUE, dm));
+  else {
     PetscCall(DMCreate(comm, dm));
     PetscCall(DMSetType(*dm, DMPLEX));
   }
@@ -399,10 +389,10 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *ctx, DM *dm)
     PetscOptionsBegin(comm, "", "Mesh conversion options", "DMPLEX");
     PetscCall(PetscOptionsFList("-dm_plex_convert_type", "Convert DMPlex to another format", "mhd", DMList, DMPLEX, convType, sizeof(convType), &flg));
     PetscOptionsEnd();
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       DM dmConv;
       PetscCall(DMConvert(*dm, convType, &dmConv));
-      if (dmConv) {
+      if (dmConv != NULL) {
         PetscCall(DMDestroy(dm));
         *dm = dmConv;
       }
@@ -412,7 +402,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *ctx, DM *dm)
   {
     PetscBool hasLabel;
     PetscCall(DMHasLabel(*dm, "marker", &hasLabel));
-    if (!hasLabel) PetscCall(CreateBCLabel(*dm, "marker"));
+    if (hasLabel == PETSC_FALSE) PetscCall(CreateBCLabel(*dm, "marker"));
   }
   PetscCall(PetscObjectSetName((PetscObject)*dm, "Mesh"));
   PetscCall(DMViewFromOptions(*dm, NULL, "-dm_view_mhd"));
@@ -464,8 +454,6 @@ static PetscErrorCode initialSolution_Jz(PetscInt dim, PetscReal time, const Pet
 
 static PetscErrorCode SetupProblem(PetscDS prob, DM dm, AppCtx *ctx)
 {
-  PetscInt f;
-
   PetscFunctionBeginUser;
   // for both 2 & 4 field (j_z is same)
   PetscCall(PetscDSSetJacobian(prob, JZ, JZ, g0_1, NULL, NULL, NULL));
@@ -503,7 +491,7 @@ static PetscErrorCode SetupProblem(PetscDS prob, DM dm, AppCtx *ctx)
     // scales[TEST_CONST] = (PetscReal)ctx->testType; -- how to make work with complex
     PetscCall(PetscDSSetConstants(prob, NUM_CONSTS, scales));
   }
-  for (f = 0; f < ctx->Nf; ++f) {
+  for (PetscInt f = 0; f < ctx->Nf; ++f) {
     ctx->initialFuncs[f] = NULL;
     PetscCall(PetscDSSetImplicit(prob, f, PETSC_TRUE));
   }
@@ -523,9 +511,7 @@ static PetscErrorCode SetupProblem(PetscDS prob, DM dm, AppCtx *ctx)
       PetscCall(PetscDSAddBoundary(prob, DM_BC_ESSENTIAL, "Omega for tilt test", label, 1, &id, OMEGA, 0, NULL, (PetscVoidFn *)initialSolution_Omega, NULL, ctx, NULL));
       PetscCall(PetscDSAddBoundary(prob, DM_BC_ESSENTIAL, "Phi for tilt test", label, 1, &id, PHI, 0, NULL, (PetscVoidFn *)initialSolution_Phi, NULL, ctx, NULL));
     }
-  } else {
-    PetscCheck(0, PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unsupported test type: %s (%d)", testTypes[PetscMin(ctx->testType, NUM_TEST_TYPES)], (int)ctx->testType);
-  }
+  } else PetscCheck(0, PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unsupported test type: %s (%d)", testTypes[PetscMin(ctx->testType, NUM_TEST_TYPES)], (int)ctx->testType);
   PetscCall(PetscDSSetContext(prob, 0, ctx));
   PetscCall(PetscDSSetFromOptions(prob));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -552,7 +538,7 @@ static PetscErrorCode MassMatrix(TS ts, PetscReal t, Vec U, Mat M, void *actx)
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(PetscObjectQuery((PetscObject)dm, "ex48_mass_dm", (PetscObject *)&dmc));
-  if (!dmc) {
+  if (dmc == NULL) {
     PetscCall(DMClone(dm, &dmc));
     PetscCall(DMCopyDisc(dm, dmc));
     PetscCall(DMGetDS(dmc, &ds));
@@ -585,7 +571,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *ctx)
   const PetscInt dim = ctx->dim;
   PetscFE        fe[NUM_COMP];
   PetscDS        prob;
-  PetscInt       Nf           = ctx->Nf, f;
+  PetscInt       Nf           = ctx->Nf;
   PetscBool      cell_simplex = PETSC_TRUE;
   MPI_Comm       comm         = PetscObjectComm((PetscObject)dm);
 
@@ -609,15 +595,15 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *ctx)
   /* Set discretization and boundary conditions for each mesh */
   PetscCall(DMCreateDS(dm));
   PetscCall(DMGetDS(dm, &prob));
-  for (f = 0; f < Nf; ++f) PetscCall(PetscDSSetDiscretization(prob, f, (PetscObject)fe[f]));
+  for (PetscInt f = 0; f < Nf; ++f) PetscCall(PetscDSSetDiscretization(prob, f, (PetscObject)fe[f]));
   PetscCall(SetupProblem(prob, dm, ctx));
   cdm = dm;
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     if (dm != cdm) PetscCall(PetscObjectSetName((PetscObject)cdm, "Coarse"));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
-  for (f = 0; f < Nf; ++f) PetscCall(PetscFEDestroy(&fe[f]));
+  for (PetscInt f = 0; f < Nf; ++f) PetscCall(PetscFEDestroy(&fe[f]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

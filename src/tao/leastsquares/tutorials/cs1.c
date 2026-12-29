@@ -63,7 +63,7 @@ static PetscErrorCode SetTaoOptionsFromUserOptions(Tao tao, AppCtx *ctx)
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOBRGN, &isbrgn));
-  if (isbrgn) {
+  if (isbrgn == PETSC_TRUE) {
     switch (ctx->tType) {
     case TEST_LM:
       PetscCall(TaoBRGNSetRegularizationType(tao, TAOBRGN_REGULARIZATION_LM));
@@ -87,7 +87,7 @@ static PetscErrorCode TestOutType(Tao tao, AppCtx *ctx)
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOBRGN, &isbrgn));
-  if (isbrgn) {
+  if (isbrgn == PETSC_TRUE) {
     TaoBRGNRegularizationType type;
 
     PetscCall(TaoBRGNGetRegularizationType(tao, &type));
@@ -123,7 +123,6 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *ctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*--------------------------------------------------------------------*/
 int main(int argc, char **argv)
 {
   Vec       x, f; /* solution, function f(x) = A*x-b */
@@ -181,7 +180,7 @@ int main(int argc, char **argv)
   PetscCall(TaoSolve(tao));
 
   /* XH: Debug: View the result, function and Jacobian.  */
-  if (user.view_sol) {
+  if (user.view_sol == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "-------- result x, residual f=A*x-b, and Jacobian=A. -------- \n"));
     PetscCall(VecView(x, PETSC_VIEWER_STDOUT_SELF));
     PetscCall(VecView(f, PETSC_VIEWER_STDOUT_SELF));
@@ -203,11 +202,9 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/*--------------------------------------------------------------------*/
 PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
 {
   AppCtx          *user = (AppCtx *)ptr;
-  PetscInt         n;
   const PetscReal *x;
   PetscReal       *b = user->b, *f;
 
@@ -218,7 +215,7 @@ PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
   /* Even for linear least square, we do not direct use matrix operation f = A*x - b now, just for future modification and compatibility for nonlinear least square */
   for (PetscInt m = 0; m < M; m++) {
     f[m] = -b[m];
-    for (n = 0; n < N; n++) f[m] += user->A[m][n] * x[n];
+    for (PetscInt n = 0; n < N; n++) f[m] += user->A[m][n] * x[n];
   }
   PetscCall(VecRestoreArrayRead(X, &x));
   PetscCall(VecRestoreArray(F, &f));
@@ -226,12 +223,10 @@ PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------------------*/
 /* J[m][n] = df[m]/dx[n] */
 PetscErrorCode EvaluateJacobian(Tao tao, Vec X, Mat J, Mat Jpre, void *ptr)
 {
   AppCtx          *user = (AppCtx *)ptr;
-  PetscInt         n;
   const PetscReal *x;
 
   PetscFunctionBegin;
@@ -239,7 +234,7 @@ PetscErrorCode EvaluateJacobian(Tao tao, Vec X, Mat J, Mat Jpre, void *ptr)
   /* XH: TODO:  For linear least square, we can just set J=A fixed once, instead of keep update it! Maybe just create a function getFixedJacobian?
     For nonlinear least square, we require x to compute J, keep codes here for future nonlinear least square*/
   for (PetscInt m = 0; m < M; ++m) {
-    for (n = 0; n < N; ++n) user->J[m][n] = user->A[m][n];
+    for (PetscInt n = 0; n < N; ++n) user->J[m][n] = user->A[m][n];
   }
 
   PetscCall(MatSetValues(J, M, user->idm, N, user->idn, (PetscReal *)user->J, INSERT_VALUES));
@@ -251,7 +246,6 @@ PetscErrorCode EvaluateJacobian(Tao tao, Vec X, Mat J, Mat Jpre, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------ */
 /* Currently fixed matrix, in future may be dynamic for D(x)? */
 PetscErrorCode FormDictionaryMatrix(Mat D, AppCtx *user)
 {
@@ -264,7 +258,6 @@ PetscErrorCode FormDictionaryMatrix(Mat D, AppCtx *user)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------ */
 PetscErrorCode FormStartingPoint(Vec X)
 {
   PetscFunctionBegin;
@@ -272,11 +265,10 @@ PetscErrorCode FormStartingPoint(Vec X)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ---------------------------------------------------------------------- */
 PetscErrorCode InitializeUserData(AppCtx *user)
 {
   PetscReal *b = user->b; /* **A=user->A, but we don't know the dimension of A in this way, how to fix? */
-  PetscInt   m, n, k;     /* loop index for M,N,K dimension. */
+  PetscInt   m, n;
 
   PetscFunctionBegin;
   /* b = A*x while x = [0;0;1;0;0] here*/
@@ -313,13 +305,13 @@ PetscErrorCode InitializeUserData(AppCtx *user)
   user->A[m][n++] = 0.80;
 
   /* initialize to 0 */
-  for (k = 0; k < K; k++) {
+  for (PetscInt k = 0; k < K; k++) {
     for (n = 0; n < N; n++) user->D[k][n] = 0.0;
   }
   /* Choice I: set D to identity matrix of size N*N for testing */
   /* for (k=0; k<K; k++) user->D[k][k] = 1.0; */
   /* Choice II: set D to Backward difference matrix of size (N-1)*N, with zero extended boundary assumption */
-  for (k = 0; k < K; k++) {
+  for (PetscInt k = 0; k < K; k++) {
     user->D[k][k]     = -1.0;
     user->D[k][k + 1] = 1.0;
   }

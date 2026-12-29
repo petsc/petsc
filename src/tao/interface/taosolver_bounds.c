@@ -18,15 +18,15 @@ PetscErrorCode TaoSetVariableBounds(Tao tao, Vec XL, Vec XU)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (XL) PetscValidHeaderSpecific(XL, VEC_CLASSID, 2);
-  if (XU) PetscValidHeaderSpecific(XU, VEC_CLASSID, 3);
+  if (XL != NULL) PetscValidHeaderSpecific(XL, VEC_CLASSID, 2);
+  if (XU != NULL) PetscValidHeaderSpecific(XU, VEC_CLASSID, 3);
   PetscCall(PetscObjectReference((PetscObject)XL));
   PetscCall(PetscObjectReference((PetscObject)XU));
   PetscCall(VecDestroy(&tao->XL));
   PetscCall(VecDestroy(&tao->XU));
   tao->XL      = XL;
   tao->XU      = XU;
-  tao->bounded = (PetscBool)(XL || XU);
+  tao->bounded = (PetscBool)(XL != NULL || XU != NULL);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -59,7 +59,7 @@ PetscErrorCode TaoSetVariableBoundsRoutine(Tao tao, PetscErrorCode (*func)(Tao t
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   tao->user_boundsP       = ctx;
   tao->ops->computebounds = func;
-  tao->bounded            = func ? PETSC_TRUE : PETSC_FALSE;
+  tao->bounded            = func != NULL ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -83,8 +83,8 @@ PetscErrorCode TaoGetVariableBounds(Tao tao, Vec *XL, Vec *XU)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (XL) *XL = tao->XL;
-  if (XU) *XU = tao->XU;
+  if (XL != NULL) *XL = tao->XL;
+  if (XU != NULL) *XU = tao->XU;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -105,12 +105,12 @@ PetscErrorCode TaoComputeVariableBounds(Tao tao)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (tao->ops->computebounds) {
-    if (!tao->XL) {
+  if (tao->ops->computebounds != NULL) {
+    if (tao->XL == NULL) {
       PetscCall(VecDuplicate(tao->solution, &tao->XL));
       PetscCall(VecSet(tao->XL, PETSC_NINFINITY));
     }
-    if (!tao->XU) {
+    if (tao->XU == NULL) {
       PetscCall(VecDuplicate(tao->solution, &tao->XU));
       PetscCall(VecSet(tao->XU, PETSC_INFINITY));
     }
@@ -137,15 +137,15 @@ PetscErrorCode TaoSetInequalityBounds(Tao tao, Vec IL, Vec IU)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (IL) PetscValidHeaderSpecific(IL, VEC_CLASSID, 2);
-  if (IU) PetscValidHeaderSpecific(IU, VEC_CLASSID, 3);
+  if (IL != NULL) PetscValidHeaderSpecific(IL, VEC_CLASSID, 2);
+  if (IU != NULL) PetscValidHeaderSpecific(IU, VEC_CLASSID, 3);
   PetscCall(PetscObjectReference((PetscObject)IL));
   PetscCall(PetscObjectReference((PetscObject)IU));
   PetscCall(VecDestroy(&tao->IL));
   PetscCall(VecDestroy(&tao->IU));
   tao->IL               = IL;
   tao->IU               = IU;
-  tao->ineq_doublesided = (PetscBool)(IL || IU);
+  tao->ineq_doublesided = (PetscBool)(IL != NULL || IU != NULL);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -169,8 +169,8 @@ PetscErrorCode TaoGetInequalityBounds(Tao tao, Vec *IL, Vec *IU)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (IL) *IL = tao->IL;
-  if (IU) *IU = tao->IU;
+  if (IL != NULL) *IL = tao->IL;
+  if (IU != NULL) *IU = tao->IU;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -231,10 +231,10 @@ PetscErrorCode TaoSetConstraintsRoutine(Tao tao, Vec c, PetscErrorCode (*func)(T
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (c) PetscValidHeaderSpecific(c, VEC_CLASSID, 2);
+  if (c != NULL) PetscValidHeaderSpecific(c, VEC_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)c));
   PetscCall(VecDestroy(&tao->constraints));
-  tao->constrained             = func ? PETSC_TRUE : PETSC_FALSE;
+  tao->constrained             = func != NULL ? PETSC_TRUE : PETSC_FALSE;
   tao->constraints             = c;
   tao->user_conP               = ctx;
   tao->ops->computeconstraints = func;
@@ -271,7 +271,7 @@ PetscErrorCode TaoComputeDualVariables(Tao tao, Vec DL, Vec DU)
   PetscValidHeaderSpecific(DU, VEC_CLASSID, 3);
   PetscCheckSameComm(tao, 1, DL, 2);
   PetscCheckSameComm(tao, 1, DU, 3);
-  if (tao->ops->computedual) PetscUseTypeMethod(tao, computedual, DL, DU);
+  if (tao->ops->computedual != NULL) PetscUseTypeMethod(tao, computedual, DL, DU);
   else {
     PetscCall(VecSet(DL, 0.0));
     PetscCall(VecSet(DU, 0.0));
@@ -299,8 +299,8 @@ PetscErrorCode TaoGetDualVariables(Tao tao, Vec *DE, Vec *DI)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (DE) *DE = tao->DE;
-  if (DI) *DI = tao->DI;
+  if (DE != NULL) *DE = tao->DE;
+  if (DI != NULL) *DI = tao->DI;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -329,10 +329,10 @@ PetscErrorCode TaoSetEqualityConstraintsRoutine(Tao tao, Vec ce, PetscErrorCode 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (ce) PetscValidHeaderSpecific(ce, VEC_CLASSID, 2);
+  if (ce != NULL) PetscValidHeaderSpecific(ce, VEC_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)ce));
   PetscCall(VecDestroy(&tao->constraints_equality));
-  tao->eq_constrained                  = func ? PETSC_TRUE : PETSC_FALSE;
+  tao->eq_constrained                  = func != NULL ? PETSC_TRUE : PETSC_FALSE;
   tao->constraints_equality            = ce;
   tao->user_con_equalityP              = ctx;
   tao->ops->computeequalityconstraints = func;
@@ -366,9 +366,9 @@ PetscErrorCode TaoGetEqualityConstraintsRoutine(Tao tao, Vec *ci, PetscErrorCode
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (ci) *ci = tao->constraints_equality;
-  if (func) *func = tao->ops->computeequalityconstraints;
-  if (ctx) *(void **)ctx = tao->user_con_equalityP;
+  if (ci != NULL) *ci = tao->constraints_equality;
+  if (func != NULL) *func = tao->ops->computeequalityconstraints;
+  if (ctx != NULL) *(void **)ctx = tao->user_con_equalityP;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -397,11 +397,11 @@ PetscErrorCode TaoSetInequalityConstraintsRoutine(Tao tao, Vec ci, PetscErrorCod
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (ci) PetscValidHeaderSpecific(ci, VEC_CLASSID, 2);
+  if (ci != NULL) PetscValidHeaderSpecific(ci, VEC_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)ci));
   PetscCall(VecDestroy(&tao->constraints_inequality));
   tao->constraints_inequality            = ci;
-  tao->ineq_constrained                  = func ? PETSC_TRUE : PETSC_FALSE;
+  tao->ineq_constrained                  = func != NULL ? PETSC_TRUE : PETSC_FALSE;
   tao->user_con_inequalityP              = ctx;
   tao->ops->computeinequalityconstraints = func;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -434,9 +434,9 @@ PetscErrorCode TaoGetInequalityConstraintsRoutine(Tao tao, Vec *ci, PetscErrorCo
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (ci) *ci = tao->constraints_inequality;
-  if (func) *func = tao->ops->computeinequalityconstraints;
-  if (ctx) *(void **)ctx = tao->user_con_inequalityP;
+  if (ci != NULL) *ci = tao->constraints_inequality;
+  if (func != NULL) *func = tao->ops->computeinequalityconstraints;
+  if (ctx != NULL) *(void **)ctx = tao->user_con_inequalityP;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

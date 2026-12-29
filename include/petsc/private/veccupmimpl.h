@@ -8,7 +8,7 @@ PETSC_INTERN PetscErrorCode PetscNvshmemInitializeCheck(void);
 PETSC_INTERN PetscErrorCode PetscNvshmemMalloc(size_t, void **);
 PETSC_INTERN PetscErrorCode PetscNvshmemCalloc(size_t, void **);
 PETSC_INTERN PetscErrorCode PetscNvshmemFree_Private(void *);
-  #define PetscNvshmemFree(ptr) ((PetscErrorCode)((ptr) && (PetscNvshmemFree_Private(ptr) || ((ptr) = PETSC_NULLPTR, PETSC_SUCCESS))))
+  #define PetscNvshmemFree(ptr) ((PetscErrorCode)((ptr) != NULL && (PetscNvshmemFree_Private(ptr) || ((ptr) = PETSC_NULLPTR, PETSC_SUCCESS))))
 PETSC_INTERN PetscErrorCode PetscNvshmemSum(PetscInt, PetscScalar *, const PetscScalar *);
 PETSC_INTERN PetscErrorCode PetscNvshmemMax(PetscInt, PetscReal *, const PetscReal *);
 #else
@@ -71,24 +71,20 @@ class PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL VecSeq_CUPM;
 template <device::cupm::DeviceType>
 class PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL VecMPI_CUPM;
 
-// ==========================================================================================
 // Vec_CUPMBase
 //
 // Base class for the VecSeq and VecMPI CUPM implementations. On top of the usual DeviceType
 // template parameter it also uses CRTP to be able to use values/calls specific to either
 // VecSeq or VecMPI. This is in effect "inside-out" polymorphism.
-// ==========================================================================================
 template <device::cupm::DeviceType T, typename Derived>
 class PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL Vec_CUPMBase : protected device::cupm::impl::CUPMObject<T> {
 public:
   PETSC_CUPMOBJECT_HEADER(T);
 
-  // ==========================================================================================
   // Vec_CUPMBase::VectorArray
   //
   // RAII versions of the get/restore array routines. Determines constness of the pointer type,
   // holds the pointer itself provides the implicit conversion operator
-  // ==========================================================================================
   template <PetscMemType, PetscMemoryAccessMode>
   class VectorArray;
 
@@ -243,7 +239,6 @@ public:
   static PetscErrorCode Convert_IMPL_IMPLCUPM(Vec) noexcept;
 };
 
-// ==========================================================================================
 // Vec_CUPMBase::VectorArray
 //
 // RAII versions of the get/restore array routines. Determines constness of the pointer type,
@@ -252,7 +247,6 @@ public:
 // On construction this calls the moral equivalent of Vec[CUPM]GetArray[Read|Write]()
 // (depending on PetscMemoryAccessMode) and on destruction automatically restores the array
 // for you
-// ==========================================================================================
 template <device::cupm::DeviceType T, typename D>
 template <PetscMemType MT, PetscMemoryAccessMode MA>
 class Vec_CUPMBase<T, D>::VectorArray : public device::cupm::impl::RestoreableArray<T, MT, MA> {
@@ -266,9 +260,7 @@ private:
   Vec v_ = nullptr;
 };
 
-// ==========================================================================================
 // Vec_CUPMBase::VectorArray - Public API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T, typename D>
 template <PetscMemType MT, PetscMemoryAccessMode MA>
@@ -288,9 +280,7 @@ inline Vec_CUPMBase<T, D>::VectorArray<MT, MA>::~VectorArray() noexcept
   PetscFunctionReturnVoid();
 }
 
-// ==========================================================================================
 // Vec_CUPMBase - Protected API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T, typename D>
 inline PetscErrorCode Vec_CUPMBase<T, D>::ResetAllocatedDevicePtr_(PetscDeviceContext dctx, Vec v, PetscScalar *new_value) noexcept
@@ -298,10 +288,9 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::ResetAllocatedDevicePtr_(PetscDeviceCo
   auto &device_array = VecCUPMCast(v)->array_allocated_d;
 
   PetscFunctionBegin;
-  if (device_array) {
-    if (PetscDefined(HAVE_NVSHMEM) && VecCUPMCast(v)->nvshmem) {
-      PetscCall(PetscNvshmemFree(device_array));
-    } else {
+  if (device_array != nullptr) {
+    if (PetscDefined(HAVE_NVSHMEM) && VecCUPMCast(v)->nvshmem == PETSC_TRUE) PetscCall(PetscNvshmemFree(device_array));
+    else {
       cupmStream_t stream;
 
       PetscCall(GetHandlesFrom_(dctx, &stream));
@@ -323,9 +312,9 @@ inline PetscErrorCode VecCUPMCheckMinimumPinnedMemory_Internal(Vec v, PetscBool 
   PetscFunctionBegin;
   PetscObjectOptionsBegin(PetscObjectCast(v));
   PetscCall(PetscOptionsRangeInt("-vec_pinned_memory_min", "Minimum size (in bytes) for an allocation to use pinned memory on host", "VecSetPinnedMemoryMin", mem, &mem, &flg, 0, std::numeric_limits<decltype(mem)>::max()));
-  if (flg) v->minimum_bytes_pinned_memory = mem;
+  if (flg == PETSC_TRUE) v->minimum_bytes_pinned_memory = mem;
   PetscOptionsEnd();
-  if (set) *set = flg;
+  if (set != nullptr) *set = flg;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -336,7 +325,7 @@ template <typename CastFunctionType>
 inline PetscErrorCode Vec_CUPMBase<T, D>::VecAllocateCheck_(Vec v, void *&dest, CastFunctionType &&cast) noexcept
 {
   PetscFunctionBegin;
-  if (PetscLikely(dest)) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscLikely(dest != nullptr)) PetscFunctionReturn(PETSC_SUCCESS);
   // do the check here so we don't have to do it in every function
   PetscCall(checkCupmBlasIntCast(v->map->n));
   {
@@ -363,7 +352,7 @@ template <device::cupm::DeviceType T, typename D>
 inline PetscErrorCode Vec_CUPMBase<T, D>::VecCUPMAllocateCheck_(Vec v) noexcept
 {
   PetscFunctionBegin;
-  if (!v->spptr) {
+  if (v->spptr == nullptr) {
     /*
       This is where v first gets a CUPM device array, which only the CUPM vector types use. If v is
       any other type, such as VECSEQ, its operations ignore that array, so any result a device
@@ -374,7 +363,8 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::VecCUPMAllocateCheck_(Vec v) noexcept
     PetscBool iscupm;
 
     PetscCall(PetscObjectTypeCompareAny(PetscObjectCast(v), &iscupm, VECSEQCUPM(), VECMPICUPM(), ""));
-    PetscCheck(iscupm, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vec type %s cannot hold a device array, it must be %s or %s. Obtain vectors for a device operation from MatCreateVecs(), or set their type with VecSetType()", PetscObjectCast(v)->type_name, VECSEQCUPM(), VECMPICUPM());
+    PetscCheck(iscupm == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vec type %s cannot hold a device array, it must be %s or %s. Obtain vectors for a device operation from MatCreateVecs(), or set their type with VecSetType()",
+               PetscObjectCast(v)->type_name, VECSEQCUPM(), VECMPICUPM());
   }
   PetscCall(VecAllocateCheck_(v, v->spptr, VecCUPMCast));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -385,18 +375,22 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::HostAllocateCheck_(PetscDeviceContext,
 {
   PetscFunctionBegin;
   PetscCall(VecIMPLAllocateCheck_(v));
-  if (auto &alloc = VecIMPLCast(v)->array_allocated) PetscFunctionReturn(PETSC_SUCCESS);
-  else {
-    PetscCall(VecCUPMCheckMinimumPinnedMemory_Internal(v));
-    {
-      const auto n     = v->map->n;
-      const auto useit = UseCUPMHostAlloc((n * sizeof(*alloc)) > v->minimum_bytes_pinned_memory);
+  {
+    auto &alloc = VecIMPLCast(v)->array_allocated;
 
-      v->pinned_memory = static_cast<decltype(v->pinned_memory)>(useit.value());
-      PetscCall(PetscMalloc1(n, &alloc));
+    if (alloc != nullptr) PetscFunctionReturn(PETSC_SUCCESS);
+    else {
+      PetscCall(VecCUPMCheckMinimumPinnedMemory_Internal(v));
+      {
+        const auto n     = v->map->n;
+        const auto useit = UseCUPMHostAlloc((n * sizeof(*alloc)) > v->minimum_bytes_pinned_memory);
+
+        v->pinned_memory = static_cast<decltype(v->pinned_memory)>(useit.value());
+        PetscCall(PetscMalloc1(n, &alloc));
+      }
+      if (VecIMPLCast(v)->array == nullptr) VecIMPLCast(v)->array = alloc;
+      if (v->offloadmask == PETSC_OFFLOAD_UNALLOCATED) v->offloadmask = PETSC_OFFLOAD_CPU;
     }
-    if (!VecIMPLCast(v)->array) VecIMPLCast(v)->array = alloc;
-    if (v->offloadmask == PETSC_OFFLOAD_UNALLOCATED) v->offloadmask = PETSC_OFFLOAD_CPU;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -406,18 +400,22 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::DeviceAllocateCheck_(PetscDeviceContex
 {
   PetscFunctionBegin;
   PetscCall(VecCUPMAllocateCheck_(v));
-  if (auto &alloc = VecCUPMCast(v)->array_d) PetscFunctionReturn(PETSC_SUCCESS);
-  else {
-    const auto   n                 = v->map->n;
-    auto        &array_allocated_d = VecCUPMCast(v)->array_allocated_d;
-    cupmStream_t stream;
+  {
+    auto &alloc = VecCUPMCast(v)->array_d;
 
-    PetscCall(GetHandlesFrom_(dctx, &stream));
-    PetscCall(PetscCUPMMallocAsync(&array_allocated_d, n, stream));
-    alloc = array_allocated_d;
-    if (v->offloadmask == PETSC_OFFLOAD_UNALLOCATED) {
-      const auto vimp = VecIMPLCast(v);
-      v->offloadmask  = (vimp && vimp->array) ? PETSC_OFFLOAD_CPU : PETSC_OFFLOAD_GPU;
+    if (alloc != nullptr) PetscFunctionReturn(PETSC_SUCCESS);
+    else {
+      const auto   n                 = v->map->n;
+      auto        &array_allocated_d = VecCUPMCast(v)->array_allocated_d;
+      cupmStream_t stream;
+
+      PetscCall(GetHandlesFrom_(dctx, &stream));
+      PetscCall(PetscCUPMMallocAsync(&array_allocated_d, n, stream));
+      alloc = array_allocated_d;
+      if (v->offloadmask == PETSC_OFFLOAD_UNALLOCATED) {
+        const auto vimp = VecIMPLCast(v);
+        v->offloadmask  = (vimp != nullptr && vimp->array != nullptr) ? PETSC_OFFLOAD_CPU : PETSC_OFFLOAD_GPU;
+      }
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -464,7 +462,7 @@ template <device::cupm::DeviceType T, typename D>
 inline PetscErrorCode Vec_CUPMBase<T, D>::DestroyDevice_(Vec v) noexcept
 {
   PetscFunctionBegin;
-  if (const auto vcu = VecCUPMCast(v)) {
+  if (VecCUPMCast(v) != nullptr) {
     PetscDeviceContext dctx;
 
     PetscCall(GetHandles_(&dctx));
@@ -480,12 +478,14 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::DestroyHost_(Vec v) noexcept
 {
   PetscFunctionBegin;
   PetscCall(PetscObjectSAWsViewOff(PetscObjectCast(v)));
-  if (const auto vimpl = VecIMPLCast(v)) {
-    if (auto &array_allocated = vimpl->array_allocated) {
+  {
+    const auto vimpl = VecIMPLCast(v);
+
+    if (vimpl != nullptr && vimpl->array_allocated != nullptr) {
       const auto useit = UseCUPMHostAlloc(v->pinned_memory);
 
       // do this ourselves since we may want to use the cupm functions
-      PetscCall(PetscFree(array_allocated));
+      PetscCall(PetscFree(vimpl->array_allocated));
     }
   }
   v->pinned_memory = PETSC_FALSE;
@@ -493,9 +493,7 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::DestroyHost_(Vec v) noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // Vec_CUPMBase - Public API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T, typename D>
 inline typename Vec_CUPMBase<T, D>::Vec_CUPM *Vec_CUPMBase<T, D>::VecCUPMCast(Vec v) noexcept
@@ -595,19 +593,19 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::GetArray(Vec v, PetscScalar **a, Petsc
   PetscFunctionBegin;
   static_assert((mtype == PETSC_MEMTYPE_HOST) || (mtype == PETSC_MEMTYPE_DEVICE), "");
   PetscCheckTypeNames(v, VECSEQCUPM(), VECMPICUPM());
-  if (PetscMemoryAccessRead(access)) {
+  if (PetscMemoryAccessRead(access) == PETSC_TRUE) {
     // READ or READ_WRITE
-    if ((oldmask == PETSC_OFFLOAD_GPU && hostmem) || (oldmask == PETSC_OFFLOAD_CPU && !hostmem)) {
+    if ((oldmask == PETSC_OFFLOAD_GPU && hostmem == PETSC_TRUE) || (oldmask == PETSC_OFFLOAD_CPU && hostmem == PETSC_FALSE)) {
       // if we move the data we should set the flag to synchronize later on
       should_sync = true;
     }
-    PetscCall((hostmem ? CopyToHost_ : CopyToDevice_)(dctx, v, force));
+    PetscCall((hostmem == PETSC_TRUE ? CopyToHost_ : CopyToDevice_)(dctx, v, force));
   } else {
     // WRITE only
-    PetscCall((hostmem ? HostAllocateCheck_ : DeviceAllocateCheck_)(dctx, v));
+    PetscCall((hostmem == PETSC_TRUE ? HostAllocateCheck_ : DeviceAllocateCheck_)(dctx, v));
   }
-  *a = hostmem ? VecIMPLCast(v)->array : VecCUPMCast(v)->array_d;
-  if (hostmem == PETSC_FALSE && PetscMemoryAccessRead(access) && oldmask == PETSC_OFFLOAD_UNALLOCATED) {
+  *a = hostmem == PETSC_TRUE ? VecIMPLCast(v)->array : VecCUPMCast(v)->array_d;
+  if (hostmem == PETSC_FALSE && PetscMemoryAccessRead(access) == PETSC_TRUE && oldmask == PETSC_OFFLOAD_UNALLOCATED) {
     cupmStream_t stream;
 
     PetscCall(GetHandlesFrom_(dctx, &stream));
@@ -615,9 +613,9 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::GetArray(Vec v, PetscScalar **a, Petsc
     should_sync = true;
   }
   // writable access changes the offload mask here and the object state on restore
-  if (PetscMemoryAccessWrite(access)) {
+  if (PetscMemoryAccessWrite(access) == PETSC_TRUE) {
     PetscCall(VecSetErrorIfLocked(v, 1));
-    mask = hostmem ? PETSC_OFFLOAD_CPU : PETSC_OFFLOAD_GPU;
+    mask = hostmem == PETSC_TRUE ? PETSC_OFFLOAD_CPU : PETSC_OFFLOAD_GPU;
   }
   // if we are a globally blocking stream and we have MOVED data then we should synchronize,
   // since even doing async calls on the NULL stream is not synchronous
@@ -646,12 +644,12 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::RestoreArray(Vec v, PetscScalar **a, P
   PetscFunctionBegin;
   static_assert((mtype == PETSC_MEMTYPE_HOST) || (mtype == PETSC_MEMTYPE_DEVICE), "");
   PetscCheckTypeNames(v, VECSEQCUPM(), VECMPICUPM());
-  if (PetscMemoryAccessWrite(access)) {
+  if (PetscMemoryAccessWrite(access) == PETSC_TRUE) {
     // WRITE or READ_WRITE
     PetscCall(PetscObjectStateIncrease(PetscObjectCast(v)));
-    v->offloadmask = PetscMemTypeHost(mtype) ? PETSC_OFFLOAD_CPU : PETSC_OFFLOAD_GPU;
+    v->offloadmask = PetscMemTypeHost(mtype) == PETSC_TRUE ? PETSC_OFFLOAD_CPU : PETSC_OFFLOAD_GPU;
   }
-  if (a) {
+  if (a != nullptr) {
     PetscCall(CheckPointerMatchesMemType_(*a, mtype));
     *a = nullptr;
   }
@@ -676,8 +674,8 @@ template <PetscMemoryAccessMode access, bool force>
 inline PetscErrorCode Vec_CUPMBase<T, D>::GetArrayAndMemtype(Vec v, PetscScalar **a, PetscMemType *mtype, PetscDeviceContext dctx) noexcept
 {
   PetscFunctionBegin;
-  if (a) PetscCall(D::template GetArray<PETSC_MEMTYPE_DEVICE, access, force>(v, a, dctx));
-  if (mtype) *mtype = (PetscDefined(HAVE_NVSHMEM) && VecCUPMCast(v)->nvshmem) ? PETSC_MEMTYPE_NVSHMEM : PETSC_MEMTYPE_CUPM();
+  if (a != nullptr) PetscCall(D::template GetArray<PETSC_MEMTYPE_DEVICE, access, force>(v, a, dctx));
+  if (mtype != nullptr) *mtype = (PetscDefined(HAVE_NVSHMEM) && VecCUPMCast(v)->nvshmem == PETSC_TRUE) ? PETSC_MEMTYPE_NVSHMEM : PETSC_MEMTYPE_CUPM();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -748,7 +746,7 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::PlaceArray(Vec v, const PetscScalar *a
   PetscCheckTypeNames(v, VECSEQCUPM(), VECMPICUPM());
   PetscCall(CheckPointerMatchesMemType_(a, mtype));
   PetscCall(GetHandles_(&dctx));
-  if (PetscMemTypeHost(mtype)) {
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) {
     PetscCall(CopyToHost_(dctx, v));
     PetscCall(VecPlaceArray_IMPL(v, a));
     v->offloadmask = PETSC_OFFLOAD_CPU;
@@ -757,12 +755,12 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::PlaceArray(Vec v, const PetscScalar *a
     {
       auto &backup_array = VecIMPLCast(v)->unplacedarray;
 
-      PetscCheck(!backup_array, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "VecPlaceArray() was already called on this vector, without a call to VecResetArray()");
+      PetscCheck(backup_array == nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "VecPlaceArray() was already called on this vector, without a call to VecResetArray()");
       PetscCall(CopyToDevice_(dctx, v));
       PetscCall(PetscObjectStateIncrease(PetscObjectCast(v)));
       backup_array = util::exchange(VecCUPMCast(v)->array_d, const_cast<PetscScalar *>(a));
       // only update the offload mask if we actually assign a pointer
-      if (a) v->offloadmask = PETSC_OFFLOAD_GPU;
+      if (a != nullptr) v->offloadmask = PETSC_OFFLOAD_GPU;
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -781,7 +779,7 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::ReplaceArray(Vec v, const PetscScalar 
   PetscCheckTypeNames(v, VECSEQCUPM(), VECMPICUPM());
   PetscCall(CheckPointerMatchesMemType_(a, mtype));
   PetscCall(GetHandles_(&dctx));
-  if (PetscMemTypeHost(mtype)) {
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) {
     PetscCall(VecIMPLAllocateCheck_(v));
     {
       const auto vimpl      = VecIMPLCast(v);
@@ -792,7 +790,7 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::ReplaceArray(Vec v, const PetscScalar 
         PetscCall(CopyToHost_(dctx, v));
         PetscCall(PetscDeviceContextSynchronize(dctx));
       }
-      if (host_array) {
+      if (host_array != nullptr) {
         const auto useit = UseCUPMHostAlloc(v->pinned_memory);
 
         PetscCall(PetscFree(host_array));
@@ -810,7 +808,7 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::ReplaceArray(Vec v, const PetscScalar 
       PetscCall(ResetAllocatedDevicePtr_(dctx, v, aptr));
       // don't update the offloadmask if placed pointer is NULL
       vcu->array_d = vcu->array_allocated_d /* = aptr */;
-      if (aptr) v->offloadmask = PETSC_OFFLOAD_GPU;
+      if (aptr != nullptr) v->offloadmask = PETSC_OFFLOAD_GPU;
     }
   }
   PetscCall(PetscObjectStateIncrease(PetscObjectCast(v)));
@@ -829,7 +827,7 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::ResetArray(Vec v) noexcept
   PetscCheckTypeNames(v, VECSEQCUPM(), VECMPICUPM());
   PetscCall(GetHandles_(&dctx));
   // Return the placed array with its latest values
-  if (PetscMemTypeHost(mtype)) {
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) {
     PetscCall(CopyToHost_(dctx, v));
     PetscCall(VecResetArray_IMPL(v));
     v->offloadmask = PETSC_OFFLOAD_CPU;
@@ -853,14 +851,11 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::ResetArray(Vec v) noexcept
       // otherwise check if the host has a valid pointer. If neither, then we are not
       // allocated.
       vcu->array_d = host_array;
-      if (host_array) {
+      if (host_array != nullptr) {
         host_array     = nullptr;
         v->offloadmask = PETSC_OFFLOAD_GPU;
-      } else if (vimpl->array) {
-        v->offloadmask = PETSC_OFFLOAD_CPU;
-      } else {
-        v->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
-      }
+      } else if (vimpl->array != nullptr) v->offloadmask = PETSC_OFFLOAD_CPU;
+      else v->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -890,7 +885,6 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::Destroy(Vec v) noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ================================================================================== //
 //                      Common core between Seq and MPI                               //
 
 // VecCreate_CUPM()
@@ -911,10 +905,10 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::Create_CUPMBase(MPI_Comm comm, PetscIn
 {
   PetscFunctionBegin;
   PetscCall(VecCreate(comm, v));
-  if (reference) PetscCall(PetscLayoutReference(reference, &(*v)->map));
+  if (reference != nullptr) PetscCall(PetscLayoutReference(reference, &(*v)->map));
   PetscCall(VecSetSizes(*v, n, N));
   if (bs) PetscCall(VecSetBlockSize(*v, bs));
-  if (call_set_type) PetscCall(VecSetType(*v, VECIMPLCUPM()));
+  if (call_set_type == PETSC_TRUE) PetscCall(VecSetType(*v, VECIMPLCUPM()));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -927,16 +921,16 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::Initialize_CUPMBase(Vec v, PetscBool a
   PetscCall(PetscDeviceInitialize(PETSC_DEVICE_CUPM()));
   PetscCall(PetscObjectChangeTypeName(PetscObjectCast(v), VECIMPLCUPM()));
   PetscCall(D::BindToCPU(v, PETSC_FALSE));
-  if (device_array) {
+  if (device_array != nullptr) {
     PetscCall(CheckPointerMatchesMemType_(device_array, PETSC_MEMTYPE_CUPM()));
     PetscCall(VecCUPMAllocateCheck_(v));
     VecCUPMCast(v)->array_d = device_array;
   }
-  if (host_array) {
+  if (host_array != nullptr) {
     PetscCall(CheckPointerMatchesMemType_(host_array, PETSC_MEMTYPE_HOST));
     VecIMPLCast(v)->array = host_array;
   }
-  if (allocate_missing) {
+  if (allocate_missing == PETSC_TRUE) {
     PetscCall(DeviceAllocateCheck_(dctx, v));
     PetscCall(HostAllocateCheck_(dctx, v));
     // both allocations must contain zeros before we mark them current
@@ -944,11 +938,8 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::Initialize_CUPMBase(Vec v, PetscBool a
     PetscCall(PetscArrayzero(VecIMPLCast(v)->array, v->map->n));
     v->offloadmask = PETSC_OFFLOAD_BOTH;
   } else {
-    if (host_array) {
-      v->offloadmask = device_array ? PETSC_OFFLOAD_BOTH : PETSC_OFFLOAD_CPU;
-    } else {
-      v->offloadmask = device_array ? PETSC_OFFLOAD_GPU : PETSC_OFFLOAD_UNALLOCATED;
-    }
+    if (host_array != nullptr) v->offloadmask = device_array != nullptr ? PETSC_OFFLOAD_BOTH : PETSC_OFFLOAD_CPU;
+    else v->offloadmask = device_array != nullptr ? PETSC_OFFLOAD_GPU : PETSC_OFFLOAD_UNALLOCATED;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -988,11 +979,8 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::Duplicate_CUPMBase(Vec v, Vec *y, Pets
 
   #define VecSetOp_CUPM(op_name, op_host, ...) \
     do { \
-      if (usehost) { \
-        v->ops->op_name = op_host; \
-      } else { \
-        v->ops->op_name = __VA_ARGS__; \
-      } \
+      if (usehost == PETSC_TRUE) v->ops->op_name = op_host; \
+      else v->ops->op_name = __VA_ARGS__; \
     } while (0)
 
 // v->ops->bindtocpu
@@ -1001,8 +989,8 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::BindToCPU_CUPMBase(Vec v, PetscBool us
 {
   PetscFunctionBegin;
   v->boundtocpu = usehost;
-  if (usehost) PetscCall(CopyToHost_(dctx, v));
-  PetscCall(PetscStrFreeAllocpy(usehost ? PETSCRANDER48 : PETSCDEVICERAND(), &v->defaultrandtype));
+  if (usehost == PETSC_TRUE) PetscCall(CopyToHost_(dctx, v));
+  PetscCall(PetscStrFreeAllocpy(usehost == PETSC_TRUE ? PETSCRANDER48 : PETSCDEVICERAND(), &v->defaultrandtype));
 
   // set the base functions that are guaranteed to be the same for both
   v->ops->duplicate = D::Duplicate;
@@ -1072,7 +1060,7 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::BindToCPU_CUPMBase(Vec v, PetscBool us
   VecSetOp_CUPM(setstdbasis, nullptr, VecSeq_T::SetStdBasis);
   VecSetOp_CUPM(setnoisy, nullptr, VecSeq_T::SetNoisy);
   // Finish pending transfers before CPU operations can access the host array.
-  if (usehost) PetscCall(PetscDeviceContextSynchronize(dctx));
+  if (usehost == PETSC_TRUE) PetscCall(PetscDeviceContextSynchronize(dctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1082,23 +1070,25 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::GetArrays_CUPMBase(Vec v, const PetscS
 {
   PetscFunctionBegin;
   PetscCheckTypeNames(v, VECSEQCUPM(), VECMPICUPM());
-  if (host_array) {
+  if (host_array != nullptr) {
     PetscCall(HostAllocateCheck_(dctx, v));
     *host_array = VecIMPLCast(v)->array;
   }
-  if (device_array) {
+  if (device_array != nullptr) {
     PetscCall(DeviceAllocateCheck_(dctx, v));
     *device_array = VecCUPMCast(v)->array_d;
   }
-  if (mask) *mask = v->offloadmask;
+  if (mask != nullptr) *mask = v->offloadmask;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 template <device::cupm::DeviceType T, typename D>
 inline PetscErrorCode Vec_CUPMBase<T, D>::ResetPreallocationCOO_CUPMBase(Vec v, PetscDeviceContext dctx) noexcept
 {
+  const auto vcu = VecCUPMCast(v);
+
   PetscFunctionBegin;
-  if (const auto vcu = VecCUPMCast(v)) {
+  if (vcu != nullptr) {
     cupmStream_t stream;
     // clang-format off
     const auto   cntptrs = util::make_array(
@@ -1164,7 +1154,7 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::Convert_IMPL_IMPLCUPM(Vec v) noexcept
   // If users do not explicitly require pinned memory, we prefer keeping the vector's regular
   // host array
   PetscCall(VecCUPMCheckMinimumPinnedMemory_Internal(v, &set));
-  if (set && impl_arr && ((n * sizeof(*impl_arr)) > v->minimum_bytes_pinned_memory)) {
+  if (set == PETSC_TRUE && impl_arr != nullptr && ((n * sizeof(*impl_arr)) > v->minimum_bytes_pinned_memory)) {
     auto        &impl_alloc = vimpl->array_allocated;
     PetscScalar *new_arr;
 

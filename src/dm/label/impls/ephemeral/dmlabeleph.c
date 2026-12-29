@@ -16,7 +16,7 @@ static PetscErrorCode DMLabelEphemeralComputeStratumSize_Private(DMLabel label, 
   DMLabel         olabel;
   IS              opointIS;
   const PetscInt *opoints;
-  PetscInt        Np = 0, Nop, op, v;
+  PetscInt        Np = 0, Nop, v;
 
   PetscFunctionBegin;
   PetscCall(DMLabelEphemeralGetTransform(label, &tr));
@@ -27,7 +27,7 @@ static PetscErrorCode DMLabelEphemeralComputeStratumSize_Private(DMLabel label, 
   PetscCall(DMLabelGetStratumIS(olabel, value, &opointIS));
   PetscCall(ISGetLocalSize(opointIS, &Nop));
   PetscCall(ISGetIndices(opointIS, &opoints));
-  for (op = 0; op < Nop; ++op) {
+  for (PetscInt op = 0; op < Nop; ++op) {
     const PetscInt  point = opoints[op];
     DMPolytopeType  ct;
     DMPolytopeType *rct;
@@ -69,12 +69,12 @@ static PetscErrorCode DMLabelGetStratumIS_Ephemeral(DMLabel label, PetscInt v, I
     DMPolytopeType  ct;
     DMPolytopeType *rct;
     PetscInt       *rsize, *rcone, *rornt;
-    PetscInt        Nct, n, r, pNew = 0;
+    PetscInt        Nct, pNew = 0;
 
     PetscCall(DMPlexGetCellType(dm, point, &ct));
     PetscCall(DMPlexTransformCellTransform(tr, ct, point, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-    for (n = 0; n < Nct; ++n) {
-      for (r = 0; r < rsize[n]; ++r) {
+    for (PetscInt n = 0; n < Nct; ++n) {
+      for (PetscInt r = 0; r < rsize[n]; ++r) {
         PetscCall(DMPlexTransformGetTargetPoint(tr, ct, rct[n], point, r, &pNew));
         points[p++] = pNew;
       }
@@ -118,7 +118,7 @@ static PetscErrorCode DMLabelView_Ephemeral_Ascii(DMLabel label, PetscViewer vie
   PetscCall(DMLabelEphemeralGetLabel(label, &olabel));
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)viewer), &rank));
   PetscCall(PetscViewerASCIIPushSynchronized(viewer));
-  if (olabel) {
+  if (olabel != NULL) {
     IS              valueIS;
     const PetscInt *values;
     PetscInt        Nv;
@@ -156,7 +156,7 @@ static PetscErrorCode DMLabelView_Ephemeral(DMLabel label, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(DMLabelView_Ephemeral_Ascii(label, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(DMLabelView_Ephemeral_Ascii(label, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

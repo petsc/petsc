@@ -79,7 +79,7 @@ PetscErrorCode GenerateOBs(TS ts, Vec U, AppCtx *appctx)
 
 PetscErrorCode InitialConditions(DM da, Vec U)
 {
-  PetscInt  i, j, xs, ys, xm, ym, Mx, My;
+  PetscInt  xs, ys, xm, ym, Mx, My;
   Field   **u;
   PetscReal hx, hy, x, y;
 
@@ -94,9 +94,9 @@ PetscErrorCode InitialConditions(DM da, Vec U)
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     y = j * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x = i * hx;
       if ((1.0 <= x) && (x <= 1.5) && (1.0 <= y) && (y <= 1.5)) u[j][i].v = .25 * PetscPowReal(PetscSinReal(4.0 * PETSC_PI * x), 2.0) * PetscPowReal(PetscSinReal(4.0 * PETSC_PI * y), 2.0);
       else u[j][i].v = 0.0;
@@ -111,7 +111,7 @@ PetscErrorCode InitialConditions(DM da, Vec U)
 
 PetscErrorCode PerturbedInitialConditions(DM da, Vec U)
 {
-  PetscInt  i, j, xs, ys, xm, ym, Mx, My;
+  PetscInt  xs, ys, xm, ym, Mx, My;
   Field   **u;
   PetscReal hx, hy, x, y;
 
@@ -126,9 +126,9 @@ PetscErrorCode PerturbedInitialConditions(DM da, Vec U)
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     y = j * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x = i * hx;
       if ((1.0 <= x) && (x <= 1.5) && (1.0 <= y) && (y <= 1.5)) u[j][i].v = .25 * PetscPowReal(PetscSinReal(4.0 * PETSC_PI * 0.5 * x), 2.0) * PetscPowReal(PetscSinReal(4.0 * PETSC_PI * 0.5 * y), 2.0);
       else u[j][i].v = 0.0;
@@ -143,7 +143,7 @@ PetscErrorCode PerturbedInitialConditions(DM da, Vec U)
 
 PetscErrorCode PerturbedInitialConditions2(DM da, Vec U)
 {
-  PetscInt  i, j, xs, ys, xm, ym, Mx, My;
+  PetscInt  xs, ys, xm, ym, Mx, My;
   Field   **u;
   PetscReal hx, hy, x, y;
 
@@ -158,9 +158,9 @@ PetscErrorCode PerturbedInitialConditions2(DM da, Vec U)
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     y = j * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x = i * hx;
       if (PetscApproximateGTE(x, 1.0) && PetscApproximateLTE(x, 1.5) && PetscApproximateGTE(y, 1.0) && PetscApproximateLTE(y, 1.5))
         u[j][i].v = PetscPowReal(PetscSinReal(4.0 * PETSC_PI * (x - 0.5)), 2.0) * PetscPowReal(PetscSinReal(4.0 * PETSC_PI * y), 2.0) / 4.0;
@@ -176,7 +176,7 @@ PetscErrorCode PerturbedInitialConditions2(DM da, Vec U)
 
 PetscErrorCode PerturbedInitialConditions3(DM da, Vec U)
 {
-  PetscInt  i, j, xs, ys, xm, ym, Mx, My;
+  PetscInt  xs, ys, xm, ym, Mx, My;
   Field   **u;
   PetscReal hx, hy, x, y;
 
@@ -191,9 +191,9 @@ PetscErrorCode PerturbedInitialConditions3(DM da, Vec U)
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     y = j * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x = i * hx;
       if ((0.5 <= x) && (x <= 2.0) && (0.5 <= y) && (y <= 2.0)) u[j][i].v = .25 * PetscPowReal(PetscSinReal(4.0 * PETSC_PI * x), 2.0) * PetscPowReal(PetscSinReal(4.0 * PETSC_PI * y), 2.0);
       else u[j][i].v = 0.0;
@@ -242,7 +242,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetDM(appctx.ts, da));
   PetscCall(TSSetProblemType(appctx.ts, TS_NONLINEAR));
   PetscCall(TSSetEquationType(appctx.ts, TS_EQ_ODE_EXPLICIT)); /* less Jacobian evaluations when adjoint BEuler is used, otherwise no effect */
-  if (!implicitform) {
+  if (implicitform == PETSC_FALSE) {
     PetscCall(TSSetRHSFunction(appctx.ts, NULL, RHSFunction, &appctx));
     PetscCall(TSSetRHSJacobian(appctx.ts, NULL, NULL, RHSJacobian, &appctx));
   } else {
@@ -262,7 +262,7 @@ int main(int argc, char **argv)
 
   PetscCall(GenerateOBs(appctx.ts, appctx.U, &appctx));
 
-  if (!forwardonly) {
+  if (forwardonly == PETSC_FALSE) {
     Tao           tao;
     Vec           P;
     Vec           lambda[1];
@@ -270,13 +270,9 @@ int main(int argc, char **argv)
 
     PetscCall(PetscLogStageRegister("Optimization", &opt_stage));
     PetscCall(PetscLogStagePush(opt_stage));
-    if (perturbic == 1) {
-      PetscCall(PerturbedInitialConditions(da, appctx.U));
-    } else if (perturbic == 2) {
-      PetscCall(PerturbedInitialConditions2(da, appctx.U));
-    } else if (perturbic == 3) {
-      PetscCall(PerturbedInitialConditions3(da, appctx.U));
-    }
+    if (perturbic == 1) PetscCall(PerturbedInitialConditions(da, appctx.U));
+    else if (perturbic == 2) PetscCall(PerturbedInitialConditions2(da, appctx.U));
+    else if (perturbic == 3) PetscCall(PerturbedInitialConditions3(da, appctx.U));
 
     PetscCall(VecDuplicate(appctx.U, &lambda[0]));
     PetscCall(TSSetCostGradients(appctx.ts, 1, lambda, NULL));
@@ -315,7 +311,7 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* ------------------------ TAO callbacks ---------------------------- */
+// TAO callbacks
 
 /*
    FormFunctionAndGradient - Evaluates the function and corresponding gradient.

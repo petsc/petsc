@@ -19,20 +19,18 @@
 PetscErrorCode MatCreateLaplacian(Mat A, PetscReal tol, PetscBool weighted, Mat *L)
 {
   PetscScalar *newVals;
-  PetscInt    *newCols;
-  PetscInt     rStart, rEnd, r, colMax = 0;
-  PetscInt    *dnnz, *onnz;
-  PetscInt     m, n, M, N;
+  PetscInt    *newCols, *dnnz, *onnz;
+  PetscInt     rStart, rEnd, colMax = 0, m, n, M, N;
 
   PetscFunctionBegin;
-  PetscCheck(!weighted, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Will get to this soon");
+  PetscCheck(weighted == PETSC_FALSE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Will get to this soon");
   PetscCall(MatCreate(PetscObjectComm((PetscObject)A), L));
   PetscCall(MatGetSize(A, &M, &N));
   PetscCall(MatGetLocalSize(A, &m, &n));
   PetscCall(MatSetSizes(*L, m, n, M, N));
   PetscCall(MatGetOwnershipRange(A, &rStart, &rEnd));
   PetscCall(PetscMalloc2(m, &dnnz, m, &onnz));
-  for (r = rStart; r < rEnd; ++r) {
+  for (PetscInt r = rStart; r < rEnd; ++r) {
     const PetscScalar *vals;
     const PetscInt    *cols;
     PetscInt           ncols, newcols, c;
@@ -51,7 +49,7 @@ PetscErrorCode MatCreateLaplacian(Mat A, PetscReal tol, PetscBool weighted, Mat 
         ++newcols;
       }
     }
-    if (!hasdiag) {
+    if (hasdiag == PETSC_FALSE) {
       ++newcols;
       ++dnnz[r - rStart];
     }
@@ -62,7 +60,7 @@ PetscErrorCode MatCreateLaplacian(Mat A, PetscReal tol, PetscBool weighted, Mat 
   PetscCall(MatXAIJSetPreallocation(*L, 1, dnnz, onnz, NULL, NULL));
   PetscCall(MatSetUp(*L));
   PetscCall(PetscMalloc2(colMax, &newCols, colMax, &newVals));
-  for (r = rStart; r < rEnd; ++r) {
+  for (PetscInt r = rStart; r < rEnd; ++r) {
     const PetscScalar *vals;
     const PetscInt    *cols;
     PetscInt           ncols, newcols, c;
@@ -82,7 +80,7 @@ PetscErrorCode MatCreateLaplacian(Mat A, PetscReal tol, PetscBool weighted, Mat 
       }
       PetscCheck(newcols <= colMax, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Overran work space");
     }
-    if (!hasdiag) {
+    if (hasdiag == PETSC_FALSE) {
       newCols[newcols] = r;
       newVals[newcols] = dnnz[r - rStart] + onnz[r - rStart] - 1;
       ++newcols;
@@ -131,7 +129,7 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_Spectral(Mat A, MatOrderingType type,
     PetscReal   *realpart, *imagpart, *eigvec, *work;
     PetscReal    sdummy;
     PetscBLASInt bn, bN, lwork = 0, idummy;
-    PetscInt     n, i, evInd, *perm, tmp;
+    PetscInt     n, evInd, *perm, tmp;
 
     PetscCall(MatConvert(L, MATDENSE, MAT_INITIAL_MATRIX, &LD));
     PetscCall(MatGetLocalSize(LD, &n, NULL));
@@ -148,21 +146,21 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_Spectral(Mat A, MatOrderingType type,
     PetscCall(MatDestroy(&LD));
     /* Check lowest eigenvalue and eigenvector */
     PetscCall(PetscMalloc1(n, &perm));
-    for (i = 0; i < n; ++i) perm[i] = i;
+    for (PetscInt i = 0; i < n; ++i) perm[i] = i;
     PetscCall(PetscSortRealWithPermutation(n, realpart, perm));
     evInd = perm[0];
     PetscCheck(realpart[evInd] <= 1.0e-12 && imagpart[evInd] <= 1.0e-12, PetscObjectComm((PetscObject)L), PETSC_ERR_PLIB, "Graph Laplacian must have lowest eigenvalue 0");
     evInd = perm[1];
     PetscCheck(realpart[evInd] >= 1.0e-12 || imagpart[evInd] >= 1.0e-12, PetscObjectComm((PetscObject)L), PETSC_ERR_PLIB, "Graph Laplacian must have only one zero eigenvalue");
     evInd = perm[0];
-    for (i = 0; i < n; ++i) {
+    for (PetscInt i = 0; i < n; ++i) {
       PetscCheck(PetscAbsReal(eigvec[evInd * n + i] - eigvec[evInd * n + 0]) <= 1.0e-10, PetscObjectComm((PetscObject)L), PETSC_ERR_PLIB, "Graph Laplacian must have constant lowest eigenvector ev_%" PetscInt_FMT " %g != ev_0 %g", i, (double)eigvec[evInd * n + i], (double)eigvec[evInd * n + 0]);
     }
     /* Construct Fiedler partition */
     evInd = perm[1];
-    for (i = 0; i < n; ++i) perm[i] = i;
+    for (PetscInt i = 0; i < n; ++i) perm[i] = i;
     PetscCall(PetscSortRealWithPermutation(n, &eigvec[evInd * n], perm));
-    for (i = 0; i < n / 2; ++i) {
+    for (PetscInt i = 0; i < n / 2; ++i) {
       tmp             = perm[n - 1 - i];
       perm[n - 1 - i] = perm[i];
       perm[i]         = tmp;

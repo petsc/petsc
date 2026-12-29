@@ -9,7 +9,7 @@ static PetscErrorCode PetscViewerHDF5Traverse_Inner_Internal(hid_t h5, const cha
   PetscFunctionBegin;
   PetscCallHDF5Return(exists, H5Lexists, h5, name, H5P_DEFAULT);
   if (exists) PetscCallHDF5Return(exists, H5Oexists_by_name, h5, name, H5P_DEFAULT);
-  if (!exists && createGroup) {
+  if (!exists && createGroup == PETSC_TRUE) {
     hid_t plist_id;
     PetscCallHDF5Return(plist_id, H5Pcreate, H5P_GROUP_CREATE);
     PetscCallHDF5(H5Pset_link_creation_order, plist_id, H5P_CRT_ORDER_TRACKED | H5P_CRT_ORDER_INDEXED);
@@ -33,13 +33,13 @@ static PetscErrorCode PetscViewerHDF5Traverse_Internal(PetscViewer viewer, const
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
-  if (name) PetscAssertPointer(name, 2);
+  if (name != NULL) PetscAssertPointer(name, 2);
   else name = rootGroupName;
-  if (has) {
+  if (has != NULL) {
     PetscAssertPointer(has, 4);
     *has = PETSC_FALSE;
   }
-  if (otype) {
+  if (otype != NULL) {
     PetscAssertPointer(otype, 5);
     *otype = H5O_TYPE_UNKNOWN;
   }
@@ -55,8 +55,8 @@ static PetscErrorCode PetscViewerHDF5Traverse_Internal(PetscViewer viewer, const
   PetscCall(PetscStrToArray(name, '/', &n, &hierarchy));
   if (!n) {
     /*  Assume group "/" always exists in accordance with HDF5 >= 1.10.0. See H5Lexists() documentation. */
-    if (has) *has = PETSC_TRUE;
-    if (otype) *otype = H5O_TYPE_GROUP;
+    if (has != NULL) *has = PETSC_TRUE;
+    if (otype != NULL) *otype = H5O_TYPE_GROUP;
     PetscCall(PetscStrToArrayDestroy(n, hierarchy));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -64,19 +64,19 @@ static PetscErrorCode PetscViewerHDF5Traverse_Internal(PetscViewer viewer, const
     PetscCall(PetscStrlcat(buf, "/", sizeof(buf)));
     PetscCall(PetscStrlcat(buf, hierarchy[i], sizeof(buf)));
     PetscCall(PetscViewerHDF5Traverse_Inner_Internal(h5, buf, createGroup, &exists));
-    if (!exists) break;
+    if (exists == PETSC_FALSE) break;
   }
   PetscCall(PetscStrToArrayDestroy(n, hierarchy));
 
   /* If the object exists, get its type */
-  if (exists && otype) {
+  if (exists == PETSC_TRUE && otype != NULL) {
     H5O_info_t info;
 
     /* We could use H5Iget_type() here but that would require opening the object. This way we only need its name. */
     PetscCallHDF5(H5Oget_info_by_name, h5, name, &info, H5P_DEFAULT);
     *otype = info.type;
   }
-  if (has) *has = exists;
+  if (has != NULL) *has = exists;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -87,7 +87,7 @@ static PetscErrorCode PetscViewerHDF5GetGroup_Internal(PetscViewer viewer, const
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscAssertPointer(name, 2);
-  if (hdf5->groups) *name = hdf5->groups->name;
+  if (hdf5->groups != NULL) *name = hdf5->groups->name;
   else *name = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -115,14 +115,12 @@ static PetscErrorCode PetscViewerHDF5GetGroup_HDF5(PetscViewer viewer, const cha
   PetscCall(PetscViewerHDF5GetGroup_Internal(viewer, &group));
   PetscCall(PetscStrlen(path, &len));
   relative = (PetscBool)(!len || path[0] != '/');
-  if (relative) {
+  if (relative == PETSC_TRUE) {
     PetscCall(PetscStrncpy(buf, group, sizeof(buf)));
-    if (!group || len) PetscCall(PetscStrlcat(buf, "/", sizeof(buf)));
+    if (group == NULL || len) PetscCall(PetscStrlcat(buf, "/", sizeof(buf)));
     PetscCall(PetscStrlcat(buf, path, sizeof(buf)));
     PetscCall(PetscStrallocpy(buf, (char **)abspath));
-  } else {
-    PetscCall(PetscStrallocpy(path, (char **)abspath));
-  }
+  } else PetscCall(PetscStrallocpy(path, (char **)abspath));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -136,10 +134,10 @@ static PetscErrorCode PetscViewerSetFromOptions_HDF5(PetscViewer v, PetscOptionI
   PetscCall(PetscOptionsBool("-viewer_hdf5_base_dimension2", "1d Vectors get 2 dimensions in HDF5", "PetscViewerHDF5SetBaseDimension2", hdf5->basedimension2, &hdf5->basedimension2, NULL));
   PetscCall(PetscOptionsBool("-viewer_hdf5_sp_output", "Force data to be written in single precision", "PetscViewerHDF5SetSPOutput", hdf5->spoutput, &hdf5->spoutput, NULL));
   PetscCall(PetscOptionsBool("-viewer_hdf5_collective", "Enable collective transfer mode", "PetscViewerHDF5SetCollective", flg, &flg, &set));
-  if (set) PetscCall(PetscViewerHDF5SetCollective(v, flg));
+  if (set == PETSC_TRUE) PetscCall(PetscViewerHDF5SetCollective(v, flg));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-viewer_hdf5_default_timestepping", "Set default timestepping state", "PetscViewerHDF5SetDefaultTimestepping", flg, &flg, &set));
-  if (set) PetscCall(PetscViewerHDF5SetDefaultTimestepping(v, flg));
+  if (set == PETSC_TRUE) PetscCall(PetscViewerHDF5SetDefaultTimestepping(v, flg));
   PetscCall(PetscOptionsBool("-viewer_hdf5_compress", "Enable compression", "PetscViewerHDF5SetCompress", hdf5->compress, &hdf5->compress, NULL));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -151,11 +149,11 @@ static PetscErrorCode PetscViewerView_HDF5(PetscViewer v, PetscViewer viewer)
   PetscBool         flg;
 
   PetscFunctionBegin;
-  if (hdf5->filename) PetscCall(PetscViewerASCIIPrintf(viewer, "Filename: %s\n", hdf5->filename));
+  if (hdf5->filename != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Filename: %s\n", hdf5->filename));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Vectors with blocksize 1 saved as 2D datasets: %s\n", PetscBools[hdf5->basedimension2]));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Enforce single precision storage: %s\n", PetscBools[hdf5->spoutput]));
   PetscCall(PetscViewerHDF5GetCollective(v, &flg));
-  PetscCall(PetscViewerASCIIPrintf(viewer, "MPI-IO transfer mode: %s\n", flg ? "collective" : "independent"));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "MPI-IO transfer mode: %s\n", flg == PETSC_TRUE ? "collective" : "independent"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Default timestepping: %s\n", PetscBools[hdf5->defTimestepping]));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Compression: %s\n", PetscBools[hdf5->compress]));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -187,7 +185,7 @@ static PetscErrorCode PetscViewerDestroy_HDF5(PetscViewer viewer)
   PetscFunctionBegin;
   PetscCallHDF5(H5Pclose, hdf5->dxpl_id);
   PetscCall(PetscViewerFileClose_HDF5(viewer));
-  while (hdf5->groups) {
+  while (hdf5->groups != NULL) {
     PetscViewerHDF5GroupList *tmp = hdf5->groups->next;
 
     PetscCall(PetscFree(hdf5->groups->name));
@@ -289,10 +287,10 @@ static PetscErrorCode PetscViewerHDF5SetCollective_HDF5(PetscViewer viewer, Pets
 #if H5_VERSION_GE(1, 10, 3) && defined(H5_HAVE_PARALLEL)
   {
     PetscViewer_HDF5 *hdf5 = (PetscViewer_HDF5 *)viewer->data;
-    PetscCallHDF5(H5Pset_dxpl_mpio, hdf5->dxpl_id, flg ? H5FD_MPIO_COLLECTIVE : H5FD_MPIO_INDEPENDENT);
+    PetscCallHDF5(H5Pset_dxpl_mpio, hdf5->dxpl_id, flg == PETSC_TRUE ? H5FD_MPIO_COLLECTIVE : H5FD_MPIO_INDEPENDENT);
   }
 #else
-  if (flg) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)viewer), "Warning: PetscViewerHDF5SetCollective(viewer,PETSC_TRUE) is ignored for HDF5 versions prior to 1.10.3 or if built without MPI support\n"));
+  if (flg == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)viewer), "Warning: PetscViewerHDF5SetCollective(viewer,PETSC_TRUE) is ignored for HDF5 versions prior to 1.10.3 or if built without MPI support\n"));
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -317,8 +315,7 @@ static PetscErrorCode PetscViewerHDF5GetCollective_HDF5(PetscViewer viewer, Pets
 static PetscErrorCode PetscViewerFileSetName_HDF5(PetscViewer viewer, const char name[])
 {
   PetscViewer_HDF5 *hdf5 = (PetscViewer_HDF5 *)viewer->data;
-  hid_t             plist_access_id;
-  hid_t             plist_create_id;
+  hid_t             plist_access_id, plist_create_id;
 
   PetscFunctionBegin;
   if (hdf5->file_id) PetscCallHDF5(H5Fclose, hdf5->file_id);
@@ -340,7 +337,7 @@ static PetscErrorCode PetscViewerFileSetName_HDF5(PetscViewer viewer, const char
       PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)viewer), &rank));
       if (rank == 0) {
         PetscCall(PetscTestFile(hdf5->filename, 'r', &flg));
-        PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "File %s requested for reading does not exist", hdf5->filename);
+        PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "File %s requested for reading does not exist", hdf5->filename);
       }
       PetscCallMPI(MPI_Barrier(PetscObjectComm((PetscObject)viewer)));
     }
@@ -350,7 +347,7 @@ static PetscErrorCode PetscViewerFileSetName_HDF5(PetscViewer viewer, const char
   case FILE_MODE_UPDATE: {
     PetscBool flg;
     PetscCall(PetscTestFile(hdf5->filename, 'r', &flg));
-    if (flg) PetscCallHDF5Return(hdf5->file_id, H5Fopen, name, H5F_ACC_RDWR, plist_access_id);
+    if (flg == PETSC_TRUE) PetscCallHDF5Return(hdf5->file_id, H5Fopen, name, H5F_ACC_RDWR, plist_access_id);
     else PetscCallHDF5Return(hdf5->file_id, H5Fcreate, name, H5F_ACC_EXCL, plist_create_id, plist_access_id);
     break;
   }
@@ -441,7 +438,7 @@ PetscErrorCode PetscViewerHDF5GetFileId(PetscViewer viewer, hid_t *file_id)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
-  if (file_id) *file_id = hdf5->file_id;
+  if (file_id != NULL) *file_id = hdf5->file_id;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -449,7 +446,7 @@ static PetscErrorCode PetscViewerHDF5PushGroup_HDF5(PetscViewer viewer, const ch
 {
   PetscViewer_HDF5         *hdf5 = (PetscViewer_HDF5 *)viewer->data;
   PetscViewerHDF5GroupList *groupNode;
-  size_t                    i, len;
+  size_t                    len;
   char                      buf[PETSC_MAX_PATH_LEN];
   const char               *gname;
 
@@ -459,10 +456,10 @@ static PetscErrorCode PetscViewerHDF5PushGroup_HDF5(PetscViewer viewer, const ch
   if (len) {
     if (len == 1 && name[0] == '.') {
       /* use current name */
-      gname = (hdf5->groups && hdf5->groups->name) ? hdf5->groups->name : NULL;
+      gname = (hdf5->groups != NULL && hdf5->groups->name != NULL) ? hdf5->groups->name : NULL;
     } else if (name[0] == '/') {
       /* absolute */
-      for (i = 1; i < len; i++) {
+      for (size_t i = 1; i < len; i++) {
         if (name[i] != '/') {
           gname = name;
           break;
@@ -470,7 +467,7 @@ static PetscErrorCode PetscViewerHDF5PushGroup_HDF5(PetscViewer viewer, const ch
       }
     } else {
       /* relative */
-      const char *parent = (hdf5->groups && hdf5->groups->name) ? hdf5->groups->name : "";
+      const char *parent = (hdf5->groups != NULL && hdf5->groups->name != NULL) ? hdf5->groups->name : "";
       PetscCall(PetscSNPrintf(buf, sizeof(buf), "%s/%s", parent, name));
       gname = buf;
     }
@@ -488,7 +485,7 @@ static PetscErrorCode PetscViewerHDF5PopGroup_HDF5(PetscViewer viewer)
   PetscViewerHDF5GroupList *groupNode;
 
   PetscFunctionBegin;
-  PetscCheck(hdf5->groups, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "HDF5 group stack is empty, cannot pop");
+  PetscCheck(hdf5->groups != NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "HDF5 group stack is empty, cannot pop");
   groupNode    = hdf5->groups;
   hdf5->groups = hdf5->groups->next;
   PetscCall(PetscFree(groupNode->name));
@@ -525,13 +522,12 @@ PetscErrorCode PetscViewerHDF5OpenGroup(PetscViewer viewer, const char path[], h
 {
   hid_t       file_id;
   H5O_type_t  type;
-  const char *fileName  = NULL;
-  const char *groupName = NULL;
+  const char *fileName = NULL, *groupName = NULL;
   PetscBool   writable, has;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
-  if (path) PetscAssertPointer(path, 2);
+  if (path != NULL) PetscAssertPointer(path, 2);
   PetscAssertPointer(fileId, 3);
   PetscAssertPointer(groupId, 4);
   PetscCall(PetscViewerWritable(viewer, &writable));
@@ -539,8 +535,8 @@ PetscErrorCode PetscViewerHDF5OpenGroup(PetscViewer viewer, const char path[], h
   PetscCall(PetscViewerFileGetName(viewer, &fileName));
   PetscCall(PetscViewerHDF5GetGroup(viewer, path, &groupName));
   PetscCall(PetscViewerHDF5Traverse_Internal(viewer, groupName, writable, &has, &type));
-  if (!has) {
-    PetscCheck(writable, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "Group %s does not exist and file %s is not open for writing", groupName, fileName);
+  if (has == PETSC_FALSE) {
+    PetscCheck(writable == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "Group %s does not exist and file %s is not open for writing", groupName, fileName);
     SETERRQ(PetscObjectComm((PetscObject)viewer), PETSC_ERR_LIB, "HDF5 failed to create group %s although file %s is open for writing", groupName, fileName);
   }
   PetscCheck(type == H5O_TYPE_GROUP, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "Path %s in file %s resolves to something which is not a group", groupName, fileName);
@@ -565,7 +561,7 @@ static PetscErrorCode PetscViewerHDF5PushTimestepping_HDF5(PetscViewer viewer)
   PetscViewer_HDF5 *hdf5 = (PetscViewer_HDF5 *)viewer->data;
 
   PetscFunctionBegin;
-  PetscCheck(!hdf5->timestepping, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Timestepping is already pushed");
+  PetscCheck(hdf5->timestepping == PETSC_FALSE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Timestepping is already pushed");
   hdf5->timestepping = PETSC_TRUE;
   if (hdf5->timestep < 0) hdf5->timestep = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -576,7 +572,7 @@ static PetscErrorCode PetscViewerHDF5PopTimestepping_HDF5(PetscViewer viewer)
   PetscViewer_HDF5 *hdf5 = (PetscViewer_HDF5 *)viewer->data;
 
   PetscFunctionBegin;
-  PetscCheck(hdf5->timestepping, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Timestepping has not been pushed yet. Call PetscViewerHDF5PushTimestepping() first");
+  PetscCheck(hdf5->timestepping == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Timestepping has not been pushed yet. Call PetscViewerHDF5PushTimestepping() first");
   hdf5->timestepping = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -595,7 +591,7 @@ static PetscErrorCode PetscViewerHDF5IncrementTimestep_HDF5(PetscViewer viewer)
   PetscViewer_HDF5 *hdf5 = (PetscViewer_HDF5 *)viewer->data;
 
   PetscFunctionBegin;
-  PetscCheck(hdf5->timestepping, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Timestepping has not been pushed yet. Call PetscViewerHDF5PushTimestepping() first");
+  PetscCheck(hdf5->timestepping == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Timestepping has not been pushed yet. Call PetscViewerHDF5PushTimestepping() first");
   ++hdf5->timestep;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -606,7 +602,7 @@ static PetscErrorCode PetscViewerHDF5SetTimestep_HDF5(PetscViewer viewer, PetscI
 
   PetscFunctionBegin;
   PetscCheck(timestep >= 0, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Timestep %" PetscInt_FMT " is negative", timestep);
-  PetscCheck(hdf5->timestepping, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Timestepping has not been pushed yet. Call PetscViewerHDF5PushTimestepping() first");
+  PetscCheck(hdf5->timestepping == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Timestepping has not been pushed yet. Call PetscViewerHDF5PushTimestepping() first");
   hdf5->timestep = timestep;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -616,7 +612,7 @@ static PetscErrorCode PetscViewerHDF5GetTimestep_HDF5(PetscViewer viewer, PetscI
   PetscViewer_HDF5 *hdf5 = (PetscViewer_HDF5 *)viewer->data;
 
   PetscFunctionBegin;
-  PetscCheck(hdf5->timestepping, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Timestepping has not been pushed yet. Call PetscViewerHDF5PushTimestepping() first");
+  PetscCheck(hdf5->timestepping == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Timestepping has not been pushed yet. Call PetscViewerHDF5PushTimestepping() first");
   *timestep = hdf5->timestep;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -648,8 +644,10 @@ PetscErrorCode PetscDataTypeToHDF5DataType(PetscDataType ptype, hid_t *htype)
   else if (ptype == PETSC_FLOAT) *htype = H5T_NATIVE_FLOAT;
   else if (ptype == PETSC_CHAR) *htype = H5T_NATIVE_CHAR;
   else if (ptype == PETSC_BIT_LOGICAL) *htype = H5T_NATIVE_UCHAR;
-  else if (ptype == PETSC_STRING) *htype = H5Tcopy(H5T_C_S1);
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unsupported PETSc datatype");
+  else {
+    PetscCheck(ptype == PETSC_STRING, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unsupported PETSc datatype");
+    *htype = H5Tcopy(H5T_C_S1);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -680,8 +678,10 @@ PetscErrorCode PetscHDF5DataTypeToPetscDataType(hid_t htype, PetscDataType *ptyp
   else if (htype == H5T_NATIVE_FLOAT) *ptype = PETSC_FLOAT;
   else if (htype == H5T_NATIVE_CHAR) *ptype = PETSC_CHAR;
   else if (htype == H5T_NATIVE_UCHAR) *ptype = PETSC_CHAR;
-  else if (htype == H5T_C_S1) *ptype = PETSC_STRING;
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unsupported HDF5 datatype");
+  else {
+    PetscCheck(htype == H5T_C_S1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unsupported HDF5 datatype");
+    *ptype = PETSC_STRING;
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -704,11 +704,8 @@ static PetscErrorCode PetscViewerHDF5WriteAttribute_HDF5(PetscViewer viewer, con
   PetscCall(PetscViewerHDF5GetFileId(viewer, &h5));
   PetscCallHDF5Return(dataspace, H5Screate, H5S_SCALAR);
   PetscCallHDF5Return(obj, H5Oopen, h5, parentAbsPath, H5P_DEFAULT);
-  if (has) {
-    PetscCallHDF5Return(attribute, H5Aopen_name, obj, name);
-  } else {
-    PetscCallHDF5Return(attribute, H5Acreate2, obj, name, dtype, dataspace, H5P_DEFAULT, H5P_DEFAULT);
-  }
+  if (has == PETSC_TRUE) PetscCallHDF5Return(attribute, H5Aopen_name, obj, name);
+  else PetscCallHDF5Return(attribute, H5Acreate2, obj, name, dtype, dataspace, H5P_DEFAULT, H5P_DEFAULT);
   PetscCallHDF5(H5Awrite, attribute, dtype, value);
   if (datatype == PETSC_STRING) PetscCallHDF5(H5Tclose, dtype);
   PetscCallHDF5(H5Aclose, attribute);
@@ -728,21 +725,19 @@ static PetscErrorCode PetscViewerHDF5ReadAttribute_HDF5(PetscViewer viewer, cons
   PetscCall(PetscDataTypeToHDF5DataType(datatype, &dtype));
   PetscCall(PetscViewerHDF5GetGroup(viewer, parent, &parentAbsPath));
   PetscCall(PetscViewerHDF5Traverse_Internal(viewer, parentAbsPath, PETSC_FALSE, &has, NULL));
-  if (has) PetscCall(PetscViewerHDF5HasAttribute_Internal(viewer, parentAbsPath, name, &has));
-  if (!has) {
-    if (defaultValue) {
-      if (defaultValue != value) {
-        if (datatype == PETSC_STRING) {
-          PetscCall(PetscStrallocpy(*(char **)defaultValue, (char **)value));
-        } else {
-          size_t len;
-          PetscCallHDF5ReturnNoCheck(len, H5Tget_size, dtype);
-          PetscCall(PetscMemcpy(value, defaultValue, len));
-        }
+  if (has == PETSC_TRUE) PetscCall(PetscViewerHDF5HasAttribute_Internal(viewer, parentAbsPath, name, &has));
+  if (has == PETSC_FALSE) {
+    PetscCheck(defaultValue != NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "Attribute %s/%s does not exist and default value not provided", parentAbsPath, name);
+    if (defaultValue != value) {
+      if (datatype == PETSC_STRING) PetscCall(PetscStrallocpy(*(char **)defaultValue, (char **)value));
+      else {
+        size_t len;
+        PetscCallHDF5ReturnNoCheck(len, H5Tget_size, dtype);
+        PetscCall(PetscMemcpy(value, defaultValue, len));
       }
-      PetscCall(PetscFree(parentAbsPath));
-      PetscFunctionReturn(PETSC_SUCCESS);
-    } else SETERRQ(PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "Attribute %s/%s does not exist and default value not provided", parentAbsPath, name);
+    }
+    PetscCall(PetscFree(parentAbsPath));
+    PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscViewerHDF5GetFileId(viewer, &h5));
   PetscCallHDF5Return(obj, H5Oopen, h5, parentAbsPath, H5P_DEFAULT);
@@ -755,9 +750,7 @@ static PetscErrorCode PetscViewerHDF5ReadAttribute_HDF5(PetscViewer viewer, cons
     PetscCall(PetscMalloc((len + 1) * sizeof(char), value));
     PetscCallHDF5(H5Tset_size, dtype, len + 1);
     PetscCallHDF5(H5Aread, attribute, dtype, *(char **)value);
-  } else {
-    PetscCallHDF5(H5Aread, attribute, dtype, value);
-  }
+  } else PetscCallHDF5(H5Aread, attribute, dtype, value);
   PetscCallHDF5(H5Aclose, attribute);
   /* H5Oclose can be used to close groups, datasets, or committed datatypes */
   PetscCallHDF5(H5Oclose, obj);
@@ -798,7 +791,7 @@ static PetscErrorCode PetscViewerHDF5HasAttribute_HDF5(PetscViewer viewer, const
   PetscFunctionBegin;
   PetscCall(PetscViewerHDF5GetGroup(viewer, parent, &parentAbsPath));
   PetscCall(PetscViewerHDF5Traverse_Internal(viewer, parentAbsPath, PETSC_FALSE, has, NULL));
-  if (*has) PetscCall(PetscViewerHDF5HasAttribute_Internal(viewer, parentAbsPath, name, has));
+  if (*has == PETSC_TRUE) PetscCall(PetscViewerHDF5HasAttribute_Internal(viewer, parentAbsPath, name, has));
   PetscCall(PetscFree(parentAbsPath));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

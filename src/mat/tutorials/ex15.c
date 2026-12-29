@@ -7,7 +7,7 @@ int main(int argc, char **args)
   Mat             A;
   MatPartitioning part;
   IS              is;
-  PetscInt        r, N = 10, start, end, *vweights;
+  PetscInt        N            = 10, start, end, *vweights;
   PetscBool       set_vweights = PETSC_FALSE, use_edge_weights = PETSC_FALSE;
   PetscMPIInt     rank;
   MPI_Comm        comm;
@@ -26,11 +26,11 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_use_edge_weights", &use_edge_weights, NULL));
   /* Create a linear mesh */
   PetscCall(MatGetOwnershipRange(A, &start, &end));
-  if (set_vweights) {
+  if (set_vweights == PETSC_TRUE) {
     PetscCall(PetscMalloc1(end - start, &vweights));
-    for (r = start; r < end; ++r) vweights[r - start] = rank + 1;
+    for (PetscInt r = start; r < end; ++r) vweights[r - start] = rank + 1;
   }
-  for (r = start; r < end; ++r) {
+  for (PetscInt r = start; r < end; ++r) {
     if (r == 0) {
       PetscInt    cols[2];
       PetscScalar vals[2];
@@ -38,7 +38,7 @@ int main(int argc, char **args)
       cols[0] = r;
       cols[1] = r + 1;
       vals[0] = 1.0;
-      vals[1] = use_edge_weights ? 2.0 : 1.0;
+      vals[1] = use_edge_weights == PETSC_TRUE ? 2.0 : 1.0;
 
       PetscCall(MatSetValues(A, 1, &r, 2, cols, vals, INSERT_VALUES));
     } else if (r == N - 1) {
@@ -47,7 +47,7 @@ int main(int argc, char **args)
 
       cols[0] = r - 1;
       cols[1] = r;
-      vals[0] = use_edge_weights ? 3.0 : 1.0;
+      vals[0] = use_edge_weights == PETSC_TRUE ? 3.0 : 1.0;
       vals[1] = 1.0;
 
       PetscCall(MatSetValues(A, 1, &r, 2, cols, vals, INSERT_VALUES));
@@ -59,9 +59,9 @@ int main(int argc, char **args)
       cols[1] = r;
       cols[2] = r + 1;
       /* ADJ matrix needs to be symmetric */
-      vals[0] = use_edge_weights ? (cols[0] == 0 ? 2.0 : 5.0) : 1.0;
+      vals[0] = use_edge_weights == PETSC_TRUE ? (cols[0] == 0 ? 2.0 : 5.0) : 1.0;
       vals[1] = 1.0;
-      vals[2] = use_edge_weights ? (cols[2] == N - 1 ? 3.0 : 5.0) : 1.0;
+      vals[2] = use_edge_weights == PETSC_TRUE ? (cols[2] == N - 1 ? 3.0 : 5.0) : 1.0;
 
       PetscCall(MatSetValues(A, 1, &r, 3, cols, vals, INSERT_VALUES));
     }
@@ -71,12 +71,12 @@ int main(int argc, char **args)
 
   PetscCall(MatPartitioningCreate(comm, &part));
   PetscCall(MatPartitioningSetAdjacency(part, A));
-  if (set_vweights) PetscCall(MatPartitioningSetVertexWeights(part, vweights));
-  if (use_edge_weights) {
+  if (set_vweights == PETSC_TRUE) PetscCall(MatPartitioningSetVertexWeights(part, vweights));
+  if (use_edge_weights == PETSC_TRUE) {
     PetscCall(MatPartitioningSetUseEdgeWeights(part, use_edge_weights));
 
     PetscCall(MatPartitioningGetUseEdgeWeights(part, &use_edge_weights));
-    PetscCheck(use_edge_weights, comm, PETSC_ERR_ARG_INCOMP, "use_edge_weights flag does not setup correctly ");
+    PetscCheck(use_edge_weights == PETSC_TRUE, comm, PETSC_ERR_ARG_INCOMP, "use_edge_weights flag does not setup correctly ");
   }
   PetscCall(MatPartitioningSetFromOptions(part));
   PetscCall(MatPartitioningApply(part, &is));

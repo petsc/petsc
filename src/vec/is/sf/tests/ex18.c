@@ -34,7 +34,7 @@ static PetscErrorCode GetOptions(MPI_Comm comm, AppCtx *ctx)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-compare_to_reference", &ctx->compare, NULL));
   PetscCall(PetscOptionsGetEnum(NULL, NULL, "-root_mode", PetscSFConcatenateRootModes, (PetscEnum *)&ctx->rootMode, NULL));
   PetscCall(PetscOptionsCreateViewer(comm, NULL, NULL, "-sf_view", &ctx->viewer, &format, NULL));
-  if (ctx->viewer) PetscCall(PetscViewerPushFormat(ctx->viewer, format));
+  if (ctx->viewer != NULL) PetscCall(PetscViewerPushFormat(ctx->viewer, format));
   ctx->sparseLeaves = (PetscBool)(ctx->leaveStep != 1);
   PetscCallMPI(MPI_Comm_size(comm, &ctx->size));
   PetscCallMPI(MPI_Comm_rank(comm, &ctx->rank));
@@ -74,14 +74,14 @@ static PetscErrorCode PetscSFCheckEqual_Private(PetscSF sf0, PetscSF sf1)
   PetscCall(VecScatterBegin(sf1, vecRoot1, vecLeave1, ADD_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterEnd(sf1, vecRoot1, vecLeave1, ADD_VALUES, SCATTER_FORWARD));
   PetscCall(VecEqual(vecLeave0, vecLeave1, &flg));
-  PetscCheck(flg, comm, PETSC_ERR_PLIB, "leave vectors differ");
+  PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_PLIB, "leave vectors differ");
 
   PetscCall(VecScatterBegin(sf0, vecLeave0, vecRoot0, ADD_VALUES, SCATTER_REVERSE));
   PetscCall(VecScatterEnd(sf0, vecLeave0, vecRoot0, ADD_VALUES, SCATTER_REVERSE));
   PetscCall(VecScatterBegin(sf1, vecLeave1, vecRoot1, ADD_VALUES, SCATTER_REVERSE));
   PetscCall(VecScatterEnd(sf1, vecLeave1, vecRoot1, ADD_VALUES, SCATTER_REVERSE));
   PetscCall(VecEqual(vecRoot0, vecRoot1, &flg));
-  PetscCheck(flg, comm, PETSC_ERR_PLIB, "root vectors differ");
+  PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_PLIB, "root vectors differ");
 
   PetscCall(VecDestroy(&vecRoot0));
   PetscCall(VecDestroy(&vecRoot1));
@@ -93,7 +93,7 @@ static PetscErrorCode PetscSFCheckEqual_Private(PetscSF sf0, PetscSF sf1)
 static PetscErrorCode PetscSFViewCustom(PetscSF sf, PetscViewer viewer)
 {
   PetscMPIInt        rank, nranks;
-  PetscInt           i, nroots, nleaves;
+  PetscInt           nroots, nleaves;
   const PetscInt    *ilocal;
   const PetscSFNode *iremote;
   PetscLayout        rootLayout;
@@ -113,8 +113,8 @@ static PetscErrorCode PetscSFViewCustom(PetscSF sf, PetscViewer viewer)
   PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%2d] %7" PetscInt_FMT " %6" PetscInt_FMT "\n", rank, nleaves, nroots));
   PetscCall(PetscViewerFlush(viewer));
   if (rank == 0) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "leaves      roots       roots in global numbering\n"));
-  for (i = 0; i < nleaves; i++)
-    PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "(%2d, %2d) <- (%2d, %2" PetscInt_FMT ")  = %3" PetscInt_FMT "\n", rank, (PetscMPIInt)(ilocal ? ilocal[i] : i), (PetscMPIInt)iremote[i].rank, iremote[i].index, gremote[i]));
+  for (PetscInt i = 0; i < nleaves; i++)
+    PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "(%2d, %2d) <- (%2d, %2" PetscInt_FMT ")  = %3" PetscInt_FMT "\n", rank, (PetscMPIInt)(ilocal != NULL ? ilocal[i] : i), (PetscMPIInt)iremote[i].rank, iremote[i].index, gremote[i]));
   PetscCall(PetscViewerFlush(viewer));
   PetscCall(PetscViewerASCIIPopSynchronized(viewer));
   PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -125,30 +125,26 @@ static PetscErrorCode PetscSFViewCustom(PetscSF sf, PetscViewer viewer)
 
 PetscErrorCode CreateReferenceSF_Regular(AppCtx *ctx, PetscSF *refSF)
 {
-  PetscInt  j;
   PetscInt *ilocal  = NULL;
-  PetscInt  nLeaves = ctx->nsfs * ctx->n * ctx->size;
-  PetscInt  nroots  = ctx->n * ctx->nsfs;
+  PetscInt  nLeaves = ctx->nsfs * ctx->n * ctx->size, nroots = ctx->n * ctx->nsfs;
   PetscSF   sf;
 
   PetscFunctionBegin;
   ilocal = NULL;
-  if (ctx->sparseLeaves) PetscCall(PetscCalloc1(nLeaves + 1, &ilocal));
+  if (ctx->sparseLeaves == PETSC_TRUE) PetscCall(PetscCalloc1(nLeaves + 1, &ilocal));
   PetscCall(PetscSFCreate(ctx->comm, &sf));
-  for (j = 0; j < nLeaves; j++) {
-    if (ctx->sparseLeaves) ilocal[j + 1] = ilocal[j] + ctx->leaveStep;
+  for (PetscInt j = 0; j < nLeaves; j++) {
+    if (ctx->sparseLeaves == PETSC_TRUE) ilocal[j + 1] = ilocal[j] + ctx->leaveStep;
   }
   switch (ctx->rootMode) {
   case PETSCSF_CONCATENATE_ROOTMODE_SHARED:
   case PETSCSF_CONCATENATE_ROOTMODE_LOCAL: {
-    PetscInt     i, k;
-    PetscMPIInt  r;
     PetscSFNode *iremote;
 
     PetscCall(PetscCalloc1(nLeaves, &iremote));
-    for (i = 0, j = 0; i < ctx->nsfs; i++) {
-      for (r = 0; r < ctx->size; r++) {
-        for (k = 0; k < ctx->n; k++, j++) {
+    for (PetscInt i = 0, j = 0; i < ctx->nsfs; i++) {
+      for (PetscMPIInt r = 0; r < ctx->size; r++) {
+        for (PetscInt k = 0; k < ctx->n; k++, j++) {
           iremote[j].rank  = r;
           iremote[j].index = k + i * ctx->n;
         }
@@ -162,7 +158,7 @@ PetscErrorCode CreateReferenceSF_Regular(AppCtx *ctx, PetscSF *refSF)
 
     PetscCall(PetscLayoutCreateFromSizes(ctx->comm, nroots, PETSC_DECIDE, 1, &map));
     PetscCall(PetscMalloc1(nLeaves, &gremote));
-    for (j = 0; j < nLeaves; j++) gremote[j] = j;
+    for (PetscInt j = 0; j < nLeaves; j++) gremote[j] = j;
     PetscCall(PetscSFSetGraphLayout(sf, map, nLeaves, ilocal, PETSC_OWN_POINTER, gremote));
     PetscCall(PetscFree(gremote));
     PetscCall(PetscLayoutDestroy(&map));
@@ -171,7 +167,7 @@ PetscErrorCode CreateReferenceSF_Regular(AppCtx *ctx, PetscSF *refSF)
     SETERRQ(ctx->comm, PETSC_ERR_SUP, "unsupported rootmode %d", ctx->rootMode);
   }
   PetscCall(PetscObjectSetName((PetscObject)sf, "reference_sf"));
-  if (ctx->viewer) PetscCall(PetscSFViewCustom(sf, ctx->viewer));
+  if (ctx->viewer != NULL) PetscCall(PetscSFViewCustom(sf, ctx->viewer));
   *refSF = sf;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -180,36 +176,35 @@ PetscErrorCode CreateSFs_Irregular(AppCtx *ctx, PetscSF *newSFs[], PetscInt *lea
 {
   PetscInt *lOffsets = NULL;
   PetscSF  *sfs;
-  PetscInt  nLeaves = ctx->n * ctx->size + (ctx->size - 1) * ctx->size / 2;
-  PetscInt  nroots  = ctx->n + ctx->rank + ctx->nsfs - 1 + ctx->size - 1;
+  PetscInt  nLeaves = ctx->n * ctx->size + (ctx->size - 1) * ctx->size / 2, nroots = ctx->n + ctx->rank + ctx->nsfs - 1 + ctx->size - 1;
 
   PetscFunctionBegin;
-  if (ctx->sparseLeaves) PetscCall(PetscCalloc1(ctx->nsfs + 1, &lOffsets));
+  if (ctx->sparseLeaves == PETSC_TRUE) PetscCall(PetscCalloc1(ctx->nsfs + 1, &lOffsets));
   PetscCall(PetscMalloc1(ctx->nsfs, &sfs));
   for (PetscInt i = 0; i < ctx->nsfs; i++) {
     PetscSF      sf;
-    PetscInt     j, k;
+    PetscInt     j;
     PetscMPIInt  r;
     PetscInt    *ilocal = NULL;
     PetscSFNode *iremote;
     char         name[32];
 
-    if (ctx->sparseLeaves) PetscCall(PetscCalloc1(nLeaves + 1, &ilocal));
+    if (ctx->sparseLeaves == PETSC_TRUE) PetscCall(PetscCalloc1(nLeaves + 1, &ilocal));
     PetscCall(PetscMalloc1(nLeaves, &iremote));
     for (r = ctx->size - 1, j = 0; r >= 0; r--) {
-      for (k = 0; k < ctx->n + r; k++, j++) {
-        if (ctx->sparseLeaves) ilocal[j + 1] = ilocal[j] + ctx->leaveStep;
+      for (PetscInt k = 0; k < ctx->n + r; k++, j++) {
+        if (ctx->sparseLeaves == PETSC_TRUE) ilocal[j + 1] = ilocal[j] + ctx->leaveStep;
         iremote[j].rank  = r;
         iremote[j].index = k + i + ctx->rank;
       }
     }
-    if (ctx->sparseLeaves) lOffsets[i + 1] = lOffsets[i] + ilocal[j];
+    if (ctx->sparseLeaves == PETSC_TRUE) lOffsets[i + 1] = lOffsets[i] + ilocal[j];
 
     PetscCall(PetscSFCreate(ctx->comm, &sf));
     PetscCall(PetscSFSetGraph(sf, nroots, nLeaves, ilocal, PETSC_OWN_POINTER, iremote, PETSC_OWN_POINTER));
     PetscCall(PetscSNPrintf(name, sizeof(name), "sf_%" PetscInt_FMT, i));
     PetscCall(PetscObjectSetName((PetscObject)sf, name));
-    if (ctx->viewer) PetscCall(PetscSFViewCustom(sf, ctx->viewer));
+    if (ctx->viewer != NULL) PetscCall(PetscSFViewCustom(sf, ctx->viewer));
     sfs[i] = sf;
   }
   *newSFs      = sfs;
@@ -222,10 +217,10 @@ PetscErrorCode CreateSFs_Regular(AppCtx *ctx, PetscSF *newSFs[], PetscInt *leafO
   PetscInt                  *lOffsets = NULL;
   PetscInt                   nLeaves  = ctx->n * ctx->size;
   PetscSF                   *sfs;
-  PetscSFConcatenateRootMode mode = ctx->compare ? ctx->rootMode : PETSCSF_CONCATENATE_ROOTMODE_LOCAL;
+  PetscSFConcatenateRootMode mode = ctx->compare == PETSC_TRUE ? ctx->rootMode : PETSCSF_CONCATENATE_ROOTMODE_LOCAL;
 
   PetscFunctionBegin;
-  if (ctx->sparseLeaves) PetscCall(PetscCalloc1(ctx->nsfs + 1, &lOffsets));
+  if (ctx->sparseLeaves == PETSC_TRUE) PetscCall(PetscCalloc1(ctx->nsfs + 1, &lOffsets));
   PetscCall(PetscCalloc1(ctx->nsfs, &sfs));
   for (PetscInt i = 0; i < ctx->nsfs; i++) {
     PetscSF   sf;
@@ -234,20 +229,20 @@ PetscErrorCode CreateSFs_Regular(AppCtx *ctx, PetscSF *newSFs[], PetscInt *leafO
     char      name[32];
 
     PetscCall(PetscSFCreate(ctx->comm, &sf));
-    if (ctx->sparseLeaves) {
+    if (ctx->sparseLeaves == PETSC_TRUE) {
       PetscCall(PetscCalloc1(nLeaves + 1, &ilocal));
       for (j = 0; j < nLeaves; j++) ilocal[j + 1] = ilocal[j] + ctx->leaveStep;
       lOffsets[i + 1] = lOffsets[i] + ilocal[nLeaves];
     }
     switch (mode) {
     case PETSCSF_CONCATENATE_ROOTMODE_LOCAL: {
-      PetscInt     k, nroots = ctx->n;
+      PetscInt     nroots = ctx->n;
       PetscMPIInt  r;
       PetscSFNode *iremote;
 
       PetscCall(PetscMalloc1(nLeaves, &iremote));
       for (r = 0, j = 0; r < ctx->size; r++) {
-        for (k = 0; k < ctx->n; k++, j++) {
+        for (PetscInt k = 0; k < ctx->n; k++, j++) {
           iremote[j].rank  = r;
           iremote[j].index = k;
         }
@@ -255,13 +250,13 @@ PetscErrorCode CreateSFs_Regular(AppCtx *ctx, PetscSF *newSFs[], PetscInt *leafO
       PetscCall(PetscSFSetGraph(sf, nroots, nLeaves, ilocal, PETSC_OWN_POINTER, iremote, PETSC_OWN_POINTER));
     } break;
     case PETSCSF_CONCATENATE_ROOTMODE_SHARED: {
-      PetscInt     k, nroots = ctx->n * ctx->nsfs;
+      PetscInt     nroots = ctx->n * ctx->nsfs;
       PetscMPIInt  r;
       PetscSFNode *iremote;
 
       PetscCall(PetscMalloc1(nLeaves, &iremote));
       for (r = 0, j = 0; r < ctx->size; r++) {
-        for (k = 0; k < ctx->n; k++, j++) {
+        for (PetscInt k = 0; k < ctx->n; k++, j++) {
           iremote[j].rank  = r;
           iremote[j].index = k + i * ctx->n;
         }
@@ -285,7 +280,7 @@ PetscErrorCode CreateSFs_Regular(AppCtx *ctx, PetscSF *newSFs[], PetscInt *leafO
     }
     PetscCall(PetscSNPrintf(name, sizeof(name), "sf_%" PetscInt_FMT, i));
     PetscCall(PetscObjectSetName((PetscObject)sf, name));
-    if (ctx->viewer) PetscCall(PetscSFViewCustom(sf, ctx->viewer));
+    if (ctx->viewer != NULL) PetscCall(PetscSFViewCustom(sf, ctx->viewer));
     sfs[i] = sf;
   }
   *newSFs      = sfs;
@@ -315,21 +310,18 @@ int main(int argc, char **argv)
   comm = PETSC_COMM_WORLD;
   PetscCall(GetOptions(comm, ctx));
 
-  if (ctx->irregular) {
-    PetscCall(CreateSFs_Irregular(ctx, &sfs, &leafOffsets));
-  } else {
-    PetscCall(CreateSFs_Regular(ctx, &sfs, &leafOffsets));
-  }
+  if (ctx->irregular == PETSC_TRUE) PetscCall(CreateSFs_Irregular(ctx, &sfs, &leafOffsets));
+  else PetscCall(CreateSFs_Regular(ctx, &sfs, &leafOffsets));
   PetscCall(PetscSFConcatenate(comm, ctx->nsfs, sfs, ctx->rootMode, leafOffsets, &sf));
   PetscCall(PetscObjectSetName((PetscObject)sf, "result_sf"));
-  if (ctx->viewer) {
+  if (ctx->viewer != NULL) {
     PetscCall(PetscPrintf(comm, "rootMode = %s:\n", PetscSFConcatenateRootModes[ctx->rootMode]));
     PetscCall(PetscSFViewCustom(sf, ctx->viewer));
   }
-  if (ctx->compare) {
+  if (ctx->compare == PETSC_TRUE) {
     PetscSF sfRef;
 
-    PetscAssert(!ctx->irregular, comm, PETSC_ERR_SUP, "Combination  -compare_to_reference true -irregular true  not implemented");
+    PetscAssert(ctx->irregular == PETSC_FALSE, comm, PETSC_ERR_SUP, "Combination  -compare_to_reference true -irregular true  not implemented");
     PetscCall(CreateReferenceSF_Regular(ctx, &sfRef));
     PetscCall(PetscSFCheckEqual_Private(sf, sfRef));
     PetscCall(PetscSFDestroy(&sfRef));
@@ -337,7 +329,7 @@ int main(int argc, char **argv)
   PetscCall(DestroySFs(ctx, &sfs));
   PetscCall(PetscFree(leafOffsets));
   PetscCall(PetscSFDestroy(&sf));
-  if (ctx->viewer) {
+  if (ctx->viewer != NULL) {
     PetscCall(PetscViewerPopFormat(ctx->viewer));
     PetscCall(PetscViewerDestroy(&ctx->viewer));
   }

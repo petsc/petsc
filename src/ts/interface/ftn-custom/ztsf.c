@@ -179,10 +179,9 @@ PETSC_EXTERN void tssetrhsfunction_(TS *ts, Vec *r, void (*f)(TS *, PetscReal *,
   Vec R;
   CHKFORTRANNULLOBJECT(r);
   CHKFORTRANNULLFUNCTION(f);
-  R = r ? *r : (Vec)NULL;
-  if (f == tscomputerhsfunctionlinear_) {
-    *ierr = TSSetRHSFunction(*ts, R, TSComputeRHSFunctionLinear, fP);
-  } else {
+  R = r != NULL ? *r : (Vec)NULL;
+  if (f == tscomputerhsfunctionlinear_) *ierr = TSSetRHSFunction(*ts, R, TSComputeRHSFunctionLinear, fP);
+  else {
     *ierr = PetscObjectSetFortranCallback((PetscObject)*ts, PETSC_FORTRAN_CALLBACK_CLASS, &_cb.rhsfunction, (PetscFortranCallbackFn *)f, fP);
     if (*ierr) return;
     *ierr = TSSetRHSFunction(*ts, R, ourrhsfunction, NULL);
@@ -202,10 +201,9 @@ PETSC_EXTERN void tssetifunction_(TS *ts, Vec *r, void (*f)(TS *, PetscReal *, V
   Vec R;
   CHKFORTRANNULLOBJECT(r);
   CHKFORTRANNULLFUNCTION(f);
-  R = r ? *r : (Vec)NULL;
-  if (f == tscomputeifunctionlinear_) {
-    *ierr = TSSetIFunction(*ts, R, TSComputeIFunctionLinear, fP);
-  } else {
+  R = r != NULL ? *r : (Vec)NULL;
+  if (f == tscomputeifunctionlinear_) *ierr = TSSetIFunction(*ts, R, TSComputeIFunctionLinear, fP);
+  else {
     *ierr = PetscObjectSetFortranCallback((PetscObject)*ts, PETSC_FORTRAN_CALLBACK_CLASS, &_cb.ifunction, (PetscFortranCallbackFn *)f, fP);
     if (*ierr) return;
     *ierr = TSSetIFunction(*ts, R, ourifunction, NULL);
@@ -223,9 +221,8 @@ PETSC_EXTERN void tscomputerhsjacobianconstant_(TS *, PetscReal *, Vec *, Mat *,
 PETSC_EXTERN void tssetrhsjacobian_(TS *ts, Mat *Amat, Mat *Pmat, void (*f)(TS *, PetscReal *, Vec *, Mat *, Mat *, void *, PetscErrorCode *), void *fP, PetscErrorCode *ierr)
 {
   CHKFORTRANNULLFUNCTION(f);
-  if (f == tscomputerhsjacobianconstant_) {
-    *ierr = TSSetRHSJacobian(*ts, *Amat, *Pmat, TSComputeRHSJacobianConstant, fP);
-  } else {
+  if (f == tscomputerhsjacobianconstant_) *ierr = TSSetRHSJacobian(*ts, *Amat, *Pmat, TSComputeRHSJacobianConstant, fP);
+  else {
     *ierr = PetscObjectSetFortranCallback((PetscObject)*ts, PETSC_FORTRAN_CALLBACK_CLASS, &_cb.rhsjacobian, (PetscFortranCallbackFn *)f, fP);
     if (*ierr) return;
     *ierr = TSSetRHSJacobian(*ts, *Amat, *Pmat, ourrhsjacobian, NULL);
@@ -237,9 +234,8 @@ PETSC_EXTERN void tscomputeijacobianconstant_(TS *ts, PetscReal *t, Vec *X, Vec 
 PETSC_EXTERN void tssetijacobian_(TS *ts, Mat *Amat, Mat *Pmat, void (*f)(TS *, PetscReal *, Vec *, Vec *, PetscReal *, Mat *, Mat *, void *, PetscErrorCode *), void *fP, PetscErrorCode *ierr)
 {
   CHKFORTRANNULLFUNCTION(f);
-  if (f == tscomputeijacobianconstant_) {
-    *ierr = TSSetIJacobian(*ts, *Amat, *Pmat, TSComputeIJacobianConstant, fP);
-  } else {
+  if (f == tscomputeijacobianconstant_) *ierr = TSSetIJacobian(*ts, *Amat, *Pmat, TSComputeIJacobianConstant, fP);
+  else {
     *ierr = PetscObjectSetFortranCallback((PetscObject)*ts, PETSC_FORTRAN_CALLBACK_CLASS, &_cb.ijacobian, (PetscFortranCallbackFn *)f, fP);
     if (*ierr) return;
     *ierr = TSSetIJacobian(*ts, *Amat, *Pmat, ourijacobian, NULL);
@@ -255,7 +251,7 @@ PETSC_EXTERN void tsgetijacobian_(TS *ts, Mat *Amat, Mat *Pmat, int *func, void 
 PETSC_EXTERN void tssetijacobianp_(TS *ts, Mat *Amat, void (*f)(TS *, PetscReal *, Vec *, Vec *, PetscReal *, Mat *, void *, PetscErrorCode *), void *fP, PetscErrorCode *ierr)
 {
   CHKFORTRANNULLFUNCTION(f);
-  if (f) {
+  if (f != NULL) {
     *ierr = PetscObjectSetFortranCallback((PetscObject)*ts, PETSC_FORTRAN_CALLBACK_CLASS, &_cb.ijacobianp, (PetscFortranCallbackFn *)f, fP);
     if (*ierr) return;
     *ierr = TSSetIJacobianP(*ts, *Amat, ourijacobianp, NULL);
@@ -270,7 +266,7 @@ PETSC_EXTERN void tsgetijacobianp_(TS *ts, Mat *Amat, int *func, void **ctx, Pet
 PETSC_EXTERN void tssetrhsjacobianp_(TS *ts, Mat *Amat, void (*f)(TS *, PetscReal *, Vec *, Mat *, void *, PetscErrorCode *), void *fP, PetscErrorCode *ierr)
 {
   CHKFORTRANNULLFUNCTION(f);
-  if (f) {
+  if (f != NULL) {
     *ierr = PetscObjectSetFortranCallback((PetscObject)*ts, PETSC_FORTRAN_CALLBACK_CLASS, &_cb.rhsjacobianp, (PetscFortranCallbackFn *)f, fP);
     if (*ierr) return;
     *ierr = TSSetRHSJacobianP(*ts, *Amat, ourrhsjacobianp, NULL);

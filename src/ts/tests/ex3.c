@@ -3,11 +3,11 @@ Input arguments are\n\
   -useAlhs: solve Alhs*U' =  (Arhs*U + g) \n\
             otherwise, solve U' = inv(Alhs)*(Arhs*U + g) \n\n";
 
-/*--------------------------------------------------------------------------
-  Solves 1D heat equation U_t = U_xx with FEM formulation:
-                          Alhs*U' = rhs (= Arhs*U + g)
-  We thank Chris Cox <clcox@clemson.edu> for contributing the original code
-----------------------------------------------------------------------------*/
+/*
+   Solves 1D heat equation U_t = U_xx with FEM formulation:
+                           Alhs*U' = rhs (= Arhs*U + g)
+   We thank Chris Cox <clcox@clemson.edu> for contributing the original code
+*/
 
 #include <petscksp.h>
 #include <petscts.h>
@@ -42,7 +42,7 @@ extern PetscErrorCode RHSfunction(TS, PetscReal, Vec, Vec, void *);
 
 int main(int argc, char **argv)
 {
-  PetscInt    i, m, nz, steps, max_steps, k, nphase = 1;
+  PetscInt    m, nz, steps, max_steps, nphase = 1;
   PetscScalar zInitial, zFinal, val, *z;
   PetscReal   stepsz[4], T, ftime;
   TS          ts;
@@ -78,7 +78,6 @@ int main(int argc, char **argv)
   T = 0.014 / nphase;
 
   /* create vector to hold ts solution */
-  /*-----------------------------------*/
   PetscCall(VecCreate(PETSC_COMM_WORLD, &init_sol));
   PetscCall(VecSetSizes(init_sol, PETSC_DECIDE, m));
   PetscCall(VecSetFromOptions(init_sol));
@@ -87,18 +86,16 @@ int main(int argc, char **argv)
   PetscCall(VecDuplicate(init_sol, &appctx.solution));
 
   /* create LHS matrix Amat */
-  /*------------------------*/
   PetscCall(MatCreateSeqAIJ(PETSC_COMM_WORLD, m, m, 3, NULL, &appctx.Amat));
   PetscCall(MatSetFromOptions(appctx.Amat));
   PetscCall(MatSetUp(appctx.Amat));
   /* set space grid points - interio points only! */
   PetscCall(PetscMalloc1(nz + 1, &z));
-  for (i = 0; i < nz; i++) z[i] = (i) * ((zFinal - zInitial) / (nz - 1));
+  for (PetscInt i = 0; i < nz; i++) z[i] = (i) * ((zFinal - zInitial) / (nz - 1));
   appctx.z = z;
   PetscCall(femA(&appctx, nz, z));
 
   /* create the jacobian matrix */
-  /*----------------------------*/
   PetscCall(MatCreate(PETSC_COMM_WORLD, &Jmat));
   PetscCall(MatSetSizes(Jmat, PETSC_DECIDE, PETSC_DECIDE, m, m));
   PetscCall(MatSetFromOptions(Jmat));
@@ -109,8 +106,7 @@ int main(int argc, char **argv)
   PetscCall(VecDuplicate(init_sol, &appctx.ksp_sol));
 
   /* set initial guess */
-  /*-------------------*/
-  for (i = 0; i < nz - 2; i++) {
+  for (PetscInt i = 0; i < nz - 2; i++) {
     val = exact(z[i + 1], 0.0);
     PetscCall(VecSetValue(init_sol, i, val, INSERT_VALUES));
   }
@@ -118,7 +114,6 @@ int main(int argc, char **argv)
   PetscCall(VecAssemblyEnd(init_sol));
 
   /*create a time-stepping context and set the problem type */
-  /*--------------------------------------------------------*/
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
 
@@ -130,7 +125,7 @@ int main(int argc, char **argv)
   /* set the right-hand side of U_t = RHSfunction(U,t) */
   PetscCall(TSSetRHSFunction(ts, NULL, (PetscErrorCode (*)(TS, PetscScalar, Vec, Vec, void *))RHSfunction, &appctx));
 
-  if (appctx.useAlhs) {
+  if (appctx.useAlhs == PETSC_TRUE) {
     /* set the left hand side matrix of Amat*U_t = rhs(U,t) */
 
     /* Note: this approach is incompatible with the finite differenced Jacobian set below because we can't restore the
@@ -154,7 +149,7 @@ int main(int argc, char **argv)
     PetscBool sundialstype = PETSC_FALSE;
     PetscCall(TSGetType(ts, &type));
     PetscCall(PetscObjectTypeCompare((PetscObject)ts, TSSUNDIALS, &sundialstype));
-    PetscCheck(!sundialstype || !appctx.useAlhs, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot use Alhs formulation for TSSUNDIALS type");
+    PetscCheck(sundialstype == PETSC_FALSE || appctx.useAlhs == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot use Alhs formulation for TSSUNDIALS type");
   }
 #endif
   /* Sets the initial solution */
@@ -162,7 +157,7 @@ int main(int argc, char **argv)
 
   stepsz[0] = 1.0 / (2.0 * (nz - 1) * (nz - 1)); /* (mesh_size)^2/2.0 */
   ftime     = 0.0;
-  for (k = 0; k < nphase; k++) {
+  for (PetscInt k = 0; k < nphase; k++) {
     if (nphase > 1) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Phase %" PetscInt_FMT " initial time %g, stepsz %g, duration: %g\n", k, (double)ftime, (double)stepsz[k], (double)((k + 1) * T)));
     PetscCall(TSSetTime(ts, ftime));
     PetscCall(TSSetTimeStep(ts, stepsz[k]));
@@ -171,7 +166,6 @@ int main(int argc, char **argv)
     PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
 
     /* loop over time steps */
-    /*----------------------*/
     PetscCall(TSSolve(ts, init_sol));
     PetscCall(TSGetSolveTime(ts, &ftime));
     PetscCall(TSGetStepNumber(ts, &steps));
@@ -192,10 +186,10 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/*------------------------------------------------------------------------
-  Set exact solution
-  u(z,t) = sin(6*PI*z)*exp(-36.*PI*PI*t) + 3.*sin(2*PI*z)*exp(-4.*PI*PI*t)
---------------------------------------------------------------------------*/
+/*
+   Set exact solution
+   u(z,t) = sin(6*PI*z)*exp(-36.*PI*PI*t) + 3.*sin(2*PI*z)*exp(-4.*PI*PI*t)
+*/
 PetscScalar exact(PetscScalar z, PetscReal t)
 {
   PetscScalar val, ex1, ex2;
@@ -225,18 +219,18 @@ PetscScalar exact(PetscScalar z, PetscReal t)
 PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec u, PetscCtx ctx)
 {
   AppCtx      *appctx = (AppCtx *)ctx;
-  PetscInt     i, m = appctx->m;
+  PetscInt     m      = appctx->m;
   PetscReal    norm_2, norm_max, h = 1.0 / (m + 1);
   PetscScalar *u_exact;
 
   PetscFunctionBeginUser;
   /* Compute the exact solution */
   PetscCall(VecGetArrayWrite(appctx->solution, &u_exact));
-  for (i = 0; i < m; i++) u_exact[i] = exact(appctx->z[i + 1], time);
+  for (PetscInt i = 0; i < m; i++) u_exact[i] = exact(appctx->z[i + 1], time);
   PetscCall(VecRestoreArrayWrite(appctx->solution, &u_exact));
 
   /* Print debugging information if desired */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Computed solution vector at time %g\n", (double)time));
     PetscCall(VecView(u, PETSC_VIEWER_STDOUT_SELF));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Exact solution vector\n"));
@@ -254,16 +248,14 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec u, PetscCtx ctx
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error vector\n"));
     PetscCall(VecView(appctx->solution, PETSC_VIEWER_STDOUT_SELF));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      Function to solve a linear system using KSP
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%*/
+// Function to solve a linear system using KSP
 
 PetscErrorCode Petsc_KSPSolve(AppCtx *obj)
 {
@@ -290,22 +282,21 @@ PetscErrorCode Petsc_KSPSolve(AppCtx *obj)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/***********************************************************************
-  Function to return value of basis function or derivative of basis function.
- ***********************************************************************
+/*
+   Function to return value of basis function or derivative of basis function.
 
-        Arguments:
-          x       = array of xpoints or nodal values
-          xx      = point at which the basis function is to be
-                      evaluated.
-          il      = interval containing xx.
-          iq      = indicates which of the two basis functions in
-                      interval intrvl should be used
-          nll     = array containing the endpoints of each interval.
-          id      = If id ~= 2, the value of the basis function
-                      is calculated; if id = 2, the value of the
-                      derivative of the basis function is returned.
- ***********************************************************************/
+         Arguments:
+           x       = array of xpoints or nodal values
+           xx      = point at which the basis function is to be
+                       evaluated.
+           il      = interval containing xx.
+           iq      = indicates which of the two basis functions in
+                       interval intrvl should be used
+           nll     = array containing the endpoints of each interval.
+           id      = If id ~= 2, the value of the basis function
+                       is calculated; if id = 2, the value of the
+                       derivative of the basis function is returned.
+*/
 
 PetscScalar bspl(PetscScalar *x, PetscScalar xx, PetscInt il, PetscInt iq, PetscInt nll[][2], PetscInt id)
 {
@@ -331,12 +322,10 @@ PetscScalar bspl(PetscScalar *x, PetscScalar xx, PetscInt il, PetscInt iq, Petsc
   return bfcn;
 }
 
-/*---------------------------------------------------------
-  Function called by rhs function to get B and g
----------------------------------------------------------*/
+// Function called by rhs function to get B and g
 PetscErrorCode femBg(PetscScalar btri[][3], PetscScalar *f, PetscInt nz, PetscScalar *z, PetscReal t)
 {
-  PetscInt    i, j, jj, il, ip, ipp, ipq, iq, iquad, iqq;
+  PetscInt    i, j, jj, ip, ipp, ipq;
   PetscInt    nli[num_z][2], indx[num_z];
   PetscScalar dd, dl, zip, zipq, zz, b_z, bb_z, bij;
   PetscScalar zquad[num_z][3], dlen[num_z], qdwt[3];
@@ -365,7 +354,7 @@ PetscErrorCode femBg(PetscScalar btri[][3], PetscScalar *f, PetscInt nz, PetscSc
   indx[nz - 1] = -1;
 
   ipq = 0;
-  for (il = 0; il < nz - 1; il++) {
+  for (PetscInt il = 0; il < nz - 1; il++) {
     ip           = ipq;
     ipq          = ip + 1;
     zip          = z[ip];
@@ -379,18 +368,18 @@ PetscErrorCode femBg(PetscScalar btri[][3], PetscScalar *f, PetscInt nz, PetscSc
     nli[il][1]   = ipq;
   }
 
-  for (il = 0; il < nz - 1; il++) {
-    for (iquad = 0; iquad < 3; iquad++) {
+  for (PetscInt il = 0; il < nz - 1; il++) {
+    for (PetscInt iquad = 0; iquad < 3; iquad++) {
       dd = (dlen[il]) * (qdwt[iquad]);
       zz = zquad[il][iquad];
 
-      for (iq = 0; iq < 2; iq++) {
+      for (PetscInt iq = 0; iq < 2; iq++) {
         ip  = nli[il][iq];
         b_z = bspl(z, zz, il, iq, nli, 2);
         i   = indx[ip];
 
         if (i > -1) {
-          for (iqq = 0; iqq < 2; iqq++) {
+          for (PetscInt iqq = 0; iqq < 2; iqq++) {
             ipp  = nli[il][iqq];
             bb_z = bspl(z, zz, il, iqq, nli, 2);
             j    = indx[ipp];
@@ -416,10 +405,12 @@ PetscErrorCode femBg(PetscScalar btri[][3], PetscScalar *f, PetscInt nz, PetscSc
 
 PetscErrorCode femA(AppCtx *obj, PetscInt nz, PetscScalar *z)
 {
-  PetscInt    i, j, il, ip, ipp, ipq, iq, iquad, iqq;
+  PetscInt    i, j, ip, ipp, ipq;
   PetscInt    nli[num_z][2], indx[num_z];
-  PetscScalar dd, dl, zip, zipq, zz, bb, bbb, aij;
-  PetscScalar rquad[num_z][3], dlen[num_z], qdwt[3], add_term;
+  PetscScalar dd, dl, zip, zipq, zz, bb, bbb, aij, add_term;
+  PetscScalar rquad[num_z][3];
+  PetscScalar dlen[num_z];
+  PetscScalar qdwt[3];
 
   PetscFunctionBeginUser;
   /*  initializing everything  */
@@ -446,7 +437,7 @@ PetscErrorCode femA(AppCtx *obj, PetscInt nz, PetscScalar *z)
 
   ipq = 0;
 
-  for (il = 0; il < nz - 1; il++) {
+  for (PetscInt il = 0; il < nz - 1; il++) {
     ip           = ipq;
     ipq          = ip + 1;
     zip          = z[ip];
@@ -460,17 +451,17 @@ PetscErrorCode femA(AppCtx *obj, PetscInt nz, PetscScalar *z)
     nli[il][1]   = ipq;
   } /*end for (il)*/
 
-  for (il = 0; il < nz - 1; il++) {
-    for (iquad = 0; iquad < 3; iquad++) {
+  for (PetscInt il = 0; il < nz - 1; il++) {
+    for (PetscInt iquad = 0; iquad < 3; iquad++) {
       dd = (dlen[il]) * (qdwt[iquad]);
       zz = rquad[il][iquad];
 
-      for (iq = 0; iq < 2; iq++) {
+      for (PetscInt iq = 0; iq < 2; iq++) {
         ip = nli[il][iq];
         bb = bspl(z, zz, il, iq, nli, 1);
         i  = indx[ip];
         if (i > -1) {
-          for (iqq = 0; iqq < 2; iqq++) {
+          for (PetscInt iqq = 0; iqq < 2; iqq++) {
             ipp = nli[il][iqq];
             bbb = bspl(z, zz, il, iqq, nli, 1);
             j   = indx[ipp];
@@ -489,17 +480,17 @@ PetscErrorCode femA(AppCtx *obj, PetscInt nz, PetscScalar *z)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*---------------------------------------------------------
-        Function to fill the rhs vector with
-        By + g values ****
----------------------------------------------------------*/
+/*
+   Function to fill the rhs vector with
+   By + g values
+*/
 PetscErrorCode rhs(AppCtx *obj, PetscScalar *y, PetscInt nz, PetscScalar *z, PetscReal t)
 {
-  PetscInt    i, j, js, je, jj;
+  PetscInt    j, js, je;
   PetscScalar val, g[num_z], btri[num_z][3], add_term;
 
   PetscFunctionBeginUser;
-  for (i = 0; i < nz - 2; i++) {
+  for (PetscInt i = 0; i < nz - 2; i++) {
     for (j = 0; j <= 2; j++) btri[i][j] = 0.0;
     g[i] = 0.0;
   }
@@ -508,14 +499,14 @@ PetscErrorCode rhs(AppCtx *obj, PetscScalar *y, PetscInt nz, PetscScalar *z, Pet
   PetscCall(femBg(btri, g, nz, z, t));
 
   /*  setting the entries of the right-hand side vector  */
-  for (i = 0; i < nz - 2; i++) {
+  for (PetscInt i = 0; i < nz - 2; i++) {
     val = 0.0;
     js  = 0;
     if (i == 0) js = 1;
     je = 2;
     if (i == nz - 2) je = 1;
 
-    for (jj = js; jj <= je; jj++) {
+    for (PetscInt jj = js; jj <= je; jj++) {
       j = i + jj - 1;
       val += (btri[i][jj]) * (y[j]);
     }
@@ -527,29 +518,29 @@ PetscErrorCode rhs(AppCtx *obj, PetscScalar *y, PetscInt nz, PetscScalar *z, Pet
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%   Function to form the right-hand side of the time-stepping problem.                       %%
-%% -------------------------------------------------------------------------------------------%%
-  if (useAlhs):
-    globalout = By+g
-  else if (!useAlhs):
-    globalout = f(y,t)=Ainv(By+g),
-      in which the ksp solver to transform the problem A*ydot=By+g
-      to the problem ydot=f(y,t)=inv(A)*(By+g)
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%*/
+/*
+   Function to form the right-hand side of the time-stepping problem.
+
+   if (useAlhs):
+     globalout = By+g
+   else if (!useAlhs):
+     globalout = f(y,t)=Ainv(By+g),
+       in which the ksp solver to transform the problem A*ydot=By+g
+       to the problem ydot=f(y,t)=inv(A)*(By+g)
+*/
 
 PetscErrorCode RHSfunction(TS ts, PetscReal t, Vec globalin, Vec globalout, PetscCtx ctx)
 {
   AppCtx            *obj = (AppCtx *)ctx;
   PetscScalar        soln[num_z];
   const PetscScalar *soln_ptr;
-  PetscInt           i, nz = obj->nz;
+  PetscInt           nz = obj->nz;
   PetscReal          time;
 
   PetscFunctionBeginUser;
   /* get the previous solution to compute updated system */
   PetscCall(VecGetArrayRead(globalin, &soln_ptr));
-  for (i = 0; i < num_z - 2; i++) soln[i] = soln_ptr[i];
+  for (PetscInt i = 0; i < num_z - 2; i++) soln[i] = soln_ptr[i];
   PetscCall(VecRestoreArrayRead(globalin, &soln_ptr));
   soln[num_z - 1] = 0.0;
   soln[num_z - 2] = 0.0;
@@ -562,7 +553,7 @@ PetscErrorCode RHSfunction(TS ts, PetscReal t, Vec globalin, Vec globalout, Pets
   PetscCall(rhs(obj, soln, nz, obj->z, time)); /* setup of the By+g rhs */
 
   /* do a ksp solve to get the rhs for the ts problem */
-  if (obj->useAlhs) {
+  if (obj->useAlhs == PETSC_TRUE) {
     /* ksp_sol = ksp_rhs */
     PetscCall(VecCopy(obj->ksp_rhs, globalout));
   } else {

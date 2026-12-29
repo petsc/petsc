@@ -21,7 +21,7 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, ">>"));
   PetscCall(PetscSynchronizedFGets(PETSC_COMM_WORLD, stdin, 256, user));
   PetscCall(PetscStrncmp(user, "exit", 4, &userhappy));
-  while (!userhappy) {
+  while (userhappy == PETSC_FALSE) {
     PetscCall(PetscMatlabEngineEvaluate(PETSC_MATLAB_ENGINE_(PETSC_COMM_WORLD), user));
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d]The result is %s", rank, output));
     PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));

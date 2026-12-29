@@ -54,31 +54,31 @@ PetscErrorCode PetscMatlabEngineCreate(MPI_Comm comm, const char host[], PetscMa
   if (MATLABENGINE_CLASSID == -1) PetscCall(PetscClassIdRegister("MATLAB Engine", &MATLABENGINE_CLASSID));
 
   PetscCall(PetscHeaderCreate(e, MATLABENGINE_CLASSID, "MatlabEngine", "MATLAB Engine", "Sys", comm, PetscMatlabEngineDestroy, NULL));
-  if (!host) {
+  if (host == NULL) {
     PetscCall(PetscOptionsGetString(NULL, NULL, "-matlab_engine_host", lhost, sizeof(lhost), &flg));
-    if (flg) host = lhost;
+    if (flg == PETSC_TRUE) host = lhost;
   }
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-matlab_engine_graphics", &flg, NULL));
-  if (host) {
+  if (host != NULL) {
     PetscCall(PetscInfo(0, "Starting MATLAB engine on %s\n", host));
     PetscCall(PetscStrncpy(buffer, "ssh ", sizeof(buffer)));
     PetscCall(PetscStrlcat(buffer, host, sizeof(buffer)));
     PetscCall(PetscStrlcat(buffer, " \"", sizeof(buffer)));
     PetscCall(PetscStrlcat(buffer, PETSC_MATLAB_COMMAND, sizeof(buffer)));
-    if (!flg) PetscCall(PetscStrlcat(buffer, " -nodisplay ", sizeof(buffer)));
+    if (flg == PETSC_FALSE) PetscCall(PetscStrlcat(buffer, " -nodisplay ", sizeof(buffer)));
     PetscCall(PetscStrlcat(buffer, " -nosplash ", sizeof(buffer)));
     PetscCall(PetscStrlcat(buffer, "\"", sizeof(buffer)));
   } else {
     PetscCall(PetscStrncpy(buffer, PETSC_MATLAB_COMMAND, sizeof(buffer)));
-    if (!flg) PetscCall(PetscStrlcat(buffer, " -nodisplay ", sizeof(buffer)));
+    if (flg == PETSC_FALSE) PetscCall(PetscStrlcat(buffer, " -nodisplay ", sizeof(buffer)));
     PetscCall(PetscStrlcat(buffer, " -nosplash ", sizeof(buffer)));
   }
   PetscCall(PetscInfo(0, "Starting MATLAB engine with command %s\n", buffer));
   e->ep = engOpen(buffer);
-  PetscCheck(e->ep, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to start MATLAB engine with %s", buffer);
+  PetscCheck(e->ep != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to start MATLAB engine with %s", buffer);
   engOutputBuffer(e->ep, e->buffer, sizeof(e->buffer));
-  if (host) PetscCall(PetscInfo(0, "Started MATLAB engine on %s\n", host));
+  if (host != NULL) PetscCall(PetscInfo(0, "Started MATLAB engine on %s\n", host));
   else PetscCall(PetscInfo(0, "Started MATLAB engine\n"));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -108,7 +108,7 @@ PetscErrorCode PetscMatlabEngineDestroy(PetscMatlabEngine *v)
   int err;
 
   PetscFunctionBegin;
-  if (!*v) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*v == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*v, MATLABENGINE_CLASSID, 1);
   if (--((PetscObject)*v)->refct > 0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscInfo(0, "Stopping MATLAB engine\n"));
@@ -183,7 +183,7 @@ PetscErrorCode PetscMatlabEngineEvaluate(PetscMatlabEngine mengine, const char s
 PetscErrorCode PetscMatlabEngineGetOutput(PetscMatlabEngine mengine, const char *string[])
 {
   PetscFunctionBegin;
-  PetscCheck(mengine, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_MATLAB_ENGINE_() failed");
+  PetscCheck(mengine != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_MATLAB_ENGINE_() failed");
   *string = mengine->buffer;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -208,7 +208,7 @@ PetscErrorCode PetscMatlabEnginePrintOutput(PetscMatlabEngine mengine, FILE *fd)
   PetscMPIInt rank;
 
   PetscFunctionBegin;
-  PetscCheck(mengine, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_MATLAB_ENGINE_() failed");
+  PetscCheck(mengine != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_MATLAB_ENGINE_() failed");
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)mengine), &rank));
   PetscCall(PetscSynchronizedFPrintf(PetscObjectComm((PetscObject)mengine), fd, "[%d]%s", rank, mengine->buffer));
   PetscCall(PetscSynchronizedFlush(PetscObjectComm((PetscObject)mengine), fd));
@@ -240,9 +240,9 @@ PetscErrorCode PetscMatlabEnginePut(PetscMatlabEngine mengine, PetscObject obj)
   PetscErrorCode (*put)(PetscObject, void *);
 
   PetscFunctionBegin;
-  PetscCheck(mengine, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_MATLAB_ENGINE_() failed");
+  PetscCheck(mengine != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_MATLAB_ENGINE_() failed");
   PetscCall(PetscObjectQueryFunction(obj, "PetscMatlabEnginePut_C", &put));
-  PetscCheck(put, PETSC_COMM_SELF, PETSC_ERR_SUP, "Object %s cannot be put into MATLAB engine", obj->class_name);
+  PetscCheck(put != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Object %s cannot be put into MATLAB engine", obj->class_name);
   PetscCall(PetscInfo(0, "Putting MATLAB object\n"));
   PetscCall((*put)(obj, mengine->ep));
   PetscCall(PetscInfo(0, "Put MATLAB object: %s\n", obj->name));
@@ -273,10 +273,10 @@ PetscErrorCode PetscMatlabEngineGet(PetscMatlabEngine mengine, PetscObject obj)
   PetscErrorCode (*get)(PetscObject, void *);
 
   PetscFunctionBegin;
-  PetscCheck(mengine, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_MATLAB_ENGINE_() failed");
-  PetscCheck(obj->name, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Cannot get object that has no name");
+  PetscCheck(mengine != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_MATLAB_ENGINE_() failed");
+  PetscCheck(obj->name != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Cannot get object that has no name");
   PetscCall(PetscObjectQueryFunction(obj, "PetscMatlabEngineGet_C", &get));
-  PetscCheck(get, PETSC_COMM_SELF, PETSC_ERR_SUP, "Object %s cannot be gotten from MATLAB engine", obj->class_name);
+  PetscCheck(get != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Object %s cannot be gotten from MATLAB engine", obj->class_name);
   PetscCall(PetscInfo(0, "Getting MATLAB object\n"));
   PetscCall((*get)(obj, mengine->ep));
   PetscCall(PetscInfo(0, "Got MATLAB object: %s\n", obj->name));
@@ -377,7 +377,7 @@ PetscErrorCode PetscMatlabEnginePutArray(PetscMatlabEngine mengine, int m, int n
   mxArray *mat;
 
   PetscFunctionBegin;
-  PetscCheck(mengine, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_MATLAB_ENGINE_() failed");
+  PetscCheck(mengine != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_MATLAB_ENGINE_() failed");
   PetscCall(PetscInfo(0, "Putting MATLAB array %s\n", name));
 #if !PetscDefined(USE_COMPLEX)
   mat = mxCreateDoubleMatrix(m, n, mxREAL);
@@ -414,10 +414,10 @@ PetscErrorCode PetscMatlabEngineGetArray(PetscMatlabEngine mengine, int m, int n
   mxArray *mat;
 
   PetscFunctionBegin;
-  PetscCheck(mengine, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_MATLAB_ENGINE_() failed");
+  PetscCheck(mengine != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_MATLAB_ENGINE_() failed");
   PetscCall(PetscInfo(0, "Getting MATLAB array %s\n", name));
   mat = engGetVariable(mengine->ep, name);
-  PetscCheck(mat, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to get array %s from matlab", name);
+  PetscCheck(mat != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to get array %s from matlab", name);
   PetscCheck(mxGetM(mat) == (size_t)m, PETSC_COMM_SELF, PETSC_ERR_LIB, "Array %s in MATLAB first dimension %d does not match requested size %d", name, (int)mxGetM(mat), m);
   PetscCheck(mxGetN(mat) == (size_t)n, PETSC_COMM_SELF, PETSC_ERR_LIB, "Array %s in MATLAB second dimension %d does not match requested size %d", name, (int)mxGetN(mat), m);
   PetscCall(PetscArraycpy(array, mxGetPr(mat), m * n));

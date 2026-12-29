@@ -27,8 +27,7 @@ int main(int argc, char **args)
   PetscMPIInt rank;
   PCType      pctype;
   PetscBool   flg;
-  PetscReal   radius = 0.0;
-  PetscReal   rtol   = PETSC_DEFAULT;
+  PetscReal   radius = 0.0, rtol = PETSC_DEFAULT;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -181,9 +180,9 @@ int main(int argc, char **args)
 
   /* print info */
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp, KSPMINRES, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(KSPMINRESGetUseQLP(ksp, &flg));
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Using KSPMINRES%s\n", flg ? "-QLP" : ""));
+    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Using KSPMINRES%s\n", flg == PETSC_TRUE ? "-QLP" : ""));
   } else {
     KSPType ksptype;
     PetscCall(KSPGetType(ksp, &ksptype));

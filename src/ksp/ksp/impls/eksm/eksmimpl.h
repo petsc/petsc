@@ -41,7 +41,7 @@ typedef struct {
 #define TT(a, b) (eksm->tt_origin + (b) * eksm->ldt + (a))
 #define YY(a, b) (eksm->yy_origin + (b) * eksm->ldk + (a))
 
-#define SHIFT_IS_COMPLEX(cmplx, i) (!PetscDefined(USE_COMPLEX) && (cmplx)[(i)])
+#define SHIFT_IS_COMPLEX(cmplx, i) (!PetscDefined(USE_COMPLEX) && (cmplx)[(i)] == PETSC_TRUE)
 
 /* vector names */
 #define VEC_OFFSET 1

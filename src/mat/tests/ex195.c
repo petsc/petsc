@@ -11,10 +11,9 @@ static char help[] = " Demonstrate the use of MatConvert_Nest_AIJ\n";
 
 int main(int argc, char **args)
 {
-  Mat         A1, A2, A3, A4, A5, B, C, C1, nest;
-  Mat         aij;
+  Mat         A1, A2, A3, A4, A5, B, C, C1, nest, aij;
   MPI_Comm    comm;
-  PetscInt    m, M, n, istart, iend, ii, i, J, j, K = 10;
+  PetscInt    m, M, n, istart, iend, i, J, j, K = 10;
   PetscScalar v;
   PetscMPIInt size;
   PetscBool   equal, test = PETSC_FALSE, test_null = PETSC_FALSE;
@@ -33,7 +32,7 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(A1));
   PetscCall(MatSetUp(A1));
   PetscCall(MatGetOwnershipRange(A1, &istart, &iend));
-  for (ii = istart; ii < iend; ii++) {
+  for (PetscInt ii = istart; ii < iend; ii++) {
     v = -1.0;
     i = ii / n;
     j = ii - i * n;
@@ -68,7 +67,7 @@ int main(int argc, char **args)
   PetscCall(MatCreate(comm, &nest));
   PetscCall(MatSetType(nest, MATNEST));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_null", &test_null, NULL));
-  if (test_null) {
+  if (test_null == PETSC_TRUE) {
     IS       is[2];
     PetscInt st;
 
@@ -88,17 +87,17 @@ int main(int argc, char **args)
 
   /* test matrix product error messages */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_nest*nest", &test, NULL));
-  if (test) PetscCall(MatMatMult(nest, nest, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
+  if (test == PETSC_TRUE) PetscCall(MatMatMult(nest, nest, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_matproductsetfromoptions", &test, NULL));
-  if (test) {
+  if (test == PETSC_TRUE) {
     PetscCall(MatProductCreate(nest, nest, NULL, &C));
     PetscCall(MatProductSetType(C, MATPRODUCT_AB));
     PetscCall(MatProductSymbolic(C));
   }
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_matproductsymbolic", &test, NULL));
-  if (test) {
+  if (test == PETSC_TRUE) {
     PetscCall(MatProductCreate(nest, nest, NULL, &C));
     PetscCall(MatProductSetType(C, MATPRODUCT_AB));
     PetscCall(MatProductSetFromOptions(C));
@@ -118,7 +117,7 @@ int main(int argc, char **args)
   PetscCall(MatMatMult(nest, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
   PetscCall(MatMatMult(nest, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &C));
   PetscCall(MatMatMultEqual(nest, B, C, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in C != nest*B_dense");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in C != nest*B_dense");
 
   /* Test B = nest*C, reuse C and B with MatProductCreateWithMat() */
   /* C has been obtained from nest*B. Clear internal data structures related to factors to prevent circular references */
@@ -129,10 +128,10 @@ int main(int argc, char **args)
   PetscCall(MatProductSymbolic(B));
   PetscCall(MatProductNumeric(B));
   PetscCall(MatMatMultEqual(nest, C, B, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in B != nest*C_dense");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in B != nest*C_dense");
   PetscCall(MatConvert(nest, MATAIJ, MAT_INPLACE_MATRIX, &nest));
   PetscCall(MatEqual(nest, aij, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in aij != nest");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in aij != nest");
 
   /* Test with virtual block */
   PetscCall(MatCreateTranspose(A1, &A5)); /* A1 is symmetric */
@@ -140,7 +139,7 @@ int main(int argc, char **args)
   PetscCall(MatMatMult(nest, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C1));
   PetscCall(MatMatMult(nest, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &C1));
   PetscCall(MatMatMultEqual(nest, B, C1, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in C1 != C");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in C1 != C");
   PetscCall(MatDestroy(&C1));
   PetscCall(MatDestroy(&A5));
 

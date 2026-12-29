@@ -53,10 +53,10 @@ PetscErrorCode PetscGetVersion(char version[], size_t len)
 @*/
 PetscErrorCode PetscGetVersionNumber(PetscInt *major, PetscInt *minor, PetscInt *subminor, PetscInt *release)
 {
-  if (major) *major = PETSC_VERSION_MAJOR;
-  if (minor) *minor = PETSC_VERSION_MINOR;
-  if (subminor) *subminor = PETSC_VERSION_SUBMINOR;
-  if (release) *release = PETSC_VERSION_RELEASE;
+  if (major != NULL) *major = PETSC_VERSION_MAJOR;
+  if (minor != NULL) *minor = PETSC_VERSION_MINOR;
+  if (subminor != NULL) *subminor = PETSC_VERSION_SUBMINOR;
+  if (release != NULL) *release = PETSC_VERSION_RELEASE;
   return PETSC_SUCCESS;
 }
 

@@ -21,11 +21,8 @@
 static PetscErrorCode PetscLogClassArrayEqual(PetscLogClassInfo *class_info, PetscLogClassInfo *key, PetscBool *is_equal)
 {
   PetscFunctionBegin;
-  if (key->name) {
-    PetscCall(PetscStrcmp(class_info->name, key->name, is_equal));
-  } else {
-    *is_equal = (class_info->classid == key->classid) ? PETSC_TRUE : PETSC_FALSE;
-  }
+  if (key->name != NULL) PetscCall(PetscStrcmp(class_info->name, key->name, is_equal));
+  else *is_equal = (class_info->classid == key->classid) ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -211,16 +208,13 @@ struct _n_PetscLogGlobalNames {
 PETSC_PRAGMA_DIAGNOSTIC_IGNORED_BEGIN("-Wconversion")
 static PetscErrorCode PetscLogGlobalNamesCreate_Internal(MPI_Comm comm, PetscInt num_names_local, const char **names, PetscInt *num_names_global_p, PetscInt **global_index_to_local_index_p, PetscInt **local_index_to_global_index_p, const char ***global_names_p)
 {
-  PetscMPIInt size, rank;
-  PetscInt    num_names_global          = 0;
-  PetscInt    num_names_local_remaining = num_names_local;
+  PetscMPIInt size, rank, p;
+  PetscInt    num_names_global = 0, num_names_local_remaining = num_names_local;
   PetscBool  *local_name_seen;
-  PetscInt   *global_index_to_local_index = NULL;
-  PetscInt   *local_index_to_global_index = NULL;
-  PetscInt    max_name_len                = 0;
+  PetscInt   *global_index_to_local_index = NULL, *local_index_to_global_index = NULL;
+  PetscInt    max_name_len = 0;
   char       *str_buffer;
   char      **global_names = NULL;
-  PetscMPIInt p;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -253,8 +247,7 @@ static PetscErrorCode PetscLogGlobalNamesCreate_Internal(MPI_Comm comm, PetscInt
 
   p = 0;
   while (p < size) {
-    PetscInt next_loc;
-    PetscInt num_to_add;
+    PetscInt next_loc, num_to_add;
 
     next_loc = num_names_local_remaining > 0 ? rank : PETSC_MPI_INT_MAX;
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &next_loc, 1, MPIU_INT, MPI_MIN, comm));
@@ -282,7 +275,7 @@ static PetscErrorCode PetscLogGlobalNamesCreate_Internal(MPI_Comm comm, PetscInt
 
     if (rank == p) {
       for (PetscInt s = 0; s < num_names_local; s++) {
-        if (local_name_seen[s]) continue;
+        if (local_name_seen[s] == PETSC_TRUE) continue;
         local_name_seen[s] = PETSC_TRUE;
         PetscCall(PetscArrayzero(str_buffer, max_name_len + 1));
         PetscCall(PetscStrallocpy(names[s], &global_names[num_names_global]));
@@ -299,9 +292,9 @@ static PetscErrorCode PetscLogGlobalNamesCreate_Internal(MPI_Comm comm, PetscInt
         for (s = 0; s < num_names_local; s++) {
           PetscBool same;
 
-          if (local_name_seen[s]) continue;
+          if (local_name_seen[s] == PETSC_TRUE) continue;
           PetscCall(PetscStrncmp(names[s], str_buffer, max_name_len + 1, &same));
-          if (same) {
+          if (same == PETSC_TRUE) {
             local_name_seen[s]                            = PETSC_TRUE;
             global_index_to_local_index[num_names_global] = s;
             local_index_to_global_index[s]                = num_names_global;
@@ -379,8 +372,8 @@ PETSC_INTERN PetscErrorCode PetscLogGlobalNamesLocalGetGlobal(PetscLogGlobalName
 PETSC_INTERN PetscErrorCode PetscLogGlobalNamesGetSize(PetscLogGlobalNames global_names, PetscInt *local_size, PetscInt *global_size)
 {
   PetscFunctionBegin;
-  if (local_size) *local_size = global_names->count_local;
-  if (global_size) *global_size = global_names->count_global;
+  if (local_size != NULL) *local_size = global_names->count_local;
+  if (global_size != NULL) *global_size = global_names->count_global;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

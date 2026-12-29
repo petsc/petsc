@@ -62,9 +62,7 @@ int main(int argc, char **argv)
 
 PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **t, PetscScalar **f, void *ptr)
 {
-  PetscScalar hx, hy;
-  PetscScalar gradup, graddown, gradleft, gradright, gradx, grady;
-  PetscScalar coeffup, coeffdown, coeffleft, coeffright;
+  PetscScalar hx, hy, gradup, graddown, gradleft, gradright, gradx, grady, coeffup, coeffdown, coeffleft, coeffright;
 
   PetscFunctionBeginUser;
   hx = 1.0 / (PetscReal)(info->mx - 1);
@@ -73,9 +71,8 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **t, PetscScal
   /* Evaluate function */
   for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
     for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
-      if (i == 0 || i == info->mx - 1 || j == 0 || j == info->my - 1) {
-        f[j][i] = t[j][i] - (1.0 - (2.0 * hx * (PetscReal)i - 1.0) * (2.0 * hx * (PetscReal)i - 1.0));
-      } else {
+      if (i == 0 || i == info->mx - 1 || j == 0 || j == info->my - 1) f[j][i] = t[j][i] - (1.0 - (2.0 * hx * (PetscReal)i - 1.0) * (2.0 * hx * (PetscReal)i - 1.0));
+      else {
         gradup    = (t[j + 1][i] - t[j][i]) / hy;
         graddown  = (t[j][i] - t[j - 1][i]) / hy;
         gradright = (t[j][i + 1] - t[j][i]) / hx;

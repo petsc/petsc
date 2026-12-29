@@ -8,16 +8,13 @@
 
 int main(int argc, char **argv)
 {
-  DM              network;
+  DM              network, plex;
   PetscMPIInt     size, rank;
   MPI_Comm        comm;
-  PetscInt        e, ne, nv, v, ecompkey, vcompkey;
   PetscInt       *edgelist = NULL;
   const PetscInt *nodes, *edges;
-  DM              plex;
   PetscSection    section;
-  PetscInt        Ne, Ni;
-  PetscInt        nodeOffset, k = 2, nedge;
+  PetscInt        ne, nv, ecompkey, vcompkey, Ne, Ni, nodeOffset, k = 2, nedge;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, NULL));
@@ -62,11 +59,11 @@ int main(int argc, char **argv)
 
   /* Add components and variables for the network */
   PetscCall(DMNetworkGetSubnetwork(network, 0, &nv, &ne, &nodes, &edges));
-  for (e = 0; e < ne; e++) {
+  for (PetscInt e = 0; e < ne; e++) {
     /* The edges have no degrees of freedom */
     PetscCall(DMNetworkAddComponent(network, edges[e], ecompkey, NULL, 1));
   }
-  for (v = 0; v < nv; v++) PetscCall(DMNetworkAddComponent(network, nodes[v], vcompkey, NULL, 2));
+  for (PetscInt v = 0; v < nv; v++) PetscCall(DMNetworkAddComponent(network, nodes[v], vcompkey, NULL, 2));
 
   PetscCall(DMSetUp(network));
   PetscCall(DMNetworkGetPlex(network, &plex));

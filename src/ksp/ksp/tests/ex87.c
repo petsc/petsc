@@ -28,7 +28,7 @@ int main(int argc, char **argv)
   PCType      type;
   PetscReal   norm[2], tol = 100.0 * PETSC_MACHINE_EPSILON;
   PetscScalar a, b, c, d;
-  PetscInt    n = 24, Istart, Iend, i, M = 1;
+  PetscInt    n = 24, Istart, Iend, M = 1;
   PetscBool   flg;
 
   PetscFunctionBeginUser;
@@ -38,9 +38,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-M", &M, NULL));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nBlock-structured matrix, n=%" PetscInt_FMT "\n\n", n));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-               Compute the blocks R and C, and the Nest H
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Compute the blocks R and C, and the Nest H
 
 #if PetscDefined(USE_COMPLEX)
   a = PetscCMPLX(-0.1, 0.2);
@@ -62,7 +60,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetFromOptions(C));
 
   PetscCall(MatGetOwnershipRange(R, &Istart, &Iend));
-  for (i = Istart; i < Iend; i++) {
+  for (PetscInt i = Istart; i < Iend; i++) {
     if (i > 1) PetscCall(MatSetValue(R, i, i - 2, a, INSERT_VALUES));
     if (i > 0) PetscCall(MatSetValue(R, i, i - 1, b, INSERT_VALUES));
     PetscCall(MatSetValue(R, i, i, c, INSERT_VALUES));
@@ -71,7 +69,7 @@ int main(int argc, char **argv)
   }
 
   PetscCall(MatGetOwnershipRange(C, &Istart, &Iend));
-  for (i = Istart; i < Iend; i++) {
+  for (PetscInt i = Istart; i < Iend; i++) {
     if (i > 0) PetscCall(MatSetValue(C, i, i - 1, b, INSERT_VALUES));
     PetscCall(MatSetValue(C, i, i, d, INSERT_VALUES));
     if (i < n - 1) PetscCall(MatSetValue(C, i, i + 1, b, INSERT_VALUES));
@@ -97,9 +95,7 @@ int main(int argc, char **argv)
   PetscCall(MatDestroy(&block[2]));
   PetscCall(MatDestroy(&block[3]));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create linear system and solve
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create linear system and solve
 
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   PetscCall(KSPSetOperators(ksp, H, H));
@@ -144,7 +140,7 @@ int main(int argc, char **argv)
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCGetType(pc, &type));
   PetscCall(PetscStrcmp(type, PCFIELDSPLIT, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     KSP               *subksp;
     Mat                pmat;
     const PetscScalar *array;
@@ -156,7 +152,7 @@ int main(int argc, char **argv)
     PetscCall(KSPGetOperators(subksp[1], NULL, &pmat));
     PetscCall(PetscFree(subksp));
     PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)pmat, &flg, MATSEQDENSE, MATMPIDENSE, ""));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(VecGetArrayReadAndMemType(x, &array, type));
       PetscCall(VecRestoreArrayReadAndMemType(x, &array));
       PetscCall(MatDenseGetArrayReadAndMemType(pmat, &array, type + 1));

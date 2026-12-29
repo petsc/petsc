@@ -13,7 +13,7 @@ static PetscErrorCode MatTransposeAXPY_Private(Mat Y, PetscScalar a, Mat X, MatS
     vscale = 1.0;
   }
   PetscCall(PetscObjectQueryFunction((PetscObject)T, "MatTransposeGetMat_C", &f));
-  if (f) {
+  if (f != NULL) {
     PetscCall(MatTransposeGetMat(T, &A));
     if (T == X) {
       PetscCall(PetscInfo(NULL, "Explicitly transposing X of type MATTRANSPOSEVIRTUAL to perform MatAXPY()\n"));
@@ -46,26 +46,26 @@ static PetscErrorCode MatAXPY_BasicWithTypeCompare(Mat Y, PetscScalar a, Mat X, 
 
   PetscFunctionBegin;
   PetscCall(MatIsShell(Y, &flg));
-  if (flg) { /* MatShell has special support for AXPY */
+  if (flg == PETSC_TRUE) { /* MatShell has special support for AXPY */
     PetscErrorCode (*f)(Mat, PetscScalar, Mat, MatStructure);
 
     PetscCall(MatGetOperation(Y, MATOP_AXPY, (PetscErrorCodeFn **)&f));
-    if (f) {
+    if (f != NULL) {
       PetscCall((*f)(Y, a, X, str));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   } else {
     /* no need to preallocate if Y is dense */
     PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)Y, &flg, MATSEQDENSE, MATMPIDENSE, ""));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscObjectTypeCompare((PetscObject)X, MATNEST, &flg));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         PetscCall(MatAXPY_Dense_Nest(Y, a, X));
         PetscFunctionReturn(PETSC_SUCCESS);
       }
     }
     PetscCall(PetscObjectTypeCompareAny((PetscObject)X, &flg, MATSCALAPACK, MATELEMENTAL, ""));
-    if (flg) { /* Avoid MatAXPY_Basic() due to missing MatGetRow() */
+    if (flg == PETSC_TRUE) { /* Avoid MatAXPY_Basic() due to missing MatGetRow() */
       Mat C;
 
       PetscCall(MatConvert(X, ((PetscObject)Y)->type_name, MAT_INITIAL_MATRIX, &C));
@@ -74,7 +74,7 @@ static PetscErrorCode MatAXPY_BasicWithTypeCompare(Mat Y, PetscScalar a, Mat X, 
       PetscFunctionReturn(PETSC_SUCCESS);
     }
     PetscCall(PetscObjectTypeCompare((PetscObject)X, MATCONSTANTDIAGONAL, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscScalar b;
 
       PetscCall(MatConstantDiagonalGetConstant(X, &b));
@@ -82,7 +82,7 @@ static PetscErrorCode MatAXPY_BasicWithTypeCompare(Mat Y, PetscScalar a, Mat X, 
       PetscFunctionReturn(PETSC_SUCCESS);
     }
     PetscCall(PetscObjectTypeCompare((PetscObject)X, MATDIAGONAL, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       Vec d_X;
 
       PetscCall(MatDiagonalGetDiagonal(X, &d_X));
@@ -91,7 +91,7 @@ static PetscErrorCode MatAXPY_BasicWithTypeCompare(Mat Y, PetscScalar a, Mat X, 
         Vec d_Y;
 
         PetscCall(PetscObjectQuery((PetscObject)Y, "__MatAXPY_BasicWithTypeCompare_Diagonal", (PetscObject *)&d_Y));
-        if (!d_Y) {
+        if (d_Y == NULL) {
           Vec _d_Y;
           PetscCall(VecDuplicate(d_X, &_d_Y));
           PetscCall(PetscObjectCompose((PetscObject)Y, "__MatAXPY_BasicWithTypeCompare_Diagonal", (PetscObject)_d_Y));
@@ -130,8 +130,7 @@ static PetscErrorCode MatAXPY_BasicWithTypeCompare(Mat Y, PetscScalar a, Mat X, 
  @*/
 PetscErrorCode MatAXPY(Mat Y, PetscScalar a, Mat X, MatStructure str)
 {
-  PetscInt  M1, M2, N1, N2;
-  PetscInt  m1, m2, n1, n2;
+  PetscInt  M1, M2, N1, N2, m1, m2, n1, n2;
   PetscBool sametype, transpose;
 
   PetscFunctionBegin;
@@ -145,25 +144,25 @@ PetscErrorCode MatAXPY(Mat Y, PetscScalar a, Mat X, MatStructure str)
   PetscCall(MatGetLocalSize(Y, &m2, &n2));
   PetscCheck(M1 == M2 && N1 == N2, PetscObjectComm((PetscObject)Y), PETSC_ERR_ARG_SIZ, "Non conforming matrix add: global sizes X %" PetscInt_FMT " x %" PetscInt_FMT ", Y %" PetscInt_FMT " x %" PetscInt_FMT, M1, N1, M2, N2);
   PetscCheck(m1 == m2 && n1 == n2, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Non conforming matrix add: local sizes X %" PetscInt_FMT " x %" PetscInt_FMT ", Y %" PetscInt_FMT " x %" PetscInt_FMT, m1, n1, m2, n2);
-  PetscCheck(Y->assembled, PetscObjectComm((PetscObject)Y), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix (Y)");
-  PetscCheck(X->assembled, PetscObjectComm((PetscObject)X), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix (X)");
+  PetscCheck(Y->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)Y), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix (Y)");
+  PetscCheck(X->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)X), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix (X)");
   if (a == 0.0) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCheck(!X->structure_only || Y->structure_only, PetscObjectComm((PetscObject)Y), PETSC_ERR_ARG_INCOMP, "Cannot add a structure-only matrix to a matrix with numerical values");
-  if (Y->structure_only && (Y == X || str == SAME_NONZERO_PATTERN || str == SUBSET_NONZERO_PATTERN)) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCheck(X->structure_only == PETSC_FALSE || Y->structure_only == PETSC_TRUE, PetscObjectComm((PetscObject)Y), PETSC_ERR_ARG_INCOMP, "Cannot add a structure-only matrix to a matrix with numerical values");
+  if (Y->structure_only == PETSC_TRUE && (Y == X || str == SAME_NONZERO_PATTERN || str == SUBSET_NONZERO_PATTERN)) PetscFunctionReturn(PETSC_SUCCESS);
   if (Y == X) {
     PetscCall(MatScale(Y, 1.0 + a));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscObjectObjectTypeCompare((PetscObject)X, (PetscObject)Y, &sametype));
   PetscCall(PetscLogEventBegin(MAT_AXPY, Y, 0, 0, 0));
-  if (Y->structure_only) PetscCall(MatAXPY_Basic(Y, a, X, str));
-  else if (Y->ops->axpy && (sametype || X->ops->axpy == Y->ops->axpy)) PetscUseTypeMethod(Y, axpy, a, X, str);
+  if (Y->structure_only == PETSC_TRUE) PetscCall(MatAXPY_Basic(Y, a, X, str));
+  else if (Y->ops->axpy != NULL && (sametype == PETSC_TRUE || X->ops->axpy == Y->ops->axpy)) PetscUseTypeMethod(Y, axpy, a, X, str);
   else {
     PetscCall(PetscObjectTypeCompareAny((PetscObject)X, &transpose, MATTRANSPOSEVIRTUAL, MATHERMITIANTRANSPOSEVIRTUAL, ""));
-    if (transpose) PetscCall(MatTransposeAXPY_Private(Y, a, X, str, X));
+    if (transpose == PETSC_TRUE) PetscCall(MatTransposeAXPY_Private(Y, a, X, str, X));
     else {
       PetscCall(PetscObjectTypeCompareAny((PetscObject)Y, &transpose, MATTRANSPOSEVIRTUAL, MATHERMITIANTRANSPOSEVIRTUAL, ""));
-      if (transpose) PetscCall(MatTransposeAXPY_Private(Y, a, X, str, Y));
+      if (transpose == PETSC_TRUE) PetscCall(MatTransposeAXPY_Private(Y, a, X, str, Y));
       else PetscCall(MatAXPY_BasicWithTypeCompare(Y, a, X, str));
     }
   }
@@ -178,12 +177,11 @@ PetscErrorCode MatAXPY_Basic_Preallocate(Mat Y, Mat X, Mat *B)
   PetscFunctionBegin;
   /* look for any available faster alternative to the general preallocator */
   PetscCall(PetscObjectQueryFunction((PetscObject)Y, "MatAXPYGetPreallocation_C", &preall));
-  if (preall) PetscCall((*preall)(Y, X, B));
+  if (preall != NULL) PetscCall((*preall)(Y, X, B));
   else {
     /* use MatPrellocator, assumes same row-col distribution */
     Mat      preallocator;
-    PetscInt rstart, rend;
-    PetscInt m, n, M, N;
+    PetscInt rstart, rend, m, n, M, N;
 
     PetscCall(MatGetRowUpperTriangular(Y));
     PetscCall(MatGetRowUpperTriangular(X));
@@ -239,7 +237,7 @@ PetscErrorCode MatAXPY_Basic(Mat Y, PetscScalar a, Mat X, MatStructure str)
 
     /* no need to preallocate if Y is dense */
     PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)Y, &isdense, MATSEQDENSE, MATMPIDENSE, ""));
-    if (isdense) str = SUBSET_NONZERO_PATTERN;
+    if (isdense == PETSC_TRUE) str = SUBSET_NONZERO_PATTERN;
   }
   if (str != DIFFERENT_NONZERO_PATTERN && str != UNKNOWN_NONZERO_PATTERN) {
     PetscInt           start, end, ncols, m, n;
@@ -301,7 +299,7 @@ PetscErrorCode MatAXPY_BasicWithPreallocation(Mat B, Mat Y, PetscScalar a, Mat X
   PetscCall(MatGetOwnershipRange(X, &start, &end));
   PetscCall(MatGetRowUpperTriangular(Y));
   PetscCall(MatGetRowUpperTriangular(X));
-  if (Y->structure_only) {
+  if (Y->structure_only == PETSC_TRUE) {
     PetscCall(MatSetOption(B, MAT_STRUCTURE_ONLY, PETSC_TRUE));
     for (PetscInt i = start; i < end; i++) {
       PetscCall(MatGetRow(Y, i, &ncols, &row, NULL));
@@ -378,12 +376,12 @@ PetscErrorCode MatShift(Mat Y, PetscScalar a)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(Y, MAT_CLASSID, 1);
-  PetscCheck(Y->assembled, PetscObjectComm((PetscObject)Y), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(Y->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)Y), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!Y->factortype, PetscObjectComm((PetscObject)Y), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   MatCheckPreallocated(Y, 1);
   if (a == 0.0) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (Y->ops->shift) PetscUseTypeMethod(Y, shift, a);
+  if (Y->ops->shift != NULL) PetscUseTypeMethod(Y, shift, a);
   else PetscCall(MatShift_Basic(Y, a));
 
   PetscCall(PetscObjectStateIncrease((PetscObject)Y));
@@ -392,13 +390,13 @@ PetscErrorCode MatShift(Mat Y, PetscScalar a)
 
 PetscErrorCode MatDiagonalSet_Default(Mat Y, Vec D, InsertMode is)
 {
-  PetscInt           i, start, end;
+  PetscInt           start, end;
   const PetscScalar *v;
 
   PetscFunctionBegin;
   PetscCall(MatGetOwnershipRange(Y, &start, &end));
   PetscCall(VecGetArrayRead(D, &v));
-  for (i = start; i < end; i++) PetscCall(MatSetValues(Y, 1, &i, 1, &i, v + i - start, is));
+  for (PetscInt i = start; i < end; i++) PetscCall(MatSetValues(Y, 1, &i, 1, &i, v + i - start, is));
   PetscCall(VecRestoreArrayRead(D, &v));
   PetscCall(MatAssemblyBegin(Y, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(Y, MAT_FINAL_ASSEMBLY));
@@ -437,7 +435,7 @@ PetscErrorCode MatDiagonalSet(Mat Y, Vec D, InsertMode is)
   PetscCall(MatGetLocalSize(Y, &matlocal, NULL));
   PetscCall(VecGetLocalSize(D, &veclocal));
   PetscCheck(matlocal == veclocal, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Number local rows of matrix %" PetscInt_FMT " does not match that of vector for diagonal %" PetscInt_FMT, matlocal, veclocal);
-  if (Y->ops->diagonalset) PetscUseTypeMethod(Y, diagonalset, D, is);
+  if (Y->ops->diagonalset != NULL) PetscUseTypeMethod(Y, diagonalset, D, is);
   else PetscCall(MatDiagonalSet_Default(Y, D, is));
   PetscCall(PetscObjectStateIncrease((PetscObject)Y));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -501,7 +499,7 @@ PetscErrorCode MatComputeOperator(Mat inmat, MatType mattype, Mat *mat)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(inmat, MAT_CLASSID, 1);
   PetscAssertPointer(mat, 3);
-  PetscCall(MatConvert_Shell(inmat, mattype ? mattype : MATDENSE, MAT_INITIAL_MATRIX, mat));
+  PetscCall(MatConvert_Shell(inmat, mattype != NULL ? mattype : MATDENSE, MAT_INITIAL_MATRIX, mat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -535,7 +533,7 @@ PetscErrorCode MatComputeOperatorTranspose(Mat inmat, MatType mattype, Mat *mat)
   PetscValidHeaderSpecific(inmat, MAT_CLASSID, 1);
   PetscAssertPointer(mat, 3);
   PetscCall(MatCreateTranspose(inmat, &A));
-  PetscCall(MatConvert_Shell(A, mattype ? mattype : MATDENSE, MAT_INITIAL_MATRIX, mat));
+  PetscCall(MatConvert_Shell(A, mattype != NULL ? mattype : MATDENSE, MAT_INITIAL_MATRIX, mat));
   PetscCall(MatDestroy(&A));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -562,7 +560,7 @@ PetscErrorCode MatFilter(Mat A, PetscReal tol, PetscBool compress, PetscBool kee
 
   PetscFunctionBegin;
   PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)A, &flg, MATSEQDENSE, MATMPIDENSE, ""));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatDenseGetLocalMatrix(A, &a));
     PetscCall(MatDenseGetLDA(a, &r));
     PetscCall(MatGetSize(a, &rStart, &rEnd));
@@ -599,11 +597,11 @@ PetscErrorCode MatFilter(Mat A, PetscReal tol, PetscBool compress, PetscBool kee
       if (r < rEnd) {
         const PetscScalar *vals;
         const PetscInt    *cols;
-        PetscInt           ncols, newcols = 0, c;
+        PetscInt           ncols, newcols = 0;
 
         PetscCall(MatGetRow(A, r, &ncols, &cols, &vals));
         nnz0 += ncols - 1;
-        for (c = 0; c < ncols; ++c) {
+        for (PetscInt c = 0; c < ncols; ++c) {
           if (PetscUnlikely(PetscAbsScalar(vals[c]) <= tol)) newCols[newcols++] = cols[c];
         }
         nnz1 += ncols - newcols - 1;
@@ -619,7 +617,7 @@ PetscErrorCode MatFilter(Mat A, PetscReal tol, PetscBool compress, PetscBool kee
     if (nnz0 > 0) PetscCall(PetscInfo(NULL, "Filtering left %g%% edges in graph\n", 100 * (double)nnz1 / (double)nnz0));
     else PetscCall(PetscInfo(NULL, "Warning: %" PetscInt_FMT " edges to filter with %" PetscInt_FMT " rows\n", nnz0, maxRows));
   }
-  if (compress && A->ops->eliminatezeros) {
+  if (compress == PETSC_TRUE && A->ops->eliminatezeros != NULL) {
     Mat B;
 
     PetscCall(MatEliminateZeros(A, keep));

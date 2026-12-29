@@ -27,7 +27,6 @@ typedef struct {
 } Valve;
 
 /* junction              */
-/*-----------------------*/
 struct _n_Junction {
   PetscInt   id;  /* global index */
   PetscInt   tag; /* external id */
@@ -47,7 +46,6 @@ extern PetscErrorCode JunctionCreateJacobian(DM, PetscInt, Mat *, Mat *[]);
 extern PetscErrorCode JunctionDestroyJacobian(DM, PetscInt, Junction);
 
 /* wash                   */
-/*------------------------*/
 struct _n_Wash {
   MPI_Comm  comm;
   PetscInt  nedge, nvertex;    /* local number of components */

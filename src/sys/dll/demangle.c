@@ -34,23 +34,23 @@ PetscErrorCode PetscDemangleSymbol(const char mangledName[], char **name)
   int   status;
 
   PetscFunctionBegin;
-  if (mangledName) PetscAssertPointer(mangledName, 1);
+  if (mangledName != NULL) PetscAssertPointer(mangledName, 1);
   PetscAssertPointer(name, 2);
 
   *name = PETSC_NULLPTR;
-  if (!mangledName) PetscFunctionReturn(PETSC_SUCCESS);
+  if (mangledName == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
 #if defined(__cplusplus) && PetscDefined(HAVE_CXXABI_H)
   cxa_demangle = __cxxabiv1::__cxa_demangle;
 #endif
 
 #if PetscDefined(HAVE_DLFCN_H) && PetscDefined(HAVE_DLOPEN)
-  if (!cxa_demangle) {
+  if (cxa_demangle == NULL) {
     void *symbol = PETSC_NULLPTR;
   #if PetscDefined(HAVE_RTLD_DEFAULT)
     symbol = dlsym(RTLD_DEFAULT, "__cxa_demangle");
   #endif
-    if (!symbol) {
+    if (symbol == NULL) {
       int   mode   = 0;
       void *handle = PETSC_NULLPTR;
   #if PetscDefined(HAVE_RTLD_LAZY)
@@ -63,11 +63,11 @@ PetscErrorCode PetscDemangleSymbol(const char mangledName[], char **name)
       mode |= RTLD_NOLOAD;
   #endif
   #if defined(__APPLE__)
-      if (!handle) handle = dlopen("libc++.1.dylib", mode);
+      if (handle == NULL) handle = dlopen("libc++.1.dylib", mode);
   #else
-      if (!handle) handle = dlopen("libstdc++.so.6", mode);
+      if (handle == NULL) handle = dlopen("libstdc++.so.6", mode);
   #endif
-      if (handle) {
+      if (handle != NULL) {
         symbol = dlsym(handle, "__cxa_demangle");
         dlclose(handle);
       }
@@ -76,7 +76,7 @@ PetscErrorCode PetscDemangleSymbol(const char mangledName[], char **name)
   }
 #endif
 
-  if (!cxa_demangle) {
+  if (cxa_demangle == NULL) {
     PetscCall(PetscStrallocpy(mangledName, name));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

@@ -8,7 +8,7 @@
 */
 PETSC_INTERN PetscErrorCode MatGetOrdering_METISND(Mat mat, MatOrderingType type, IS *row, IS *col)
 {
-  PetscInt        i, j, iptr, ival, nrow, *xadj, *adjncy, *perm, *iperm;
+  PetscInt        iptr, ival, nrow, *xadj, *adjncy, *perm, *iperm;
   const PetscInt *ia, *ja;
   Mat             B = NULL;
   idx_t           options[METIS_NOPTIONS];
@@ -16,7 +16,7 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_METISND(Mat mat, MatOrderingType type
 
   PetscFunctionBegin;
   PetscCall(MatGetRowIJ(mat, 0, PETSC_TRUE, PETSC_TRUE, &nrow, &ia, &ja, &done));
-  if (!done) {
+  if (done == PETSC_FALSE) {
     PetscCall(MatConvert(mat, MATSEQAIJ, MAT_INITIAL_MATRIX, &B));
     PetscCall(MatGetRowIJ(B, 0, PETSC_TRUE, PETSC_TRUE, &nrow, &ia, &ja, &done));
   }
@@ -47,8 +47,8 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_METISND(Mat mat, MatOrderingType type
   */
   iptr       = 0;
   xadj[iptr] = 0;
-  for (j = 0; j < nrow; j++) {
-    for (i = ia[j]; i < ia[j + 1]; i++) {
+  for (PetscInt j = 0; j < nrow; j++) {
+    for (PetscInt i = ia[j]; i < ia[j + 1]; i++) {
       if (ja[i] != j) adjncy[iptr++] = ja[i];
     }
     xadj[j + 1] = iptr;
@@ -56,12 +56,10 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_METISND(Mat mat, MatOrderingType type
 
   PetscCallMETIS(METIS_NodeND, &nrow, (idx_t *)xadj, (idx_t *)adjncy, NULL, options, (idx_t *)perm, (idx_t *)iperm);
 
-  if (B) {
+  if (B != NULL) {
     PetscCall(MatRestoreRowIJ(B, 0, PETSC_TRUE, PETSC_TRUE, NULL, &ia, &ja, &done));
     PetscCall(MatDestroy(&B));
-  } else {
-    PetscCall(MatRestoreRowIJ(mat, 0, PETSC_TRUE, PETSC_TRUE, NULL, &ia, &ja, &done));
-  }
+  } else PetscCall(MatRestoreRowIJ(mat, 0, PETSC_TRUE, PETSC_TRUE, NULL, &ia, &ja, &done));
 
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, nrow, perm, PETSC_COPY_VALUES, row));
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, nrow, perm, PETSC_COPY_VALUES, col));

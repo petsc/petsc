@@ -23,9 +23,9 @@ PetscErrorCode DMGetPeriodicity(DM dm, const PetscReal *maxCell[], const PetscRe
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (maxCell) *maxCell = dm->maxCell;
-  if (Lstart) *Lstart = dm->Lstart;
-  if (L) *L = dm->L;
+  if (maxCell != NULL) *maxCell = dm->maxCell;
+  if (Lstart != NULL) *Lstart = dm->Lstart;
+  if (L != NULL) *L = dm->L;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -46,27 +46,27 @@ PetscErrorCode DMGetPeriodicity(DM dm, const PetscReal *maxCell[], const PetscRe
 @*/
 PetscErrorCode DMSetPeriodicity(DM dm, const PetscReal maxCell[], const PetscReal Lstart[], const PetscReal L[])
 {
-  PetscInt dim, d;
+  PetscInt dim;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (maxCell) PetscAssertPointer(maxCell, 2);
-  if (Lstart) PetscAssertPointer(Lstart, 3);
-  if (L) PetscAssertPointer(L, 4);
+  if (maxCell != NULL) PetscAssertPointer(maxCell, 2);
+  if (Lstart != NULL) PetscAssertPointer(Lstart, 3);
+  if (L != NULL) PetscAssertPointer(L, 4);
   PetscCall(DMGetDimension(dm, &dim));
-  if (maxCell) {
-    if (!dm->maxCell) PetscCall(PetscMalloc1(dim, &dm->maxCell));
-    for (d = 0; d < dim; ++d) dm->maxCell[d] = maxCell[d];
+  if (maxCell != NULL) {
+    if (dm->maxCell == NULL) PetscCall(PetscMalloc1(dim, &dm->maxCell));
+    for (PetscInt d = 0; d < dim; ++d) dm->maxCell[d] = maxCell[d];
   } else PetscCall(PetscFree(dm->maxCell)); /* remove maxCell information to disable automatic computation of localized vertices */
-  if (Lstart) {
-    if (!dm->Lstart) PetscCall(PetscMalloc1(dim, &dm->Lstart));
-    for (d = 0; d < dim; ++d) dm->Lstart[d] = Lstart[d];
+  if (Lstart != NULL) {
+    if (dm->Lstart == NULL) PetscCall(PetscMalloc1(dim, &dm->Lstart));
+    for (PetscInt d = 0; d < dim; ++d) dm->Lstart[d] = Lstart[d];
   } else PetscCall(PetscFree(dm->Lstart)); /* remove L information to disable automatic computation of localized vertices */
-  if (L) {
-    if (!dm->L) PetscCall(PetscMalloc1(dim, &dm->L));
-    for (d = 0; d < dim; ++d) dm->L[d] = L[d];
+  if (L != NULL) {
+    if (dm->L == NULL) PetscCall(PetscMalloc1(dim, &dm->L));
+    for (PetscInt d = 0; d < dim; ++d) dm->L[d] = L[d];
   } else PetscCall(PetscFree(dm->L)); /* remove L information to disable automatic computation of localized vertices */
-  PetscCheck((dm->maxCell && dm->L) || (!dm->maxCell && !dm->L), PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Cannot set only one of maxCell/L");
+  PetscCheck((dm->maxCell != NULL && dm->L != NULL) || (dm->maxCell == NULL && dm->L == NULL), PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Cannot set only one of maxCell/L");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -87,24 +87,21 @@ PetscErrorCode DMSetPeriodicity(DM dm, const PetscReal maxCell[], const PetscRea
 @*/
 PetscErrorCode DMLocalizeCoordinate(DM dm, const PetscScalar in[], PetscBool endpoint, PetscScalar out[])
 {
-  PetscInt dim, d;
+  PetscInt dim;
 
   PetscFunctionBegin;
   PetscCall(DMGetCoordinateDim(dm, &dim));
-  if (!dm->maxCell) {
-    for (d = 0; d < dim; ++d) out[d] = in[d];
-  } else {
-    if (endpoint) {
-      for (d = 0; d < dim; ++d) {
+  if (dm->maxCell == NULL)
+    for (PetscInt d = 0; d < dim; ++d) out[d] = in[d];
+  else {
+    if (endpoint == PETSC_TRUE) {
+      for (PetscInt d = 0; d < dim; ++d) {
         if ((PetscAbsReal(PetscRealPart(in[d]) / dm->L[d] - PetscFloorReal(PetscRealPart(in[d]) / dm->L[d])) < PETSC_SMALL) && (PetscRealPart(in[d]) / dm->L[d] > PETSC_SMALL)) {
           out[d] = in[d] - dm->L[d] * (PetscFloorReal(PetscRealPart(in[d]) / dm->L[d]) - 1);
-        } else {
-          out[d] = in[d] - dm->L[d] * PetscFloorReal(PetscRealPart(in[d]) / dm->L[d]);
-        }
+        } else out[d] = in[d] - dm->L[d] * PetscFloorReal(PetscRealPart(in[d]) / dm->L[d]);
       }
-    } else {
-      for (d = 0; d < dim; ++d) out[d] = in[d] - dm->L[d] * PetscFloorReal(PetscRealPart(in[d]) / dm->L[d]);
-    }
+    } else
+      for (PetscInt d = 0; d < dim; ++d) out[d] = in[d] - dm->L[d] * PetscFloorReal(PetscRealPart(in[d]) / dm->L[d]);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -112,11 +109,8 @@ PetscErrorCode DMLocalizeCoordinate(DM dm, const PetscScalar in[], PetscBool end
 static PetscErrorCode DMLocalizeCoordinatePerDimension_Internal(DM dm, PetscInt d, const PetscScalar anchor[], const PetscScalar in[], PetscScalar out[])
 {
   PetscFunctionBegin;
-  if ((dm->L[d] > 0.0) && (PetscAbsScalar(anchor[d] - in[d]) > dm->maxCell[d])) {
-    out[d] = PetscRealPart(anchor[d]) > PetscRealPart(in[d]) ? dm->L[d] + in[d] : in[d] - dm->L[d];
-  } else {
-    out[d] = in[d];
-  }
+  if ((dm->L[d] > 0.0) && (PetscAbsScalar(anchor[d] - in[d]) > dm->maxCell[d])) out[d] = PetscRealPart(anchor[d]) > PetscRealPart(in[d]) ? dm->L[d] + in[d] : in[d] - dm->L[d];
+  else out[d] = in[d];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -141,31 +135,23 @@ static PetscErrorCode DMLocalizeCoordinatePerDimension_Internal(DM dm, PetscInt 
 */
 PetscErrorCode DMLocalizeCoordinate_Internal(DM dm, PetscInt dim, const PetscScalar anchor[], const PetscScalar in[], PetscScalar out[])
 {
-  PetscInt d;
-
   PetscFunctionBegin;
-  if (!dm->maxCell) {
-    for (d = 0; d < dim; ++d) out[d] = in[d];
-  } else {
-    for (d = 0; d < dim; ++d) PetscCall(DMLocalizeCoordinatePerDimension_Internal(dm, d, anchor, in, out));
-  }
+  if (dm->maxCell == NULL)
+    for (PetscInt d = 0; d < dim; ++d) out[d] = in[d];
+  else
+    for (PetscInt d = 0; d < dim; ++d) PetscCall(DMLocalizeCoordinatePerDimension_Internal(dm, d, anchor, in, out));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode DMLocalizeCoordinateReal_Internal(DM dm, PetscInt dim, const PetscReal anchor[], const PetscReal in[], PetscReal out[])
 {
-  PetscInt d;
-
   PetscFunctionBegin;
-  if (!dm->maxCell) {
-    for (d = 0; d < dim; ++d) out[d] = in[d];
-  } else {
-    for (d = 0; d < dim; ++d) {
-      if ((dm->L[d] > 0.0) && (PetscAbsReal(anchor[d] - in[d]) > dm->maxCell[d])) {
-        out[d] = anchor[d] > in[d] ? dm->L[d] + in[d] : in[d] - dm->L[d];
-      } else {
-        out[d] = in[d];
-      }
+  if (dm->maxCell == NULL)
+    for (PetscInt d = 0; d < dim; ++d) out[d] = in[d];
+  else {
+    for (PetscInt d = 0; d < dim; ++d) {
+      if ((dm->L[d] > 0.0) && (PetscAbsReal(anchor[d] - in[d]) > dm->maxCell[d])) out[d] = anchor[d] > in[d] ? dm->L[d] + in[d] : in[d] - dm->L[d];
+      else out[d] = in[d];
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -194,21 +180,18 @@ PetscErrorCode DMLocalizeCoordinateReal_Internal(DM dm, PetscInt dim, const Pets
 PetscErrorCode DMLocalizeAddCoordinate_Internal(DM dm, PetscInt dim, const PetscScalar anchor[], const PetscScalar in[], PetscScalar out[])
 {
   PetscFunctionBegin;
-  if (!dm->maxCell) {
+  if (dm->maxCell == NULL)
     for (PetscInt d = 0; d < dim; ++d) out[d] += in[d];
-  } else {
+  else {
     for (PetscInt d = 0; d < dim; ++d) {
       const PetscReal maxC = dm->maxCell[d];
 
       if ((dm->L[d] > 0.0) && (PetscAbsScalar(anchor[d] - in[d]) > maxC)) {
         const PetscScalar newCoord = PetscRealPart(anchor[d]) > PetscRealPart(in[d]) ? dm->L[d] + in[d] : in[d] - dm->L[d];
 
-        if (PetscAbsScalar(newCoord - anchor[d]) > maxC)
-          SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "%" PetscInt_FMT "-Coordinate %g more than %g away from anchor %g", d, (double)PetscRealPart(in[d]), (double)maxC, (double)PetscRealPart(anchor[d]));
+        PetscCheck(!(PetscAbsScalar(newCoord - anchor[d]) > maxC), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "%" PetscInt_FMT "-Coordinate %g more than %g away from anchor %g", d, (double)PetscRealPart(in[d]), (double)maxC, (double)PetscRealPart(anchor[d]));
         out[d] += newCoord;
-      } else {
-        out[d] += in[d];
-      }
+      } else out[d] += in[d];
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -313,7 +296,7 @@ PetscErrorCode DMSetSparseLocalize(DM dm, PetscBool sparse)
   // Blow away previously localized coordinates if they were created with the other sparse localize option
   PetscCall(DMGetSparseLocalize(dm, &prevSparse));
   PetscCall(DMGetCoordinatesLocalized(dm, &areLocalized));
-  if (prevSparse != sparse && areLocalized) PetscCall(DMDestroyCoordinates_Internal(&dm->coordinates[1]));
+  if (prevSparse != sparse && areLocalized == PETSC_TRUE) PetscCall(DMDestroyCoordinates_Internal(&dm->coordinates[1]));
   dm->sparseLocalize = sparse;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -339,7 +322,7 @@ PetscErrorCode DMLocalizeCoordinates(DM dm)
   const PetscReal *Lstart, *L, *maxCell;
   PetscInt         Nc, vStart, vEnd, sStart, sEnd, newStart = PETSC_INT_MAX, newEnd = PETSC_INT_MIN, bs, coordSize;
   PetscBool        isLocalized, sparseLocalize, useDG = PETSC_FALSE;
-  PetscInt         maxHeight = 0, h;
+  PetscInt         maxHeight = 0;
   PetscInt        *pStart = NULL, *pEnd = NULL;
   MPI_Comm         comm;
 
@@ -348,28 +331,28 @@ PetscErrorCode DMLocalizeCoordinates(DM dm)
   PetscCall(DMGetPeriodicity(dm, &maxCell, &Lstart, &L));
   PetscCall(DMGetSparseLocalize(dm, &sparseLocalize));
   /* Cannot automatically localize without L and maxCell right now */
-  if (!L) PetscFunctionReturn(PETSC_SUCCESS);
+  if (L == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCall(DMGetCoordinatesLocalized(dm, &isLocalized));
-  if (isLocalized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isLocalized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(DMGetCoordinateDM(dm, &cdm));
   PetscCall(DMConvert(dm, DMPLEX, &plex));
   PetscCall(DMConvert(cdm, DMPLEX, &cplex));
-  PetscCheck(cplex, comm, PETSC_ERR_ARG_WRONG, "Coordinate localization requires a DMPLEX coordinate DM");
+  PetscCheck(cplex != NULL, comm, PETSC_ERR_ARG_WRONG, "Coordinate localization requires a DMPLEX coordinate DM");
   PetscCall(DMPlexGetDepthStratum(cplex, 0, &vStart, &vEnd));
   PetscCall(DMPlexGetMaxProjectionHeight(cplex, &maxHeight));
   PetscCall(DMGetWorkArray(dm, 2 * (maxHeight + 1), MPIU_INT, &pStart));
   pEnd     = &pStart[maxHeight + 1];
   newStart = vStart;
   newEnd   = vEnd;
-  for (h = 0; h <= maxHeight; h++) {
+  for (PetscInt h = 0; h <= maxHeight; h++) {
     PetscCall(DMPlexGetHeightStratum(cplex, h, &pStart[h], &pEnd[h]));
     newStart = PetscMin(newStart, pStart[h]);
     newEnd   = PetscMax(newEnd, pEnd[h]);
   }
   PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
-  PetscCheck(coordinates, comm, PETSC_ERR_SUP, "Missing local coordinate vector");
+  PetscCheck(coordinates != NULL, comm, PETSC_ERR_SUP, "Missing local coordinate vector");
   PetscCall(DMGetCoordinateSection(dm, &cs));
   PetscCall(VecGetBlockSize(coordinates, &bs));
   PetscCall(PetscSectionGetChart(cs, &sStart, &sEnd));
@@ -386,10 +369,10 @@ PetscErrorCode DMLocalizeCoordinates(DM dm)
 
   PetscCall(DMGetWorkArray(dm, 2 * Nc, MPIU_SCALAR, &anchor));
   localized = &anchor[Nc];
-  for (h = 0; h <= maxHeight; h++) {
-    PetscInt cStart = pStart[h], cEnd = pEnd[h], c;
+  for (PetscInt h = 0; h <= maxHeight; h++) {
+    PetscInt cStart = pStart[h], cEnd = pEnd[h];
 
-    for (c = cStart; c < cEnd; ++c) {
+    for (PetscInt c = cStart; c < cEnd; ++c) {
       PetscScalar   *cellCoords = NULL;
       DMPolytopeType ct;
       PetscInt       dof, d, p;
@@ -406,7 +389,7 @@ PetscErrorCode DMLocalizeCoordinates(DM dm)
         if (d < Nc) break;
       }
       if (p < dof / Nc) useDG = PETSC_TRUE;
-      if (p < dof / Nc || !sparseLocalize) {
+      if (p < dof / Nc || sparseLocalize == PETSC_FALSE) {
         PetscCall(PetscSectionSetDof(csDG, c, dof));
         PetscCall(PetscSectionSetFieldDof(csDG, c, 0, dof));
       }
@@ -414,7 +397,7 @@ PetscErrorCode DMLocalizeCoordinates(DM dm)
     }
   }
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &useDG, 1, MPI_C_BOOL, MPI_LOR, comm));
-  if (!useDG) goto end;
+  if (useDG == PETSC_FALSE) goto end;
 
   PetscCall(PetscSectionSetUp(csDG));
   PetscCall(PetscSectionGetStorageSize(csDG, &coordSize));
@@ -424,10 +407,10 @@ PetscErrorCode DMLocalizeCoordinates(DM dm)
   PetscCall(VecSetSizes(cVec, coordSize, PETSC_DETERMINE));
   PetscCall(VecSetType(cVec, VECSTANDARD));
   PetscCall(VecGetArray(cVec, &coordsDG));
-  for (h = 0; h <= maxHeight; h++) {
-    PetscInt cStart = pStart[h], cEnd = pEnd[h], c;
+  for (PetscInt h = 0; h <= maxHeight; h++) {
+    PetscInt cStart = pStart[h], cEnd = pEnd[h];
 
-    for (c = cStart; c < cEnd; ++c) {
+    for (PetscInt c = cStart; c < cEnd; ++c) {
       PetscScalar *cellCoords = NULL;
       PetscInt     p          = 0, q, dof, cdof, d, offDG;
 
@@ -438,7 +421,7 @@ PetscErrorCode DMLocalizeCoordinates(DM dm)
       // Select an anchor for each dimension
       // TODO The coordinates are set in closure order, which might not be the tensor order
       for (d = 0; d < Nc; ++d) {
-        const PetscReal start = Lstart ? Lstart[d] : 0.;
+        const PetscReal start = Lstart != NULL ? Lstart[d] : 0.;
 
         for (q = 0; q < dof / Nc; ++q) {
           anchor[d] = cellCoords[q * Nc + d];
@@ -459,7 +442,7 @@ PetscErrorCode DMLocalizeCoordinates(DM dm)
         // No suitable anchor found, abort
         if (q == dof / Nc) break;
       }
-      PetscCheck(d == Nc, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cell %" PetscInt_FMT " does not fit into the torus %s[0, L]", c, Lstart ? "Lstart + " : "");
+      PetscCheck(d == Nc, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cell %" PetscInt_FMT " does not fit into the torus %s[0, L]", c, Lstart != NULL ? "Lstart + " : "");
       PetscCall(DMPlexVecRestoreClosure(cplex, cs, coordinates, c, &dof, &cellCoords));
     }
   }

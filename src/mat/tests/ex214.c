@@ -8,7 +8,7 @@ int main(int argc, char **args)
   PetscMPIInt size, rank;
 #if PetscDefined(HAVE_MUMPS)
   Mat         A, RHS, C, F, X, AX, spRHST;
-  PetscInt    m, n, nrhs, M, N, i, Istart, Iend, Ii, j, J, test;
+  PetscInt    m, n, nrhs, M, N, i, Istart, Iend, j, J;
   PetscScalar v;
   PetscReal   norm, tol = PETSC_SQRT_MACHINE_EPSILON;
   PetscRandom rand;
@@ -42,7 +42,7 @@ int main(int argc, char **args)
   PetscCall(MatSeqAIJSetPreallocation(A, 5, NULL));
 
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -87,9 +87,9 @@ int main(int argc, char **args)
   PetscCall(MatDuplicate(C, MAT_DO_NOT_COPY_VALUES, &X));
 
   PetscCall(PetscStrncpy(solver, MATSOLVERMUMPS, sizeof(solver)));
-  if (rank == 0 && displ) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Solving with %s: nrhs %" PetscInt_FMT ", size mat %" PetscInt_FMT " x %" PetscInt_FMT "\n", solver, nrhs, M, N));
+  if (rank == 0 && displ == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Solving with %s: nrhs %" PetscInt_FMT ", size mat %" PetscInt_FMT " x %" PetscInt_FMT "\n", solver, nrhs, M, N));
 
-  for (test = 0; test < 2; test++) {
+  for (PetscInt test = 0; test < 2; test++) {
     if (test == 0) {
       /* Test LU Factorization */
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "test LU factorization\n"));
@@ -100,7 +100,7 @@ int main(int argc, char **args)
       /* Test Cholesky Factorization */
       PetscBool flg;
       PetscCall(MatIsSymmetric(A, 0.0, &flg));
-      PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "A must be symmetric for Cholesky factorization");
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "A must be symmetric for Cholesky factorization");
 
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "test Cholesky factorization\n"));
       PetscCall(MatGetFactor(A, solver, MAT_FACTOR_CHOLESKY, &F));
@@ -109,7 +109,6 @@ int main(int argc, char **args)
     }
 
     /* (1) Test MatMatSolve(): dense RHS = A*C, C: true solutions */
-    /* ---------------------------------------------------------- */
     PetscCall(MatMatMult(A, C, MAT_INITIAL_MATRIX, 2.0, &RHS));
     PetscCall(MatMatSolve(F, RHS, X));
     /* Check the error */
@@ -126,7 +125,6 @@ int main(int argc, char **args)
 
     /* (2) Test MatMatSolve() for inv(A) with dense RHS:
      RHS = [e[0],...,e[nrhs-1]], dense X holds first nrhs columns of inv(A) */
-    /* -------------------------------------------------------------------- */
     PetscCall(MatZeroEntries(RHS));
     for (i = 0; i < nrhs; i++) {
       v = 1.0;
@@ -136,7 +134,7 @@ int main(int argc, char **args)
     PetscCall(MatAssemblyEnd(RHS, MAT_FINAL_ASSEMBLY));
 
     PetscCall(MatMatSolve(F, RHS, X));
-    if (displ) {
+    if (displ == PETSC_TRUE) {
       if (rank == 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, " \n(2) first %" PetscInt_FMT " columns of inv(A) with dense RHS:\n", nrhs));
       PetscCall(MatView(X, PETSC_VIEWER_STDOUT_WORLD));
     }
@@ -150,16 +148,13 @@ int main(int argc, char **args)
 
     /* (3) Test MatMatTransposeSolve() for inv(A) with sparse RHS stored in the host:
      spRHST = [e[0],...,e[nrhs-1]]^T, dense X holds first nrhs columns of inv(A) */
-    /* --------------------------------------------------------------------------- */
     /* Create spRHST: PETSc does not support compressed column format which is required by MUMPS for sparse RHS matrix,
      thus user must create spRHST=spRHS^T and call MatMatTransposeSolve() */
     PetscCall(MatCreate(PETSC_COMM_WORLD, &spRHST));
     if (rank == 0) {
       /* MUMPS requires RHS be centralized on the host! */
       PetscCall(MatSetSizes(spRHST, nrhs, M, PETSC_DECIDE, PETSC_DECIDE));
-    } else {
-      PetscCall(MatSetSizes(spRHST, 0, 0, PETSC_DECIDE, PETSC_DECIDE));
-    }
+    } else PetscCall(MatSetSizes(spRHST, 0, 0, PETSC_DECIDE, PETSC_DECIDE));
     PetscCall(MatSetType(spRHST, MATAIJ));
     PetscCall(MatSetFromOptions(spRHST));
     PetscCall(MatSetUp(spRHST));
@@ -172,7 +167,7 @@ int main(int argc, char **args)
 
     PetscCall(MatMatTransposeSolve(F, spRHST, X));
 
-    if (displ) {
+    if (displ == PETSC_TRUE) {
       if (rank == 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, " \n(3) first %" PetscInt_FMT " columns of inv(A) with sparse RHS:\n", nrhs));
       PetscCall(MatView(X, PETSC_VIEWER_STDOUT_WORLD));
     }
@@ -186,7 +181,6 @@ int main(int argc, char **args)
 
     /* (4) Test MatMatSolve() for inv(A) with selected entries:
      input: spRHS gives selected indices; output: spRHS holds selected entries of inv(A) */
-    /* --------------------------------------------------------------------------------- */
     if (nrhs == N) { /* mumps requires nrhs = n */
       /* Create spRHS on proc[0] */
       Mat spRHS = NULL;
@@ -197,7 +191,7 @@ int main(int argc, char **args)
       PetscCall(MatDestroy(&spRHS));
 
       PetscCall(MatMumpsGetInverseTranspose(F, spRHST));
-      if (displ) {
+      if (displ == PETSC_TRUE) {
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nSelected entries of inv(A^T):\n"));
         PetscCall(MatView(spRHST, PETSC_VIEWER_STDOUT_WORLD));
       }

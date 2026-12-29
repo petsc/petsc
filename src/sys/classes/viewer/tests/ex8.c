@@ -55,24 +55,24 @@ static PetscErrorCode TestReadDescriptors(PetscViewer viewer)
   PetscCheck(num_descriptors == 3, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Expected 3 descriptors, got %" PetscInt_FMT, num_descriptors);
 
   PetscCall(PetscStrcmp(names[0], "Help", &is_same));
-  PetscCheck(is_same, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Wrong name for descriptor 0, expected 'Help' but got '%s'", names[0] ? names[0] : "(null)");
+  PetscCheck(is_same == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Wrong name for descriptor 0, expected 'Help' but got '%s'", names[0] != NULL ? names[0] : "(null)");
 
   PetscCall(PetscStrcmp(names[1], "Long Description", &is_same));
-  PetscCheck(is_same, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Wrong name for descriptor 1, expected 'Long Description' but got '%s'", names[1] ? names[1] : "(null)");
+  PetscCheck(is_same == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Wrong name for descriptor 1, expected 'Long Description' but got '%s'", names[1] != NULL ? names[1] : "(null)");
 
   PetscCall(PetscStrcmp(names[2], "Resize", &is_same));
-  PetscCheck(is_same, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Wrong name for descriptor 2, expected 'Resize' but got '%s'", names[2] ? names[2] : "(null)");
+  PetscCheck(is_same == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Wrong name for descriptor 2, expected 'Resize' but got '%s'", names[2] != NULL ? names[2] : "(null)");
 
   PetscCall(PetscStrcmp(descriptors[0], help, &is_same));
-  PetscCheck(is_same, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Wrong value for descriptor 0, expected '%s' but got '%s'", help, descriptors[0] ? descriptors[0] : "(null)");
+  PetscCheck(is_same == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Wrong value for descriptor 0, expected '%s' but got '%s'", help, descriptors[0] != NULL ? descriptors[0] : "(null)");
 
   PetscCall(GetLongDescription(&expected_desc_len, &expected_desc));
   PetscCall(PetscStrcmp(descriptors[1], expected_desc, &is_same));
-  PetscCheck(is_same, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Wrong value for descriptor 1");
+  PetscCheck(is_same == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Wrong value for descriptor 1");
   PetscCall(PetscFree(expected_desc));
 
   PetscCall(PetscStrcmp(descriptors[2], "This causes a resize operation", &is_same));
-  PetscCheck(is_same, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Wrong value for descriptor 2, expected 'This causes a resize operation' but got '%s'", descriptors[2] ? descriptors[2] : "(null)");
+  PetscCheck(is_same == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Wrong value for descriptor 2, expected 'This causes a resize operation' but got '%s'", descriptors[2] != NULL ? descriptors[2] : "(null)");
 
   PetscCall(PetscViewerCGNSRestoreDescriptors(viewer, &num_descriptors, &names, &descriptors));
   PetscFunctionReturn(PETSC_SUCCESS);

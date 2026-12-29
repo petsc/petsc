@@ -541,12 +541,11 @@ static inline void DMPlex_MultAdd3DReal_Internal(const PetscReal A[], PetscInt l
 static inline void DMPlex_MultTransposeReal_Internal(const PetscReal A[], PetscInt m, PetscInt n, PetscInt ldx, const PetscScalar x[], PetscScalar y[])
 {
   PetscScalar z[3];
-  PetscInt    i, j;
-  for (i = 0; i < m; ++i) z[i] = x[i * ldx];
-  for (j = 0; j < n; ++j) {
+  for (PetscInt i = 0; i < m; ++i) z[i] = x[i * ldx];
+  for (PetscInt j = 0; j < n; ++j) {
     const PetscInt l = j * ldx;
     y[l]             = 0;
-    for (i = 0; i < m; ++i) y[l] += A[i * n + j] * z[i];
+    for (PetscInt i = 0; i < m; ++i) y[l] += A[i * n + j] * z[i];
   }
   (void)PetscLogFlops(2 * m * n);
 }
@@ -639,42 +638,39 @@ static inline void DMPlex_MatMultTransposeLeft3D_Internal(const PetscScalar A[],
 static inline void DMPlex_PTAP2DReal_Internal(const PetscReal P[], const PetscScalar A[], PetscScalar C[])
 {
   PetscScalar out[4];
-  PetscInt    i, j, k, l;
-  for (i = 0; i < 2; ++i) {
-    for (j = 0; j < 2; ++j) {
+  for (PetscInt i = 0; i < 2; ++i) {
+    for (PetscInt j = 0; j < 2; ++j) {
       out[i * 2 + j] = 0.;
-      for (k = 0; k < 2; ++k) {
-        for (l = 0; l < 2; ++l) out[i * 2 + j] += P[k * 2 + i] * A[k * 2 + l] * P[l * 2 + j];
+      for (PetscInt k = 0; k < 2; ++k) {
+        for (PetscInt l = 0; l < 2; ++l) out[i * 2 + j] += P[k * 2 + i] * A[k * 2 + l] * P[l * 2 + j];
       }
     }
   }
-  for (i = 0; i < 2 * 2; ++i) C[i] = out[i];
+  for (PetscInt i = 0; i < 2 * 2; ++i) C[i] = out[i];
   (void)PetscLogFlops(48.0);
 }
 static inline void DMPlex_PTAP3DReal_Internal(const PetscReal P[], const PetscScalar A[], PetscScalar C[])
 {
   PetscScalar out[9];
-  PetscInt    i, j, k, l;
-  for (i = 0; i < 3; ++i) {
-    for (j = 0; j < 3; ++j) {
+  for (PetscInt i = 0; i < 3; ++i) {
+    for (PetscInt j = 0; j < 3; ++j) {
       out[i * 3 + j] = 0.;
-      for (k = 0; k < 3; ++k) {
-        for (l = 0; l < 3; ++l) out[i * 3 + j] += P[k * 3 + i] * A[k * 3 + l] * P[l * 3 + j];
+      for (PetscInt k = 0; k < 3; ++k) {
+        for (PetscInt l = 0; l < 3; ++l) out[i * 3 + j] += P[k * 3 + i] * A[k * 3 + l] * P[l * 3 + j];
       }
     }
   }
-  for (i = 0; i < 2 * 2; ++i) C[i] = out[i];
+  for (PetscInt i = 0; i < 2 * 2; ++i) C[i] = out[i];
   (void)PetscLogFlops(243.0);
 }
 /* TODO Fix for aliasing of A and C */
 static inline void DMPlex_PTAPReal_Internal(const PetscReal P[], PetscInt m, PetscInt n, const PetscScalar A[], PetscScalar C[])
 {
-  PetscInt i, j, k, l;
-  for (i = 0; i < n; ++i) {
-    for (j = 0; j < n; ++j) {
+  for (PetscInt i = 0; i < n; ++i) {
+    for (PetscInt j = 0; j < n; ++j) {
       C[i * n + j] = 0.;
-      for (k = 0; k < m; ++k) {
-        for (l = 0; l < m; ++l) C[i * n + j] += P[k * n + i] * A[k * m + l] * P[l * n + j];
+      for (PetscInt k = 0; k < m; ++k) {
+        for (PetscInt l = 0; l < m; ++l) C[i * n + j] += P[k * n + i] * A[k * m + l] * P[l * n + j];
       }
     }
   }
@@ -757,47 +753,41 @@ static inline void DMPlex_Det3D_Scalar_Internal(PetscReal *detJ, const PetscScal
 
 static inline void DMPlex_WaxpyD_Internal(PetscInt dim, PetscReal a, const PetscReal *x, const PetscReal *y, PetscReal *w)
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) w[d] = a * x[d] + y[d];
+  for (PetscInt d = 0; d < dim; ++d) w[d] = a * x[d] + y[d];
 }
 
 static inline PetscReal DMPlex_DotD_Internal(PetscInt dim, const PetscScalar *x, const PetscReal *y)
 {
   PetscReal sum = 0.0;
-  PetscInt  d;
-  for (d = 0; d < dim; ++d) sum += PetscRealPart(x[d]) * y[d];
+  for (PetscInt d = 0; d < dim; ++d) sum += PetscRealPart(x[d]) * y[d];
   return sum;
 }
 
 static inline PetscReal DMPlex_DotRealD_Internal(PetscInt dim, const PetscReal *x, const PetscReal *y)
 {
   PetscReal sum = 0.0;
-  PetscInt  d;
-  for (d = 0; d < dim; ++d) sum += x[d] * y[d];
+  for (PetscInt d = 0; d < dim; ++d) sum += x[d] * y[d];
   return sum;
 }
 
 static inline PetscReal DMPlex_NormD_Internal(PetscInt dim, const PetscReal *x)
 {
   PetscReal sum = 0.0;
-  PetscInt  d;
-  for (d = 0; d < dim; ++d) sum += x[d] * x[d];
+  for (PetscInt d = 0; d < dim; ++d) sum += x[d] * x[d];
   return PetscSqrtReal(sum);
 }
 
 static inline PetscReal DMPlex_DistD_Internal(PetscInt dim, const PetscScalar *x, const PetscScalar *y)
 {
   PetscReal sum = 0.0;
-  PetscInt  d;
-  for (d = 0; d < dim; ++d) sum += PetscRealPart(PetscConj(x[d] - y[d]) * (x[d] - y[d]));
+  for (PetscInt d = 0; d < dim; ++d) sum += PetscRealPart(PetscConj(x[d] - y[d]) * (x[d] - y[d]));
   return PetscSqrtReal(sum);
 }
 
 static inline PetscReal DMPlex_DistRealD_Internal(PetscInt dim, const PetscReal *x, const PetscReal *y)
 {
   PetscReal sum = 0.0;
-  PetscInt  d;
-  for (d = 0; d < dim; ++d) sum += (x[d] - y[d]) * (x[d] - y[d]);
+  for (PetscInt d = 0; d < dim; ++d) sum += (x[d] - y[d]) * (x[d] - y[d]);
   return PetscSqrtReal(sum);
 }
 
@@ -830,27 +820,26 @@ PETSC_INTERN PetscErrorCode DMPlexMarkSubmesh_Interpolated(DM, DMLabel, PetscInt
 PETSC_INTERN PetscErrorCode DMPeriodicCoordinateSetUp_Internal(DM);
 
 /* Functions in the vtable */
-PETSC_INTERN PetscErrorCode DMCreateInterpolation_Plex(DM dmCoarse, DM dmFine, Mat *interpolation, Vec *scaling);
-PETSC_INTERN PetscErrorCode DMCreateInjection_Plex(DM dmCoarse, DM dmFine, Mat *mat);
-PETSC_INTERN PetscErrorCode DMCreateMassMatrix_Plex(DM dmCoarse, DM dmFine, Mat *mat);
+PETSC_INTERN PetscErrorCode DMCreateInterpolation_Plex(DM, DM, Mat *, Vec *);
+PETSC_INTERN PetscErrorCode DMCreateInjection_Plex(DM, DM, Mat *);
+PETSC_INTERN PetscErrorCode DMCreateMassMatrix_Plex(DM, DM, Mat *);
 PETSC_INTERN PetscErrorCode DMCreateMassMatrixLumped_Plex(DM, Vec *, Vec *);
-PETSC_INTERN PetscErrorCode DMCreateGradientMatrix_Plex(DM dmCoarse, DM dmFine, Mat *mat);
-PETSC_INTERN PetscErrorCode DMCreateLocalSection_Plex(DM dm);
-PETSC_INTERN PetscErrorCode DMCreateDefaultConstraints_Plex(DM dm);
-PETSC_INTERN PetscErrorCode DMCreateMatrix_Plex(DM dm, Mat *J);
-PETSC_INTERN PetscErrorCode DMCreateCoordinateDM_Plex(DM dm, DM *cdm);
-PETSC_INTERN PetscErrorCode DMCreateCellCoordinateDM_Plex(DM dm, DM *cdm);
-PETSC_INTERN PetscErrorCode DMCreateCoordinateField_Plex(DM dm, DMField *field);
-PETSC_INTERN PetscErrorCode DMClone_Plex(DM dm, DM *newdm);
-PETSC_INTERN PetscErrorCode DMSetUp_Plex(DM dm);
-PETSC_INTERN PetscErrorCode DMDestroy_Plex(DM dm);
-PETSC_INTERN PetscErrorCode DMView_Plex(DM dm, PetscViewer viewer);
-PETSC_INTERN PetscErrorCode DMLoad_Plex(DM dm, PetscViewer viewer);
-PETSC_INTERN PetscErrorCode DMCreateSubDM_Plex(DM dm, PetscInt numFields, const PetscInt fields[], IS *is, DM *subdm);
-PETSC_INTERN PetscErrorCode DMCreateSuperDM_Plex(DM dms[], PetscInt len, IS **is, DM *superdm);
+PETSC_INTERN PetscErrorCode DMCreateGradientMatrix_Plex(DM, DM, Mat *);
+PETSC_INTERN PetscErrorCode DMCreateLocalSection_Plex(DM);
+PETSC_INTERN PetscErrorCode DMCreateDefaultConstraints_Plex(DM);
+PETSC_INTERN PetscErrorCode DMCreateCoordinateDM_Plex(DM, DM *);
+PETSC_INTERN PetscErrorCode DMCreateCellCoordinateDM_Plex(DM, DM *);
+PETSC_INTERN PetscErrorCode DMCreateCoordinateField_Plex(DM, DMField *);
+PETSC_INTERN PetscErrorCode DMClone_Plex(DM, DM *);
+PETSC_INTERN PetscErrorCode DMSetUp_Plex(DM);
+PETSC_INTERN PetscErrorCode DMDestroy_Plex(DM);
+PETSC_INTERN PetscErrorCode DMView_Plex(DM, PetscViewer);
+PETSC_INTERN PetscErrorCode DMLoad_Plex(DM, PetscViewer);
+PETSC_INTERN PetscErrorCode DMCreateSubDM_Plex(DM, PetscInt, const PetscInt[], IS *, DM *);
+PETSC_INTERN PetscErrorCode DMCreateSuperDM_Plex(DM[], PetscInt, IS **, DM *);
 PETSC_INTERN PetscErrorCode DMCreateDomainDecompositionScatters_Plex(DM, PetscInt, DM *, VecScatter **, VecScatter **, VecScatter **);
 PETSC_INTERN PetscErrorCode DMCreateDomainDecomposition_Plex(DM, PetscInt *, char ***, IS **, IS **, DM **);
-PETSC_INTERN PetscErrorCode DMCreateSectionPermutation_Plex(DM dm, IS *permutation, PetscBT *blockStarts);
+PETSC_INTERN PetscErrorCode DMCreateSectionPermutation_Plex(DM, IS *, PetscBT *);
 PETSC_INTERN PetscErrorCode DMPlexCellUnsplitVertices_Internal(DM, PetscInt, DMPolytopeType, PetscInt *);
 
 // Coordinate mapping functions

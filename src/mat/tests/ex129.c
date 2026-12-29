@@ -24,16 +24,16 @@ extern PetscErrorCode ComputeRHSMatrix(PetscInt, PetscInt, Mat *);
 static PetscErrorCode CheckInf(Mat X, const char name[])
 {
   const PetscScalar *x;
-  PetscInt           i, j, m, N, lda;
+  PetscInt           m, N, lda;
 
   PetscFunctionBeginUser;
   PetscCall(MatGetLocalSize(X, &m, NULL));
   PetscCall(MatGetSize(X, NULL, &N));
   PetscCall(MatDenseGetLDA(X, &lda));
   PetscCall(MatDenseGetArrayRead(X, &x));
-  for (j = 0; j < N; j++)
-    for (i = 0; i < m; i++)
-      PetscCheck(PetscIsInfReal(PetscRealPart(x[i + j * lda])) && PetscRealPart(x[i + j * lda]) > 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%s left entry (%" PetscInt_FMT ",%" PetscInt_FMT ") unflagged after a failed factorization", name, i, j);
+  for (PetscInt j = 0; j < N; j++)
+    for (PetscInt i = 0; i < m; i++)
+      PetscCheck(PetscIsInfReal(PetscRealPart(x[i + j * lda])) == PETSC_TRUE && PetscRealPart(x[i + j * lda]) > 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%s left entry (%" PetscInt_FMT ",%" PetscInt_FMT ") unflagged after a failed factorization", name, i, j);
   PetscCall(MatDenseRestoreArrayRead(X, &x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -48,12 +48,11 @@ static PetscErrorCode TestZeroPivot(PetscInt n, PetscInt nrhs)
   IS                 perm, iperm;
   MatFactorInfo      info;
   const PetscScalar *xx;
-  PetscInt           i;
 
   PetscFunctionBeginUser;
   PetscCall(MatCreateSeqAIJ(PETSC_COMM_SELF, n, n, 1, NULL, &A));
   /* an explicit zero on the diagonal gives a numeric, rather than structural, zero pivot */
-  for (i = 0; i < n; i++) PetscCall(MatSetValue(A, i, i, i == n / 2 ? 0.0 : 1.0, INSERT_VALUES));
+  for (PetscInt i = 0; i < n; i++) PetscCall(MatSetValue(A, i, i, i == n / 2 ? 0.0 : 1.0, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
 
@@ -74,7 +73,7 @@ static PetscErrorCode TestZeroPivot(PetscInt n, PetscInt nrhs)
   /* the reference behaviour that the block solves must reproduce */
   PetscCall(MatSolve(F, b, x));
   PetscCall(VecGetArrayRead(x, &xx));
-  for (i = 0; i < n; i++) PetscCheck(PetscIsInfReal(PetscRealPart(xx[i])) && PetscRealPart(xx[i]) > 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatSolve() left entry %" PetscInt_FMT " unflagged after a failed factorization", i);
+  for (PetscInt i = 0; i < n; i++) PetscCheck(PetscIsInfReal(PetscRealPart(xx[i])) == PETSC_TRUE && PetscRealPart(xx[i]) > 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatSolve() left entry %" PetscInt_FMT " unflagged after a failed factorization", i);
   PetscCall(VecRestoreArrayRead(x, &xx));
 
   PetscCall(MatMatSolve(F, B, X));
@@ -148,7 +147,7 @@ int main(int argc, char **args)
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-inplacelu", &InplaceLU, NULL));
   PetscCall(MatFactorInfoInitialize(&info));
-  if (!InplaceLU) {
+  if (InplaceLU == PETSC_FALSE) {
     PetscCall(MatGetFactor(A, MATSOLVERPETSC, MAT_FACTOR_LU, &F));
     info.fill = 5.0;
     PetscCall(MatLUFactorSymbolic(F, A, perm, iperm, &info));
@@ -232,7 +231,6 @@ PetscErrorCode ComputeRHSMatrix(PetscInt m, PetscInt nrhs, Mat *C)
   PetscRandom  rand;
   Mat          RHS;
   PetscScalar *array, rval;
-  PetscInt     i, k;
 
   PetscFunctionBegin;
   PetscCall(MatCreate(PETSC_COMM_WORLD, &RHS));
@@ -243,13 +241,13 @@ PetscErrorCode ComputeRHSMatrix(PetscInt m, PetscInt nrhs, Mat *C)
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rand));
   PetscCall(PetscRandomSetFromOptions(rand));
   PetscCall(MatDenseGetArray(RHS, &array));
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     PetscCall(PetscRandomGetValue(rand, &rval));
     array[i] = rval;
   }
   if (nrhs > 1) {
-    for (k = 1; k < nrhs; k++) {
-      for (i = 0; i < m; i++) array[m * k + i] = array[i];
+    for (PetscInt k = 1; k < nrhs; k++) {
+      for (PetscInt i = 0; i < m; i++) array[m * k + i] = array[i];
     }
   }
   PetscCall(MatDenseRestoreArray(RHS, &array));
@@ -262,7 +260,7 @@ PetscErrorCode ComputeRHSMatrix(PetscInt m, PetscInt nrhs, Mat *C)
 
 PetscErrorCode ComputeMatrix(DM da, Mat B)
 {
-  PetscInt     i, j, k, mx, my, mz, xm, ym, zm, xs, ys, zs, dof, k1, k2, k3;
+  PetscInt     mx, my, mz, xm, ym, zm, xs, ys, zs, dof, k3;
   PetscScalar *v, *v_neighbor, Hx, Hy, Hz, HxHydHz, HyHzdHx, HxHzdHy, r1, r2;
   MatStencil   row, col;
   PetscRandom  rand;
@@ -288,8 +286,8 @@ PetscErrorCode ComputeMatrix(DM da, Mat B)
   v_neighbor = v + dof * dof;
   PetscCall(PetscArrayzero(v, 2 * dof * dof + 1));
   k3 = 0;
-  for (k1 = 0; k1 < dof; k1++) {
-    for (k2 = 0; k2 < dof; k2++) {
+  for (PetscInt k1 = 0; k1 < dof; k1++) {
+    for (PetscInt k2 = 0; k2 < dof; k2++) {
       if (k1 == k2) {
         v[k3]          = 2.0 * (HxHydHz + HxHzdHy + HyHzdHx);
         v_neighbor[k3] = -HxHydHz;
@@ -305,9 +303,9 @@ PetscErrorCode ComputeMatrix(DM da, Mat B)
   }
   PetscCall(DMDAGetCorners(da, &xs, &ys, &zs, &xm, &ym, &zm));
 
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         row.i = i;
         row.j = j;
         row.k = k;

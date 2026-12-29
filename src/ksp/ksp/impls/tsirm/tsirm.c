@@ -37,7 +37,7 @@ static PetscErrorCode KSPSolve_TSIRM(KSP ksp)
   Vec          x, b;
   PetscScalar *array;
   PetscReal    norm = 20;
-  PetscInt     i, *ind_row, first_iteration = 1, its = 0, total = 0, col = 0;
+  PetscInt    *ind_row, first_iteration = 1, its = 0, total = 0;
   KSP          ksp_min; /* KSP for minimization */
   PC           pc_min;  /* PC for minimization */
   PetscBool    isksp;
@@ -48,12 +48,12 @@ static PetscErrorCode KSPSolve_TSIRM(KSP ksp)
 
   /* Row indexes (these indexes are global) */
   PetscCall(PetscMalloc1(tsirm->Iend - tsirm->Istart, &ind_row));
-  for (i = 0; i < tsirm->Iend - tsirm->Istart; i++) ind_row[i] = i + tsirm->Istart;
+  for (PetscInt i = 0; i < tsirm->Iend - tsirm->Istart; i++) ind_row[i] = i + tsirm->Istart;
 
   /* Inner solver */
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCKSP, &isksp));
-  PetscCheck(isksp, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "PC must be of type PCKSP");
+  PetscCheck(isksp == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "PC must be of type PCKSP");
   PetscCall(PCKSPGetKSP(pc, &sub_ksp));
 
   /* previously it seemed good but with SNES it seems not good... */
@@ -66,7 +66,7 @@ static PetscErrorCode KSPSolve_TSIRM(KSP ksp)
   PetscCall(KSPMonitor(ksp, ksp->its, norm));
   PetscCall(KSPSetInitialGuessNonzero(sub_ksp, PETSC_TRUE));
   do {
-    for (col = 0; col < tsirm->size_ls && ksp->reason == KSP_CONVERGED_ITERATING; col++) {
+    for (PetscInt col = 0; col < tsirm->size_ls && ksp->reason == KSP_CONVERGED_ITERATING; col++) {
       /* Solve (inner iteration) */
       PetscCall(KSPSolve(sub_ksp, b, x));
       PetscCall(KSPGetIterationNumber(sub_ksp, &its));
@@ -91,17 +91,12 @@ static PetscErrorCode KSPSolve_TSIRM(KSP ksp)
       if (first_iteration) {
         PetscCall(MatMatMult(tsirm->A, tsirm->S, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &AS));
         first_iteration = 0;
-      } else {
-        PetscCall(MatMatMult(tsirm->A, tsirm->S, MAT_REUSE_MATRIX, PETSC_DETERMINE, &AS));
-      }
+      } else PetscCall(MatMatMult(tsirm->A, tsirm->S, MAT_REUSE_MATRIX, PETSC_DETERMINE, &AS));
 
       /* CGLS or LSQR method to minimize the residuals*/
       PetscCall(KSPCreate(PetscObjectComm((PetscObject)ksp), &ksp_min));
-      if (tsirm->cgls) {
-        PetscCall(KSPSetType(ksp_min, KSPCGLS));
-      } else {
-        PetscCall(KSPSetType(ksp_min, KSPLSQR));
-      }
+      if (tsirm->cgls) PetscCall(KSPSetType(ksp_min, KSPCGLS));
+      else PetscCall(KSPSetType(ksp_min, KSPLSQR));
       PetscCall(KSPSetOperators(ksp_min, AS, AS));
       PetscCall(KSPSetTolerances(ksp_min, tsirm->tol_ls, PETSC_CURRENT, PETSC_CURRENT, tsirm->maxiter_ls));
       PetscCall(KSPGetPC(ksp_min, &pc_min));

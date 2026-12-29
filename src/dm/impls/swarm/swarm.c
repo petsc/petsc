@@ -42,7 +42,7 @@ static PetscErrorCode VecView_Swarm_HDF5_Internal(Vec v, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)v, VECSEQ, &isseq));
   PetscCall(DMGetOutputSequenceNumber(dm, &seqnum, &seqval));
   PetscCall(PetscViewerHDF5IsTimestepping(viewer, &ists));
-  if (ists) PetscCall(PetscViewerHDF5SetTimestep(viewer, seqnum));
+  if (ists == PETSC_TRUE) PetscCall(PetscViewerHDF5SetTimestep(viewer, seqnum));
   /* PetscCall(DMSequenceView_HDF5(dm, "time", seqnum, (PetscScalar) seqval, viewer)); */
   PetscCall(VecViewNative(v, viewer));
   PetscCall(PetscViewerHDF5WriteObjectAttribute(viewer, (PetscObject)v, "Nc", PETSC_INT, (void *)&bs));
@@ -84,10 +84,10 @@ static PetscErrorCode VecView_Swarm(Vec v, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(VecGetDM(v, &dm));
-  PetscCheck(dm, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_WRONG, "Vector not generated from a DM");
+  PetscCheck(dm != NULL, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_WRONG, "Vector not generated from a DM");
 #if PetscDefined(HAVE_HDF5)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
     PetscCall(VecView_Swarm_HDF5_Internal(v, viewer));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -179,8 +179,8 @@ PetscErrorCode DMSwarmVectorDefineFields(DM sw, PetscInt Nf, const char *fieldna
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(sw, DM_CLASSID, 1, DMSWARM);
-  if (fieldnames) PetscAssertPointer(fieldnames, 3);
-  if (!swarm->issetup) PetscCall(DMSetUp(sw));
+  if (fieldnames != NULL) PetscAssertPointer(fieldnames, 3);
+  if (swarm->issetup == PETSC_FALSE) PetscCall(DMSetUp(sw));
   PetscCheck(Nf >= 0, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_OUTOFRANGE, "Number of fields must be non-negative, not %" PetscInt_FMT, Nf);
   for (PetscInt f = 0; f < Nf; ++f) {
     PetscDataType type;
@@ -189,7 +189,7 @@ PetscErrorCode DMSwarmVectorDefineFields(DM sw, PetscInt Nf, const char *fieldna
     PetscCheck(type == PETSC_REAL || type == PETSC_SCALAR, PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Field %s must have type PETSC_REAL or PETSC_SCALAR, not %s", fieldnames[f], PetscDataTypes[type]);
   }
   // Create a dummy cell DM if none has been specified (I think we should not support this mode)
-  if (!swarm->activeCellDM) {
+  if (swarm->activeCellDM == NULL) {
     DM            dm;
     DMSwarmCellDM celldm;
 
@@ -222,7 +222,7 @@ static PetscErrorCode DMCreateGlobalVector_Swarm(DM sw, Vec *vec)
   PetscInt      bs = 0, n;
 
   PetscFunctionBegin;
-  if (!swarm->issetup) PetscCall(DMSetUp(sw));
+  if (swarm->issetup == PETSC_FALSE) PetscCall(DMSetUp(sw));
   PetscCall(DMSwarmGetCellDMActive(sw, &celldm));
   PetscCheck(celldm->Nf, PetscObjectComm((PetscObject)sw), PETSC_ERR_USER, "Active cell DM does not define any fields");
   PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &n, NULL, NULL));
@@ -256,7 +256,7 @@ static PetscErrorCode DMCreateLocalVector_Swarm(DM sw, Vec *vec)
   PetscInt      bs = 0, n;
 
   PetscFunctionBegin;
-  if (!swarm->issetup) PetscCall(DMSetUp(sw));
+  if (swarm->issetup == PETSC_FALSE) PetscCall(DMSetUp(sw));
   PetscCall(DMSwarmGetCellDMActive(sw, &celldm));
   PetscCheck(celldm->Nf, PetscObjectComm((PetscObject)sw), PETSC_ERR_USER, "Active cell DM does not define any fields");
   PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &n, NULL, NULL));
@@ -313,7 +313,7 @@ static PetscErrorCode DMSwarmCreateVectorFromField_Private(DM dm, const char fie
   PetscBool     iscuda, iskokkos, iship;
 
   PetscFunctionBegin;
-  if (!swarm->issetup) PetscCall(DMSetUp(dm));
+  if (swarm->issetup == PETSC_FALSE) PetscCall(DMSetUp(dm));
   PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &n, NULL, NULL));
   PetscCall(DMSwarmGetFieldInfo(dm, fieldname, &bs, &type));
   PetscCheck(type == PETSC_SCALAR, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Field %s must have type PETSC_SCALAR, not %s", fieldname, PetscDataTypes[type]);
@@ -326,9 +326,9 @@ static PetscErrorCode DMSwarmCreateVectorFromField_Private(DM dm, const char fie
   PetscCall(VecCreate(comm, vec));
   PetscCall(VecSetSizes(*vec, n * bs, PETSC_DETERMINE));
   PetscCall(VecSetBlockSize(*vec, bs));
-  if (iskokkos) PetscCall(VecSetType(*vec, VECKOKKOS));
-  else if (iscuda) PetscCall(VecSetType(*vec, VECCUDA));
-  else if (iship) PetscCall(VecSetType(*vec, VECHIP));
+  if (iskokkos == PETSC_TRUE) PetscCall(VecSetType(*vec, VECKOKKOS));
+  else if (iscuda == PETSC_TRUE) PetscCall(VecSetType(*vec, VECCUDA));
+  else if (iship == PETSC_TRUE) PetscCall(VecSetType(*vec, VECHIP));
   else PetscCall(VecSetType(*vec, VECSTANDARD));
   PetscCall(VecPlaceArray(*vec, array));
 
@@ -404,7 +404,7 @@ static PetscErrorCode DMSwarmCreateVectorFromFields_Private(DM sw, PetscInt Nf, 
   char         name[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBegin;
-  if (!swarm->issetup) PetscCall(DMSetUp(sw));
+  if (swarm->issetup == PETSC_FALSE) PetscCall(DMSetUp(sw));
   PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &n, NULL, NULL));
   for (PetscInt f = 0; f < Nf; ++f) {
     PetscDataType ftype;
@@ -564,7 +564,7 @@ PetscErrorCode DMSwarmPreallocateMassMatrix(DM dmc, DM dmf, Mat mass, PetscInt *
                 key.i = cindices[j] * totNc + c + *rStart; /* global cols (from Swarm) */
                 if (key.i < 0) continue;
                 PetscCall(PetscHSetIJQueryAdd(ht, key, &missing));
-                PetscCheck(missing, PetscObjectComm((PetscObject)dmf), PETSC_ERR_SUP, "Set new value at %" PetscInt_FMT ",%" PetscInt_FMT, key.i, key.j);
+                PetscCheck(missing == PETSC_TRUE, PetscObjectComm((PetscObject)dmf), PETSC_ERR_SUP, "Set new value at %" PetscInt_FMT ",%" PetscInt_FMT, key.i, key.j);
                 if (key.j >= colStart && key.j < colEnd) ++dnz[key.i - *rStart];
                 else ++onz[key.i - *rStart];
               }
@@ -677,7 +677,7 @@ PetscErrorCode DMSwarmFillMassMatrix(DM dmc, DM dmf, Mat mass, PetscInt rStart, 
           for (PetscInt c = 0; c < Nc; ++c) {
             // TODO Need field offset on particle and field here
             /* B[(p*pdim + i)*Nc + c] is the value at point p for basis function i and component c */
-            elemMat[(j * totNc + c) * numFIndices + i * Nc + c] += Tcoarse->T[0][(j * numFIndices + i * Nc + c) * Nc + c] * (useDeltaFunction ? 1.0 : detJ);
+            elemMat[(j * totNc + c) * numFIndices + i * Nc + c] += Tcoarse->T[0][(j * numFIndices + i * Nc + c) * Nc + c] * (useDeltaFunction == PETSC_TRUE ? 1.0 : detJ);
           }
         }
       }
@@ -719,8 +719,7 @@ PetscErrorCode DMSwarmFillMassMatrix(DM dmc, DM dmf, Mat mass, PetscInt rStart, 
 static PetscErrorCode DMSwarmComputeMassMatrix_Private(DM dmc, DM dmf, Mat mass, PetscBool useDeltaFunction, PetscCtx ctx)
 {
   DMSwarmCellDM celldm;
-  PetscInt      rStart, maxC = 0;
-  PetscInt      Nfc;
+  PetscInt      rStart, maxC = 0, Nfc;
   const char  **coordFields;
   PetscReal   **coordVals;
   PetscInt     *bs;
@@ -797,8 +796,8 @@ static PetscErrorCode DMSwarmComputeMassMatrixSquare_Private(DM dmc, DM dmf, Mat
   PetscSection  fsection, globalFSection;
   PetscHSetIJ   ht;
   PetscLayout   rLayout, colLayout;
-  PetscInt     *dnz, *onz, *adj, depth, maxConeSize, maxSupportSize, maxAdjSize;
-  PetscInt      locRows, locCols, rStart, colStart, colEnd, *rowIDXs;
+  PetscInt     *dnz, *onz, *adj, *rowIDXs;
+  PetscInt      depth, maxConeSize, maxSupportSize, maxAdjSize, locRows, locCols, rStart, colStart, colEnd;
   PetscReal    *xi, *v0, *J, *invJ, detJ = 1.0, v0ref[3] = {-1.0, -1.0, -1.0};
   PetscScalar  *elemMat, *elemMatSq;
   PetscInt      cdim, Nf, Nfc, cStart, cEnd, totDim, maxC = 0;
@@ -879,7 +878,7 @@ static PetscErrorCode DMSwarmComputeMassMatrixSquare_Private(DM dmc, DM dmf, Mat
               key.j = ncindices[j] + rStart; /* global column (from Swarm) */
               if (key.j < 0) continue;
               PetscCall(PetscHSetIJQueryAdd(ht, key, &missing));
-              if (missing) {
+              if (missing == PETSC_TRUE) {
                 if (key.j >= colStart && key.j < colEnd) ++dnz[key.i - rStart];
                 else ++onz[key.i - rStart];
               }
@@ -940,7 +939,7 @@ static PetscErrorCode DMSwarmComputeMassMatrixSquare_Private(DM dmc, DM dmf, Mat
         for (PetscInt p = 0; p < numCIndices; ++p) {
           for (PetscInt c = 0; c < Nc; ++c) {
             /* B[(p*pdim + i)*Nc + c] is the value at point p for basis function i and component c */
-            elemMat[p * numFIndices + i] += Tcoarse->T[0][(p * numFIndices + i) * Nc + c] * (useDeltaFunction ? 1.0 : detJ);
+            elemMat[p * numFIndices + i] += Tcoarse->T[0][(p * numFIndices + i) * Nc + c] * (useDeltaFunction == PETSC_TRUE ? 1.0 : detJ);
           }
         }
       }
@@ -1141,7 +1140,7 @@ static PetscErrorCode DMSwarmComputeGradientMatrix_Private(DM sw, DM dm, Mat der
           for (PetscInt d = 0; d < cdim; ++d) {
             xi[d] = 0.;
             for (PetscInt e = 0; e < cdim; ++e) xi[d] += invJ[e * cdim + d] * Tcoarse->T[1][(j * numFIndices + i) * cdim + e];
-            elemMat[(j * cdim + d) * numFIndices + i] += xi[d] * (useDeltaFunction ? 1.0 : detJ);
+            elemMat[(j * cdim + d) * numFIndices + i] += xi[d] * (useDeltaFunction == PETSC_TRUE ? 1.0 : detJ);
           }
         }
       }
@@ -1442,7 +1441,7 @@ PetscErrorCode DMSwarmInitializeFieldRegister(DM dm)
   DM_Swarm *swarm = (DM_Swarm *)dm->data;
 
   PetscFunctionBegin;
-  if (!swarm->field_registration_initialized) {
+  if (swarm->field_registration_initialized == PETSC_FALSE) {
     swarm->field_registration_initialized = PETSC_TRUE;
     PetscCall(DMSwarmRegisterPetscDatatypeField(dm, DMSwarmField_pid, 1, PETSC_INT64)); /* unique identifier */
     PetscCall(DMSwarmRegisterPetscDatatypeField(dm, DMSwarmField_rank, 1, PETSC_INT));  /* used for communication */
@@ -1471,7 +1470,7 @@ PetscErrorCode DMSwarmFinalizeFieldRegister(DM dm)
   DM_Swarm *swarm = (DM_Swarm *)dm->data;
 
   PetscFunctionBegin;
-  if (!swarm->field_registration_finalized) PetscCall(DMSwarmDataBucketFinalize(swarm->db));
+  if (swarm->field_registration_finalized == PETSC_FALSE) PetscCall(DMSwarmDataBucketFinalize(swarm->db));
   swarm->field_registration_finalized = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1569,7 +1568,7 @@ PetscErrorCode DMSwarmGetCellDM(DM sw, DM *dm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sw, DM_CLASSID, 1);
   PetscCall(PetscObjectListFind(swarm->cellDMs, swarm->activeCellDM, (PetscObject *)&celldm));
-  PetscCheck(celldm, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONG, "There is no cell DM named %s in this Swarm", swarm->activeCellDM);
+  PetscCheck(celldm != NULL, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONG, "There is no cell DM named %s in this Swarm", swarm->activeCellDM);
   PetscCall(DMSwarmCellDMGetDM(celldm, dm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1600,14 +1599,14 @@ PetscErrorCode DMSwarmGetCellDMNames(DM sw, PetscInt *Ndm, const char **celldms[
   PetscValidHeaderSpecific(sw, DM_CLASSID, 1);
   PetscAssertPointer(Ndm, 2);
   PetscAssertPointer(celldms, 3);
-  while (next) {
+  while (next != NULL) {
     next = next->next;
     ++n;
   }
   PetscCall(PetscMalloc1(n, celldms));
   next = swarm->cellDMs;
   n    = 0;
-  while (next) {
+  while (next != NULL) {
     (*celldms)[n] = (const char *)next->obj->name;
     next          = next->next;
     ++n;
@@ -1669,9 +1668,9 @@ PetscErrorCode DMSwarmGetCellDMActive(DM sw, DMSwarmCellDM *celldm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sw, DM_CLASSID, 1);
   PetscAssertPointer(celldm, 2);
-  PetscCheck(swarm->activeCellDM, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONGSTATE, "Swarm has no active cell DM");
+  PetscCheck(swarm->activeCellDM != NULL, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONGSTATE, "Swarm has no active cell DM");
   PetscCall(PetscObjectListFind(swarm->cellDMs, swarm->activeCellDM, (PetscObject *)celldm));
-  PetscCheck(*celldm, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONGSTATE, "Swarm has no valid cell DM for %s", swarm->activeCellDM);
+  PetscCheck(*celldm != NULL, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONGSTATE, "Swarm has no valid cell DM for %s", swarm->activeCellDM);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1736,9 +1735,8 @@ PetscErrorCode DMSwarmAddCellDM(DM sw, DMSwarmCellDM celldm)
   PetscCall(DMGetDimension(sw, &dim));
   for (PetscInt f = 0; f < celldm->Nfc; ++f) {
     PetscCall(DMSwarmDataFieldStringInList(celldm->coordFields[f], swarm->db->nfields, (const DMSwarmDataField *)swarm->db->field, &flg));
-    if (!flg) {
-      PetscCall(DMSwarmRegisterPetscDatatypeField(sw, celldm->coordFields[f], dim, PETSC_REAL));
-    } else {
+    if (flg == PETSC_FALSE) PetscCall(DMSwarmRegisterPetscDatatypeField(sw, celldm->coordFields[f], dim, PETSC_REAL));
+    else {
       PetscDataType dt;
       PetscInt      bs;
 
@@ -1749,7 +1747,7 @@ PetscErrorCode DMSwarmAddCellDM(DM sw, DMSwarmCellDM celldm)
   }
   // Assume that DMs with the same name share the cellid field
   PetscCall(DMSwarmDataFieldStringInList(celldm->cellid, swarm->db->nfields, (const DMSwarmDataField *)swarm->db->field, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscBool   isShell, isDummy;
     const char *name;
 
@@ -1757,7 +1755,7 @@ PetscErrorCode DMSwarmAddCellDM(DM sw, DMSwarmCellDM celldm)
     PetscCall(PetscObjectTypeCompare((PetscObject)celldm->dm, DMSHELL, &isShell));
     PetscCall(PetscObjectGetName((PetscObject)celldm->dm, &name));
     PetscCall(PetscStrcmp(name, "dummy", &isDummy));
-    if (!isShell || !isDummy) PetscCall(DMSwarmRegisterPetscDatatypeField(sw, celldm->cellid, 1, PETSC_INT));
+    if (isShell == PETSC_FALSE || isDummy == PETSC_FALSE) PetscCall(DMSwarmRegisterPetscDatatypeField(sw, celldm->cellid, 1, PETSC_INT));
   }
   PetscCall(DMSwarmSetCellDMActive(sw, name));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1839,8 +1837,8 @@ PetscErrorCode DMSwarmRegisterPetscDatatypeField(DM dm, const char fieldname[], 
   size_t    size;
 
   PetscFunctionBegin;
-  PetscCheck(swarm->field_registration_initialized, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Must call DMSwarmInitializeFieldRegister() first");
-  PetscCheck(!swarm->field_registration_finalized, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Cannot register additional fields after calling DMSwarmFinalizeFieldRegister() first");
+  PetscCheck(swarm->field_registration_initialized == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Must call DMSwarmInitializeFieldRegister() first");
+  PetscCheck(swarm->field_registration_finalized == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Cannot register additional fields after calling DMSwarmFinalizeFieldRegister() first");
 
   PetscCheck(type != PETSC_OBJECT, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Valid for {char,short,int,long,float,double}");
   PetscCheck(type != PETSC_FUNCTION, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Valid for {char,short,int,long,float,double}");
@@ -1953,12 +1951,12 @@ PetscErrorCode DMSwarmGetField(DM dm, const char fieldname[], PetscInt *blocksiz
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSWARM);
-  if (!swarm->issetup) PetscCall(DMSetUp(dm));
+  if (swarm->issetup == PETSC_FALSE) PetscCall(DMSetUp(dm));
   PetscCall(DMSwarmDataBucketGetDMSwarmDataFieldByName(swarm->db, fieldname, &gfield));
   PetscCall(DMSwarmDataFieldGetAccess(gfield));
   PetscCall(DMSwarmDataFieldGetEntries(gfield, data));
-  if (blocksize) *blocksize = gfield->bs;
-  if (type) *type = gfield->petsc_type;
+  if (blocksize != NULL) *blocksize = gfield->bs;
+  if (type != NULL) *type = gfield->petsc_type;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1995,7 +1993,7 @@ PetscErrorCode DMSwarmRestoreField(DM dm, const char fieldname[], PetscInt *bloc
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSWARM);
   PetscCall(DMSwarmDataBucketGetDMSwarmDataFieldByName(swarm->db, fieldname, &gfield));
   PetscCall(DMSwarmDataFieldRestoreAccess(gfield));
-  if (data) *data = NULL;
+  if (data != NULL) *data = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2024,8 +2022,8 @@ PetscErrorCode DMSwarmGetFieldInfo(DM dm, const char fieldname[], PetscInt *bloc
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSWARM);
   PetscCall(DMSwarmDataBucketGetDMSwarmDataFieldByName(swarm->db, fieldname, &gfield));
-  if (blocksize) *blocksize = gfield->bs;
-  if (type) *type = gfield->petsc_type;
+  if (blocksize != NULL) *blocksize = gfield->bs;
+  if (type != NULL) *type = gfield->petsc_type;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2049,7 +2047,7 @@ PetscErrorCode DMSwarmAddPoint(DM dm)
   DM_Swarm *swarm = (DM_Swarm *)dm->data;
 
   PetscFunctionBegin;
-  if (!swarm->issetup) PetscCall(DMSetUp(dm));
+  if (swarm->issetup == PETSC_FALSE) PetscCall(DMSetUp(dm));
   PetscCall(PetscLogEventBegin(DMSWARM_AddPoints, 0, 0, 0, 0));
   PetscCall(DMSwarmDataBucketAddPoint(swarm->db));
   PetscCall(PetscLogEventEnd(DMSWARM_AddPoints, 0, 0, 0, 0));
@@ -2152,7 +2150,7 @@ PetscErrorCode DMSwarmCopyPoint(DM dm, PetscInt pi, PetscInt pj)
   DM_Swarm *swarm = (DM_Swarm *)dm->data;
 
   PetscFunctionBegin;
-  if (!swarm->issetup) PetscCall(DMSetUp(dm));
+  if (swarm->issetup == PETSC_FALSE) PetscCall(DMSetUp(dm));
   PetscCall(DMSwarmDataBucketCopyPoint(swarm->db, pi, swarm->db, pj));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2248,7 +2246,7 @@ PetscErrorCode DMSwarmCollectViewCreate(DM dm)
   PetscInt  ng;
 
   PetscFunctionBegin;
-  PetscCheck(!swarm->collect_view_active, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "CollectView currently active");
+  PetscCheck(swarm->collect_view_active == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "CollectView currently active");
   PetscCall(DMSwarmGetLocalSize(dm, &ng));
   switch (swarm->collect_type) {
   case DMSWARM_COLLECT_BASIC:
@@ -2290,7 +2288,7 @@ PetscErrorCode DMSwarmCollectViewDestroy(DM dm)
   DM_Swarm *swarm = (DM_Swarm *)dm->data;
 
   PetscFunctionBegin;
-  PetscCheck(swarm->collect_view_active, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "CollectView is currently not active");
+  PetscCheck(swarm->collect_view_active == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "CollectView is currently not active");
   PetscCall(DMSwarmSetLocalSizes(dm, swarm->collect_view_reset_nlocal, -1));
   swarm->collect_view_active = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2333,7 +2331,7 @@ PetscErrorCode DMSwarmSetPointCoordinatesRandom(DM dm, PetscInt Npc)
   DMPolytopeType ct;
   PetscBool      simplex;
   PetscReal     *centroid, *coords, *xi0, *v0, *J, *invJ, detJ;
-  PetscInt       dim, d, cStart, cEnd, c, p, Nfc;
+  PetscInt       dim, cStart, cEnd, Nfc;
   const char   **coordFields;
 
   PetscFunctionBeginUser;
@@ -2351,24 +2349,24 @@ PetscErrorCode DMSwarmSetPointCoordinatesRandom(DM dm, PetscInt Npc)
   simplex = DMPolytopeTypeGetNumVertices(ct) == DMPolytopeTypeGetDim(ct) + 1 ? PETSC_TRUE : PETSC_FALSE;
 
   PetscCall(PetscMalloc5(dim, &centroid, dim, &xi0, dim, &v0, dim * dim, &J, dim * dim, &invJ));
-  for (d = 0; d < dim; ++d) xi0[d] = -1.0;
+  for (PetscInt d = 0; d < dim; ++d) xi0[d] = -1.0;
   PetscCall(DMSwarmGetField(dm, coordFields[0], NULL, NULL, (void **)&coords));
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     if (Npc == 1) {
       PetscCall(DMPlexComputeCellGeometryFVM(cdm, c, NULL, centroid, NULL));
-      for (d = 0; d < dim; ++d) coords[c * dim + d] = centroid[d];
+      for (PetscInt d = 0; d < dim; ++d) coords[c * dim + d] = centroid[d];
     } else {
       PetscCall(DMPlexComputeCellGeometryFEM(cdm, c, NULL, v0, J, invJ, &detJ)); /* affine */
-      for (p = 0; p < Npc; ++p) {
+      for (PetscInt p = 0; p < Npc; ++p) {
         const PetscInt n   = c * Npc + p;
         PetscReal      sum = 0.0, refcoords[3];
 
-        for (d = 0; d < dim; ++d) {
+        for (PetscInt d = 0; d < dim; ++d) {
           PetscCall(PetscRandomGetValueReal(rnd, &refcoords[d]));
           sum += refcoords[d];
         }
-        if (simplex && sum > 0.0)
-          for (d = 0; d < dim; ++d) refcoords[d] -= PetscSqrtReal(dim) * sum;
+        if (simplex == PETSC_TRUE && sum > 0.0)
+          for (PetscInt d = 0; d < dim; ++d) refcoords[d] -= PetscSqrtReal(dim) * sum;
         CoordinatesRefToReal(dim, dim, xi0, v0, J, refcoords, &coords[n * dim]);
       }
     }
@@ -2460,14 +2458,14 @@ static PetscErrorCode DMSetup_Swarm(DM sw)
   DM_Swarm *swarm = (DM_Swarm *)sw->data;
 
   PetscFunctionBegin;
-  if (swarm->issetup) PetscFunctionReturn(PETSC_SUCCESS);
+  if (swarm->issetup == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   swarm->issetup = PETSC_TRUE;
 
   if (swarm->remap_type != DMSWARM_REMAP_NONE) {
     DMSwarmCellDM celldm;
 
     PetscCall(DMSwarmGetCellDMByName(sw, "remap", &celldm));
-    if (!celldm) {
+    if (celldm == NULL) {
       DM          rdm;
       const char *fieldnames[2]  = {DMSwarmPICField_coor, "velocity"};
       const char *vfieldnames[1] = {"w_q"};
@@ -2484,17 +2482,17 @@ static PetscErrorCode DMSetup_Swarm(DM sw)
     DMSwarmCellDM celldm;
 
     PetscCall(DMSwarmGetCellDMActive(sw, &celldm));
-    PetscCheck(celldm, PetscObjectComm((PetscObject)sw), PETSC_ERR_USER, "No active cell DM. DMSWARM_PIC requires you call DMSwarmSetCellDM() or DMSwarmAddCellDM()");
-    if (celldm->dm->ops->locatepointssubdomain) {
+    PetscCheck(celldm != NULL, PetscObjectComm((PetscObject)sw), PETSC_ERR_USER, "No active cell DM. DMSWARM_PIC requires you call DMSwarmSetCellDM() or DMSwarmAddCellDM()");
+    if (celldm->dm->ops->locatepointssubdomain != NULL) {
       /* check methods exists for exact ownership identificiation */
       PetscCall(PetscInfo(sw, "DMSWARM_PIC: Using method CellDM->ops->LocatePointsSubdomain\n"));
       swarm->migrate_type = DMSWARM_MIGRATE_DMCELLEXACT;
     } else {
       /* check methods exist for point location AND rank neighbor identification */
-      PetscCheck(celldm->dm->ops->locatepoints, PetscObjectComm((PetscObject)sw), PETSC_ERR_USER, "DMSWARM_PIC requires the method CellDM->ops->locatepoints be defined");
+      PetscCheck(celldm->dm->ops->locatepoints != NULL, PetscObjectComm((PetscObject)sw), PETSC_ERR_USER, "DMSWARM_PIC requires the method CellDM->ops->locatepoints be defined");
       PetscCall(PetscInfo(sw, "DMSWARM_PIC: Using method CellDM->LocatePoints\n"));
 
-      PetscCheck(celldm->dm->ops->getneighbors, PetscObjectComm((PetscObject)sw), PETSC_ERR_USER, "DMSWARM_PIC requires the method CellDM->ops->getneighbors be defined");
+      PetscCheck(celldm->dm->ops->getneighbors != NULL, PetscObjectComm((PetscObject)sw), PETSC_ERR_USER, "DMSWARM_PIC requires the method CellDM->ops->getneighbors be defined");
       PetscCall(PetscInfo(sw, "DMSWARM_PIC: Using method CellDM->GetNeigbors\n"));
 
       swarm->migrate_type = DMSWARM_MIGRATE_DMCELLNSCATTER;
@@ -2527,7 +2525,7 @@ static PetscErrorCode DMSwarmView_Draw(DM dm, PetscViewer viewer)
   DMSwarmCellDM celldm;
   PetscDraw     draw;
   PetscReal    *coords, oldPause, radius = 0.01;
-  PetscInt      Np, p, bs, Nfc;
+  PetscInt      Np, bs, Nfc;
   const char  **coordFields;
 
   PetscFunctionBegin;
@@ -2544,7 +2542,7 @@ static PetscErrorCode DMSwarmView_Draw(DM dm, PetscViewer viewer)
   PetscCheck(Nfc == 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "We only support a single coordinate field right now, not %" PetscInt_FMT, Nfc);
   PetscCall(DMSwarmGetLocalSize(dm, &Np));
   PetscCall(DMSwarmGetField(dm, coordFields[0], &bs, NULL, (void **)&coords));
-  for (p = 0; p < Np; ++p) {
+  for (PetscInt p = 0; p < Np; ++p) {
     const PetscInt i = p * bs;
 
     PetscCall(PetscDrawEllipse(draw, coords[i], coords[i + 1], radius, radius, PETSC_DRAW_BLUE));
@@ -2574,7 +2572,7 @@ static PetscErrorCode DMView_Swarm_Ascii(DM dm, PetscViewer viewer)
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(PetscObjectGetName((PetscObject)dm, &name));
-  if (name) PetscCall(PetscViewerASCIIPrintf(viewer, "%s in %" PetscInt_FMT " dimension%s:\n", name, dim, dim == 1 ? "" : "s"));
+  if (name != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "%s in %" PetscInt_FMT " dimension%s:\n", name, dim, dim == 1 ? "" : "s"));
   else PetscCall(PetscViewerASCIIPrintf(viewer, "Swarm in %" PetscInt_FMT " dimension%s:\n", dim, dim == 1 ? "" : "s"));
   if (size < maxSize) PetscCall(PetscCalloc1(size, &sizes));
   else PetscCall(PetscCalloc1(3, &sizes));
@@ -2600,7 +2598,7 @@ static PetscErrorCode DMView_Swarm_Ascii(DM dm, PetscViewer viewer)
     const char   *fname = "w_q";
 
     PetscCall(DMSwarmDataFieldStringInList(fname, sw->db->nfields, (const DMSwarmDataField *)sw->db->field, &hasWeight));
-    if (hasWeight) {
+    if (hasWeight == PETSC_TRUE) {
       PetscCall(DMSwarmGetFieldInfo(dm, fname, &wbs, &wtype));
       PetscCheck(wtype == PETSC_REAL || wtype == PETSC_SCALAR, comm, PETSC_ERR_SUP, "Weight field %s must have type PETSC_REAL or PETSC_SCALAR, not %s", fname, PetscDataTypes[wtype]);
       PetscCheck(wbs == 1, comm, PETSC_ERR_ARG_WRONG, "Weight field %s must have block size 1, not %" PetscInt_FMT, fname, wbs);
@@ -2610,7 +2608,7 @@ static PetscErrorCode DMView_Swarm_Ascii(DM dm, PetscViewer viewer)
     PetscCall(DMSwarmGetCellDMActive(dm, &celldm));
     PetscCall(DMSwarmCellDMGetCellID(celldm, &cellid));
     PetscCall(DMSwarmGetField(dm, cellid, NULL, NULL, (void **)&cell));
-    if (hasWeight) {
+    if (hasWeight == PETSC_TRUE) {
       PetscReal  **coords;
       void        *weight;
       PetscInt     Ncf, *bsC;
@@ -2667,7 +2665,7 @@ static PetscErrorCode DMView_Swarm(DM dm, PetscViewer viewer)
 #endif
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
   PetscCall(PetscObjectHasFunction((PetscObject)viewer, "PetscViewerPythonViewObject_C", &ispython));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat format;
 
     PetscCall(PetscViewerGetFormat(viewer, &format));
@@ -2680,10 +2678,10 @@ static PetscErrorCode DMView_Swarm(DM dm, PetscViewer viewer)
     }
   } else {
 #if PetscDefined(HAVE_HDF5)
-    if (ishdf5) PetscCall(DMSwarmView_HDF5(dm, viewer));
+    if (ishdf5 == PETSC_TRUE) PetscCall(DMSwarmView_HDF5(dm, viewer));
 #endif
-    if (isdraw) PetscCall(DMSwarmView_Draw(dm, viewer));
-    if (ispython) PetscCall(PetscViewerPythonViewObject(viewer, (PetscObject)dm));
+    if (isdraw == PETSC_TRUE) PetscCall(DMSwarmView_Draw(dm, viewer));
+    if (ispython == PETSC_TRUE) PetscCall(PetscViewerPythonViewObject(viewer, (PetscObject)dm));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2764,14 +2762,14 @@ PetscErrorCode DMSwarmGetCellSwarm(DM sw, PetscInt cellID, DM cellswarm)
 PetscErrorCode DMSwarmRestoreCellSwarm(DM sw, PetscInt cellID, DM cellswarm)
 {
   DM        dmc;
-  PetscInt *pids, particles, p;
+  PetscInt *pids, particles;
 
   PetscFunctionBegin;
   PetscCall(DMSwarmSortGetAccess(sw));
   PetscCall(DMSwarmSortGetPointsPerCell(sw, cellID, &particles, &pids));
   PetscCall(DMSwarmSortRestoreAccess(sw));
   /* Pointwise copy of each particle based on pid. The parent swarm may not be altered during this process. */
-  for (p = 0; p < particles; ++p) PetscCall(DMSwarmDataBucketCopyPoint(((DM_Swarm *)cellswarm->data)->db, pids[p], ((DM_Swarm *)sw->data)->db, pids[p]));
+  for (PetscInt p = 0; p < particles; ++p) PetscCall(DMSwarmDataBucketCopyPoint(((DM_Swarm *)cellswarm->data)->db, pids[p], ((DM_Swarm *)sw->data)->db, pids[p]));
   /* Free memory, destroy cell dm */
   PetscCall(DMSwarmGetCellDM(cellswarm, &dmc));
   PetscCall(DMDestroy(&dmc));
@@ -3013,7 +3011,7 @@ PetscErrorCode DMSwarmReplace(DM dm, DM *ndm)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   dm->setupcalled = dmNew->setupcalled;
-  if (!dm->hdr.name) {
+  if (dm->hdr.name == NULL) {
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)*ndm, &name));
@@ -3072,7 +3070,7 @@ PetscErrorCode DMSwarmDuplicate(DM sw, DM *nsw)
   PetscCall(DMSwarmDataBucketGetDMSwarmDataFields(swarm->db, &Nf, &fields));
   for (PetscInt f = 0; f < Nf; ++f) {
     PetscCall(DMSwarmDataFieldStringInList(fields[f]->name, ((DM_Swarm *)(*nsw)->data)->db->nfields, (const DMSwarmDataField *)((DM_Swarm *)(*nsw)->data)->db->field, &flg));
-    if (!flg) PetscCall(DMSwarmRegisterPetscDatatypeField(*nsw, fields[f]->name, fields[f]->bs, fields[f]->petsc_type));
+    if (flg == PETSC_FALSE) PetscCall(DMSwarmRegisterPetscDatatypeField(*nsw, fields[f]->name, fields[f]->bs, fields[f]->petsc_type));
   }
 
   PetscCall(DMSwarmGetCellDMNames(sw, &Ndm, &celldmnames));

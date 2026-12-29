@@ -25,8 +25,8 @@ int main(int argc, char **argv)
   DM          da;
   PetscViewer viewer;
   Vec         Xlocal, Xglobal;
-  PetscInt    glider_loc[2] = {10, 20}, blinker_loc[2] = {20, 10}, two, steps = 100, viz_interval = 1;
-  PetscInt    check_step_alive = -1, check_step_dead = -1;
+  PetscInt    glider_loc[2] = {10, 20}, blinker_loc[2] = {20, 10};
+  PetscInt    two, steps = 100, viz_interval = 1, check_step_alive = -1, check_step_dead = -1;
   PetscBool   has_glider, has_blinker;
 
   PetscFunctionBeginUser;
@@ -54,18 +54,16 @@ int main(int argc, char **argv)
   { /* Initialize */
     DMDALocalInfo info;
     PetscScalar **x;
-    PetscInt      j;
 
     PetscCall(DMDAGetLocalInfo(da, &info));
     PetscCall(DMDAVecGetArray(da, Xlocal, &x));
-    for (j = info.ys; j < info.ys + info.ym; j++) {
+    for (PetscInt j = info.ys; j < info.ys + info.ym; j++) {
       for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
-        if (has_glider && i == glider_loc[0] && j == glider_loc[1]) {
-          PetscInt ii;
-          for (ii = -1; ii <= 1; ii++)
+        if (has_glider == PETSC_TRUE && i == glider_loc[0] && j == glider_loc[1]) {
+          for (PetscInt ii = -1; ii <= 1; ii++)
             for (PetscInt jj = -1; jj <= 1; jj++) x[j + jj][i + ii] = GLIDER[1 - jj][ii + 1];
         }
-        if (has_blinker && i == blinker_loc[0] && j == blinker_loc[1]) {
+        if (has_blinker == PETSC_TRUE && i == blinker_loc[0] && j == blinker_loc[1]) {
           x[j - 1][i] = 1;
           x[j][i]     = 1;
           x[j + 1][i] = 1;
@@ -122,9 +120,7 @@ int main(int argc, char **argv)
         PetscCall(VecSum(Xglobal, &sum));
         if (PetscAbsScalar(sum) > 0.1) {
           if (step == check_step_dead) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Simulation alive at step %" PetscInt_FMT "\n", step));
-        } else if (step == check_step_alive) {
-          PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Simulation dead at step %" PetscInt_FMT "\n", step));
-        }
+        } else if (step == check_step_alive) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Simulation dead at step %" PetscInt_FMT "\n", step));
       }
       if (step % viz_interval == 0) PetscCall(VecView(Xglobal, viewer));
     }

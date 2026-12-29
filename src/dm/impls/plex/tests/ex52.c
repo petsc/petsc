@@ -8,7 +8,7 @@ PetscErrorCode CloneDMWithNewSection(DM OriginalDM, DM *NewDM, PetscInt NFields)
   PetscSection section;
   PetscInt    *NumComp, *NumDof;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMClone(OriginalDM, NewDM));
   PetscCall(DMPlexDistributeSetDefault(*NewDM, PETSC_FALSE));
   PetscCall(DMClearDS(*NewDM));
@@ -33,9 +33,8 @@ int main(int argc, char **argv)
 {
   PetscInt       dim             = 2;
   PetscInt       cells_per_dir[] = {1, 1};
-  PetscReal      dir_min[]       = {0.0, 0.0};
-  PetscReal      dir_max[]       = {1.0, 1.0};
-  DMBoundaryType bcs[]           = {DM_BOUNDARY_NONE, DM_BOUNDARY_NONE};
+  PetscReal      dir_min[] = {0.0, 0.0}, dir_max[] = {1.0, 1.0};
+  DMBoundaryType bcs[] = {DM_BOUNDARY_NONE, DM_BOUNDARY_NONE};
   DM             forest, plex, NewDM;
   Vec            NewDMVecGlobal, NewDMVecLocal;
 

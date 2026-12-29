@@ -95,7 +95,7 @@ typedef struct {
 
 PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   options->fname[0]             = '\0';
   options->includes_constraints = PETSC_TRUE;
   PetscOptionsBegin(comm, "", "PetscSectionView()/Load() in HDF5 Test Options", "DMPLEX");
@@ -159,8 +159,7 @@ int main(int argc, char **argv)
     }
     PetscCall(PetscSectionSetUp(section));
     if (rank == 1) {
-      const PetscInt indices[]  = {7};
-      const PetscInt indices0[] = {7};
+      const PetscInt indices[] = {7}, indices0[] = {7};
 
       PetscCall(PetscSectionSetConstraintIndices(section, 2, indices));
       PetscCall(PetscSectionSetFieldConstraintIndices(section, 2, 0, indices0));

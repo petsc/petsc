@@ -13,27 +13,20 @@ static void Exact(PetscReal t, PetscReal omega, PetscReal xi, PetscReal u0, Pets
 {
   PetscReal u, v;
   if (xi < 1) {
-    PetscReal a  = xi * omega;
-    PetscReal w  = PetscSqrtReal(1 - xi * xi) * omega;
-    PetscReal C1 = (v0 + a * u0) / w;
-    PetscReal C2 = u0;
-    u            = PetscExpReal(-a * t) * (C1 * PetscSinReal(w * t) + C2 * PetscCosReal(w * t));
-    v            = (-a * PetscExpReal(-a * t) * (C1 * PetscSinReal(w * t) + C2 * PetscCosReal(w * t)) + w * PetscExpReal(-a * t) * (C1 * PetscCosReal(w * t) - C2 * PetscSinReal(w * t)));
+    PetscReal a = xi * omega, w = PetscSqrtReal(1 - xi * xi) * omega, C1 = (v0 + a * u0) / w, C2 = u0;
+    u = PetscExpReal(-a * t) * (C1 * PetscSinReal(w * t) + C2 * PetscCosReal(w * t));
+    v = (-a * PetscExpReal(-a * t) * (C1 * PetscSinReal(w * t) + C2 * PetscCosReal(w * t)) + w * PetscExpReal(-a * t) * (C1 * PetscCosReal(w * t) - C2 * PetscSinReal(w * t)));
   } else if (xi > 1) {
-    PetscReal w  = PetscSqrtReal(xi * xi - 1) * omega;
-    PetscReal C1 = (w * u0 + xi * u0 + v0) / (2 * w);
-    PetscReal C2 = (w * u0 - xi * u0 - v0) / (2 * w);
-    u            = C1 * PetscExpReal((-xi + w) * t) + C2 * PetscExpReal((-xi - w) * t);
-    v            = C1 * (-xi + w) * PetscExpReal((-xi + w) * t) + C2 * (-xi - w) * PetscExpReal((-xi - w) * t);
+    PetscReal w = PetscSqrtReal(xi * xi - 1) * omega, C1 = (w * u0 + xi * u0 + v0) / (2 * w), C2 = (w * u0 - xi * u0 - v0) / (2 * w);
+    u = C1 * PetscExpReal((-xi + w) * t) + C2 * PetscExpReal((-xi - w) * t);
+    v = C1 * (-xi + w) * PetscExpReal((-xi + w) * t) + C2 * (-xi - w) * PetscExpReal((-xi - w) * t);
   } else {
-    PetscReal a  = xi * omega;
-    PetscReal C1 = v0 + a * u0;
-    PetscReal C2 = u0;
-    u            = (C1 * t + C2) * PetscExpReal(-a * t);
-    v            = (C1 - a * (C1 * t + C2)) * PetscExpReal(-a * t);
+    PetscReal a = xi * omega, C1 = v0 + a * u0, C2 = u0;
+    u = (C1 * t + C2) * PetscExpReal(-a * t);
+    v = (C1 - a * (C1 * t + C2)) * PetscExpReal(-a * t);
   }
-  if (ut) *ut = u;
-  if (vt) *vt = v;
+  if (ut != NULL) *ut = u;
+  if (vt != NULL) *vt = v;
 }
 
 PetscErrorCode Solution(TS ts, PetscReal t, Vec X, PetscCtx ctx)
@@ -89,8 +82,7 @@ PetscErrorCode Residual1(TS ts, PetscReal t, Vec U, Vec A, Vec R, PetscCtx ctx)
 PetscErrorCode Tangent1(TS ts, PetscReal t, Vec U, Vec A, PetscReal shiftA, Mat J, Mat P, PetscCtx ctx)
 {
   UserParams *user  = (UserParams *)ctx;
-  PetscReal   Omega = user->Omega;
-  PetscReal   T     = 0;
+  PetscReal   Omega = user->Omega, T = 0;
 
   PetscFunctionBeginUser;
   T = shiftA + (Omega * Omega);
@@ -132,8 +124,7 @@ PetscErrorCode Residual2(TS ts, PetscReal t, Vec U, Vec V, Vec A, Vec R, PetscCt
 PetscErrorCode Tangent2(TS ts, PetscReal t, Vec U, Vec V, Vec A, PetscReal shiftV, PetscReal shiftA, Mat J, Mat P, PetscCtx ctx)
 {
   UserParams *user  = (UserParams *)ctx;
-  PetscReal   Omega = user->Omega, Xi = user->Xi;
-  PetscReal   T = 0;
+  PetscReal   Omega = user->Omega, Xi = user->Xi, T = 0;
 
   PetscFunctionBeginUser;
   T = shiftA + shiftV * (2 * Xi * Omega) + (Omega * Omega);
@@ -152,9 +143,8 @@ int main(int argc, char *argv[])
 {
   PetscMPIInt  size;
   TS           ts;
-  Vec          R;
+  Vec          R, U, V;
   Mat          J;
-  Vec          U, V;
   PetscScalar *u, *v;
   UserParams   user = {/*Omega=*/1, /*Xi=*/0, /*u0=*/1, /*,v0=*/0, /*,use_pred=*/PETSC_FALSE};
 
@@ -201,7 +191,7 @@ int main(int argc, char *argv[])
   PetscCall(VecRestoreArrayWrite(U, &u));
   PetscCall(VecRestoreArrayWrite(V, &v));
 
-  if (user.use_pred) PetscCall(TSAlpha2SetPredictor(ts, Predictor, NULL));
+  if (user.use_pred == PETSC_TRUE) PetscCall(TSAlpha2SetPredictor(ts, Predictor, NULL));
 
   PetscCall(TS2SetSolution(ts, U, V));
   PetscCall(TSSetFromOptions(ts));

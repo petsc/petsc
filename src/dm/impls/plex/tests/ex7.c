@@ -163,7 +163,7 @@ PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 
 PetscErrorCode CreateSimplex_2D(MPI_Comm comm, DM dm)
 {
-  PetscInt    depth = 1, testNum = 0, p;
+  PetscInt    depth = 1, testNum = 0;
   PetscMPIInt rank;
 
   PetscFunctionBegin;
@@ -171,15 +171,13 @@ PetscErrorCode CreateSimplex_2D(MPI_Comm comm, DM dm)
   if (rank == 0) {
     switch (testNum) {
     case 0: {
-      PetscInt    numPoints[2]        = {4, 2};
-      PetscInt    coneSize[6]         = {3, 3, 0, 0, 0, 0};
-      PetscInt    cones[6]            = {2, 3, 4, 5, 4, 3};
-      PetscInt    coneOrientations[6] = {0, 0, 0, 0, 0, 0};
-      PetscScalar vertexCoords[8]     = {-0.5, 0.5, 0.0, 0.0, 0.0, 1.0, 0.5, 0.5};
-      PetscInt    markerPoints[8]     = {2, 1, 3, 1, 4, 1, 5, 1};
+      PetscInt    numPoints[2] = {4, 2};
+      PetscInt    coneSize[6] = {3, 3, 0, 0, 0, 0}, cones[6] = {2, 3, 4, 5, 4, 3}, coneOrientations[6] = {0, 0, 0, 0, 0, 0};
+      PetscScalar vertexCoords[8] = {-0.5, 0.5, 0.0, 0.0, 0.0, 1.0, 0.5, 0.5};
+      PetscInt    markerPoints[8] = {2, 1, 3, 1, 4, 1, 5, 1};
 
       PetscCall(DMPlexCreateFromDAG(dm, depth, numPoints, coneSize, cones, coneOrientations, vertexCoords));
-      for (p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     default:
       SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "No test mesh %" PetscInt_FMT, testNum);
@@ -195,7 +193,7 @@ PetscErrorCode CreateSimplex_2D(MPI_Comm comm, DM dm)
 
 PetscErrorCode CreateSimplex_3D(MPI_Comm comm, DM dm)
 {
-  PetscInt    depth = 1, testNum = 0, p;
+  PetscInt    depth = 1, testNum = 0;
   PetscMPIInt rank;
 
   PetscFunctionBegin;
@@ -203,15 +201,14 @@ PetscErrorCode CreateSimplex_3D(MPI_Comm comm, DM dm)
   if (rank == 0) {
     switch (testNum) {
     case 0: {
-      PetscInt    numPoints[2]        = {5, 2};
-      PetscInt    coneSize[23]        = {4, 4, 0, 0, 0, 0, 0};
-      PetscInt    cones[8]            = {2, 4, 3, 5, 3, 4, 6, 5};
-      PetscInt    coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-      PetscScalar vertexCoords[15]    = {0.0, 0.0, -0.5, 0.0, -0.5, 0.0, 1.0, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.5};
-      PetscInt    markerPoints[8]     = {2, 1, 3, 1, 4, 1, 5, 1};
+      PetscInt    numPoints[2] = {5, 2};
+      PetscInt    coneSize[23] = {4, 4, 0, 0, 0, 0, 0};
+      PetscInt    cones[8] = {2, 4, 3, 5, 3, 4, 6, 5}, coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+      PetscScalar vertexCoords[15] = {0.0, 0.0, -0.5, 0.0, -0.5, 0.0, 1.0, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.5};
+      PetscInt    markerPoints[8]  = {2, 1, 3, 1, 4, 1, 5, 1};
 
       PetscCall(DMPlexCreateFromDAG(dm, depth, numPoints, coneSize, cones, coneOrientations, vertexCoords));
-      for (p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     default:
       SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "No test mesh %" PetscInt_FMT, testNum);
@@ -227,7 +224,7 @@ PetscErrorCode CreateSimplex_3D(MPI_Comm comm, DM dm)
 
 PetscErrorCode CreateQuad_2D(MPI_Comm comm, PetscInt testNum, DM dm)
 {
-  PetscInt    depth = 1, p;
+  PetscInt    depth = 1;
   PetscMPIInt rank;
 
   PetscFunctionBegin;
@@ -235,26 +232,22 @@ PetscErrorCode CreateQuad_2D(MPI_Comm comm, PetscInt testNum, DM dm)
   if (rank == 0) {
     switch (testNum) {
     case 0: {
-      PetscInt    numPoints[2]        = {6, 2};
-      PetscInt    coneSize[8]         = {4, 4, 0, 0, 0, 0, 0, 0};
-      PetscInt    cones[8]            = {2, 3, 4, 5, 3, 6, 7, 4};
-      PetscInt    coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-      PetscScalar vertexCoords[12]    = {-0.5, 0.0, 0.0, 0.0, 0.0, 1.0, -0.5, 1.0, 0.5, 0.0, 0.5, 1.0};
-      PetscInt    markerPoints[12]    = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1, 7, 1};
+      PetscInt    numPoints[2] = {6, 2};
+      PetscInt    coneSize[8] = {4, 4, 0, 0, 0, 0, 0, 0}, cones[8] = {2, 3, 4, 5, 3, 6, 7, 4}, coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+      PetscScalar vertexCoords[12] = {-0.5, 0.0, 0.0, 0.0, 0.0, 1.0, -0.5, 1.0, 0.5, 0.0, 0.5, 1.0};
+      PetscInt    markerPoints[12] = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1, 7, 1};
 
       PetscCall(DMPlexCreateFromDAG(dm, depth, numPoints, coneSize, cones, coneOrientations, vertexCoords));
-      for (p = 0; p < 6; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 6; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     case 1: {
-      PetscInt    numPoints[2]        = {5, 2};
-      PetscInt    coneSize[7]         = {4, 3, 0, 0, 0, 0, 0};
-      PetscInt    cones[7]            = {2, 3, 4, 5, 3, 6, 4};
-      PetscInt    coneOrientations[7] = {0, 0, 0, 0, 0, 0, 0};
-      PetscScalar vertexCoords[10]    = {-0.5, 0.0, 0.0, 0.0, 0.0, 1.0, -0.5, 1.0, 0.5, 0.0};
-      PetscInt    markerPoints[10]    = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1};
+      PetscInt    numPoints[2] = {5, 2};
+      PetscInt    coneSize[7] = {4, 3, 0, 0, 0, 0, 0}, cones[7] = {2, 3, 4, 5, 3, 6, 4}, coneOrientations[7] = {0, 0, 0, 0, 0, 0, 0};
+      PetscScalar vertexCoords[10] = {-0.5, 0.0, 0.0, 0.0, 0.0, 1.0, -0.5, 1.0, 0.5, 0.0};
+      PetscInt    markerPoints[10] = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1};
 
       PetscCall(DMPlexCreateFromDAG(dm, depth, numPoints, coneSize, cones, coneOrientations, vertexCoords));
-      for (p = 0; p < 5; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 5; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     default:
       SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "No test mesh %" PetscInt_FMT, testNum);
@@ -270,7 +263,7 @@ PetscErrorCode CreateQuad_2D(MPI_Comm comm, PetscInt testNum, DM dm)
 
 PetscErrorCode CreateHex_3D(MPI_Comm comm, DM dm)
 {
-  PetscInt    depth = 1, testNum = 0, p;
+  PetscInt    depth = 1, testNum = 0;
   PetscMPIInt rank;
 
   PetscFunctionBegin;
@@ -278,15 +271,14 @@ PetscErrorCode CreateHex_3D(MPI_Comm comm, DM dm)
   if (rank == 0) {
     switch (testNum) {
     case 0: {
-      PetscInt    numPoints[2]         = {12, 2};
-      PetscInt    coneSize[14]         = {8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-      PetscInt    cones[16]            = {2, 5, 4, 3, 6, 7, 8, 9, 3, 4, 11, 10, 7, 12, 13, 8};
-      PetscInt    coneOrientations[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-      PetscScalar vertexCoords[36]     = {-0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -0.5, 1.0, 0.0, -0.5, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0, -0.5, 1.0, 1.0, 0.5, 0.0, 0.0, 0.5, 1.0, 0.0, 0.5, 0.0, 1.0, 0.5, 1.0, 1.0};
-      PetscInt    markerPoints[16]     = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1, 7, 1, 8, 1, 9, 1};
+      PetscInt    numPoints[2] = {12, 2};
+      PetscInt    coneSize[14] = {8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+      PetscInt    cones[16] = {2, 5, 4, 3, 6, 7, 8, 9, 3, 4, 11, 10, 7, 12, 13, 8}, coneOrientations[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+      PetscScalar vertexCoords[36] = {-0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -0.5, 1.0, 0.0, -0.5, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0, -0.5, 1.0, 1.0, 0.5, 0.0, 0.0, 0.5, 1.0, 0.0, 0.5, 0.0, 1.0, 0.5, 1.0, 1.0};
+      PetscInt    markerPoints[16] = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1, 7, 1, 8, 1, 9, 1};
 
       PetscCall(DMPlexCreateFromDAG(dm, depth, numPoints, coneSize, cones, coneOrientations, vertexCoords));
-      for (p = 0; p < 8; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 8; ++p) PetscCall(DMSetLabelValue(dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     default:
       SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "No test mesh %" PetscInt_FMT, testNum);
@@ -307,25 +299,19 @@ PetscErrorCode CreateMesh(MPI_Comm comm, PetscInt testNum, AppCtx *user, DM *dm)
   PetscFunctionBegin;
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
-  if (!useGenerator) {
+  if (useGenerator == PETSC_FALSE) {
     PetscInt  dim     = user->dim;
     PetscBool simplex = user->simplex;
 
     PetscCall(DMSetDimension(*dm, dim));
     switch (dim) {
     case 2:
-      if (simplex) {
-        PetscCall(CreateSimplex_2D(comm, *dm));
-      } else {
-        PetscCall(CreateQuad_2D(comm, testNum, *dm));
-      }
+      if (simplex == PETSC_TRUE) PetscCall(CreateSimplex_2D(comm, *dm));
+      else PetscCall(CreateQuad_2D(comm, testNum, *dm));
       break;
     case 3:
-      if (simplex) {
-        PetscCall(CreateSimplex_3D(comm, *dm));
-      } else {
-        PetscCall(CreateHex_3D(comm, *dm));
-      }
+      if (simplex == PETSC_TRUE) PetscCall(CreateSimplex_3D(comm, *dm));
+      else PetscCall(CreateHex_3D(comm, *dm));
       break;
     default:
       SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "Cannot make meshes for dimension %" PetscInt_FMT, dim);

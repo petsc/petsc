@@ -8,7 +8,7 @@ static char help[] = "A benchmark for testing PetscSortInt(), PetscSortIntSemiOr
 #include <petscvec.h>
 int main(int argc, char **argv)
 {
-  PetscInt       i, l, n = 100, r = 10, d = 1, vsize = 1;
+  PetscInt       n = 100, r = 10, d = 1, vsize = 1;
   PetscInt      *X, *X1, *XR, *XSO, *W, *Y, *Z, *XP, *X1P;
   PetscReal      val, norm1, nreal;
   PetscRandom    rdm, rdm2;
@@ -37,7 +37,7 @@ int main(int argc, char **argv)
   PetscCall(PetscRandomSetFromOptions(rdm));
   PetscCall(PetscRandomGetSeed(rdm, &seedr));
 
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     PetscCall(PetscRandomGetValueReal(rdm, &val));
     XR[i] = val * ((PetscReal)PETSC_INT_MAX);
     if (d > 1) XR[i] = XR[i] % (n / d);
@@ -49,7 +49,7 @@ int main(int argc, char **argv)
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &rdm2));
   PetscCall(PetscRandomGetSeed(rdm, &seedo));
   PetscCall(PetscRandomSetInterval(rdm2, 0, nreal));
-  for (i = 0; i < n / 10; ++i) {
+  for (PetscInt i = 0; i < n / 10; ++i) {
     PetscInt swapi, t;
     PetscCall(PetscRandomGetValueReal(rdm2, &val));
     swapi          = (PetscInt)val;
@@ -59,7 +59,7 @@ int main(int argc, char **argv)
   }
   PetscCall(PetscRandomDestroy(&rdm2));
 
-  if (vwr) PetscCall(PetscIntView(n, order ? XSO : XR, vwr));
+  if (vwr != NULL) PetscCall(PetscIntView(n, order == PETSC_TRUE ? XSO : XR, vwr));
   PetscCall(PetscViewerDestroy(&vwr));
   PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
   PetscCall(VecSetSizes(x, PETSC_DECIDE, vsize));
@@ -67,9 +67,9 @@ int main(int argc, char **argv)
   PetscCall(VecSetRandom(x, rdm));
   time  = 0.0;
   time1 = 0.0;
-  for (l = 0; l < r; l++) { /* r loops */
-    PetscCall(PetscArraycpy(X, order ? XSO : XR, n));
-    PetscCall(PetscArraycpy(X1, order ? XSO : XR, n));
+  for (PetscInt l = 0; l < r; l++) { /* r loops */
+    PetscCall(PetscArraycpy(X, order == PETSC_TRUE ? XSO : XR, n));
+    PetscCall(PetscArraycpy(X1, order == PETSC_TRUE ? XSO : XR, n));
 
     PetscCall(VecNorm(x, NORM_1, &norm1));
     PetscCall(PetscTimeSubtract(&time1));
@@ -81,11 +81,11 @@ int main(int argc, char **argv)
     PetscCall(PetscSortInt(n, X));
     PetscCall(PetscTimeAdd(&time));
 
-    for (i = 0; i < n - 1; i++) PetscCheck(X[i] <= X[i + 1], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscSortInt() produced wrong results!");
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n - 1; i++) PetscCheck(X[i] <= X[i + 1], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscSortInt() produced wrong results!");
+    for (PetscInt i = 0; i < n; i++) {
       PetscCheck(X[i] == X1[i], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscIntSortSemiOrdered() rep %" PetscInt_FMT " X1[%" PetscInt_FMT "]:%" PetscInt_FMT " does not match PetscSortInt() X[%" PetscInt_FMT "]:%" PetscInt_FMT "! randomSeed %" PetscInt64_FMT ", orderedSeed %" PetscInt64_FMT, l, i, X1[i], i, X[i], seedr, seedo);
     }
-    for (i = 0; i < n - 1; i++) PetscCheck(X1[i] <= X1[i + 1], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscIntSortSemiOrdered() produced wrong results! randomSeed %" PetscInt64_FMT "orderedSeed %" PetscInt64_FMT, seedr, seedo);
+    for (PetscInt i = 0; i < n - 1; i++) PetscCheck(X1[i] <= X1[i + 1], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscIntSortSemiOrdered() produced wrong results! randomSeed %" PetscInt64_FMT "orderedSeed %" PetscInt64_FMT, seedr, seedo);
     PetscCall(PetscArrayzero(X, n));
     PetscCall(PetscArrayzero(X1, n));
   }
@@ -93,7 +93,7 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "PetscIntSortSemiOrdered()   with %" PetscInt_FMT " integers, %" PetscInt_FMT " duplicate(s) per unique value took %g seconds\n", n, d, time1 / r));
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "Speedup of PetscIntSortSemiOrdered() was %g (0:1 = slower, >1 means faster)\n", time / time1));
 
-  for (i = 0; i < n; i++) { /* Init X[] */
+  for (PetscInt i = 0; i < n; i++) { /* Init X[] */
     PetscCall(PetscRandomGetValueReal(rdm, &val));
     X[i] = val * ((PetscReal)PETSC_INT_MAX);
     if (d > 1) X[i] = X[i] % (n / d);
@@ -103,12 +103,12 @@ int main(int argc, char **argv)
   time  = 0.0;
   time1 = 0.0;
   time2 = 0.0;
-  for (l = 0; l < r; l++) { /* r loops */
-    PetscCall(PetscArraycpy(X1, order ? XSO : XR, n));
-    PetscCall(PetscArraycpy(X1P, order ? XSO : XR, n));
-    PetscCall(PetscArraycpy(X, order ? XSO : XR, n));
-    PetscCall(PetscArraycpy(XP, order ? XSO : XR, n));
-    PetscCall(PetscArraycpy(W, order ? XSO : XR, n));
+  for (PetscInt l = 0; l < r; l++) { /* r loops */
+    PetscCall(PetscArraycpy(X1, order == PETSC_TRUE ? XSO : XR, n));
+    PetscCall(PetscArraycpy(X1P, order == PETSC_TRUE ? XSO : XR, n));
+    PetscCall(PetscArraycpy(X, order == PETSC_TRUE ? XSO : XR, n));
+    PetscCall(PetscArraycpy(XP, order == PETSC_TRUE ? XSO : XR, n));
+    PetscCall(PetscArraycpy(W, order == PETSC_TRUE ? XSO : XR, n));
 
     PetscCall(VecNorm(x, NORM_1, &norm1));
     PetscCall(PetscTimeSubtract(&time1));
@@ -124,17 +124,17 @@ int main(int argc, char **argv)
     PetscCall(PetscSortIntWithArrayPair(n, W, Y, Z));
     PetscCall(PetscTimeAdd(&time));
 
-    for (i = 0; i < n - 1; i++) {
+    for (PetscInt i = 0; i < n - 1; i++) {
       if (Y[i] > Y[i + 1]) {
         PetscCall(PetscIntView(n, Y, NULL));
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscSortIntWithArray() produced wrong results!");
       }
     }
-    for (i = 0; i < n - 1; i++) PetscCheck(W[i] <= W[i + 1], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscSortIntWithArrayPair() produced wrong results!");
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n - 1; i++) PetscCheck(W[i] <= W[i + 1], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscSortIntWithArrayPair() produced wrong results!");
+    for (PetscInt i = 0; i < n; i++) {
       PetscCheck(X1P[i] == X[i], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscIntSortSemiOrdered() rep %" PetscInt_FMT " X1[%" PetscInt_FMT "]:%" PetscInt_FMT " does not match PetscSortIntWithArray() X[%" PetscInt_FMT "]:%" PetscInt_FMT "! randomSeed %" PetscInt64_FMT " orderedSeed %" PetscInt64_FMT, l, i, X1[i], i, X[i], seedr, seedo);
     }
-    for (i = 0; i < n - 1; i++) PetscCheck(X1[i] <= X1[i + 1], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscIntSortSemiOrdered() produced wrong results! randomSeed %" PetscInt64_FMT "orderedSeed %" PetscInt64_FMT, seedr, seedo);
+    for (PetscInt i = 0; i < n - 1; i++) PetscCheck(X1[i] <= X1[i + 1], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscIntSortSemiOrdered() produced wrong results! randomSeed %" PetscInt64_FMT "orderedSeed %" PetscInt64_FMT, seedr, seedo);
     PetscCall(PetscArrayzero(X1, n));
     PetscCall(PetscArrayzero(X1P, n));
     PetscCall(PetscArrayzero(X, n));

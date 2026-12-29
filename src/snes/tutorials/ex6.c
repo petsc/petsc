@@ -26,7 +26,7 @@ int main(int argc, char **argv)
   Vec           x, r, F, U; /* vectors */
   Mat           J;          /* Jacobian matrix */
   ReasonViewCtx monP;       /* monitoring context */
-  PetscInt      its, n = 5, i;
+  PetscInt      its, n = 5;
   PetscMPIInt   size;
   PetscScalar   h, xp, v;
   MPI_Comm      comm;
@@ -38,15 +38,11 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
   h    = 1.0 / (n - 1);
   comm = PETSC_COMM_WORLD;
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
 
   PetscCall(SNESCreate(comm, &snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create vector data structures; set function evaluation routine
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create vector data structures; set function evaluation routine
   /*
      Note that we form 1 vector from scratch and then duplicate as needed.
   */
@@ -62,9 +58,7 @@ int main(int argc, char **argv)
   */
   PetscCall(SNESSetFunction(snes, r, FormFunction, (void *)F));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create matrix data structure; set Jacobian evaluation routine
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix data structure; set Jacobian evaluation routine
 
   PetscCall(MatCreate(comm, &J));
   PetscCall(MatSetSizes(J, PETSC_DECIDE, PETSC_DECIDE, n, n));
@@ -84,9 +78,7 @@ int main(int argc, char **argv)
 
   PetscCall(SNESSetJacobian(snes, J, J, FormJacobian, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize nonlinear solver; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver; set runtime options
 
   /*
      Set an optional user-defined reasonview routine
@@ -95,25 +87,25 @@ int main(int argc, char **argv)
   /* Just make sure we can not repeat adding the same function
    * PETSc will be able to ignore the repeated function
    */
-  for (i = 0; i < 4; i++) PetscCall(SNESConvergedReasonViewSet(snes, MySNESConvergedReasonView, &monP, NULL));
+  for (PetscInt i = 0; i < 4; i++) PetscCall(SNESConvergedReasonViewSet(snes, MySNESConvergedReasonView, &monP, NULL));
   PetscCall(SNESGetKSP(snes, &ksp));
   /* Just make sure we can not repeat adding the same function
    * PETSc will be able to ignore the repeated function
    */
-  for (i = 0; i < 4; i++) PetscCall(KSPConvergedReasonViewSet(ksp, MyKSPConvergedReasonView, &monP, NULL));
+  for (PetscInt i = 0; i < 4; i++) PetscCall(KSPConvergedReasonViewSet(ksp, MyKSPConvergedReasonView, &monP, NULL));
   /*
      Set SNES/KSP/KSP/PC runtime options, e.g.,
          -snes_view -snes_monitor -ksp_type <ksp> -pc_type <pc>
   */
   PetscCall(SNESSetFromOptions(snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Initialize application:
      Store right-hand side of PDE and exact solution
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   xp = 0.0;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v = 6.0 * xp + PetscPowScalar(xp + 1.e-12, 6.0); /* +1.e-12 is to prevent 0^6 */
     PetscCall(VecSetValues(F, 1, &i, &v, INSERT_VALUES));
     v = xp * xp * xp;
@@ -121,9 +113,7 @@ int main(int argc, char **argv)
     xp += h;
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Evaluate initial guess; then solve nonlinear system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Evaluate initial guess; then solve nonlinear system
   /*
      Note: The user should initialize the vector, x, with the initial guess
      for the nonlinear solver prior to calling SNESSolve().  In particular,
@@ -186,7 +176,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
   Vec                g = (Vec)ctx;
   const PetscScalar *xx, *gg;
   PetscScalar       *ff, d;
-  PetscInt           i, n;
+  PetscInt           n;
 
   PetscFunctionBeginUser;
   /*
@@ -207,7 +197,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
   d     = (PetscReal)(n - 1);
   d     = d * d;
   ff[0] = xx[0];
-  for (i = 1; i < n - 1; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - gg[i];
+  for (PetscInt i = 1; i < n - 1; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - gg[i];
   ff[n - 1] = xx[n - 1] - 1.0;
 
   /*
@@ -218,7 +208,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
   PetscCall(VecRestoreArrayRead(g, &gg));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 /*
    FormJacobian - Evaluates Jacobian matrix.
 
@@ -308,11 +298,8 @@ PetscErrorCode MySNESConvergedReasonView(SNES snes, PetscCtx ctx)
   PetscCall(SNESGetConvergedReasonString(snes, &strreason));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Customized SNES converged reason view\n"));
   PetscCall(PetscViewerASCIIAddTab(viewer, 1));
-  if (reason > 0) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Converged due to %s\n", strreason));
-  } else if (reason <= 0) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Did not converge due to %s\n", strreason));
-  }
+  if (reason > 0) PetscCall(PetscViewerASCIIPrintf(viewer, "Converged due to %s\n", strreason));
+  else if (reason <= 0) PetscCall(PetscViewerASCIIPrintf(viewer, "Did not converge due to %s\n", strreason));
   PetscCall(PetscViewerASCIISubtractTab(viewer, 1));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -330,11 +317,8 @@ PetscErrorCode MyKSPConvergedReasonView(KSP ksp, PetscCtx ctx)
   PetscCall(PetscViewerASCIIAddTab(viewer, 2));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Customized KSP converged reason view\n"));
   PetscCall(PetscViewerASCIIAddTab(viewer, 1));
-  if (reason > 0) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Converged due to %s\n", reasonstr));
-  } else if (reason <= 0) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Did not converge due to %s\n", reasonstr));
-  }
+  if (reason > 0) PetscCall(PetscViewerASCIIPrintf(viewer, "Converged due to %s\n", reasonstr));
+  else if (reason <= 0) PetscCall(PetscViewerASCIIPrintf(viewer, "Did not converge due to %s\n", reasonstr));
   PetscCall(PetscViewerASCIISubtractTab(viewer, 3));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

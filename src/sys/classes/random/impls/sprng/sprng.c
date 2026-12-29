@@ -17,13 +17,10 @@ static PetscErrorCode PetscRandomGetValue_Sprng(PetscRandom r, PetscScalar *val)
 {
   PetscFunctionBegin;
 #if PetscDefined(USE_COMPLEX)
-  if (r->iset) {
-    *val = PetscRealPart(r->width) * sprng() + PetscRealPart(r->low) + (PetscImaginaryPart(r->width) * sprng() + PetscImaginaryPart(r->low)) * PETSC_i;
-  } else {
-    *val = sprng() + sprng() * PETSC_i;
-  }
+  if (r->iset == PETSC_TRUE) *val = PetscRealPart(r->width) * sprng() + PetscRealPart(r->low) + (PetscImaginaryPart(r->width) * sprng() + PetscImaginaryPart(r->low)) * PETSC_i;
+  else *val = sprng() + sprng() * PETSC_i;
 #else
-  if (r->iset) *val = r->width * sprng() + r->low;
+  if (r->iset == PETSC_TRUE) *val = r->width * sprng() + r->low;
   else *val = sprng();
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -33,10 +30,10 @@ static PetscErrorCode PetscRandomGetValueReal_Sprng(PetscRandom r, PetscReal *va
 {
   PetscFunctionBegin;
 #if PetscDefined(USE_COMPLEX)
-  if (r->iset) *val = PetscRealPart(r->width) * sprng() + PetscRealPart(r->low);
+  if (r->iset == PETSC_TRUE) *val = PetscRealPart(r->width) * sprng() + PetscRealPart(r->low);
   else *val = sprng();
 #else
-  if (r->iset) *val = r->width * sprng() + r->low;
+  if (r->iset == PETSC_TRUE) *val = r->width * sprng() + r->low;
   else *val = sprng();
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);

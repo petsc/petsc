@@ -16,13 +16,14 @@ const char *const PCExoticTypes[] = {"face", "wirebasket", "PCExoticType", "PC_E
 */
 static PetscErrorCode DMDAGetWireBasketInterpolation(PC pc, DM da, PC_Exotic *exotic, Mat Aglobal, MatReuse reuse, Mat *P)
 {
-  PetscInt               dim, i, j, k, m, n, p, dof, Nint, Nface, Nwire, Nsurf, *Iint, *Isurf, cint = 0, csurf = 0, istart, jstart, kstart, *II, N, c = 0;
-  PetscInt               mwidth, nwidth, pwidth, cnt, mp, np, pp, Ntotal, gl[26], *globals, Ng, *IIint, *IIsurf;
-  Mat                    Xint, Xsurf, Xint_tmp;
+  PetscInt               dim, i, m, n, p, dof, Nint, Nface, Nwire, Nsurf, cint = 0, csurf = 0, istart, jstart, kstart, N, c = 0, mwidth, nwidth, pwidth, cnt, mp, np, pp, Ntotal, Ng;
+  PetscInt              *Iint, *Isurf, *II, *globals, *IIint, *IIsurf;
+  PetscInt               gl[26];
+  Mat                    Xint, Xsurf, Xint_tmp, A, Aii, Ais, Asi, iAii;
   IS                     isint, issurf, is, row, col;
   ISLocalToGlobalMapping ltg;
   MPI_Comm               comm;
-  Mat                    A, Aii, Ais, Asi, *Aholder, iAii;
+  Mat                   *Aholder;
   MatFactorInfo          info;
   PetscScalar           *xsurf, *xint;
   const PetscScalar     *rxint;
@@ -77,7 +78,7 @@ static PetscErrorCode DMDAGetWireBasketInterpolation(PC pc, DM da, PC_Exotic *ex
   for (i = 1; i < m - istart - 1; i++) xsurf[cnt++ + Nsurf] = 1;
   xsurf[cnt++ + 2 * Nsurf] = 1;
 
-  for (j = 1; j < n - 1 - jstart; j++) {
+  for (PetscInt j = 1; j < n - 1 - jstart; j++) {
     xsurf[cnt++ + 3 * Nsurf] = 1;
     for (i = 1; i < m - istart - 1; i++) xsurf[cnt++ + 4 * Nsurf] = 1;
     xsurf[cnt++ + 5 * Nsurf] = 1;
@@ -87,12 +88,12 @@ static PetscErrorCode DMDAGetWireBasketInterpolation(PC pc, DM da, PC_Exotic *ex
   for (i = 1; i < m - istart - 1; i++) xsurf[cnt++ + 7 * Nsurf] = 1;
   xsurf[cnt++ + 8 * Nsurf] = 1;
 
-  for (k = 1; k < p - 1 - kstart; k++) {
+  for (PetscInt k = 1; k < p - 1 - kstart; k++) {
     xsurf[cnt++ + 9 * Nsurf] = 1;
     for (i = 1; i < m - istart - 1; i++) xsurf[cnt++ + 10 * Nsurf] = 1;
     xsurf[cnt++ + 11 * Nsurf] = 1;
 
-    for (j = 1; j < n - 1 - jstart; j++) {
+    for (PetscInt j = 1; j < n - 1 - jstart; j++) {
       xsurf[cnt++ + 12 * Nsurf] = 1;
       /* these are the interior nodes */
       xsurf[cnt++ + 13 * Nsurf] = 1;
@@ -107,7 +108,7 @@ static PetscErrorCode DMDAGetWireBasketInterpolation(PC pc, DM da, PC_Exotic *ex
   for (i = 1; i < m - istart - 1; i++) xsurf[cnt++ + 18 * Nsurf] = 1;
   xsurf[cnt++ + 19 * Nsurf] = 1;
 
-  for (j = 1; j < n - 1 - jstart; j++) {
+  for (PetscInt j = 1; j < n - 1 - jstart; j++) {
     xsurf[cnt++ + 20 * Nsurf] = 1;
     for (i = 1; i < m - istart - 1; i++) xsurf[cnt++ + 21 * Nsurf] = 1;
     xsurf[cnt++ + 22 * Nsurf] = 1;
@@ -121,7 +122,7 @@ static PetscErrorCode DMDAGetWireBasketInterpolation(PC pc, DM da, PC_Exotic *ex
 #if PetscDefined(USE_DEBUG_foo)
   for (i = 0; i < Nsurf; i++) {
     tmp = 0.0;
-    for (j = 0; j < 26; j++) tmp += xsurf[i + j * Nsurf];
+    for (PetscInt j = 0; j < 26; j++) tmp += xsurf[i + j * Nsurf];
     PetscCheck(PetscAbsScalar(tmp - 1.0) <= 1.e-10, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Wrong Xsurf interpolation at i %" PetscInt_FMT " value %g", i, (double)PetscAbsScalar(tmp));
   }
 #endif
@@ -138,8 +139,8 @@ static PetscErrorCode DMDAGetWireBasketInterpolation(PC pc, DM da, PC_Exotic *ex
 #define Endpoint(a, start, b) ((a) == 0 || (a) == ((b) - 1 - (start)))
   PetscCall(PetscMalloc3(N, &II, Nint, &Iint, Nsurf, &Isurf));
   PetscCall(PetscMalloc2(Nint, &IIint, Nsurf, &IIsurf));
-  for (k = 0; k < p - kstart; k++) {
-    for (j = 0; j < n - jstart; j++) {
+  for (PetscInt k = 0; k < p - kstart; k++) {
+    for (PetscInt j = 0; j < n - jstart; j++) {
       for (i = 0; i < m - istart; i++) {
         II[c++] = i + j * mwidth + k * mwidth * nwidth;
 
@@ -180,7 +181,7 @@ static PetscErrorCode DMDAGetWireBasketInterpolation(PC pc, DM da, PC_Exotic *ex
   */
   PetscCall(MatMatMult(Ais, Xsurf, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Xint_tmp));
   PetscCall(MatScale(Xint_tmp, -1.0));
-  if (exotic->directSolve) {
+  if (exotic->directSolve == PETSC_TRUE) {
     PetscCall(MatGetFactor(Aii, MATSOLVERPETSC, MAT_FACTOR_LU, &iAii));
     PetscCall(MatFactorInfoInitialize(&info));
     PetscCall(MatGetOrdering(Aii, MATORDERINGND, &row, &col));
@@ -218,7 +219,7 @@ static PetscErrorCode DMDAGetWireBasketInterpolation(PC pc, DM da, PC_Exotic *ex
   PetscCall(MatDenseGetArrayRead(Xint, &rxint));
   for (i = 0; i < Nint; i++) {
     tmp = 0.0;
-    for (j = 0; j < 26; j++) tmp += rxint[i + j * Nint];
+    for (PetscInt j = 0; j < 26; j++) tmp += rxint[i + j * Nint];
 
     PetscCheck(PetscAbsScalar(tmp - 1.0) <= 1.e-10, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Wrong Xint interpolation at i %" PetscInt_FMT " value %g", i, (double)PetscAbsScalar(tmp));
   }
@@ -299,7 +300,7 @@ static PetscErrorCode DMDAGetWireBasketInterpolation(PC pc, DM da, PC_Exotic *ex
     PetscBool     missing = PETSC_TRUE;
 
     PetscCall(PetscHMapIPut(ht, globals[i] + 1, &it, &missing));
-    if (missing) {
+    if (missing == PETSC_TRUE) {
       ++cnt;
       PetscCall(PetscHMapIIterSet(ht, it, cnt));
     }
@@ -315,11 +316,8 @@ static PetscErrorCode DMDAGetWireBasketInterpolation(PC pc, DM da, PC_Exotic *ex
 
   /* construct global interpolation matrix */
   PetscCall(MatGetLocalSize(Aglobal, &Ng, NULL));
-  if (reuse == MAT_INITIAL_MATRIX) {
-    PetscCall(MatCreateAIJ(PetscObjectComm((PetscObject)da), Ng, PETSC_DECIDE, PETSC_DECIDE, Ntotal, Nint + Nsurf, NULL, Nint + Nsurf, NULL, P));
-  } else {
-    PetscCall(MatZeroEntries(*P));
-  }
+  if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatCreateAIJ(PetscObjectComm((PetscObject)da), Ng, PETSC_DECIDE, PETSC_DECIDE, Ntotal, Nint + Nsurf, NULL, Nint + Nsurf, NULL, P));
+  else PetscCall(MatZeroEntries(*P));
   PetscCall(MatSetOption(*P, MAT_ROW_ORIENTED, PETSC_FALSE));
   PetscCall(MatDenseGetArrayRead(Xint, &rxint));
   PetscCall(MatSetValues(*P, Nint, IIint, 26, gl, rxint, INSERT_VALUES));
@@ -364,13 +362,14 @@ static PetscErrorCode DMDAGetWireBasketInterpolation(PC pc, DM da, PC_Exotic *ex
 */
 static PetscErrorCode DMDAGetFaceInterpolation(PC pc, DM da, PC_Exotic *exotic, Mat Aglobal, MatReuse reuse, Mat *P)
 {
-  PetscInt               dim, i, j, k, m, n, p, dof, Nint, Nface, Nwire, Nsurf, *Iint, *Isurf, cint = 0, csurf = 0, istart, jstart, kstart, *II, N, c = 0;
-  PetscInt               mwidth, nwidth, pwidth, cnt, mp, np, pp, Ntotal, gl[6], *globals, Ng, *IIint, *IIsurf;
-  Mat                    Xint, Xsurf, Xint_tmp;
+  PetscInt               dim, i, m, n, p, dof, Nint, Nface, Nwire, Nsurf, cint = 0, csurf = 0, istart, jstart, kstart, N, c = 0, mwidth, nwidth, pwidth, cnt, mp, np, pp, Ntotal, Ng;
+  PetscInt              *Iint, *Isurf, *II, *globals, *IIint, *IIsurf;
+  PetscInt               gl[6];
+  Mat                    Xint, Xsurf, Xint_tmp, A, Aii, Ais, Asi, iAii;
   IS                     isint, issurf, is, row, col;
   ISLocalToGlobalMapping ltg;
   MPI_Comm               comm;
-  Mat                    A, Aii, Ais, Asi, *Aholder, iAii;
+  Mat                   *Aholder;
   MatFactorInfo          info;
   PetscScalar           *xsurf, *xint;
   const PetscScalar     *rxint;
@@ -420,27 +419,27 @@ static PetscErrorCode DMDAGetFaceInterpolation(PC pc, DM da, PC_Exotic *exotic, 
   PetscCheck(p - kstart >= 3, PETSC_COMM_SELF, PETSC_ERR_SUP, "Number of grid points per process in Z direction must be at least 3");
 
   cnt = 0;
-  for (j = 1; j < n - 1 - jstart; j++) {
+  for (PetscInt j = 1; j < n - 1 - jstart; j++) {
     for (i = 1; i < m - istart - 1; i++) xsurf[cnt++ + 0 * Nsurf] = 1;
   }
 
-  for (k = 1; k < p - 1 - kstart; k++) {
+  for (PetscInt k = 1; k < p - 1 - kstart; k++) {
     for (i = 1; i < m - istart - 1; i++) xsurf[cnt++ + 1 * Nsurf] = 1;
-    for (j = 1; j < n - 1 - jstart; j++) {
+    for (PetscInt j = 1; j < n - 1 - jstart; j++) {
       xsurf[cnt++ + 2 * Nsurf] = 1;
       /* these are the interior nodes */
       xsurf[cnt++ + 3 * Nsurf] = 1;
     }
     for (i = 1; i < m - istart - 1; i++) xsurf[cnt++ + 4 * Nsurf] = 1;
   }
-  for (j = 1; j < n - 1 - jstart; j++) {
+  for (PetscInt j = 1; j < n - 1 - jstart; j++) {
     for (i = 1; i < m - istart - 1; i++) xsurf[cnt++ + 5 * Nsurf] = 1;
   }
 
 #if PetscDefined(USE_DEBUG_foo)
   for (i = 0; i < Nsurf; i++) {
     tmp = 0.0;
-    for (j = 0; j < 6; j++) tmp += xsurf[i + j * Nsurf];
+    for (PetscInt j = 0; j < 6; j++) tmp += xsurf[i + j * Nsurf];
 
     PetscCheck(PetscAbsScalar(tmp - 1.0) <= 1.e-10, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Wrong Xsurf interpolation at i %" PetscInt_FMT " value %g", i, (double)PetscAbsScalar(tmp));
   }
@@ -458,8 +457,8 @@ static PetscErrorCode DMDAGetFaceInterpolation(PC pc, DM da, PC_Exotic *exotic, 
 #define Endpoint(a, start, b) ((a) == 0 || (a) == ((b) - 1 - (start)))
   PetscCall(PetscMalloc3(N, &II, Nint, &Iint, Nsurf, &Isurf));
   PetscCall(PetscMalloc2(Nint, &IIint, Nsurf, &IIsurf));
-  for (k = 0; k < p - kstart; k++) {
-    for (j = 0; j < n - jstart; j++) {
+  for (PetscInt k = 0; k < p - kstart; k++) {
+    for (PetscInt j = 0; j < n - jstart; j++) {
       for (i = 0; i < m - istart; i++) {
         II[c++] = i + j * mwidth + k * mwidth * nwidth;
 
@@ -502,7 +501,7 @@ static PetscErrorCode DMDAGetFaceInterpolation(PC pc, DM da, PC_Exotic *exotic, 
   PetscCall(MatMatMult(Ais, Xsurf, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Xint_tmp));
   PetscCall(MatScale(Xint_tmp, -1.0));
 
-  if (exotic->directSolve) {
+  if (exotic->directSolve == PETSC_TRUE) {
     PetscCall(MatGetFactor(Aii, MATSOLVERPETSC, MAT_FACTOR_LU, &iAii));
     PetscCall(MatFactorInfoInitialize(&info));
     PetscCall(MatGetOrdering(Aii, MATORDERINGND, &row, &col));
@@ -540,7 +539,7 @@ static PetscErrorCode DMDAGetFaceInterpolation(PC pc, DM da, PC_Exotic *exotic, 
   PetscCall(MatDenseGetArrayRead(Xint, &rxint));
   for (i = 0; i < Nint; i++) {
     tmp = 0.0;
-    for (j = 0; j < 6; j++) tmp += rxint[i + j * Nint];
+    for (PetscInt j = 0; j < 6; j++) tmp += rxint[i + j * Nint];
 
     PetscCheck(PetscAbsScalar(tmp - 1.0) <= 1.e-10, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Wrong Xint interpolation at i %" PetscInt_FMT " value %g", i, (double)PetscAbsScalar(tmp));
   }
@@ -588,7 +587,7 @@ static PetscErrorCode DMDAGetFaceInterpolation(PC pc, DM da, PC_Exotic *exotic, 
     PetscBool     missing = PETSC_TRUE;
 
     PetscCall(PetscHMapIPut(ht, globals[i] + 1, &it, &missing));
-    if (missing) {
+    if (missing == PETSC_TRUE) {
       ++cnt;
       PetscCall(PetscHMapIIterSet(ht, it, cnt));
     }
@@ -604,11 +603,8 @@ static PetscErrorCode DMDAGetFaceInterpolation(PC pc, DM da, PC_Exotic *exotic, 
 
   /* construct global interpolation matrix */
   PetscCall(MatGetLocalSize(Aglobal, &Ng, NULL));
-  if (reuse == MAT_INITIAL_MATRIX) {
-    PetscCall(MatCreateAIJ(PetscObjectComm((PetscObject)da), Ng, PETSC_DECIDE, PETSC_DECIDE, Ntotal, Nint + Nsurf, NULL, Nint, NULL, P));
-  } else {
-    PetscCall(MatZeroEntries(*P));
-  }
+  if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatCreateAIJ(PetscObjectComm((PetscObject)da), Ng, PETSC_DECIDE, PETSC_DECIDE, Ntotal, Nint + Nsurf, NULL, Nint, NULL, P));
+  else PetscCall(MatZeroEntries(*P));
   PetscCall(MatSetOption(*P, MAT_ROW_ORIENTED, PETSC_FALSE));
   PetscCall(MatDenseGetArrayRead(Xint, &rxint));
   PetscCall(MatSetValues(*P, Nint, IIint, 6, gl, rxint, INSERT_VALUES));
@@ -702,17 +698,14 @@ static PetscErrorCode PCSetUp_Exotic(PC pc)
   Mat        A;
   PC_MG     *mg    = (PC_MG *)pc->data;
   PC_Exotic *ex    = (PC_Exotic *)mg->innerctx;
-  MatReuse   reuse = ex->P ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX;
+  MatReuse   reuse = ex->P != NULL ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX;
 
   PetscFunctionBegin;
-  PetscCheck(pc->dm, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Need to call PCSetDM() before using this PC");
+  PetscCheck(pc->dm != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Need to call PCSetDM() before using this PC");
   PetscCall(PCGetOperators(pc, NULL, &A));
   PetscCheck(ex->type == PC_EXOTIC_FACE || ex->type == PC_EXOTIC_WIREBASKET, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "Unknown exotic coarse space %d", ex->type);
-  if (ex->type == PC_EXOTIC_FACE) {
-    PetscCall(DMDAGetFaceInterpolation(pc, pc->dm, ex, A, reuse, &ex->P));
-  } else /* if (ex->type == PC_EXOTIC_WIREBASKET) */ {
-    PetscCall(DMDAGetWireBasketInterpolation(pc, pc->dm, ex, A, reuse, &ex->P));
-  }
+  if (ex->type == PC_EXOTIC_FACE) PetscCall(DMDAGetFaceInterpolation(pc, pc->dm, ex, A, reuse, &ex->P));
+  else /* if (ex->type == PC_EXOTIC_WIREBASKET) */ PetscCall(DMDAGetWireBasketInterpolation(pc, pc->dm, ex, A, reuse, &ex->P));
   PetscCall(PCMGSetInterpolation(pc, 1, ex->P));
   /* if PC has attached DM we must remove it or the PCMG will use it to compute incorrect sized vectors and interpolations */
   PetscCall(PCSetDM(pc, NULL));
@@ -742,11 +735,10 @@ static PetscErrorCode PCView_Exotic(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "    Exotic type = %s\n", PCExoticTypes[ctx->type]));
-    if (ctx->directSolve) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "      Using direct solver to construct interpolation\n"));
-    } else {
+    if (ctx->directSolve == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "      Using direct solver to construct interpolation\n"));
+    else {
       PetscViewer sviewer;
       PetscMPIInt rank;
 
@@ -775,10 +767,10 @@ static PetscErrorCode PCSetFromOptions_Exotic(PC pc, PetscOptionItems PetscOptio
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Exotic coarse space options");
   PetscCall(PetscOptionsEnum("-pc_exotic_type", "face or wirebasket", "PCExoticSetType", PCExoticTypes, (PetscEnum)ctx->type, (PetscEnum *)&mgctype, &flg));
-  if (flg) PetscCall(PCExoticSetType(pc, mgctype));
+  if (flg == PETSC_TRUE) PetscCall(PCExoticSetType(pc, mgctype));
   PetscCall(PetscOptionsBool("-pc_exotic_direct_solver", "use direct solver to construct interpolation", "None", ctx->directSolve, &ctx->directSolve, NULL));
-  if (!ctx->directSolve) {
-    if (!ctx->ksp) {
+  if (ctx->directSolve == PETSC_FALSE) {
+    if (ctx->ksp == NULL) {
       const char *prefix;
       PetscCall(KSPCreate(PETSC_COMM_SELF, &ctx->ksp));
       PetscCall(KSPSetNestLevel(ctx->ksp, pc->kspnestlevel));

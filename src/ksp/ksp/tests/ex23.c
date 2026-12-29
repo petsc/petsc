@@ -4,7 +4,7 @@ const char help[] = "Test whether KSPSolve() can be executed without zeroing out
 
 static PetscErrorCode PCApply_scale(PC pc, Vec x, Vec y)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecCopy(x, y));
   PetscCall(VecScale(y, 0.5));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -12,7 +12,7 @@ static PetscErrorCode PCApply_scale(PC pc, Vec x, Vec y)
 
 static PetscErrorCode VecSet_Error(Vec x, PetscReal _alpha)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   SETERRQ(PetscObjectComm((PetscObject)x), PETSC_ERR_SUP, "Cannot zero this vector");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -26,6 +26,7 @@ int main(int argc, char **argv)
   KSP      ksp;
   PC       pc;
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   comm = PETSC_COMM_WORLD;
   PetscCall(MatCreateConstantDiagonal(comm, PETSC_DETERMINE, PETSC_DETERMINE, M, M, 2.0, &mat));

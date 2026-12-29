@@ -20,13 +20,9 @@ static Mat static_F;
 static void CholmodErrorHandler(int status, const char *file, int line, const char *message)
 {
   PetscFunctionBegin;
-  if (status > CHOLMOD_OK) {
-    PetscCallVoid(PetscInfo(static_F, "CHOLMOD warning %d at %s:%d: %s\n", status, file, line, message));
-  } else if (status == CHOLMOD_OK) { /* Documentation says this can happen, but why? */
-    PetscCallVoid(PetscInfo(static_F, "CHOLMOD OK at %s:%d: %s\n", file, line, message));
-  } else {
-    PetscCallVoid(PetscErrorPrintf("CHOLMOD error %d at %s:%d: %s\n", status, file, line, message));
-  }
+  if (status > CHOLMOD_OK) PetscCallVoid(PetscInfo(static_F, "CHOLMOD warning %d at %s:%d: %s\n", status, file, line, message));
+  else if (status == CHOLMOD_OK) PetscCallVoid(PetscInfo(static_F, "CHOLMOD OK at %s:%d: %s\n", file, line, message)); // Documentation says this can happen, but why?
+  else PetscCallVoid(PetscErrorPrintf("CHOLMOD error %d at %s:%d: %s\n", status, file, line, message));
   PetscFunctionReturnVoid();
 }
 
@@ -102,15 +98,15 @@ static PetscErrorCode CholmodSetOptions(Mat F)
     PetscReal tmp[] = {(PetscReal)c->zrelax[0], (PetscReal)c->zrelax[1], (PetscReal)c->zrelax[2]};
     PetscInt  n     = 3;
     PetscCall(PetscOptionsRealArray("-mat_cholmod_zrelax", "3 real supernodal relaxed amalgamation parameters", "None", tmp, &n, &flg));
-    PetscCheck(!flg || n == 3, PetscObjectComm((PetscObject)F), PETSC_ERR_ARG_OUTOFRANGE, "must provide exactly 3 parameters to -mat_cholmod_zrelax");
-    if (flg)
+    PetscCheck(flg == PETSC_FALSE || n == 3, PetscObjectComm((PetscObject)F), PETSC_ERR_ARG_OUTOFRANGE, "must provide exactly 3 parameters to -mat_cholmod_zrelax");
+    if (flg == PETSC_TRUE)
       while (n--) c->zrelax[n] = (double)tmp[n];
   }
   {
     PetscInt n, tmp[] = {(PetscInt)c->nrelax[0], (PetscInt)c->nrelax[1], (PetscInt)c->nrelax[2]};
     PetscCall(PetscOptionsIntArray("-mat_cholmod_nrelax", "3 size_t supernodal relaxed amalgamation parameters", "None", tmp, &n, &flg));
-    PetscCheck(!flg || n == 3, PetscObjectComm((PetscObject)F), PETSC_ERR_ARG_OUTOFRANGE, "must provide exactly 3 parameters to -mat_cholmod_nrelax");
-    if (flg)
+    PetscCheck(flg == PETSC_FALSE || n == 3, PetscObjectComm((PetscObject)F), PETSC_ERR_ARG_OUTOFRANGE, "must provide exactly 3 parameters to -mat_cholmod_nrelax");
+    if (flg == PETSC_TRUE)
       while (n--) c->nrelax[n] = (size_t)tmp[n];
   }
   CHOLMOD_OPTION_BOOL(prefer_upper, "Work with upper triangular form [faster when using fill-reducing ordering, slower in natural ordering]");
@@ -126,7 +122,7 @@ PetscErrorCode CholmodStart(Mat F)
   cholmod_common *c;
 
   PetscFunctionBegin;
-  if (chol->common) PetscFunctionReturn(PETSC_SUCCESS);
+  if (chol->common != NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscMalloc1(1, &chol->common));
   PetscCallExternal(!cholmod_X_start, chol->common);
 
@@ -148,7 +144,7 @@ static PetscErrorCode MatWrapCholmod_seqsbaij(Mat A, PetscBool values, cholmod_s
   C->nzmax = (size_t)sbaij->maxnz;
   C->p     = sbaij->i;
   C->i     = sbaij->j;
-  if (values) {
+  if (values == PETSC_TRUE) {
 #if PetscDefined(USE_COMPLEX)
     /* we need to pass CHOLMOD the conjugate matrix */
     PetscScalar *v;
@@ -163,7 +159,7 @@ static PetscErrorCode MatWrapCholmod_seqsbaij(Mat A, PetscBool values, cholmod_s
   }
   C->stype  = -1;
   C->itype  = CHOLMOD_INT_TYPE;
-  C->xtype  = values ? CHOLMOD_SCALAR_TYPE : CHOLMOD_PATTERN;
+  C->xtype  = values == PETSC_TRUE ? CHOLMOD_SCALAR_TYPE : CHOLMOD_PATTERN;
   C->dtype  = CHOLMOD_DOUBLE;
   C->sorted = 1;
   C->packed = 1;
@@ -276,8 +272,8 @@ PETSC_INTERN PetscErrorCode MatDestroy_CHOLMOD(Mat F)
   Mat_CHOLMOD *chol = (Mat_CHOLMOD *)F->data;
 
   PetscFunctionBegin;
-  if (chol->spqrfact) PetscCallExternal(!SuiteSparseQR_C_free, &chol->spqrfact, chol->common);
-  if (chol->factor) PetscCallExternal(!cholmod_X_free_factor, &chol->factor, chol->common);
+  if (chol->spqrfact != NULL) PetscCallExternal(!SuiteSparseQR_C_free, &chol->spqrfact, chol->common);
+  if (chol->factor != NULL) PetscCallExternal(!cholmod_X_free_factor, &chol->factor, chol->common);
   if (chol->common->itype == CHOLMOD_INT) PetscCallExternal(!cholmod_finish, chol->common);
   else PetscCallExternal(!cholmod_l_finish, chol->common);
   PetscCall(PetscFree(chol->common));
@@ -303,7 +299,7 @@ static PetscErrorCode MatView_Info_CHOLMOD(Mat F, PetscViewer viewer)
   if (F->ops->solve != MatSolve_CHOLMOD) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscViewerASCIIPrintf(viewer, "CHOLMOD run parameters:\n"));
   PetscCall(PetscViewerASCIIPushTab(viewer));
-  PetscCall(PetscViewerASCIIPrintf(viewer, "Pack factors after symbolic factorization: %s\n", chol->pack ? "TRUE" : "FALSE"));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "Pack factors after symbolic factorization: %s\n", chol->pack == PETSC_TRUE ? "TRUE" : "FALSE"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Common.dbound            %g  (Smallest absolute value of diagonal entries of D)\n", c->dbound));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Common.grow0             %g\n", c->grow0));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Common.grow1             %g\n", c->grow1));
@@ -354,7 +350,7 @@ PETSC_INTERN PetscErrorCode MatView_CHOLMOD(Mat F, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO) PetscCall(MatView_Info_CHOLMOD(F, viewer));
   }
@@ -417,8 +413,8 @@ static PetscErrorCode MatCholeskyFactorNumeric_CHOLMOD(Mat F, Mat A, const MatFa
   PetscCheck(chol->common->status != CHOLMOD_NOT_POSDEF, PetscObjectComm((PetscObject)F), PETSC_ERR_MAT_CH_ZRPVT, "CHOLMOD detected that the matrix is not positive definite, failure at column %u", (unsigned)chol->factor->minor);
 
   PetscCall(PetscLogFlops(chol->common->fl));
-  if (aijalloc) PetscCall(PetscFree2(cholA.p, cholA.i));
-  if (valloc) PetscCall(PetscFree(cholA.x));
+  if (aijalloc == PETSC_TRUE) PetscCall(PetscFree2(cholA.p, cholA.i));
+  if (valloc == PETSC_TRUE) PetscCall(PetscFree(cholA.x));
 #if PetscDefined(USE_SUITESPARSE_GPU)
   PetscCall(PetscLogGpuTimeAdd(chol->common->CHOLMOD_GPU_GEMM_TIME + chol->common->CHOLMOD_GPU_SYRK_TIME + chol->common->CHOLMOD_GPU_TRSM_TIME + chol->common->CHOLMOD_GPU_POTRF_TIME));
 #endif
@@ -447,22 +443,22 @@ PETSC_INTERN PetscErrorCode MatCholeskyFactorSymbolic_CHOLMOD(Mat F, Mat A, IS p
 
   PetscCall((*chol->Wrap)(A, PETSC_FALSE, &cholA, &aijalloc, &valloc));
   static_F = F;
-  if (chol->factor) {
+  if (chol->factor != NULL) {
     err = !cholmod_X_resymbol(&cholA, fset, fsize, (int)chol->pack, chol->factor, chol->common);
     PetscCheck(!err, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CHOLMOD analysis failed with status %d", chol->common->status);
-  } else if (perm) {
+  } else if (perm != NULL) {
     const PetscInt *ip;
     PetscCall(ISGetIndices(perm, &ip));
     chol->factor = cholmod_X_analyze_p(&cholA, (PetscInt *)ip, fset, fsize, chol->common);
-    PetscCheck(chol->factor, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CHOLMOD analysis failed using PETSc ordering with status %d", chol->common->status);
+    PetscCheck(chol->factor != NULL, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CHOLMOD analysis failed using PETSc ordering with status %d", chol->common->status);
     PetscCall(ISRestoreIndices(perm, &ip));
   } else {
     chol->factor = cholmod_X_analyze(&cholA, chol->common);
-    PetscCheck(chol->factor, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CHOLMOD analysis failed using internal ordering with status %d", chol->common->status);
+    PetscCheck(chol->factor != NULL, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CHOLMOD analysis failed using internal ordering with status %d", chol->common->status);
   }
 
-  if (aijalloc) PetscCall(PetscFree2(cholA.p, cholA.i));
-  if (valloc) PetscCall(PetscFree(cholA.x));
+  if (aijalloc == PETSC_TRUE) PetscCall(PetscFree2(cholA.p, cholA.i));
+  if (valloc == PETSC_TRUE) PetscCall(PetscFree(cholA.x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

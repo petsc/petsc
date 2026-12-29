@@ -7,7 +7,7 @@ int main(int argc, char **argv)
 {
   Mat         A, B, C, C1;
   PetscMPIInt size;
-  PetscInt    i, ia[2] = {0, 2}, ja[2] = {0, 1}, lda = 4;
+  PetscInt    ia[2] = {0, 2}, ja[2] = {0, 1}, lda = 4;
   PetscScalar a[2] = {1.0, 1.0}, *data;
   PetscBool   flg;
 
@@ -22,7 +22,7 @@ int main(int argc, char **argv)
   PetscCall(MatMPIAIJSetPreallocationCSR(A, ia, ja, a));
 
   PetscCall(PetscCalloc1(4 * lda, &data));
-  for (i = 0; i < 4; ++i) data[lda * i] = i * 1.0;
+  for (PetscInt i = 0; i < 4; ++i) data[lda * i] = i * 1.0;
 
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, 1, PETSC_DECIDE, 2, 4, data, &B));
   PetscCall(MatSetOptionsPrefix(B, "b_"));
@@ -34,13 +34,13 @@ int main(int argc, char **argv)
   PetscCall(MatMatMult(A, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &C));
 
   PetscCall(MatMatMultEqual(A, B, C, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatMatMult() for C");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatMatMult() for C");
 
   /* Test user-provided mpidense matrix product */
   PetscCall(MatDuplicate(C, MAT_COPY_VALUES, &C1));
   PetscCall(MatMatMult(A, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &C1));
   PetscCall(MatMatMultEqual(A, B, C1, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatMatMult() for C1");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatMatMult() for C1");
 
   PetscCall(MatDestroy(&C1));
   PetscCall(MatDestroy(&C));
@@ -50,7 +50,7 @@ int main(int argc, char **argv)
   PetscCall(MatTransposeMatMult(A, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &C));
 
   PetscCall(MatTransposeMatMultEqual(A, B, C, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatTransposeMatMult()");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatTransposeMatMult()");
   PetscCall(MatDestroy(&C));
 
   PetscCall(MatDestroy(&B));

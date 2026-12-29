@@ -32,7 +32,7 @@ PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode PetscGatherMessageLengths_Private(MPI
 @*/
 PetscErrorCode PetscGatherNumberOfMessages(MPI_Comm comm, const PetscMPIInt iflags[], const PetscMPIInt ilengths[], PetscMPIInt *nrecvs)
 {
-  PetscMPIInt size, rank, *recv_buf, i, *iflags_local = NULL, *iflags_localm;
+  PetscMPIInt size, rank, *recv_buf, *iflags_local = NULL, *iflags_localm;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -41,10 +41,10 @@ PetscErrorCode PetscGatherNumberOfMessages(MPI_Comm comm, const PetscMPIInt ifla
   PetscCall(PetscMalloc2(size, &recv_buf, size, &iflags_localm));
 
   /* If iflags not provided, compute iflags from ilengths */
-  if (!iflags) {
-    PetscCheck(ilengths, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Either iflags or ilengths should be provided");
+  if (iflags == NULL) {
+    PetscCheck(ilengths != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Either iflags or ilengths should be provided");
     iflags_local = iflags_localm;
-    for (i = 0; i < size; i++) {
+    for (PetscMPIInt i = 0; i < size; i++) {
       if (ilengths[i]) iflags_local[i] = 1;
       else iflags_local[i] = 0;
     }
@@ -89,7 +89,7 @@ PetscErrorCode PetscGatherNumberOfMessages(MPI_Comm comm, const PetscMPIInt ifla
 @*/
 PetscErrorCode PetscGatherMessageLengths(MPI_Comm comm, PetscMPIInt nsends, PetscMPIInt nrecvs, const PetscMPIInt ilengths[], PetscMPIInt **onodes, PetscMPIInt **olengths)
 {
-  PetscMPIInt  size, rank, tag, i, j;
+  PetscMPIInt  size, rank, tag;
   MPI_Request *s_waits, *r_waits;
   MPI_Status  *w_status;
 
@@ -104,10 +104,10 @@ PetscErrorCode PetscGatherMessageLengths(MPI_Comm comm, PetscMPIInt nsends, Pets
 
   /* Post the Irecv to get the message length-info */
   PetscCall(PetscMalloc1(nrecvs, olengths));
-  for (i = 0; i < nrecvs; i++) PetscCallMPI(MPIU_Irecv((*olengths) + i, 1, MPI_INT, MPI_ANY_SOURCE, tag, comm, r_waits + i));
+  for (PetscMPIInt i = 0; i < nrecvs; i++) PetscCallMPI(MPIU_Irecv((*olengths) + i, 1, MPI_INT, MPI_ANY_SOURCE, tag, comm, r_waits + i));
 
   /* Post the Isends with the message length-info */
-  for (i = 0, j = 0; i < size; ++i) {
+  for (PetscMPIInt i = 0, j = 0; i < size; ++i) {
     if (ilengths[i]) {
       PetscCallMPI(MPIU_Isend((void *)(ilengths + i), 1, MPI_INT, i, tag, comm, s_waits + j));
       j++;
@@ -119,7 +119,7 @@ PetscErrorCode PetscGatherMessageLengths(MPI_Comm comm, PetscMPIInt nsends, Pets
 
   /* Pack up the received data */
   PetscCall(PetscMalloc1(nrecvs, onodes));
-  for (i = 0; i < nrecvs; ++i) {
+  for (PetscMPIInt i = 0; i < nrecvs; ++i) {
     (*onodes)[i] = w_status[i].MPI_SOURCE;
 #if PetscDefined(HAVE_OPENMPI)
     /* This line is a workaround for a bug in Open MPI 2.1.1 distributed by Ubuntu-18.04.2 LTS.
@@ -138,7 +138,7 @@ PetscErrorCode PetscGatherMessageLengths(MPI_Comm comm, PetscMPIInt nsends, Pets
 /* Same as PetscGatherNumberOfMessages(), except using PetscInt for ilengths[] */
 PetscErrorCode PetscGatherNumberOfMessages_Private(MPI_Comm comm, const PetscMPIInt iflags[], const PetscInt ilengths[], PetscMPIInt *nrecvs)
 {
-  PetscMPIInt size, rank, *recv_buf, i, *iflags_local = NULL, *iflags_localm;
+  PetscMPIInt size, rank, *recv_buf, *iflags_local = NULL, *iflags_localm;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -147,10 +147,10 @@ PetscErrorCode PetscGatherNumberOfMessages_Private(MPI_Comm comm, const PetscMPI
   PetscCall(PetscMalloc2(size, &recv_buf, size, &iflags_localm));
 
   /* If iflags not provided, compute iflags from ilengths */
-  if (!iflags) {
-    PetscCheck(ilengths, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Either iflags or ilengths should be provided");
+  if (iflags == NULL) {
+    PetscCheck(ilengths != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Either iflags or ilengths should be provided");
     iflags_local = iflags_localm;
-    for (i = 0; i < size; i++) {
+    for (PetscMPIInt i = 0; i < size; i++) {
       if (ilengths[i]) iflags_local[i] = 1;
       else iflags_local[i] = 0;
     }
@@ -167,7 +167,7 @@ PetscErrorCode PetscGatherNumberOfMessages_Private(MPI_Comm comm, const PetscMPI
 /* Same as PetscGatherMessageLengths(), except using PetscInt for message lengths */
 PetscErrorCode PetscGatherMessageLengths_Private(MPI_Comm comm, PetscMPIInt nsends, PetscMPIInt nrecvs, const PetscInt ilengths[], PetscMPIInt **onodes, PetscInt **olengths)
 {
-  PetscMPIInt  size, rank, tag, i, j;
+  PetscMPIInt  size, rank, tag;
   MPI_Request *s_waits, *r_waits;
   MPI_Status  *w_status;
 
@@ -182,10 +182,10 @@ PetscErrorCode PetscGatherMessageLengths_Private(MPI_Comm comm, PetscMPIInt nsen
 
   /* Post the Irecv to get the message length-info */
   PetscCall(PetscMalloc1(nrecvs, olengths));
-  for (i = 0; i < nrecvs; i++) PetscCallMPI(MPIU_Irecv((*olengths) + i, 1, MPIU_INT, MPI_ANY_SOURCE, tag, comm, r_waits + i));
+  for (PetscMPIInt i = 0; i < nrecvs; i++) PetscCallMPI(MPIU_Irecv((*olengths) + i, 1, MPIU_INT, MPI_ANY_SOURCE, tag, comm, r_waits + i));
 
   /* Post the Isends with the message length-info */
-  for (i = 0, j = 0; i < size; ++i) {
+  for (PetscMPIInt i = 0, j = 0; i < size; ++i) {
     if (ilengths[i]) {
       PetscCallMPI(MPIU_Isend((void *)(ilengths + i), 1, MPIU_INT, i, tag, comm, s_waits + j));
       j++;
@@ -197,7 +197,7 @@ PetscErrorCode PetscGatherMessageLengths_Private(MPI_Comm comm, PetscMPIInt nsen
 
   /* Pack up the received data */
   PetscCall(PetscMalloc1(nrecvs, onodes));
-  for (i = 0; i < nrecvs; ++i) {
+  for (PetscMPIInt i = 0; i < nrecvs; ++i) {
     (*onodes)[i] = w_status[i].MPI_SOURCE;
     if (w_status[i].MPI_SOURCE == rank) (*olengths)[i] = ilengths[rank]; /* See comments in PetscGatherMessageLengths */
   }
@@ -311,21 +311,21 @@ PetscErrorCode PetscGatherMessageLengths2(MPI_Comm comm, PetscMPIInt nsends, Pet
 @*/
 PetscErrorCode PetscPostIrecvInt(MPI_Comm comm, PetscMPIInt tag, PetscMPIInt nrecvs, const PetscMPIInt onodes[], const PetscMPIInt olengths[], PetscInt ***rbuf, MPI_Request **r_waits)
 {
-  PetscInt   **rbuf_t, i, len = 0;
+  PetscInt   **rbuf_t, len = 0;
   MPI_Request *r_waits_t;
 
   PetscFunctionBegin;
   /* compute memory required for recv buffers */
-  for (i = 0; i < nrecvs; i++) len += olengths[i]; /* each message length */
+  for (PetscInt i = 0; i < nrecvs; i++) len += olengths[i]; /* each message length */
 
   /* allocate memory for recv buffers */
   PetscCall(PetscMalloc1(nrecvs + 1, &rbuf_t));
   PetscCall(PetscMalloc1(len, &rbuf_t[0]));
-  for (i = 1; i < nrecvs; ++i) rbuf_t[i] = rbuf_t[i - 1] + olengths[i - 1];
+  for (PetscInt i = 1; i < nrecvs; ++i) rbuf_t[i] = rbuf_t[i - 1] + olengths[i - 1];
 
   /* Post the receives */
   PetscCall(PetscMalloc1(nrecvs, &r_waits_t));
-  for (i = 0; i < nrecvs; ++i) PetscCallMPI(MPIU_Irecv(rbuf_t[i], olengths[i], MPIU_INT, onodes[i], tag, comm, r_waits_t + i));
+  for (PetscInt i = 0; i < nrecvs; ++i) PetscCallMPI(MPIU_Irecv(rbuf_t[i], olengths[i], MPIU_INT, onodes[i], tag, comm, r_waits_t + i));
 
   *rbuf    = rbuf_t;
   *r_waits = r_waits_t;
@@ -357,23 +357,22 @@ PetscErrorCode PetscPostIrecvInt(MPI_Comm comm, PetscMPIInt tag, PetscMPIInt nre
 @*/
 PetscErrorCode PetscPostIrecvScalar(MPI_Comm comm, PetscMPIInt tag, PetscMPIInt nrecvs, const PetscMPIInt onodes[], const PetscMPIInt olengths[], PetscScalar ***rbuf, MPI_Request **r_waits)
 {
-  PetscMPIInt   i;
   PetscScalar **rbuf_t;
   MPI_Request  *r_waits_t;
   PetscInt      len = 0;
 
   PetscFunctionBegin;
   /* compute memory required for recv buffers */
-  for (i = 0; i < nrecvs; i++) len += olengths[i]; /* each message length */
+  for (PetscMPIInt i = 0; i < nrecvs; i++) len += olengths[i]; /* each message length */
 
   /* allocate memory for recv buffers */
   PetscCall(PetscMalloc1(nrecvs + 1, &rbuf_t));
   PetscCall(PetscMalloc1(len, &rbuf_t[0]));
-  for (i = 1; i < nrecvs; ++i) rbuf_t[i] = rbuf_t[i - 1] + olengths[i - 1];
+  for (PetscMPIInt i = 1; i < nrecvs; ++i) rbuf_t[i] = rbuf_t[i - 1] + olengths[i - 1];
 
   /* Post the receives */
   PetscCall(PetscMalloc1(nrecvs, &r_waits_t));
-  for (i = 0; i < nrecvs; ++i) PetscCallMPI(MPIU_Irecv(rbuf_t[i], olengths[i], MPIU_SCALAR, onodes[i], tag, comm, r_waits_t + i));
+  for (PetscMPIInt i = 0; i < nrecvs; ++i) PetscCallMPI(MPIU_Irecv(rbuf_t[i], olengths[i], MPIU_SCALAR, onodes[i], tag, comm, r_waits_t + i));
 
   *rbuf    = rbuf_t;
   *r_waits = r_waits_t;

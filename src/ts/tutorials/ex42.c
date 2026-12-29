@@ -26,11 +26,8 @@ typedef struct {
 PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec X, Vec DXDT, void *ptr)
 {
   AppCtx            *user = (AppCtx *)ptr;
-  PetscInt           nb_cells, i;
-  PetscReal          alpha, beta;
-  PetscReal          rho_a, mu_a, D_a;
-  PetscReal          rho_h, mu_h, D_h;
-  PetscReal          a, h, da, dh, d2a, d2h;
+  PetscInt           nb_cells;
+  PetscReal          alpha, beta, rho_a, mu_a, D_a, rho_h, mu_h, D_h, a, h, da, dh, d2a, d2h;
   PetscScalar       *dxdt;
   const PetscScalar *x;
 
@@ -48,7 +45,7 @@ PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec X, Vec DXDT, void *ptr)
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArray(DXDT, &dxdt));
 
-  for (i = 0; i < nb_cells; i++) {
+  for (PetscInt i = 0; i < nb_cells; i++) {
     a = x[2 * i];
     h = x[2 * i + 1];
     // Reaction:
@@ -75,14 +72,11 @@ PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec X, Vec DXDT, void *ptr)
 PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec X, Mat J, Mat B, void *ptr)
 {
   AppCtx            *user = (AppCtx *)ptr;
-  PetscInt           nb_cells, i, idx;
-  PetscReal          alpha, beta;
-  PetscReal          mu_a, D_a;
-  PetscReal          mu_h, D_h;
-  PetscReal          a, h;
+  PetscInt           nb_cells, idx, rowa, rowh;
+  PetscReal          alpha, beta, mu_a, D_a, mu_h, D_h, a, h;
   const PetscScalar *x;
   PetscScalar        va[4], vh[4];
-  PetscInt           ca[4], ch[4], rowa, rowh;
+  PetscInt           ca[4], ch[4];
 
   PetscFunctionBeginUser;
   nb_cells = user->nb_cells;
@@ -94,7 +88,7 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec X, Mat J, Mat B, void *ptr)
   D_h      = user->D_h;
 
   PetscCall(VecGetArrayRead(X, &x));
-  for (i = 0; i < nb_cells; ++i) {
+  for (PetscInt i = 0; i < nb_cells; ++i) {
     rowa  = 2 * i;
     rowh  = 2 * i + 1;
     a     = x[2 * i];

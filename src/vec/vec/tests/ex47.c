@@ -14,7 +14,7 @@ int main(int argc, char **args)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-filename", filename, sizeof(filename), &flg));
-  if (!flg) PetscCall(PetscStrncpy(filename, "x.h5", sizeof(filename)));
+  if (flg == PETSC_FALSE) PetscCall(PetscStrncpy(filename, "x.h5", sizeof(filename)));
   PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
   PetscCall(VecSetFromOptions(x));
   PetscCall(VecSetSizes(x, 11, PETSC_DETERMINE));

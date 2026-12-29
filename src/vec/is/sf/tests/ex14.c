@@ -4,8 +4,8 @@ static char help[] = "Test event log of VecScatter with various block sizes\n\n"
 
 int main(int argc, char **argv)
 {
-  PetscInt           i, j, low, high, n = 256, N, tot_errors;
-  PetscInt           bs = 1, ix[2], iy[2];
+  PetscInt           low, high, n = 256, N, tot_errors, bs = 1;
+  PetscInt           ix[2], iy[2];
   PetscMPIInt        nproc, rank;
   PetscScalar       *xval;
   const PetscScalar *yval;
@@ -16,7 +16,6 @@ int main(int argc, char **argv)
   PetscLogStage      stage1, stage2;
   PetscLogEvent      event1, event2;
 
-  PetscFunctionBegin;
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscLogDefaultBegin());
@@ -36,9 +35,7 @@ int main(int argc, char **argv)
   PetscCall(VecGetSize(x, &N));
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, n, &y));
 
-  /*=======================================
-     test VecScatter with bs = 1
-    ======================================*/
+  // test VecScatter with bs = 1
 
   /* the code works as if we are going to do 3-point stencil computations on a 1D domain x,
      which has periodic boundary conditions but the two ghosts are scatterred to beginning of y.
@@ -57,10 +54,10 @@ int main(int argc, char **argv)
   PetscCall(PetscLogStagePush(stage1));
   PetscCall(PetscLogEventBegin(event1, 0, 0, 0, 0));
   tot_errors = 0;
-  for (i = 0; i < niter; i++) {
+  for (PetscInt i = 0; i < niter; i++) {
     /* set x = 0+i, 1+i, 2+i, ..., N-1+i */
     PetscCall(VecGetArray(x, &xval));
-    for (j = 0; j < n; j++) xval[j] = (PetscScalar)(low + j + i);
+    for (PetscInt j = 0; j < n; j++) xval[j] = (PetscScalar)(low + j + i);
     PetscCall(VecRestoreArray(x, &xval));
     /* scatter the ghosts to y */
     PetscCall(VecScatterBegin(ctx, x, y, INSERT_VALUES, SCATTER_FORWARD));
@@ -97,9 +94,7 @@ int main(int argc, char **argv)
   PetscCall(ISDestroy(&isy));
   PetscCall(VecScatterDestroy(&ctx));
 
-  /*=======================================
-     test VecScatter with bs = 4
-    ======================================*/
+  // test VecScatter with bs = 4
 
   /* similar to the 3-point stencil above, except that this time a ghost is a block */
   bs    = 4;                                /* n needs to be a multiple of bs to make the following code work */
@@ -118,10 +113,10 @@ int main(int argc, char **argv)
   PetscCall(PetscLogStagePush(stage2));
   PetscCall(PetscLogEventBegin(event2, 0, 0, 0, 0));
   tot_errors = 0;
-  for (i = 0; i < niter; i++) {
+  for (PetscInt i = 0; i < niter; i++) {
     /* set x = 0+i, 1+i, 2+i, ..., N-1+i */
     PetscCall(VecGetArray(x, &xval));
-    for (j = 0; j < n; j++) xval[j] = (PetscScalar)(low + j + i);
+    for (PetscInt j = 0; j < n; j++) xval[j] = (PetscScalar)(low + j + i);
     PetscCall(VecRestoreArray(x, &xval));
     /* scatter the ghost blocks to y */
     PetscCall(VecScatterBegin(ctx, x, y, INSERT_VALUES, SCATTER_FORWARD));

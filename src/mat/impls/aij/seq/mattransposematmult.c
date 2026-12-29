@@ -28,7 +28,7 @@ PETSC_INTERN PetscErrorCode MatTMatTMultSymbolic_SeqAIJ_SeqDense(Mat A, Mat B, P
 
   PetscFunctionBegin;
   MatCheckProduct(C, 4);
-  PetscCheck(!C->product->data, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Extra product struct not empty");
+  PetscCheck(C->product->data == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Extra product struct not empty");
   PetscCheck(C->product->type == MATPRODUCT_ABt || C->product->type == MATPRODUCT_AtB, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Not for product type %s", MatProductTypes[C->product->type]);
 
   if (C->product->type == MATPRODUCT_AtB) PetscCall(MatDenseSetUpProduct_Private(C, A->cmap, B->cmap, B, NULL));
@@ -42,18 +42,14 @@ PETSC_INTERN PetscErrorCode MatTMatTMultSymbolic_SeqAIJ_SeqDense(Mat A, Mat B, P
   C->product->data    = atb;
   C->product->destroy = MatProductCtxDestroy_SeqDense_MatTransMatMult;
 
-  if (C->product->type == MATPRODUCT_AtB) {
-    C->ops->transposematmultnumeric = MatTMatTMultNumeric_SeqAIJ_SeqDense;
-  } else {
-    C->ops->mattransposemultnumeric = MatTMatTMultNumeric_SeqAIJ_SeqDense;
-  }
+  if (C->product->type == MATPRODUCT_AtB) C->ops->transposematmultnumeric = MatTMatTMultNumeric_SeqAIJ_SeqDense;
+  else C->ops->mattransposemultnumeric = MatTMatTMultNumeric_SeqAIJ_SeqDense;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode MatTMatTMultNumeric_SeqAIJ_SeqDense(Mat A, Mat B, Mat C)
 {
-  PetscInt                       i, j, m = A->rmap->n, n = A->cmap->n, blda, clda;
-  PetscInt                       mdof = C->cmap->N;
+  PetscInt                       m = A->rmap->n, n = A->cmap->n, blda, clda, mdof = C->cmap->N;
   const PetscScalar             *Barray;
   PetscScalar                   *Carray;
   MatProductCtx_MatTransMatMult *atb;
@@ -64,7 +60,7 @@ static PetscErrorCode MatTMatTMultNumeric_SeqAIJ_SeqDense(Mat A, Mat B, Mat C)
   MatCheckProduct(C, 3);
   PetscCheck(C->product->type == MATPRODUCT_ABt || C->product->type == MATPRODUCT_AtB, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Not for product type %s", MatProductTypes[C->product->type]);
   atb = (MatProductCtx_MatTransMatMult *)C->product->data;
-  PetscCheck(atb, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing product struct");
+  PetscCheck(atb != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing product struct");
   /* Build the MATMAIJ matrix of the symbolic phase again if it does not wrap the current A, which MatProductReplaceMats() or MAT_REUSE_MATRIX may have changed.
      With more than one dof, MatCreateMAIJ() gives a device A a converted copy that never wraps A, so this happens on every numeric and picks up the current values of A */
   PetscCall(MatMAIJGetAIJ(atb->mA, &Aw));
@@ -84,8 +80,8 @@ static PetscErrorCode MatTMatTMultNumeric_SeqAIJ_SeqDense(Mat A, Mat B, Mat C)
     PetscScalar       *btarray;
 
     PetscCall(VecGetArrayWrite(bt, &btarray));
-    for (j = 0; j < mdof; j++) {
-      for (i = 0; i < m; i++) btarray[i * mdof + j] = Barray[j * blda + i];
+    for (PetscInt j = 0; j < mdof; j++) {
+      for (PetscInt i = 0; i < m; i++) btarray[i * mdof + j] = Barray[j * blda + i];
     }
     PetscCall(VecRestoreArrayWrite(bt, &btarray));
 
@@ -94,23 +90,21 @@ static PetscErrorCode MatTMatTMultNumeric_SeqAIJ_SeqDense(Mat A, Mat B, Mat C)
 
     /* transpose local array of ct to matrix C */
     PetscCall(VecGetArrayRead(ct, &ctarray));
-    for (j = 0; j < mdof; j++) {
-      for (i = 0; i < n; i++) Carray[j * clda + i] = ctarray[i * mdof + j];
+    for (PetscInt j = 0; j < mdof; j++) {
+      for (PetscInt i = 0; i < n; i++) Carray[j * clda + i] = ctarray[i * mdof + j];
     }
     PetscCall(VecRestoreArrayRead(ct, &ctarray));
   } else {
     const PetscScalar *btarray;
     PetscScalar       *ctarray;
 
-    if (blda == B->rmap->n) {
-      PetscCall(VecPlaceArray(ct, Barray));
-    } else {
-      PetscInt bn = B->cmap->n;
-      PetscInt bm = B->rmap->n;
+    if (blda == B->rmap->n) PetscCall(VecPlaceArray(ct, Barray));
+    else {
+      PetscInt bn = B->cmap->n, bm = B->rmap->n;
 
       PetscCall(VecGetArrayWrite(ct, &ctarray));
-      for (j = 0; j < bn; j++) {
-        for (i = 0; i < bm; i++) ctarray[j * bm + i] = Barray[j * blda + i];
+      for (PetscInt j = 0; j < bn; j++) {
+        for (PetscInt i = 0; i < bm; i++) ctarray[j * bm + i] = Barray[j * blda + i];
       }
       PetscCall(VecRestoreArrayWrite(ct, &ctarray));
     }
@@ -118,8 +112,8 @@ static PetscErrorCode MatTMatTMultNumeric_SeqAIJ_SeqDense(Mat A, Mat B, Mat C)
     PetscCall(MatMult(atb->mA, ct, bt));
     if (blda == B->rmap->n) PetscCall(VecResetArray(ct));
     PetscCall(VecGetArrayRead(bt, &btarray));
-    for (j = 0; j < mdof; j++) {
-      for (i = 0; i < m; i++) Carray[j * clda + i] = btarray[i * mdof + j];
+    for (PetscInt j = 0; j < mdof; j++) {
+      for (PetscInt i = 0; i < m; i++) Carray[j * clda + i] = btarray[i * mdof + j];
     }
     PetscCall(VecRestoreArrayRead(bt, &btarray));
   }

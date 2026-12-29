@@ -237,11 +237,8 @@ static PetscErrorCode SetupPrimalProblem(DM dm, AppCtx *user)
   PetscCall(PetscDSGetWeakForm(ds, &wf));
   PetscCall(DMGetLabel(dm, "marker", &label));
   PetscCall(PetscDSSetResidual(ds, 0, f0_q, f1_q));
-  if (user->particleRHS) {
-    PetscCall(PetscDSSetResidual(ds, 1, f0_phi_backgroundCharge, NULL));
-  } else {
-    PetscCall(PetscDSSetResidual(ds, 1, f0_phi, NULL));
-  }
+  if (user->particleRHS == PETSC_TRUE) PetscCall(PetscDSSetResidual(ds, 1, f0_phi_backgroundCharge, NULL));
+  else PetscCall(PetscDSSetResidual(ds, 1, f0_phi, NULL));
   PetscCall(PetscDSSetJacobian(ds, 0, 0, g0_qq, NULL, NULL, NULL));
   PetscCall(PetscDSSetJacobian(ds, 0, 1, NULL, NULL, g2_qphi, NULL));
   PetscCall(PetscDSSetJacobian(ds, 1, 0, NULL, g1_phiq, NULL, NULL));
@@ -309,7 +306,7 @@ static PetscErrorCode SetupDiscretization(DM dm, PetscInt Nf, const char *names[
   }
   PetscCall(DMCreateDS(dm));
   PetscCall((*setup)(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
@@ -380,7 +377,7 @@ static PetscErrorCode SetupParameters(MPI_Comm comm, AppCtx *ctx)
     PetscBool         flg;
 
     PetscCall(PetscOptionsCreateViewer(comm, NULL, NULL, "-param_view", &viewer, &format, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscViewerPushFormat(viewer, format));
       PetscCall(PetscBagView(bag, viewer));
       PetscCall(PetscViewerFlush(viewer));
@@ -395,7 +392,7 @@ static PetscErrorCode InitializeConstants(DM sw, AppCtx *user)
 {
   DM         dm;
   PetscReal *weight, totalCharge, totalWeight = 0., gmin[3], gmax[3];
-  PetscInt   Np, p, dim;
+  PetscInt   Np, dim;
 
   PetscFunctionBegin;
   PetscCall(DMSwarmGetCellDM(sw, &dm));
@@ -403,7 +400,7 @@ static PetscErrorCode InitializeConstants(DM sw, AppCtx *user)
   PetscCall(DMSwarmGetLocalSize(sw, &Np));
   PetscCall(DMGetBoundingBox(dm, gmin, gmax));
   PetscCall(DMSwarmGetField(sw, "w_q", NULL, NULL, (void **)&weight));
-  for (p = 0; p < Np; ++p) totalWeight += weight[p];
+  for (PetscInt p = 0; p < Np; ++p) totalWeight += weight[p];
   totalCharge = -1.0 * totalWeight;
   PetscCall(DMSwarmRestoreField(sw, "w_q", NULL, NULL, (void **)&weight));
   {
@@ -457,7 +454,7 @@ int main(int argc, char **argv)
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
   PetscCall(SNESSetDM(snes, dm));
   PetscCall(SetupDiscretization(dm, 2, names, SetupPrimalProblem, &user));
-  if (user.particleRHS) {
+  if (user.particleRHS == PETSC_TRUE) {
     PetscCall(PetscBagCreate(PETSC_COMM_SELF, sizeof(Parameter), &user.bag));
     PetscCall(CreateSwarm(dm, &user, &sw));
     PetscCall(SetupParameters(PETSC_COMM_WORLD, &user));
@@ -468,7 +465,7 @@ int main(int argc, char **argv)
   PetscCall(SNESSetFromOptions(snes));
   PetscCall(DMPlexSetSNESLocalFEM(dm, PETSC_FALSE, &user));
   PetscCall(DMSNESCheckFromOptions(snes, u));
-  if (user.particleRHS) {
+  if (user.particleRHS == PETSC_TRUE) {
     DM       potential_dm;
     IS       potential_IS;
     Mat      M_p;
@@ -497,13 +494,11 @@ int main(int argc, char **argv)
 
     PetscCall(SNESSolve(snes, rho, u));
     PetscCall(DMRestoreGlobalVector(dm, &rho));
-  } else {
-    PetscCall(SNESSolve(snes, NULL, u));
-  }
+  } else PetscCall(SNESSolve(snes, NULL, u));
   PetscCall(VecDestroy(&u));
   PetscCall(SNESDestroy(&snes));
   PetscCall(DMDestroy(&dm));
-  if (user.particleRHS) {
+  if (user.particleRHS == PETSC_TRUE) {
     PetscCall(DMDestroy(&sw));
     PetscCall(PetscBagDestroy(&user.bag));
   }

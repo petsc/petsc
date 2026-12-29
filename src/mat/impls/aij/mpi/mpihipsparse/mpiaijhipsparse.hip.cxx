@@ -122,11 +122,11 @@ static PetscErrorCode MatSetFromOptions_MPIAIJHIPSPARSE(Mat A, PetscOptionItems 
   PetscOptionsHeadBegin(PetscOptionsObject, "MPIAIJHIPSPARSE options");
   if (A->factortype == MAT_FACTOR_NONE) {
     PetscCall(PetscOptionsEnum("-mat_hipsparse_mult_diag_storage_format", "sets storage format of the diagonal blocks of (mpi)aijhipsparse gpu matrices for SpMV", "MatHIPSPARSESetFormat", MatHIPSPARSEStorageFormats, (PetscEnum)hipsparseStruct->diagGPUMatFormat, (PetscEnum *)&format, &flg));
-    if (flg) PetscCall(MatHIPSPARSESetFormat(A, MAT_HIPSPARSE_MULT_DIAG, format));
+    if (flg == PETSC_TRUE) PetscCall(MatHIPSPARSESetFormat(A, MAT_HIPSPARSE_MULT_DIAG, format));
     PetscCall(PetscOptionsEnum("-mat_hipsparse_mult_offdiag_storage_format", "sets storage format of the off-diagonal blocks (mpi)aijhipsparse gpu matrices for SpMV", "MatHIPSPARSESetFormat", MatHIPSPARSEStorageFormats, (PetscEnum)hipsparseStruct->offdiagGPUMatFormat, (PetscEnum *)&format, &flg));
-    if (flg) PetscCall(MatHIPSPARSESetFormat(A, MAT_HIPSPARSE_MULT_OFFDIAG, format));
+    if (flg == PETSC_TRUE) PetscCall(MatHIPSPARSESetFormat(A, MAT_HIPSPARSE_MULT_OFFDIAG, format));
     PetscCall(PetscOptionsEnum("-mat_hipsparse_storage_format", "sets storage format of the diagonal and off-diagonal blocks (mpi)aijhipsparse gpu matrices for SpMV", "MatHIPSPARSESetFormat", MatHIPSPARSEStorageFormats, (PetscEnum)hipsparseStruct->diagGPUMatFormat, (PetscEnum *)&format, &flg));
-    if (flg) PetscCall(MatHIPSPARSESetFormat(A, MAT_HIPSPARSE_ALL, format));
+    if (flg == PETSC_TRUE) PetscCall(MatHIPSPARSESetFormat(A, MAT_HIPSPARSE_ALL, format));
   }
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -152,11 +152,11 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIAIJ_MPIAIJHIPSPARSE(Mat B, MatType mty
   PetscCall(PetscStrallocpy(VECHIP, &A->defaultvectype));
 
   a = (Mat_MPIAIJ *)A->data;
-  if (a->A) PetscCall(MatSetType(a->A, MATSEQAIJHIPSPARSE));
-  if (a->B) PetscCall(MatSetType(a->B, MATSEQAIJHIPSPARSE));
-  if (a->lvec) PetscCall(VecSetType(a->lvec, VECSEQHIP));
+  if (a->A != nullptr) PetscCall(MatSetType(a->A, MATSEQAIJHIPSPARSE));
+  if (a->B != nullptr) PetscCall(MatSetType(a->B, MATSEQAIJHIPSPARSE));
+  if (a->lvec != nullptr) PetscCall(VecSetType(a->lvec, VECSEQHIP));
 
-  if (reuse != MAT_REUSE_MATRIX && !a->spptr) PetscCallCXX(a->spptr = new Mat_MPIAIJHIPSPARSE);
+  if (reuse != MAT_REUSE_MATRIX && a->spptr == nullptr) PetscCallCXX(a->spptr = new Mat_MPIAIJHIPSPARSE);
 
   A->ops->assemblyend           = MatAssemblyEnd_MPIAIJHIPSPARSE;
   A->ops->mult                  = MatMult_MPIAIJHIPSPARSE;

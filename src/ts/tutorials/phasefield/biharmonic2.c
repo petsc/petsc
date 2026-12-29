@@ -53,9 +53,7 @@ int main(int argc, char **argv)
   SNES          snes;
   UserCtx       ctx;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   ctx.kappa = 1.0;
@@ -75,9 +73,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-theta", &ctx.theta, NULL));
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-theta_c", &ctx.theta_c, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create distributed array (DMDA) to manage parallel grid and vectors
   PetscCall(DMDACreate1d(PETSC_COMM_WORLD, DM_BOUNDARY_PERIODIC, 10, 2, 2, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
@@ -86,16 +82,14 @@ int main(int argc, char **argv)
   PetscCall(DMDAGetInfo(da, NULL, &Mx, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
   dt = 1.0 / (10. * ctx.kappa * Mx * Mx * Mx * Mx);
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Extract global vectors from DMDA; then duplicate for remaining
      vectors that are the same types
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(DMCreateGlobalVector(da, &x));
   PetscCall(VecDuplicate(x, &r));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetDM(ts, da));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
@@ -103,7 +97,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, .02));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_INTERPOLATE));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Create matrix data structure; set Jacobian evaluation routine
 
 <     Set Jacobian matrix data structure and default Jacobian evaluation
@@ -113,8 +107,7 @@ int main(int argc, char **argv)
      -snes_mf_operator : form matrix used to construct the preconditioner as set by the user,
                          but use matrix-free approx for Jacobian-vector
                          products within Newton-Krylov method
-
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(TSGetSNES(ts, &snes));
   PetscCall(DMCreateColoring(da, IS_COLORING_GLOBAL, &iscoloring));
   PetscCall(DMSetMatType(da, MATAIJ));
@@ -126,33 +119,25 @@ int main(int argc, char **argv)
   PetscCall(ISColoringDestroy(&iscoloring));
   PetscCall(SNESSetJacobian(snes, J, J, SNESComputeJacobianDefaultColor, matfdcoloring));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize nonlinear solver
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver
   PetscCall(TSSetType(ts, TSBEULER));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(FormInitialSolution(da, x, ctx.kappa));
   PetscCall(TSSetTimeStep(ts, dt));
   PetscCall(TSSetSolution(ts, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, x));
   PetscCall(TSGetStepNumber(ts, &steps));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(MatDestroy(&J));
   PetscCall(MatFDColoringDestroy(&matfdcoloring));
   PetscCall(VecDestroy(&x));
@@ -167,7 +152,7 @@ int main(int argc, char **argv)
 typedef struct {
   PetscScalar w, u;
 } Field;
-/* ------------------------------------------------------------------- */
+
 /*
    FormFunction - Evaluates nonlinear function, F(x).
 
@@ -182,7 +167,7 @@ typedef struct {
 PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec Xdot, Vec F, void *ptr)
 {
   DM        da;
-  PetscInt  i, Mx, xs, xm;
+  PetscInt  Mx, xs, xm;
   PetscReal hx, sx;
   Field    *x, *xdot, *f;
   Vec       localX, localXdot;
@@ -223,9 +208,9 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec Xdot, Vec F, void
   /*
      Compute function over the locally owned part of the grid
   */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     f[i].w = x[i].w + ctx->kappa * (x[i - 1].u + x[i + 1].u - 2.0 * x[i].u) * sx;
-    if (ctx->cahnhillard) {
+    if (ctx->cahnhillard == PETSC_TRUE) {
       switch (ctx->energy) {
       case 1: /* double well */
         f[i].w += -x[i].u * x[i].u * x[i].u + x[i].u;
@@ -254,10 +239,9 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec Xdot, Vec F, void
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 PetscErrorCode FormInitialSolution(DM da, Vec X, PetscReal kappa)
 {
-  PetscInt  i, xs, xm, Mx, xgs, xgm;
+  PetscInt  xs, xm, Mx, xgs, xgm;
   Field    *x;
   PetscReal hx, xx, r, sx;
   Vec       Xg;
@@ -283,7 +267,7 @@ PetscErrorCode FormInitialSolution(DM da, Vec X, PetscReal kappa)
   /*
      Compute u function over the locally owned part of the grid including ghost points
   */
-  for (i = xgs; i < xgs + xgm; i++) {
+  for (PetscInt i = xgs; i < xgs + xgm; i++) {
     xx = i * hx;
     r  = PetscSqrtReal((xx - .5) * (xx - .5));
     if (r < .125) x[i].u = 1.0;
@@ -291,7 +275,7 @@ PetscErrorCode FormInitialSolution(DM da, Vec X, PetscReal kappa)
     /* fill in x[i].w so that valgrind doesn't detect use of uninitialized memory */
     x[i].w = 0;
   }
-  for (i = xs; i < xs + xm; i++) x[i].w = -kappa * (x[i - 1].u + x[i + 1].u - 2.0 * x[i].u) * sx;
+  for (PetscInt i = xs; i < xs + xm; i++) x[i].w = -kappa * (x[i - 1].u + x[i + 1].u - 2.0 * x[i].u) * sx;
 
   /*
      Restore vectors

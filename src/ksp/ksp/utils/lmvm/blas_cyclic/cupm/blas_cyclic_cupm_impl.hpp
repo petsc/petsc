@@ -37,9 +37,8 @@ PetscErrorCode BLASCyclic<T>::axpby_dispatch(cupmBlasHandle_t handle, cupmBlasIn
   const auto cbeta  = cupmScalarPtrCast(&beta);
 
   PetscFunctionBegin;
-  if (alpha == 1.0 && beta == 0.0) {
-    PetscCallCUPMBLAS(cupmBlasXcopy(handle, n, x_, 1, y_, y_stride));
-  } else {
+  if (alpha == 1.0 && beta == 0.0) PetscCallCUPMBLAS(cupmBlasXcopy(handle, n, x_, 1, y_, y_stride));
+  else {
     if (beta != 1.0) PetscCallCUPMBLAS(cupmBlasXscal(handle, n, cbeta, y_, y_stride));
     if (alpha != 0.0) PetscCallCUPMBLAS(cupmBlasXaxpy(handle, n, calpha, x_, 1, y_, y_stride));
   }
@@ -64,9 +63,8 @@ PetscErrorCode BLASCyclic<T>::axpby(PetscDeviceContext dctx, PetscInt M, PetscIn
   PetscCall(PetscLogGpuTimeBegin());
   PetscCallCUPMBLAS(cupmBlasGetPointerMode(handle, &pointer_mode));
   PetscCallCUPMBLAS(cupmBlasSetPointerMode(handle, CUPMBLAS_POINTER_MODE_HOST));
-  if (N == m) {
-    PetscCall(axpby_dispatch(handle, m, alpha, x, beta, y, y_stride_));
-  } else if (i_next > i_oldest) {
+  if (N == m) PetscCall(axpby_dispatch(handle, m, alpha, x, beta, y, y_stride_));
+  else if (i_next > i_oldest) {
     cupmBlasInt_t diff = i_next - i_oldest;
 
     PetscCall(axpby_dispatch(handle, diff, alpha, &x[i_oldest], beta, &y[i_oldest * y_stride], y_stride_));
@@ -96,7 +94,7 @@ PetscErrorCode BLASCyclic<T>::dmv(PetscDeviceContext dctx, PetscBool hermitian_t
   const auto            y_     = cupmScalarPtrCast(y);
   const auto            calpha = cupmScalarPtrCast(&alpha);
   const auto            cbeta  = cupmScalarPtrCast(&beta);
-  const auto            trans  = hermitian_transpose ? CUPMBLAS_OP_C : CUPMBLAS_OP_N;
+  const auto            trans  = hermitian_transpose == PETSC_TRUE ? CUPMBLAS_OP_C : CUPMBLAS_OP_N;
 
   PetscFunctionBegin;
   if (!N) PetscFunctionReturn(PETSC_SUCCESS);
@@ -107,9 +105,8 @@ PetscErrorCode BLASCyclic<T>::dmv(PetscDeviceContext dctx, PetscBool hermitian_t
   PetscCall(PetscLogGpuTimeBegin());
   PetscCallCUPMBLAS(cupmBlasGetPointerMode(handle, &pointer_mode));
   PetscCallCUPMBLAS(cupmBlasSetPointerMode(handle, CUPMBLAS_POINTER_MODE_HOST));
-  if (N == m) {
-    PetscCallCUPMBLAS(cupmBlasXgbmv(handle, trans, m, m, 0, 0, calpha, A_, 1, x_, 1, cbeta, y_, 1));
-  } else if (i_next > i_oldest) {
+  if (N == m) PetscCallCUPMBLAS(cupmBlasXgbmv(handle, trans, m, m, 0, 0, calpha, A_, 1, x_, 1, cbeta, y_, 1));
+  else if (i_next > i_oldest) {
     cupmBlasInt_t diff = i_next - i_oldest;
 
     PetscCallCUPMBLAS(cupmBlasXgbmv(handle, trans, diff, diff, 0, 0, calpha, &A_[i_oldest], 1, &x_[i_oldest], 1, cbeta, &y_[i_oldest], 1));
@@ -137,7 +134,7 @@ PetscErrorCode BLASCyclic<T>::dsv(PetscDeviceContext dctx, PetscBool hermitian_t
   cupmStream_t          stream;
   const auto            A_    = cupmScalarPtrCast(A);
   const auto            y_    = cupmScalarPtrCast(y);
-  auto                  trans = hermitian_transpose ? CUPMBLAS_OP_C : CUPMBLAS_OP_N;
+  auto                  trans = hermitian_transpose == PETSC_TRUE ? CUPMBLAS_OP_C : CUPMBLAS_OP_N;
 
   PetscFunctionBegin;
   if (!N) PetscFunctionReturn(PETSC_SUCCESS);
@@ -179,9 +176,7 @@ PetscErrorCode BLASCyclic<T>::dsv(PetscDeviceContext dctx, PetscBool hermitian_t
 template <DeviceType T>
 PetscErrorCode BLASCyclic<T>::trsv(PetscDeviceContext dctx, PetscBool hermitian_transpose, PetscInt m, PetscInt oldest, PetscInt next, const PetscScalar A[], PetscInt lda, const PetscScalar x[], PetscScalar y[]) noexcept
 {
-  PetscInt              N        = next - oldest;
-  PetscInt              i_oldest = oldest % m;
-  PetscInt              i_next   = ((next - 1) % m) + 1;
+  PetscInt              N = next - oldest, i_oldest = oldest % m, i_next = ((next - 1) % m) + 1;
   cupmBlasInt_t         n, n_old, n_new;
   cupmBlasPointerMode_t pointer_mode;
   cupmBlasHandle_t      handle;
@@ -202,8 +197,8 @@ PetscErrorCode BLASCyclic<T>::trsv(PetscDeviceContext dctx, PetscBool hermitian_
   PetscCallCUPMBLAS(cupmBlasSetPointerMode(handle, CUPMBLAS_POINTER_MODE_HOST));
   if (n > 0) {
     if (x != y) PetscCall(PetscCUPMMemcpyAsync(y, x, n, cupmMemcpyDeviceToDevice, stream));
-    PetscCallCUPMBLAS(cupmBlasXtrsv(handle, CUPMBLAS_FILL_MODE_UPPER, hermitian_transpose ? CUPMBLAS_OP_C : CUPMBLAS_OP_N, CUPMBLAS_DIAG_NON_UNIT, n, &A_[i_oldest * (lda + 1)], lda, y_, 1));
-  } else if (!hermitian_transpose) {
+    PetscCallCUPMBLAS(cupmBlasXtrsv(handle, CUPMBLAS_FILL_MODE_UPPER, hermitian_transpose == PETSC_TRUE ? CUPMBLAS_OP_C : CUPMBLAS_OP_N, CUPMBLAS_DIAG_NON_UNIT, n, &A_[i_oldest * (lda + 1)], lda, y_, 1));
+  } else if (hermitian_transpose == PETSC_FALSE) {
     if (n_new > 0) PetscCallCUPMBLAS(cupmBlasXtrsv(handle, CUPMBLAS_FILL_MODE_UPPER, CUPMBLAS_OP_N, CUPMBLAS_DIAG_NON_UNIT, n_new, A_, lda, y_, 1));
     if (n_new > 0 && n_old > 0) PetscCallCUPMBLAS(cupmBlasXgemv(handle, CUPMBLAS_OP_N, n_old, n_new, &minus_one, &A_[i_oldest], lda, y_, 1, &sone, &y_[i_oldest], 1));
     if (n_old > 0) PetscCallCUPMBLAS(cupmBlasXtrsv(handle, CUPMBLAS_FILL_MODE_UPPER, CUPMBLAS_OP_N, CUPMBLAS_DIAG_NON_UNIT, n_old, &A_[i_oldest * (lda + 1)], lda, &y_[i_oldest], 1));
@@ -223,9 +218,7 @@ PetscErrorCode BLASCyclic<T>::trsv(PetscDeviceContext dctx, PetscBool hermitian_
 template <DeviceType T>
 PetscErrorCode BLASCyclic<T>::hemv(PetscDeviceContext dctx, PetscInt m, PetscInt oldest, PetscInt next, PetscScalar alpha, const PetscScalar A[], PetscInt lda, const PetscScalar x[], PetscScalar beta, PetscScalar y[]) noexcept
 {
-  PetscInt              N        = next - oldest;
-  PetscInt              i_oldest = oldest % m;
-  PetscInt              i_next   = ((next - 1) % m) + 1;
+  PetscInt              N = next - oldest, i_oldest = oldest % m, i_next = ((next - 1) % m) + 1;
   cupmBlasInt_t         n, n_old, n_new;
   cupmBlasPointerMode_t pointer_mode;
   cupmBlasHandle_t      handle;
@@ -266,9 +259,7 @@ PetscErrorCode BLASCyclic<T>::hemv(PetscDeviceContext dctx, PetscInt m, PetscInt
 template <DeviceType T>
 PetscErrorCode BLASCyclic<T>::gemv(PetscDeviceContext dctx, PetscBool hermitian_transpose, PetscInt m, PetscInt oldest, PetscInt next, PetscScalar alpha, const PetscScalar A[], PetscInt lda, const PetscScalar x[], PetscScalar beta, PetscScalar y[]) noexcept
 {
-  PetscInt              N        = next - oldest;
-  PetscInt              i_oldest = oldest % m;
-  PetscInt              i_next   = ((next - 1) % m) + 1;
+  PetscInt              N = next - oldest, i_oldest = oldest % m, i_next = ((next - 1) % m) + 1;
   cupmBlasInt_t         n, n_old, n_new;
   cupmBlasPointerMode_t pointer_mode;
   cupmBlasHandle_t      handle;
@@ -277,7 +268,7 @@ PetscErrorCode BLASCyclic<T>::gemv(PetscDeviceContext dctx, PetscBool hermitian_
   auto                  A_     = cupmScalarPtrCast(A);
   auto                  x_     = cupmScalarPtrCast(x);
   auto                  y_     = cupmScalarPtrCast(y);
-  auto                  trans  = hermitian_transpose ? CUPMBLAS_OP_C : CUPMBLAS_OP_N;
+  auto                  trans  = hermitian_transpose == PETSC_TRUE ? CUPMBLAS_OP_C : CUPMBLAS_OP_N;
   const auto            calpha = cupmScalarPtrCast(&alpha);
   const auto            cbeta  = cupmScalarPtrCast(&beta);
 
@@ -290,15 +281,13 @@ PetscErrorCode BLASCyclic<T>::gemv(PetscDeviceContext dctx, PetscBool hermitian_
   PetscCall(PetscLogGpuTimeBegin());
   PetscCallCUPMBLAS(cupmBlasGetPointerMode(handle, &pointer_mode));
   PetscCallCUPMBLAS(cupmBlasSetPointerMode(handle, CUPMBLAS_POINTER_MODE_HOST));
-  if (N == m) {
-    PetscCallCUPMBLAS(cupmBlasXgemv(handle, trans, N, N, calpha, A_, lda, x_, 1, cbeta, y_, 1));
-  } else if (n > 0) {
-    PetscCallCUPMBLAS(cupmBlasXgemv(handle, trans, n, n, calpha, &A_[i_oldest * (lda + 1)], lda, &x_[i_oldest], 1, cbeta, &y_[i_oldest], 1));
-  } else {
+  if (N == m) PetscCallCUPMBLAS(cupmBlasXgemv(handle, trans, N, N, calpha, A_, lda, x_, 1, cbeta, y_, 1));
+  else if (n > 0) PetscCallCUPMBLAS(cupmBlasXgemv(handle, trans, n, n, calpha, &A_[i_oldest * (lda + 1)], lda, &x_[i_oldest], 1, cbeta, &y_[i_oldest], 1));
+  else {
     if (n_new > 0) PetscCallCUPMBLAS(cupmBlasXgemv(handle, trans, n_new, n_new, calpha, A_, lda, x_, 1, cbeta, y_, 1));
     if (n_old > 0) PetscCallCUPMBLAS(cupmBlasXgemv(handle, trans, n_old, n_old, calpha, &A_[i_oldest * (lda + 1)], lda, &x_[i_oldest], 1, cbeta, &y_[i_oldest], 1));
     if (n_new > 0 && n_old > 0) {
-      if (!hermitian_transpose) {
+      if (hermitian_transpose == PETSC_FALSE) {
         PetscCallCUPMBLAS(cupmBlasXgemv(handle, CUPMBLAS_OP_N, n_old, n_new, calpha, &A_[i_oldest], lda, x_, 1, &sone, &y_[i_oldest], 1));
         PetscCallCUPMBLAS(cupmBlasXgemv(handle, CUPMBLAS_OP_N, n_new, n_old, calpha, &A_[i_oldest * lda], lda, &x_[i_oldest], 1, &sone, y_, 1));
       } else {

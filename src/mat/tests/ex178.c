@@ -7,7 +7,7 @@ extern PetscErrorCode BuildMatrix(const PetscInt *, PetscInt, const PetscInt *, 
 int main(int argc, char **argv)
 {
   Mat         A, C, D, F;
-  PetscInt    i, j, rows[2], *parts, cnt, N = 21, nblocks, *blocksizes;
+  PetscInt    rows[2], *parts, cnt, N = 21, nblocks, *blocksizes;
   PetscScalar values[2][2];
   PetscReal   rand;
   PetscRandom rctx;
@@ -25,7 +25,7 @@ int main(int argc, char **argv)
   values[0][1] = 1;
   values[1][0] = 1;
   values[1][1] = 2;
-  for (i = 0; i < 3; i++) {
+  for (PetscInt i = 0; i < 3; i++) {
     rows[0] = 2 * i;
     rows[1] = 2 * i + 1;
     PetscCall(MatSetValues(C, 2, rows, 2, rows, (PetscScalar *)values, INSERT_VALUES));
@@ -53,9 +53,9 @@ int main(int argc, char **argv)
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCall(PetscMalloc1(size, &parts));
 
-  for (j = 0; j < 128; j++) {
+  for (PetscInt j = 0; j < 128; j++) {
     cnt = 0;
-    for (i = 0; i < size - 1; i++) {
+    for (PetscInt i = 0; i < size - 1; i++) {
       PetscCall(PetscRandomGetValueReal(rctx, &rand));
       parts[i] = (PetscInt)(N * rand);
       parts[i] = PetscMin(parts[i], N - cnt);
@@ -68,7 +68,7 @@ int main(int argc, char **argv)
     nblocks = PetscMax(nblocks, 2);
     cnt     = 0;
     PetscCall(PetscMalloc1(nblocks, &blocksizes));
-    for (i = 0; i < nblocks - 1; i++) {
+    for (PetscInt i = 0; i < nblocks - 1; i++) {
       PetscCall(PetscRandomGetValueReal(rctx, &rand));
       blocksizes[i] = PetscMax(1, (PetscInt)(N * rand));
       blocksizes[i] = PetscMin(blocksizes[i], N - cnt);
@@ -101,26 +101,24 @@ int main(int argc, char **argv)
 
 PetscErrorCode MatIsDiagonal(Mat A)
 {
-  PetscInt           ncols, i, j, rstart, rend;
+  PetscInt           ncols, rstart, rend;
   const PetscInt    *cols;
   const PetscScalar *vals;
   PetscBool          founddiag;
 
   PetscFunctionBeginUser;
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     founddiag = PETSC_FALSE;
     PetscCall(MatGetRow(A, i, &ncols, &cols, &vals));
-    for (j = 0; j < ncols; j++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       if (cols[j] == i) {
         PetscCheck(PetscAbsScalar(vals[j] - 1) < PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Row %" PetscInt_FMT " does not have 1 on the diagonal, it has %g", i, (double)PetscAbsScalar(vals[j]));
         founddiag = PETSC_TRUE;
-      } else {
-        PetscCheck(PetscAbsScalar(vals[j]) < PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Row %" PetscInt_FMT " has off-diagonal value %g at %" PetscInt_FMT, i, (double)PetscAbsScalar(vals[j]), cols[j]);
-      }
+      } else PetscCheck(PetscAbsScalar(vals[j]) < PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Row %" PetscInt_FMT " has off-diagonal value %g at %" PetscInt_FMT, i, (double)PetscAbsScalar(vals[j]), cols[j]);
     }
     PetscCall(MatRestoreRow(A, i, &ncols, &cols, &vals));
-    PetscCheck(founddiag, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Row %" PetscInt_FMT " does not have diagonal entry", i);
+    PetscCheck(founddiag == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Row %" PetscInt_FMT " does not have diagonal entry", i);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -130,7 +128,7 @@ PetscErrorCode MatIsDiagonal(Mat A)
 */
 PetscErrorCode BuildMatrix(const PetscInt *parts, PetscInt nblocks, const PetscInt *blocksizes, Mat *A)
 {
-  PetscInt    i, cnt = 0;
+  PetscInt    cnt = 0;
   PetscMPIInt rank;
 
   PetscFunctionBeginUser;
@@ -138,7 +136,7 @@ PetscErrorCode BuildMatrix(const PetscInt *parts, PetscInt nblocks, const PetscI
   PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, parts[rank], parts[rank], PETSC_DETERMINE, PETSC_DETERMINE, 0, NULL, 0, NULL, A));
   PetscCall(MatSetOption(*A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
   if (rank == 0) {
-    for (i = 0; i < nblocks; i++) {
+    for (PetscInt i = 0; i < nblocks; i++) {
       PetscCall(MatSetValue(*A, cnt, cnt + blocksizes[i] - 1, 1.0, INSERT_VALUES));
       PetscCall(MatSetValue(*A, cnt + blocksizes[i] - 1, cnt, 1.0, INSERT_VALUES));
       cnt += blocksizes[i];

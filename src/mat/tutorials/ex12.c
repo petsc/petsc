@@ -15,7 +15,7 @@ static char help[] = "Reads a PETSc matrix and vector from a file; expands the m
 */
 PetscErrorCode PadMatrix(Mat A, Vec v, PetscScalar c, Mat *B)
 {
-  PetscInt           n, i, *cnt, *indices, nc;
+  PetscInt           n, *cnt, *indices, nc;
   const PetscInt    *aj;
   const PetscScalar *vv, *aa;
 
@@ -23,22 +23,22 @@ PetscErrorCode PadMatrix(Mat A, Vec v, PetscScalar c, Mat *B)
   PetscCall(MatGetSize(A, &n, NULL));
   PetscCall(VecGetArrayRead(v, &vv));
   PetscCall(PetscMalloc1(n, &indices));
-  for (i = 0; i < n; i++) indices[i] = i;
+  for (PetscInt i = 0; i < n; i++) indices[i] = i;
 
   /* determine number of nonzeros per row in the new matrix */
   PetscCall(PetscMalloc1(n + 1, &cnt));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscCall(MatGetRow(A, i, &nc, NULL, NULL));
     cnt[i] = nc + (vv[i] != 0.0);
     PetscCall(MatRestoreRow(A, i, &nc, NULL, NULL));
   }
   cnt[n] = 1;
-  for (i = 0; i < n; i++) cnt[n] += (vv[i] != 0.0);
+  for (PetscInt i = 0; i < n; i++) cnt[n] += (vv[i] != 0.0);
   PetscCall(MatCreateSeqAIJ(PETSC_COMM_SELF, n + 1, n + 1, 0, cnt, B));
   PetscCall(MatSetOption(*B, MAT_IGNORE_ZERO_ENTRIES, PETSC_TRUE));
 
   /* copy over the matrix entries from the matrix and then the vector */
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscCall(MatGetRow(A, i, &nc, &aj, &aa));
     PetscCall(MatSetValues(*B, 1, &i, nc, aj, aa, INSERT_VALUES));
     PetscCall(MatRestoreRow(A, i, &nc, &aj, &aa));
@@ -70,7 +70,7 @@ int main(int argc, char **args)
      (matrix and right-hand-side vector).
   */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f0", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f0 option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f0 option");
 
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
 

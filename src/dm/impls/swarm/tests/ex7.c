@@ -22,7 +22,7 @@ PetscErrorCode MatMultMtM_SeqAIJ(Mat MtM, Vec xx, Vec yy)
 
   PetscFunctionBeginUser;
   PetscCall(MatShellGetContext(MtM, &matshellctx));
-  PetscCheck(matshellctx, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
+  PetscCheck(matshellctx != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
   PetscCall(MatMult(matshellctx->Mp, xx, matshellctx->ff));
   PetscCall(MatMult(matshellctx->MpTrans, matshellctx->ff, yy));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -34,7 +34,7 @@ PetscErrorCode MatMultAddMtM_SeqAIJ(Mat MtM, Vec xx, Vec yy, Vec zz)
 
   PetscFunctionBeginUser;
   PetscCall(MatShellGetContext(MtM, &matshellctx));
-  PetscCheck(matshellctx, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
+  PetscCheck(matshellctx != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
   PetscCall(MatMult(matshellctx->Mp, xx, matshellctx->ff));
   PetscCall(MatMultAdd(matshellctx->MpTrans, matshellctx->ff, yy, zz));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -72,7 +72,7 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, PetscReal *moments, Vec rhs, 
   PetscCall(KSPSetOptionsPrefix(ksp, "ftop_"));
   PetscCall(KSPSetFromOptions(ksp));
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp, KSPLSQR, &is_lsqr));
-  if (!is_lsqr) {
+  if (is_lsqr == PETSC_FALSE) {
     PetscCall(MatGetLocalSize(M_p, &M, &N));
     if (N > M) {
       PC pc;
@@ -108,20 +108,18 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, PetscReal *moments, Vec rhs, 
       PetscCall(MatViewFromOptions(matshellctx->MpTrans, NULL, "-ftop2_MpTranspose_mat_view"));
     }
   }
-  if (is_lsqr) {
+  if (is_lsqr == PETSC_TRUE) {
     PC        pc;
     PetscBool is_bjac;
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBJACOBI, &is_bjac));
-    if (is_bjac) {
+    if (is_bjac == PETSC_TRUE) {
       PetscCall(DMSwarmCreateMassMatrixSquare(sw, dm, &PM_p));
       PetscCall(KSPSetOperators(ksp, M_p, PM_p));
-    } else {
-      PetscCall(KSPSetOperators(ksp, M_p, M_p));
-    }
+    } else PetscCall(KSPSetOperators(ksp, M_p, M_p));
   }
   PetscCall(DMSwarmCreateGlobalVectorFromField(sw, "w_q", &ff)); // this grabs access !!!!!
-  if (!is_lsqr) {
+  if (is_lsqr == PETSC_FALSE) {
     PetscCall(KSPSolve(ksp, rhs, matshellctx->uu));
     PetscCall(MatMult(M_p, matshellctx->uu, ff));
     PetscCall(MatDestroy(&matshellctx->MpTrans));
@@ -130,9 +128,7 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, PetscReal *moments, Vec rhs, 
     PetscCall(MatDestroy(&D));
     PetscCall(MatDestroy(&MtM));
     PetscCall(PetscFree(matshellctx));
-  } else {
-    PetscCall(KSPSolveTranspose(ksp, rhs, ff));
-  }
+  } else PetscCall(KSPSolveTranspose(ksp, rhs, ff));
   PetscCall(KSPDestroy(&ksp));
   /* Visualize particle field */
   PetscCall(DMSetOutputSequenceNumber(sw, timestep, time));
@@ -140,7 +136,7 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, PetscReal *moments, Vec rhs, 
   PetscCall(DMSwarmDestroyGlobalVectorFromField(sw, "w_q", &ff));
 
   /* compute energy */
-  if (moments) {
+  if (moments != NULL) {
     PetscReal *wq, *coords;
     PetscCall(DMSwarmGetLocalSize(sw, &Np));
     PetscCall(DMSwarmGetField(sw, "w_q", &bs, &dtype, (void **)&wq));
@@ -158,20 +154,20 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, PetscReal *moments, Vec rhs, 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode particlesToGrid(const DM dm, DM sw, const PetscInt Np, const PetscInt a_tid, const PetscInt dim, const PetscInt target, const PetscReal xx[], const PetscReal yy[], const PetscReal a_wp[], Vec rho, Mat *Mp_out)
+PetscErrorCode particlesToGrid(const DM dm, DM sw, PetscInt Np, PetscInt a_tid, PetscInt dim, PetscInt target, const PetscReal xx[], const PetscReal yy[], const PetscReal a_wp[], Vec rho, Mat *Mp_out)
 {
   PetscBool     removePoints = PETSC_TRUE;
   PetscReal    *wq, *coords;
   PetscDataType dtype;
   Mat           M_p;
   Vec           ff;
-  PetscInt      bs, p, zero = 0;
+  PetscInt      bs, zero = 0;
 
   PetscFunctionBeginUser;
   PetscCall(DMSwarmSetLocalSizes(sw, Np, zero));
   PetscCall(DMSwarmGetField(sw, "w_q", &bs, &dtype, (void **)&wq));
   PetscCall(DMSwarmGetField(sw, "DMSwarmPIC_coor", &bs, &dtype, (void **)&coords));
-  for (p = 0; p < Np; p++) {
+  for (PetscInt p = 0; p < Np; p++) {
     coords[p * 2 + 0] = xx[p];
     coords[p * 2 + 1] = yy[p];
     wq[p]             = a_wp[p];
@@ -201,12 +197,11 @@ PetscErrorCode particlesToGrid(const DM dm, DM sw, const PetscInt Np, const Pets
 
 static PetscErrorCode maxwellian(PetscInt dim, const PetscReal x[], PetscReal kt_m, PetscReal n, PetscScalar *u)
 {
-  PetscInt  i;
   PetscReal v2 = 0, theta = 2 * kt_m; /* theta = 2kT/mc^2 */
 
   PetscFunctionBegin;
   /* compute the exponents, v^2 */
-  for (i = 0; i < dim; ++i) v2 += x[i] * x[i];
+  for (PetscInt i = 0; i < dim; ++i) v2 += x[i] * x[i];
   /* evaluate the Maxwellian */
   u[0] = n * PetscPowReal(PETSC_PI * theta, -1.5) * (PetscExpReal(-v2 / theta)) * 2. * PETSC_PI * x[1]; // radial term for 2D axi-sym.
   PetscFunctionReturn(PETSC_SUCCESS);

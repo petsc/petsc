@@ -5,15 +5,10 @@ static char help[] = "Tests solving linear system on 0 by 0 matrix, and KSPLSQR 
 static PetscErrorCode GetConvergenceTestName(KSPConvergenceTestFn *converged, char name[], size_t n)
 {
   PetscFunctionBegin;
-  if (converged == KSPConvergedDefault) {
-    PetscCall(PetscStrncpy(name, "default", n));
-  } else if (converged == KSPConvergedSkip) {
-    PetscCall(PetscStrncpy(name, "skip", n));
-  } else if (converged == KSPLSQRConvergedDefault) {
-    PetscCall(PetscStrncpy(name, "lsqr", n));
-  } else {
-    PetscCall(PetscStrncpy(name, "other", n));
-  }
+  if (converged == KSPConvergedDefault) PetscCall(PetscStrncpy(name, "default", n));
+  else if (converged == KSPConvergedSkip) PetscCall(PetscStrncpy(name, "skip", n));
+  else if (converged == KSPLSQRConvergedDefault) PetscCall(PetscStrncpy(name, "lsqr", n));
+  else PetscCall(PetscStrncpy(name, "other", n));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -55,7 +50,7 @@ int main(int argc, char **args)
 
   /* test proper handling of convergence test by KSPLSQR */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_lsqr", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     char                 *type;
     char                  convtestname[16];
     PetscBool             islsqr;
@@ -76,7 +71,7 @@ int main(int argc, char **args)
     PetscCall(KSPGetConvergenceTest(ksp, &converged1, &ctx1, &destroy1));
     PetscCheck(converged1 == KSPLSQRConvergedDefault, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "convergence test should be KSPLSQRConvergedDefault");
     PetscCheck(destroy1 == KSPConvergedDefaultDestroy, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "convergence test destroy function should be KSPConvergedDefaultDestroy");
-    if (islsqr) {
+    if (islsqr == PETSC_TRUE) {
       PetscCheck(converged1 == converged, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "convergence test should be kept");
       PetscCheck(destroy1 == destroy, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "convergence test destroy function should be kept");
       PetscCheck(ctx1 == ctx, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "convergence test context should be kept");

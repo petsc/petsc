@@ -26,16 +26,14 @@ int main(int argc, char **argv)
   Mat         A, T1, T2, D1, D2, mats[4], Ae;
   PetscScalar alpha, beta, tau1, tau2, delta1, delta2, L, h;
   PetscReal   norm[3];
-  PetscInt    N = 30, i, Istart, Iend, samples = PETSC_DECIDE;
+  PetscInt    N = 30, Istart, Iend, samples = PETSC_DECIDE;
   PetscBool   test_fwd = PETSC_FALSE;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &N, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-        Generate the matrix
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Generate the matrix
 
   alpha  = 2.0;
   beta   = 5.45;
@@ -60,7 +58,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetSizes(T1, PETSC_DECIDE, PETSC_DECIDE, N, N));
   PetscCall(MatSetFromOptions(T1));
   PetscCall(MatGetOwnershipRange(T1, &Istart, &Iend));
-  for (i = Istart; i < Iend; i++) {
+  for (PetscInt i = Istart; i < Iend; i++) {
     if (i > 0) PetscCall(MatSetValue(T1, i, i - 1, 1.0, INSERT_VALUES));
     if (i < N - 1) PetscCall(MatSetValue(T1, i, i + 1, 1.0, INSERT_VALUES));
     PetscCall(MatSetValue(T1, i, i, -2.0, INSERT_VALUES));
@@ -84,11 +82,9 @@ int main(int argc, char **argv)
   mats[2] = D2;
   mats[3] = T2;
   PetscCall(MatCreateNest(PETSC_COMM_WORLD, 2, NULL, 2, NULL, mats, &A));
-  if (test_fwd) PetscCall(MatSetOperation(A, MATOP_MULT_TRANSPOSE, NULL));
+  if (test_fwd == PETSC_TRUE) PetscCall(MatSetOperation(A, MATOP_MULT_TRANSPOSE, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-        Estimate the norm
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Estimate the norm
 
   PetscCall(MatComputeOperator(A, MATDENSE, &Ae));
   PetscCall(MatViewFromOptions(Ae, NULL, "-view_explicit"));

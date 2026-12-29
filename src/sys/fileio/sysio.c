@@ -19,15 +19,14 @@ const char *const PetscFileModes[] = {"READ", "WRITE", "APPEND", "UPDATE", "APPE
 */
 static PetscErrorCode PetscByteSwapEnum(PetscEnum *buff, PetscCount n)
 {
-  PetscCount i, j;
-  PetscEnum  tmp = ENUM_DUMMY;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  PetscEnum tmp = ENUM_DUMMY;
+  char     *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff + j);
-    for (i = 0; i < (PetscCount)sizeof(PetscEnum); i++) ptr2[i] = ptr1[sizeof(PetscEnum) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(PetscEnum); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscEnum); i++) ptr2[i] = ptr1[sizeof(PetscEnum) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscEnum); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -38,15 +37,14 @@ static PetscErrorCode PetscByteSwapEnum(PetscEnum *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapBool(PetscBool *buff, PetscCount n)
 {
-  PetscCount i, j;
-  PetscBool  tmp = PETSC_FALSE;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  PetscBool tmp = PETSC_FALSE;
+  char     *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff + j);
-    for (i = 0; i < (PetscCount)sizeof(PetscBool); i++) ptr2[i] = ptr1[sizeof(PetscBool) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(PetscBool); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscBool); i++) ptr2[i] = ptr1[sizeof(PetscBool) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscBool); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -57,15 +55,14 @@ static PetscErrorCode PetscByteSwapBool(PetscBool *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapInt(PetscInt *buff, PetscCount n)
 {
-  PetscCount i, j;
-  PetscInt   tmp = 0;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  PetscInt tmp = 0;
+  char    *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff + j);
-    for (i = 0; i < (PetscCount)sizeof(PetscInt); i++) ptr2[i] = ptr1[sizeof(PetscInt) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(PetscInt); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscInt); i++) ptr2[i] = ptr1[sizeof(PetscInt) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscInt); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -76,15 +73,14 @@ static PetscErrorCode PetscByteSwapInt(PetscInt *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapInt64(PetscInt64 *buff, PetscCount n)
 {
-  PetscCount i, j;
   PetscInt64 tmp = 0;
   char      *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff + j);
-    for (i = 0; i < (PetscCount)sizeof(PetscInt64); i++) ptr2[i] = ptr1[sizeof(PetscInt64) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(PetscInt64); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscInt64); i++) ptr2[i] = ptr1[sizeof(PetscInt64) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscInt64); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -95,15 +91,14 @@ static PetscErrorCode PetscByteSwapInt64(PetscInt64 *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapInt32(PetscInt32 *buff, PetscCount n)
 {
-  PetscCount i, j;
   PetscInt32 tmp = 0;
   char      *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff + j);
-    for (i = 0; i < (PetscCount)sizeof(PetscInt32); i++) ptr2[i] = ptr1[sizeof(PetscInt32) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(PetscInt32); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscInt32); i++) ptr2[i] = ptr1[sizeof(PetscInt32) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscInt32); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -113,15 +108,14 @@ static PetscErrorCode PetscByteSwapInt32(PetscInt32 *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapShort(short *buff, PetscCount n)
 {
-  PetscCount i, j;
-  short      tmp;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  short tmp;
+  char *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff + j);
-    for (i = 0; i < (PetscCount)sizeof(short); i++) ptr2[i] = ptr1[sizeof(short) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(short); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(short); i++) ptr2[i] = ptr1[sizeof(short) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(short); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -130,15 +124,14 @@ static PetscErrorCode PetscByteSwapShort(short *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapLong(long *buff, PetscCount n)
 {
-  PetscCount i, j;
-  long       tmp;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  long  tmp;
+  char *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff + j);
-    for (i = 0; i < (PetscCount)sizeof(long); i++) ptr2[i] = ptr1[sizeof(long) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(long); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(long); i++) ptr2[i] = ptr1[sizeof(long) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(long); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -148,15 +141,14 @@ static PetscErrorCode PetscByteSwapLong(long *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapReal(PetscReal *buff, PetscCount n)
 {
-  PetscCount i, j;
-  PetscReal  tmp, *buff1 = buff;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  PetscReal tmp, *buff1 = buff;
+  char     *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff1 + j);
-    for (i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr2[i] = ptr1[sizeof(PetscReal) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr2[i] = ptr1[sizeof(PetscReal) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -167,7 +159,6 @@ static PetscErrorCode PetscByteSwapReal(PetscReal *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapScalar(PetscScalar *buff, PetscCount n)
 {
-  PetscCount i, j;
 #if PetscDefined(USE_COMPLEX)
   PetscReal tmp, *buff1 = (PetscReal *)buff;
 #else
@@ -179,10 +170,10 @@ static PetscErrorCode PetscByteSwapScalar(PetscScalar *buff, PetscCount n)
 #if PetscDefined(USE_COMPLEX)
   n *= 2;
 #endif
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff1 + j);
-    for (i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr2[i] = ptr1[sizeof(PetscReal) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr2[i] = ptr1[sizeof(PetscReal) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -192,15 +183,14 @@ static PetscErrorCode PetscByteSwapScalar(PetscScalar *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapDouble(double *buff, PetscCount n)
 {
-  PetscCount i, j;
-  double     tmp, *buff1 = buff;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  double tmp, *buff1 = buff;
+  char  *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff1 + j);
-    for (i = 0; i < (PetscCount)sizeof(double); i++) ptr2[i] = ptr1[sizeof(double) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(double); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(double); i++) ptr2[i] = ptr1[sizeof(double) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(double); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -210,15 +200,14 @@ static PetscErrorCode PetscByteSwapDouble(double *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapFloat(float *buff, PetscCount n)
 {
-  PetscCount i, j;
-  float      tmp, *buff1 = buff;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  float tmp, *buff1 = buff;
+  char *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff1 + j);
-    for (i = 0; i < (PetscCount)sizeof(float); i++) ptr2[i] = ptr1[sizeof(float) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(float); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(float); i++) ptr2[i] = ptr1[sizeof(float) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(float); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -256,8 +245,10 @@ PetscErrorCode PetscByteSwap(void *data, PetscDataType pdtype, PetscCount count)
   else if (pdtype == PETSC_FLOAT) PetscCall(PetscByteSwapFloat((float *)data, count));
   else if (pdtype == PETSC_SHORT) PetscCall(PetscByteSwapShort((short *)data, count));
   else if (pdtype == PETSC_LONG) PetscCall(PetscByteSwapLong((long *)data, count));
-  else if (pdtype == PETSC_CHAR) PetscFunctionReturn(PETSC_SUCCESS);
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown type: %d", pdtype);
+  else {
+    PetscCheck(pdtype == PETSC_CHAR, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown type: %d", pdtype);
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -306,7 +297,7 @@ PetscErrorCode PetscBinaryRead(int fd, void *data, PetscCount num, PetscInt *cou
   char *fname = NULL;
 
   PetscFunctionBegin;
-  if (count) *count = 0;
+  if (count != NULL) *count = 0;
   PetscCheck(num >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Trying to read a negative amount of data %" PetscCount_FMT, num);
   if (!num) PetscFunctionReturn(PETSC_SUCCESS);
 
@@ -316,7 +307,7 @@ PetscErrorCode PetscBinaryRead(int fd, void *data, PetscCount num, PetscInt *cou
     fname = (char *)malloc(m * sizeof(char));
     p     = fname;
     ptmp  = (void *)fname;
-    PetscCheck(fname, PETSC_COMM_SELF, PETSC_ERR_MEM, "Cannot allocate space for function name");
+    PetscCheck(fname != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Cannot allocate space for function name");
   }
   if (type == PETSC_BIT_LOGICAL) m = PetscBTLength(num);
 
@@ -325,7 +316,7 @@ PetscErrorCode PetscBinaryRead(int fd, void *data, PetscCount num, PetscInt *cou
 #if PetscDefined(USE_REAL___FLOAT128)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-binary_read_double", &readdouble, NULL));
   /* If using __float128 precision we still read in doubles from file */
-  if ((type == PETSC_REAL || type == PETSC_COMPLEX) && readdouble) {
+  if ((type == PETSC_REAL || type == PETSC_COMPLEX) && readdouble == PETSC_TRUE) {
     PetscInt cnt = num * ((type == PETSC_REAL) ? 1 : 2);
     PetscCall(PetscMalloc1(cnt, &pdouble));
     p = (char *)pdouble;
@@ -345,23 +336,23 @@ PetscErrorCode PetscBinaryRead(int fd, void *data, PetscCount num, PetscInt *cou
     p += ret;
     n += (size_t)ret;
   }
-  PetscCheck(!m || count, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Read past end of file");
+  PetscCheck(!m || count != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Read past end of file");
 
-  num = n / typesize;                             /* Should we require `n % typesize == 0` ? */
-  if (count) PetscCall(PetscIntCast(num, count)); /* TODO: This is most likely wrong for PETSC_BIT_LOGICAL */
+  num = n / typesize;                                     /* Should we require `n % typesize == 0` ? */
+  if (count != NULL) PetscCall(PetscIntCast(num, count)); /* TODO: This is most likely wrong for PETSC_BIT_LOGICAL */
 
 #if PetscDefined(USE_REAL___FLOAT128)
-  if ((type == PETSC_REAL || type == PETSC_COMPLEX) && readdouble) {
-    PetscInt   i, cnt = num * ((type == PETSC_REAL) ? 1 : 2);
+  if ((type == PETSC_REAL || type == PETSC_COMPLEX) && readdouble == PETSC_TRUE) {
+    PetscInt   cnt   = num * ((type == PETSC_REAL) ? 1 : 2);
     PetscReal *preal = (PetscReal *)data;
-    if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwapDouble(pdouble, cnt));
-    for (i = 0; i < cnt; i++) preal[i] = pdouble[i];
+    if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwapDouble(pdouble, cnt));
+    for (PetscInt i = 0; i < cnt; i++) preal[i] = pdouble[i];
     PetscCall(PetscFree(pdouble));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 #endif
 
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(ptmp, type, num));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(ptmp, type, num));
 
   if (type == PETSC_FUNCTION) {
     *(void **)data = NULL;
@@ -430,7 +421,7 @@ PetscErrorCode PetscBinaryWrite(int fd, const void *p, PetscCount n, PetscDataTy
   if (type == PETSC_FUNCTION) {
     m     = 64;
     fname = (char *)malloc(m * sizeof(char));
-    PetscCheck(fname, PETSC_COMM_SELF, PETSC_ERR_MEM, "Cannot allocate space for function name");
+    PetscCheck(fname != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Cannot allocate space for function name");
     PetscCall(PetscStrncpy(fname, "", m));
     wtype = PETSC_CHAR;
     pp    = fname;
@@ -440,7 +431,7 @@ PetscErrorCode PetscBinaryWrite(int fd, const void *p, PetscCount n, PetscDataTy
 #if PetscDefined(USE_REAL___FLOAT128)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-binary_write_double", &writedouble, NULL));
   /* If using __float128 precision we still write in doubles to file */
-  if ((type == PETSC_SCALAR || type == PETSC_REAL || type == PETSC_COMPLEX) && writedouble) {
+  if ((type == PETSC_SCALAR || type == PETSC_REAL || type == PETSC_COMPLEX) && writedouble == PETSC_TRUE) {
     wtype = PETSC_DOUBLE;
     PetscCall(PetscMalloc1(n, &ppp));
     pv = (PetscReal *)pp;
@@ -465,10 +456,12 @@ PetscErrorCode PetscBinaryWrite(int fd, const void *p, PetscCount n, PetscDataTy
   else if (wtype == PETSC_BOOL) m *= sizeof(PetscBool);
   else if (wtype == PETSC_INT64) m *= sizeof(PetscInt64);
   else if (wtype == PETSC_INT32) m *= sizeof(PetscInt32);
-  else if (wtype == PETSC_BIT_LOGICAL) m = PetscBTLength(m) * sizeof(char);
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown type: %d", wtype);
+  else {
+    PetscCheck(wtype == PETSC_BIT_LOGICAL, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown type: %d", wtype);
+    m = PetscBTLength(m) * sizeof(char);
+  }
 
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap((void *)ptmp, wtype, n));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap((void *)ptmp, wtype, n));
 
   while (m) {
     wsize = (m < maxblock) ? m : maxblock;
@@ -479,11 +472,11 @@ PetscErrorCode PetscBinaryWrite(int fd, const void *p, PetscCount n, PetscDataTy
     pp += wsize;
   }
 
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap((void *)ptmp, wtype, n));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap((void *)ptmp, wtype, n));
 
   if (type == PETSC_FUNCTION) free(fname);
 #if PetscDefined(USE_REAL___FLOAT128)
-  if ((type == PETSC_SCALAR || type == PETSC_REAL || type == PETSC_COMPLEX) && writedouble) PetscCall(PetscFree(ppp));
+  if ((type == PETSC_SCALAR || type == PETSC_REAL || type == PETSC_COMPLEX) && writedouble == PETSC_TRUE) PetscCall(PetscFree(ppp));
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -571,8 +564,10 @@ PetscErrorCode PetscBinarySeek(int fd, off_t off, PetscBinarySeekType whence, of
   PetscFunctionBegin;
   if (whence == PETSC_BINARY_SEEK_SET) iwhence = SEEK_SET;
   else if (whence == PETSC_BINARY_SEEK_CUR) iwhence = SEEK_CUR;
-  else if (whence == PETSC_BINARY_SEEK_END) iwhence = SEEK_END;
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown seek location");
+  else {
+    PetscCheck(whence == PETSC_BINARY_SEEK_END, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown seek location");
+    iwhence = SEEK_END;
+  }
 #if PetscDefined(HAVE_LSEEK)
   *offset = lseek(fd, off, iwhence);
 #elif PetscDefined(HAVE__LSEEK)
@@ -631,12 +626,12 @@ PetscErrorCode PetscBinarySynchronizedRead(MPI_Comm comm, int fd, void *data, Pe
     fname = (char *)malloc(num * sizeof(char));
     fptr  = data;
     data  = (void *)fname;
-    PetscCheck(fname, PETSC_COMM_SELF, PETSC_ERR_MEM, "Cannot allocate space for function name");
+    PetscCheck(fname != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Cannot allocate space for function name");
   }
 
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (rank == 0) ibuf[0] = (PetscInt)PetscBinaryRead(fd, data, num, count ? &ibuf[1] : NULL, type);
+  if (rank == 0) ibuf[0] = (PetscInt)PetscBinaryRead(fd, data, num, count != NULL ? &ibuf[1] : NULL, type);
   PetscCallMPI(MPI_Bcast(ibuf, 2, MPIU_INT, 0, comm));
   PetscCall((PetscErrorCode)ibuf[0]);
 
@@ -644,11 +639,11 @@ PetscErrorCode PetscBinarySynchronizedRead(MPI_Comm comm, int fd, void *data, Pe
   if (size > 1) {
     PetscMPIInt cnt;
 
-    PetscCall(PetscMPIIntCast(count ? ibuf[1] : num, &cnt));
+    PetscCall(PetscMPIIntCast(count != NULL ? ibuf[1] : num, &cnt));
     PetscCall(PetscDataTypeToMPIDataType(type, &mtype));
     PetscCallMPI(MPI_Bcast(data, cnt, mtype, 0, comm));
   }
-  if (count) *count = ibuf[1];
+  if (count != NULL) *count = ibuf[1];
 
   if (type == PETSC_FUNCTION) {
     *(void **)fptr = NULL;
@@ -762,7 +757,7 @@ PETSC_EXTERN PetscMPIInt PetscDataRep_read_conv_fn(void *userbuf, MPI_Datatype d
   userbuf = ((char *)userbuf) + dsize * position;
 
   PetscCall(PetscMemcpy(userbuf, filebuf, count * dsize));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(userbuf, pdtype, count));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(userbuf, pdtype, count));
   return ierr;
 }
 
@@ -779,7 +774,7 @@ PetscMPIInt PetscDataRep_write_conv_fn(void *userbuf, MPI_Datatype datatype, Pet
   userbuf = ((char *)userbuf) + dsize * position;
 
   PetscCall(PetscMemcpy(filebuf, userbuf, count * dsize));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(filebuf, pdtype, count));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(filebuf, pdtype, count));
   return ierr;
 }
   #endif
@@ -790,9 +785,9 @@ PetscErrorCode MPIU_File_write_all(MPI_File fd, void *data, PetscMPIInt cnt, MPI
 
   PetscFunctionBegin;
   PetscCall(PetscMPIDataTypeToPetscDataType(dtype, &pdtype));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscCallMPI(MPI_File_write_all(fd, data, cnt, dtype, status));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -803,7 +798,7 @@ PetscErrorCode MPIU_File_read_all(MPI_File fd, void *data, PetscMPIInt cnt, MPI_
   PetscFunctionBegin;
   PetscCall(PetscMPIDataTypeToPetscDataType(dtype, &pdtype));
   PetscCallMPI(MPI_File_read_all(fd, data, cnt, dtype, status));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -813,9 +808,9 @@ PetscErrorCode MPIU_File_write_at(MPI_File fd, MPI_Offset off, void *data, Petsc
 
   PetscFunctionBegin;
   PetscCall(PetscMPIDataTypeToPetscDataType(dtype, &pdtype));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscCallMPI(MPI_File_write_at(fd, off, data, cnt, dtype, status));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -826,7 +821,7 @@ PetscErrorCode MPIU_File_read_at(MPI_File fd, MPI_Offset off, void *data, PetscM
   PetscFunctionBegin;
   PetscCall(PetscMPIDataTypeToPetscDataType(dtype, &pdtype));
   PetscCallMPI(MPI_File_read_at(fd, off, data, cnt, dtype, status));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -836,9 +831,9 @@ PetscErrorCode MPIU_File_write_at_all(MPI_File fd, MPI_Offset off, void *data, P
 
   PetscFunctionBegin;
   PetscCall(PetscMPIDataTypeToPetscDataType(dtype, &pdtype));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscCallMPI(MPI_File_write_at_all(fd, off, data, cnt, dtype, status));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -849,7 +844,7 @@ PetscErrorCode MPIU_File_read_at_all(MPI_File fd, MPI_Offset off, void *data, Pe
   PetscFunctionBegin;
   PetscCall(PetscMPIDataTypeToPetscDataType(dtype, &pdtype));
   PetscCallMPI(MPI_File_read_at_all(fd, off, data, cnt, dtype, status));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

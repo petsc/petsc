@@ -215,14 +215,14 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscCall(DMSetFromOptions(*dm));
 
   /* If requested convert to a format suitable for non-conforming adaptive mesh refinement */
-  if (user->p4est) {
+  if (user->p4est == PETSC_TRUE) {
     PetscInt dim;
     DM       dmConv;
 
     PetscCall(DMGetDimension(*dm, &dim));
     PetscCheck(dim == 2 || dim == 3, comm, PETSC_ERR_SUP, "p4est support not for dimension %" PetscInt_FMT, dim);
     PetscCall(DMConvert(*dm, dim == 3 ? DMP8EST : DMP4EST, &dmConv));
-    if (dmConv) {
+    if (dmConv != NULL) {
       PetscCall(DMDestroy(dm));
       PetscCall(DMSetOptionsPrefix(dmConv, "mesh_"));
       PetscCall(DMSetFromOptions(dmConv));
@@ -287,7 +287,7 @@ static PetscErrorCode SetupProblem(DM dm, DM fdm, AppCtx *user)
   PetscCall(DMCreateLocalVector(dmAux, &auxData));
   PetscCall(DMCreateGlobalVector(dmAux, &auxDataGlobal));
   PetscCall(PetscObjectSetName((PetscObject)auxData, ""));
-  if (!fdm) {
+  if (fdm == NULL) {
     switch (user->rhs) {
     case RHS_CONSTANT:
       auxFuncs[0] = rhs_constant;
@@ -379,7 +379,7 @@ static PetscErrorCode SetupProblem(DM dm, DM fdm, AppCtx *user)
 
   /* Iterate on coarser mesh if present */
   PetscCall(DMGetCoarseDM(dm, &cdm));
-  if (cdm) PetscCall(SetupProblem(cdm, dm, user));
+  if (cdm != NULL) PetscCall(SetupProblem(cdm, dm, user));
 
   PetscCall(PetscFEDestroy(&fe));
   PetscCall(PetscFEDestroy(&fe_rhs));

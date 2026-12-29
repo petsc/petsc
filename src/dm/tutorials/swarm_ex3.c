@@ -9,7 +9,7 @@ static char help[] = "Tests DMSwarm with DMShell\n\n";
 
 PetscErrorCode _DMLocatePoints_DMDARegular_IS(DM dm, Vec pos, IS *iscell)
 {
-  PetscInt           p, n, bs, npoints, si, sj, milocal, mjlocal, mx, my;
+  PetscInt           n, bs, npoints, si, sj, milocal, mjlocal, mx, my;
   DM                 dmregular;
   PetscInt          *cellidx;
   const PetscScalar *coor;
@@ -31,7 +31,7 @@ PetscErrorCode _DMLocatePoints_DMDARegular_IS(DM dm, Vec pos, IS *iscell)
   dy = 2.0 / ((PetscReal)my);
 
   PetscCall(VecGetArrayRead(pos, &coor));
-  for (p = 0; p < npoints; p++) {
+  for (PetscInt p = 0; p < npoints; p++) {
     PetscReal coorx, coory;
     PetscInt  mi, mj;
 
@@ -60,7 +60,7 @@ PetscErrorCode DMLocatePoints_DMDARegular(DM dm, Vec pos, DMPointLocationType lt
 {
   IS              iscell;
   PetscSFNode    *cells;
-  PetscInt        p, bs, npoints, nfound;
+  PetscInt        bs, npoints, nfound;
   const PetscInt *boxCells;
 
   PetscFunctionBegin;
@@ -72,7 +72,7 @@ PetscErrorCode DMLocatePoints_DMDARegular(DM dm, Vec pos, DMPointLocationType lt
   PetscCall(PetscMalloc1(npoints, &cells));
   PetscCall(ISGetIndices(iscell, &boxCells));
 
-  for (p = 0; p < npoints; p++) {
+  for (PetscInt p = 0; p < npoints; p++) {
     cells[p].rank  = 0;
     cells[p].index = DMLOCATEPOINT_POINT_NOT_FOUND;
     cells[p].index = boxCells[p];
@@ -99,7 +99,7 @@ PetscErrorCode SwarmViewGP(DM dms, const char prefix[])
 {
   PetscReal  *array;
   PetscInt   *iarray;
-  PetscInt    npoints, p, bs;
+  PetscInt    npoints, bs;
   FILE       *fp;
   char        name[PETSC_MAX_PATH_LEN];
   PetscMPIInt rank;
@@ -108,11 +108,11 @@ PetscErrorCode SwarmViewGP(DM dms, const char prefix[])
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN - 1, "%s-rank%d.gp", prefix, rank));
   fp = fopen(name, "w");
-  PetscCheck(fp, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file %s", name);
+  PetscCheck(fp != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file %s", name);
   PetscCall(DMSwarmGetLocalSize(dms, &npoints));
   PetscCall(DMSwarmGetField(dms, DMSwarmPICField_coor, &bs, NULL, (void **)&array));
   PetscCall(DMSwarmGetField(dms, "itag", NULL, NULL, (void **)&iarray));
-  for (p = 0; p < npoints; p++) fprintf(fp, "%+1.4e %+1.4e %1.4e\n", array[2 * p], array[2 * p + 1], (double)iarray[p]);
+  for (PetscInt p = 0; p < npoints; p++) fprintf(fp, "%+1.4e %+1.4e %1.4e\n", array[2 * p], array[2 * p + 1], (double)iarray[p]);
   PetscCall(DMSwarmRestoreField(dms, "itag", NULL, NULL, (void **)&iarray));
   PetscCall(DMSwarmRestoreField(dms, DMSwarmPICField_coor, &bs, NULL, (void **)&array));
   fclose(fp);
@@ -127,9 +127,9 @@ PetscErrorCode ex3_1(void)
 {
   DM          dms, dmcell, dmregular;
   PetscMPIInt rank;
-  PetscInt    p, bs, nlocal, overlap, mx, tk;
-  PetscReal   dx;
-  PetscReal  *array, dt;
+  PetscInt    bs, nlocal, overlap, mx;
+  PetscReal   dx, dt;
+  PetscReal  *array;
   PetscInt   *iarray;
   PetscRandom rand;
 
@@ -165,10 +165,9 @@ PetscErrorCode ex3_1(void)
   PetscCall(DMSwarmRegisterPetscDatatypeField(dms, "itag", 1, PETSC_INT));
   PetscCall(DMSwarmFinalizeFieldRegister(dms));
   {
-    PetscInt           si, sj, milocal, mjlocal;
+    PetscInt           si, sj, milocal, mjlocal, cnt;
     const PetscScalar *LA_coors;
     Vec                coors;
-    PetscInt           cnt;
 
     PetscCall(DMDAGetCorners(dmregular, &si, &sj, NULL, &milocal, &mjlocal, NULL));
     PetscCall(DMGetCoordinates(dmregular, &coors));
@@ -179,7 +178,7 @@ PetscErrorCode ex3_1(void)
     cnt = 0;
     PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &rand));
     PetscCall(PetscRandomSetInterval(rand, -1.0, 1.0));
-    for (p = 0; p < nlocal; p++) {
+    for (PetscInt p = 0; p < nlocal; p++) {
       PetscReal px, py, rx, ry, r2;
 
       PetscCall(PetscRandomGetValueReal(rand, &rx));
@@ -202,7 +201,7 @@ PetscErrorCode ex3_1(void)
 
     PetscCall(DMSwarmGetLocalSize(dms, &nlocal));
     PetscCall(DMSwarmGetField(dms, "itag", &bs, NULL, (void **)&iarray));
-    for (p = 0; p < nlocal; p++) iarray[p] = (PetscInt)rank;
+    for (PetscInt p = 0; p < nlocal; p++) iarray[p] = (PetscInt)rank;
     PetscCall(DMSwarmRestoreField(dms, "itag", &bs, NULL, (void **)&iarray));
   }
 
@@ -210,13 +209,13 @@ PetscErrorCode ex3_1(void)
   PetscCall(SwarmViewGP(dms, "step0"));
 
   dt = 0.1;
-  for (tk = 1; tk < 20; tk++) {
+  for (PetscInt tk = 1; tk < 20; tk++) {
     char prefix[PETSC_MAX_PATH_LEN];
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Step %" PetscInt_FMT " \n", tk));
     /* push points */
     PetscCall(DMSwarmGetLocalSize(dms, &nlocal));
     PetscCall(DMSwarmGetField(dms, DMSwarmPICField_coor, &bs, NULL, (void **)&array));
-    for (p = 0; p < nlocal; p++) {
+    for (PetscInt p = 0; p < nlocal; p++) {
       PetscReal cx, cy, vx, vy;
 
       cx = array[2 * p];

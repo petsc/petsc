@@ -37,16 +37,12 @@ PETSC_INTERN PetscErrorCode PetscDALETKFGatherObsBbox(PetscInt dim, Vec xyz[], P
 {
   MPI_Comm           comm;
   PetscMPIInt        size, two_dim_mpi;
-  PetscInt           n_vert_local, obs_rstart, obs_rend, n_obs_local;
-  PetscInt           n_periodic = 0;
-  PetscInt           total_send = 0, total_recv = 0;
+  PetscInt           n_vert_local, obs_rstart, obs_rend, n_obs_local, n_periodic = 0, total_send = 0, total_recv = 0;
   PetscReal          local_bbox[2 * 3] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0}; /* layout: [vmin_0..vmin_{d-1}, vmax_0..vmax_{d-1}] */
   PetscReal         *all_bboxes        = NULL;
-  PetscInt          *send_counts = NULL, *send_displs = NULL, *recv_counts = NULL, *recv_displs = NULL;
-  PetscInt          *send_idx = NULL, *recv_idx = NULL, *pos = NULL;
+  PetscInt          *send_counts = NULL, *send_displs = NULL, *recv_counts = NULL, *recv_displs = NULL, *send_idx = NULL, *recv_idx = NULL, *pos = NULL;
   PetscReal         *send_crd = NULL, *recv_crd = NULL;
-  PetscMPIInt       *send_counts_mpi = NULL, *send_displs_mpi = NULL, *recv_counts_mpi = NULL, *recv_displs_mpi = NULL;
-  PetscMPIInt       *send_counts_crd = NULL, *send_displs_crd = NULL, *recv_counts_crd = NULL, *recv_displs_crd = NULL;
+  PetscMPIInt       *send_counts_mpi = NULL, *send_displs_mpi = NULL, *recv_counts_mpi = NULL, *recv_displs_mpi = NULL, *send_counts_crd = NULL, *send_displs_crd = NULL, *recv_counts_crd = NULL, *recv_displs_crd = NULL;
   const PetscScalar *obs_arr[3] = {NULL, NULL, NULL};
 
   PetscFunctionBegin;
@@ -123,7 +119,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFGatherObsBbox(PetscInt dim, Vec xyz[], P
 
     for (PetscInt d = 0; d < dim; ++d) coord_k[d] = PetscRealPart(obs_arr[d][k]);
     for (PetscMPIInt r = 0; r < size; ++r) {
-      if (PetscDALETKFCoordInBbox(dim, coord_k, &all_bboxes[(size_t)r * 2 * dim])) send_counts[r]++;
+      if (PetscDALETKFCoordInBbox(dim, coord_k, &all_bboxes[(size_t)r * 2 * dim]) == PETSC_TRUE) send_counts[r]++;
     }
   }
   for (PetscInt d = 0; d < dim; ++d) PetscCall(VecRestoreArrayRead(obs_vecs[d], &obs_arr[d]));
@@ -143,7 +139,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFGatherObsBbox(PetscInt dim, Vec xyz[], P
 
     for (PetscInt d = 0; d < dim; ++d) coord_k[d] = PetscRealPart(obs_arr[d][k]);
     for (PetscMPIInt r = 0; r < size; ++r) {
-      if (PetscDALETKFCoordInBbox(dim, coord_k, &all_bboxes[(size_t)r * 2 * dim])) {
+      if (PetscDALETKFCoordInBbox(dim, coord_k, &all_bboxes[(size_t)r * 2 * dim]) == PETSC_TRUE) {
         PetscInt p  = pos[r]++;
         send_idx[p] = obs_rstart + k;
         for (PetscInt d = 0; d < dim; ++d) send_crd[(size_t)p * dim + d] = coord_k[d];
@@ -236,7 +232,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFComputeObsCoords(Mat H, Vec xyz[], Petsc
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)H, &comm));
   for (PetscInt d = 0; d < 3; ++d) {
-    if (xyz[d]) {
+    if (xyz[d] != NULL) {
       PetscCheck(d == dim, comm, PETSC_ERR_ARG_WRONG, "Coordinate slots must be contiguous from xyz[0]; got NULL before xyz[%" PetscInt_FMT "]", d);
       dim++;
     }
@@ -258,7 +254,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFComputeObsCoords(Mat H, Vec xyz[], Petsc
 PETSC_INTERN PetscErrorCode PetscDALETKFDestroyObsCoords(PetscInt dim, Vec **obs_vecs)
 {
   PetscFunctionBegin;
-  if (!*obs_vecs) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*obs_vecs == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   for (PetscInt d = 0; d < dim; ++d) PetscCall(VecDestroy(&(*obs_vecs)[d]));
   PetscCall(PetscFree(*obs_vecs));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -287,7 +283,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFAssembleQFromCSR(Mat H, PetscInt n_vert_
   PetscCall(PetscStrcmp(mat_type, MATAIJKOKKOS, &is_aijkok));
   PetscCall(PetscStrcmp(mat_type, MATSEQAIJ, &is_seqaij));
   PetscCall(PetscStrcmp(mat_type, MATMPIAIJ, &is_mpiaij));
-  PetscCheck(is_aij || is_aijkok || is_seqaij || is_mpiaij, PetscObjectComm((PetscObject)H), PETSC_ERR_SUP, "Unsupported Q mat_type \"%s\"; expected MATAIJ or MATAIJKOKKOS", mat_type);
+  PetscCheck(is_aij == PETSC_TRUE || is_aijkok == PETSC_TRUE || is_seqaij == PETSC_TRUE || is_mpiaij == PETSC_TRUE, PetscObjectComm((PetscObject)H), PETSC_ERR_SUP, "Unsupported Q mat_type \"%s\"; expected MATAIJ or MATAIJKOKKOS", mat_type);
   PetscCall(PetscObjectGetComm((PetscObject)H, &comm));
   PetscCall(MatGetOwnershipRange(H, &cstart, &cend));
 
@@ -298,8 +294,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFAssembleQFromCSR(Mat H, PetscInt n_vert_
   PetscCall(PetscCalloc1(n_vert_local, &d_nnz));
   PetscCall(PetscCalloc1(n_vert_local, &o_nnz));
   for (PetscInt i = 0; i < n_vert_local; ++i) {
-    PetscInt nnz = row_counts[i];
-    PetscInt off = row_offsets[i];
+    PetscInt nnz = row_counts[i], off = row_offsets[i];
     for (PetscInt k = 0; k < nnz; ++k) {
       PetscInt col = col_indices[off + k];
       if (col >= cstart && col < cend) d_nnz[i]++;
@@ -314,9 +309,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFAssembleQFromCSR(Mat H, PetscInt n_vert_
   PetscCall(PetscFree(o_nnz));
 
   for (PetscInt i = 0; i < n_vert_local; ++i) {
-    PetscInt global_row = rstart + i;
-    PetscInt nnz        = row_counts[i];
-    PetscInt off        = row_offsets[i];
+    PetscInt global_row = rstart + i, nnz = row_counts[i], off = row_offsets[i];
     PetscCall(MatSetValues(*Q, 1, &global_row, nnz, &col_indices[off], &values[off], INSERT_VALUES));
   }
   PetscCall(MatAssemblyBegin(*Q, MAT_FINAL_ASSEMBLY));
@@ -352,8 +345,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLogQStats(Mat Q, PetscDALETKFLocalizatio
 */
 static PetscErrorCode PetscDALETKFCreateLocalizationMat_AIJ(PetscDALETKFLocalizationType type, PetscReal radius, Vec xyz[], PetscReal bd[], Mat H, Mat *Q, PetscInt *max_nnz_local, PetscInt *n_nnz_local)
 {
-  PetscInt     dim, n_vert_local, n_obs_global, n_obs_local, n_obs_cand;
-  PetscInt     total_nnz   = 0;
+  PetscInt     dim, n_vert_local, n_obs_global, n_obs_local, n_obs_cand, total_nnz = 0;
   PetscInt64   total_nnz64 = 0;
   PetscInt     row_max     = 0;
   PetscInt    *row_counts, *row_offsets, *col_indices, *obs_global_idx;
@@ -421,8 +413,7 @@ static PetscErrorCode PetscDALETKFCreateLocalizationMat_AIJ(PetscDALETKFLocaliza
      is debug-only insurance against future drift in LETKFRowWeight itself. */
   PetscCall(PetscMalloc2(total_nnz, &col_indices, total_nnz, &values));
   for (PetscInt i = 0; i < n_vert_local; ++i) {
-    PetscInt offset = row_offsets[i];
-    PetscInt pos    = 0;
+    PetscInt offset = row_offsets[i], pos = 0;
     for (PetscInt j = 0; j < n_obs_cand; ++j) {
       PetscReal w = LETKFRowWeight(type, radius, cutoff2, dim, &vertex_coords[i * dim], &obs_coords[j * dim], bd);
       if (w > 0.0) {
@@ -473,7 +464,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFCreateLocalizationMat(PetscDALETKFLocali
   PetscCheck(radius > 0, comm, PETSC_ERR_ARG_OUTOFRANGE, "Localization radius must be positive, got %g", (double)radius);
   /* xyz[] contiguity and dim>=1 are enforced by PetscDALETKFComputeObsCoords() inside the backends. */
 #if PetscDefined(HAVE_KOKKOS_KERNELS) && !PetscDefined(USE_COMPLEX)
-  if (use_kokkos) {
+  if (use_kokkos == PETSC_TRUE) {
     PetscCall(PetscDALETKFCreateLocalizationMat_Kokkos(type, radius, xyz, bd, H, Q, max_nnz_local, n_nnz_local));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

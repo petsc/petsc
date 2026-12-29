@@ -53,7 +53,7 @@ typedef struct {
 
 PetscErrorCode read_data(PetscInt *pnnode, PetscInt *pnbranch, Node **pnode, Branch **pbranch, PetscInt **pedgelist)
 {
-  PetscInt  nnode, nbranch, i;
+  PetscInt  nnode, nbranch;
   Branch   *branch;
   Node     *node;
   PetscInt *edgelist;
@@ -64,13 +64,13 @@ PetscErrorCode read_data(PetscInt *pnnode, PetscInt *pnbranch, Node **pnode, Bra
 
   PetscCall(PetscCalloc2(nnode, &node, nbranch, &branch));
 
-  for (i = 0; i < nnode; i++) {
+  for (PetscInt i = 0; i < nnode; i++) {
     node[i].id  = i;
     node[i].inj = 0;
     node[i].gr  = PETSC_FALSE;
   }
 
-  for (i = 0; i < nbranch; i++) {
+  for (PetscInt i = 0; i < nbranch; i++) {
     branch[i].id  = i;
     branch[i].r   = 1.0;
     branch[i].bat = 0;
@@ -94,7 +94,7 @@ PetscErrorCode read_data(PetscInt *pnnode, PetscInt *pnbranch, Node **pnode, Bra
   */
   PetscCall(PetscCalloc1(2 * nbranch, &edgelist));
 
-  for (i = 0; i < nbranch; i++) {
+  for (PetscInt i = 0; i < nbranch; i++) {
     switch (i) {
     case 0:
       edgelist[2 * i]     = 0;
@@ -138,8 +138,9 @@ PetscErrorCode FormOperator(DM dmnetwork, Mat A, Vec b)
 {
   Branch         *branch;
   Node           *node;
-  PetscInt        e, v, vStart, vEnd, eStart, eEnd;
-  PetscInt        lofst, lofst_to, lofst_fr, row[2], col[6];
+  PetscInt        vStart, vEnd, eStart, eEnd, lofst, lofst_to, lofst_fr;
+  PetscInt        row[2];
+  PetscInt        col[6];
   PetscBool       ghost;
   const PetscInt *cone;
   PetscScalar    *barr, val[6];
@@ -159,7 +160,7 @@ PetscErrorCode FormOperator(DM dmnetwork, Mat A, Vec b)
     Node equations:   sum(i_to) - sum(i_from) = i_source
    */
   PetscCall(DMNetworkGetEdgeRange(dmnetwork, &eStart, &eEnd));
-  for (e = 0; e < eEnd; e++) {
+  for (PetscInt e = 0; e < eEnd; e++) {
     PetscCall(DMNetworkGetComponent(dmnetwork, e, 0, NULL, (void **)&branch, NULL));
     PetscCall(DMNetworkGetLocalVecOffset(dmnetwork, e, ALL_COMPONENTS, &lofst));
 
@@ -184,7 +185,7 @@ PetscErrorCode FormOperator(DM dmnetwork, Mat A, Vec b)
     PetscCall(DMNetworkGetComponent(dmnetwork, cone[0], 0, NULL, (void **)&node, NULL));
 
     /* from node */
-    if (!node->gr) { /* not a boundary node */
+    if (node->gr == PETSC_FALSE) { /* not a boundary node */
       row[0] = lofst_fr;
       col[0] = lofst;
       val[0] = -1;
@@ -194,7 +195,7 @@ PetscErrorCode FormOperator(DM dmnetwork, Mat A, Vec b)
     /* to node */
     PetscCall(DMNetworkGetComponent(dmnetwork, cone[1], 0, NULL, (void **)&node, NULL));
 
-    if (!node->gr) { /* not a boundary node */
+    if (node->gr == PETSC_FALSE) { /* not a boundary node */
       row[0] = lofst_to;
       col[0] = lofst;
       val[0] = 1;
@@ -204,13 +205,13 @@ PetscErrorCode FormOperator(DM dmnetwork, Mat A, Vec b)
 
   /* set rhs b for Node equation */
   PetscCall(DMNetworkGetVertexRange(dmnetwork, &vStart, &vEnd));
-  for (v = vStart; v < vEnd; v++) {
+  for (PetscInt v = vStart; v < vEnd; v++) {
     PetscCall(DMNetworkIsGhostVertex(dmnetwork, v, &ghost));
-    if (!ghost) {
+    if (ghost == PETSC_FALSE) {
       PetscCall(DMNetworkGetComponent(dmnetwork, v, 0, NULL, (void **)&node, NULL));
       PetscCall(DMNetworkGetLocalVecOffset(dmnetwork, v, ALL_COMPONENTS, &lofst));
 
-      if (node->gr) { /* a boundary node */
+      if (node->gr == PETSC_TRUE) { /* a boundary node */
         row[0] = lofst;
         col[0] = lofst;
         val[0] = 1;
@@ -230,7 +231,7 @@ PetscErrorCode FormOperator(DM dmnetwork, Mat A, Vec b)
 
 int main(int argc, char **argv)
 {
-  PetscInt    i, nnode = 0, nbranch = 0, eStart, eEnd, vStart, vEnd;
+  PetscInt    nnode = 0, nbranch = 0, eStart, eEnd, vStart, vEnd;
   PetscMPIInt size, rank;
   DM          dmnetwork;
   Vec         x, b;
@@ -265,10 +266,10 @@ int main(int argc, char **argv)
   /* Add network components (physical parameters of nodes and branches) and num of variables */
   if (rank == 0) {
     PetscCall(DMNetworkGetEdgeRange(dmnetwork, &eStart, &eEnd));
-    for (i = eStart; i < eEnd; i++) PetscCall(DMNetworkAddComponent(dmnetwork, i, componentkey[1], &branch[i - eStart], 1));
+    for (PetscInt i = eStart; i < eEnd; i++) PetscCall(DMNetworkAddComponent(dmnetwork, i, componentkey[1], &branch[i - eStart], 1));
 
     PetscCall(DMNetworkGetVertexRange(dmnetwork, &vStart, &vEnd));
-    for (i = vStart; i < vEnd; i++) PetscCall(DMNetworkAddComponent(dmnetwork, i, componentkey[0], &node[i - vStart], 1));
+    for (PetscInt i = vStart; i < vEnd; i++) PetscCall(DMNetworkAddComponent(dmnetwork, i, componentkey[0], &node[i - vStart], 1));
   }
 
   /* Network partitioning and distribution of data */

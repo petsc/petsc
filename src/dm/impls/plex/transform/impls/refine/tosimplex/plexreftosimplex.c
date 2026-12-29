@@ -2,20 +2,16 @@
 
 static PetscErrorCode DMPlexTransformView_ToSimplex(DMPlexTransform tr, PetscViewer viewer)
 {
-  PetscBool isascii;
+  PetscBool   isascii;
+  const char *name;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    const char *name;
-
-    PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "ToSimplex refinement %s\n", name ? name : ""));
-  } else {
-    SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
-  }
+  PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
+  PetscCall(PetscObjectGetName((PetscObject)tr, &name));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "ToSimplex refinement %s\n", name != NULL ? name : ""));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -72,7 +68,7 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_ToSimplex(DMPlexTrans
   *onew = o;
   if (!so) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMPlexRefineToSimplexGetReflect(tr, &reflect));
-  if (reflect) quad_tri = quad_tri_reflect;
+  if (reflect == PETSC_TRUE) quad_tri = quad_tri_reflect;
   else quad_tri = quad_tri_noreflect;
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(DMGetDimension(dm, &dim));
@@ -91,9 +87,7 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_ToSimplex(DMPlexTrans
     default:
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cell type %s is not produced by %s", DMPolytopeTypes[tct], DMPolytopeTypes[sct]);
     }
-  } else {
-    PetscCall(DMPlexTransformGetSubcellOrientationIdentity(tr, sct, sp, so, tct, r, o, rnew, onew));
-  }
+  } else PetscCall(DMPlexTransformGetSubcellOrientationIdentity(tr, sct, sp, so, tct, r, o, rnew, onew));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -140,9 +134,9 @@ static PetscErrorCode DMPlexTransformCellRefine_ToSimplex(DMPlexTransform tr, DM
   };
 
   PetscFunctionBeginHot;
-  if (rt) *rt = 0;
+  if (rt != NULL) *rt = 0;
   PetscCall(DMPlexRefineToSimplexGetReflect(tr, &reflect));
-  if (reflect) {
+  if (reflect == PETSC_TRUE) {
     quadC = quadC_reflect;
     quadO = quadO_reflect;
   } else {
@@ -157,9 +151,7 @@ static PetscErrorCode DMPlexTransformCellRefine_ToSimplex(DMPlexTransform tr, DM
     *size   = quadS;
     *cone   = quadC;
     *ornt   = quadO;
-  } else {
-    PetscCall(DMPlexTransformCellTransformIdentity(tr, source, p, rt, Nt, target, size, cone, ornt));
-  }
+  } else PetscCall(DMPlexTransformCellTransformIdentity(tr, source, p, rt, Nt, target, size, cone, ornt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -171,7 +163,7 @@ static PetscErrorCode DMPlexTransformSetFromOptions_ToSimplex(DMPlexTransform tr
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "DMPlexRefine ToSimplex Options");
   PetscCall(PetscOptionsBool("-dm_plex_transform_tosimplex_reflect", "Reflect the transformation", "", ts->reflect, &reflect, &flg));
-  if (flg) PetscCall(DMPlexRefineToSimplexSetReflect(tr, reflect));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexRefineToSimplexSetReflect(tr, reflect));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }

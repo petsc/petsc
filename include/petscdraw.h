@@ -163,7 +163,7 @@ PETSC_EXTERN PetscClassId PETSC_DRAWLG_CLASSID;
 PETSC_EXTERN PetscErrorCode PetscDrawLGCreate(PetscDraw, PetscInt, PetscDrawLG *);
 PETSC_EXTERN PetscErrorCode PetscDrawLGDestroy(PetscDrawLG *);
 PETSC_EXTERN PetscErrorCode PetscDrawLGAddPoint(PetscDrawLG, const PetscReal *, const PetscReal *);
-PETSC_EXTERN PetscErrorCode PetscDrawLGAddCommonPoint(PetscDrawLG, const PetscReal, const PetscReal *);
+PETSC_EXTERN PetscErrorCode PetscDrawLGAddCommonPoint(PetscDrawLG, PetscReal, const PetscReal *);
 PETSC_EXTERN PetscErrorCode PetscDrawLGAddPoints(PetscDrawLG, PetscInt, PetscReal **, PetscReal **);
 PETSC_EXTERN PetscErrorCode PetscDrawLGDraw(PetscDrawLG);
 PETSC_EXTERN PetscErrorCode PetscDrawLGSave(PetscDrawLG);
@@ -293,7 +293,7 @@ M*/
       PetscXIOErrorHandlerFn *volatile _Petsc_xioerrhdl = PETSC_NULLPTR; \
       PetscBool _Petsc_isdrawx, _Petsc_xioerr = PETSC_FALSE; \
       PetscCall(PetscObjectTypeCompare((PetscObject)(draw), PETSC_DRAW_X, &_Petsc_isdrawx)); \
-      if (_Petsc_isdrawx) { \
+      if (_Petsc_isdrawx == PETSC_TRUE) { \
         PetscCall(PetscMemcpy(&_Petsc_jmpbuf, &PetscXIOErrorHandlerJumpBuf, sizeof(_Petsc_jmpbuf))); \
         _Petsc_xioerrhdl = PetscSetXIOErrorHandler(PetscXIOErrorHandlerJump); \
         if (setjmp(PetscXIOErrorHandlerJumpBuf)) { \
@@ -337,11 +337,11 @@ M*/
 .seealso: `PetscDraw`, `PetscDrawCollectiveBegin()`
 M*/
   #define PetscDrawCollectiveEnd(draw) \
-    if (_Petsc_isdrawx) { \
+    if (_Petsc_isdrawx == PETSC_TRUE) { \
       (void)PetscSetXIOErrorHandler(_Petsc_xioerrhdl); \
       PetscCall(PetscMemcpy(&PetscXIOErrorHandlerJumpBuf, &_Petsc_jmpbuf, sizeof(PetscXIOErrorHandlerJumpBuf))); \
       PetscCallMPI(MPI_Allreduce(MPI_IN_PLACE, &_Petsc_xioerr, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)(draw)))); \
-      if (_Petsc_xioerr) { \
+      if (_Petsc_xioerr == PETSC_TRUE) { \
         PetscCall(PetscDrawSetType((draw), PETSC_DRAW_NULL)); \
         PetscFunctionReturn(PETSC_SUCCESS); \
       } \

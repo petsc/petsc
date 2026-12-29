@@ -27,7 +27,7 @@ PETSC_INTERN PetscErrorCode PetscLogHandlerCreate_ROCTX(PetscLogHandler);
 static PetscErrorCode PetscLogHandlerRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (PetscLogHandlerRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscLogHandlerRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscLogHandlerRegisterAllCalled = PETSC_TRUE;
   PetscCall(PetscLogHandlerRegister(PETSCLOGHANDLERDEFAULT, PetscLogHandlerCreate_Default));
   PetscCall(PetscLogHandlerRegister(PETSCLOGHANDLERNESTED, PetscLogHandlerCreate_Nested));
@@ -98,11 +98,11 @@ PetscErrorCode PetscLogHandlerSetType(PetscLogHandler handler, PetscLogHandlerTy
   PetscFunctionBegin;
   PetscValidHeaderSpecific(handler, PETSCLOGHANDLER_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)handler, name, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscLogHandlerRegisterAll());
   PetscCall(PetscFunctionListFind(PetscLogHandlerList, name, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)handler), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscLogHandler type: %s", name);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)handler), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscLogHandler type: %s", name);
 
   PetscTryTypeMethod(handler, destroy);
   handler->ops->destroy = NULL;
@@ -149,7 +149,7 @@ static PetscErrorCode PetscLogHandlerFinalizePackage(void)
 PetscErrorCode PetscLogHandlerPackageInitialize(void)
 {
   PetscFunctionBegin;
-  if (PetscLogHandlerPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscLogHandlerPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscLogHandlerPackageInitialized = PETSC_TRUE;
 
   PetscCall(PetscClassIdRegister("PETSc Log Handler", &PETSCLOGHANDLER_CLASSID));

@@ -32,7 +32,7 @@ PETSC_EXTERN void dmplexgetcellfields_(DM *dm, IS *cellIS, Vec *locX, Vec *locX_
   if (*ierr) return;
   *ierr = PetscDSGetTotalDimension(prob, &totDim);
   if (*ierr) return;
-  if (locA) {
+  if (locA != NULL) {
     DM      dmAux;
     PetscDS probAux;
 
@@ -45,9 +45,9 @@ PETSC_EXTERN void dmplexgetcellfields_(DM *dm, IS *cellIS, Vec *locX, Vec *locX_
   }
   *ierr = F90Array1dCreate((void *)u, MPIU_SCALAR, 1, numCells * totDim, uPtr PETSC_F90_2PTR_PARAM(uPtrd));
   if (*ierr) return;
-  *ierr = F90Array1dCreate((void *)u_t, MPIU_SCALAR, 1, locX_t ? numCells * totDim : 0, utPtr PETSC_F90_2PTR_PARAM(utPtrd));
+  *ierr = F90Array1dCreate((void *)u_t, MPIU_SCALAR, 1, locX_t != NULL ? numCells * totDim : 0, utPtr PETSC_F90_2PTR_PARAM(utPtrd));
   if (*ierr) return;
-  *ierr = F90Array1dCreate((void *)a, MPIU_SCALAR, 1, locA ? numCells * totDimAux : 0, aPtr PETSC_F90_2PTR_PARAM(aPtrd));
+  *ierr = F90Array1dCreate((void *)a, MPIU_SCALAR, 1, locA != NULL ? numCells * totDimAux : 0, aPtr PETSC_F90_2PTR_PARAM(aPtrd));
 }
 
 PETSC_EXTERN void dmplexrestorecellfields_(DM *dm, IS *cellIS, Vec *locX, Vec *locX_t, Vec *locA, F90Array1d *uPtr, F90Array1d *utPtr, F90Array1d *aPtr, int *ierr PETSC_F90_2PTR_PROTO(uPtrd) PETSC_F90_2PTR_PROTO(utPtrd) PETSC_F90_2PTR_PROTO(aPtrd))
@@ -60,7 +60,7 @@ PETSC_EXTERN void dmplexrestorecellfields_(DM *dm, IS *cellIS, Vec *locX, Vec *l
   if (*ierr) return;
   *ierr = F90Array1dAccess(aPtr, MPIU_SCALAR, (void **)&a PETSC_F90_2PTR_PARAM(aPtrd));
   if (*ierr) return;
-  *ierr = DMPlexRestoreCellFields(*dm, *cellIS, *locX, NULL, NULL, &u, u_t ? &u_t : NULL, a ? &a : NULL);
+  *ierr = DMPlexRestoreCellFields(*dm, *cellIS, *locX, NULL, NULL, &u, u_t != NULL ? &u_t : NULL, a != NULL ? &a : NULL);
   if (*ierr) return;
   *ierr = F90Array1dDestroy(uPtr, MPIU_SCALAR PETSC_F90_2PTR_PARAM(uPtrd));
   if (*ierr) return;

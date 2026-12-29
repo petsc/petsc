@@ -7,15 +7,14 @@ extern PetscErrorCode OutputTransformFFT(Mat, Vec, Vec);
 int                   main(int argc, char **args)
 {
   PetscMPIInt rank, size;
-  PetscInt    N0 = 3, N1 = 3, N2 = 3, N = N0 * N1 * N2;
+  PetscInt    N0 = 3, N1 = 3, N2 = 3, N = N0 * N1 * N2, DIM, vsize;
   PetscRandom rdm;
   PetscScalar a;
-  PetscReal   enorm;
+  PetscReal   enorm, fac;
   Vec         x, y, z, input, output;
   PetscBool   view = PETSC_FALSE, use_interface = PETSC_TRUE;
   Mat         A;
-  PetscInt    DIM, dim[3], vsize;
-  PetscReal   fac;
+  PetscInt    dim[3];
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));

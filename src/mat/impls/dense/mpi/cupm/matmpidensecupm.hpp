@@ -105,9 +105,7 @@ inline PetscErrorCode MatCreateMPIDenseCUPM(MPI_Comm comm, PetscInt m, PetscInt 
 namespace impl
 {
 
-// ==========================================================================================
 // MatDense_MPI_CUPM -- Private API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline constexpr Mat_MPIDense *MatDense_MPI_CUPM<T>::MatIMPLCast_(Mat m) noexcept
@@ -121,18 +119,16 @@ inline constexpr MatType MatDense_MPI_CUPM<T>::MATIMPLCUPM_() noexcept
   return MATMPIDENSECUPM();
 }
 
-// ==========================================================================================
-
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_MPI_CUPM<T>::SetPreallocation_(Mat A, PetscDeviceContext dctx, PetscScalar *device_array) noexcept
 {
+  auto &mimplA = MatIMPLCast(A)->A;
+
   PetscFunctionBegin;
-  if (auto &mimplA = MatIMPLCast(A)->A) {
+  if (mimplA != nullptr) {
     PetscCall(MatSetType(mimplA, MATSEQDENSECUPM()));
     PetscCall(MatDense_Seq_CUPM<T>::SetPreallocation(mimplA, dctx, device_array));
-  } else {
-    PetscCall(MatCreateSeqDenseCUPM<T>(PETSC_COMM_SELF, A->rmap->n, A->cmap->N, device_array, &mimplA, dctx));
-  }
+  } else PetscCall(MatCreateSeqDenseCUPM<T>(PETSC_COMM_SELF, A->rmap->n, A->cmap->N, device_array, &mimplA, dctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -141,11 +137,8 @@ template <bool to_host>
 inline PetscErrorCode MatDense_MPI_CUPM<T>::Convert_Dispatch_(Mat M, MatType, MatReuse reuse, Mat *newmat) noexcept
 {
   PetscFunctionBegin;
-  if (reuse == MAT_INITIAL_MATRIX) {
-    PetscCall(MatDuplicate(M, MAT_COPY_VALUES, newmat));
-  } else if (reuse == MAT_REUSE_MATRIX) {
-    PetscCall(MatCopy(M, *newmat, SAME_NONZERO_PATTERN));
-  }
+  if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(M, MAT_COPY_VALUES, newmat));
+  else if (reuse == MAT_REUSE_MATRIX) PetscCall(MatCopy(M, *newmat, SAME_NONZERO_PATTERN));
   {
     const auto B    = *newmat;
     const auto pobj = PetscObjectCast(B);
@@ -156,9 +149,7 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::Convert_Dispatch_(Mat M, MatType, Ma
     PetscCall(PetscStrFreeAllocpy(to_host ? VECSTANDARD : VecMPI_CUPM::VECCUPM(), &B->defaultvectype));
     PetscCall(PetscObjectChangeTypeName(pobj, to_host ? MATMPIDENSE : MATMPIDENSECUPM()));
 
-    // ============================================================
     // Composed Ops
-    // ============================================================
     MatComposeOp_CUPM(to_host, pobj, MatConvert_mpidensecupm_mpidense_C(), nullptr, Convert_MPIDenseCUPM_MPIDense);
     MatComposeOp_CUPM(to_host, pobj, MatProductSetFromOptions_mpiaij_mpidensecupm_C(), nullptr, MatProductSetFromOptions_MPIXAIJ_MPIDense);
     MatComposeOp_CUPM(to_host, pobj, MatProductSetFromOptions_mpiaijcupmsparse_mpidensecupm_C(), nullptr, MatProductSetFromOptions_MPIXAIJ_MPIDense);
@@ -176,21 +167,21 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::Convert_Dispatch_(Mat M, MatType, Ma
     MatComposeOp_CUPM(to_host, pobj, MatDenseCUPMSetPreallocation_C(), nullptr, SetPreallocation);
 
     if (to_host) {
-      if (auto &m_A = MatIMPLCast(B)->A) PetscCall(MatConvert(m_A, MATSEQDENSE, MAT_INPLACE_MATRIX, &m_A));
+      auto &m_A = MatIMPLCast(B)->A;
+
+      if (m_A != nullptr) PetscCall(MatConvert(m_A, MATSEQDENSE, MAT_INPLACE_MATRIX, &m_A));
       B->offloadmask = PETSC_OFFLOAD_CPU;
     } else {
-      if (auto &m_A = MatIMPLCast(B)->A) {
+      auto &m_A = MatIMPLCast(B)->A;
+
+      if (m_A != nullptr) {
         PetscCall(MatConvert(m_A, MATSEQDENSECUPM(), MAT_INPLACE_MATRIX, &m_A));
         B->offloadmask = PETSC_OFFLOAD_BOTH;
-      } else {
-        B->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
-      }
+      } else B->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
       PetscCall(BindToCPU(B, PETSC_FALSE));
     }
 
-    // ============================================================
     // Function Pointer Ops
-    // ============================================================
     MatSetOp_CUPM(to_host, B, getdiagonal, MatGetDiagonal_MPIDense, GetDiagonal);
     MatSetOp_CUPM(to_host, B, bindtocpu, nullptr, BindToCPU);
     MatSetOp_CUPM(to_host, B, getcurrentmemtype, nullptr, GetCurrentMemType);
@@ -198,9 +189,7 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::Convert_Dispatch_(Mat M, MatType, Ma
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // MatDense_MPI_CUPM -- Public API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline constexpr const char *MatDense_MPI_CUPM<T>::MatConvert_mpidensecupm_mpidense_C() noexcept
@@ -232,8 +221,6 @@ inline constexpr const char *MatDense_MPI_CUPM<T>::MatProductSetFromOptions_mpid
   return T == device::cupm::DeviceType::CUDA ? "MatProductSetFromOptions_mpidensecuda_mpiaijcusparse_C" : "MatProductSetFromOptions_mpidensehip_mpiaijhipsparse_C";
 }
 
-// ==========================================================================================
-
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_MPI_CUPM<T>::Create(Mat A) noexcept
 {
@@ -242,8 +229,6 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::Create(Mat A) noexcept
   PetscCall(Convert_MPIDense_MPIDenseCUPM(A, MATMPIDENSECUPM(), MAT_INPLACE_MATRIX, &A));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_MPI_CUPM<T>::BindToCPU(Mat A, PetscBool usehost) noexcept
@@ -254,16 +239,16 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::BindToCPU(Mat A, PetscBool usehost) 
   PetscFunctionBegin;
   PetscCheck(!mimpl->vecinuse, PetscObjectComm(pobj), PETSC_ERR_ORDER, "Need to call MatDenseRestoreColumnVec() first");
   PetscCheck(!mimpl->matinuse, PetscObjectComm(pobj), PETSC_ERR_ORDER, "Need to call MatDenseRestoreSubMatrix() first");
-  if (const auto mimpl_A = mimpl->A) PetscCall(MatBindToCPU(mimpl_A, usehost));
+  if (mimpl->A != nullptr) PetscCall(MatBindToCPU(mimpl->A, usehost));
   A->boundtocpu = usehost;
-  PetscCall(PetscStrFreeAllocpy(usehost ? PETSCRANDER48 : PETSCDEVICERAND(), &A->defaultrandtype));
-  if (!usehost) {
+  PetscCall(PetscStrFreeAllocpy(usehost == PETSC_TRUE ? PETSCRANDER48 : PETSCDEVICERAND(), &A->defaultrandtype));
+  if (usehost == PETSC_FALSE) {
     PetscBool iscupm;
 
     PetscCall(PetscObjectTypeCompare(PetscObjectCast(mimpl->cvec), VecMPI_CUPM::VECMPICUPM(), &iscupm));
-    if (!iscupm) PetscCall(VecDestroy(&mimpl->cvec));
+    if (iscupm == PETSC_FALSE) PetscCall(VecDestroy(&mimpl->cvec));
     PetscCall(PetscObjectTypeCompare(PetscObjectCast(mimpl->cmat), MATMPIDENSECUPM(), &iscupm));
-    if (!iscupm) PetscCall(MatDestroy(&mimpl->cmat));
+    if (iscupm == PETSC_FALSE) PetscCall(MatDestroy(&mimpl->cmat));
   }
 
   MatComposeOp_CUPM(usehost, pobj, "MatDenseGetColumnVec_C", MatDenseGetColumnVec_MPIDense, GetColumnVec<PETSC_MEMORY_ACCESS_READ_WRITE>);
@@ -275,7 +260,7 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::BindToCPU(Mat A, PetscBool usehost) 
 
   MatSetOp_CUPM(usehost, A, shift, MatShift_MPIDense, Shift);
 
-  if (const auto mimpl_cmat = mimpl->cmat) PetscCall(MatBindToCPU(mimpl_cmat, usehost));
+  if (mimpl->cmat != nullptr) PetscCall(MatBindToCPU(mimpl->cmat, usehost));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -295,8 +280,6 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::Convert_MPIDense_MPIDenseCUPM(Mat M,
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
-
 template <device::cupm::DeviceType T>
 template <PetscMemType mtype, PetscMemoryAccessMode access>
 inline PetscErrorCode MatDense_MPI_CUPM<T>::GetArray(Mat A, PetscScalar **array, PetscDeviceContext dctx) noexcept
@@ -304,7 +287,7 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::GetArray(Mat A, PetscScalar **array,
   auto &mimplA = MatIMPLCast(A)->A;
 
   PetscFunctionBegin;
-  if (!mimplA) PetscCall(MatCreateSeqDenseCUPM<T>(PETSC_COMM_SELF, A->rmap->n, A->cmap->N, nullptr, &mimplA, dctx));
+  if (mimplA == nullptr) PetscCall(MatCreateSeqDenseCUPM<T>(PETSC_COMM_SELF, A->rmap->n, A->cmap->N, nullptr, &mimplA, dctx));
   PetscCall(MatSeqDenseCUPMGetArray_Private<T, mtype, access>(mimplA, array, dctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -317,8 +300,6 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::RestoreArray(Mat A, PetscScalar **ar
   PetscCall(MatSeqDenseCUPMRestoreArray_Private<T, mtype, access>(MatIMPLCast(A)->A, array, dctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 template <PetscMemoryAccessMode access>
@@ -359,18 +340,16 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::RestoreColumnVec(Mat A, PetscInt, Ve
 
   PetscFunctionBegin;
   PetscCheck(mimpl->vecinuse, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Need to call MatDenseGetColumnVec() first");
-  PetscCheck(cvec, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing internal column vector");
+  PetscCheck(cvec != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing internal column vector");
   mimpl->vecinuse = 0;
 
   PetscCall(MatDenseCUPMRestoreArray_Private<T, access>(mimpl->A, const_cast<PetscScalar **>(&mimpl->ptrinuse)));
   if (access == PETSC_MEMORY_ACCESS_READ) PetscCall(VecLockReadPop(cvec));
   PetscCall(MatDense_Seq_CUPM<T>::ResetColumnVecArray(cvec));
 
-  if (v) *v = nullptr;
+  if (v != nullptr) *v = nullptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_MPI_CUPM<T>::PlaceArray(Mat A, const PetscScalar *array) noexcept
@@ -421,9 +400,8 @@ inline PetscErrorCode MatCreateDenseCUPM(MPI_Comm comm, PetscInt n, PetscInt m, 
   PetscFunctionBegin;
   PetscAssertPointer(A, 7);
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (size > 1) {
-    PetscCall(MatCreateMPIDenseCUPM<T>(comm, n, m, N, M, data, A, dctx));
-  } else {
+  if (size > 1) PetscCall(MatCreateMPIDenseCUPM<T>(comm, n, m, N, M, data, A, dctx));
+  else {
     if (n == PETSC_DECIDE) n = N;
     if (m == PETSC_DECIDE) m = M;
     // It's OK here if both are PETSC_DECIDE since PetscSplitOwnership() will catch that down

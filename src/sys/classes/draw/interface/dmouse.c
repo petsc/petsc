@@ -31,19 +31,19 @@ PetscErrorCode PetscDrawGetMouseButton(PetscDraw draw, PetscDrawButton *button, 
   PetscValidHeaderSpecific(draw, PETSC_DRAW_CLASSID, 1);
   PetscAssertPointer(button, 2);
   *button = PETSC_BUTTON_NONE;
-  if (!draw->ops->getmousebutton) PetscFunctionReturn(PETSC_SUCCESS);
+  if (draw->ops->getmousebutton == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscUseTypeMethod(draw, getmousebutton, button, x_user, y_user, x_phys, y_phys);
 
   PetscCallMPI(MPI_Bcast((PetscEnum *)button, 1, MPIU_ENUM, 0, PetscObjectComm((PetscObject)draw)));
-  if (x_user) bcast[0] = *x_user;
-  if (y_user) bcast[1] = *y_user;
-  if (x_phys) bcast[2] = *x_phys;
-  if (y_phys) bcast[3] = *y_phys;
+  if (x_user != NULL) bcast[0] = *x_user;
+  if (y_user != NULL) bcast[1] = *y_user;
+  if (x_phys != NULL) bcast[2] = *x_phys;
+  if (y_phys != NULL) bcast[3] = *y_phys;
   PetscCallMPI(MPI_Bcast(bcast, 4, MPIU_REAL, 0, PetscObjectComm((PetscObject)draw)));
-  if (x_user) *x_user = bcast[0];
-  if (y_user) *y_user = bcast[1];
-  if (x_phys) *x_phys = bcast[2];
-  if (y_phys) *y_phys = bcast[3];
+  if (x_user != NULL) *x_user = bcast[0];
+  if (y_user != NULL) *y_user = bcast[1];
+  if (x_phys != NULL) *x_phys = bcast[2];
+  if (y_phys != NULL) *y_phys = bcast[3];
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -48,7 +48,7 @@ PetscErrorCode MatMultMtM_SeqAIJ(Mat MtM, Vec xx, Vec yy)
 
   PetscFunctionBeginUser;
   PetscCall(MatShellGetContext(MtM, &matshellctx));
-  PetscCheck(matshellctx, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
+  PetscCheck(matshellctx != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
   PetscCall(MatMult(matshellctx->Mp, xx, matshellctx->ff));
   PetscCall(MatMult(matshellctx->MpTrans, matshellctx->ff, yy));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -60,7 +60,7 @@ PetscErrorCode MatMultAddMtM_SeqAIJ(Mat MtM, Vec xx, Vec yy, Vec zz)
 
   PetscFunctionBeginUser;
   PetscCall(MatShellGetContext(MtM, &matshellctx));
-  PetscCheck(matshellctx, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
+  PetscCheck(matshellctx != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
   PetscCall(MatMult(matshellctx->Mp, xx, matshellctx->ff));
   PetscCall(MatMultAdd(matshellctx->MpTrans, matshellctx->ff, yy, zz));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -83,16 +83,16 @@ PetscErrorCode createSwarm(const DM dm, PetscInt dim, DM *sw)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode makeSwarm(DM sw, const PetscInt dim, const PetscInt Np, const PetscReal xx[], const PetscReal yy[], const PetscReal zz[])
+static PetscErrorCode makeSwarm(DM sw, PetscInt dim, PetscInt Np, const PetscReal xx[], const PetscReal yy[], const PetscReal zz[])
 {
   PetscReal    *coords;
   PetscDataType dtype;
-  PetscInt      bs, p, zero = 0;
+  PetscInt      bs, zero = 0;
 
   PetscFunctionBeginUser;
   PetscCall(DMSwarmSetLocalSizes(sw, Np, zero));
   PetscCall(DMSwarmGetField(sw, "DMSwarmPIC_coor", &bs, &dtype, (void **)&coords));
-  for (p = 0; p < Np; p++) {
+  for (PetscInt p = 0; p < Np; p++) {
     coords[p * dim + 0] = xx[p];
     coords[p * dim + 1] = yy[p];
     if (dim == 3) coords[p * dim + 2] = zz[p];
@@ -133,17 +133,17 @@ static PetscErrorCode createMp(const DM dm, DM sw, Mat *Mp_out)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode particlesToGrid(const DM dm, DM sw, const PetscInt a_tid, const PetscInt dim, const PetscReal a_wp[], Vec rho, Mat M_p)
+static PetscErrorCode particlesToGrid(const DM dm, DM sw, PetscInt a_tid, PetscInt dim, const PetscReal a_wp[], Vec rho, Mat M_p)
 {
   PetscReal    *wq;
   PetscDataType dtype;
   Vec           ff;
-  PetscInt      bs, p, Np;
+  PetscInt      bs, Np;
 
   PetscFunctionBeginUser;
   PetscCall(DMSwarmGetField(sw, "w_q", &bs, &dtype, (void **)&wq));
   PetscCall(DMSwarmGetLocalSize(sw, &Np));
-  for (p = 0; p < Np; p++) wq[p] = a_wp[p];
+  for (PetscInt p = 0; p < Np; p++) wq[p] = a_wp[p];
   PetscCall(DMSwarmRestoreField(sw, "w_q", &bs, &dtype, (void **)&wq));
   PetscCall(PetscObjectSetName((PetscObject)rho, "rho"));
   PetscCall(DMSwarmCreateGlobalVectorFromField(sw, "w_q", &ff));
@@ -177,7 +177,7 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, const Vec rhs, Vec work_ferhs
   PetscCall(KSPSetOptionsPrefix(ksp, "ftop_"));
   PetscCall(KSPSetFromOptions(ksp));
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp, KSPLSQR, &is_lsqr));
-  if (!is_lsqr) {
+  if (is_lsqr == PETSC_FALSE) {
     PetscCall(MatGetLocalSize(M_p, &M, &N));
     if (N > M) {
       PetscCall(PetscInfo(ksp, " M (%" PetscInt_FMT ") < M (%" PetscInt_FMT ") more vertices than particles: revert to lsqr\n", M, N));
@@ -222,7 +222,7 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, const Vec rhs, Vec work_ferhs
           }
           PetscCall(MatSetValue(D, i, i, dot, INSERT_VALUES));
         }
-        if (D) {
+        if (D != NULL) {
           PetscCall(MatAssemblyBegin(D, MAT_FINAL_ASSEMBLY));
           PetscCall(MatAssemblyEnd(D, MAT_FINAL_ASSEMBLY));
           PetscCall(PetscInfo(M_p, "createMtMKSP Have %" PetscInt_FMT " eqs, nzl = %" PetscInt_FMT "\n", N, nzl));
@@ -235,21 +235,19 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, const Vec rhs, Vec work_ferhs
       }
     }
   }
-  if (is_lsqr) {
+  if (is_lsqr == PETSC_TRUE) {
     PC        pc2;
     PetscBool is_bjac;
     PetscCall(KSPGetPC(ksp, &pc2));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc2, PCBJACOBI, &is_bjac));
-    if (is_bjac) {
+    if (is_bjac == PETSC_TRUE) {
       PetscCall(DMSwarmCreateMassMatrixSquare(sw, dm, &PM_p));
       PetscCall(KSPSetOperators(ksp, M_p, PM_p));
-    } else {
-      PetscCall(KSPSetOperators(ksp, M_p, M_p));
-    }
+    } else PetscCall(KSPSetOperators(ksp, M_p, M_p));
     PetscCall(MatViewFromOptions(M_p, NULL, "-ftop2_Mp_mat_view"));
   }
   PetscCall(DMSwarmCreateGlobalVectorFromField(sw, "w_q", &ff)); // this grabs access
-  if (!is_lsqr) {
+  if (is_lsqr == PETSC_FALSE) {
     PetscCall(KSPSolve(ksp, work_ferhs, matshellctx->uu));
     // 3) with Moore-Penrose apply Mp: M_p (Mp' Mp)^-1 M
     PetscCall(MatMult(M_p, matshellctx->uu, ff));
@@ -274,7 +272,7 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, const Vec rhs, Vec work_ferhs
 //
 // add grid to arg 'globSwarmArray[].w_q'
 //
-PetscErrorCode gridToParticles_private(DM grid_dm[], DM globSwarmArray[], const PetscInt dim, const PetscInt v_target, const PetscInt numthreads, const PetscInt num_vertices, const PetscInt global_vertex_id, Mat globMpArray[], Mat g_Mass[], Vec t_fhat[][EX30_MAX_NUM_THRDS], PetscReal moments[], Vec globXArray[], LandauCtx *ctx)
+PetscErrorCode gridToParticles_private(DM grid_dm[], DM globSwarmArray[], PetscInt dim, PetscInt v_target, PetscInt numthreads, PetscInt num_vertices, PetscInt global_vertex_id, Mat globMpArray[], Mat g_Mass[], Vec t_fhat[][EX30_MAX_NUM_THRDS], PetscReal moments[], Vec globXArray[], LandauCtx *ctx)
 {
   PetscErrorCode ierr = (PetscErrorCode)0; // used for inside thread loops
 
@@ -374,7 +372,7 @@ static PetscErrorCode PostStep(TS ts)
 
   PetscFunctionBeginUser;
   PetscCall(TSGetApplicationContext(ts, &printCtx));
-  if (!printCtx->print && !printCtx->print_entropy) PetscFunctionReturn(PETSC_SUCCESS);
+  if (printCtx->print == PETSC_FALSE && printCtx->print_entropy == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   ctx = printCtx->ctx;
   if (printCtx->v_target < printCtx->global_vertex_id_0 || printCtx->v_target >= printCtx->global_vertex_id_0 + ctx->batch_sz) PetscFunctionReturn(PETSC_SUCCESS);
   for (PetscInt i = 0; i < 5; i++) moments[i] = 0;
@@ -387,7 +385,7 @@ static PetscErrorCode PostStep(TS ts)
   PetscCall(TSGetStepNumber(ts, &n));
   PetscCall(TSGetTime(ts, &t));
   PetscCall(DMCompositeGetAccessArray(pack, X, nDMs, NULL, printCtx->globXArray));
-  if (printCtx->print_entropy && printCtx->v_target >= 0 && 0) {
+  if (printCtx->print_entropy == PETSC_TRUE && printCtx->v_target >= 0 && 0) {
     for (PetscInt grid = 0; grid < ctx->num_grids; grid++) {
       PetscDataType dtype;
       PetscReal    *wp, *coords;
@@ -433,7 +431,7 @@ static PetscErrorCode PostStep(TS ts)
     }
     PetscCall(PetscInfo(X, "%4d) time %e, Landau particle moments: 0: %18.12e 1: %19.12e 2: %18.12e entropy: %e loss %e. energy = %e + %e + %e\n", (int)n, (double)t, (double)moments[0], (double)moments[1], (double)moments[2], (double)moments[3], (double)(moments[4] / moments[0]), (double)e_grid[0], (double)e_grid[1], (double)e_grid[2]));
   }
-  if (printCtx->print && printCtx->g_target >= 0) {
+  if (printCtx->print == PETSC_TRUE && printCtx->g_target >= 0) {
     PetscInt         grid   = printCtx->g_target, id;
     static PetscReal last_t = -100000, period = .5;
     if (last_t == -100000) last_t = -period + t;
@@ -453,7 +451,7 @@ static PetscErrorCode PostStep(TS ts)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode go(TS ts, Vec X, const PetscInt num_vertices, const PetscInt a_Np, const PetscInt dim, const PetscInt v_target, const PetscInt g_target, PetscReal shift, PetscBool use_uniform_particle_grid)
+PetscErrorCode go(TS ts, Vec X, PetscInt num_vertices, PetscInt a_Np, PetscInt dim, PetscInt v_target, PetscInt g_target, PetscReal shift, PetscBool use_uniform_particle_grid)
 {
   DM             pack, *globSwarmArray, grid_dm[LANDAU_MAX_GRIDS];
   Mat           *globMpArray, g_Mass[LANDAU_MAX_GRIDS];
@@ -576,15 +574,14 @@ PetscErrorCode go(TS ts, Vec X, const PetscInt num_vertices, const PetscInt a_Np
                 for (PetscInt pi = 0; pi < Npi; pi++, pp++) {
                   PetscReal p_shift   = p2_shift;
                   wp_t[grid][tid][pp] = 0;
-                  if (use_uniform_particle_grid) {
+                  if (use_uniform_particle_grid == PETSC_TRUE) {
                     xx_t[grid][tid][pp] = lo[0] + hp[0] / 2.0 + pi * hp[0];
                     yy_t[grid][tid][pp] = lo[1] + hp[1] / 2.0 + pj * hp[1];
                     if (dim == 3) zz_t[grid][tid][pp] = lo[2] + hp[2] / 2.0 + pk * hp[2];
                     PetscReal x[] = {xx_t[grid][tid][pp], yy_t[grid][tid][pp], dim == 2 ? 0 : zz_t[grid][tid][pp]};
                     p_shift *= ctx->thermal_speed[grid] / ctx->v_0;
-                    if (ctx->sphere && PetscSqrtReal(PetscSqr(xx_t[grid][tid][pp]) + PetscSqr(yy_t[grid][tid][pp])) > 0.92 * hi[0]) {
-                      wp_t[grid][tid][pp] = 0;
-                    } else {
+                    if (ctx->sphere == PETSC_TRUE && PetscSqrtReal(PetscSqr(xx_t[grid][tid][pp]) + PetscSqr(yy_t[grid][tid][pp])) > 0.92 * hi[0]) wp_t[grid][tid][pp] = 0;
+                    else {
                       maxwellian(dim, x, kT_m, vole, p_shift, &wp_t[grid][tid][pp]);
                       if (ctx->num_grids == 1 && shift != 0) {                          // bi-maxwellian, electron plasma
                         maxwellian(dim, x, kT_m, vole, -p_shift, &wp_t[grid][tid][pp]); // symmetric shift of electron plasma
@@ -603,7 +600,7 @@ PetscErrorCode go(TS ts, Vec X, const PetscInt num_vertices, const PetscInt a_Np
                       yy_t[grid][tid][pp] = mag * PetscSinReal(2.0 * PETSC_PI * u2);
                       if (dim == 2 && xx_t[grid][tid][pp] < lo[0]) xx_t[grid][tid][pp] = -xx_t[grid][tid][pp];
                       if (dim == 3) zz_t[grid][tid][pp] = lo[2] + hp[2] / 2.0 + pk * hp[2];
-                      if (!ctx->sphere) {
+                      if (ctx->sphere == PETSC_FALSE) {
                         if (dim == 2 && xx_t[grid][tid][pp] < 0) xx_t[grid][tid][pp] = -xx_t[grid][tid][pp]; // ???
                         else if (dim == 3) {
                           while (zz_t[grid][tid][pp] >= hi[2] || zz_t[grid][tid][pp] <= lo[2]) zz_t[grid][tid][pp] *= .9;
@@ -716,8 +713,7 @@ PetscErrorCode go(TS ts, Vec X, const PetscInt num_vertices, const PetscInt a_Np
         const PetscInt v_id = v_id_0 + tid, glb_v_id = global_vertex_id_0 + v_id;
         if (glb_v_id < num_vertices) {
           for (PetscInt grid = 0; grid < ctx->num_grids; grid++) { // add same particels for all grids
-            DM dm = grid_dm[grid];
-            DM sw = globSwarmArray[LAND_PACK_IDX(v_id, grid)];
+            DM dm = grid_dm[grid], sw = globSwarmArray[LAND_PACK_IDX(v_id, grid)];
             PetscCall(PetscInfo(pack, "createMp %" PetscInt_FMT ".%" PetscInt_FMT ") for block %" PetscInt_FMT "\n", v_id, grid, LAND_PACK_IDX(v_id, grid)));
             PetscCall(createMp(dm, sw, &globMpArray[LAND_PACK_IDX(v_id, grid)]));
             PetscCall(MatViewFromOptions(globMpArray[LAND_PACK_IDX(v_id, grid)], NULL, "-mp_mat_view"));
@@ -731,8 +727,7 @@ PetscErrorCode go(TS ts, Vec X, const PetscInt num_vertices, const PetscInt a_Np
         if (glb_v_id < num_vertices) {
           for (PetscInt grid = 0; grid < ctx->num_grids; grid++) { // add same particels for all grids
             PetscErrorCode ierr_t;
-            DM             dm   = grid_dm[grid];
-            DM             sw   = globSwarmArray[LAND_PACK_IDX(v_id, grid)];
+            DM             dm = grid_dm[grid], sw = globSwarmArray[LAND_PACK_IDX(v_id, grid)];
             Vec            subX = globXArray[LAND_PACK_IDX(v_id, grid)], work = t_fhat[grid][tid];
             ierr_t = PetscInfo(pack, "particlesToGrid %" PetscInt_FMT ".%" PetscInt_FMT ") for block %" PetscInt_FMT "\n", v_id, grid, LAND_PACK_IDX(v_id, grid));
             ierr_t = particlesToGrid(dm, sw, tid, dim, wp_t[grid][tid], subX, globMpArray[LAND_PACK_IDX(v_id, grid)]);
@@ -768,7 +763,7 @@ PetscErrorCode go(TS ts, Vec X, const PetscInt num_vertices, const PetscInt a_Np
       PetscCall(DMSwarmViewXDMF(globSwarmArray[LAND_PACK_IDX(v_target % ctx->batch_sz, g_target)], "initial_swarm.xmf")); // writes a file by default!!!
     }
     // coarse graining moments_1a, bring f back from grid before advance
-    if (v_target >= global_vertex_id_0 && v_target < global_vertex_id_0 + ctx->batch_sz && printCtx->print_entropy) {
+    if (v_target >= global_vertex_id_0 && v_target < global_vertex_id_0 + ctx->batch_sz && printCtx->print_entropy == PETSC_TRUE) {
       const PetscInt v_id = v_target % ctx->batch_sz;
       for (PetscInt grid = 0; grid < ctx->num_grids; grid++) {
         PetscDataType dtype;
@@ -842,7 +837,7 @@ PetscErrorCode go(TS ts, Vec X, const PetscInt num_vertices, const PetscInt a_Np
       //
       PetscCall(DMPlexLandauPrintNorms(X, 1));
     }
-    if (!use_uniform_particle_grid) { // resample to uniform grid
+    if (use_uniform_particle_grid == PETSC_FALSE) { // resample to uniform grid
       for (PetscInt v_id_0 = 0; v_id_0 < ctx->batch_sz; v_id_0 += numthreads) {
         PetscReal *xx_t[LANDAU_MAX_GRIDS][EX30_MAX_NUM_THRDS], *yy_t[LANDAU_MAX_GRIDS][EX30_MAX_NUM_THRDS], *zz_t[LANDAU_MAX_GRIDS][EX30_MAX_NUM_THRDS], *wp_t[LANDAU_MAX_GRIDS][EX30_MAX_NUM_THRDS];
         PetscInt   Np_t[LANDAU_MAX_GRIDS][EX30_MAX_NUM_THRDS];
@@ -956,10 +951,9 @@ PetscErrorCode go(TS ts, Vec X, const PetscInt num_vertices, const PetscInt a_Np
           if (glb_v_id < num_vertices) {
             for (PetscInt grid = 0; grid < ctx->num_grids; grid++) { // add same particels for all grids
               PetscErrorCode ierr_t;
-              DM             dm = grid_dm[grid];
-              DM             sw = globSwarmArray[LAND_PACK_IDX(v_id, grid)];
-              ierr_t            = PetscInfo(pack, "createMp %" PetscInt_FMT ".%" PetscInt_FMT ") for block %" PetscInt_FMT "\n", v_id, grid, LAND_PACK_IDX(v_id, grid));
-              ierr_t            = createMp(dm, sw, &globMpArray[LAND_PACK_IDX(v_id, grid)]);
+              DM             dm = grid_dm[grid], sw = globSwarmArray[LAND_PACK_IDX(v_id, grid)];
+              ierr_t = PetscInfo(pack, "createMp %" PetscInt_FMT ".%" PetscInt_FMT ") for block %" PetscInt_FMT "\n", v_id, grid, LAND_PACK_IDX(v_id, grid));
+              ierr_t = createMp(dm, sw, &globMpArray[LAND_PACK_IDX(v_id, grid)]);
               if (ierr_t) ierr = ierr_t;
             }
           } // active
@@ -990,7 +984,7 @@ PetscErrorCode go(TS ts, Vec X, const PetscInt num_vertices, const PetscInt a_Np
       }
     } // !uniform
     // particles to grid, compute moments and entropy, for target vertex only
-    if (v_target >= global_vertex_id_0 && v_target < global_vertex_id_0 + ctx->batch_sz && printCtx->print_entropy) {
+    if (v_target >= global_vertex_id_0 && v_target < global_vertex_id_0 + ctx->batch_sz && printCtx->print_entropy == PETSC_TRUE) {
       PetscReal energy_error_rel;
       PetscCall(gridToParticles_private(grid_dm, globSwarmArray, dim, v_target, numthreads, num_vertices, global_vertex_id_0, globMpArray, g_Mass, t_fhat, moments_1b, globXArray, ctx));
       energy_error_rel = PetscAbsReal(moments_1b[2] - moments_0[2]) / moments_0[2];

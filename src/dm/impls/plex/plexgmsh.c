@@ -167,19 +167,19 @@ static GmshCellInfo GmshCellMap[150];
 
 static PetscErrorCode GmshCellInfoSetUp(void)
 {
-  size_t           i, n;
+  size_t           n;
   static PetscBool called = PETSC_FALSE;
 
   PetscFunctionBegin;
-  if (called) PetscFunctionReturn(PETSC_SUCCESS);
+  if (called == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   called = PETSC_TRUE;
   n      = PETSC_STATIC_ARRAY_LENGTH(GmshCellMap);
-  for (i = 0; i < n; ++i) {
+  for (size_t i = 0; i < n; ++i) {
     GmshCellMap[i].cellType = -1;
     GmshCellMap[i].polytope = -1;
   }
   n = PETSC_STATIC_ARRAY_LENGTH(GmshCellTable);
-  for (i = 0; i < n; ++i) {
+  for (size_t i = 0; i < n; ++i) {
     if (GmshCellTable[i].cellType <= 0) continue;
     GmshCellMap[GmshCellTable[i].cellType] = GmshCellTable[i];
   }
@@ -228,8 +228,7 @@ static PetscErrorCode GmshBufferGet(GmshFile *gmsh, PetscCount count, size_t elt
 */
 static PetscErrorCode GmshBufferSizeGet(GmshFile *gmsh, PetscCount count, void *buf)
 {
-  size_t dataSize = (size_t)gmsh->dataSize;
-  size_t size     = count * dataSize;
+  size_t dataSize = (size_t)gmsh->dataSize, size = count * dataSize;
 
   PetscFunctionBegin;
   if (gmsh->slen < size) {
@@ -251,7 +250,7 @@ static PetscErrorCode GmshRead(GmshFile *gmsh, void *buf, PetscCount count, Pets
   PetscFunctionBegin;
   PetscCall(PetscIntCast(count, &icount));
   PetscCall(PetscViewerRead(gmsh->viewer, buf, icount, NULL, dtype));
-  if (gmsh->byteSwap) PetscCall(PetscByteSwap(buf, dtype, icount));
+  if (gmsh->byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(buf, dtype, icount));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -278,7 +277,7 @@ static PetscErrorCode GmshExpect(GmshFile *gmsh, const char Section[], char line
 
   PetscFunctionBegin;
   PetscCall(GmshMatch(gmsh, Section, line, &match));
-  PetscCheck(match, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "File is not a valid Gmsh file, expecting %s, not %s", Section, line);
+  PetscCheck(match == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "File is not a valid Gmsh file, expecting %s, not %s", Section, line);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -290,11 +289,11 @@ static PetscErrorCode GmshReadSection(GmshFile *gmsh, char line[PETSC_MAX_PATH_L
   while (PETSC_TRUE) {
     PetscCall(GmshReadString(gmsh, line, 1));
     PetscCall(GmshMatch(gmsh, "$Comments", line, &match));
-    if (!match) break;
+    if (match == PETSC_FALSE) break;
     while (PETSC_TRUE) {
       PetscCall(GmshReadString(gmsh, line, 1));
       PetscCall(GmshMatch(gmsh, "$EndComments", line, &match));
-      if (match) break;
+      if (match == PETSC_TRUE) break;
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -313,8 +312,7 @@ static PetscErrorCode GmshReadEndSection(GmshFile *gmsh, const char EndSection[]
 */
 static PetscErrorCode GmshReadPetscInt(GmshFile *gmsh, PetscInt *buf, PetscCount count)
 {
-  PetscCount i;
-  size_t     dataSize = (size_t)gmsh->dataSize;
+  size_t dataSize = (size_t)gmsh->dataSize;
 
   PetscFunctionBegin;
   if (dataSize == sizeof(PetscInt)) PetscCall(GmshRead(gmsh, buf, count, PETSC_INT));
@@ -322,17 +320,17 @@ static PetscErrorCode GmshReadPetscInt(GmshFile *gmsh, PetscInt *buf, PetscCount
     int *ibuf = NULL;
     PetscCall(GmshBufferSizeGet(gmsh, count, &ibuf));
     PetscCall(GmshRead(gmsh, ibuf, count, PETSC_ENUM));
-    for (i = 0; i < count; ++i) buf[i] = (PetscInt)ibuf[i];
+    for (PetscCount i = 0; i < count; ++i) buf[i] = (PetscInt)ibuf[i];
   } else if (dataSize == sizeof(long)) {
     long *ibuf = NULL;
     PetscCall(GmshBufferSizeGet(gmsh, count, &ibuf));
     PetscCall(GmshRead(gmsh, ibuf, count, PETSC_LONG));
-    for (i = 0; i < count; ++i) buf[i] = (PetscInt)ibuf[i];
+    for (PetscCount i = 0; i < count; ++i) buf[i] = (PetscInt)ibuf[i];
   } else if (dataSize == sizeof(PetscInt64)) {
     PetscInt64 *ibuf = NULL;
     PetscCall(GmshBufferSizeGet(gmsh, count, &ibuf));
     PetscCall(GmshRead(gmsh, ibuf, count, PETSC_INT64));
-    for (i = 0; i < count; ++i) buf[i] = (PetscInt)ibuf[i];
+    for (PetscCount i = 0; i < count; ++i) buf[i] = (PetscInt)ibuf[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -342,8 +340,7 @@ static PetscErrorCode GmshReadPetscInt(GmshFile *gmsh, PetscInt *buf, PetscCount
 */
 static PetscErrorCode GmshReadPetscCount(GmshFile *gmsh, PetscCount *buf, PetscCount count)
 {
-  PetscCount i;
-  size_t     dataSize = (size_t)gmsh->dataSize;
+  size_t dataSize = (size_t)gmsh->dataSize;
 
   PetscFunctionBegin;
   if (dataSize == sizeof(PetscCount)) PetscCall(GmshRead(gmsh, buf, count, PETSC_COUNT));
@@ -351,17 +348,17 @@ static PetscErrorCode GmshReadPetscCount(GmshFile *gmsh, PetscCount *buf, PetscC
     int *ibuf = NULL;
     PetscCall(GmshBufferSizeGet(gmsh, count, &ibuf));
     PetscCall(GmshRead(gmsh, ibuf, count, PETSC_ENUM));
-    for (i = 0; i < count; ++i) buf[i] = (PetscCount)ibuf[i];
+    for (PetscCount i = 0; i < count; ++i) buf[i] = (PetscCount)ibuf[i];
   } else if (dataSize == sizeof(long)) {
     long *ibuf = NULL;
     PetscCall(GmshBufferSizeGet(gmsh, count, &ibuf));
     PetscCall(GmshRead(gmsh, ibuf, count, PETSC_LONG));
-    for (i = 0; i < count; ++i) buf[i] = (PetscCount)ibuf[i];
+    for (PetscCount i = 0; i < count; ++i) buf[i] = (PetscCount)ibuf[i];
   } else if (dataSize == sizeof(PetscInt64)) {
     PetscInt64 *ibuf = NULL;
     PetscCall(GmshBufferSizeGet(gmsh, count, &ibuf));
     PetscCall(GmshRead(gmsh, ibuf, count, PETSC_INT64));
-    for (i = 0; i < count; ++i) buf[i] = (PetscCount)ibuf[i];
+    for (PetscCount i = 0; i < count; ++i) buf[i] = (PetscCount)ibuf[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -414,11 +411,9 @@ static PetscErrorCode GmshEntitiesCreate(PetscCount count[4], GmshEntities **ent
 
 static PetscErrorCode GmshEntitiesDestroy(GmshEntities **entities)
 {
-  PetscInt dim;
-
   PetscFunctionBegin;
-  if (!*entities) PetscFunctionReturn(PETSC_SUCCESS);
-  for (dim = 0; dim < 4; ++dim) {
+  if (*entities == NULL) PetscFunctionReturn(PETSC_SUCCESS);
+  for (PetscInt dim = 0; dim < 4; ++dim) {
     PetscCall(PetscFree((*entities)->entity[dim]));
     PetscCall(PetscHMapIDestroy(&(*entities)->entityMap[dim]));
   }
@@ -432,7 +427,7 @@ static PetscErrorCode GmshEntitiesAdd(GmshEntities *entities, PetscInt index, Pe
   PetscCall(PetscHMapISet(entities->entityMap[dim], eid, index));
   entities->entity[dim][index].dim = dim;
   entities->entity[dim][index].id  = eid;
-  if (entity) *entity = &entities->entity[dim][index];
+  if (entity != NULL) *entity = &entities->entity[dim][index];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -465,7 +460,7 @@ static PetscErrorCode GmshNodesCreate(PetscCount count, GmshNodes **nodes)
 static PetscErrorCode GmshNodesDestroy(GmshNodes **nodes)
 {
   PetscFunctionBegin;
-  if (!*nodes) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*nodes == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFree((*nodes)->id));
   PetscCall(PetscFree((*nodes)->xyz));
   PetscCall(PetscFree((*nodes)->tag));
@@ -494,7 +489,7 @@ static PetscErrorCode GmshElementsCreate(PetscCount count, GmshElement **element
 static PetscErrorCode GmshElementsDestroy(GmshElement **elements)
 {
   PetscFunctionBegin;
-  if (!*elements) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*elements == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFree(*elements));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -529,7 +524,7 @@ static PetscErrorCode GmshMeshCreate(GmshMesh **mesh)
 static PetscErrorCode GmshMeshDestroy(GmshMesh **mesh)
 {
   PetscFunctionBegin;
-  if (!*mesh) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*mesh == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(GmshEntitiesDestroy(&(*mesh)->entities));
   PetscCall(GmshNodesDestroy(&(*mesh)->nodelist));
   PetscCall(GmshElementsDestroy(&(*mesh)->elements));
@@ -547,7 +542,7 @@ static PetscErrorCode GmshReadNodes_v22(GmshFile *gmsh, GmshMesh *mesh)
   PetscViewer viewer   = gmsh->viewer;
   PetscBool   byteSwap = gmsh->byteSwap;
   char        line[PETSC_MAX_PATH_LEN];
-  int         n, t, num, nid, snum;
+  int         num, nid, snum;
   GmshNodes  *nodes;
 
   PetscFunctionBegin;
@@ -557,14 +552,14 @@ static PetscErrorCode GmshReadNodes_v22(GmshFile *gmsh, GmshMesh *mesh)
   PetscCall(GmshNodesCreate(num, &nodes));
   mesh->numNodes = num;
   mesh->nodelist = nodes;
-  for (n = 0; n < num; ++n) {
+  for (int n = 0; n < num; ++n) {
     double *xyz = nodes->xyz + n * 3;
     PetscCall(PetscViewerRead(viewer, &nid, 1, NULL, PETSC_ENUM));
     PetscCall(PetscViewerRead(viewer, xyz, 3, NULL, PETSC_DOUBLE));
-    if (byteSwap) PetscCall(PetscByteSwap(&nid, PETSC_ENUM, 1));
-    if (byteSwap) PetscCall(PetscByteSwap(xyz, PETSC_DOUBLE, 3));
+    if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&nid, PETSC_ENUM, 1));
+    if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(xyz, PETSC_DOUBLE, 3));
     nodes->id[n] = nid;
-    for (t = 0; t < GMSH_MAX_TAGS; ++t) nodes->tag[n * GMSH_MAX_TAGS + t] = -1;
+    for (int t = 0; t < GMSH_MAX_TAGS; ++t) nodes->tag[n * GMSH_MAX_TAGS + t] = -1;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -575,12 +570,11 @@ static PetscErrorCode GmshReadNodes_v22(GmshFile *gmsh, GmshMesh *mesh)
    once and store them in memory, while determining the true number of cells. */
 static PetscErrorCode GmshReadElements_v22(GmshFile *gmsh, GmshMesh *mesh)
 {
-  PetscViewer  viewer   = gmsh->viewer;
-  PetscBool    binary   = gmsh->binary;
-  PetscBool    byteSwap = gmsh->byteSwap;
+  PetscViewer  viewer = gmsh->viewer;
+  PetscBool    binary = gmsh->binary, byteSwap = gmsh->byteSwap;
   char         line[PETSC_MAX_PATH_LEN];
-  int          i, c, p, num, ibuf[1 + 4 + 1000], snum;
-  int          cellType, numElem, numVerts, numNodes, numTags;
+  int          num, snum, cellType, numElem, numVerts, numNodes, numTags;
+  int          ibuf[1 + 4 + 1000];
   GmshElement *elements;
   PetscInt    *nodeMap = gmsh->nodeMap;
 
@@ -591,24 +585,24 @@ static PetscErrorCode GmshReadElements_v22(GmshFile *gmsh, GmshMesh *mesh)
   PetscCall(GmshElementsCreate(num, &elements));
   mesh->numElems = num;
   mesh->elements = elements;
-  for (c = 0; c < num;) {
+  for (int c = 0; c < num;) {
     PetscCall(PetscViewerRead(viewer, ibuf, 3, NULL, PETSC_ENUM));
-    if (byteSwap) PetscCall(PetscByteSwap(ibuf, PETSC_ENUM, 3));
+    if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(ibuf, PETSC_ENUM, 3));
 
-    cellType = binary ? ibuf[0] : ibuf[1];
-    numElem  = binary ? ibuf[1] : 1;
+    cellType = binary == PETSC_TRUE ? ibuf[0] : ibuf[1];
+    numElem  = binary == PETSC_TRUE ? ibuf[1] : 1;
     numTags  = ibuf[2];
 
     PetscCall(GmshCellTypeCheck(cellType));
     numVerts = GmshCellMap[cellType].numVerts;
     numNodes = GmshCellMap[cellType].numNodes;
 
-    for (i = 0; i < numElem; ++i, ++c) {
+    for (int i = 0; i < numElem; ++i, ++c) {
       GmshElement *element = elements + c;
-      const int    off = binary ? 0 : 1, nint = 1 + numTags + numNodes - off;
+      const int    off = binary == PETSC_TRUE ? 0 : 1, nint = 1 + numTags + numNodes - off;
       const int   *id = ibuf, *nodes = ibuf + 1 + numTags, *tags = ibuf + 1;
       PetscCall(PetscViewerRead(viewer, ibuf + off, nint, NULL, PETSC_ENUM));
-      if (byteSwap) PetscCall(PetscByteSwap(ibuf + off, PETSC_ENUM, nint));
+      if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(ibuf + off, PETSC_ENUM, nint));
       element->id       = id[0];
       element->dim      = GmshCellMap[cellType].dim;
       element->cellType = cellType;
@@ -616,8 +610,8 @@ static PetscErrorCode GmshReadElements_v22(GmshFile *gmsh, GmshMesh *mesh)
       element->numNodes = numNodes;
       element->numTags  = PetscMin(numTags, GMSH_MAX_TAGS);
       PetscCall(PetscSegBufferGet(mesh->segbuf, (size_t)element->numNodes, &element->nodes));
-      for (p = 0; p < element->numNodes; p++) element->nodes[p] = nodeMap[nodes[p]];
-      for (p = 0; p < element->numTags; p++) element->tags[p] = tags[p];
+      for (int p = 0; p < element->numNodes; p++) element->nodes[p] = nodeMap[nodes[p]];
+      for (int p = 0; p < element->numTags; p++) element->tags[p] = tags[p];
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -657,38 +651,38 @@ static PetscErrorCode GmshReadEntities_v40(GmshFile *gmsh, GmshMesh *mesh)
   PetscViewer viewer   = gmsh->viewer;
   PetscBool   byteSwap = gmsh->byteSwap;
   long        lnum, lbuf[4];
-  int         dim, eid, numTags, *ibuf, t;
-  PetscCount  index, count[4];
-  PetscInt    i, num;
+  int         eid, numTags, *ibuf;
+  PetscCount  count[4];
+  PetscInt    num;
   GmshEntity *entity = NULL;
 
   PetscFunctionBegin;
   PetscCall(PetscViewerRead(viewer, lbuf, 4, NULL, PETSC_LONG));
-  if (byteSwap) PetscCall(PetscByteSwap(lbuf, PETSC_LONG, 4));
-  for (i = 0; i < 4; ++i) count[i] = (PetscCount)lbuf[i];
+  if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(lbuf, PETSC_LONG, 4));
+  for (PetscInt i = 0; i < 4; ++i) count[i] = (PetscCount)lbuf[i];
   PetscCall(GmshEntitiesCreate(count, &mesh->entities));
-  for (dim = 0; dim < 4; ++dim) {
-    for (index = 0; index < count[dim]; ++index) {
+  for (int dim = 0; dim < 4; ++dim) {
+    for (PetscCount index = 0; index < count[dim]; ++index) {
       PetscCall(PetscViewerRead(viewer, &eid, 1, NULL, PETSC_ENUM));
-      if (byteSwap) PetscCall(PetscByteSwap(&eid, PETSC_ENUM, 1));
+      if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&eid, PETSC_ENUM, 1));
       PetscCall(GmshEntitiesAdd(mesh->entities, (PetscInt)index, dim, eid, &entity));
       PetscCall(PetscViewerRead(viewer, entity->bbox, 6, NULL, PETSC_DOUBLE));
-      if (byteSwap) PetscCall(PetscByteSwap(entity->bbox, PETSC_DOUBLE, 6));
+      if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(entity->bbox, PETSC_DOUBLE, 6));
       PetscCall(PetscViewerRead(viewer, &lnum, 1, NULL, PETSC_LONG));
-      if (byteSwap) PetscCall(PetscByteSwap(&lnum, PETSC_LONG, 1));
+      if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&lnum, PETSC_LONG, 1));
       PetscCall(PetscIntCast(lnum, &num));
       PetscCall(GmshBufferGet(gmsh, num, sizeof(int), &ibuf));
       PetscCall(PetscViewerRead(viewer, ibuf, num, NULL, PETSC_ENUM));
-      if (byteSwap) PetscCall(PetscByteSwap(ibuf, PETSC_ENUM, num));
+      if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(ibuf, PETSC_ENUM, num));
       entity->numTags = numTags = (int)PetscMin(num, GMSH_MAX_TAGS);
-      for (t = 0; t < numTags; ++t) entity->tags[t] = ibuf[t];
+      for (int t = 0; t < numTags; ++t) entity->tags[t] = ibuf[t];
       if (dim == 0) continue;
       PetscCall(PetscViewerRead(viewer, &lnum, 1, NULL, PETSC_LONG));
-      if (byteSwap) PetscCall(PetscByteSwap(&lnum, PETSC_LONG, 1));
+      if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&lnum, PETSC_LONG, 1));
       PetscCall(GmshBufferGet(gmsh, lnum, sizeof(int), &ibuf));
       PetscCall(PetscIntCast(lnum, &num));
       PetscCall(PetscViewerRead(viewer, ibuf, num, NULL, PETSC_ENUM));
-      if (byteSwap) PetscCall(PetscByteSwap(ibuf, PETSC_ENUM, num));
+      if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(ibuf, PETSC_ENUM, num));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -707,23 +701,23 @@ static PetscErrorCode GmshReadNodes_v40(GmshFile *gmsh, GmshMesh *mesh)
 {
   PetscViewer viewer   = gmsh->viewer;
   PetscBool   byteSwap = gmsh->byteSwap;
-  long        block, node, n, t, numEntityBlocks, numTotalNodes, numNodes;
+  long        numEntityBlocks, numTotalNodes, numNodes;
   int         info[3], nid;
   GmshNodes  *nodes;
 
   PetscFunctionBegin;
   PetscCall(PetscViewerRead(viewer, &numEntityBlocks, 1, NULL, PETSC_LONG));
-  if (byteSwap) PetscCall(PetscByteSwap(&numEntityBlocks, PETSC_LONG, 1));
+  if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&numEntityBlocks, PETSC_LONG, 1));
   PetscCall(PetscViewerRead(viewer, &numTotalNodes, 1, NULL, PETSC_LONG));
-  if (byteSwap) PetscCall(PetscByteSwap(&numTotalNodes, PETSC_LONG, 1));
+  if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&numTotalNodes, PETSC_LONG, 1));
   PetscCall(GmshNodesCreate(numTotalNodes, &nodes));
   PetscCall(PetscIntCast(numTotalNodes, &mesh->numNodes));
   mesh->nodelist = nodes;
-  for (n = 0, block = 0; block < numEntityBlocks; ++block) {
+  for (long n = 0, block = 0; block < numEntityBlocks; ++block) {
     PetscCall(PetscViewerRead(viewer, info, 3, NULL, PETSC_ENUM));
     PetscCall(PetscViewerRead(viewer, &numNodes, 1, NULL, PETSC_LONG));
-    if (byteSwap) PetscCall(PetscByteSwap(&numNodes, PETSC_LONG, 1));
-    if (gmsh->binary) {
+    if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&numNodes, PETSC_LONG, 1));
+    if (gmsh->binary == PETSC_TRUE) {
       size_t   nbytes = sizeof(int) + 3 * sizeof(double);
       char    *cbuf   = NULL; /* dummy value to prevent warning from compiler about possible uninitialized value */
       PetscInt icnt;
@@ -731,29 +725,29 @@ static PetscErrorCode GmshReadNodes_v40(GmshFile *gmsh, GmshMesh *mesh)
       PetscCall(GmshBufferGet(gmsh, numNodes, nbytes, &cbuf));
       PetscCall(PetscIntCast(numNodes * nbytes, &icnt));
       PetscCall(PetscViewerRead(viewer, cbuf, icnt, NULL, PETSC_CHAR));
-      for (node = 0; node < numNodes; ++node, ++n) {
+      for (long node = 0; node < numNodes; ++node, ++n) {
         char   *cnid = cbuf + node * nbytes, *cxyz = cnid + sizeof(int);
         double *xyz = nodes->xyz + n * 3;
 
-        if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(cnid, PETSC_ENUM, 1));
-        if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(cxyz, PETSC_DOUBLE, 3));
+        if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(cnid, PETSC_ENUM, 1));
+        if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(cxyz, PETSC_DOUBLE, 3));
         PetscCall(PetscMemcpy(&nid, cnid, sizeof(int)));
         PetscCall(PetscMemcpy(xyz, cxyz, 3 * sizeof(double)));
-        if (byteSwap) PetscCall(PetscByteSwap(&nid, PETSC_ENUM, 1));
-        if (byteSwap) PetscCall(PetscByteSwap(xyz, PETSC_DOUBLE, 3));
+        if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&nid, PETSC_ENUM, 1));
+        if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(xyz, PETSC_DOUBLE, 3));
         nodes->id[n] = nid;
-        for (t = 0; t < GMSH_MAX_TAGS; ++t) nodes->tag[n * GMSH_MAX_TAGS + t] = -1;
+        for (long t = 0; t < GMSH_MAX_TAGS; ++t) nodes->tag[n * GMSH_MAX_TAGS + t] = -1;
       }
     } else {
-      for (node = 0; node < numNodes; ++node, ++n) {
+      for (long node = 0; node < numNodes; ++node, ++n) {
         double *xyz = nodes->xyz + n * 3;
 
         PetscCall(PetscViewerRead(viewer, &nid, 1, NULL, PETSC_ENUM));
         PetscCall(PetscViewerRead(viewer, xyz, 3, NULL, PETSC_DOUBLE));
-        if (byteSwap) PetscCall(PetscByteSwap(&nid, PETSC_ENUM, 1));
-        if (byteSwap) PetscCall(PetscByteSwap(xyz, PETSC_DOUBLE, 3));
+        if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&nid, PETSC_ENUM, 1));
+        if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(xyz, PETSC_DOUBLE, 3));
         nodes->id[n] = nid;
-        for (t = 0; t < GMSH_MAX_TAGS; ++t) nodes->tag[n * GMSH_MAX_TAGS + t] = -1;
+        for (long t = 0; t < GMSH_MAX_TAGS; ++t) nodes->tag[n * GMSH_MAX_TAGS + t] = -1;
       }
     }
   }
@@ -773,8 +767,8 @@ static PetscErrorCode GmshReadElements_v40(GmshFile *gmsh, GmshMesh *mesh)
 {
   PetscViewer  viewer   = gmsh->viewer;
   PetscBool    byteSwap = gmsh->byteSwap;
-  long         c, block, numEntityBlocks, numTotalElements, elem, numElements;
-  int          p, info[3], *ibuf = NULL;
+  long         numEntityBlocks, numTotalElements, numElements;
+  int          info[3], *ibuf = NULL;
   int          eid, dim, cellType, numVerts, numNodes, numTags;
   GmshEntity  *entity = NULL;
   GmshElement *elements;
@@ -782,15 +776,15 @@ static PetscErrorCode GmshReadElements_v40(GmshFile *gmsh, GmshMesh *mesh)
 
   PetscFunctionBegin;
   PetscCall(PetscViewerRead(viewer, &numEntityBlocks, 1, NULL, PETSC_LONG));
-  if (byteSwap) PetscCall(PetscByteSwap(&numEntityBlocks, PETSC_LONG, 1));
+  if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&numEntityBlocks, PETSC_LONG, 1));
   PetscCall(PetscViewerRead(viewer, &numTotalElements, 1, NULL, PETSC_LONG));
-  if (byteSwap) PetscCall(PetscByteSwap(&numTotalElements, PETSC_LONG, 1));
+  if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&numTotalElements, PETSC_LONG, 1));
   PetscCall(GmshElementsCreate(numTotalElements, &elements));
   PetscCall(PetscIntCast(numTotalElements, &mesh->numElems));
   mesh->elements = elements;
-  for (c = 0, block = 0; block < numEntityBlocks; ++block) {
+  for (long c = 0, block = 0; block < numEntityBlocks; ++block) {
     PetscCall(PetscViewerRead(viewer, info, 3, NULL, PETSC_ENUM));
-    if (byteSwap) PetscCall(PetscByteSwap(info, PETSC_ENUM, 3));
+    if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(info, PETSC_ENUM, 3));
     eid      = info[0];
     dim      = info[1];
     cellType = info[2];
@@ -800,12 +794,12 @@ static PetscErrorCode GmshReadElements_v40(GmshFile *gmsh, GmshMesh *mesh)
     numNodes = GmshCellMap[cellType].numNodes;
     numTags  = (int)entity->numTags;
     PetscCall(PetscViewerRead(viewer, &numElements, 1, NULL, PETSC_LONG));
-    if (byteSwap) PetscCall(PetscByteSwap(&numElements, PETSC_LONG, 1));
+    if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&numElements, PETSC_LONG, 1));
     PetscCall(GmshBufferGet(gmsh, (1 + numNodes) * numElements, sizeof(int), &ibuf));
     PetscCall(PetscIntCast((1 + numNodes) * numElements, &icnt));
     PetscCall(PetscViewerRead(viewer, ibuf, icnt, NULL, PETSC_ENUM));
-    if (byteSwap) PetscCall(PetscByteSwap(ibuf, PETSC_ENUM, (1 + numNodes) * numElements));
-    for (elem = 0; elem < numElements; ++elem, ++c) {
+    if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(ibuf, PETSC_ENUM, (1 + numNodes) * numElements));
+    for (long elem = 0; elem < numElements; ++elem, ++c) {
       GmshElement *element = elements + c;
       const int   *id = ibuf + elem * (1 + numNodes), *nodes = id + 1;
       element->id       = id[0];
@@ -815,8 +809,8 @@ static PetscErrorCode GmshReadElements_v40(GmshFile *gmsh, GmshMesh *mesh)
       element->numNodes = numNodes;
       element->numTags  = numTags;
       PetscCall(PetscSegBufferGet(mesh->segbuf, (size_t)element->numNodes, &element->nodes));
-      for (p = 0; p < element->numNodes; p++) element->nodes[p] = nodeMap[nodes[p]];
-      for (p = 0; p < element->numTags; p++) element->tags[p] = entity->tags[p];
+      for (int p = 0; p < element->numNodes; p++) element->nodes[p] = nodeMap[nodes[p]];
+      for (int p = 0; p < element->numTags; p++) element->tags[p] = entity->tags[p];
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -825,34 +819,32 @@ static PetscErrorCode GmshReadElements_v40(GmshFile *gmsh, GmshMesh *mesh)
 static PetscErrorCode GmshReadPeriodic_v40(GmshFile *gmsh, PetscInt periodicMap[])
 {
   PetscViewer viewer     = gmsh->viewer;
-  int         fileFormat = gmsh->fileFormat;
-  PetscBool   binary     = gmsh->binary;
-  PetscBool   byteSwap   = gmsh->byteSwap;
-  int         numPeriodic, snum, i;
+  int         fileFormat = gmsh->fileFormat, numPeriodic, snum;
+  PetscBool   binary = gmsh->binary, byteSwap = gmsh->byteSwap;
   char        line[PETSC_MAX_PATH_LEN];
   PetscInt   *nodeMap = gmsh->nodeMap;
 
   PetscFunctionBegin;
-  if (fileFormat == 22 || !binary) {
+  if (fileFormat == 22 || binary == PETSC_FALSE) {
     PetscCall(PetscViewerRead(viewer, line, 1, NULL, PETSC_STRING));
     snum = sscanf(line, "%d", &numPeriodic);
     PetscCheck(snum == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "File is not a valid Gmsh file");
   } else {
     PetscCall(PetscViewerRead(viewer, &numPeriodic, 1, NULL, PETSC_ENUM));
-    if (byteSwap) PetscCall(PetscByteSwap(&numPeriodic, PETSC_ENUM, 1));
+    if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&numPeriodic, PETSC_ENUM, 1));
   }
-  for (i = 0; i < numPeriodic; i++) {
+  for (int i = 0; i < numPeriodic; i++) {
     int    ibuf[3], correspondingDim = -1, correspondingTag = -1, primaryTag = -1, correspondingNode, primaryNode;
-    long   j, nNodes;
+    long   nNodes;
     double affine[16];
 
-    if (fileFormat == 22 || !binary) {
+    if (fileFormat == 22 || binary == PETSC_FALSE) {
       PetscCall(PetscViewerRead(viewer, line, 3, NULL, PETSC_STRING));
       snum = sscanf(line, "%d %d %d", &correspondingDim, &correspondingTag, &primaryTag);
       PetscCheck(snum == 3, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "File is not a valid Gmsh file");
     } else {
       PetscCall(PetscViewerRead(viewer, ibuf, 3, NULL, PETSC_ENUM));
-      if (byteSwap) PetscCall(PetscByteSwap(ibuf, PETSC_ENUM, 3));
+      if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(ibuf, PETSC_ENUM, 3));
       correspondingDim = ibuf[0];
       correspondingTag = ibuf[1];
       primaryTag       = ibuf[2];
@@ -861,7 +853,7 @@ static PetscErrorCode GmshReadPeriodic_v40(GmshFile *gmsh, PetscInt periodicMap[
     (void)correspondingTag;
     (void)primaryTag; /* unused */
 
-    if (fileFormat == 22 || !binary) {
+    if (fileFormat == 22 || binary == PETSC_FALSE) {
       PetscCall(PetscViewerRead(viewer, line, 1, NULL, PETSC_STRING));
       snum = sscanf(line, "%ld", &nNodes);
       if (snum != 1) { /* discard transformation and try again */
@@ -872,22 +864,22 @@ static PetscErrorCode GmshReadPeriodic_v40(GmshFile *gmsh, PetscInt periodicMap[
       }
     } else {
       PetscCall(PetscViewerRead(viewer, &nNodes, 1, NULL, PETSC_LONG));
-      if (byteSwap) PetscCall(PetscByteSwap(&nNodes, PETSC_LONG, 1));
+      if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&nNodes, PETSC_LONG, 1));
       if (nNodes == -1) { /* discard transformation and try again */
         PetscCall(PetscViewerRead(viewer, affine, 16, NULL, PETSC_DOUBLE));
         PetscCall(PetscViewerRead(viewer, &nNodes, 1, NULL, PETSC_LONG));
-        if (byteSwap) PetscCall(PetscByteSwap(&nNodes, PETSC_LONG, 1));
+        if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&nNodes, PETSC_LONG, 1));
       }
     }
 
-    for (j = 0; j < nNodes; j++) {
-      if (fileFormat == 22 || !binary) {
+    for (long j = 0; j < nNodes; j++) {
+      if (fileFormat == 22 || binary == PETSC_FALSE) {
         PetscCall(PetscViewerRead(viewer, line, 2, NULL, PETSC_STRING));
         snum = sscanf(line, "%d %d", &correspondingNode, &primaryNode);
         PetscCheck(snum == 2, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "File is not a valid Gmsh file");
       } else {
         PetscCall(PetscViewerRead(viewer, ibuf, 2, NULL, PETSC_ENUM));
-        if (byteSwap) PetscCall(PetscByteSwap(ibuf, PETSC_ENUM, 2));
+        if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(ibuf, PETSC_ENUM, 2));
         correspondingNode = ibuf[0];
         primaryNode       = ibuf[1];
       }
@@ -925,15 +917,15 @@ $EndEntities
 */
 static PetscErrorCode GmshReadEntities_v41(GmshFile *gmsh, GmshMesh *mesh)
 {
-  PetscCount  count[4], index, numTags;
-  int         dim, eid, *tags = NULL;
+  PetscCount  count[4], numTags;
+  int         eid, *tags = NULL;
   GmshEntity *entity = NULL;
 
   PetscFunctionBegin;
   PetscCall(GmshReadPetscCount(gmsh, count, 4));
   PetscCall(GmshEntitiesCreate(count, &mesh->entities));
-  for (dim = 0; dim < 4; ++dim) {
-    for (index = 0; index < count[dim]; ++index) {
+  for (int dim = 0; dim < 4; ++dim) {
+    for (PetscCount index = 0; index < count[dim]; ++index) {
       PetscCall(GmshReadInt(gmsh, &eid, 1));
       PetscCall(GmshEntitiesAdd(mesh->entities, (PetscInt)index, dim, eid, &entity));
       PetscCall(GmshReadDouble(gmsh, entity->bbox, (dim == 0) ? 3 : 6));
@@ -982,14 +974,14 @@ static PetscErrorCode GmshReadNodes_v41(GmshFile *gmsh, GmshMesh *mesh)
   PetscCall(GmshNodesCreate(numNodes, &nodes));
   PetscCall(PetscIntCast(numNodes, &mesh->numNodes));
   mesh->nodelist = nodes;
-  if (numEntityBlocks && !mesh->entities) PetscCall(PetscInfo(NULL, "File specifies %" PetscCount_FMT " entity blocks, but was missing the $Entities section\n", numEntityBlocks));
+  if (numEntityBlocks && mesh->entities == NULL) PetscCall(PetscInfo(NULL, "File specifies %" PetscCount_FMT " entity blocks, but was missing the $Entities section\n", numEntityBlocks));
   for (PetscCount block = 0, node = 0; block < numEntityBlocks; ++block, node += numNodesBlock) {
     PetscCall(GmshReadInt(gmsh, info, 3));
     dim        = info[0];
     eid        = info[1];
     parametric = info[2];
-    if (mesh->entities) PetscCall(GmshEntitiesGet(mesh->entities, dim, eid, &entity));
-    numTags = entity ? entity->numTags : 0;
+    if (mesh->entities != NULL) PetscCall(GmshEntitiesGet(mesh->entities, dim, eid, &entity));
+    numTags = entity != NULL ? entity->numTags : 0;
     PetscCheck(!parametric, PETSC_COMM_SELF, PETSC_ERR_SUP, "Parametric coordinates not supported");
     PetscCall(GmshReadPetscCount(gmsh, &numNodesBlock, 1));
     PetscCall(GmshReadPetscInt(gmsh, nodes->id + node, numNodesBlock));
@@ -1019,7 +1011,7 @@ $EndElements
 static PetscErrorCode GmshReadElements_v41(GmshFile *gmsh, GmshMesh *mesh)
 {
   int          info[3], eid, dim, cellType;
-  PetscCount   sizes[4], numEntityBlocks, numElements, numBlockElements, numVerts, numNodes, numTags, block, elem, c, p;
+  PetscCount   sizes[4], numEntityBlocks, numElements, numBlockElements, numVerts, numNodes, numTags;
   GmshEntity  *entity = NULL;
   GmshElement *elements;
   PetscInt    *nodeMap = gmsh->nodeMap, *ibuf = NULL;
@@ -1031,21 +1023,21 @@ static PetscErrorCode GmshReadElements_v41(GmshFile *gmsh, GmshMesh *mesh)
   PetscCall(GmshElementsCreate(numElements, &elements));
   PetscCall(PetscIntCast(numElements, &mesh->numElems));
   mesh->elements = elements;
-  if (numEntityBlocks && !mesh->entities) PetscCall(PetscInfo(NULL, "File specifies %" PetscCount_FMT " entity blocks, but was missing the $Entities section\n", numEntityBlocks));
-  for (c = 0, block = 0; block < numEntityBlocks; ++block) {
+  if (numEntityBlocks && mesh->entities == NULL) PetscCall(PetscInfo(NULL, "File specifies %" PetscCount_FMT " entity blocks, but was missing the $Entities section\n", numEntityBlocks));
+  for (PetscCount c = 0, block = 0; block < numEntityBlocks; ++block) {
     PetscCall(GmshReadInt(gmsh, info, 3));
     dim      = info[0];
     eid      = info[1];
     cellType = info[2];
-    if (mesh->entities) PetscCall(GmshEntitiesGet(mesh->entities, dim, eid, &entity));
+    if (mesh->entities != NULL) PetscCall(GmshEntitiesGet(mesh->entities, dim, eid, &entity));
     PetscCall(GmshCellTypeCheck(cellType));
     numVerts = GmshCellMap[cellType].numVerts;
     numNodes = GmshCellMap[cellType].numNodes;
-    numTags  = entity ? entity->numTags : 0;
+    numTags  = entity != NULL ? entity->numTags : 0;
     PetscCall(GmshReadPetscCount(gmsh, &numBlockElements, 1));
     PetscCall(GmshBufferGet(gmsh, (1 + numNodes) * numBlockElements, sizeof(PetscInt), &ibuf));
     PetscCall(GmshReadPetscInt(gmsh, ibuf, (1 + numNodes) * numBlockElements));
-    for (elem = 0; elem < numBlockElements; ++elem, ++c) {
+    for (PetscCount elem = 0; elem < numBlockElements; ++elem, ++c) {
       GmshElement    *element = elements + c;
       const PetscInt *id = ibuf + elem * (1 + numNodes), *nodes = id + 1;
 
@@ -1056,8 +1048,8 @@ static PetscErrorCode GmshReadElements_v41(GmshFile *gmsh, GmshMesh *mesh)
       PetscCall(PetscIntCast(numNodes, &element->numNodes));
       PetscCall(PetscIntCast(numTags, &element->numTags));
       PetscCall(PetscSegBufferGet(mesh->segbuf, element->numNodes, &element->nodes));
-      for (p = 0; p < element->numNodes; p++) element->nodes[p] = nodeMap[nodes[p]];
-      for (p = 0; p < element->numTags; p++) element->tags[p] = entity->tags[p];
+      for (PetscCount p = 0; p < element->numNodes; p++) element->nodes[p] = nodeMap[nodes[p]];
+      for (PetscCount p = 0; p < element->numTags; p++) element->tags[p] = entity->tags[p];
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1091,8 +1083,7 @@ static PetscErrorCode GmshReadPeriodic_v41(GmshFile *gmsh, PetscInt periodicMap[
     PetscCall(GmshBufferGet(gmsh, numCorrespondingNodes, sizeof(PetscInt), &nodeTags));
     PetscCall(GmshReadPetscInt(gmsh, nodeTags, numCorrespondingNodes * 2));
     for (PetscCount node = 0; node < numCorrespondingNodes; ++node) {
-      PetscInt correspondingNode = nodeMap[nodeTags[node * 2 + 0]];
-      PetscInt primaryNode       = nodeMap[nodeTags[node * 2 + 1]];
+      PetscInt correspondingNode = nodeMap[nodeTags[node * 2 + 0]], primaryNode = nodeMap[nodeTags[node * 2 + 1]];
 
       periodicMap[correspondingNode] = primaryNode;
     }
@@ -1122,14 +1113,14 @@ static PetscErrorCode GmshReadMeshFormat(GmshFile *gmsh)
   PetscCheck(fileFormat >= 22, PETSC_COMM_SELF, PETSC_ERR_SUP, "Gmsh file version %3.1f must be at least 2.2", (double)version);
   PetscCheck((int)version != 3, PETSC_COMM_SELF, PETSC_ERR_SUP, "Gmsh file version %3.1f not supported", (double)version);
   PetscCheck(fileFormat <= 41, PETSC_COMM_SELF, PETSC_ERR_SUP, "Gmsh file version %3.1f must be at most 4.1", (double)version);
-  PetscCheck(!gmsh->binary || fileType, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Viewer is binary but Gmsh file is ASCII");
-  PetscCheck(gmsh->binary || !fileType, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Viewer is ASCII but Gmsh file is binary");
+  PetscCheck(gmsh->binary == PETSC_FALSE || fileType, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Viewer is binary but Gmsh file is ASCII");
+  PetscCheck(gmsh->binary == PETSC_TRUE || !fileType, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Viewer is ASCII but Gmsh file is binary");
   PetscCheck(fileFormat > 40 || dataSize == sizeof(double), PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Data size %d is not valid for a Gmsh file", dataSize);
   PetscCheck(fileFormat < 41 || dataSize == sizeof(int) || dataSize == sizeof(PetscInt64), PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Data size %d is not valid for a Gmsh file", dataSize);
   gmsh->fileFormat = fileFormat;
   gmsh->dataSize   = dataSize;
   gmsh->byteSwap   = PETSC_FALSE;
-  if (gmsh->binary) {
+  if (gmsh->binary == PETSC_TRUE) {
     PetscCall(GmshReadInt(gmsh, &checkEndian, 1));
     if (checkEndian != 1) {
       PetscCall(PetscByteSwap(&checkEndian, PETSC_ENUM, 1));
@@ -1199,7 +1190,7 @@ static PetscErrorCode GmshReadPhysicalNames(GmshFile *gmsh, GmshMesh *mesh)
     PetscCheck(snum == 2, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "File is not a valid Gmsh file");
     PetscCall(GmshReadString(gmsh, line, -(PetscInt)sizeof(line)));
     PetscCall(PetscStrchr(line, '"', &p));
-    PetscCheck(p, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "File is not a valid Gmsh file");
+    PetscCheck(p != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "File is not a valid Gmsh file");
     PetscCall(PetscStrrchr(line, '"', &q));
     PetscCheck(q != p, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "File is not a valid Gmsh file");
     PetscCall(PetscStrrchr(line, ':', &r));
@@ -1243,9 +1234,9 @@ static PetscErrorCode GmshReadNodes(GmshFile *gmsh, GmshMesh *mesh)
 
   { /* Gmsh v2.2/v4.0 does not provide min/max node tags */
     if (mesh->numNodes > 0 && gmsh->nodeEnd >= gmsh->nodeStart) {
-      PetscInt   tagMin = PETSC_INT_MAX, tagMax = PETSC_INT_MIN, n;
+      PetscInt   tagMin = PETSC_INT_MAX, tagMax = PETSC_INT_MIN;
       GmshNodes *nodes = mesh->nodelist;
-      for (n = 0; n < mesh->numNodes; ++n) {
+      for (PetscInt n = 0; n < mesh->numNodes; ++n) {
         const PetscInt tag = nodes->id[n];
         tagMin             = PetscMin(tag, tagMin);
         tagMax             = PetscMax(tag, tagMax);
@@ -1256,12 +1247,11 @@ static PetscErrorCode GmshReadNodes(GmshFile *gmsh, GmshMesh *mesh)
   }
 
   { /* Support for sparse node tags */
-    PetscInt   n;
     GmshNodes *nodes = mesh->nodelist;
     PetscCall(PetscMalloc1(gmsh->nodeEnd - gmsh->nodeStart, &gmsh->nbuf));
     for (PetscInt t = 0; t < gmsh->nodeEnd - gmsh->nodeStart; ++t) gmsh->nbuf[t] = PETSC_INT_MIN;
     gmsh->nodeMap = gmsh->nbuf - gmsh->nodeStart;
-    for (n = 0; n < mesh->numNodes; ++n) {
+    for (PetscInt n = 0; n < mesh->numNodes; ++n) {
       const PetscInt tag = nodes->id[n];
       PetscCheck(gmsh->nodeMap[tag] < 0, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Repeated node tag %" PetscInt_FMT, tag);
       gmsh->nodeMap[tag] = n;
@@ -1289,9 +1279,9 @@ static PetscErrorCode GmshReadElements(GmshFile *gmsh, GmshMesh *mesh)
     PetscInt     ne       = mesh->numElems;
     GmshElement *elements = mesh->elements;
     PetscInt     keymap[GMSH_NUM_POLYTOPES], nk = 0;
-    PetscInt     offset[GMSH_NUM_POLYTOPES + 1], e, k;
+    PetscInt     offset[GMSH_NUM_POLYTOPES + 1];
 
-    for (k = 0; k < GMSH_NUM_POLYTOPES; ++k) keymap[k] = PETSC_INT_MIN;
+    for (PetscInt k = 0; k < GMSH_NUM_POLYTOPES; ++k) keymap[k] = PETSC_INT_MIN;
     PetscCall(PetscMemzero(offset, sizeof(offset)));
 
     keymap[GMSH_TET] = nk++;
@@ -1305,37 +1295,37 @@ static PetscErrorCode GmshReadElements(GmshFile *gmsh, GmshMesh *mesh)
 
     PetscCall(GmshElementsCreate(mesh->numElems, &mesh->elements));
 #define key(eid) keymap[GmshCellMap[elements[eid].cellType].polytope]
-    for (e = 0; e < ne; ++e) offset[1 + key(e)]++;
-    for (k = 1; k < nk; ++k) offset[k] += offset[k - 1];
-    for (e = 0; e < ne; ++e) mesh->elements[offset[key(e)]++] = elements[e];
+    for (PetscInt e = 0; e < ne; ++e) offset[1 + key(e)]++;
+    for (PetscInt k = 1; k < nk; ++k) offset[k] += offset[k - 1];
+    for (PetscInt e = 0; e < ne; ++e) mesh->elements[offset[key(e)]++] = elements[e];
 #undef key
     PetscCall(GmshElementsDestroy(&elements));
   }
 
   { /* Mesh dimension and order */
     GmshElement *elem = mesh->numElems ? mesh->elements : NULL;
-    mesh->dim         = elem ? GmshCellMap[elem->cellType].dim : 0;
-    mesh->order       = elem ? GmshCellMap[elem->cellType].order : 0;
+    mesh->dim         = elem != NULL ? GmshCellMap[elem->cellType].dim : 0;
+    mesh->order       = elem != NULL ? GmshCellMap[elem->cellType].order : 0;
   }
 
   {
     PetscBT  vtx;
-    PetscInt dim = mesh->dim, e, n, v;
+    PetscInt dim = mesh->dim;
 
     PetscCall(PetscBTCreate(mesh->numNodes, &vtx));
 
     /* Compute number of cells and set of vertices */
     mesh->numCells = 0;
-    for (e = 0; e < mesh->numElems; ++e) {
+    for (PetscInt e = 0; e < mesh->numElems; ++e) {
       GmshElement *elem = mesh->elements + e;
       if (elem->dim == dim && dim > 0) mesh->numCells++;
-      for (v = 0; v < elem->numVerts; v++) PetscCall(PetscBTSet(vtx, elem->nodes[v]));
+      for (PetscInt v = 0; v < elem->numVerts; v++) PetscCall(PetscBTSet(vtx, elem->nodes[v]));
     }
 
     /* Compute numbering for vertices */
     mesh->numVerts = 0;
     PetscCall(PetscMalloc1(mesh->numNodes, &mesh->vertexMap));
-    for (n = 0; n < mesh->numNodes; ++n) mesh->vertexMap[n] = PetscBTLookup(vtx, n) ? mesh->numVerts++ : PETSC_INT_MIN;
+    for (PetscInt n = 0; n < mesh->numNodes; ++n) mesh->vertexMap[n] = PetscBTLookup(vtx, n) ? mesh->numVerts++ : PETSC_INT_MIN;
 
     PetscCall(PetscBTDestroy(&vtx));
   }
@@ -1344,11 +1334,9 @@ static PetscErrorCode GmshReadElements(GmshFile *gmsh, GmshMesh *mesh)
 
 static PetscErrorCode GmshReadPeriodic(GmshFile *gmsh, GmshMesh *mesh)
 {
-  PetscInt n;
-
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(mesh->numNodes, &mesh->periodMap));
-  for (n = 0; n < mesh->numNodes; ++n) mesh->periodMap[n] = n;
+  for (PetscInt n = 0; n < mesh->numNodes; ++n) mesh->periodMap[n] = n;
   switch (gmsh->fileFormat) {
   case 41:
     PetscCall(GmshReadPeriodic_v41(gmsh, mesh->periodMap));
@@ -1359,16 +1347,16 @@ static PetscErrorCode GmshReadPeriodic(GmshFile *gmsh, GmshMesh *mesh)
   }
 
   /* Find canonical primary nodes */
-  for (n = 0; n < mesh->numNodes; ++n)
+  for (PetscInt n = 0; n < mesh->numNodes; ++n)
     while (mesh->periodMap[n] != mesh->periodMap[mesh->periodMap[n]]) mesh->periodMap[n] = mesh->periodMap[mesh->periodMap[n]];
 
   /* Renumber vertices (filter out correspondings) */
   mesh->numVerts = 0;
-  for (n = 0; n < mesh->numNodes; ++n)
+  for (PetscInt n = 0; n < mesh->numNodes; ++n)
     if (mesh->vertexMap[n] >= 0)   /* is vertex */
       if (mesh->periodMap[n] == n) /* is primary */
         mesh->vertexMap[n] = mesh->numVerts++;
-  for (n = 0; n < mesh->numNodes; ++n)
+  for (PetscInt n = 0; n < mesh->numNodes; ++n)
     if (mesh->vertexMap[n] >= 0)   /* is vertex */
       if (mesh->periodMap[n] != n) /* is corresponding  */
         mesh->vertexMap[n] = mesh->vertexMap[mesh->periodMap[n]];
@@ -1397,8 +1385,7 @@ static PetscErrorCode GmshCreateFE(MPI_Comm comm, const char prefix[], PetscBool
   PetscSpace      P;
   PetscDualSpace  Q;
   PetscQuadrature q, fq;
-  PetscBool       isTensor = isSimplex ? PETSC_FALSE : PETSC_TRUE;
-  PetscBool       endpoint = PETSC_TRUE;
+  PetscBool       isTensor = isSimplex == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE, endpoint = PETSC_TRUE;
   char            name[32];
 
   PetscFunctionBegin;
@@ -1409,7 +1396,7 @@ static PetscErrorCode GmshCreateFE(MPI_Comm comm, const char prefix[], PetscBool
   PetscCall(PetscSpaceSetNumComponents(P, Nc));
   PetscCall(PetscSpaceSetNumVariables(P, dim));
   PetscCall(PetscSpaceSetDegree(P, k, PETSC_DETERMINE));
-  if (prefix) {
+  if (prefix != NULL) {
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)P, prefix));
     PetscCall(PetscSpaceSetFromOptions(P));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)P, NULL));
@@ -1427,14 +1414,14 @@ static PetscErrorCode GmshCreateFE(MPI_Comm comm, const char prefix[], PetscBool
   PetscCall(DMPlexCreateReferenceCell(PETSC_COMM_SELF, DMPolytopeTypeSimpleShape(dim, isSimplex), &K));
   PetscCall(PetscDualSpaceSetDM(Q, K));
   PetscCall(DMDestroy(&K));
-  if (prefix) {
+  if (prefix != NULL) {
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)Q, prefix));
     PetscCall(PetscDualSpaceSetFromOptions(Q));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)Q, NULL));
   }
   PetscCall(PetscDualSpaceSetUp(Q));
   /* Create quadrature */
-  if (isSimplex) {
+  if (isSimplex == PETSC_TRUE) {
     PetscCall(PetscDTStroudConicalQuadrature(dim, 1, k + 1, -1, +1, &q));
     PetscCall(PetscDTStroudConicalQuadrature(dim - 1, 1, k + 1, -1, +1, &fq));
   } else {
@@ -1449,7 +1436,7 @@ static PetscErrorCode GmshCreateFE(MPI_Comm comm, const char prefix[], PetscBool
   PetscCall(PetscFESetDualSpace(*fem, Q));
   PetscCall(PetscFESetQuadrature(*fem, q));
   PetscCall(PetscFESetFaceQuadrature(*fem, fq));
-  if (prefix) {
+  if (prefix != NULL) {
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)*fem, prefix));
     PetscCall(PetscFESetFromOptions(*fem));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)*fem, NULL));
@@ -1461,7 +1448,7 @@ static PetscErrorCode GmshCreateFE(MPI_Comm comm, const char prefix[], PetscBool
   PetscCall(PetscQuadratureDestroy(&q));
   PetscCall(PetscQuadratureDestroy(&fq));
   /* Set finite element name */
-  PetscCall(PetscSNPrintf(name, sizeof(name), "%s%" PetscInt_FMT, isSimplex ? "P" : "Q", k));
+  PetscCall(PetscSNPrintf(name, sizeof(name), "%s%" PetscInt_FMT, isSimplex == PETSC_TRUE ? "P" : "Q", k));
   PetscCall(PetscFESetName(*fem, name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1495,9 +1482,8 @@ PetscErrorCode DMPlexCreateGmshFromFile(MPI_Comm comm, const char filename[], Pe
   if (rank == 0) {
     GmshFile gmsh[1];
     char     line[PETSC_MAX_PATH_LEN];
-    int      snum;
+    int      snum, fileFormat;
     float    version;
-    int      fileFormat;
 
     PetscCall(PetscArrayzero(gmsh, 1));
     PetscCall(PetscViewerCreate(PETSC_COMM_SELF, &gmsh->viewer));
@@ -1573,13 +1559,10 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
   PetscSection cs, csCell   = NULL;
   Vec          coordinates, coordinatesCell;
   DMLabel      cellSets = NULL, faceSets = NULL, edgeSets = NULL, vertSets = NULL, marker = NULL, *regionSets;
-  PetscInt     dim = 0, coordDim = -1, order = 0, maxHeight = 0;
-  PetscInt     numNodes = 0, numElems = 0, numVerts = 0, numCells = 0, vStart, vEnd;
-  PetscInt     cell, cone[8], e, n, v, d;
-  PetscBool    usegeneric = PETSC_TRUE, useregions = PETSC_FALSE, markvertices = PETSC_FALSE, markverticesstrict = PETSC_FALSE, multipleTags = PETSC_FALSE;
-  PetscBool    flg, binary, hybrid = interpolate, periodic = PETSC_TRUE;
-  PetscBool    highOrder = PETSC_TRUE, highOrderSet, project = PETSC_FALSE;
-  PetscBool    isSimplex = PETSC_FALSE, isHybrid = PETSC_FALSE, hasTetra = PETSC_FALSE;
+  PetscInt     dim = 0, coordDim = -1, order = 0, maxHeight = 0, numNodes = 0, numElems = 0, numVerts = 0, numCells = 0, vStart, vEnd, n;
+  PetscInt     cone[8];
+  PetscBool    usegeneric = PETSC_TRUE, useregions = PETSC_FALSE, markvertices = PETSC_FALSE, markverticesstrict = PETSC_FALSE, multipleTags = PETSC_FALSE, flg, binary, hybrid = interpolate, periodic = PETSC_TRUE;
+  PetscBool    highOrder = PETSC_TRUE, highOrderSet, project = PETSC_FALSE, isSimplex = PETSC_FALSE, isHybrid = PETSC_FALSE, hasTetra = PETSC_FALSE;
   PetscMPIInt  rank;
 
   PetscFunctionBegin;
@@ -1592,7 +1575,7 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
   PetscCall(PetscOptionsBool("-dm_plex_gmsh_project", "Project high-order coordinates to a different space", "DMPlexCreateGmsh", project, &project, NULL));
   PetscCall(PetscOptionsBool("-dm_plex_gmsh_use_regions", "Generate labels with region names", "DMPlexCreateGmsh", useregions, &useregions, NULL));
   PetscCall(PetscOptionsBool("-dm_plex_gmsh_use_generic", "Generate generic labels, i.e. Cell Sets, Face Sets, etc", "DMPlexCreateGmsh", usegeneric, &usegeneric, &flg));
-  if (!flg && useregions) usegeneric = PETSC_FALSE;
+  if (flg == PETSC_FALSE && useregions == PETSC_TRUE) usegeneric = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-dm_plex_gmsh_mark_vertices", "Add vertices to generated labels", "DMPlexCreateGmsh", markvertices, &markvertices, NULL));
   PetscCall(PetscOptionsBool("-dm_plex_gmsh_mark_vertices_strict", "Add only directly tagged vertices to generated labels", "DMPlexCreateGmsh", markverticesstrict, &markverticesstrict, NULL));
   PetscCall(PetscOptionsBool("-dm_plex_gmsh_multiple_tags", "Allow multiple tags for default labels", "DMPlexCreateGmsh", multipleTags, &multipleTags, NULL));
@@ -1610,7 +1593,7 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &binary));
 
   /* Binary viewers read on all ranks, get subviewer to read only in rank 0 */
-  if (binary) {
+  if (binary == PETSC_TRUE) {
     parentviewer = viewer;
     PetscCall(PetscViewerGetSubViewer(parentviewer, PETSC_COMM_SELF, &viewer));
   }
@@ -1635,7 +1618,7 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
     /* OPTIONAL Read mesh version (Neper only) */
     PetscCall(GmshReadSection(gmsh, line));
     PetscCall(GmshMatch(gmsh, "$MeshVersion", line, &match));
-    if (match) {
+    if (match == PETSC_TRUE) {
       PetscCall(GmshExpect(gmsh, "$MeshVersion", line));
       PetscCall(GmshReadMeshVersion(gmsh));
       PetscCall(GmshReadEndSection(gmsh, "$EndMeshVersion", line));
@@ -1645,7 +1628,7 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
 
     /* OPTIONAL Read mesh domain (Neper only) */
     PetscCall(GmshMatch(gmsh, "$Domain", line, &match));
-    if (match) {
+    if (match == PETSC_TRUE) {
       PetscCall(GmshExpect(gmsh, "$Domain", line));
       PetscCall(GmshReadMeshDomain(gmsh));
       PetscCall(GmshReadEndSection(gmsh, "$EndDomain", line));
@@ -1655,7 +1638,7 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
 
     /* OPTIONAL Read physical names */
     PetscCall(GmshMatch(gmsh, "$PhysicalNames", line, &match));
-    if (match) {
+    if (match == PETSC_TRUE) {
       PetscCall(GmshExpect(gmsh, "$PhysicalNames", line));
       PetscCall(GmshReadPhysicalNames(gmsh, mesh));
       PetscCall(GmshReadEndSection(gmsh, "$EndPhysicalNames", line));
@@ -1666,7 +1649,7 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
     /* OPTIONAL Read entities */
     if (gmsh->fileFormat >= 40) {
       PetscCall(GmshMatch(gmsh, "$Entities", line, &match));
-      if (match) {
+      if (match == PETSC_TRUE) {
         PetscCall(GmshExpect(gmsh, "$Entities", line));
         PetscCall(GmshReadEntities(gmsh, mesh));
         PetscCall(GmshReadEndSection(gmsh, "$EndEntities", line));
@@ -1687,11 +1670,11 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
     PetscCall(GmshReadEndSection(gmsh, "$EndElements", line));
 
     /* Read periodic section (OPTIONAL) */
-    if (periodic) {
+    if (periodic == PETSC_TRUE) {
       PetscCall(GmshReadSection(gmsh, line));
       PetscCall(GmshMatch(gmsh, "$Periodic", line, &periodic));
     }
-    if (periodic) {
+    if (periodic == PETSC_TRUE) {
       PetscCall(GmshExpect(gmsh, "$Periodic", line));
       PetscCall(GmshReadPeriodic(gmsh, mesh));
       PetscCall(GmshReadEndSection(gmsh, "$EndPeriodic", line));
@@ -1709,17 +1692,15 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
     numCells = mesh->numCells;
 
     {
-      GmshElement *elemA = mesh->numCells > 0 ? mesh->elements : NULL;
-      GmshElement *elemB = PetscSafePointerPlusOffset(elemA, mesh->numCells - 1);
-      int          ptA   = elemA ? GmshCellMap[elemA->cellType].polytope : -1;
-      int          ptB   = elemB ? GmshCellMap[elemB->cellType].polytope : -1;
-      isSimplex          = (ptA == GMSH_QUA || ptA == GMSH_HEX) ? PETSC_FALSE : PETSC_TRUE;
-      isHybrid           = (ptA == ptB) ? PETSC_FALSE : PETSC_TRUE;
-      hasTetra           = (ptA == GMSH_TET) ? PETSC_TRUE : PETSC_FALSE;
+      GmshElement *elemA = mesh->numCells > 0 ? mesh->elements : NULL, *elemB = PetscSafePointerPlusOffset(elemA, mesh->numCells - 1);
+      int          ptA = elemA != NULL ? GmshCellMap[elemA->cellType].polytope : -1, ptB = elemB != NULL ? GmshCellMap[elemB->cellType].polytope : -1;
+      isSimplex = (ptA == GMSH_QUA || ptA == GMSH_HEX) ? PETSC_FALSE : PETSC_TRUE;
+      isHybrid  = (ptA == ptB) ? PETSC_FALSE : PETSC_TRUE;
+      hasTetra  = (ptA == GMSH_TET) ? PETSC_TRUE : PETSC_FALSE;
     }
   }
 
-  if (parentviewer) PetscCall(PetscViewerRestoreSubViewer(parentviewer, PETSC_COMM_SELF, &viewer));
+  if (parentviewer != NULL) PetscCall(PetscViewerRestoreSubViewer(parentviewer, PETSC_COMM_SELF, &viewer));
 
   {
     int buf[6];
@@ -1741,31 +1722,30 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
     hasTetra  = buf[5] ? PETSC_TRUE : PETSC_FALSE;
   }
 
-  if (!highOrderSet) highOrder = (order > 1) ? PETSC_TRUE : PETSC_FALSE;
-  PetscCheck(!highOrder || !isHybrid, comm, PETSC_ERR_SUP, "No support for discretization on hybrid meshes yet");
+  if (highOrderSet == PETSC_FALSE) highOrder = (order > 1) ? PETSC_TRUE : PETSC_FALSE;
+  PetscCheck(highOrder == PETSC_FALSE || isHybrid == PETSC_FALSE, comm, PETSC_ERR_SUP, "No support for discretization on hybrid meshes yet");
 
   /* We do not want this label automatically computed, instead we fill it here */
   PetscCall(DMCreateLabel(*dm, "celltype"));
 
   /* Allocate the cell-vertex mesh */
   PetscCall(DMPlexSetChart(*dm, 0, numCells + numVerts));
-  for (cell = 0; cell < numCells; ++cell) {
+  for (PetscInt cell = 0; cell < numCells; ++cell) {
     GmshElement   *elem  = mesh->elements + cell;
     DMPolytopeType ctype = DMPolytopeTypeFromGmsh(elem->cellType);
-    if (hybrid && hasTetra && ctype == DM_POLYTOPE_TRI_PRISM) ctype = DM_POLYTOPE_TRI_PRISM_TENSOR;
+    if (hybrid == PETSC_TRUE && hasTetra == PETSC_TRUE && ctype == DM_POLYTOPE_TRI_PRISM) ctype = DM_POLYTOPE_TRI_PRISM_TENSOR;
     PetscCall(DMPlexSetConeSize(*dm, cell, elem->numVerts));
     PetscCall(DMPlexSetCellType(*dm, cell, ctype));
   }
-  for (v = numCells; v < numCells + numVerts; ++v) PetscCall(DMPlexSetCellType(*dm, v, DM_POLYTOPE_POINT));
+  for (PetscInt v = numCells; v < numCells + numVerts; ++v) PetscCall(DMPlexSetCellType(*dm, v, DM_POLYTOPE_POINT));
   PetscCall(DMSetUp(*dm));
 
   /* Add cell-vertex connections */
-  for (cell = 0; cell < numCells; ++cell) {
+  for (PetscInt cell = 0; cell < numCells; ++cell) {
     GmshElement *elem = mesh->elements + cell;
-    for (v = 0; v < elem->numVerts; ++v) {
-      const PetscInt nn = elem->nodes[v];
-      const PetscInt vv = mesh->vertexMap[nn];
-      cone[v]           = numCells + vv;
+    for (PetscInt v = 0; v < elem->numVerts; ++v) {
+      const PetscInt nn = elem->nodes[v], vv = mesh->vertexMap[nn];
+      cone[v] = numCells + vv;
     }
     PetscCall(DMPlexReorderCell(*dm, cell, cone));
     PetscCall(DMPlexSetCone(*dm, cell, cone));
@@ -1774,7 +1754,7 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
   PetscCall(DMSetDimension(*dm, dim));
   PetscCall(DMPlexSymmetrize(*dm));
   PetscCall(DMPlexStratify(*dm));
-  if (interpolate) {
+  if (interpolate == PETSC_TRUE) {
     DM idm;
 
     PetscCall(DMPlexInterpolate(*dm, &idm));
@@ -1784,23 +1764,23 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
   PetscCall(DMPlexGetDepthStratum(*dm, 0, &vStart, &vEnd));
 
   if (rank == 0) {
-    const PetscInt Nr = useregions ? mesh->numRegions : 0;
+    const PetscInt Nr = useregions == PETSC_TRUE ? mesh->numRegions : 0;
 
     PetscCall(PetscCalloc1(Nr, &regionSets));
-    for (cell = 0, e = 0; e < numElems; ++e) {
+    for (PetscInt cell = 0, e = 0; e < numElems; ++e) {
       GmshElement *elem = mesh->elements + e;
 
       /* Create cell sets */
       if (elem->dim == dim && dim > 0) {
         if (elem->numTags > 0) {
-          PetscInt Nt = elem->numTags, t, r;
+          PetscInt Nt = elem->numTags;
 
-          for (t = 0; t < Nt; ++t) {
+          for (PetscInt t = 0; t < Nt; ++t) {
             const PetscInt  tag     = elem->tags[t];
-            const PetscBool generic = usegeneric && (!t || multipleTags) ? PETSC_TRUE : PETSC_FALSE;
+            const PetscBool generic = usegeneric == PETSC_TRUE && (!t || multipleTags == PETSC_TRUE) ? PETSC_TRUE : PETSC_FALSE;
 
-            if (generic) PetscCall(DMSetLabelValue_Fast(*dm, &cellSets, "Cell Sets", cell, tag));
-            for (r = 0; r < Nr; ++r) {
+            if (generic == PETSC_TRUE) PetscCall(DMSetLabelValue_Fast(*dm, &cellSets, "Cell Sets", cell, tag));
+            for (PetscInt r = 0; r < Nr; ++r) {
               if (mesh->regionDims[r] != dim) continue;
               if (mesh->regionTags[r] == tag) PetscCall(DMSetLabelValue_Fast(*dm, &regionSets[r], mesh->regionNames[r], cell, tag));
             }
@@ -1810,16 +1790,14 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
       }
 
       /* Create face sets */
-      if (elem->numTags && interpolate && elem->dim == dim - 1) {
-        PetscInt        joinSize;
+      if (elem->numTags && interpolate == PETSC_TRUE && elem->dim == dim - 1) {
         const PetscInt *join = NULL;
-        PetscInt        Nt   = elem->numTags, pdepth;
+        PetscInt        joinSize, Nt = elem->numTags, pdepth;
 
         /* Find the relevant facet with vertex joins */
-        for (v = 0; v < elem->numVerts; ++v) {
-          const PetscInt nn = elem->nodes[v];
-          const PetscInt vv = mesh->vertexMap[nn];
-          cone[v]           = vStart + vv;
+        for (PetscInt v = 0; v < elem->numVerts; ++v) {
+          const PetscInt nn = elem->nodes[v], vv = mesh->vertexMap[nn];
+          cone[v] = vStart + vv;
         }
         PetscCall(DMPlexGetFullJoin(*dm, elem->numVerts, cone, &joinSize, &join));
         PetscCheck(joinSize == 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "Could not determine Plex facet for Gmsh element %" PetscInt_FMT " (Plex cell %" PetscInt_FMT ")", elem->id, e);
@@ -1827,9 +1805,9 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
         PetscCheck(pdepth == dim - 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "Plex facet %" PetscInt_FMT " for Gmsh element %" PetscInt_FMT " had depth %" PetscInt_FMT " != %" PetscInt_FMT, join[0], elem->id, pdepth, dim - 1);
         for (PetscInt t = 0; t < Nt; ++t) {
           const PetscInt  tag     = elem->tags[t];
-          const PetscBool generic = usegeneric && (!t || multipleTags) ? PETSC_TRUE : PETSC_FALSE;
+          const PetscBool generic = usegeneric == PETSC_TRUE && (!t || multipleTags == PETSC_TRUE) ? PETSC_TRUE : PETSC_FALSE;
 
-          if (generic) PetscCall(DMSetLabelValue_Fast(*dm, &faceSets, "Face Sets", join[0], tag));
+          if (generic == PETSC_TRUE) PetscCall(DMSetLabelValue_Fast(*dm, &faceSets, "Face Sets", join[0], tag));
           for (PetscInt r = 0; r < Nr; ++r) {
             if (mesh->regionDims[r] != dim - 1) continue;
             if (mesh->regionTags[r] == tag) PetscCall(DMSetLabelValue_Fast(*dm, &regionSets[r], mesh->regionNames[r], join[0], tag));
@@ -1839,25 +1817,23 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
       }
 
       /* Create edge sets */
-      if (elem->numTags && interpolate && dim > 2 && elem->dim == 1) {
-        PetscInt        joinSize;
+      if (elem->numTags && interpolate == PETSC_TRUE && dim > 2 && elem->dim == 1) {
         const PetscInt *join = NULL;
-        PetscInt        Nt   = elem->numTags, t, r;
+        PetscInt        joinSize, Nt = elem->numTags;
 
         /* Find the relevant edge with vertex joins */
-        for (v = 0; v < elem->numVerts; ++v) {
-          const PetscInt nn = elem->nodes[v];
-          const PetscInt vv = mesh->vertexMap[nn];
-          cone[v]           = vStart + vv;
+        for (PetscInt v = 0; v < elem->numVerts; ++v) {
+          const PetscInt nn = elem->nodes[v], vv = mesh->vertexMap[nn];
+          cone[v] = vStart + vv;
         }
         PetscCall(DMPlexGetJoin(*dm, elem->numVerts, cone, &joinSize, &join));
         PetscCheck(joinSize == 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "Could not determine Plex edge for Gmsh element %" PetscInt_FMT " (Plex cell %" PetscInt_FMT ")", elem->id, e);
-        for (t = 0; t < Nt; ++t) {
+        for (PetscInt t = 0; t < Nt; ++t) {
           const PetscInt  tag     = elem->tags[t];
-          const PetscBool generic = usegeneric && (!t || multipleTags) ? PETSC_TRUE : PETSC_FALSE;
+          const PetscBool generic = usegeneric == PETSC_TRUE && (!t || multipleTags == PETSC_TRUE) ? PETSC_TRUE : PETSC_FALSE;
 
-          if (generic) PetscCall(DMSetLabelValue_Fast(*dm, &edgeSets, "Edge Sets", join[0], tag));
-          for (r = 0; r < Nr; ++r) {
+          if (generic == PETSC_TRUE) PetscCall(DMSetLabelValue_Fast(*dm, &edgeSets, "Edge Sets", join[0], tag));
+          for (PetscInt r = 0; r < Nr; ++r) {
             if (mesh->regionDims[r] != 1) continue;
             if (mesh->regionTags[r] == tag) PetscCall(DMSetLabelValue_Fast(*dm, &regionSets[r], mesh->regionNames[r], join[0], tag));
           }
@@ -1866,16 +1842,15 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
       }
 
       /* Create vertex sets */
-      if (elem->numTags && elem->dim == 0 && (markverticesstrict || markvertices)) {
-        const PetscInt nn = elem->nodes[0];
-        const PetscInt vv = mesh->vertexMap[nn];
+      if (elem->numTags && elem->dim == 0 && (markverticesstrict == PETSC_TRUE || markvertices == PETSC_TRUE)) {
+        const PetscInt nn = elem->nodes[0], vv = mesh->vertexMap[nn];
         PetscInt       Nt = elem->numTags;
 
         for (PetscInt t = 0; t < Nt; ++t) {
           const PetscInt tag = elem->tags[t];
 
           if (vv < 0) continue;
-          if (usegeneric) PetscCall(DMSetLabelValue_Fast(*dm, &vertSets, "Vertex Sets", vStart + vv, tag));
+          if (usegeneric == PETSC_TRUE) PetscCall(DMSetLabelValue_Fast(*dm, &vertSets, "Vertex Sets", vStart + vv, tag));
           for (PetscInt r = 0; r < Nr; ++r) {
             if (mesh->regionDims[r] != 0) continue;
             if (mesh->regionTags[r] == tag) PetscCall(DMSetLabelValue_Fast(*dm, &regionSets[r], mesh->regionNames[r], vStart + vv, tag));
@@ -1883,18 +1858,18 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
         }
       }
     }
-    if (markvertices) {
-      for (v = 0; v < numNodes; ++v) {
+    if (markvertices == PETSC_TRUE) {
+      for (PetscInt v = 0; v < numNodes; ++v) {
         const PetscInt  vv   = mesh->vertexMap[v];
         const PetscInt *tags = &mesh->nodelist->tag[v * GMSH_MAX_TAGS];
 
         if (vv < 0) continue;
         for (PetscInt t = 0; t < GMSH_MAX_TAGS; ++t) {
           const PetscInt  tag     = tags[t];
-          const PetscBool generic = usegeneric && (!t || multipleTags) ? PETSC_TRUE : PETSC_FALSE;
+          const PetscBool generic = usegeneric == PETSC_TRUE && (!t || multipleTags == PETSC_TRUE) ? PETSC_TRUE : PETSC_FALSE;
 
           if (tag == -1) continue;
-          if (generic) PetscCall(DMSetLabelValue_Fast(*dm, &vertSets, "Vertex Sets", vStart + vv, tag));
+          if (generic == PETSC_TRUE) PetscCall(DMSetLabelValue_Fast(*dm, &vertSets, "Vertex Sets", vStart + vv, tag));
           for (PetscInt r = 0; r < Nr; ++r) {
             if (mesh->regionTags[r] == tag) PetscCall(DMSetLabelValue_Fast(*dm, &regionSets[r], mesh->regionNames[r], vStart + vv, tag));
           }
@@ -1910,20 +1885,20 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
     };
     PetscBool flag[n];
 
-    flag[0] = cellSets ? PETSC_TRUE : PETSC_FALSE;
-    flag[1] = faceSets ? PETSC_TRUE : PETSC_FALSE;
-    flag[2] = edgeSets ? PETSC_TRUE : PETSC_FALSE;
-    flag[3] = vertSets ? PETSC_TRUE : PETSC_FALSE;
-    flag[4] = marker ? PETSC_TRUE : PETSC_FALSE;
+    flag[0] = cellSets != NULL ? PETSC_TRUE : PETSC_FALSE;
+    flag[1] = faceSets != NULL ? PETSC_TRUE : PETSC_FALSE;
+    flag[2] = edgeSets != NULL ? PETSC_TRUE : PETSC_FALSE;
+    flag[3] = vertSets != NULL ? PETSC_TRUE : PETSC_FALSE;
+    flag[4] = marker != NULL ? PETSC_TRUE : PETSC_FALSE;
     PetscCallMPI(MPI_Bcast(flag, n, MPI_C_BOOL, 0, comm));
-    if (flag[0]) PetscCall(DMCreateLabel(*dm, "Cell Sets"));
-    if (flag[1]) PetscCall(DMCreateLabel(*dm, "Face Sets"));
-    if (flag[2]) PetscCall(DMCreateLabel(*dm, "Edge Sets"));
-    if (flag[3]) PetscCall(DMCreateLabel(*dm, "Vertex Sets"));
-    if (flag[4]) PetscCall(DMCreateLabel(*dm, "marker"));
+    if (flag[0] == PETSC_TRUE) PetscCall(DMCreateLabel(*dm, "Cell Sets"));
+    if (flag[1] == PETSC_TRUE) PetscCall(DMCreateLabel(*dm, "Face Sets"));
+    if (flag[2] == PETSC_TRUE) PetscCall(DMCreateLabel(*dm, "Edge Sets"));
+    if (flag[3] == PETSC_TRUE) PetscCall(DMCreateLabel(*dm, "Vertex Sets"));
+    if (flag[4] == PETSC_TRUE) PetscCall(DMCreateLabel(*dm, "marker"));
   }
 
-  if (periodic) {
+  if (periodic == PETSC_TRUE) {
     PetscCall(PetscBTCreate(numVerts, &periodicVerts));
     for (n = 0; n < numNodes; ++n) {
       if (mesh->vertexMap[n] >= 0) {
@@ -1963,9 +1938,9 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
   if (coordDim < 0) coordDim = dim;
   PetscCall(DMSetCoordinateDim(*dm, coordDim));
   PetscCall(DMGetCoordinateDM(*dm, &cdm));
-  if (highOrder) {
+  if (highOrder == PETSC_TRUE) {
     PetscFE         fe;
-    PetscBool       continuity = periodic ? PETSC_FALSE : PETSC_TRUE;
+    PetscBool       continuity = periodic == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE;
     PetscDTNodeType nodeType   = PETSCDTNODES_EQUISPACED;
 
     PetscCall(GmshCreateFE(comm, NULL, isSimplex, continuity, nodeType, dim, coordDim, order, &fe));
@@ -1974,34 +1949,34 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
     PetscCall(PetscFEDestroy(&fe));
     PetscCall(DMCreateDS(cdm));
   }
-  if (periodic) {
+  if (periodic == PETSC_TRUE) {
     PetscCall(DMClone(cdm, &cdmCell));
     PetscCall(DMSetCellCoordinateDM(*dm, cdmCell));
   }
 
   /* Create coordinates */
-  if (highOrder) {
+  if (highOrder == PETSC_TRUE) {
     PetscInt     maxDof = GmshNumNodes_HEX(order) * coordDim;
-    double      *coords = mesh ? mesh->nodelist->xyz : NULL;
+    double      *coords = mesh != NULL ? mesh->nodelist->xyz : NULL;
     PetscSection section;
     PetscScalar *cellCoords;
 
     PetscCall(DMSetLocalSection(cdm, NULL));
     PetscCall(DMGetLocalSection(cdm, &cs));
     PetscCall(PetscSectionClone(cs, &section));
-    if (isSimplex) PetscCall(DMPlexSetClosurePermutationLexicographic(cdm, 0, section));
+    if (isSimplex == PETSC_TRUE) PetscCall(DMPlexSetClosurePermutationLexicographic(cdm, 0, section));
     else PetscCall(DMPlexSetClosurePermutationTensor(cdm, 0, section));
 
     PetscCall(DMCreateLocalVector(cdm, &coordinates));
     PetscCall(PetscMalloc1(maxDof, &cellCoords));
-    for (cell = 0; cell < numCells; ++cell) {
+    for (PetscInt cell = 0; cell < numCells; ++cell) {
       GmshElement *elem     = mesh->elements + cell;
       const int   *lexorder = GmshCellMap[elem->cellType].lexorder();
       int          s        = 0;
       for (n = 0; n < elem->numNodes; ++n) {
         while (lexorder[n + s] < 0) ++s;
         const PetscInt node = elem->nodes[lexorder[n + s]];
-        for (d = 0; d < coordDim; ++d) cellCoords[(n + s) * coordDim + d] = (PetscReal)coords[node * 3 + d];
+        for (PetscInt d = 0; d < coordDim; ++d) cellCoords[(n + s) * coordDim + d] = (PetscReal)coords[node * 3 + d];
       }
       if (s) {
         /* For the coordinate mapping we weight vertices by -1/4 and edges by 1/2, which we get from Q_2 interpolation */
@@ -2022,12 +1997,12 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
         /* Missing entries in serendipity cell, only works for 8-node quad and 20-node hex */
         for (n = 0; n < elem->numNodes + s; ++n) {
           if (lexorder[n] >= 0) continue;
-          for (d = 0; d < coordDim; ++d) cellCoords[n * coordDim + d] = 0.0;
+          for (PetscInt d = 0; d < coordDim; ++d) cellCoords[n * coordDim + d] = 0.0;
           for (int bn = 0; bn < elem->numNodes + s; ++bn) {
             if (lexorder[bn] < 0) continue;
             const PetscReal *weights = sdWeights[coordDim][n];
             const PetscInt   bnode   = elem->nodes[lexorder[bn]];
-            for (d = 0; d < coordDim; ++d) cellCoords[n * coordDim + d] += weights[bn] * (PetscReal)coords[bnode * 3 + d];
+            for (PetscInt d = 0; d < coordDim; ++d) cellCoords[n * coordDim + d] += weights[bn] * (PetscReal)coords[bnode * 3 + d];
           }
         }
       }
@@ -2037,21 +2012,21 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
     PetscCall(PetscFree(cellCoords));
   } else {
     PetscInt    *nodeMap;
-    double      *coords = mesh ? mesh->nodelist->xyz : NULL;
+    double      *coords = mesh != NULL ? mesh->nodelist->xyz : NULL;
     PetscScalar *pointCoords;
 
     PetscCall(DMGetCoordinateSection(*dm, &cs));
     PetscCall(PetscSectionSetNumFields(cs, 1));
     PetscCall(PetscSectionSetFieldComponents(cs, 0, coordDim));
     PetscCall(PetscSectionSetChart(cs, numCells, numCells + numVerts));
-    for (v = numCells; v < numCells + numVerts; ++v) {
+    for (PetscInt v = numCells; v < numCells + numVerts; ++v) {
       PetscCall(PetscSectionSetDof(cs, v, coordDim));
       PetscCall(PetscSectionSetFieldDof(cs, v, 0, coordDim));
     }
     PetscCall(PetscSectionSetUp(cs));
 
     /* We need to localize coordinates on cells */
-    if (periodic) {
+    if (periodic == PETSC_TRUE) {
       PetscInt newStart = PETSC_INT_MAX, newEnd = -1, pStart, pEnd;
 
       PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)cdmCell), &csCell));
@@ -2089,15 +2064,15 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
     PetscCall(PetscMalloc1(numVerts, &nodeMap));
     for (n = 0; n < numNodes; n++)
       if (mesh->vertexMap[n] >= 0) nodeMap[mesh->vertexMap[n]] = n;
-    for (v = 0; v < numVerts; ++v) {
+    for (PetscInt v = 0; v < numVerts; ++v) {
       PetscInt off, node = nodeMap[v];
 
       PetscCall(PetscSectionGetOffset(cs, numCells + v, &off));
-      for (d = 0; d < coordDim; ++d) pointCoords[off + d] = (PetscReal)coords[node * 3 + d];
+      for (PetscInt d = 0; d < coordDim; ++d) pointCoords[off + d] = (PetscReal)coords[node * 3 + d];
     }
     PetscCall(VecRestoreArray(coordinates, &pointCoords));
 
-    if (periodic) {
+    if (periodic == PETSC_TRUE) {
       PetscInt cStart, cEnd;
 
       PetscCall(DMPlexGetHeightStratum(cdmCell, 0, &cStart, &cEnd));
@@ -2160,15 +2135,15 @@ PetscErrorCode DMPlexCreateGmsh(MPI_Comm comm, PetscViewer viewer, PetscBool int
 
   PetscCall(GmshMeshDestroy(&mesh));
   PetscCall(PetscBTDestroy(&periodicVerts));
-  if (periodic) {
+  if (periodic == PETSC_TRUE) {
     for (PetscInt h = 0; h <= maxHeight; ++h) PetscCall(PetscBTDestroy(periodicCells + h));
     PetscCall(PetscFree(periodicCells));
   }
 
-  if (highOrder && project) {
+  if (highOrder == PETSC_TRUE && project == PETSC_TRUE) {
     PetscFE         fe;
     const char      prefix[]   = "dm_plex_gmsh_project_";
-    PetscBool       continuity = periodic ? PETSC_FALSE : PETSC_TRUE;
+    PetscBool       continuity = periodic == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE;
     PetscDTNodeType nodeType   = PETSCDTNODES_GAUSSJACOBI;
 
     PetscCall(GmshCreateFE(comm, prefix, isSimplex, continuity, nodeType, dim, coordDim, order, &fe));

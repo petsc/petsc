@@ -42,13 +42,12 @@ typedef struct {
 static PetscErrorCode PCGASMComputeGlobalSubdomainNumbering_Private(PC pc, PetscInt **numbering, PetscInt **permutation)
 {
   PC_GASM *osm = (PC_GASM *)pc->data;
-  PetscInt i;
 
   PetscFunctionBegin;
   /* Determine the number of globally-distinct subdomains and compute a global numbering for them. */
   PetscCall(PetscMalloc2(osm->n, numbering, osm->n, permutation));
   PetscCall(PetscObjectsListGetGlobalNumbering(PetscObjectComm((PetscObject)pc), osm->n, (PetscObject *)osm->iis, NULL, *numbering));
-  for (i = 0; i < osm->n; ++i) (*permutation)[i] = i;
+  for (PetscInt i = 0; i < osm->n; ++i) (*permutation)[i] = i;
   PetscCall(PetscSortIntWithPermutation(osm->n, *numbering, *permutation));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -123,7 +122,7 @@ static PetscErrorCode PCGASMPrintSubdomains(PC pc)
   PC_GASM    *osm = (PC_GASM *)pc->data;
   const char *prefix;
   char        fname[PETSC_MAX_PATH_LEN + 1];
-  PetscInt    l, d, count;
+  PetscInt    l, d;
   PetscBool   found;
   PetscViewer viewer;
   PetscInt   *numbering, *permutation; /* global numbering of locally-supported subdomains and the permutation from the local ordering */
@@ -131,9 +130,9 @@ static PetscErrorCode PCGASMPrintSubdomains(PC pc)
   PetscFunctionBegin;
   PetscCall(PCGetOptionsPrefix(pc, &prefix));
   PetscCall(PetscOptionsHasName(NULL, prefix, "-pc_gasm_print_subdomains", &found));
-  if (!found) PetscFunctionReturn(PETSC_SUCCESS);
+  if (found == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscOptionsGetString(NULL, prefix, "-pc_gasm_print_subdomains", fname, sizeof(fname), &found));
-  if (!found) PetscCall(PetscStrncpy(fname, "stdout", sizeof(fname)));
+  if (found == PETSC_FALSE) PetscCall(PetscStrncpy(fname, "stdout", sizeof(fname)));
   PetscCall(PetscViewerASCIIOpen(PetscObjectComm((PetscObject)pc), fname, &viewer));
   /*
    Make sure the viewer has a name. Otherwise this may cause a deadlock or other weird errors when creating a subcomm viewer:
@@ -142,7 +141,7 @@ static PetscErrorCode PCGASMPrintSubdomains(PC pc)
   PetscCall(PetscObjectName((PetscObject)viewer));
   l = 0;
   PetscCall(PCGASMComputeGlobalSubdomainNumbering_Private(pc, &numbering, &permutation));
-  for (count = 0; count < osm->N; ++count) {
+  for (PetscInt count = 0; count < osm->N; ++count) {
     /* Now let subdomains go one at a time in the global numbering order and print their subdomain/solver info. */
     if (l < osm->n) {
       d = permutation[l]; /* d is the local number of the l-th smallest (in the global ordering) among the locally supported subdomains */
@@ -161,13 +160,10 @@ static PetscErrorCode PCView_GASM(PC pc, PetscViewer viewer)
   PC_GASM    *osm = (PC_GASM *)pc->data;
   const char *prefix;
   PetscMPIInt rank, size;
-  PetscInt    bsz;
+  PetscInt    bsz, l;
   PetscBool   isascii, view_subdomains = PETSC_FALSE;
   PetscViewer sviewer;
-  PetscInt    l;
-  char        overlap[256]     = "user-defined overlap";
-  char        gsubdomains[256] = "unknown total number of subdomains";
-  char        msubdomains[256] = "unknown max number of local subdomains";
+  char        overlap[256] = "user-defined overlap", gsubdomains[256] = "unknown total number of subdomains", msubdomains[256] = "unknown max number of local subdomains";
   PetscInt   *numbering, *permutation; /* global numbering of locally-supported subdomains and the permutation from the local ordering */
 
   PetscFunctionBegin;
@@ -182,7 +178,7 @@ static PetscErrorCode PCView_GASM(PC pc, PetscViewer viewer)
   PetscCall(PetscOptionsGetBool(NULL, prefix, "-pc_gasm_view_subdomains", &view_subdomains, NULL));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     /*
      Make sure the viewer has a name. Otherwise this may cause a deadlock when creating a subcomm viewer:
      the subcomm viewer will attempt to inherit the viewer's name, which, if not set, will be constructed
@@ -216,12 +212,9 @@ static PetscErrorCode PCView_GASM(PC pc, PetscViewer viewer)
           PetscCall(PetscViewerASCIISynchronizedPrintf(sviewer, "  [%d|%d] (subcomm [%d|%d]) local subdomain number %" PetscInt_FMT ", local size = %" PetscInt_FMT "\n", rank, size, srank, ssize, d, bsz));
           PetscCall(PetscViewerFlush(sviewer));
           PetscCall(PetscViewerASCIIPushTab(sviewer));
-          if (view_subdomains) PetscCall(PCGASMSubdomainView_Private(pc, d, sviewer));
-          if (!pc->setupcalled) {
-            PetscCall(PetscViewerASCIISynchronizedPrintf(sviewer, "  Solver not set up yet: PCSetUp() not yet called\n"));
-          } else {
-            PetscCall(KSPView(osm->ksp[d], sviewer));
-          }
+          if (view_subdomains == PETSC_TRUE) PetscCall(PCGASMSubdomainView_Private(pc, d, sviewer));
+          if (pc->setupcalled == PETSC_FALSE) PetscCall(PetscViewerASCIISynchronizedPrintf(sviewer, "  Solver not set up yet: PCSetUp() not yet called\n"));
+          else PetscCall(KSPView(osm->ksp[d], sviewer));
           PetscCall(PetscViewerASCIIPopTab(sviewer));
           PetscCall(PetscViewerASCIIPrintf(sviewer, "  - - - - - - - - - - - - - - - - - -\n"));
           PetscCall(PetscViewerFlush(sviewer));
@@ -325,21 +318,21 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)pc), &size));
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)pc), &rank));
-  if (!pc->setupcalled) {
+  if (pc->setupcalled == PETSC_FALSE) {
     /* use a hierarchical partitioning */
-    if (osm->hierarchicalpartitioning) PetscCall(PCGASMSetHierarchicalPartitioning(pc));
+    if (osm->hierarchicalpartitioning == PETSC_TRUE) PetscCall(PCGASMSetHierarchicalPartitioning(pc));
     if (osm->n == PETSC_DETERMINE) {
       if (osm->N != PETSC_DETERMINE) {
         /* No local subdomains given, but the desired number of total subdomains is known, so construct them accordingly. */
         PetscCall(PCGASMCreateSubdomains(pc->pmat, osm->N, &osm->n, &osm->iis));
-      } else if (osm->dm_subdomains && pc->dm) {
+      } else if (osm->dm_subdomains == PETSC_TRUE && pc->dm != NULL) {
         /* try pc->dm next, if allowed */
         IS *inner_subdomain_is, *outer_subdomain_is;
         PetscCall(DMCreateDomainDecomposition(pc->dm, &num_subdomains, &subdomain_names, &inner_subdomain_is, &outer_subdomain_is, &subdomain_dm));
         if (num_subdomains) PetscCall(PCGASMSetSubdomains(pc, num_subdomains, inner_subdomain_is, outer_subdomain_is));
         for (PetscInt d = 0; d < num_subdomains; ++d) {
-          if (inner_subdomain_is) PetscCall(ISDestroy(&inner_subdomain_is[d]));
-          if (outer_subdomain_is) PetscCall(ISDestroy(&outer_subdomain_is[d]));
+          if (inner_subdomain_is != NULL) PetscCall(ISDestroy(&inner_subdomain_is[d]));
+          if (outer_subdomain_is != NULL) PetscCall(ISDestroy(&outer_subdomain_is[d]));
         }
         PetscCall(PetscFree(inner_subdomain_is));
         PetscCall(PetscFree(outer_subdomain_is));
@@ -351,7 +344,7 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
         PetscCall(PCGASMCreateLocalSubdomains(pc->pmat, osm->n, &osm->iis));
       }
     }
-    if (!osm->iis) {
+    if (osm->iis == NULL) {
       /*
        osm->n was set in PCGASMSetSubdomains(), but the actual subdomains have not been supplied.
        We create the requisite number of local inner subdomains and then expand them into
@@ -359,7 +352,7 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
        */
       PetscCall(PCGASMCreateLocalSubdomains(pc->pmat, osm->n, &osm->iis));
     }
-    if (!osm->ois) {
+    if (osm->ois == NULL) {
       /*
             Initially make outer subdomains the same as inner subdomains. If nonzero additional overlap
             has been requested, copy the inner subdomains over so they can be modified.
@@ -393,7 +386,7 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
       PetscCall(PetscObjectsListGetGlobalNumbering(PetscObjectComm((PetscObject)pc), osm->n, (PetscObject *)osm->ois, &osm->N, NULL));
     }
 
-    if (osm->sort_indices) {
+    if (osm->sort_indices == PETSC_TRUE) {
       for (PetscInt i = 0; i < osm->n; i++) {
         PetscCall(ISSort(osm->ois[i]));
         PetscCall(ISSort(osm->iis[i]));
@@ -529,7 +522,7 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
         PetscCall(KSPGetPC(ksp, &subpc)); /* Why do we need this here? */
         PetscCall(PCGetOptionsPrefix(pc, &prefix));
         PetscCall(KSPSetOptionsPrefix(ksp, prefix));
-        if (subdomain_names && subdomain_names[i]) {
+        if (subdomain_names != NULL && subdomain_names[i] != NULL) {
           PetscCall(PetscSNPrintf(subprefix, PETSC_MAX_PATH_LEN, "sub_%s_", subdomain_names[i]));
           PetscCall(KSPAppendOptionsPrefix(ksp, subprefix));
         }
@@ -538,7 +531,7 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
       }
     }
     for (PetscInt i = 0; i < osm->n; i++) {
-      if (subdomain_dm) {
+      if (subdomain_dm != NULL) {
         PetscCall(KSPSetDM(osm->ksp[i], subdomain_dm[i]));
         PetscCall(DMDestroy(subdomain_dm + i));
       }
@@ -549,7 +542,7 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
     scall = MAT_INITIAL_MATRIX;
   } else { /* if (pc->setupcalled) */
     if (pc->flag == DIFFERENT_NONZERO_PATTERN) scall = MAT_INITIAL_MATRIX;
-    if (osm->permutationIS) {
+    if (osm->permutationIS != NULL) {
       PetscCall(MatCreateSubMatrix(pc->pmat, osm->permutationIS, osm->permutationIS, scall, &osm->permutationP));
       PetscCall(PetscObjectReference((PetscObject)osm->permutationP));
       osm->pcmat = pc->pmat;
@@ -585,9 +578,9 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
     PetscCall(KSPSetOperators(osm->ksp[i], osm->pmat[i], osm->pmat[i]));
     PetscCall(KSPGetOptionsPrefix(osm->ksp[i], &prefix));
     PetscCall(MatSetOptionsPrefix(osm->pmat[i], prefix));
-    if (!pc->setupcalled) PetscCall(KSPSetFromOptions(osm->ksp[i]));
+    if (pc->setupcalled == PETSC_FALSE) PetscCall(KSPSetFromOptions(osm->ksp[i]));
   }
-  if (!pc->setupcalled) {
+  if (pc->setupcalled == PETSC_FALSE) {
     // With a single subdomain per process, the scatters can use the subdomain vectors directly
     if (osm->nmax == 1) {
       PetscCall(VecDestroy(&osm->gx));
@@ -619,7 +612,7 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
       for (PetscInt j = 0; j < 2; ++j) {
         Vec *v = j ? &osm->y[i] : &osm->x[i];
 
-        if (iskok) {
+        if (iskok == PETSC_TRUE) {
           /* Kokkos vectors require valid host storage even when VecPlaceArray() will replace it. */
           PetscCall(VecCreate(PetscObjectComm((PetscObject)osm->pmat[i]), v));
           PetscCall(VecSetSizes(*v, oni, oNi));
@@ -627,14 +620,14 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
         } else if (subsize == 1) PetscCall(VecCreateSeqWithArray(PetscObjectComm((PetscObject)osm->pmat[i]), 1, oni, NULL, v));
         else PetscCall(VecCreateMPIWithArray(PetscObjectComm((PetscObject)osm->pmat[i]), 1, oni, oNi, NULL, v));
         PetscCall(VecSetType(*v, vtype));
-        if (boundtocpu && bindingpropagates) {
+        if (boundtocpu == PETSC_TRUE && bindingpropagates == PETSC_TRUE) {
           PetscCall(VecSetBindingPropagates(*v, PETSC_TRUE));
           PetscCall(VecBindToCPU(*v, PETSC_TRUE));
         }
       }
     }
   }
-  if (osm->pcmat) {
+  if (osm->pcmat != NULL) {
     PetscCall(MatDestroy(&pc->pmat));
     pc->pmat   = osm->pcmat;
     osm->pcmat = NULL;
@@ -645,10 +638,9 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
 static PetscErrorCode PCSetUpOnBlocks_GASM(PC pc)
 {
   PC_GASM *osm = (PC_GASM *)pc->data;
-  PetscInt i;
 
   PetscFunctionBegin;
-  for (i = 0; i < osm->n; i++) PetscCall(KSPSetUp(osm->ksp[i]));
+  for (PetscInt i = 0; i < osm->n; i++) PetscCall(KSPSetUp(osm->ksp[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -673,7 +665,7 @@ static PetscErrorCode PCApply_GASM_Private(PC pc, Vec xin, Vec yout, PetscBool t
   PetscBool          nonzero = PETSC_TRUE;
 
   PetscFunctionBegin;
-  if (osm->pctoouter) {
+  if (osm->pctoouter != NULL) {
     PetscCall(VecScatterBegin(osm->pctoouter, xin, osm->pcx, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(osm->pctoouter, xin, osm->pcx, INSERT_VALUES, SCATTER_REVERSE));
     x = osm->pcx;
@@ -716,7 +708,7 @@ static PetscErrorCode PCApply_GASM_Private(PC pc, Vec xin, Vec yout, PetscBool t
   PetscCall(VecZeroEntries(y));
   PetscCall(VecScatterBegin(prolongation, gy, y, ADD_VALUES, SCATTER_REVERSE));
   PetscCall(VecScatterEnd(prolongation, gy, y, ADD_VALUES, SCATTER_REVERSE));
-  if (osm->pctoouter) {
+  if (osm->pctoouter != NULL) {
     PetscCall(VecScatterBegin(osm->pctoouter, y, yout, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(osm->pctoouter, y, yout, INSERT_VALUES, SCATTER_FORWARD));
   }
@@ -797,7 +789,7 @@ static PetscErrorCode PCMatApply_GASM_Private(PC pc, Mat Xin, Mat Yout, PetscBoo
   PetscCall(MatDenseScatter_Private(restriction, X, Z, INSERT_VALUES, SCATTER_FORWARD));
   if (nonzero == PETSC_TRUE) PetscCall(MatZeroEntries(W));
   PetscCall(PetscLogEventBegin(transpose == PETSC_TRUE ? PC_ApplyTransposeOnBlocks : PC_ApplyOnBlocks, osm->ksp[0], Z, W, 0));
-  if (!transpose) PetscCall(KSPMatSolve(osm->ksp[0], Z, W));
+  if (transpose == PETSC_FALSE) PetscCall(KSPMatSolve(osm->ksp[0], Z, W));
   else PetscCall(KSPMatSolveTranspose(osm->ksp[0], Z, W));
   PetscCall(PetscLogEventEnd(transpose == PETSC_TRUE ? PC_ApplyTransposeOnBlocks : PC_ApplyOnBlocks, osm->ksp[0], Z, W, 0));
   PetscCall(KSPCheckMatSolve(osm->ksp[0], pc, W));
@@ -833,10 +825,9 @@ static PetscErrorCode PCReset_GASM(PC pc)
   PC_GASM *osm = (PC_GASM *)pc->data;
 
   PetscFunctionBegin;
-  if (osm->ksp) {
+  if (osm->ksp != NULL)
     for (PetscInt i = 0; i < osm->n_ksp; i++) PetscCall(KSPReset(osm->ksp[i]));
-  }
-  if (osm->pmat) {
+  if (osm->pmat != NULL) {
     if (osm->n > 0) {
       PetscMPIInt size;
 
@@ -846,7 +837,7 @@ static PetscErrorCode PCReset_GASM(PC pc)
       else PetscCall(MatDestroySubMatrices(osm->n, &osm->pmat));
     }
   }
-  if (osm->x) {
+  if (osm->x != NULL) {
     for (PetscInt i = 0; i < osm->n; i++) {
       PetscCall(VecDestroy(&osm->x[i]));
       PetscCall(VecDestroy(&osm->y[i]));
@@ -859,7 +850,7 @@ static PetscErrorCode PCReset_GASM(PC pc)
 
   PetscCall(VecScatterDestroy(&osm->gorestriction));
   PetscCall(VecScatterDestroy(&osm->girestriction));
-  if (!osm->user_subdomains) {
+  if (osm->user_subdomains == PETSC_FALSE) {
     PetscCall(PCGASMDestroySubdomains(osm->n, &osm->ois, &osm->iis));
     osm->N    = PETSC_DETERMINE;
     osm->nmax = PETSC_DETERMINE;
@@ -881,7 +872,7 @@ static PetscErrorCode PCDestroy_GASM(PC pc)
   PetscCall(PCReset_GASM(pc));
   /* PCReset will not destroy subdomains, if user_subdomains is true. */
   PetscCall(PCGASMDestroySubdomains(osm->n, &osm->ois, &osm->iis));
-  if (osm->ksp) {
+  if (osm->ksp != NULL) {
     for (PetscInt i = 0; i < osm->n_ksp; i++) PetscCall(KSPDestroy(&osm->ksp[i]));
     PetscCall(PetscFree(osm->ksp));
   }
@@ -909,15 +900,15 @@ static PetscErrorCode PCSetFromOptions_GASM(PC pc, PetscOptionItems PetscOptions
   PetscOptionsHeadBegin(PetscOptionsObject, "Generalized additive Schwarz options");
   PetscCall(PetscOptionsBool("-pc_gasm_use_dm_subdomains", "If subdomains aren't set, use DMCreateDomainDecomposition() to define subdomains.", "PCGASMSetUseDMSubdomains", osm->dm_subdomains, &osm->dm_subdomains, &flg));
   PetscCall(PetscOptionsInt("-pc_gasm_total_subdomains", "Total number of subdomains across communicator", "PCGASMSetTotalSubdomains", osm->N, &blocks, &flg));
-  if (flg) PetscCall(PCGASMSetTotalSubdomains(pc, blocks));
+  if (flg == PETSC_TRUE) PetscCall(PCGASMSetTotalSubdomains(pc, blocks));
   PetscCall(PetscOptionsInt("-pc_gasm_overlap", "Number of overlapping degrees of freedom", "PCGASMSetOverlap", osm->overlap, &ovl, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PCGASMSetOverlap(pc, ovl));
     osm->dm_subdomains = PETSC_FALSE;
   }
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsEnum("-pc_gasm_type", "Type of restriction/extension", "PCGASMSetType", PCGASMTypes, (PetscEnum)osm->type, (PetscEnum *)&gasmtype, &flg));
-  if (flg) PetscCall(PCGASMSetType(pc, gasmtype));
+  if (flg == PETSC_TRUE) PetscCall(PCGASMSetType(pc, gasmtype));
   PetscCall(PetscOptionsFList("-pc_gasm_sub_mat_type", "Matrix type for subdomain solves", "PCGASMSetSubMatType", MatList, osm->sub_mat_type, sub_mat_type, sizeof(sub_mat_type), &flg));
   if (flg == PETSC_TRUE) PetscCall(PCGASMSetSubMatType(pc, sub_mat_type));
   PetscCall(PetscOptionsBool("-pc_gasm_use_hierachical_partitioning", "use hierarchical partitioning", NULL, osm->hierarchicalpartitioning, &osm->hierarchicalpartitioning, &flg));
@@ -946,7 +937,7 @@ PetscErrorCode PCGASMSetTotalSubdomains(PC pc, PetscInt N)
 
   PetscFunctionBegin;
   PetscCheck(N >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Total number of subdomains must be 1 or more, got N = %" PetscInt_FMT, N);
-  PetscCheck(!pc->setupcalled, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PCGASMSetTotalSubdomains() should be called before calling PCSetUp().");
+  PetscCheck(pc->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PCGASMSetTotalSubdomains() should be called before calling PCSetUp().");
 
   PetscCall(PCGASMDestroySubdomains(osm->n, &osm->iis, &osm->ois));
 
@@ -965,13 +956,13 @@ static PetscErrorCode PCGASMSetSubdomains_GASM(PC pc, PetscInt n, IS iis[], IS o
 
   PetscFunctionBegin;
   PetscCheck(n >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Each MPI rank must have 1 or more subdomains, got n = %" PetscInt_FMT, n);
-  PetscCheck(!pc->setupcalled, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PCGASMSetSubdomains() should be called before calling PCSetUp().");
+  PetscCheck(pc->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PCGASMSetSubdomains() should be called before calling PCSetUp().");
 
   PetscCall(PCGASMDestroySubdomains(osm->n, &osm->iis, &osm->ois));
   osm->n    = n;
   osm->N    = PETSC_DETERMINE;
   osm->nmax = PETSC_DETERMINE;
-  if (ois) {
+  if (ois != NULL) {
     PetscCall(PetscMalloc1(n, &osm->ois));
     for (PetscInt i = 0; i < n; i++) {
       PetscCall(PetscObjectReference((PetscObject)ois[i]));
@@ -983,9 +974,9 @@ static PetscErrorCode PCGASMSetSubdomains_GASM(PC pc, PetscInt n, IS iis[], IS o
     */
     osm->overlap = -1;
     /* inner subdomains must be provided  */
-    PetscCheck(iis, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "inner indices have to be provided ");
+    PetscCheck(iis != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "inner indices have to be provided ");
   } /* end if */
-  if (iis) {
+  if (iis != NULL) {
     PetscCall(PetscMalloc1(n, &osm->iis));
     for (PetscInt i = 0; i < n; i++) {
       PetscCall(PetscObjectReference((PetscObject)iis[i]));
@@ -994,10 +985,10 @@ static PetscErrorCode PCGASMSetSubdomains_GASM(PC pc, PetscInt n, IS iis[], IS o
     /* if user does not provide outer indices, we will create the corresponding outer indices using  osm->overlap =1 in PCSetUp_GASM */
   }
   if (PetscDefined(USE_DEBUG)) {
-    PetscInt        j, rstart, rend, *covered, lsize;
+    PetscInt        rstart, rend, *covered, lsize;
     const PetscInt *indices;
 
-    if (osm->iis) {
+    if (osm->iis != NULL) {
       /* check if the inner indices cover and only cover the local portion of the matrix */
       PetscCall(MatGetOwnershipRange(pc->pmat, &rstart, &rend));
       PetscCall(PetscCalloc1(rend - rstart, &covered));
@@ -1005,7 +996,7 @@ static PetscErrorCode PCGASMSetSubdomains_GASM(PC pc, PetscInt n, IS iis[], IS o
       for (PetscInt i = 0; i < n; i++) {
         PetscCall(ISGetIndices(osm->iis[i], &indices));
         PetscCall(ISGetLocalSize(osm->iis[i], &lsize));
-        for (j = 0; j < lsize; j++) {
+        for (PetscInt j = 0; j < lsize; j++) {
           PetscCheck(indices[j] >= rstart && indices[j] < rend, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "inner subdomains can not own an index %" PetscInt_FMT " from other ranks", indices[j]);
           PetscCheck(covered[indices[j] - rstart] != 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "inner subdomains can not have an overlapping index %" PetscInt_FMT " ", indices[j]);
           covered[indices[j] - rstart] = 1;
@@ -1017,7 +1008,7 @@ static PetscErrorCode PCGASMSetSubdomains_GASM(PC pc, PetscInt n, IS iis[], IS o
       PetscCall(PetscFree(covered));
     }
   }
-  if (iis) osm->user_subdomains = PETSC_TRUE;
+  if (iis != NULL) osm->user_subdomains = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1027,8 +1018,8 @@ static PetscErrorCode PCGASMSetOverlap_GASM(PC pc, PetscInt ovl)
 
   PetscFunctionBegin;
   PetscCheck(ovl >= 0, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_OUTOFRANGE, "Negative overlap value requested");
-  PetscCheck(!pc->setupcalled || ovl == osm->overlap, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PCGASMSetOverlap() should be called before PCSetUp().");
-  if (!pc->setupcalled) osm->overlap = ovl;
+  PetscCheck(pc->setupcalled == PETSC_FALSE || ovl == osm->overlap, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PCGASMSetOverlap() should be called before PCSetUp().");
+  if (pc->setupcalled == PETSC_FALSE) osm->overlap = ovl;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1087,12 +1078,12 @@ static PetscErrorCode PCGASMGetSubKSP_GASM(PC pc, PetscInt *n, PetscInt *first, 
   PetscFunctionBegin;
   PetscCheck(osm->n >= 1, PetscObjectComm((PetscObject)pc), PETSC_ERR_ORDER, "Need to call PCSetUp() on PC (or KSPSetUp() on the outer KSP object) before calling here");
 
-  if (n) *n = osm->n;
-  if (first) {
+  if (n != NULL) *n = osm->n;
+  if (first != NULL) {
     PetscCallMPI(MPI_Scan(&osm->n, first, 1, MPIU_INT, MPI_SUM, PetscObjectComm((PetscObject)pc)));
     *first -= osm->n;
   }
-  if (ksp) {
+  if (ksp != NULL) {
     /* Assume that local solves are now different; not necessarily
        true, though!  This flag is used only for PCView_GASM() */
     *ksp                        = osm->ksp;
@@ -1437,7 +1428,7 @@ PetscErrorCode PCGASMCreateLocalSubdomains(Mat A, PetscInt nloc, IS *iis[])
 {
   MatPartitioning mpart;
   const char     *prefix;
-  PetscInt        i, j, rstart, rend, bs;
+  PetscInt        rstart, rend, bs;
   PetscBool       hasop, isbaij = PETSC_FALSE, foundpart = PETSC_FALSE;
   Mat             Ad = NULL, adj;
   IS              ispart, isnumb, *is;
@@ -1453,35 +1444,35 @@ PetscErrorCode PCGASMCreateLocalSubdomains(Mat A, PetscInt nloc, IS *iis[])
 
   /* Get diagonal block from matrix if possible */
   PetscCall(MatHasOperation(A, MATOP_GET_DIAGONAL_BLOCK, &hasop));
-  if (hasop) PetscCall(MatGetDiagonalBlock(A, &Ad));
-  if (Ad) {
+  if (hasop == PETSC_TRUE) PetscCall(MatGetDiagonalBlock(A, &Ad));
+  if (Ad != NULL) {
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)Ad, MATSEQBAIJ, &isbaij));
-    if (!isbaij) PetscCall(PetscObjectBaseTypeCompare((PetscObject)Ad, MATSEQSBAIJ, &isbaij));
+    if (isbaij == PETSC_FALSE) PetscCall(PetscObjectBaseTypeCompare((PetscObject)Ad, MATSEQSBAIJ, &isbaij));
   }
-  if (Ad && nloc > 1) {
+  if (Ad != NULL && nloc > 1) {
     PetscBool match, done;
     /* Try to setup a good matrix partitioning if available */
     PetscCall(MatPartitioningCreate(PETSC_COMM_SELF, &mpart));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)mpart, prefix));
     PetscCall(MatPartitioningSetFromOptions(mpart));
     PetscCall(PetscObjectTypeCompare((PetscObject)mpart, MATPARTITIONINGCURRENT, &match));
-    if (!match) PetscCall(PetscObjectTypeCompare((PetscObject)mpart, MATPARTITIONINGSQUARE, &match));
-    if (!match) { /* assume a "good" partitioner is available */
+    if (match == PETSC_FALSE) PetscCall(PetscObjectTypeCompare((PetscObject)mpart, MATPARTITIONINGSQUARE, &match));
+    if (match == PETSC_FALSE) { /* assume a "good" partitioner is available */
       PetscInt        na;
       const PetscInt *ia, *ja;
       PetscCall(MatGetRowIJ(Ad, 0, PETSC_TRUE, isbaij, &na, &ia, &ja, &done));
-      if (done) {
+      if (done == PETSC_TRUE) {
         /* Build adjacency matrix by hand. Unfortunately a call to
            MatConvert(Ad,MATMPIADJ,MAT_INITIAL_MATRIX,&adj) will
            remove the block-aij structure and we cannot expect
            MatPartitioning to split vertices as we need */
-        PetscInt        i, j, len, nnz, cnt, *iia = NULL, *jja = NULL;
+        PetscInt        len, nnz, cnt, *iia = NULL, *jja = NULL;
         const PetscInt *row;
         nnz = 0;
-        for (i = 0; i < na; i++) { /* count number of nonzeros */
+        for (PetscInt i = 0; i < na; i++) { /* count number of nonzeros */
           len = ia[i + 1] - ia[i];
           row = ja + ia[i];
-          for (j = 0; j < len; j++) {
+          for (PetscInt j = 0; j < len; j++) {
             if (row[j] == i) { /* don't count diagonal */
               len--;
               break;
@@ -1493,11 +1484,11 @@ PetscErrorCode PCGASMCreateLocalSubdomains(Mat A, PetscInt nloc, IS *iis[])
         PetscCall(PetscMalloc1(nnz, &jja));
         nnz    = 0;
         iia[0] = 0;
-        for (i = 0; i < na; i++) { /* fill adjacency */
+        for (PetscInt i = 0; i < na; i++) { /* fill adjacency */
           cnt = 0;
           len = ia[i + 1] - ia[i];
           row = ja + ia[i];
-          for (j = 0; j < len; j++) {
+          for (PetscInt j = 0; j < len; j++) {
             if (row[j] != i) jja[nnz + cnt++] = row[j]; /* if not diagonal */
           }
           nnz += cnt;
@@ -1517,12 +1508,11 @@ PetscErrorCode PCGASMCreateLocalSubdomains(Mat A, PetscInt nloc, IS *iis[])
     PetscCall(MatPartitioningDestroy(&mpart));
   }
   PetscCall(PetscMalloc1(nloc, &is));
-  if (!foundpart) {
+  if (foundpart == PETSC_FALSE) {
     /* Partitioning by contiguous chunks of rows */
 
-    PetscInt mbs   = (rend - rstart) / bs;
-    PetscInt start = rstart;
-    for (i = 0; i < nloc; i++) {
+    PetscInt mbs = (rend - rstart) / bs, start = rstart;
+    for (PetscInt i = 0; i < nloc; i++) {
       PetscInt count = (mbs / nloc + ((mbs % nloc) > i)) * bs;
       PetscCall(ISCreateStride(PETSC_COMM_SELF, count, start, 1, &is[i]));
       start += count;
@@ -1536,30 +1526,29 @@ PetscErrorCode PCGASMCreateLocalSubdomains(Mat A, PetscInt nloc, IS *iis[])
     /* Get node count in each partition */
     PetscCall(PetscMalloc1(nloc, &count));
     PetscCall(ISPartitioningCount(ispart, nloc, count));
-    if (isbaij && bs > 1) { /* adjust for the block-aij case */
-      for (i = 0; i < nloc; i++) count[i] *= bs;
-    }
+    if (isbaij == PETSC_TRUE && bs > 1) /* adjust for the block-aij case */
+      for (PetscInt i = 0; i < nloc; i++) count[i] *= bs;
     /* Build indices from node numbering */
     PetscCall(ISGetLocalSize(isnumb, &nidx));
     PetscCall(PetscMalloc1(nidx, &indices));
-    for (i = 0; i < nidx; i++) indices[i] = i; /* needs to be initialized */
+    for (PetscInt i = 0; i < nidx; i++) indices[i] = i; /* needs to be initialized */
     PetscCall(ISGetIndices(isnumb, &numbering));
     PetscCall(PetscSortIntWithPermutation(nidx, numbering, indices));
     PetscCall(ISRestoreIndices(isnumb, &numbering));
-    if (isbaij && bs > 1) { /* adjust for the block-aij case */
+    if (isbaij == PETSC_TRUE && bs > 1) { /* adjust for the block-aij case */
       PetscCall(PetscMalloc1(nidx * bs, &newidx));
-      for (i = 0; i < nidx; i++) {
-        for (j = 0; j < bs; j++) newidx[i * bs + j] = indices[i] * bs + j;
+      for (PetscInt i = 0; i < nidx; i++) {
+        for (PetscInt j = 0; j < bs; j++) newidx[i * bs + j] = indices[i] * bs + j;
       }
       PetscCall(PetscFree(indices));
       nidx *= bs;
       indices = newidx;
     }
     /* Shift to get global indices */
-    for (i = 0; i < nidx; i++) indices[i] += rstart;
+    for (PetscInt i = 0; i < nidx; i++) indices[i] += rstart;
 
     /* Build the index sets for each block */
-    for (i = 0; i < nloc; i++) {
+    for (PetscInt i = 0; i < nloc; i++) {
       PetscCall(ISCreateGeneral(PETSC_COMM_SELF, count[i], &indices[start], PETSC_COPY_VALUES, &is[i]));
       PetscCall(ISSort(is[i]));
       start += count[i];
@@ -1621,9 +1610,7 @@ PetscErrorCode PCGASMCreateSubdomains(Mat A, PetscInt N, PetscInt *n, IS *iis[])
   if (N >= size) {
     *n = N / size + (N % size);
     PetscCall(PCGASMCreateLocalSubdomains(A, *n, iis));
-  } else {
-    PetscCall(PCGASMCreateStraddlingSubdomains(A, N, n, iis));
-  }
+  } else PetscCall(PCGASMCreateStraddlingSubdomains(A, N, n, iis));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1652,17 +1639,17 @@ PetscErrorCode PCGASMDestroySubdomains(PetscInt n, IS *iis[], IS *ois[])
 {
   PetscFunctionBegin;
   if (n <= 0) PetscFunctionReturn(PETSC_SUCCESS);
-  if (ois) {
+  if (ois != NULL) {
     PetscAssertPointer(ois, 3);
-    if (*ois) {
+    if (*ois != NULL) {
       PetscAssertPointer(*ois, 3);
       for (PetscInt i = 0; i < n; i++) PetscCall(ISDestroy(&(*ois)[i]));
       PetscCall(PetscFree(*ois));
     }
   }
-  if (iis) {
+  if (iis != NULL) {
     PetscAssertPointer(iis, 2);
-    if (*iis) {
+    if (*iis != NULL) {
       PetscAssertPointer(*iis, 2);
       for (PetscInt i = 0; i < n; i++) PetscCall(ISDestroy(&(*iis)[i]));
       PetscCall(PetscFree(*iis));
@@ -1730,14 +1717,10 @@ PetscErrorCode PCGASMDestroySubdomains(PetscInt n, IS *iis[], IS *ois[])
 PetscErrorCode PCGASMCreateSubdomains2D(PC pc, PetscInt M, PetscInt N, PetscInt Mdomains, PetscInt Ndomains, PetscInt dof, PetscInt overlap, PetscInt *nsub, IS *iis[], IS *ois[])
 {
   PetscMPIInt size, rank;
-  PetscInt    maxheight, maxwidth;
-  PetscInt    xstart, xleft, xright, xleft_loc, xright_loc;
-  PetscInt    ystart, ylow, yhigh, ylow_loc, yhigh_loc;
+  PetscInt    maxheight, maxwidth, xstart, xleft, xright, xleft_loc, xright_loc, ystart, ylow, yhigh, ylow_loc, yhigh_loc;
   PetscInt    x[2][2], y[2][2], n[2];
-  PetscInt    first, last;
-  PetscInt    nidx, *idx;
-  PetscInt    ii, jj, s, q, d;
-  PetscInt    k, kk;
+  PetscInt    first, last, nidx, s, k, kk;
+  PetscInt   *idx;
   PetscMPIInt color;
   MPI_Comm    comm, subcomm;
   IS        **xis = NULL, **is = ois, **is_local = iis;
@@ -1808,7 +1791,7 @@ PetscErrorCode PCGASMCreateSubdomains2D(PC pc, PetscInt M, PetscInt N, PetscInt 
          Do this twice: first for the domains with overlaps, and once without.
          During the first pass create the subcommunicators, and use them on the second pass as well.
       */
-      for (q = 0; q < 2; ++q) {
+      for (PetscInt q = 0; q < 2; ++q) {
         PetscBool split = PETSC_FALSE;
         /*
           domain limits, (xleft, xright) and (ylow, yheigh) are adjusted
@@ -1857,19 +1840,18 @@ PetscErrorCode PCGASMCreateSubdomains2D(PC pc, PetscInt M, PetscInt N, PetscInt 
           PetscCall(PetscMalloc1(nidx, &idx));
           if (nidx) {
             k = 0;
-            for (jj = ylow_loc; jj < yhigh_loc; ++jj) {
-              PetscInt x0 = (jj == ylow_loc) ? xleft_loc : xleft;
-              PetscInt x1 = (jj == yhigh_loc - 1) ? xright_loc : xright;
-              kk          = dof * (M * jj + x0);
-              for (ii = x0; ii < x1; ++ii) {
-                for (d = 0; d < dof; ++d) idx[k++] = kk++;
+            for (PetscInt jj = ylow_loc; jj < yhigh_loc; ++jj) {
+              PetscInt x0 = (jj == ylow_loc) ? xleft_loc : xleft, x1 = (jj == yhigh_loc - 1) ? xright_loc : xright;
+              kk = dof * (M * jj + x0);
+              for (PetscInt ii = x0; ii < x1; ++ii) {
+                for (PetscInt d = 0; d < dof; ++d) idx[k++] = kk++;
               }
             }
           }
           PetscCall(ISCreateGeneral(subcomm, nidx, idx, PETSC_OWN_POINTER, (*xis) + s));
-          if (split) PetscCallMPI(MPI_Comm_free(&subcomm));
+          if (split == PETSC_TRUE) PetscCallMPI(MPI_Comm_free(&subcomm));
         } /* if (n[0]) */
-      } /* for (q = 0; q < 2; ++q) */
+      } /* for (PetscInt q = 0; q < 2; ++q) */
       if (n[0]) ++s;
       xstart += maxwidth;
     } /* for (PetscInt i = 0; i < Mdomains; ++i) */
@@ -1911,15 +1893,15 @@ PetscErrorCode PCGASMGetSubdomains(PC pc, PetscInt *n, IS *iis[], IS *ois[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCGASM, &match));
-  PetscCheck(match, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Incorrect object type: expected %s, got %s instead", PCGASM, ((PetscObject)pc)->type_name);
+  PetscCheck(match == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Incorrect object type: expected %s, got %s instead", PCGASM, ((PetscObject)pc)->type_name);
   osm = (PC_GASM *)pc->data;
-  if (n) *n = osm->n;
-  if (iis) PetscCall(PetscMalloc1(osm->n, iis));
-  if (ois) PetscCall(PetscMalloc1(osm->n, ois));
-  if (iis || ois) {
+  if (n != NULL) *n = osm->n;
+  if (iis != NULL) PetscCall(PetscMalloc1(osm->n, iis));
+  if (ois != NULL) PetscCall(PetscMalloc1(osm->n, ois));
+  if (iis != NULL || ois != NULL) {
     for (PetscInt i = 0; i < osm->n; ++i) {
-      if (iis) (*iis)[i] = osm->iis[i];
-      if (ois) (*ois)[i] = osm->ois[i];
+      if (iis != NULL) (*iis)[i] = osm->iis[i];
+      if (ois != NULL) (*ois)[i] = osm->ois[i];
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1955,13 +1937,13 @@ PetscErrorCode PCGASMGetSubmatrices(PC pc, PetscInt *n, Mat *mat[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscAssertPointer(n, 2);
-  if (mat) PetscAssertPointer(mat, 3);
-  PetscCheck(pc->setupcalled, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must call after KSPSetUp() or PCSetUp().");
+  if (mat != NULL) PetscAssertPointer(mat, 3);
+  PetscCheck(pc->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must call after KSPSetUp() or PCSetUp().");
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCGASM, &match));
-  PetscCheck(match, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Expected %s, got %s instead", PCGASM, ((PetscObject)pc)->type_name);
+  PetscCheck(match == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Expected %s, got %s instead", PCGASM, ((PetscObject)pc)->type_name);
   osm = (PC_GASM *)pc->data;
-  if (n) *n = osm->n;
-  if (mat) *mat = osm->pmat;
+  if (n != NULL) *n = osm->n;
+  if (mat != NULL) *mat = osm->pmat;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1997,9 +1979,9 @@ PetscErrorCode PCGASMSetUseDMSubdomains(PC pc, PetscBool flg)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscValidLogicalCollectiveBool(pc, flg, 2);
-  PetscCheck(!pc->setupcalled, ((PetscObject)pc)->comm, PETSC_ERR_ARG_WRONGSTATE, "Not for a setup PC.");
+  PetscCheck(pc->setupcalled == PETSC_FALSE, ((PetscObject)pc)->comm, PETSC_ERR_ARG_WRONGSTATE, "Not for a setup PC.");
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCGASM, &match));
-  if (match && !osm->user_subdomains && osm->N == PETSC_DETERMINE && osm->overlap < 0) osm->dm_subdomains = flg;
+  if (match == PETSC_TRUE && osm->user_subdomains == PETSC_FALSE && osm->N == PETSC_DETERMINE && osm->overlap < 0) osm->dm_subdomains = flg;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2028,8 +2010,8 @@ PetscErrorCode PCGASMGetUseDMSubdomains(PC pc, PetscBool *flg)
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscAssertPointer(flg, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCGASM, &match));
-  if (match) {
-    if (flg) *flg = osm->dm_subdomains;
+  if (match == PETSC_TRUE) {
+    if (flg != NULL) *flg = osm->dm_subdomains;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

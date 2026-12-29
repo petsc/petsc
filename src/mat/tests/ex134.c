@@ -37,7 +37,7 @@ PetscErrorCode Assemble(MPI_Comm comm, PetscInt bs, MatType mtype)
   PetscCall(MatView(A, viewer));
 #if PetscDefined(HAVE_MUMPS) || PetscDefined(HAVE_MKL_CPARDISO)
   PetscCall(PetscStrcmp(mtype, MATMPISBAIJ, &issbaij));
-  if (!issbaij) PetscCall(MatShift(A, 10));
+  if (issbaij == PETSC_FALSE) PetscCall(MatShift(A, 10));
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rdm));
   PetscCall(PetscRandomSetFromOptions(rdm));
   PetscCall(MatCreateVecs(A, &x, &y));
@@ -51,13 +51,13 @@ PetscErrorCode Assemble(MPI_Comm comm, PetscInt bs, MatType mtype)
   #endif
   #if PetscDefined(HAVE_MKL_CPARDISO)
     if (j == 1) {
-      if (issbaij && PetscDefined(USE_COMPLEX)) continue;
+      if (issbaij == PETSC_TRUE && PetscDefined(USE_COMPLEX)) continue;
       stype = MATSOLVERMKL_CPARDISO;
     }
   #else
     if (j == 1) continue;
   #endif
-    if (issbaij) {
+    if (issbaij == PETSC_TRUE) {
       PetscCall(MatGetFactor(A, stype, MAT_FACTOR_CHOLESKY, &F));
       PetscCall(MatCholeskyFactorSymbolic(F, A, NULL, NULL));
       PetscCall(MatCholeskyFactorNumeric(F, A, NULL));

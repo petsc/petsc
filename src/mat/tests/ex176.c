@@ -53,17 +53,17 @@ int main(int argc, char **argv)
   PetscCall(MatSetFromOptions(A)); /* might change A's type */
 
   PetscCall(MatEqual(A, B, &equal));
-  PetscCheck(equal, comm, PETSC_ERR_PLIB, "wrong results");
+  PetscCheck(equal == PETSC_TRUE, comm, PETSC_ERR_PLIB, "wrong results");
 
   PetscCall(MatUpdateMPIAIJWithArray(A, anew[rank]));
   PetscCall(MatUpdateMPIAIJWithArray(B, anew[rank]));
   PetscCall(MatEqual(A, B, &equal));
-  PetscCheck(equal, comm, PETSC_ERR_PLIB, "wrong results");
+  PetscCheck(equal == PETSC_TRUE, comm, PETSC_ERR_PLIB, "wrong results");
 
   PetscCall(MatUpdateMPIAIJWithArray(A, a[rank]));
   PetscCall(MatUpdateMPIAIJWithArray(B, a[rank]));
   PetscCall(MatEqual(A, B, &equal));
-  PetscCheck(equal, comm, PETSC_ERR_PLIB, "wrong results");
+  PetscCheck(equal == PETSC_TRUE, comm, PETSC_ERR_PLIB, "wrong results");
 
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&B));

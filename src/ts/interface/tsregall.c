@@ -35,7 +35,7 @@ PETSC_EXTERN PetscErrorCode TSCreate_IRK(TS);
 PetscErrorCode TSRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (TSRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(TSRegister(TSEULER, TSCreate_Euler));

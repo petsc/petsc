@@ -81,15 +81,13 @@ static char help[] = "Solve a toy 1D problem on a staggered grid.\n\
 
 int main(int argc, char **argv)
 {
-  DM             dmSol, dmForcing;
-  DM             dmCoordSol;
+  DM             dmSol, dmForcing, dmCoordSol;
   Vec            sol, solRef, solRefLocal, f, fLocal, rhs, coordSolLocal;
   Mat            A;
   PetscScalar    a, b, c, h;
   KSP            ksp;
   PC             pc;
-  PetscInt       start, n, e, nExtra;
-  PetscInt       iu, ip, ixu, ixp;
+  PetscInt       start, n, nExtra, iu, ip, ixu, ixp;
   PetscBool      isLastRank, isFirstRank;
   PetscScalar  **arrSol, **arrCoordSol;
   DMBoundaryType boundary;
@@ -141,7 +139,7 @@ int main(int argc, char **argv)
   PetscCall(DMStagGetLocationSlot(dmSol, ELEMENT, 0, &ip));
   PetscCall(DMStagGetLocationSlot(dmCoordSol, LEFT, 0, &ixu));
   PetscCall(DMStagGetLocationSlot(dmCoordSol, ELEMENT, 0, &ixp));
-  for (e = start; e < start + n + nExtra; ++e) {
+  for (PetscInt e = start; e < start + n + nExtra; ++e) {
     {
       const PetscScalar coordu = arrCoordSol[e][ixu];
       arrSol[e][iu]            = a + (b - a - (c / 2.0)) * coordu + (c / 2.0) * coordu * coordu;
@@ -182,7 +180,7 @@ int main(int argc, char **argv)
 
   PetscCall(DMStagGetIsLastRank(dmSol, &isLastRank, NULL, NULL));
   PetscCall(DMStagGetIsFirstRank(dmSol, &isFirstRank, NULL, NULL));
-  for (e = start; e < start + n; ++e) {
+  for (PetscInt e = start; e < start + n; ++e) {
     DMStagStencil pos[3];
     PetscScalar   val[3];
     PetscInt      idxLoc;
@@ -194,7 +192,7 @@ int main(int argc, char **argv)
     val[idxLoc]     = 0.0;     /* p - u'(x) = 0 */
     ++idxLoc;
 
-    if (isFirstRank && e == start) {
+    if (isFirstRank == PETSC_TRUE && e == start) {
       /* Special case on left boundary */
       pos[idxLoc].i   = e;    /* This element in the 1d ordering */
       pos[idxLoc].loc = LEFT; /* Left vertex */
@@ -215,7 +213,7 @@ int main(int argc, char **argv)
       val[idxLoc] = fVal; /* p'(x) = f, in interior */
       ++idxLoc;
     }
-    if (boundary != DM_BOUNDARY_PERIODIC && isLastRank && e == start + n - 1) {
+    if (boundary != DM_BOUNDARY_PERIODIC && isLastRank == PETSC_TRUE && e == start + n - 1) {
       /* Special case on right boundary (in addition to usual case) */
       pos[idxLoc].i   = e; /* This element in the 1d ordering */
       pos[idxLoc].loc = RIGHT;
@@ -232,9 +230,9 @@ int main(int argc, char **argv)
   /* Note: normally it would be more efficient to assemble the RHS and the matrix
      in the same loop over elements, but we separate them for clarity here */
   PetscCall(DMGetCoordinatesLocal(dmSol, &coordSolLocal));
-  for (e = start; e < start + n; ++e) {
+  for (PetscInt e = start; e < start + n; ++e) {
     /* Velocity is either a BC or an interior point */
-    if (isFirstRank && e == start) {
+    if (isFirstRank == PETSC_TRUE && e == start) {
       DMStagStencil row;
       PetscScalar   val;
 
@@ -277,7 +275,7 @@ int main(int argc, char **argv)
     }
 
     /* Additional velocity point (BC) on the right */
-    if (boundary != DM_BOUNDARY_PERIODIC && isLastRank && e == start + n - 1) {
+    if (boundary != DM_BOUNDARY_PERIODIC && isLastRank == PETSC_TRUE && e == start + n - 1) {
       DMStagStencil row;
       PetscScalar   val;
 

@@ -38,9 +38,9 @@ PetscErrorCode PCLMVMSetUpdateVec(PC pc, Vec X)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (X) PetscValidHeaderSpecific(X, VEC_CLASSID, 2);
+  if (X != NULL) PetscValidHeaderSpecific(X, VEC_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   ctx = (PC_LMVM *)pc->data;
   PetscCall(PetscObjectReference((PetscObject)X));
   PetscCall(VecDestroy(&ctx->X));
@@ -69,9 +69,9 @@ PetscErrorCode PCLMVMSetMatLMVM(PC pc, Mat B)
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscValidHeaderSpecific(B, MAT_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  PetscCheck(same, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Matrix must be an MATLMVM.");
+  PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Matrix must be an MATLMVM.");
   ctx = (PC_LMVM *)pc->data;
   PetscCall(PetscObjectReference((PetscObject)B));
   PetscCall(MatDestroy(&ctx->B));
@@ -100,15 +100,15 @@ PetscErrorCode PCLMVMGetMatLMVM(PC pc, Mat *B)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCLMVM, &same));
-  PetscCheck(same, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "PC must be a PCLMVM type.");
+  PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "PC must be a PCLMVM type.");
   ctx = (PC_LMVM *)pc->data;
-  if (!ctx->B) {
+  if (ctx->B == NULL) {
     Mat J;
 
-    if (pc->useAmat) J = pc->mat;
+    if (pc->useAmat == PETSC_TRUE) J = pc->mat;
     else J = pc->pmat;
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)J, MATLMVM, &same));
-    if (same) *B = J;
+    if (same == PETSC_TRUE) *B = J;
     else {
       const char *prefix;
 
@@ -147,7 +147,7 @@ PetscErrorCode PCLMVMSetIS(PC pc, IS inactive)
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscValidHeaderSpecific(inactive, IS_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   ctx = (PC_LMVM *)pc->data;
   PetscCall(PCLMVMClearIS(pc));
   PetscCall(PetscObjectReference((PetscObject)inactive));
@@ -173,7 +173,7 @@ PetscErrorCode PCLMVMClearIS(PC pc)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   ctx = (PC_LMVM *)pc->data;
   PetscCall(ISDestroy(&ctx->inactive));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -183,11 +183,11 @@ static PetscErrorCode PCApply_LMVM(PC pc, Vec x, Vec y)
 {
   PC_LMVM *ctx = (PC_LMVM *)pc->data;
   Vec      xsub, ysub, Bx = x, By = y;
-  Mat      B = ctx->B ? ctx->B : (pc->useAmat ? pc->mat : pc->pmat);
+  Mat      B = ctx->B != NULL ? ctx->B : (pc->useAmat == PETSC_TRUE ? pc->mat : pc->pmat);
 
   PetscFunctionBegin;
-  if (ctx->inactive) {
-    if (!ctx->xwork) PetscCall(MatCreateVecs(B, &ctx->xwork, &ctx->ywork));
+  if (ctx->inactive != NULL) {
+    if (ctx->xwork == NULL) PetscCall(MatCreateVecs(B, &ctx->xwork, &ctx->ywork));
     PetscCall(VecZeroEntries(ctx->xwork));
     PetscCall(VecGetSubVector(ctx->xwork, ctx->inactive, &xsub));
     PetscCall(VecCopy(x, xsub));
@@ -196,7 +196,7 @@ static PetscErrorCode PCApply_LMVM(PC pc, Vec x, Vec y)
     By = ctx->ywork;
   }
   PetscCall(MatSolve(B, Bx, By));
-  if (ctx->inactive) {
+  if (ctx->inactive != NULL) {
     PetscCall(VecGetSubVector(ctx->ywork, ctx->inactive, &ysub));
     PetscCall(VecCopy(ysub, y));
     PetscCall(VecRestoreSubVector(ctx->ywork, ctx->inactive, &ysub));
@@ -224,7 +224,7 @@ static PetscErrorCode PCSetUp_LMVM(PC pc)
   PetscFunctionBegin;
   PetscCall(PCLMVMGetMatLMVM(pc, &B));
   PetscCall(MatLMVMIsAllocated(B, &allocated));
-  if (!allocated) {
+  if (allocated == PETSC_FALSE) {
     Vec t1, t2;
 
     PetscCall(MatCreateVecs(pc->mat, &t1, &t2));
@@ -236,7 +236,7 @@ static PetscErrorCode PCSetUp_LMVM(PC pc)
     PetscCall(VecDestroy(&t2));
   }
   /* Only call SetFromOptions if we internally handle the LMVM matrix */
-  if (B == ctx->B && ctx->setfromoptionscalled) PetscCall(MatSetFromOptions(ctx->B));
+  if (B == ctx->B && ctx->setfromoptionscalled == PETSC_TRUE) PetscCall(MatSetFromOptions(ctx->B));
   ctx->setfromoptionscalled = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -248,7 +248,7 @@ static PetscErrorCode PCView_LMVM(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii && ctx->B && ctx->B->assembled) {
+  if (isascii == PETSC_TRUE && ctx->B != NULL && ctx->B->assembled == PETSC_TRUE) {
     PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_INFO));
     PetscCall(MatView(ctx->B, viewer));
     PetscCall(PetscViewerPopFormat(viewer));
@@ -271,7 +271,7 @@ static PetscErrorCode PCPreSolve_LMVM(PC pc, KSP ksp, Vec F, Vec X)
   PC_LMVM *ctx = (PC_LMVM *)pc->data;
 
   PetscFunctionBegin;
-  if (ctx->X && ctx->B) { /* Perform update only if requested. Otherwise we assume the user, e.g. TAO, has already taken care of it */
+  if (ctx->X != NULL && ctx->B != NULL) { /* Perform update only if requested. Otherwise we assume the user, e.g. TAO, has already taken care of it */
     PetscObjectState Xstate;
 
     PetscCall(PetscObjectStateGet((PetscObject)ctx->X, &Xstate));

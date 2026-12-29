@@ -164,7 +164,7 @@ PetscErrorCode KSPMonitorSNESResidual(KSP ksp, PetscInt n, PetscReal rnorm, Pets
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)ksp, &prefix));
   PetscCall(PetscViewerPushFormat(viewer, format));
   PetscCall(PetscViewerASCIIAddTab(viewer, tablevel));
-  if (n == 0 && prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norms for %s solve.\n", prefix));
+  if (n == 0 && prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norms for %s solve.\n", prefix));
   PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Residual norm %5.3e KSP Residual norm %5.3e\n", n, (double)snorm, (double)rnorm));
   PetscCall(PetscViewerASCIISubtractTab(viewer, tablevel));
   PetscCall(PetscViewerPopFormat(viewer));
@@ -320,7 +320,7 @@ PetscErrorCode SNESMonitorDefault(SNES snes, PetscInt its, PetscReal fgnorm, Pet
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
   PetscCall(PetscViewerPushFormat(viewer, format));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)snes)->tablevel));
     if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
       Vec              dx;
@@ -330,21 +330,17 @@ PetscErrorCode SNESMonitorDefault(SNES snes, PetscInt its, PetscReal fgnorm, Pet
       PetscCall(SNESGetSolutionUpdate(snes, &dx));
       PetscCall(VecNorm(dx, NORM_2, &upnorm));
       PetscCall(SNESGetObjective(snes, &objective, NULL));
-      if (objective) {
+      if (objective != NULL) {
         Vec       x;
         PetscReal obj;
 
         PetscCall(SNESGetSolution(snes, &x));
         PetscCall(SNESComputeObjective(snes, x, &obj));
         PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm %14.12e, Update norm %14.12e, Objective %14.12e\n", its, (double)fgnorm, (double)upnorm, (double)obj));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm %14.12e, Update norm %14.12e\n", its, (double)fgnorm, (double)upnorm));
-      }
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm %14.12e\n", its, (double)fgnorm));
-    }
+      } else PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm %14.12e, Update norm %14.12e\n", its, (double)fgnorm, (double)upnorm));
+    } else PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm %14.12e\n", its, (double)fgnorm));
     PetscCall(PetscViewerASCIISubtractTab(viewer, ((PetscObject)snes)->tablevel));
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     if (format == PETSC_VIEWER_DRAW_LG) {
       PetscDrawLG lg;
       PetscReal   x, y;
@@ -442,8 +438,7 @@ PetscErrorCode SNESMonitorJacUpdateSpectrum(SNES snes, PetscInt it, PetscReal fn
   PetscInt     n;
   PetscBLASInt nb = 0, lwork;
   PetscReal   *eigr, *eigi;
-  PetscScalar *work;
-  PetscScalar *a;
+  PetscScalar *work, *a;
 
   PetscFunctionBegin;
   if (it == 0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -465,12 +460,11 @@ PetscErrorCode SNESMonitorJacUpdateSpectrum(SNES snes, PetscInt it, PetscReal fn
   PetscCall(MatDenseGetArray(dJdense, &a));
 #if !PetscDefined(USE_COMPLEX)
   {
-    PetscInt i;
     PetscCall(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
     PetscCallLAPACKInfo("LAPACKgeev", LAPACKgeev_("N", "N", &nb, a, &nb, eigr, eigi, NULL, &nb, NULL, &nb, work, &lwork, &info));
     PetscCall(PetscFPTrapPop());
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)snes), "Eigenvalues of J_%" PetscInt_FMT " - J_%" PetscInt_FMT ":\n", it, it - 1));
-    for (i = 0; i < n; i++) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)snes), "%5" PetscInt_FMT ": %20.5g + %20.5gi\n", i, (double)eigr[i], (double)eigi[i]));
+    for (PetscInt i = 0; i < n; i++) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)snes), "%5" PetscInt_FMT ": %20.5g + %20.5gi\n", i, (double)eigr[i], (double)eigi[i]));
   }
   PetscCall(MatDenseRestoreArray(dJdense, &a));
   PetscCall(MatDestroy(&dJ));
@@ -490,7 +484,7 @@ PetscErrorCode SNESMonitorRange_Private(SNES snes, PetscInt it, PetscReal *per)
 {
   Vec          resid;
   PetscReal    rmax;
-  PetscInt     i, n, N;
+  PetscInt     n, N;
   PetscScalar *r;
 
   PetscFunctionBegin;
@@ -500,7 +494,7 @@ PetscErrorCode SNESMonitorRange_Private(SNES snes, PetscInt it, PetscReal *per)
   PetscCall(VecGetSize(resid, &N));
   PetscCall(VecGetArray(resid, &r));
   *per = 0.0;
-  for (i = 0; i < n; i++) *per += (PetscAbsScalar(r[i]) > .20 * rmax);
+  for (PetscInt i = 0; i < n; i++) *per += (PetscAbsScalar(r[i]) > .20 * rmax);
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, per, 1, MPIU_REAL, MPIU_SUM, PetscObjectComm((PetscObject)snes)));
   PetscCall(VecRestoreArray(resid, &r));
   *per = *per / N;
@@ -585,9 +579,8 @@ PetscErrorCode SNESMonitorRatio(SNES snes, PetscInt its, PetscReal fgnorm, Petsc
   PetscCall(SNESGetConvergenceHistory(snes, &history, NULL, &len));
   PetscCall(PetscViewerPushFormat(viewer, vf->format));
   PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)snes)->tablevel));
-  if (!its || !history || its > len) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm %14.12e\n", its, (double)fgnorm));
-  } else {
+  if (!its || history == NULL || its > len) PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm %14.12e\n", its, (double)fgnorm));
+  else {
     PetscReal ratio = fgnorm / history[its - 1];
     PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm %14.12e %14.12e\n", its, (double)fgnorm, (double)ratio));
   }
@@ -615,7 +608,7 @@ PetscErrorCode SNESMonitorRatioSetUp(SNES snes, PetscViewerAndFormat *vf)
 
   PetscFunctionBegin;
   PetscCall(SNESGetConvergenceHistory(snes, &history, NULL, NULL));
-  if (!history) PetscCall(SNESSetConvergenceHistory(snes, NULL, NULL, 100, PETSC_TRUE));
+  if (history == NULL) PetscCall(SNESSetConvergenceHistory(snes, NULL, NULL, 100, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -655,14 +648,14 @@ PetscErrorCode SNESMonitorDefaultField(SNES snes, PetscInt its, PetscReal fgnorm
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 4);
   PetscCall(SNESGetFunction(snes, &r, NULL, NULL));
   PetscCall(VecGetDM(r, &dm));
-  if (!dm) PetscCall(SNESMonitorDefault(snes, its, fgnorm, vf));
+  if (dm == NULL) PetscCall(SNESMonitorDefault(snes, its, fgnorm, vf));
   else {
     PetscSection s, gs;
     PetscInt     Nf;
 
     PetscCall(DMGetLocalSection(dm, &s));
     PetscCall(DMGetGlobalSection(dm, &gs));
-    if (!s || !gs) PetscCall(SNESMonitorDefault(snes, its, fgnorm, vf));
+    if (s == NULL || gs == NULL) PetscCall(SNESMonitorDefault(snes, its, fgnorm, vf));
     PetscCall(PetscSectionGetNumFields(s, &Nf));
     PetscCheck(Nf <= 256, PetscObjectComm((PetscObject)snes), PETSC_ERR_SUP, "Do not support %" PetscInt_FMT " fields > 256", Nf);
     PetscCall(PetscSectionVecNorm(s, gs, r, NORM_2, res));
@@ -729,10 +722,10 @@ PetscErrorCode SNESConvergedDefault(SNES snes, PetscInt it, PetscReal xnorm, Pet
     snes->ttol   = fnorm * snes->rtol;
     snes->rnorm0 = fnorm;
   }
-  if (PetscIsInfOrNanReal(fnorm)) {
+  if (PetscIsInfOrNanReal(fnorm) == PETSC_TRUE) {
     PetscCall(PetscInfo(snes, "Failed to converged, function norm is NaN\n"));
     *reason = SNES_DIVERGED_FUNCTION_NANORINF;
-  } else if (fnorm < snes->abstol && (it || !snes->forceiteration)) {
+  } else if (fnorm < snes->abstol && (it || snes->forceiteration == PETSC_FALSE)) {
     PetscCall(PetscInfo(snes, "Converged due to function norm %14.12e < %14.12e\n", (double)fnorm, (double)snes->abstol));
     *reason = SNES_CONVERGED_FNORM_ABS;
   } else if (snes->nfuncs >= snes->max_funcs && snes->max_funcs >= 0) {
@@ -793,9 +786,7 @@ PetscErrorCode SNESConvergedSkip(SNES snes, PetscInt it, PetscReal xnorm, PetscR
   if (fnorm != fnorm) {
     PetscCall(PetscInfo(snes, "Failed to converged, function norm is NaN\n"));
     *reason = SNES_DIVERGED_FUNCTION_NANORINF;
-  } else if (it == snes->max_its) {
-    *reason = SNES_CONVERGED_ITS;
-  }
+  } else if (it == snes->max_its) *reason = SNES_CONVERGED_ITS;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -822,22 +813,22 @@ PetscErrorCode SNESSetWorkVecs(SNES snes, PetscInt nw)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscValidLogicalCollectiveInt(snes, nw, 2);
-  if (snes->work) PetscCall(VecDestroyVecs(snes->nwork, &snes->work));
+  if (snes->work != NULL) PetscCall(VecDestroyVecs(snes->nwork, &snes->work));
   snes->nwork = nw;
   if (!nw) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(SNESGetDM(snes, &dm));
-  if (snes->dmAuto) {
+  if (snes->dmAuto == PETSC_TRUE) {
     PetscCall(DMShellGetGlobalVector(dm, &v));
-    if (!v) v = snes->vec_sol;
-    if (!v) v = snes->vec_func;
-    if (!v) v = snes->vec_rhs;
+    if (v == NULL) v = snes->vec_sol;
+    if (v == NULL) v = snes->vec_func;
+    if (v == NULL) v = snes->vec_rhs;
   } else {
     restore = PETSC_TRUE;
     PetscCall(DMGetGlobalVector(dm, &v));
   }
-  PetscCheck(v, PetscObjectComm((PetscObject)snes), PETSC_ERR_SUP, "Vector to be duplicated not found");
+  PetscCheck(v != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_SUP, "Vector to be duplicated not found");
   PetscCall(VecDuplicateVecs(v, snes->nwork, &snes->work));
-  if (restore) PetscCall(DMRestoreGlobalVector(dm, &v));
+  if (restore == PETSC_TRUE) PetscCall(DMRestoreGlobalVector(dm, &v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

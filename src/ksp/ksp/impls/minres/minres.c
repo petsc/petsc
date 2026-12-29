@@ -35,7 +35,7 @@ static PetscErrorCode KSPSetUp_MINRES(KSP ksp)
      If user requested computations of eigenvalues then allocate
      work space needed
   */
-  if (ksp->calc_sings) {
+  if (ksp->calc_sings == PETSC_TRUE) {
     KSP_MINRES *minres = (KSP_MINRES *)ksp->data;
     PetscInt    maxit  = ksp->max_it;
     PetscCall(PetscFree4(minres->e, minres->d, minres->ee, minres->dd));
@@ -93,22 +93,14 @@ static inline void SymOrtho(PetscReal a, PetscReal b, PetscReal *c, PetscReal *s
 */
 static PetscErrorCode KSPSolve_MINRES(KSP ksp)
 {
-  KSP_MINRES  *minres = (KSP_MINRES *)ksp->data;
-  Mat          Amat;
-  Vec          X, B, R1, R2, R3, V, W, WL, WL2, XL2, RN;
-  PetscReal    alpha, beta, beta1, betan, betal;
-  PetscReal    zero = 0.0, dbar, dltan = 0.0, dlta, cs = -1.0, sn = 0.0, epln, eplnn = 0.0, gbar, dlta_QLP;
-  PetscReal    gamal3 = 0.0, gamal2 = 0.0, gamal = 0.0, gama = 0.0, gama_tmp;
-  PetscReal    taul2 = 0.0, taul = 0.0, tau = 0.0, phi, phi0, phir;
-  PetscReal    Axnorm, xnorm, xnorm_tmp, xl2norm = 0.0, pnorm, Anorm = 0.0, gmin = 0.0, gminl = 0.0, gminl2 = 0.0;
-  PetscReal    Acond = 1.0, Acondl = 0.0, rnorml, rnorm, rootl, relAresl, relres, relresl, Arnorml, Anorml = 0.0;
-  PetscReal    epsx, realmin = PETSC_REAL_MIN, eps = PETSC_MACHINE_EPSILON;
-  PetscReal    veplnl2 = 0.0, veplnl = 0.0, vepln = 0.0, etal2 = 0.0, etal = 0.0, eta = 0.0;
-  PetscReal    dlta_tmp, sr2 = 0.0, cr2 = -1.0, cr1 = -1.0, sr1 = 0.0;
-  PetscReal    ul4 = 0.0, ul3 = 0.0, ul2 = 0.0, ul = 0.0, u = 0.0, ul_QLP = 0.0, u_QLP = 0.0;
-  PetscReal    vepln_QLP = 0.0, gamal_QLP = 0.0, gama_QLP = 0.0, gamal_tmp, abs_gama;
-  PetscInt     flag = -2, flag0 = -2, QLPiter = 0;
-  PetscInt     stored_max_it, eigs;
+  KSP_MINRES *minres = (KSP_MINRES *)ksp->data;
+  Mat         Amat;
+  Vec         X, B, R1, R2, R3, V, W, WL, WL2, XL2, RN;
+  PetscReal   alpha, beta, beta1, betan, betal, zero = 0.0, dbar, dltan = 0.0, dlta, cs = -1.0, sn = 0.0, epln, eplnn = 0.0, gbar, dlta_QLP, gamal3 = 0.0, gamal2 = 0.0, gamal = 0.0, gama = 0.0, gama_tmp;
+  PetscReal   taul2 = 0.0, taul = 0.0, tau = 0.0, phi, phi0, phir, Axnorm, xnorm, xnorm_tmp, xl2norm = 0.0, pnorm, Anorm = 0.0, gmin = 0.0, gminl = 0.0, gminl2 = 0.0;
+  PetscReal Acond = 1.0, Acondl = 0.0, rnorml, rnorm, rootl, relAresl, relres, relresl, Arnorml, Anorml = 0.0, epsx, realmin = PETSC_REAL_MIN, eps = PETSC_MACHINE_EPSILON, veplnl2 = 0.0, veplnl = 0.0, vepln = 0.0, etal2 = 0.0, etal = 0.0, eta = 0.0;
+  PetscReal dlta_tmp, sr2 = 0.0, cr2 = -1.0, cr1 = -1.0, sr1 = 0.0, ul4 = 0.0, ul3 = 0.0, ul2 = 0.0, ul = 0.0, u = 0.0, ul_QLP = 0.0, u_QLP = 0.0, vepln_QLP = 0.0, gamal_QLP = 0.0, gama_QLP = 0.0, gamal_tmp, abs_gama;
+  PetscInt  flag = -2, flag0 = -2, QLPiter = 0, stored_max_it, eigs;
   PetscScalar *e = NULL, *d = NULL;
 
   PetscFunctionBegin;
@@ -135,7 +127,7 @@ static PetscErrorCode KSPSolve_MINRES(KSP ksp)
 
   ksp->its   = 0;
   ksp->rnorm = 0.0;
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R2));
     PetscCall(VecNorm(R2, NORM_2, &Axnorm));
     PetscCall(VecNorm(X, NORM_2, &xnorm));
@@ -146,11 +138,11 @@ static PetscErrorCode KSPSolve_MINRES(KSP ksp)
     xnorm  = 0.0;
   }
   PetscCall(KSP_PCApply(ksp, R2, R3));
-  if (ksp->converged_neg_curve) PetscCall(VecCopy(R3, RN));
+  if (ksp->converged_neg_curve == PETSC_TRUE) PetscCall(VecCopy(R3, RN));
   PetscCall(VecDotRealPart(R3, R2, &beta1));
   KSPCheckDot(ksp, beta1);
   if (beta1 < 0.0) {
-    PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_CONV_FAILED, "Detected indefinite operator %g", (double)beta1);
+    PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_CONV_FAILED, "Detected indefinite operator %g", (double)beta1);
     ksp->reason = KSP_DIVERGED_INDEFINITE_PC;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -191,7 +183,7 @@ static PetscErrorCode KSPSolve_MINRES(KSP ksp)
     PetscCall(VecDotRealPart(R3, R2, &betan));
     KSPCheckDot(ksp, betan);
     if (betan < 0.0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_CONV_FAILED, "Detected indefinite preconditioner %g", (double)betan);
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_CONV_FAILED, "Detected indefinite preconditioner %g", (double)betan);
       ksp->reason = KSP_DIVERGED_INDEFINITE_PC;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -211,15 +203,13 @@ static PetscErrorCode KSPSolve_MINRES(KSP ksp)
     // Stop if negative curvature is detected and return residual
     // This is very experimental and maybe changed in the future
     // based on https://arxiv.org/pdf/2208.07095.pdf
-    if (ksp->converged_neg_curve) {
+    if (ksp->converged_neg_curve == PETSC_TRUE) {
       if (cs * gbar >= 0.0) {
         PetscCall(PetscInfo(ksp, "Detected negative curvature c_nm1 %g, gbar %g\n", (double)cs, (double)gbar));
         ksp->reason = KSP_CONVERGED_NEG_CURVE;
         PetscCall(VecCopy(RN, X));
         break;
-      } else {
-        PetscCall(VecAXPBY(RN, -phi * cs, PetscSqr(sn), V));
-      }
+      } else PetscCall(VecAXPBY(RN, -phi * cs, PetscSqr(sn), V));
     }
 
     // Compute the current left plane rotation Q_k
@@ -291,7 +281,7 @@ static PetscErrorCode KSPSolve_MINRES(KSP ksp)
 
     // Update w. Update x except if it will become too big
     //if (Acond < minres->TranCond && flag != flag0 && QLPiter == 0) { // I believe they have a typo in the MATLAB code
-    if ((Acond < minres->TranCond || !minres->qlp) && flag == flag0 && QLPiter == 0) { // MINRES
+    if ((Acond < minres->TranCond || minres->qlp == PETSC_FALSE) && flag == flag0 && QLPiter == 0) { // MINRES
       KSPMinresSwap3(WL2, WL, W);
       PetscCall(VecAXPBY(W, 1.0 / gama_tmp, 0.0, V));
       if (ksp->its > 1) {
@@ -301,12 +291,9 @@ static PetscErrorCode KSPSolve_MINRES(KSP ksp)
 
         PetscCall(VecMAXPY(W, nv, alphas, T));
       }
-      if (xnorm < minres->maxxnorm) {
-        PetscCall(VecAXPY(X, tau, W));
-      } else {
-        flag = 6;
-      }
-    } else if (minres->qlp) { //MINRES-QLP updates
+      if (xnorm < minres->maxxnorm) PetscCall(VecAXPY(X, tau, W));
+      else flag = 6;
+    } else if (minres->qlp == PETSC_TRUE) { //MINRES-QLP updates
       QLPiter = QLPiter + 1;
       if (QLPiter == 1) {
         // xl2 = x - wl*ul_QLP - w*u_QLP;
@@ -397,10 +384,9 @@ static PetscErrorCode KSPSolve_MINRES(KSP ksp)
     epsx = Anorm * xnorm * eps;
     if (flag == flag0 || flag == 9) {
       //if (Acond >= Acondlim) flag = 7; // Huge Acond
-      if (epsx >= beta1) flag = 5; // x is an eigenvector
-      if (minres->qlp) {           /* We use these indicators only if the QLP variant has been selected */
-        PetscReal t1 = 1.0 + relres;
-        PetscReal t2 = 1.0 + relAresl;
+      if (epsx >= beta1) flag = 5;     // x is an eigenvector
+      if (minres->qlp == PETSC_TRUE) { /* We use these indicators only if the QLP variant has been selected */
+        PetscReal t1 = 1.0 + relres, t2 = 1.0 + relAresl;
         if (xnorm >= minres->maxxnorm) flag = 6; // xnorm exceeded its limit
         if (t2 <= 1) flag = 4;                   // Accurate LS solution
         if (t1 <= 1) flag = 3;                   // Accurate Ax=b solution
@@ -415,7 +401,7 @@ static PetscErrorCode KSPSolve_MINRES(KSP ksp)
       relres = relresl;
     }
 
-    if (minres->monitor) { /* Mimics MATLAB code with extra flag */
+    if (minres->monitor == PETSC_TRUE) { /* Mimics MATLAB code with extra flag */
       PetscCall(PetscViewerPushFormat(minres->viewer, minres->viewer_fmt));
       if (ksp->its == 1) PetscCall(PetscViewerASCIIPrintf(minres->viewer, "        flag      rnorm     Arnorm   Compatible         LS      Anorm      Acond      xnorm\n"));
       PetscCall(PetscViewerASCIIPrintf(minres->viewer, "%s %5" PetscInt_FMT "   %2" PetscInt_FMT " %10.2e %10.2e   %10.2e %10.2e %10.2e %10.2e %10.2e\n", QLPiter == 1 ? "P" : " ", ksp->its - 1, flag, (double)rnorml, (double)Arnorml, (double)relresl, (double)relAresl, (double)Anorml, (double)Acondl, (double)xnorm));
@@ -452,7 +438,7 @@ static PetscErrorCode KSPSolve_MINRES(KSP ksp)
     if (ksp->reason) break;
   } while (ksp->its < ksp->max_it);
 
-  if (minres->monitor && flag != 2 && flag != 4 && flag != 6 && flag != 7) {
+  if (minres->monitor == PETSC_TRUE && flag != 2 && flag != 4 && flag != 6 && flag != 7) {
     PetscCall(VecNorm(X, NORM_2, &xnorm));
     PetscCall(KSP_MatMult(ksp, Amat, X, R1));
     PetscCall(VecAYPX(R1, -1.0, B));
@@ -472,15 +458,13 @@ static PetscErrorCode KSPSolve_MINRES(KSP ksp)
 /* This was the original implementation provided by R. Scheichl */
 static PetscErrorCode KSPSolve_MINRES_OLD(KSP ksp)
 {
-  PetscInt          i;
-  PetscScalar       alpha, beta, betaold, eta, c = 1.0, ceta, cold = 1.0, coold, s = 0.0, sold = 0.0, soold;
-  PetscScalar       rho0, rho1, rho2, rho3, dp = 0.0;
+  PetscInt          i, stored_max_it, eigs;
+  PetscScalar       alpha, beta, betaold, eta, c = 1.0, ceta, cold = 1.0, coold, s = 0.0, sold = 0.0, soold, rho0, rho1, rho2, rho3, dp = 0.0;
   const PetscScalar none = -1.0;
   PetscReal         np;
   Vec               X, B, R, Z, U, V, W, UOLD, VOLD, WOLD, WOOLD;
   Mat               Amat;
   KSP_MINRES       *minres = (KSP_MINRES *)ksp->data;
-  PetscInt          stored_max_it, eigs;
   PetscScalar      *e = NULL, *d = NULL;
 
   PetscFunctionBegin;
@@ -506,12 +490,10 @@ static PetscErrorCode KSPSolve_MINRES_OLD(KSP ksp)
     d = minres->d;
   }
 
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R)); /*     r <- b - A*x    */
     PetscCall(VecAYPX(R, -1.0, B));
-  } else {
-    PetscCall(VecCopy(B, R)); /*     r <- b (x is 0) */
-  }
+  } else PetscCall(VecCopy(B, R));    /*     r <- b (x is 0) */
   PetscCall(KSP_PCApply(ksp, R, Z));  /*     z  <- B*r       */
   PetscCall(VecNorm(Z, NORM_2, &np)); /*   np <- ||z||        */
   KSPCheckNorm(ksp, np);
@@ -519,7 +501,7 @@ static PetscErrorCode KSPSolve_MINRES_OLD(KSP ksp)
   KSPCheckDot(ksp, dp);
 
   if (PetscRealPart(dp) < minres->haptol && np > minres->haptol) {
-    PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_CONV_FAILED, "Detected indefinite operator %g tolerance %g", (double)PetscRealPart(dp), (double)minres->haptol);
+    PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_CONV_FAILED, "Detected indefinite operator %g tolerance %g", (double)PetscRealPart(dp), (double)minres->haptol);
     PetscCall(PetscInfo(ksp, "Detected indefinite operator %g tolerance %g\n", (double)PetscRealPart(dp), (double)minres->haptol));
     ksp->reason = KSP_DIVERGED_INDEFINITE_MAT;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -590,7 +572,7 @@ static PetscErrorCode KSPSolve_MINRES_OLD(KSP ksp)
     rho3 = soold * betaold;
 
     /* Stop if negative curvature is detected */
-    if (ksp->converged_neg_curve && PetscRealPart(cold * rho0) <= 0.0) {
+    if (ksp->converged_neg_curve == PETSC_TRUE && PetscRealPart(cold * rho0) <= 0.0) {
       PetscCall(PetscInfo(ksp, "Detected negative curvature c_nm1=%g, gbar %g\n", (double)PetscRealPart(cold), -(double)PetscRealPart(rho0)));
       ksp->reason = KSP_CONVERGED_NEG_CURVE;
       break;
@@ -641,7 +623,7 @@ static PetscErrorCode KSPSolve_MINRES_OLD(KSP ksp)
     if (ksp->reason) break;
 
     if (PetscRealPart(dp) < minres->haptol) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_CONV_FAILED, "Detected indefinite operator %g tolerance %g", (double)PetscRealPart(dp), (double)minres->haptol);
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_CONV_FAILED, "Detected indefinite operator %g tolerance %g", (double)PetscRealPart(dp), (double)minres->haptol);
       PetscCall(PetscInfo(ksp, "Detected indefinite operator %g tolerance %g\n", (double)PetscRealPart(dp), (double)minres->haptol));
       ksp->reason = KSP_DIVERGED_INDEFINITE_MAT;
       break;
@@ -709,7 +691,7 @@ static PetscErrorCode KSPSetFromOptions_MINRES(KSP ksp, PetscOptionItems PetscOp
   { /* Allow comparing with the old code (to be removed in a few releases) */
     PetscBool flg = PETSC_FALSE;
     PetscCall(PetscOptionsBool("-ksp_minres_old", "Use old implementation (to be removed)", "None", flg, &flg, NULL));
-    if (flg) ksp->ops->solve = KSPSolve_MINRES_OLD;
+    if (flg == PETSC_TRUE) ksp->ops->solve = KSPSolve_MINRES_OLD;
     else ksp->ops->solve = KSPSolve_MINRES;
   }
   PetscCall(PetscOptionsBool("-ksp_minres_qlp", "Solve with QLP variant", "KSPMINRESSetUseQLP", minres->qlp, &minres->qlp, NULL));

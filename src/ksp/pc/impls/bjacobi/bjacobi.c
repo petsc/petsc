@@ -13,8 +13,7 @@ static PetscErrorCode PCSetUp_BJacobi(PC pc)
   PC_BJacobi *jac = (PC_BJacobi *)pc->data;
   Mat         mat = pc->mat, pmat = pc->pmat;
   PetscBool   hasop;
-  PetscInt    N, M, start, i, sum, end;
-  PetscInt    bs, i_start = -1, i_end = -1;
+  PetscInt    N, M, start, sum, end, bs, i_start = -1, i_end = -1;
   PetscMPIInt rank, size;
 
   PetscFunctionBegin;
@@ -32,22 +31,22 @@ static PetscErrorCode PCSetUp_BJacobi(PC pc)
   /*   local block count  given */
   if (jac->n_local > 0 && jac->n < 0) {
     PetscCallMPI(MPIU_Allreduce(&jac->n_local, &jac->n, 1, MPIU_INT, MPI_SUM, PetscObjectComm((PetscObject)pc)));
-    if (jac->l_lens) { /* check that user set these correctly */
+    if (jac->l_lens != NULL) { /* check that user set these correctly */
       sum = 0;
-      for (i = 0; i < jac->n_local; i++) {
+      for (PetscInt i = 0; i < jac->n_local; i++) {
         PetscCheck(jac->l_lens[i] / bs * bs == jac->l_lens[i], PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Mat blocksize doesn't match block Jacobi layout");
         sum += jac->l_lens[i];
       }
       PetscCheck(sum == M, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local lens set incorrectly");
     } else {
       PetscCall(PetscMalloc1(jac->n_local, &jac->l_lens));
-      for (i = 0; i < jac->n_local; i++) jac->l_lens[i] = bs * ((M / bs) / jac->n_local + (((M / bs) % jac->n_local) > i));
+      for (PetscInt i = 0; i < jac->n_local; i++) jac->l_lens[i] = bs * ((M / bs) / jac->n_local + (((M / bs) % jac->n_local) > i));
     }
   } else if (jac->n > 0 && jac->n_local < 0) { /* global block count given */
     /* global blocks given: determine which ones are local */
-    if (jac->g_lens) {
+    if (jac->g_lens != NULL) {
       /* check if the g_lens is has valid entries */
-      for (i = 0; i < jac->n; i++) {
+      for (PetscInt i = 0; i < jac->n; i++) {
         PetscCheck(jac->g_lens[i], PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Zero block not allowed");
         PetscCheck(jac->g_lens[i] / bs * bs == jac->g_lens[i], PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Mat blocksize doesn't match block Jacobi layout");
       }
@@ -57,13 +56,13 @@ static PetscErrorCode PCSetUp_BJacobi(PC pc)
         PetscCall(PetscArraycpy(jac->l_lens, jac->g_lens, jac->n_local));
         /* check that user set these correctly */
         sum = 0;
-        for (i = 0; i < jac->n_local; i++) sum += jac->l_lens[i];
+        for (PetscInt i = 0; i < jac->n_local; i++) sum += jac->l_lens[i];
         PetscCheck(sum == M, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Global lens set incorrectly");
       } else {
         PetscCall(MatGetOwnershipRange(pc->pmat, &start, &end));
         /* loop over blocks determining first one owned by me */
         sum = 0;
-        for (i = 0; i < jac->n + 1; i++) {
+        for (PetscInt i = 0; i < jac->n + 1; i++) {
           if (sum == start) {
             i_start = i;
             goto start_1;
@@ -72,7 +71,7 @@ static PetscErrorCode PCSetUp_BJacobi(PC pc)
         }
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Block sizes used in PCBJacobiSetTotalBlocks()\nare not compatible with parallel matrix layout");
       start_1:
-        for (i = i_start; i < jac->n + 1; i++) {
+        for (PetscInt i = i_start; i < jac->n + 1; i++) {
           if (sum == end) {
             i_end = i;
             goto end_1;
@@ -88,7 +87,7 @@ static PetscErrorCode PCSetUp_BJacobi(PC pc)
     } else { /* no global blocks given, determine then using default layout */
       jac->n_local = jac->n / size + ((jac->n % size) > rank);
       PetscCall(PetscMalloc1(jac->n_local, &jac->l_lens));
-      for (i = 0; i < jac->n_local; i++) {
+      for (PetscInt i = 0; i < jac->n_local; i++) {
         jac->l_lens[i] = ((M / bs) / jac->n_local + (((M / bs) % jac->n_local) > i)) * bs;
         PetscCheck(jac->l_lens[i], PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Too many blocks given");
       }
@@ -99,24 +98,24 @@ static PetscErrorCode PCSetUp_BJacobi(PC pc)
     PetscCall(PetscMalloc1(1, &jac->l_lens));
     jac->l_lens[0] = M;
   } else { /* jac->n > 0 && jac->n_local > 0 */
-    if (!jac->l_lens) {
+    if (jac->l_lens == NULL) {
       PetscCall(PetscMalloc1(jac->n_local, &jac->l_lens));
-      for (i = 0; i < jac->n_local; i++) jac->l_lens[i] = bs * ((M / bs) / jac->n_local + (((M / bs) % jac->n_local) > i));
+      for (PetscInt i = 0; i < jac->n_local; i++) jac->l_lens[i] = bs * ((M / bs) / jac->n_local + (((M / bs) % jac->n_local) > i));
     }
   }
   PetscCheck(jac->n_local >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of blocks is less than number of processors");
 
   /*    Determines mat and pmat */
   PetscCall(MatHasOperation(pc->mat, MATOP_GET_DIAGONAL_BLOCK, &hasop));
-  if (!hasop && size == 1) {
+  if (hasop == PETSC_FALSE && size == 1) {
     mat  = pc->mat;
     pmat = pc->pmat;
   } else {
-    if (pc->useAmat) {
+    if (pc->useAmat == PETSC_TRUE) {
       /* use block from Amat matrix, not Pmat for local MatMult() */
       PetscCall(MatGetDiagonalBlock(pc->mat, &mat));
     }
-    if (pc->pmat != pc->mat || !pc->useAmat) PetscCall(MatGetDiagonalBlock(pc->pmat, &pmat));
+    if (pc->pmat != pc->mat || pc->useAmat == PETSC_FALSE) PetscCall(MatGetDiagonalBlock(pc->pmat, &pmat));
     else pmat = mat;
   }
 
@@ -154,10 +153,10 @@ static PetscErrorCode PCSetFromOptions_BJacobi(PC pc, PetscOptionItems PetscOpti
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Block Jacobi options");
   PetscCall(PetscOptionsInt("-pc_bjacobi_blocks", "Total number of blocks", "PCBJacobiSetTotalBlocks", jac->n, &blocks, &flg));
-  if (flg) PetscCall(PCBJacobiSetTotalBlocks(pc, blocks, NULL));
+  if (flg == PETSC_TRUE) PetscCall(PCBJacobiSetTotalBlocks(pc, blocks, NULL));
   PetscCall(PetscOptionsInt("-pc_bjacobi_local_blocks", "Local number of blocks", "PCBJacobiSetLocalBlocks", jac->n_local, &blocks, &flg));
-  if (flg) PetscCall(PCBJacobiSetLocalBlocks(pc, blocks, NULL));
-  if (jac->ksp) {
+  if (flg == PETSC_TRUE) PetscCall(PCBJacobiSetLocalBlocks(pc, blocks, NULL));
+  if (jac->ksp != NULL) {
     /* The sub-KSP has already been set up (e.g., PCSetUp_BJacobi_Singleblock), but KSPSetFromOptions was not called
      * unless we had already been called. */
     for (PetscInt i = 0; i < jac->n_local; i++) PetscCall(KSPSetFromOptions(jac->ksp[i]));
@@ -181,16 +180,16 @@ static PetscErrorCode PCView_BJacobi(PC pc, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
-  if (isascii) {
-    if (pc->useAmat) PetscCall(PetscViewerASCIIPrintf(viewer, "  using Amat local matrix, number of blocks = %" PetscInt_FMT "\n", jac->n));
+  if (isascii == PETSC_TRUE) {
+    if (pc->useAmat == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using Amat local matrix, number of blocks = %" PetscInt_FMT "\n", jac->n));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  number of blocks = %" PetscInt_FMT "\n", jac->n));
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)pc), &rank));
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format != PETSC_VIEWER_ASCII_INFO_DETAIL) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Local solver information for first block is in the following KSP and PC objects on rank 0:\n"));
       PetscCall(PCGetOptionsPrefix(pc, &prefix));
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Use -%sksp_view ::ascii_info_detail to display information for all blocks\n", prefix ? prefix : ""));
-      if (jac->ksp && !jac->psubcomm) {
+      PetscCall(PetscViewerASCIIPrintf(viewer, "  Use -%sksp_view ::ascii_info_detail to display information for all blocks\n", prefix != NULL ? prefix : ""));
+      if (jac->ksp != NULL && jac->psubcomm == NULL) {
         PetscCall(PetscViewerGetSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
         if (rank == 0) {
           PetscCall(PetscViewerASCIIPushTab(sviewer));
@@ -200,7 +199,7 @@ static PetscErrorCode PCView_BJacobi(PC pc, PetscViewer viewer)
         PetscCall(PetscViewerRestoreSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
         /*  extra call needed because of the two calls to PetscViewerASCIIPushSynchronized() in PetscViewerGetSubViewer() */
         PetscCall(PetscViewerASCIIPopSynchronized(viewer));
-      } else if (mpjac && jac->ksp && mpjac->psubcomm) {
+      } else if (mpjac != NULL && jac->ksp != NULL && mpjac->psubcomm != NULL) {
         PetscCall(PetscViewerGetSubViewer(viewer, mpjac->psubcomm->child, &sviewer));
         if (!mpjac->psubcomm->color) {
           PetscCall(PetscViewerASCIIPushTab(sviewer));
@@ -228,12 +227,12 @@ static PetscErrorCode PCView_BJacobi(PC pc, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPopTab(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
     }
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     PetscCall(PetscViewerStringSPrintf(viewer, " blks=%" PetscInt_FMT, jac->n));
     PetscCall(PetscViewerGetSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
-    if (jac->ksp) PetscCall(KSPView(jac->ksp[0], sviewer));
+    if (jac->ksp != NULL) PetscCall(KSPView(jac->ksp[0], sviewer));
     PetscCall(PetscViewerRestoreSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     PetscDraw draw;
     char      str[25];
     PetscReal x, y, bottom, h;
@@ -245,7 +244,7 @@ static PetscErrorCode PCView_BJacobi(PC pc, PetscViewer viewer)
     bottom = y - h;
     PetscCall(PetscDrawPushCurrentPoint(draw, x, bottom));
     /* warning the communicator on viewer is different then on ksp in parallel */
-    if (jac->ksp) PetscCall(KSPView(jac->ksp[0], viewer));
+    if (jac->ksp != NULL) PetscCall(KSPView(jac->ksp[0], viewer));
     PetscCall(PetscDrawPopCurrentPoint(draw));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -256,11 +255,11 @@ static PetscErrorCode PCBJacobiGetSubKSP_BJacobi(PC pc, PetscInt *n_local, Petsc
   PC_BJacobi *jac = (PC_BJacobi *)pc->data;
 
   PetscFunctionBegin;
-  PetscCheck(pc->setupcalled, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must call KSPSetUp() or PCSetUp() first");
+  PetscCheck(pc->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must call KSPSetUp() or PCSetUp() first");
 
-  if (n_local) *n_local = jac->n_local;
-  if (first_local) *first_local = jac->first_local;
-  if (ksp) *ksp = jac->ksp;
+  if (n_local != NULL) *n_local = jac->n_local;
+  if (first_local != NULL) *first_local = jac->first_local;
+  if (ksp != NULL) *ksp = jac->ksp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -269,9 +268,9 @@ static PetscErrorCode PCBJacobiSetTotalBlocks_BJacobi(PC pc, PetscInt blocks, co
   PC_BJacobi *jac = (PC_BJacobi *)pc->data;
 
   PetscFunctionBegin;
-  PetscCheck(!pc->setupcalled || jac->n == blocks, PetscObjectComm((PetscObject)pc), PETSC_ERR_ORDER, "Cannot alter number of blocks after PCSetUp()/KSPSetUp() has been called");
+  PetscCheck(pc->setupcalled == PETSC_FALSE || jac->n == blocks, PetscObjectComm((PetscObject)pc), PETSC_ERR_ORDER, "Cannot alter number of blocks after PCSetUp()/KSPSetUp() has been called");
   jac->n = blocks;
-  if (!lens) jac->g_lens = NULL;
+  if (lens == NULL) jac->g_lens = NULL;
   else {
     PetscCall(PetscMalloc1(blocks, &jac->g_lens));
     PetscCall(PetscArraycpy(jac->g_lens, lens, blocks));
@@ -285,7 +284,7 @@ static PetscErrorCode PCBJacobiGetTotalBlocks_BJacobi(PC pc, PetscInt *blocks, c
 
   PetscFunctionBegin;
   *blocks = jac->n;
-  if (lens) *lens = jac->g_lens;
+  if (lens != NULL) *lens = jac->g_lens;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -297,7 +296,7 @@ static PetscErrorCode PCBJacobiSetLocalBlocks_BJacobi(PC pc, PetscInt blocks, co
   jac = (PC_BJacobi *)pc->data;
 
   jac->n_local = blocks;
-  if (!lens) jac->l_lens = NULL;
+  if (lens == NULL) jac->l_lens = NULL;
   else {
     PetscCall(PetscMalloc1(blocks, &jac->l_lens));
     PetscCall(PetscArraycpy(jac->l_lens, lens, blocks));
@@ -311,7 +310,7 @@ static PetscErrorCode PCBJacobiGetLocalBlocks_BJacobi(PC pc, PetscInt *blocks, c
 
   PetscFunctionBegin;
   *blocks = jac->n_local;
-  if (lens) *lens = jac->l_lens;
+  if (lens != NULL) *lens = jac->l_lens;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -604,7 +603,7 @@ static PetscErrorCode PCMatApply_BJacobi_Singleblock_Private(PC pc, Mat X, Mat Y
   PetscCall(KSPSetReusePreconditioner(jac->ksp[0], pc->reusepreconditioner));
   PetscCall(MatDenseGetLocalMatrix(X, &sX));
   PetscCall(MatDenseGetLocalMatrix(Y, &sY));
-  if (!transpose) {
+  if (transpose == PETSC_FALSE) {
     PetscCall(PetscLogEventBegin(PC_ApplyOnBlocks, jac->ksp[0], sX, sY, 0));
     PetscCall(KSPMatSolve(jac->ksp[0], sX, sY));
     PetscCall(PetscLogEventEnd(PC_ApplyOnBlocks, jac->ksp[0], sX, sY, 0));
@@ -734,8 +733,8 @@ static PetscErrorCode PCSetUp_BJacobi_Singleblock(PC pc, Mat mat, Mat pmat)
   const char             *prefix;
 
   PetscFunctionBegin;
-  if (!pc->setupcalled) {
-    if (!jac->ksp) {
+  if (pc->setupcalled == PETSC_FALSE) {
+    if (jac->ksp == NULL) {
       PetscInt nestlevel;
 
       wasSetup = PETSC_FALSE;
@@ -788,14 +787,12 @@ static PetscErrorCode PCSetUp_BJacobi_Singleblock(PC pc, Mat mat, Mat pmat)
     bjac = (PC_BJacobi_Singleblock *)jac->data;
   }
   PetscCall(KSPGetOptionsPrefix(ksp, &prefix));
-  if (pc->useAmat) {
+  if (pc->useAmat == PETSC_TRUE) {
     PetscCall(KSPSetOperators(ksp, mat, pmat));
     PetscCall(MatSetOptionsPrefix(mat, prefix));
-  } else {
-    PetscCall(KSPSetOperators(ksp, pmat, pmat));
-  }
+  } else PetscCall(KSPSetOperators(ksp, pmat, pmat));
   PetscCall(MatSetOptionsPrefix(pmat, prefix));
-  if (!wasSetup && pc->setfromoptionscalled) {
+  if (wasSetup == PETSC_FALSE && pc->setfromoptionscalled) {
     /* If PCSetFromOptions_BJacobi is called later, KSPSetFromOptions will be called at that time. */
     PetscCall(KSPSetFromOptions(ksp));
   }
@@ -806,17 +803,16 @@ static PetscErrorCode PCReset_BJacobi_Multiblock(PC pc)
 {
   PC_BJacobi            *jac  = (PC_BJacobi *)pc->data;
   PC_BJacobi_Multiblock *bjac = (PC_BJacobi_Multiblock *)jac->data;
-  PetscInt               i;
 
   PetscFunctionBegin;
-  if (bjac && bjac->pmat) {
+  if (bjac != NULL && bjac->pmat != NULL) {
     PetscCall(MatDestroyMatrices(jac->n_local, &bjac->pmat));
-    if (pc->useAmat) PetscCall(MatDestroyMatrices(jac->n_local, &bjac->mat));
+    if (pc->useAmat == PETSC_TRUE) PetscCall(MatDestroyMatrices(jac->n_local, &bjac->mat));
   }
 
-  for (i = 0; i < jac->n_local; i++) {
+  for (PetscInt i = 0; i < jac->n_local; i++) {
     PetscCall(KSPReset(jac->ksp[i]));
-    if (bjac && bjac->x) {
+    if (bjac != NULL && bjac->x != NULL) {
       PetscCall(VecDestroy(&bjac->x[i]));
       PetscCall(VecDestroy(&bjac->y[i]));
       PetscCall(ISDestroy(&bjac->is[i]));
@@ -831,17 +827,16 @@ static PetscErrorCode PCDestroy_BJacobi_Multiblock(PC pc)
 {
   PC_BJacobi            *jac  = (PC_BJacobi *)pc->data;
   PC_BJacobi_Multiblock *bjac = (PC_BJacobi_Multiblock *)jac->data;
-  PetscInt               i;
 
   PetscFunctionBegin;
   PetscCall(PCReset_BJacobi_Multiblock(pc));
-  if (bjac) {
+  if (bjac != NULL) {
     PetscCall(PetscFree2(bjac->x, bjac->y));
     PetscCall(PetscFree(bjac->starts));
     PetscCall(PetscFree(bjac->is));
   }
   PetscCall(PetscFree(jac->data));
-  for (i = 0; i < jac->n_local; i++) PetscCall(KSPDestroy(&jac->ksp[i]));
+  for (PetscInt i = 0; i < jac->n_local; i++) PetscCall(KSPDestroy(&jac->ksp[i]));
   PetscCall(PetscFree(jac->ksp));
   PetscCall(PCDestroy_BJacobi(pc));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -849,12 +844,12 @@ static PetscErrorCode PCDestroy_BJacobi_Multiblock(PC pc)
 
 static PetscErrorCode PCSetUpOnBlocks_BJacobi_Multiblock(PC pc)
 {
-  PC_BJacobi        *jac = (PC_BJacobi *)pc->data;
-  PetscInt           i, n_local = jac->n_local;
+  PC_BJacobi        *jac     = (PC_BJacobi *)pc->data;
+  PetscInt           n_local = jac->n_local;
   KSPConvergedReason reason;
 
   PetscFunctionBegin;
-  for (i = 0; i < n_local; i++) {
+  for (PetscInt i = 0; i < n_local; i++) {
     PetscCall(KSPSetUp(jac->ksp[i]));
     PetscCall(KSPGetConvergedReason(jac->ksp[i], &reason));
     if (reason == KSP_DIVERGED_PC_FAILED) pc->failedreason = PC_SUBPC_ERROR;
@@ -864,16 +859,16 @@ static PetscErrorCode PCSetUpOnBlocks_BJacobi_Multiblock(PC pc)
 
 static PetscErrorCode PCApply_BJacobi_Multiblock(PC pc, Vec x, Vec y)
 {
-  PC_BJacobi            *jac = (PC_BJacobi *)pc->data;
-  PetscInt               i, n_local = jac->n_local;
-  PC_BJacobi_Multiblock *bjac = (PC_BJacobi_Multiblock *)jac->data;
+  PC_BJacobi            *jac     = (PC_BJacobi *)pc->data;
+  PetscInt               n_local = jac->n_local;
+  PC_BJacobi_Multiblock *bjac    = (PC_BJacobi_Multiblock *)jac->data;
   PetscScalar           *yin;
   const PetscScalar     *xin;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(x, &xin));
   PetscCall(VecGetArray(y, &yin));
-  for (i = 0; i < n_local; i++) {
+  for (PetscInt i = 0; i < n_local; i++) {
     /*
        To avoid copying the subvector from x into a workspace we instead
        make the workspace vector array point to the subpart of the array of
@@ -897,9 +892,9 @@ static PetscErrorCode PCApply_BJacobi_Multiblock(PC pc, Vec x, Vec y)
 
 static PetscErrorCode PCApplySymmetricLeft_BJacobi_Multiblock(PC pc, Vec x, Vec y)
 {
-  PC_BJacobi            *jac = (PC_BJacobi *)pc->data;
-  PetscInt               i, n_local = jac->n_local;
-  PC_BJacobi_Multiblock *bjac = (PC_BJacobi_Multiblock *)jac->data;
+  PC_BJacobi            *jac     = (PC_BJacobi *)pc->data;
+  PetscInt               n_local = jac->n_local;
+  PC_BJacobi_Multiblock *bjac    = (PC_BJacobi_Multiblock *)jac->data;
   PetscScalar           *yin;
   const PetscScalar     *xin;
   PC                     subpc;
@@ -907,7 +902,7 @@ static PetscErrorCode PCApplySymmetricLeft_BJacobi_Multiblock(PC pc, Vec x, Vec 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(x, &xin));
   PetscCall(VecGetArray(y, &yin));
-  for (i = 0; i < n_local; i++) {
+  for (PetscInt i = 0; i < n_local; i++) {
     /*
        To avoid copying the subvector from x into a workspace we instead
        make the workspace vector array point to the subpart of the array of
@@ -933,9 +928,9 @@ static PetscErrorCode PCApplySymmetricLeft_BJacobi_Multiblock(PC pc, Vec x, Vec 
 
 static PetscErrorCode PCApplySymmetricRight_BJacobi_Multiblock(PC pc, Vec x, Vec y)
 {
-  PC_BJacobi            *jac = (PC_BJacobi *)pc->data;
-  PetscInt               i, n_local = jac->n_local;
-  PC_BJacobi_Multiblock *bjac = (PC_BJacobi_Multiblock *)jac->data;
+  PC_BJacobi            *jac     = (PC_BJacobi *)pc->data;
+  PetscInt               n_local = jac->n_local;
+  PC_BJacobi_Multiblock *bjac    = (PC_BJacobi_Multiblock *)jac->data;
   PetscScalar           *yin;
   const PetscScalar     *xin;
   PC                     subpc;
@@ -943,7 +938,7 @@ static PetscErrorCode PCApplySymmetricRight_BJacobi_Multiblock(PC pc, Vec x, Vec
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(x, &xin));
   PetscCall(VecGetArray(y, &yin));
-  for (i = 0; i < n_local; i++) {
+  for (PetscInt i = 0; i < n_local; i++) {
     /*
        To avoid copying the subvector from x into a workspace we instead
        make the workspace vector array point to the subpart of the array of
@@ -969,16 +964,16 @@ static PetscErrorCode PCApplySymmetricRight_BJacobi_Multiblock(PC pc, Vec x, Vec
 
 static PetscErrorCode PCApplyTranspose_BJacobi_Multiblock(PC pc, Vec x, Vec y)
 {
-  PC_BJacobi            *jac = (PC_BJacobi *)pc->data;
-  PetscInt               i, n_local = jac->n_local;
-  PC_BJacobi_Multiblock *bjac = (PC_BJacobi_Multiblock *)jac->data;
+  PC_BJacobi            *jac     = (PC_BJacobi *)pc->data;
+  PetscInt               n_local = jac->n_local;
+  PC_BJacobi_Multiblock *bjac    = (PC_BJacobi_Multiblock *)jac->data;
   PetscScalar           *yin;
   const PetscScalar     *xin;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(x, &xin));
   PetscCall(VecGetArray(y, &yin));
-  for (i = 0; i < n_local; i++) {
+  for (PetscInt i = 0; i < n_local; i++) {
     /*
        To avoid copying the subvector from x into a workspace we instead
        make the workspace vector array point to the subpart of the array of
@@ -1003,7 +998,7 @@ static PetscErrorCode PCApplyTranspose_BJacobi_Multiblock(PC pc, Vec x, Vec y)
 static PetscErrorCode PCSetUp_BJacobi_Multiblock(PC pc, Mat mat, Mat pmat)
 {
   PC_BJacobi            *jac = (PC_BJacobi *)pc->data;
-  PetscInt               m, n_local, N, M, start, i;
+  PetscInt               m, n_local, N, M, start;
   const char            *prefix;
   KSP                    ksp;
   Vec                    x, y;
@@ -1019,18 +1014,18 @@ static PetscErrorCode PCSetUp_BJacobi_Multiblock(PC pc, Mat mat, Mat pmat)
 
   n_local = jac->n_local;
 
-  if (pc->useAmat) {
+  if (pc->useAmat == PETSC_TRUE) {
     PetscBool same;
     PetscCall(PetscObjectTypeCompare((PetscObject)mat, ((PetscObject)pmat)->type_name, &same));
-    PetscCheck(same, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_INCOMP, "Matrices not of same type");
+    PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_INCOMP, "Matrices not of same type");
   }
 
-  if (!pc->setupcalled) {
+  if (pc->setupcalled == PETSC_FALSE) {
     PetscInt nestlevel;
 
     scall = MAT_INITIAL_MATRIX;
 
-    if (!jac->ksp) {
+    if (jac->ksp == NULL) {
       pc->ops->reset               = PCReset_BJacobi_Multiblock;
       pc->ops->destroy             = PCDestroy_BJacobi_Multiblock;
       pc->ops->apply               = PCApply_BJacobi_Multiblock;
@@ -1047,7 +1042,7 @@ static PetscErrorCode PCSetUp_BJacobi_Multiblock(PC pc, Mat mat, Mat pmat)
       jac->data = (void *)bjac;
       PetscCall(PetscMalloc1(n_local, &bjac->is));
 
-      for (i = 0; i < n_local; i++) {
+      for (PetscInt i = 0; i < n_local; i++) {
         PetscCall(KSPCreate(PETSC_COMM_SELF, &ksp));
         PetscCall(PCGetKSPNestLevel(pc, &nestlevel));
         PetscCall(KSPSetNestLevel(ksp, nestlevel + 1));
@@ -1061,13 +1056,11 @@ static PetscErrorCode PCSetUp_BJacobi_Multiblock(PC pc, Mat mat, Mat pmat)
 
         jac->ksp[i] = ksp;
       }
-    } else {
-      bjac = (PC_BJacobi_Multiblock *)jac->data;
-    }
+    } else bjac = (PC_BJacobi_Multiblock *)jac->data;
 
     start = 0;
     PetscCall(MatGetVecType(pmat, &vectype));
-    for (i = 0; i < n_local; i++) {
+    for (PetscInt i = 0; i < n_local; i++) {
       m = jac->l_lens[i];
       /*
       The reason we need to generate these vectors is to serve
@@ -1099,7 +1092,7 @@ static PetscErrorCode PCSetUp_BJacobi_Multiblock(PC pc, Mat mat, Mat pmat)
     if (pc->flag == DIFFERENT_NONZERO_PATTERN) {
       PetscCall(MatGetNullSpaces(n_local, bjac->pmat, &nullsp_pmat));
       PetscCall(MatDestroyMatrices(n_local, &bjac->pmat));
-      if (pc->useAmat) {
+      if (pc->useAmat == PETSC_TRUE) {
         PetscCall(MatGetNullSpaces(n_local, bjac->mat, &nullsp_mat));
         PetscCall(MatDestroyMatrices(n_local, &bjac->mat));
       }
@@ -1108,23 +1101,21 @@ static PetscErrorCode PCSetUp_BJacobi_Multiblock(PC pc, Mat mat, Mat pmat)
   }
 
   PetscCall(MatCreateSubMatrices(pmat, n_local, bjac->is, bjac->is, scall, &bjac->pmat));
-  if (nullsp_pmat) PetscCall(MatRestoreNullSpaces(n_local, bjac->pmat, &nullsp_pmat));
-  if (pc->useAmat) {
+  if (nullsp_pmat != NULL) PetscCall(MatRestoreNullSpaces(n_local, bjac->pmat, &nullsp_pmat));
+  if (pc->useAmat == PETSC_TRUE) {
     PetscCall(MatCreateSubMatrices(mat, n_local, bjac->is, bjac->is, scall, &bjac->mat));
-    if (nullsp_mat) PetscCall(MatRestoreNullSpaces(n_local, bjac->mat, &nullsp_mat));
+    if (nullsp_mat != NULL) PetscCall(MatRestoreNullSpaces(n_local, bjac->mat, &nullsp_mat));
   }
   /* Return control to the user so that the submatrices can be modified (e.g., to apply
      different boundary conditions for the submatrices than for the global problem) */
   PetscCall(PCModifySubMatrices(pc, n_local, bjac->is, bjac->is, bjac->pmat, pc->modifysubmatricesP));
 
-  for (i = 0; i < n_local; i++) {
+  for (PetscInt i = 0; i < n_local; i++) {
     PetscCall(KSPGetOptionsPrefix(jac->ksp[i], &prefix));
-    if (pc->useAmat) {
+    if (pc->useAmat == PETSC_TRUE) {
       PetscCall(KSPSetOperators(jac->ksp[i], bjac->mat[i], bjac->pmat[i]));
       PetscCall(MatSetOptionsPrefix(bjac->mat[i], prefix));
-    } else {
-      PetscCall(KSPSetOperators(jac->ksp[i], bjac->pmat[i], bjac->pmat[i]));
-    }
+    } else PetscCall(KSPSetOperators(jac->ksp[i], bjac->pmat[i], bjac->pmat[i]));
     PetscCall(MatSetOptionsPrefix(bjac->pmat[i], prefix));
     if (pc->setfromoptionscalled) PetscCall(KSPSetFromOptions(jac->ksp[i]));
   }
@@ -1156,7 +1147,7 @@ static PetscErrorCode PCReset_BJacobi_Multiproc(PC pc)
   PetscCall(VecDestroy(&mpjac->ysub));
   PetscCall(VecDestroy(&mpjac->xsub));
   PetscCall(MatDestroy(&mpjac->submats));
-  if (jac->ksp) PetscCall(KSPReset(jac->ksp[0]));
+  if (jac->ksp != NULL) PetscCall(KSPReset(jac->ksp[0]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1270,7 +1261,7 @@ static PetscErrorCode PCSetUp_BJacobi_Multiproc(PC pc)
   PetscCall(PetscObjectGetComm((PetscObject)pc, &comm));
   PetscCheck(jac->n_local <= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Only a single block in a subcommunicator is supported");
   jac->n_local = 1; /* currently only a single block is supported for a subcommunicator */
-  if (!pc->setupcalled) {
+  if (pc->setupcalled == PETSC_FALSE) {
     PetscInt nestlevel;
 
     wasSetup = PETSC_FALSE;
@@ -1278,7 +1269,7 @@ static PetscErrorCode PCSetUp_BJacobi_Multiproc(PC pc)
     jac->data = (void *)mpjac;
 
     /* initialize datastructure mpjac */
-    if (!jac->psubcomm) {
+    if (jac->psubcomm == NULL) {
       /* Create default contiguous subcommunicatiors if user does not provide them */
       PetscCall(PetscSubcommCreate(comm, &jac->psubcomm));
       PetscCall(PetscSubcommSetNumber(jac->psubcomm, jac->n));
@@ -1324,12 +1315,10 @@ static PetscErrorCode PCSetUp_BJacobi_Multiproc(PC pc)
       /* destroy old matrix blocks, then get new matrix blocks */
       PetscCall(MatDestroy(&mpjac->submats));
       PetscCall(MatGetMultiProcBlock(pc->pmat, subcomm, MAT_INITIAL_MATRIX, &mpjac->submats));
-    } else {
-      PetscCall(MatGetMultiProcBlock(pc->pmat, subcomm, MAT_REUSE_MATRIX, &mpjac->submats));
-    }
+    } else PetscCall(MatGetMultiProcBlock(pc->pmat, subcomm, MAT_REUSE_MATRIX, &mpjac->submats));
     PetscCall(KSPSetOperators(jac->ksp[0], mpjac->submats, mpjac->submats));
   }
 
-  if (!wasSetup && pc->setfromoptionscalled) PetscCall(KSPSetFromOptions(jac->ksp[0]));
+  if (wasSetup == PETSC_FALSE && pc->setfromoptionscalled) PetscCall(KSPSetFromOptions(jac->ksp[0]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

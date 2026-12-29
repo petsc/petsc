@@ -64,7 +64,7 @@ PETSC_EXTERN PetscErrorCode PetscPartitionerCreate_MatPartitioning(PetscPartitio
 PetscErrorCode PetscPartitionerRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (PetscPartitionerRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscPartitionerRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscPartitionerRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(PetscPartitionerRegister(PETSCPARTITIONERPARMETIS, PetscPartitionerCreate_ParMETIS));
@@ -110,7 +110,7 @@ PetscErrorCode PetscPartitionerInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (PetscPartitionerPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscPartitionerPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscPartitionerPackageInitialized = PETSC_TRUE;
 
   /* Register Classes */
@@ -136,9 +136,9 @@ PetscErrorCode PetscPartitionerInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("partitioner", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(PETSCPARTITIONER_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PETSCPARTITIONER_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(PetscPartitionerFinalizePackage));

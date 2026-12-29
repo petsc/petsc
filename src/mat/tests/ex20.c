@@ -5,7 +5,7 @@ static char help[] = "Tests converting a matrix to another format with MatConver
 int main(int argc, char **args)
 {
   Mat         C, A;
-  PetscInt    i, j, m = 5, n = 4, Ii, J;
+  PetscInt    m = 5, n = 4, Ii, J;
   PetscMPIInt rank, size;
   PetscScalar v;
   char        mtype[256];
@@ -23,8 +23,8 @@ int main(int argc, char **args)
   PetscCall(MatSetSizes(C, PETSC_DECIDE, PETSC_DECIDE, m * n, m * n));
   PetscCall(MatSetFromOptions(C));
   PetscCall(MatSetUp(C));
-  for (i = 0; i < m; i++) {
-    for (j = 2 * rank; j < 2 * rank + 2; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 2 * rank; j < 2 * rank + 2; j++) {
       v  = -1.0;
       Ii = j + n * i;
       if (i > 0) {

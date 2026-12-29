@@ -55,9 +55,9 @@ int main(int argc, char **argv)
   PetscCall(DMGetDimension(dm, &dim));
 
   /* Set tags to be preserved */
-  if (!noTagging) {
+  if (noTagging == PETSC_FALSE) {
     DM                 cdm;
-    PetscInt           cStart, cEnd, c, fStart, fEnd, f, vStart, vEnd;
+    PetscInt           cStart, cEnd, fStart, fEnd, vStart, vEnd;
     const PetscScalar *coords;
     Vec                coordinates;
 
@@ -66,7 +66,7 @@ int main(int argc, char **argv)
     PetscCall(DMCreateLabel(dm, "Cell Sets"));
     PetscCall(DMGetLabel(dm, "Cell Sets", &rgLabel));
     PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-    for (c = cStart; c < cEnd; ++c) {
+    for (PetscInt c = cStart; c < cEnd; ++c) {
       PetscReal centroid[3], volume, x;
 
       PetscCall(DMPlexComputeCellGeometryFVM(dm, c, &volume, centroid, NULL));
@@ -84,13 +84,13 @@ int main(int argc, char **argv)
     PetscCall(DMGetCoordinateDM(dm, &cdm));
     PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
     PetscCall(VecGetArrayRead(coordinates, &coords));
-    for (f = fStart; f < fEnd; ++f) {
+    for (PetscInt f = fStart; f < fEnd; ++f) {
       PetscBool flg     = PETSC_TRUE;
-      PetscInt *closure = NULL, closureSize, cl;
+      PetscInt *closure = NULL, closureSize;
       PetscReal eps     = 1.0e-08;
 
       PetscCall(DMPlexGetTransitiveClosure(dm, f, PETSC_TRUE, &closureSize, &closure));
-      for (cl = 0; cl < closureSize * 2; cl += 2) {
+      for (PetscInt cl = 0; cl < closureSize * 2; cl += 2) {
         PetscInt   off = closure[cl];
         PetscReal *x;
 
@@ -98,7 +98,7 @@ int main(int argc, char **argv)
         PetscCall(DMPlexPointLocalRead(cdm, off, coords, &x));
         if (x[0] < 0.5 - eps || x[0] > 0.5 + eps) flg = PETSC_FALSE;
       }
-      if (flg) PetscCall(DMLabelSetValue(bdLabel, f, 2));
+      if (flg == PETSC_TRUE) PetscCall(DMLabelSetValue(bdLabel, f, 2));
       PetscCall(DMPlexRestoreTransitiveClosure(dm, f, PETSC_TRUE, &closureSize, &closure));
     }
     PetscCall(VecRestoreArrayRead(coordinates, &coords));
@@ -108,15 +108,14 @@ int main(int argc, char **argv)
   PetscCall(DMPlexMetricSetFromOptions(dm));
   PetscCall(DMPlexMetricIsUniform(dm, &uniform));
   PetscCall(DMPlexMetricIsIsotropic(dm, &isotropic));
-  if (uniform) {
-    PetscCall(DMPlexMetricCreateUniform(dm, 0, scaling, &metric));
-  } else {
+  if (uniform == PETSC_TRUE) PetscCall(DMPlexMetricCreateUniform(dm, 0, scaling, &metric));
+  else {
     DM  dmIndi;
     Vec indicator;
 
     /* Construct "error indicator" */
     PetscCall(CreateIndicator(dm, &indicator, &dmIndi));
-    if (isotropic) {
+    if (isotropic == PETSC_TRUE) {
       /* Isotropic case: just specify unity */
       PetscCall(VecSet(indicator, scaling));
       PetscCall(DMPlexMetricCreateIsotropic(dm, 0, indicator, &metric));
@@ -179,7 +178,7 @@ int main(int argc, char **argv)
 
     /* Test metric intersection */
     PetscCall(DMPlexMetricDeterminantCreate(dm, 0, &determinant, &dmDet));
-    if (!isotropic) {
+    if (isotropic == PETSC_FALSE) {
       PetscCall(DMPlexMetricEnforceSPD(dm, metrics[0], PETSC_FALSE, PETSC_FALSE, metricComb, determinant));
       PetscCall(VecCopy(metricComb, metrics[0]));
       PetscCall(DMPlexMetricEnforceSPD(dm, metrics[1], PETSC_FALSE, PETSC_FALSE, metricComb, determinant));
@@ -196,7 +195,7 @@ int main(int argc, char **argv)
 
     /* Test metric SPD enforcement */
     PetscCall(DMPlexMetricEnforceSPD(dm, metric, PETSC_TRUE, PETSC_TRUE, metric1, determinant));
-    if (isotropic) {
+    if (isotropic == PETSC_TRUE) {
       Vec err;
 
       PetscCall(VecDuplicate(determinant, &err));
@@ -217,14 +216,13 @@ int main(int argc, char **argv)
 
     /* Test metric normalization */
     PetscCall(DMPlexMetricNormalize(dm, metric, PETSC_TRUE, PETSC_TRUE, metric1, determinant));
-    if (isotropic) {
+    if (isotropic == PETSC_TRUE) {
       PetscReal target;
 
       PetscCall(DMPlexMetricGetTargetComplexity(dm, &target));
       scaling = PetscPowReal(target, 2.0 / dim);
-      if (uniform) {
-        PetscCall(DMPlexMetricCreateUniform(dm, 0, scaling, &metric2));
-      } else {
+      if (uniform == PETSC_TRUE) PetscCall(DMPlexMetricCreateUniform(dm, 0, scaling, &metric2));
+      else {
         DM  dmIndi;
         Vec indicator;
 
@@ -255,23 +253,23 @@ int main(int argc, char **argv)
   PetscCall(DMViewFromOptions(dmAdapt, NULL, "-adapted_mesh_view"));
 
   /* Test tag preservation */
-  if (!noTagging) {
+  if (noTagging == PETSC_FALSE) {
     PetscBool hasTag;
     PetscInt  size;
 
     PetscCall(DMGetLabel(dmAdapt, "Face Sets", &bdLabel));
     PetscCall(DMLabelHasStratum(bdLabel, 1, &hasTag));
-    PetscCheck(hasTag, comm, PETSC_ERR_ARG_OUTOFRANGE, "Adapted mesh does not have face tag 1");
+    PetscCheck(hasTag == PETSC_TRUE, comm, PETSC_ERR_ARG_OUTOFRANGE, "Adapted mesh does not have face tag 1");
     PetscCall(DMLabelHasStratum(bdLabel, 2, &hasTag));
-    PetscCheck(hasTag, comm, PETSC_ERR_ARG_OUTOFRANGE, "Adapted mesh does not have face tag 2");
+    PetscCheck(hasTag == PETSC_TRUE, comm, PETSC_ERR_ARG_OUTOFRANGE, "Adapted mesh does not have face tag 2");
     PetscCall(DMLabelGetNumValues(bdLabel, &size));
     PetscCheck(size == 2, comm, PETSC_ERR_ARG_OUTOFRANGE, "Adapted mesh has the wrong number of face tags (got %" PetscInt_FMT ", expected 2)", size);
 
     PetscCall(DMGetLabel(dmAdapt, "Cell Sets", &rgLabel));
     PetscCall(DMLabelHasStratum(rgLabel, 3, &hasTag));
-    PetscCheck(hasTag, comm, PETSC_ERR_ARG_OUTOFRANGE, "Adapted mesh does not have cell tag 3");
+    PetscCheck(hasTag == PETSC_TRUE, comm, PETSC_ERR_ARG_OUTOFRANGE, "Adapted mesh does not have cell tag 3");
     PetscCall(DMLabelHasStratum(rgLabel, 4, &hasTag));
-    PetscCheck(hasTag, comm, PETSC_ERR_ARG_OUTOFRANGE, "Adapted mesh does not have cell tag 4");
+    PetscCheck(hasTag == PETSC_TRUE, comm, PETSC_ERR_ARG_OUTOFRANGE, "Adapted mesh does not have cell tag 4");
     PetscCall(DMLabelGetNumValues(rgLabel, &size));
     PetscCheck(size == 2, comm, PETSC_ERR_ARG_OUTOFRANGE, "Adapted mesh has the wrong number of cell tags (got %" PetscInt_FMT ", expected 2)", size);
   }

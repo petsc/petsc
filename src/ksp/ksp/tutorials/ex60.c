@@ -87,22 +87,19 @@ PetscScalar diagFunc2(PetscInt i, PetscInt n)
 PetscScalar diagFunc3(PetscInt i, PetscInt n)
 {
   const PetscScalar kappa = 10.0;
-  if (!i) {
-    return 1e-2;
-  } else {
-    return 1. + (kappa * ((PetscScalar)(i - 1))) / (PetscScalar)(n - 2);
-  }
+  if (!i) return 1e-2;
+  else return 1. + (kappa * ((PetscScalar)(i - 1))) / (PetscScalar)(n - 2);
 }
 
 static PetscErrorCode AssembleDiagonalMatrix(Mat A, PetscScalar (*diagfunc)(PetscInt, PetscInt))
 {
-  PetscInt    i, rstart, rend, n;
+  PetscInt    rstart, rend, n;
   PetscScalar val;
 
   PetscFunctionBeginUser;
   PetscCall(MatGetSize(A, NULL, &n));
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
-  for (i = rstart; i < rend; ++i) {
+  for (PetscInt i = rstart; i < rend; ++i) {
     val = diagfunc(i, n);
     PetscCall(MatSetValues(A, 1, &i, 1, &i, &val, INSERT_VALUES));
   }

@@ -6,7 +6,7 @@ static char help[] = "Tests MatSetValuesBlockedStencil() in 3d.\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt        M = 3, N = 4, P = 2, s = 1, w = 2, i, m = PETSC_DECIDE, n = PETSC_DECIDE, p = PETSC_DECIDE;
+  PetscInt        M = 3, N = 4, P = 2, s = 1, w = 2, m = PETSC_DECIDE, n = PETSC_DECIDE, p = PETSC_DECIDE;
   DM              da;
   Mat             mat;
   DMDAStencilType stencil_type = DMDA_STENCIL_BOX;
@@ -25,7 +25,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-s", &s, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-w", &w, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-star", &flg, NULL));
-  if (flg) stencil_type = DMDA_STENCIL_STAR;
+  if (flg == PETSC_TRUE) stencil_type = DMDA_STENCIL_STAR;
 
   /* Create distributed array and get vectors */
   PetscCall(DMDACreate3d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, stencil_type, M, N, P, m, n, p, w, s, NULL, NULL, NULL, &da));
@@ -47,14 +47,14 @@ int main(int argc, char **argv)
   idy[1].j = 2;
   idy[1].k = 0;
   PetscCall(PetscMalloc1(2 * 2 * w * w, &values));
-  for (i = 0; i < 2 * 2 * w * w; i++) values[i] = i;
+  for (PetscInt i = 0; i < 2 * 2 * w * w; i++) values[i] = i;
   PetscCall(MatSetValuesBlockedStencil(mat, 2, idx, 2, idy, values, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(mat, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(mat, MAT_FINAL_ASSEMBLY));
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_matdiagonalscalelocal", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Vec         vec;
     PetscInt    size;
     PetscMPIInt rank;
@@ -64,7 +64,7 @@ int main(int argc, char **argv)
     PetscCall(PetscFree(values));
     PetscCall(VecGetArrayWrite(vec, &values));
     PetscCallMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
-    for (i = 0; i < size; i++) values[i] = (PetscScalar)(rank + 1);
+    for (PetscInt i = 0; i < size; i++) values[i] = (PetscScalar)(rank + 1);
     PetscCall(VecRestoreArrayWrite(vec, &values));
     PetscCall(MatDiagonalScaleLocal(mat, vec));
     PetscCall(DMRestoreLocalVector(da, &vec));

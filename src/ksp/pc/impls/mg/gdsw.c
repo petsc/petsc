@@ -19,7 +19,7 @@ static PetscErrorCode PCMGGDSWSetUp(PC pc, PetscInt l, DM dm, KSP smooth, PetscI
   PetscReal              tol = 0.0, otol;
   const PetscInt        *ia, *ja;
   PetscInt              *ccii, *cridx;
-  PetscInt               i, j, ngct, ng, dbg = 0, odbg, minmax[2] = {0, PETSC_INT_MAX}, ominmax[2], vsize;
+  PetscInt               i, ngct, ng, dbg = 0, odbg, minmax[2] = {0, PETSC_INT_MAX}, ominmax[2], vsize;
   PetscBool              flg, userdefined = PETSC_TRUE, reuse_solver = PETSC_TRUE, reduced = PETSC_FALSE;
 
   PetscFunctionBegin;
@@ -36,7 +36,7 @@ static PetscErrorCode PCMGGDSWSetUp(PC pc, PetscInt l, DM dm, KSP smooth, PetscI
   PetscOptionsEnd();
 
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATIS, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     MatNullSpace nnsp;
 
     PetscCall(MatGetNearNullSpace(A, &nnsp));
@@ -66,7 +66,7 @@ static PetscErrorCode PCMGGDSWSetUp(PC pc, PetscInt l, DM dm, KSP smooth, PetscI
   /* submatrices and solvers */
   PetscCall(KSPGetPC(smooth, &smoothpc));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)smoothpc, &flg, PCBDDC, ""));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     Mat smoothA;
 
     PetscCall(PCGetOperators(smoothpc, &smoothA, NULL));
@@ -97,7 +97,7 @@ static PetscErrorCode PCMGGDSWSetUp(PC pc, PetscInt l, DM dm, KSP smooth, PetscI
   /* analyze interface */
   PetscCall(MatISGetLocalMat(A, &lA));
   graph = ipcbddc->mat_graph;
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscInt N;
 
     PetscCall(MatISGetLocalToGlobalMapping(A, &l2g, NULL));
@@ -109,13 +109,13 @@ static PetscErrorCode PCMGGDSWSetUp(PC pc, PetscInt l, DM dm, KSP smooth, PetscI
     PetscCall(PCBDDCGraphComputeConnectedComponents(graph));
   }
   l2g = graph->l2gmap;
-  if (reduced) {
+  if (reduced == PETSC_TRUE) {
     PetscContainer        gcand;
     PCBDDCGraphCandidates cand;
     PetscErrorCode (*rgdsw)(DM, PetscInt *, IS **);
 
     PetscCall(PetscObjectQueryFunction((PetscObject)dm, "DMComputeLocalRGDSWSets", &rgdsw));
-    PetscCheck(rgdsw, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not supported");
+    PetscCheck(rgdsw != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not supported");
     PetscCall(PetscNew(&cand));
     PetscCall((*rgdsw)(dm, &cand->nfc, &cand->Faces));
     /* filter interior (if any) and guarantee IS are ordered by global numbering */
@@ -155,7 +155,7 @@ static PetscErrorCode PCMGGDSWSetUp(PC pc, PetscInt l, DM dm, KSP smooth, PetscI
     PetscCall(KSPGetOptionsPrefix(sksp[0], &prefix));
     PetscCall(PCBDDCSubSchursCreate(&sub_schurs));
     PetscCall(PCBDDCSubSchursInit(sub_schurs, prefix, ipcis->is_I_local, ipcis->is_B_local, graph, ipcis->BtoNmap, PETSC_FALSE, PETSC_TRUE));
-    if (userdefined) PetscCall(PCBDDCComputeFakeChange(pcbddc, PETSC_FALSE, graph, NULL, &cmat, &cref, NULL, &flg));
+    if (userdefined == PETSC_TRUE) PetscCall(PCBDDCComputeFakeChange(pcbddc, PETSC_FALSE, graph, NULL, &cmat, &cref, NULL, &flg));
     else {
       cmat = NULL;
       cref = NULL;
@@ -164,7 +164,7 @@ static PetscErrorCode PCMGGDSWSetUp(PC pc, PetscInt l, DM dm, KSP smooth, PetscI
     PetscCall(MatDestroy(&lS));
     PetscCall(MatDestroy(&cmat));
     PetscCall(ISDestroy(&cref));
-    if (sub_schurs->reuse_solver) {
+    if (sub_schurs->reuse_solver != NULL) {
       PetscCall(KSPSetPC(sksp[0], sub_schurs->reuse_solver->interior_solver));
       PetscCall(PCDestroy(&sub_schurs->reuse_solver->interior_solver));
       sub_schurs->reuse_solver = NULL;
@@ -182,7 +182,7 @@ static PetscErrorCode PCMGGDSWSetUp(PC pc, PetscInt l, DM dm, KSP smooth, PetscI
 
   PetscCall(MatSeqAIJGetArrayRead(cmat, &tdata));
   PetscCall(MatGetRowIJ(cmat, 0, PETSC_FALSE, PETSC_FALSE, &ngct, &ia, &ja, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in MatGetRowIJ");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in MatGetRowIJ");
 
   PetscCall(PetscMalloc1(ngct + 1, &ccii));
   PetscCall(PetscMalloc1(ia[ngct], &cridx));
@@ -202,7 +202,7 @@ static PetscErrorCode PCMGGDSWSetUp(PC pc, PetscInt l, DM dm, KSP smooth, PetscI
   PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, ng, ngct, NULL, &sGf[0]));
   PetscCall(MatDenseGetArrayWrite(sGf[0], &data));
   for (i = 0; i < ngct; i++)
-    for (j = ccii[i]; j < ccii[i + 1]; j++) data[ng * i + cridx[j]] = cdata[j];
+    for (PetscInt j = ccii[i]; j < ccii[i + 1]; j++) data[ng * i + cridx[j]] = cdata[j];
   PetscCall(MatDenseRestoreArrayWrite(sGf[0], &data));
 
   PetscCall(PetscFree(cdata));
@@ -220,25 +220,25 @@ PetscErrorCode PCMGGDSWCreateCoarseSpace_Private(PC pc, PetscInt l, DM dm, KSP s
   IS              Gidx, GidxMult, cG;
   IS             *sI, *sG, *sGi, *sGiM;
   const PetscInt *cidx;
-  PetscInt        NG, ns, n, i, c, rbs, cbs[2];
+  PetscInt        NG, ns, n, rbs, cbs[2];
   PetscBool       flg;
   MatType         ptype;
 
   PetscFunctionBegin;
   *cspace = NULL;
   if (!l) PetscFunctionReturn(PETSC_SUCCESS);
-  if (pc->useAmat) {
+  if (pc->useAmat == PETSC_TRUE) {
     PetscCall(KSPGetOperatorsSet(smooth, &flg, NULL));
-    PetscCheck(flg, PetscObjectComm((PetscObject)smooth), PETSC_ERR_ORDER, "Amat not set");
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)smooth), PETSC_ERR_ORDER, "Amat not set");
     PetscCall(KSPGetOperators(smooth, &A, NULL));
   } else {
     PetscCall(KSPGetOperatorsSet(smooth, NULL, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)smooth), PETSC_ERR_ORDER, "Pmat not set");
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)smooth), PETSC_ERR_ORDER, "Pmat not set");
     PetscCall(KSPGetOperators(smooth, NULL, &A));
   }
 
   /* Setup (also setup smoother here) */
-  if (!pc->setupcalled) PetscCall(KSPSetFromOptions(smooth));
+  if (pc->setupcalled == PETSC_FALSE) PetscCall(KSPSetFromOptions(smooth));
   PetscCall(KSPSetUp(smooth));
   PetscCall(KSPSetUpOnBlocks(smooth));
   PetscCall(PCMGGDSWSetUp(pc, l, dm, smooth, Nc, A, &ns, &sA_IG, &sksp, &sI, &sG, &sGf, &sGi, &sGiM));
@@ -261,7 +261,7 @@ PetscErrorCode PCMGGDSWCreateCoarseSpace_Private(PC pc, PetscInt l, DM dm, KSP s
   PetscCall(MatSetType(preallocator, MATPREALLOCATOR));
   PetscCall(MatSetUp(preallocator));
   PetscCall(ISGetIndices(cG, &cidx));
-  for (i = 0, c = 0; i < ns; i++) {
+  for (PetscInt i = 0, c = 0; i < ns; i++) {
     const PetscInt *ri, *rg;
     PetscInt        nri, nrg, ncg;
 
@@ -281,13 +281,13 @@ PetscErrorCode PCMGGDSWCreateCoarseSpace_Private(PC pc, PetscInt l, DM dm, KSP s
   ptype = MATAIJ;
   if (PetscDefined(HAVE_DEVICE)) {
     PetscCall(MatBoundToCPU(A, &flg));
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       VecType vtype;
       char   *found = NULL;
 
       PetscCall(MatGetVecType(A, &vtype));
       PetscCall(PetscStrstr(vtype, "cuda", &found));
-      if (found) ptype = MATAIJCUSPARSE;
+      if (found != NULL) ptype = MATAIJCUSPARSE;
     }
   }
   PetscCall(MatCreate(PetscObjectComm((PetscObject)A), cspace));
@@ -299,7 +299,7 @@ PetscErrorCode PCMGGDSWCreateCoarseSpace_Private(PC pc, PetscInt l, DM dm, KSP s
   PetscCall(MatDestroy(&preallocator));
   PetscCall(MatSetOption(*cspace, MAT_ROW_ORIENTED, PETSC_FALSE));
 
-  for (i = 0, c = 0; i < ns; i++) {
+  for (PetscInt i = 0, c = 0; i < ns; i++) {
     Mat                X, Y;
     const PetscScalar *v;
     const PetscInt    *ri, *rg;
@@ -332,7 +332,7 @@ PetscErrorCode PCMGGDSWCreateCoarseSpace_Private(PC pc, PetscInt l, DM dm, KSP s
   PetscCall(MatAssemblyBegin(*cspace, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(*cspace, MAT_FINAL_ASSEMBLY));
 
-  for (i = 0; i < ns; i++) {
+  for (PetscInt i = 0; i < ns; i++) {
     PetscCall(KSPDestroy(&sksp[i]));
     PetscCall(ISDestroy(&sI[i]));
     PetscCall(ISDestroy(&sG[i]));

@@ -14,7 +14,7 @@ int main(int argc, char **argv)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
-  /* ------- Assemble matrix, --------- */
+  // Assemble matrix,
 
   PetscCall(MatCreate(PETSC_COMM_WORLD, &mat));
   PetscCall(MatSetSizes(mat, PETSC_DECIDE, PETSC_DECIDE, 4, 4));

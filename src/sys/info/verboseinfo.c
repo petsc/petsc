@@ -53,7 +53,7 @@ PetscErrorCode PetscInfoEnabled(PetscClassId classid, PetscBool *enabled)
   PetscFunctionBegin;
   PetscAssertPointer(enabled, 2);
   PetscCheck(classid >= PETSC_SMALLEST_CLASSID, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Classid (current: %d) must be equal to or greater than PETSC_SMALLEST_CLASSID", classid);
-  *enabled = (PetscBool)(PetscLogPrintInfo && PetscInfoFlags[classid - PETSC_SMALLEST_CLASSID]);
+  *enabled = (PetscBool)(PetscLogPrintInfo == PETSC_TRUE && PetscInfoFlags[classid - PETSC_SMALLEST_CLASSID]);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -92,9 +92,9 @@ PetscErrorCode PetscInfoAllow(PetscBool flag)
 PetscErrorCode PetscInfoSetFile(const char filename[], const char mode[])
 {
   PetscFunctionBegin;
-  if (!PetscInfoFile) PetscInfoFile = PETSC_STDOUT;
+  if (PetscInfoFile == NULL) PetscInfoFile = PETSC_STDOUT;
   PetscCall(PetscFree(PetscInfoFilename));
-  if (filename) {
+  if (filename != NULL) {
     PetscMPIInt rank;
     char        fname[PETSC_MAX_PATH_LEN], tname[11];
 
@@ -176,7 +176,7 @@ PetscErrorCode PetscInfoGetFile(char *filename[], FILE **InfoFile)
 PetscErrorCode PetscInfoSetClasses(PetscBool exclude, PetscInt n, const char *const *classnames)
 {
   PetscFunctionBegin;
-  PetscCheck(!PetscInfoClassesLocked, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Trying to modify PetscInfo() configuration after it has been locked to a read-only state. Usually, this is an *error*! To re-enable modification, you must reset PetscInfo() by calling PetscInfoDestroy() first");
+  PetscCheck(PetscInfoClassesLocked == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Trying to modify PetscInfo() configuration after it has been locked to a read-only state. Usually, this is an *error*! To re-enable modification, you must reset PetscInfo() by calling PetscInfoDestroy() first");
   PetscCall(PetscStrNArrayDestroy(PetscInfoNumClasses, &PetscInfoClassnames));
   PetscCall(PetscStrNArrayallocpy(n, classnames, &PetscInfoClassnames));
   PetscInfoNumClasses    = n;
@@ -216,7 +216,7 @@ PetscErrorCode PetscInfoGetClass(const char classname[], PetscBool *found)
   PetscFunctionBegin;
   PetscAssertPointer(classname, 1);
   PetscAssertPointer(found, 2);
-  PetscCall(PetscEListFind(PetscInfoNumClasses, (const char *const *)PetscInfoClassnames, classname ? classname : "sys", &unused, found));
+  PetscCall(PetscEListFind(PetscInfoNumClasses, (const char *const *)PetscInfoClassnames, classname != NULL ? classname : "sys", &unused, found));
   PetscInfoClassesLocked = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -244,16 +244,16 @@ PetscErrorCode PetscInfoGetClass(const char classname[], PetscBool *found)
 PetscErrorCode PetscInfoGetInfo(PetscBool *infoEnabled, PetscBool *classesSet, PetscBool *exclude, PetscBool *locked, PetscInfoCommFlag *commSelfFlag)
 {
   PetscFunctionBegin;
-  if (infoEnabled) PetscAssertPointer(infoEnabled, 1);
-  if (classesSet) PetscAssertPointer(classesSet, 2);
-  if (exclude) PetscAssertPointer(exclude, 3);
-  if (locked) PetscAssertPointer(locked, 4);
-  if (commSelfFlag) PetscAssertPointer(commSelfFlag, 5);
-  if (infoEnabled) *infoEnabled = PetscLogPrintInfo;
-  if (classesSet) *classesSet = PetscInfoClassesSet;
-  if (exclude) *exclude = PetscInfoInvertClasses;
-  if (locked) *locked = PetscInfoClassesLocked;
-  if (commSelfFlag) *commSelfFlag = PetscInfoCommFilter;
+  if (infoEnabled != NULL) PetscAssertPointer(infoEnabled, 1);
+  if (classesSet != NULL) PetscAssertPointer(classesSet, 2);
+  if (exclude != NULL) PetscAssertPointer(exclude, 3);
+  if (locked != NULL) PetscAssertPointer(locked, 4);
+  if (commSelfFlag != NULL) PetscAssertPointer(commSelfFlag, 5);
+  if (infoEnabled != NULL) *infoEnabled = PetscLogPrintInfo;
+  if (classesSet != NULL) *classesSet = PetscInfoClassesSet;
+  if (exclude != NULL) *exclude = PetscInfoInvertClasses;
+  if (locked != NULL) *locked = PetscInfoClassesLocked;
+  if (commSelfFlag != NULL) *commSelfFlag = PetscInfoCommFilter;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -286,13 +286,12 @@ PetscErrorCode PetscInfoProcessClass(const char classname[], PetscInt numClassID
   PetscCall(PetscInfoGetInfo(&enabled, NULL, &exclude, NULL, NULL));
   PetscCall(PetscOptionsDeprecatedNoObject(PETSC_COMM_WORLD, NULL, "-info_exclude", NULL, "3.13", "Use ~ with -info to indicate classes to exclude"));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-info_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscBool pkg;
 
     PetscCall(PetscStrInList(classname, logList, ',', &pkg));
-    if (pkg) {
+    if (pkg == PETSC_TRUE)
       for (PetscInt i = 0; i < numClassID; ++i) PetscCall(PetscInfoDeactivateClass(classIDs[i]));
-    }
   }
   PetscCheck(PETSC_LARGEST_CLASSID - PETSC_SMALLEST_CLASSID < (PetscInt)PETSC_STATIC_ARRAY_LENGTH(PetscInfoNames), PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscInfoNames array is too small for %s, need %d not %d", classname, PETSC_LARGEST_CLASSID - PETSC_SMALLEST_CLASSID + 1, (int)PETSC_STATIC_ARRAY_LENGTH(PetscInfoNames));
   for (PetscInt i = 0; i < numClassID; ++i) {
@@ -302,7 +301,7 @@ PetscErrorCode PetscInfoProcessClass(const char classname[], PetscInt numClassID
     PetscCall(PetscStrallocpy(classname, PetscInfoNames + idx));
   }
   PetscCall(PetscInfoGetClass(classname, &found));
-  if ((found && exclude) || (!found && !exclude)) {
+  if ((found == PETSC_TRUE && exclude == PETSC_TRUE) || (found == PETSC_FALSE && exclude == PETSC_FALSE)) {
     if (PetscInfoNumClasses > 0) {
       /* Check if -info was called empty */
       for (PetscInt i = 0; i < numClassID; ++i) PetscCall(PetscInfoDeactivateClass(classIDs[i]));
@@ -360,7 +359,7 @@ PetscErrorCode PetscInfoSetFromOptions(PetscOptions options)
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsGetString(options, NULL, "-info", optstring, PETSC_STATIC_ARRAY_LENGTH(optstring), &set));
-  if (set) {
+  if (set == PETSC_TRUE) {
     size_t            size_loc0_, size_loc1_, size_loc2_;
     char             *loc0_ = NULL, *loc1_ = NULL, *loc2_ = NULL;
     char            **loc1_array  = NULL;
@@ -372,7 +371,7 @@ PetscErrorCode PetscInfoSetFromOptions(PetscOptions options)
     PetscCall(PetscInfoAllow(PETSC_TRUE));
     PetscCall(PetscStrallocpy(optstring, &loc0_));
     PetscCall(PetscStrchr(loc0_, ':', &loc1_));
-    if (loc1_) {
+    if (loc1_ != NULL) {
       *loc1_++ = 0;
       if (*loc1_ == '~') {
         loc1_invert = PETSC_TRUE;
@@ -380,7 +379,7 @@ PetscErrorCode PetscInfoSetFromOptions(PetscOptions options)
       }
       PetscCall(PetscStrchr(loc1_, ':', &loc2_));
     }
-    if (loc2_) {
+    if (loc2_ != NULL) {
       *loc2_++ = 0;
       if (*loc2_ == '~') {
         loc2_invert = PETSC_TRUE;
@@ -399,7 +398,7 @@ PetscErrorCode PetscInfoSetFromOptions(PetscOptions options)
 
       PetscCall(PetscStrtolower(loc2_));
       PetscCall(PetscStrcmp("self", loc2_, &foundSelf));
-      if (foundSelf) commSelfFlag = loc2_invert ? PETSC_INFO_COMM_NO_SELF : PETSC_INFO_COMM_ONLY_SELF;
+      if (foundSelf == PETSC_TRUE) commSelfFlag = loc2_invert == PETSC_TRUE ? PETSC_INFO_COMM_NO_SELF : PETSC_INFO_COMM_ONLY_SELF;
     }
     PetscCall(PetscInfoSetFile(size_loc0_ ? loc0_ : NULL, "w"));
     PetscCall(PetscInfoSetClasses(loc1_invert, nLoc1_, (const char *const *)loc1_array));
@@ -433,9 +432,9 @@ PetscErrorCode PetscInfoDestroy(void)
   PetscFunctionBegin;
   PetscCall(PetscInfoAllow(PETSC_FALSE));
   PetscCall(PetscStrNArrayDestroy(PetscInfoNumClasses, &PetscInfoClassnames));
-  if (PetscInfoFile) PetscCall(PetscFFlush(PetscInfoFile));
-  if (PetscInfoFilename) {
-    PetscAssert(PetscInfoFile, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Have non-null PetscInfo file '%s', but corresponding FILE handle is null!", PetscInfoFilename);
+  if (PetscInfoFile != NULL) PetscCall(PetscFFlush(PetscInfoFile));
+  if (PetscInfoFilename != NULL) {
+    PetscAssert(PetscInfoFile != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Have non-null PetscInfo file '%s', but corresponding FILE handle is null!", PetscInfoFilename);
     PetscCall(PetscFree(PetscInfoFilename));
     PetscCall(PetscFClose(PETSC_COMM_SELF, PetscInfoFile));
   }
@@ -593,14 +592,14 @@ PetscErrorCode PetscInfo_Private(const char func[], PetscObject obj, const char 
   const char  *otype   = NULL;
 
   PetscFunctionBegin;
-  if (obj) {
+  if (obj != NULL) {
     PetscValidHeader(obj, 2);
     classid = obj->classid;
   }
   PetscAssertPointer(message, 3);
   PetscCall(PetscInfoEnabled(classid, &enabled));
-  if (!enabled) PetscFunctionReturn(PETSC_SUCCESS);
-  if (obj) {
+  if (enabled == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
+  if (obj != NULL) {
     PetscCall(PetscObjectGetComm(obj, &comm));
     PetscCall(PetscObjectGetType(obj, &otype));
     PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -626,18 +625,15 @@ PetscErrorCode PetscInfo_Private(const char func[], PetscObject obj, const char 
 
     PetscLogPrintInfo = PETSC_FALSE;
     PetscCallMPI(MPI_Comm_rank(MPI_COMM_WORLD, &urank));
-    if (otype) {
-      PetscCall(PetscSNPrintf(string, PETSC_STATIC_ARRAY_LENGTH(string), "[%d] <%s:%s> %s(): ", urank, PetscInfoNames[classid - PETSC_SMALLEST_CLASSID], otype, func));
-    } else {
-      PetscCall(PetscSNPrintf(string, PETSC_STATIC_ARRAY_LENGTH(string), "[%d] <%s> %s(): ", urank, PetscInfoNames[classid - PETSC_SMALLEST_CLASSID], func));
-    }
+    if (otype != NULL) PetscCall(PetscSNPrintf(string, PETSC_STATIC_ARRAY_LENGTH(string), "[%d] <%s:%s> %s(): ", urank, PetscInfoNames[classid - PETSC_SMALLEST_CLASSID], otype, func));
+    else PetscCall(PetscSNPrintf(string, PETSC_STATIC_ARRAY_LENGTH(string), "[%d] <%s> %s(): ", urank, PetscInfoNames[classid - PETSC_SMALLEST_CLASSID], func));
     PetscCall(PetscStrlen(string, &len));
     va_start(Argp, message);
     PetscCall(PetscVSNPrintf(string + len, 8 * 1024 - len, message, &fullLength, Argp));
     va_end(Argp);
     PetscCall(PetscVFPrintf_Internal(PetscInfoFile, "%s", string));
     PetscCall(PetscFFlush(PetscInfoFile));
-    if (petsc_history) {
+    if (petsc_history != NULL) {
       va_start(Argp, message);
       PetscCall((*PetscVFPrintf)(petsc_history, message, Argp));
       va_end(Argp);

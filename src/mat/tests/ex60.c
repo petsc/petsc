@@ -5,7 +5,7 @@ static char help[] = "Tests MatGetColumnVector().";
 int main(int argc, char **args)
 {
   Mat         C;
-  PetscInt    i, j, m = 3, n = 2, Ii, J, col = 0;
+  PetscInt    m = 3, n = 2, Ii, J, col = 0;
   PetscMPIInt size, rank;
   PetscScalar v;
   Vec         yy;
@@ -26,8 +26,8 @@ int main(int argc, char **args)
   PetscCall(MatMPIAIJSetPreallocation(C, 5, NULL, 5, NULL));
   PetscCall(MatSetUp(C));
 
-  for (i = 0; i < m; i++) {
-    for (j = 2 * rank; j < 2 * rank + 2; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 2 * rank; j < 2 * rank + 2; j++) {
       v  = -1.0;
       Ii = j + n * i;
       if (i > 0) {

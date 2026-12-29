@@ -37,17 +37,13 @@ PETSC_EXTERN void dmcreatefielddecompositiongetisdm_(DM *dm, F90Array1d *iss, F9
   IS      *tis;
   DM      *tdm;
 
-  if (iss && dms) {
-    *ierr = DMCreateFieldDecomposition(*dm, &n, NULL, &tis, &tdm);
-  } else if (iss) {
-    *ierr = DMCreateFieldDecomposition(*dm, &n, NULL, &tis, NULL);
-  } else if (dms) {
-    *ierr = DMCreateFieldDecomposition(*dm, &n, NULL, NULL, &tdm);
-  }
+  if (iss != NULL && dms != NULL) *ierr = DMCreateFieldDecomposition(*dm, &n, NULL, &tis, &tdm);
+  else if (iss != NULL) *ierr = DMCreateFieldDecomposition(*dm, &n, NULL, &tis, NULL);
+  else if (dms != NULL) *ierr = DMCreateFieldDecomposition(*dm, &n, NULL, NULL, &tdm);
   if (*ierr) return;
-  if (iss) *ierr = F90Array1dCreate(tis, MPIU_FORTRANADDR, 1, n, iss PETSC_F90_2PTR_PARAM(ptrd1));
+  if (iss != NULL) *ierr = F90Array1dCreate(tis, MPIU_FORTRANADDR, 1, n, iss PETSC_F90_2PTR_PARAM(ptrd1));
   if (*ierr) return;
-  if (dms) *ierr = F90Array1dCreate(tdm, MPIU_FORTRANADDR, 1, n, dms PETSC_F90_2PTR_PARAM(ptrd2));
+  if (dms != NULL) *ierr = F90Array1dCreate(tdm, MPIU_FORTRANADDR, 1, n, dms PETSC_F90_2PTR_PARAM(ptrd2));
 }
 
 PETSC_EXTERN void dmcreatefielddecompositionrestoreisdm_(DM *dm, F90Array1d *iss, F90Array1d *dms, PetscErrorCode *ierr PETSC_F90_2PTR_PROTO(ptrd1) PETSC_F90_2PTR_PROTO(ptrd2))
@@ -56,7 +52,7 @@ PETSC_EXTERN void dmcreatefielddecompositionrestoreisdm_(DM *dm, F90Array1d *iss
 
   *ierr = DMGetNumFields(*dm, &n);
   if (*ierr) return;
-  if (iss) {
+  if (iss != NULL) {
     IS *tis;
     *ierr = F90Array1dAccess(iss, MPIU_FORTRANADDR, (void **)&tis PETSC_F90_2PTR_PARAM(ptrd1));
     if (*ierr) return;
@@ -66,7 +62,7 @@ PETSC_EXTERN void dmcreatefielddecompositionrestoreisdm_(DM *dm, F90Array1d *iss
     *ierr = PetscFree(tis);
     if (*ierr) return;
   }
-  if (dms) {
+  if (dms != NULL) {
     DM *tdm;
     *ierr = F90Array1dAccess(dms, MPIU_FORTRANADDR, (void **)&tdm PETSC_F90_2PTR_PARAM(ptrd2));
     if (*ierr) return;

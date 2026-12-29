@@ -12,9 +12,9 @@ static inline PetscErrorCode VecTypeCompareAny_Private(VecType srcType, PetscBoo
   PetscAssertPointer(match, 2);
   *match = PETSC_FALSE;
   va_start(Argp, tgtTypes);
-  while (tgtTypes && tgtTypes[0]) {
+  while (tgtTypes != NULL && tgtTypes[0]) {
     PetscCall(PetscStrcmp(srcType, tgtTypes, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       *match = PETSC_TRUE;
       break;
     }
@@ -56,8 +56,7 @@ PetscErrorCode VecSetType(Vec vec, VecType newType)
   PetscMPIInt  size;
   PetscBool    dstSeq = PETSC_FALSE; // type info of the new type
   MPI_Comm     comm;
-  char         seqType[PETSC_MAX_VECTYPE_LEN] = {0};
-  char         mpiType[PETSC_MAX_VECTYPE_LEN] = {0};
+  char         seqType[PETSC_MAX_VECTYPE_LEN] = {0}, mpiType[PETSC_MAX_VECTYPE_LEN] = {0};
   PetscScalar *oldValue;
   PetscBool    srcStandard, dstStandard;
 
@@ -65,24 +64,24 @@ PetscErrorCode VecSetType(Vec vec, VecType newType)
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 1);
 
   PetscCall(VecGetType(vec, &curType));
-  if (!curType) goto newvec; // vec's type is not set yet
+  if (curType == NULL) goto newvec; // vec's type is not set yet
 
   /* return if exactly the same type */
   PetscCall(PetscObjectTypeCompare((PetscObject)vec, newType, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* error on illegal mpi to seq conversion */
   PetscCall(PetscObjectGetComm((PetscObject)vec, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
 
   PetscCall(PetscStrbeginswith(newType, VECSEQ, &dstSeq));
-  PetscCheck(!(size > 1 && dstSeq), comm, PETSC_ERR_ARG_WRONG, "Cannot convert MPI vectors to sequential ones");
+  PetscCheck(!(size > 1 && dstSeq == PETSC_TRUE), comm, PETSC_ERR_ARG_WRONG, "Cannot convert MPI vectors to sequential ones");
 
   /* return if standard => standard */
   if (size == 1) PetscCall(PetscObjectTypeCompare((PetscObject)vec, VECSEQ, &srcStandard));
   else PetscCall(PetscObjectTypeCompare((PetscObject)vec, VECMPI, &srcStandard));
   PetscCall(VecTypeCompareAny_Private(newType, &dstStandard, VECSTANDARD, VECSEQ, VECMPI, ""));
-  if (srcStandard && dstStandard) PetscFunctionReturn(PETSC_SUCCESS);
+  if (srcStandard == PETSC_TRUE && dstStandard == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* return if curType = "seq" | "mpi" + newType */
   PetscCall(PetscStrncpy(mpiType, "mpi", 4));
@@ -90,7 +89,7 @@ PetscErrorCode VecSetType(Vec vec, VecType newType)
   PetscCall(PetscStrncpy(seqType, "seq", 4));
   PetscCall(PetscStrlcat(seqType, newType, PETSC_MAX_VECTYPE_LEN));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)vec, &match, seqType, mpiType, ""));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* downcast VECSTANDARD to VECCUDA/HIP/KOKKOS in place. We don't do in-place upcasting
   for those vectors. At least, it is not always possible to upcast a VECCUDA to VECSTANDARD
@@ -102,8 +101,8 @@ PetscErrorCode VecSetType(Vec vec, VecType newType)
 #if PetscDefined(HAVE_CUDA)
   {
     PetscBool dstCUDA = PETSC_FALSE;
-    if (!dstStandard) PetscCall(VecTypeCompareAny_Private(newType, &dstCUDA, VECCUDA, VECSEQCUDA, VECMPICUDA, ""));
-    if (srcStandard && dstCUDA) {
+    if (dstStandard == PETSC_FALSE) PetscCall(VecTypeCompareAny_Private(newType, &dstCUDA, VECCUDA, VECSEQCUDA, VECMPICUDA, ""));
+    if (srcStandard == PETSC_TRUE && dstCUDA == PETSC_TRUE) {
       if (size == 1) PetscCall(VecConvert_Seq_SeqCUDA_inplace(vec));
       else PetscCall(VecConvert_MPI_MPICUDA_inplace(vec));
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -113,8 +112,8 @@ PetscErrorCode VecSetType(Vec vec, VecType newType)
 #if PetscDefined(HAVE_HIP)
   {
     PetscBool dstHIP = PETSC_FALSE;
-    if (!dstStandard) PetscCall(VecTypeCompareAny_Private(newType, &dstHIP, VECHIP, VECSEQHIP, VECMPIHIP, ""));
-    if (srcStandard && dstHIP) {
+    if (dstStandard == PETSC_FALSE) PetscCall(VecTypeCompareAny_Private(newType, &dstHIP, VECHIP, VECSEQHIP, VECMPIHIP, ""));
+    if (srcStandard == PETSC_TRUE && dstHIP == PETSC_TRUE) {
       if (size == 1) PetscCall(VecConvert_Seq_SeqHIP_inplace(vec));
       else PetscCall(VecConvert_MPI_MPIHIP_inplace(vec));
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -124,8 +123,8 @@ PetscErrorCode VecSetType(Vec vec, VecType newType)
 #if PetscDefined(HAVE_KOKKOS_KERNELS)
   {
     PetscBool dstKokkos = PETSC_FALSE;
-    if (!dstStandard) PetscCall(VecTypeCompareAny_Private(newType, &dstKokkos, VECKOKKOS, VECSEQKOKKOS, VECMPIKOKKOS, ""));
-    if (srcStandard && dstKokkos) {
+    if (dstStandard == PETSC_FALSE) PetscCall(VecTypeCompareAny_Private(newType, &dstKokkos, VECKOKKOS, VECSEQKOKKOS, VECMPIKOKKOS, ""));
+    if (srcStandard == PETSC_TRUE && dstKokkos == PETSC_TRUE) {
       if (size == 1) PetscCall(VecConvert_Seq_SeqKokkos_inplace(vec, NULL));
       else PetscCall(VecConvert_MPI_MPIKokkos_inplace(vec));
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -136,16 +135,14 @@ PetscErrorCode VecSetType(Vec vec, VecType newType)
   /* Other conversion scenarios: create a new vector but retain old value */
 newvec:
   PetscCall(PetscFunctionListFind(VecList, newType, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)vec), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown vector type: %s", newType);
-  if (curType) { /* no need to destroy a vec without type */
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)vec), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown vector type: %s", newType);
+  if (curType != NULL) { /* no need to destroy a vec without type */
     const PetscScalar *array;
     PetscCall(VecGetArrayRead(vec, &array));
-    if (array) {                                       /* record the old value if any before destroy */
+    if (array != NULL) {                               /* record the old value if any before destroy */
       PetscCall(PetscMalloc1(vec->map->n, &oldValue)); /* no need to free since we'll drop it into vec */
       PetscCall(PetscArraycpy(oldValue, array, vec->map->n));
-    } else {
-      oldValue = NULL;
-    }
+    } else oldValue = NULL;
     PetscCall(VecRestoreArrayRead(vec, &array));
     PetscTryTypeMethod(vec, destroy);
     PetscCall(PetscMemzero(vec->ops, sizeof(struct _VecOps)));
@@ -156,12 +153,10 @@ newvec:
   if (vec->map->n < 0 && vec->map->N < 0) {
     vec->ops->create = r;
     vec->ops->load   = VecLoad_Default;
-  } else {
-    PetscCall((*r)(vec));
-  }
+  } else PetscCall((*r)(vec));
 
   /* drop in the old value */
-  if (curType && vec->map->n) PetscCall(VecReplaceArray(vec, oldValue));
+  if (curType != NULL && vec->map->n) PetscCall(VecReplaceArray(vec, oldValue));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -204,17 +199,11 @@ PetscErrorCode VecGetRootType_Private(Vec vec, VecType *vtype)
   PetscCall(PetscObjectTypeCompareAny((PetscObject)vec, &iship, VECHIP, VECMPIHIP, VECSEQHIP, ""));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)vec, &iskokkos, VECKOKKOS, VECMPIKOKKOS, VECSEQKOKKOS, ""));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)vec, &isvcl, VECVIENNACL, VECMPIVIENNACL, VECSEQVIENNACL, ""));
-  if (iscuda) {
-    *vtype = VECCUDA;
-  } else if (iship) {
-    *vtype = VECHIP;
-  } else if (iskokkos) {
-    *vtype = VECKOKKOS;
-  } else if (isvcl) {
-    *vtype = VECVIENNACL;
-  } else {
-    *vtype = VECSTANDARD;
-  }
+  if (iscuda == PETSC_TRUE) *vtype = VECCUDA;
+  else if (iship == PETSC_TRUE) *vtype = VECHIP;
+  else if (iskokkos == PETSC_TRUE) *vtype = VECKOKKOS;
+  else if (isvcl == PETSC_TRUE) *vtype = VECVIENNACL;
+  else *vtype = VECSTANDARD;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

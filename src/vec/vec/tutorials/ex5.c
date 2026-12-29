@@ -9,7 +9,7 @@ static char help[] = "Tests binary I/O of vectors and illustrates the use of use
 int main(int argc, char **args)
 {
   PetscMPIInt   rank, size;
-  PetscInt      i, m = 10, low, high, ldim, iglobal;
+  PetscInt      m = 10, low, high, ldim, iglobal;
   PetscScalar   v;
   Vec           u;
   PetscViewer   viewer;
@@ -31,7 +31,7 @@ int main(int argc, char **args)
   PetscCall(VecSetFromOptions(u));
   PetscCall(VecGetOwnershipRange(u, &low, &high));
   PetscCall(VecGetLocalSize(u, &ldim));
-  for (i = 0; i < ldim; i++) {
+  for (PetscInt i = 0; i < ldim; i++) {
     iglobal = i + low;
     v       = (PetscScalar)(i + 100 * rank);
     PetscCall(VecSetValues(u, 1, &iglobal, &v, INSERT_VALUES));

@@ -157,9 +157,7 @@ Classic hyperbolic sensor function for testing multi-scale anisotropic mesh adap
 */
 static PetscErrorCode sensor_u(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nf, PetscScalar u[], PetscCtx ctx)
 {
-  const PetscReal xref = 2. * x[0] - 1.;
-  const PetscReal yref = 2. * x[1] - 1.;
-  const PetscReal xy   = xref * yref;
+  const PetscReal xref = 2. * x[0] - 1., yref = 2. * x[1] - 1., xy = xref * yref;
 
   u[0] = PetscSinReal(50. * xy);
   if (PetscAbsReal(xy) > 2. * PETSC_PI / 50.) u[0] *= 0.01;
@@ -170,9 +168,7 @@ static PetscErrorCode sensor_u(PetscInt dim, PetscReal time, const PetscReal x[]
 /* Flux is (cos(50xy) * 50y/100, cos(50xy) * 50x/100) if |xy| > 2\pi/50 else (cos(50xy) * 50y, cos(50xy) * 50x) */
 static PetscErrorCode sensor_q(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nf, PetscScalar u[], PetscCtx ctx)
 {
-  const PetscReal xref = 2. * x[0] - 1.;
-  const PetscReal yref = 2. * x[1] - 1.;
-  const PetscReal xy   = xref * yref;
+  const PetscReal xref = 2. * x[0] - 1., yref = 2. * x[1] - 1., xy = xref * yref;
 
   u[0] = 50. * yref * PetscCosReal(50. * xy) * 2.0;
   u[1] = 50. * xref * PetscCosReal(50. * xy) * 2.0;
@@ -198,9 +194,7 @@ static void f0_trig_primal(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Pets
 
 static void f0_sensor_primal(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal xref = 2. * x[0] - 1.;
-  const PetscReal yref = 2. * x[1] - 1.;
-  const PetscReal xy   = xref * yref;
+  const PetscReal xref = 2. * x[0] - 1., yref = 2. * x[1] - 1., xy = xref * yref;
 
   f0[0] = -2500.0 * PetscSinReal(50. * xy) * (xref * xref + yref * yref) * 4.0;
   if (PetscAbsReal(xy) > 2. * PETSC_PI / 50.) f0[0] *= 0.01;
@@ -262,9 +256,7 @@ static void f0_mixed_trig_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Pet
 }
 static void f0_mixed_sensor_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal xref = 2. * x[0] - 1.;
-  const PetscReal yref = 2. * x[1] - 1.;
-  const PetscReal xy   = xref * yref;
+  const PetscReal xref = 2. * x[0] - 1., yref = 2. * x[1] - 1., xy = xref * yref;
 
   f0[0] = -2500.0 * PetscSinReal(50. * xy) * (xref * xref + yref * yref) * 4.0;
   if (PetscAbsReal(xy) > 2. * PETSC_PI / 50.) f0[0] *= 0.01;
@@ -483,7 +475,7 @@ static PetscErrorCode SetupPrimalDiscretization(DM dm, AppCtx *user)
   /* Set discretization and boundary conditions for each mesh */
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe[0]));
   PetscCall(DMCreateDS(dm));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
@@ -622,7 +614,7 @@ static PetscErrorCode SetupMixedDiscretization(DM dm, AppCtx *user)
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe[0]));
   PetscCall(DMSetField(dm, 1, NULL, (PetscObject)fe[1]));
   PetscCall(DMCreateDS(dm));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
@@ -687,7 +679,7 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectSetName((PetscObject)u, "Primal Solution "));
   PetscCall(VecViewFromOptions(u, NULL, "-primal_sol_vec_view"));
 
-  if (user.byHand) {
+  if (user.byHand == PETSC_TRUE) {
     // Set up and solve mixed problem
     PetscCall(DMClone(dm, &mdm));
     PetscCall(SNESCreate(PETSC_COMM_WORLD, &msnes));

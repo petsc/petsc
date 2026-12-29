@@ -18,9 +18,7 @@ namespace cupm
 namespace impl
 {
 
-// ==========================================================================================
 // VecSeq_CUPM
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 class VecSeq_CUPM : Vec_CUPMBase<T, VecSeq_CUPM<T>> {
@@ -154,11 +152,8 @@ PETSC_DEVICE_INLINE_DECL void add_coo_values_impl(const PetscScalar *PETSC_RESTR
 
     for (auto k = jmap[i]; k < end; ++k) sum += vv[perm[k]];
 
-    if (imode == INSERT_VALUES) {
-      xv[idx] = sum;
-    } else {
-      xv[idx] += sum;
-    }
+    if (imode == INSERT_VALUES) xv[idx] = sum;
+    else xv[idx] += sum;
   });
   return;
 }
@@ -178,9 +173,7 @@ PETSC_PRAGMA_DIAGNOSTIC_IGNORED_END()
 
 } // namespace impl
 
-// ==========================================================================================
 // VecSeq_CUPM - Implementations
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline PetscErrorCode VecCreateSeqCUPMAsync(MPI_Comm comm, PetscInt n, Vec *v) noexcept
@@ -195,7 +188,7 @@ template <device::cupm::DeviceType T>
 inline PetscErrorCode VecCreateSeqCUPMWithArraysAsync(MPI_Comm comm, PetscInt bs, PetscInt n, const PetscScalar cpuarray[], const PetscScalar gpuarray[], Vec *v) noexcept
 {
   PetscFunctionBegin;
-  if (n && cpuarray) PetscAssertPointer(cpuarray, 4);
+  if (n && cpuarray != nullptr) PetscAssertPointer(cpuarray, 4);
   PetscAssertPointer(v, 6);
   PetscCall(impl::VecSeq_CUPM<T>::CreateSeqCUPMWithBothArrays(comm, bs, n, cpuarray, gpuarray, v));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -207,7 +200,7 @@ inline PetscErrorCode VecCUPMGetArrayAsync_Private(Vec v, PetscScalar **a, Petsc
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
   PetscAssertPointer(a, 2);
-  if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+  if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   PetscValidDeviceContext(dctx, 3);
   PetscCall(impl::VecSeq_CUPM<T>::template GetArray<PETSC_MEMTYPE_DEVICE, mode>(v, a, dctx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -218,7 +211,7 @@ inline PetscErrorCode VecCUPMRestoreArrayAsync_Private(Vec v, PetscScalar **a, P
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
-  if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+  if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   PetscValidDeviceContext(dctx, 3);
   PetscCall(impl::VecSeq_CUPM<T>::template RestoreArray<PETSC_MEMTYPE_DEVICE, mode>(v, a, dctx));
   PetscFunctionReturn(PETSC_SUCCESS);

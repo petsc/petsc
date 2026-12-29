@@ -21,8 +21,7 @@ int main(int argc, char **argv)
   const PetscInt  n_end = 11;
   PetscReal       t;
   const PetscReal t_end = 11;
-  Vec             x;
-  Vec             f;
+  Vec             x, f;
   Mat             A;
 
   PetscFunctionBeginUser;
@@ -81,7 +80,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetResize(ts, PETSC_TRUE, TransferSetUp, Transfer, ntransfer));
   PetscCall(TSSetFromOptions(ts));
 
-  /* --- First Solve --- */
+  // First Solve
 
   PetscCall(TSSetStepNumber(ts, 0));
   PetscCall(TSSetTimeStep(ts, 1));
@@ -104,7 +103,7 @@ int main(int argc, char **argv)
   PetscCall(TSSolve(ts, NULL));
   PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "TSSolve: End\n\n"));
 
-  /* --- Second Solve --- */
+  // Second Solve
 
   PetscCall(TSSetStepNumber(ts, 0));
   PetscCall(TSSetTimeStep(ts, 1));
@@ -133,8 +132,6 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-
-/* -------------------------------------------------------------------*/
 
 PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec x, Vec f, PetscCtx ctx)
 {
@@ -165,7 +162,7 @@ PetscErrorCode PreStep(TS ts)
   PetscCall(TSGetSolution(ts, &x));
   PetscCall(VecGetArrayRead(x, &a));
   PetscCall(TSGetStepResize(ts, &flg));
-  PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "%-10s-> step %" PetscInt_FMT " time %g value %g%s\n", PETSC_FUNCTION_NAME, n, (double)t, (double)PetscRealPart(a[0]), flg ? " resized" : ""));
+  PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "%-10s-> step %" PetscInt_FMT " time %g value %g%s\n", PETSC_FUNCTION_NAME, n, (double)t, (double)PetscRealPart(a[0]), flg == PETSC_TRUE ? " resized" : ""));
   PetscCall(VecRestoreArrayRead(x, &a));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -230,7 +227,7 @@ PetscErrorCode TransferSetUp(TS ts, PetscInt n, PetscReal t, Vec x, PetscBool *f
     nt[1] = 2;
   }
   *flg = (PetscBool)(nt[0] && n && n % (nt[0]) == 0);
-  if (*flg) nt[0] += nt[1];
+  if (*flg == PETSC_TRUE) nt[0] += nt[1];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

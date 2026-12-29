@@ -73,9 +73,8 @@ extern PetscErrorCode DMCreateMatrix_MF(DM, Mat *);
 int main(int argc, char **argv)
 {
   UserCtx   user;
-  DM        red, da;
+  DM        red, da, packer;
   SNES      snes;
-  DM        packer;
   PetscBool use_monitor = PETSC_FALSE;
 
   PetscFunctionBeginUser;
@@ -111,7 +110,7 @@ int main(int argc, char **argv)
 
   PetscCall(SNESSetFromOptions(snes));
 
-  if (use_monitor) {
+  if (use_monitor == PETSC_TRUE) {
     /* create graphics windows */
     PetscCall(PetscViewerDrawOpen(PETSC_COMM_WORLD, NULL, "u_lambda - state variables and Lagrange multipliers", -1, -1, -1, -1, &user.u_lambda_viewer));
     PetscCall(PetscViewerDrawOpen(PETSC_COMM_WORLD, NULL, "fu_lambda - derivative w.r.t. state variables and Lagrange multipliers", -1, -1, -1, -1, &user.fu_lambda_viewer));
@@ -124,7 +123,7 @@ int main(int argc, char **argv)
   PetscCall(DMDestroy(&red));
   PetscCall(DMDestroy(&da));
   PetscCall(DMDestroy(&packer));
-  if (use_monitor) {
+  if (use_monitor == PETSC_TRUE) {
     PetscCall(PetscViewerDestroy(&user.u_lambda_viewer));
     PetscCall(PetscViewerDestroy(&user.fu_lambda_viewer));
   }
@@ -146,7 +145,7 @@ typedef struct {
 */
 PetscErrorCode ComputeFunction(SNES snes, Vec U, Vec FU, PetscCtx ctx)
 {
-  PetscInt    xs, xm, i, N;
+  PetscInt    xs, xm, N;
   ULambda    *u_lambda, *fu_lambda;
   PetscScalar d, h, *w, *fw;
   Vec         vw, vfw, vu_lambda, vfu_lambda;
@@ -174,7 +173,7 @@ PetscErrorCode ComputeFunction(SNES snes, Vec U, Vec FU, PetscCtx ctx)
   }
 
   /* derivative of L() w.r.t. u */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     if (i == 0) fu_lambda[0].lambda = h * u_lambda[0].u + 2. * d * u_lambda[0].lambda - d * u_lambda[1].lambda;
     else if (i == 1) fu_lambda[1].lambda = 2. * h * u_lambda[1].u + 2. * d * u_lambda[1].lambda - d * u_lambda[2].lambda;
     else if (i == N - 1) fu_lambda[N - 1].lambda = h * u_lambda[N - 1].u + 2. * d * u_lambda[N - 1].lambda - d * u_lambda[N - 2].lambda;
@@ -183,7 +182,7 @@ PetscErrorCode ComputeFunction(SNES snes, Vec U, Vec FU, PetscCtx ctx)
   }
 
   /* derivative of L() w.r.t. lambda */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     if (i == 0) fu_lambda[0].u = 2.0 * d * (u_lambda[0].u - w[0]);
     else if (i == N - 1) fu_lambda[N - 1].u = 2.0 * d * u_lambda[N - 1].u;
     else fu_lambda[i].u = -(d * (u_lambda[i + 1].u - 2.0 * u_lambda[i].u + u_lambda[i - 1].u) - 2.0 * h);
@@ -224,12 +223,12 @@ PetscErrorCode ExactSolution(DM packer, Vec U)
   /* The cast through PETSC_UINTPTR_T is so that compilers will warn about casting to void * from void(*)(void) */
   PetscCall(PFSetType(pf, PFQUICK, (void *)(PETSC_UINTPTR_T)u_solution));
   PetscCall(DMGetCoordinates(da, &x));
-  if (!x) {
+  if (x == NULL) {
     PetscCall(DMDASetUniformCoordinates(da, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
     PetscCall(DMGetCoordinates(da, &x));
   }
   PetscCall(DMCompositeGetAccess(packer, U, &w, &u_global, 0));
-  if (w) w[0] = .25;
+  if (w != NULL) w[0] = .25;
   PetscCall(PFApplyVec(pf, x, u_global));
   PetscCall(PFDestroy(&pf));
   PetscCall(DMCompositeRestoreAccess(packer, U, &w, &u_global, 0));
@@ -242,9 +241,8 @@ PetscErrorCode Monitor(SNES snes, PetscInt its, PetscReal rnorm, void *dummy)
   PetscInt     m, N;
   PetscScalar *w, *dw;
   Vec          u_lambda, U, F, Uexact;
-  DM           packer;
+  DM           packer, da;
   PetscReal    norm;
-  DM           da;
 
   PetscFunctionBeginUser;
   PetscCall(SNESGetDM(snes, &packer));
@@ -267,7 +265,7 @@ PetscErrorCode Monitor(SNES snes, PetscInt its, PetscReal rnorm, void *dummy)
   PetscCall(DMCompositeGetAccess(packer, Uexact, &dw, &u_lambda));
   PetscCall(VecStrideNorm(u_lambda, 0, NORM_2, &norm));
   norm = norm / PetscSqrtReal((PetscReal)N - 1.);
-  if (dw) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Norm of error %g Error at x = 0 %g\n", (double)norm, (double)PetscRealPart(dw[0])));
+  if (dw != NULL) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Norm of error %g Error at x = 0 %g\n", (double)norm, (double)PetscRealPart(dw[0])));
   PetscCall(VecView(u_lambda, user->fu_lambda_viewer));
   PetscCall(DMCompositeRestoreAccess(packer, Uexact, &dw, &u_lambda));
   PetscCall(VecDestroy(&Uexact));

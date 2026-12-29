@@ -41,7 +41,7 @@ PetscErrorCode SNESInitializePackage(void)
   PetscBool opt, pkg, cls;
 
   PetscFunctionBegin;
-  if (SNESPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (SNESPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   SNESPackageInitialized = PETSC_TRUE;
   /* Initialize subpackages */
   PetscCall(SNESMSInitializePackage());
@@ -81,13 +81,13 @@ PetscErrorCode SNESInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("snes", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(SNES_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(SNES_CLASSID));
     PetscCall(PetscStrInList("dm", logList, ',', &cls));
-    if (pkg || cls) PetscCall(PetscLogEventExcludeClass(DMSNES_CLASSID));
+    if (pkg == PETSC_TRUE || cls == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(DMSNES_CLASSID));
     PetscCall(PetscStrInList("sneslinesearch", logList, ',', &cls));
-    if (pkg || cls) PetscCall(PetscLogEventExcludeClass(SNESLINESEARCH_CLASSID));
+    if (pkg == PETSC_TRUE || cls == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(SNESLINESEARCH_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(SNESFinalizePackage));

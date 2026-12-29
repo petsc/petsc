@@ -49,16 +49,16 @@ PetscErrorCode VecFischer(Vec X, Vec F, Vec L, Vec U, Vec FB)
   const PetscScalar *x, *f, *l, *u;
   PetscScalar       *fb;
   PetscReal          xval, fval, lval, uval;
-  PetscInt           low[5], high[5], n, i;
+  PetscInt           low[5], high[5], n;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(X, VEC_CLASSID, 1);
   PetscValidHeaderSpecific(F, VEC_CLASSID, 2);
-  if (L) PetscValidHeaderSpecific(L, VEC_CLASSID, 3);
-  if (U) PetscValidHeaderSpecific(U, VEC_CLASSID, 4);
+  if (L != NULL) PetscValidHeaderSpecific(L, VEC_CLASSID, 3);
+  if (U != NULL) PetscValidHeaderSpecific(U, VEC_CLASSID, 4);
   PetscValidHeaderSpecific(FB, VEC_CLASSID, 5);
 
-  if (!L && !U) {
+  if (L == NULL && U == NULL) {
     PetscCall(VecAXPBY(FB, -1.0, 0.0, F));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -69,7 +69,7 @@ PetscErrorCode VecFischer(Vec X, Vec F, Vec L, Vec U, Vec FB)
   PetscCall(VecGetOwnershipRange(U, low + 3, high + 3));
   PetscCall(VecGetOwnershipRange(FB, low + 4, high + 4));
 
-  for (i = 1; i < 4; ++i) PetscCheck(low[0] == low[i] && high[0] == high[i], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vectors must be identically loaded over processors");
+  for (PetscInt i = 1; i < 4; ++i) PetscCheck(low[0] == low[i] && high[0] == high[i], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vectors must be identically loaded over processors");
 
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArrayRead(F, &f));
@@ -79,21 +79,17 @@ PetscErrorCode VecFischer(Vec X, Vec F, Vec L, Vec U, Vec FB)
 
   PetscCall(VecGetLocalSize(X, &n));
 
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     xval = PetscRealPart(x[i]);
     fval = PetscRealPart(f[i]);
     lval = PetscRealPart(l[i]);
     uval = PetscRealPart(u[i]);
 
-    if (lval <= -PETSC_INFINITY && uval >= PETSC_INFINITY) {
-      fb[i] = -fval;
-    } else if (lval <= -PETSC_INFINITY) {
-      fb[i] = -Fischer(uval - xval, -fval);
-    } else if (uval >= PETSC_INFINITY) {
-      fb[i] = Fischer(xval - lval, fval);
-    } else if (lval == uval) {
-      fb[i] = lval - xval;
-    } else {
+    if (lval <= -PETSC_INFINITY && uval >= PETSC_INFINITY) fb[i] = -fval;
+    else if (lval <= -PETSC_INFINITY) fb[i] = -Fischer(uval - xval, -fval);
+    else if (uval >= PETSC_INFINITY) fb[i] = Fischer(xval - lval, fval);
+    else if (lval == uval) fb[i] = lval - xval;
+    else {
       fval  = Fischer(uval - xval, -fval);
       fb[i] = Fischer(xval - lval, fval);
     }
@@ -150,7 +146,7 @@ PetscErrorCode VecSFischer(Vec X, Vec F, Vec L, Vec U, PetscReal mu, Vec FB)
   const PetscScalar *x, *f, *l, *u;
   PetscScalar       *fb;
   PetscReal          xval, fval, lval, uval;
-  PetscInt           low[5], high[5], n, i;
+  PetscInt           low[5], high[5], n;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(X, VEC_CLASSID, 1);
@@ -165,7 +161,7 @@ PetscErrorCode VecSFischer(Vec X, Vec F, Vec L, Vec U, PetscReal mu, Vec FB)
   PetscCall(VecGetOwnershipRange(U, low + 3, high + 3));
   PetscCall(VecGetOwnershipRange(FB, low + 4, high + 4));
 
-  for (i = 1; i < 4; ++i) PetscCheck(low[0] == low[i] && high[0] == high[i], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vectors must be identically loaded over processors");
+  for (PetscInt i = 1; i < 4; ++i) PetscCheck(low[0] == low[i] && high[0] == high[i], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vectors must be identically loaded over processors");
 
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArrayRead(F, &f));
@@ -175,21 +171,17 @@ PetscErrorCode VecSFischer(Vec X, Vec F, Vec L, Vec U, PetscReal mu, Vec FB)
 
   PetscCall(VecGetLocalSize(X, &n));
 
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     xval = PetscRealPart(*x++);
     fval = PetscRealPart(*f++);
     lval = PetscRealPart(*l++);
     uval = PetscRealPart(*u++);
 
-    if (lval <= -PETSC_INFINITY && uval >= PETSC_INFINITY) {
-      (*fb++) = -fval - mu * xval;
-    } else if (lval <= -PETSC_INFINITY) {
-      (*fb++) = -SFischer(uval - xval, -fval, mu);
-    } else if (uval >= PETSC_INFINITY) {
-      (*fb++) = SFischer(xval - lval, fval, mu);
-    } else if (lval == uval) {
-      (*fb++) = lval - xval;
-    } else {
+    if (lval <= -PETSC_INFINITY && uval >= PETSC_INFINITY) (*fb++) = -fval - mu * xval;
+    else if (lval <= -PETSC_INFINITY) (*fb++) = -SFischer(uval - xval, -fval, mu);
+    else if (uval >= PETSC_INFINITY) (*fb++) = SFischer(xval - lval, fval, mu);
+    else if (lval == uval) (*fb++) = lval - xval;
+    else {
       fval    = SFischer(uval - xval, -fval, mu);
       (*fb++) = SFischer(xval - lval, fval, mu);
     }

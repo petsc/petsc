@@ -18,7 +18,7 @@ int main(int argc, char **args)
   PetscViewer fd;                          /* viewer */
   char        file[1][PETSC_MAX_PATH_LEN]; /* input file name */
   PetscBool   flg;
-  PetscInt    M, N, i, its;
+  PetscInt    M, N, its;
   PetscReal   norm;
   PetscScalar val = 1.0;
   PetscMPIInt size;
@@ -31,7 +31,7 @@ int main(int argc, char **args)
 
   /* Read matrix and right-hand-side vector */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file[0], sizeof(file[0]), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
 
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file[0], FILE_MODE_READ, &fd));
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
@@ -46,7 +46,7 @@ int main(int argc, char **args)
      to match the block size of the system), then create a new padded vector.
   */
   {
-    PetscInt     m, n, j, mvec, start, end, indx;
+    PetscInt     m, n, mvec, start, end, indx;
     Vec          tmp;
     PetscScalar *bold;
 
@@ -59,7 +59,7 @@ int main(int argc, char **args)
     PetscCall(VecGetOwnershipRange(b, &start, &end));
     PetscCall(VecGetLocalSize(b, &mvec));
     PetscCall(VecGetArray(b, &bold));
-    for (j = 0; j < mvec; j++) {
+    for (PetscInt j = 0; j < mvec; j++) {
       indx = start + j;
       PetscCall(VecSetValues(tmp, 1, &indx, bold + j, INSERT_VALUES));
     }
@@ -78,7 +78,7 @@ int main(int argc, char **args)
   PetscCall(MatSetSizes(B, M, N, M, N));
   PetscCall(MatSetType(B, MATSEQDENSE));
   PetscCall(MatSeqDenseSetPreallocation(B, NULL));
-  for (i = 0; i < M; i++) PetscCall(MatSetValues(B, 1, &i, 1, &i, &val, INSERT_VALUES));
+  for (PetscInt i = 0; i < M; i++) PetscCall(MatSetValues(B, 1, &i, 1, &i, &val, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
 

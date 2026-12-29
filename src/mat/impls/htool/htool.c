@@ -43,8 +43,8 @@ PetscErrorCode MatHtoolSetKernel(Mat A, MatHtoolKernelFn *kernel, void *kernelct
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
-  if (!kernelctx) PetscValidFunction(kernel, 2);
-  if (!kernel) PetscAssertPointer(kernelctx, 3);
+  if (kernelctx == NULL) PetscValidFunction(kernel, 2);
+  if (kernel == NULL) PetscAssertPointer(kernelctx, 3);
   PetscTryMethod(A, "MatHtoolSetKernel_C", (Mat, MatHtoolKernelFn *, void *), (A, kernel, kernelctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -553,8 +553,8 @@ PetscErrorCode MatCreateHtoolFromKernel(MPI_Comm comm, PetscInt m, PetscInt n, P
   PetscValidLogicalCollectiveInt(A, spacedim, 6);
   PetscAssertPointer(coords_target, 7);
   PetscAssertPointer(coords_source, 8);
-  if (!kernelctx) PetscValidFunction(kernel, 9);
-  if (!kernel) PetscAssertPointer(kernelctx, 10);
+  if (kernelctx == NULL) PetscValidFunction(kernel, 9);
+  if (kernel == NULL) PetscAssertPointer(kernelctx, 10);
   PetscCall(MatSetSizes(A, m, n, M, N));
   PetscCall(MatSetType(A, MATHTOOL));
   PetscCall(MatSetUp(A));

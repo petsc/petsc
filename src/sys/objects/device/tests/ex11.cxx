@@ -48,7 +48,7 @@ static PetscErrorCode TestDeepStack(PetscDeviceContext dctx, PetscContainer cont
 static PetscErrorCode MarkedObjectMapView(PetscViewer vwr, std::size_t nkeys, const PetscObjectId *keys, const PetscMemoryAccessMode *modes, const std::size_t *ndeps, const PetscEvent **dependencies)
 {
   PetscFunctionBegin;
-  if (!vwr) PetscCall(PetscViewerASCIIGetStdout(PETSC_COMM_WORLD, &vwr));
+  if (vwr == nullptr) PetscCall(PetscViewerASCIIGetStdout(PETSC_COMM_WORLD, &vwr));
   PetscCall(PetscViewerFlush(vwr));
   PetscCall(PetscViewerASCIIPushSynchronized(vwr));
   PetscCall(PetscViewerASCIISynchronizedPrintf(vwr, "Marked Object Map:\n"));
@@ -82,7 +82,7 @@ static PetscErrorCode MarkedObjectMapView(PetscViewer vwr, std::size_t nkeys, co
 PETSC_ATTRIBUTE_FORMAT(10, 11) static PetscErrorCode CheckMarkedObjectMap_Private(PetscBool cond, const char cond_str[], MPI_Comm comm, PetscDeviceContext dctx, std::size_t nkeys, const PetscObjectId *keys, const PetscMemoryAccessMode *modes, const std::size_t *ndeps, const PetscEvent **dependencies, const char *format, ...)
 {
   PetscFunctionBegin;
-  if (PetscUnlikely(!cond)) {
+  if (PetscUnlikely(cond == PETSC_FALSE)) {
     std::array<char, 2048> buf;
     std::va_list           argp;
     std::size_t            len;
@@ -93,7 +93,7 @@ PETSC_ATTRIBUTE_FORMAT(10, 11) static PetscErrorCode CheckMarkedObjectMap_Privat
     PetscCall(PetscVSNPrintf(buf.data(), buf.size(), format, &len, argp));
     va_end(argp);
     PetscCall(PetscViewerASCIIGetStdout(comm, &vwr));
-    if (dctx) PetscCall(PetscDeviceContextView(dctx, vwr));
+    if (dctx != nullptr) PetscCall(PetscDeviceContextView(dctx, vwr));
     PetscCall(MarkedObjectMapView(vwr, nkeys, keys, modes, ndeps, dependencies));
     SETERRQ(comm, PETSC_ERR_PLIB, "Condition '%s' failed, marked object map in corrupt state: %s", cond_str, buf.data());
   }
@@ -258,7 +258,7 @@ int main(int argc, char *argv[])
     PetscCall(PetscContainerCreate(PETSC_COMM_WORLD, c));
     PetscCall(PetscObjectSetName((PetscObject)*c, name));
     PetscCall(PetscObjectGetId((PetscObject)*c, id));
-    if (container_view) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Container '%s' -> id %" PetscInt64_FMT "\n", name, *id));
+    if (container_view == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Container '%s' -> id %" PetscInt64_FMT "\n", name, *id));
     PetscFunctionReturn(PETSC_SUCCESS);
   };
   const auto sync_all = [&] {

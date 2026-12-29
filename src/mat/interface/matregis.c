@@ -129,7 +129,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_Htool(Mat);
 PetscErrorCode MatRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (MatRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (MatRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   MatRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(MatRegister(MATMFFD, MatCreate_MFFD));

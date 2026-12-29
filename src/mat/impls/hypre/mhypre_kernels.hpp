@@ -7,8 +7,7 @@ __global__ static void ZeroRows(PetscInt n, const PetscInt rows[], const HYPRE_I
 {
   PetscInt k     = blockDim.x * blockIdx.x + threadIdx.x; // k-th entry in rows[]
   PetscInt c     = blockDim.y * blockIdx.y + threadIdx.y; // c-th nonzero in row rows[k]
-  PetscInt gridx = gridDim.x * blockDim.x;
-  PetscInt gridy = gridDim.y * blockDim.y;
+  PetscInt gridx = gridDim.x * blockDim.x, gridy = gridDim.y * blockDim.y;
   for (; k < n; k += gridx) {
     PetscInt r  = rows[k]; // r-th row of the matrix
     PetscInt nz = i[r + 1] - i[r];
@@ -22,8 +21,7 @@ __global__ static void ZeroRows(PetscInt n, const PetscInt rows[], const HYPRE_I
 template <typename STYPE, typename DTYPE>
 __global__ static void CastArray(PetscInt n, const STYPE *src, DTYPE *dst)
 {
-  size_t i      = blockIdx.x * blockDim.x + threadIdx.x;
-  size_t stride = blockDim.x * gridDim.x;
+  size_t i = blockIdx.x * blockDim.x + threadIdx.x, stride = blockDim.x * gridDim.x;
 
   for (; i < n; i += stride) dst[i] = static_cast<DTYPE>(src[i]);
 }

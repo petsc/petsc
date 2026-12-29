@@ -13,16 +13,15 @@ PETSC_INTERN PetscErrorCode MatPtAPSymbolic_AIJ_AIJ_wHYPRE(Mat, Mat, PetscReal, 
 PetscErrorCode MatProductSymbolic_PtAP_SeqAIJ_SeqAIJ(Mat C)
 {
   Mat_Product        *product = C->product;
-  Mat                 A = product->A, P = product->B;
+  Mat                 A = product->A, P = product->B, Pt;
   MatProductAlgorithm alg  = product->alg;
   PetscReal           fill = product->fill;
   PetscBool           flg;
-  Mat                 Pt;
 
   PetscFunctionBegin;
   /* "scalable" */
   PetscCall(PetscStrcmp(alg, "scalable", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatPtAPSymbolic_SeqAIJ_SeqAIJ_SparseAxpy(A, P, fill, C));
     C->ops->productnumeric = MatProductNumeric_PtAP;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -30,7 +29,7 @@ PetscErrorCode MatProductSymbolic_PtAP_SeqAIJ_SeqAIJ(Mat C)
 
   /* "rap" */
   PetscCall(PetscStrcmp(alg, "rap", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     MatProductCtx_MatTransMatMult *atb;
 
     PetscCall(PetscNew(&atb));
@@ -50,7 +49,7 @@ PetscErrorCode MatProductSymbolic_PtAP_SeqAIJ_SeqAIJ(Mat C)
   /* hypre */
 #if PetscDefined(HAVE_HYPRE)
   PetscCall(PetscStrcmp(alg, "hypre", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatPtAPSymbolic_AIJ_AIJ_wHYPRE(A, P, fill, C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -63,10 +62,8 @@ PetscErrorCode MatPtAPSymbolic_SeqAIJ_SeqAIJ_SparseAxpy(Mat A, Mat P, PetscReal 
 {
   PetscFreeSpaceList free_space = NULL, current_space = NULL;
   Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data, *p = (Mat_SeqAIJ *)P->data, *c;
-  PetscInt          *pti, *ptj, *ptJ, *ai = a->i, *aj = a->j, *ajj, *pi = p->i, *pj = p->j, *pjj;
-  PetscInt          *ci, *cj, *ptadenserow, *ptasparserow, *ptaj, nspacedouble = 0;
-  PetscInt           an = A->cmap->N, am = A->rmap->N, pn = P->cmap->N, pm = P->rmap->N;
-  PetscInt           i, j, k, ptnzi, arow, anzj, ptanzi, prow, pnzj, cnzi, nlnk, *lnk;
+  PetscInt          *pti, *ptj, *ptJ, *ai = a->i, *aj = a->j, *ajj, *pi = p->i, *pj = p->j, *pjj, *ci, *cj, *ptadenserow, *ptasparserow, *ptaj, *lnk;
+  PetscInt           nspacedouble = 0, an = A->cmap->N, am = A->rmap->N, pn = P->cmap->N, pm = P->rmap->N, ptnzi, arow, anzj, ptanzi, prow, pnzj, cnzi, nlnk;
   MatScalar         *ca;
   PetscBT            lnkbt;
   PetscReal          afill;
@@ -93,15 +90,15 @@ PetscErrorCode MatPtAPSymbolic_SeqAIJ_SeqAIJ_SparseAxpy(Mat A, Mat P, PetscReal 
   current_space = free_space;
 
   /* Determine symbolic info for each row of C: */
-  for (i = 0; i < pn; i++) {
+  for (PetscInt i = 0; i < pn; i++) {
     ptnzi  = pti[i + 1] - pti[i];
     ptanzi = 0;
     /* Determine symbolic row of PtA: */
-    for (j = 0; j < ptnzi; j++) {
+    for (PetscInt j = 0; j < ptnzi; j++) {
       arow = *ptJ++;
       anzj = ai[arow + 1] - ai[arow];
       ajj  = aj + ai[arow];
-      for (k = 0; k < anzj; k++) {
+      for (PetscInt k = 0; k < anzj; k++) {
         if (!ptadenserow[ajj[k]]) {
           ptadenserow[ajj[k]]    = -1;
           ptasparserow[ptanzi++] = ajj[k];
@@ -111,7 +108,7 @@ PetscErrorCode MatPtAPSymbolic_SeqAIJ_SeqAIJ_SparseAxpy(Mat A, Mat P, PetscReal 
     /* Using symbolic info for row of PtA, determine symbolic info for row of C: */
     ptaj = ptasparserow;
     cnzi = 0;
-    for (j = 0; j < ptanzi; j++) {
+    for (PetscInt j = 0; j < ptanzi; j++) {
       prow = *ptaj++;
       pnzj = pi[prow + 1] - pi[prow];
       pjj  = pj + pi[prow];
@@ -134,7 +131,7 @@ PetscErrorCode MatPtAPSymbolic_SeqAIJ_SeqAIJ_SparseAxpy(Mat A, Mat P, PetscReal 
     current_space->local_used += cnzi;
     current_space->local_remaining -= cnzi;
 
-    for (j = 0; j < ptanzi; j++) ptadenserow[ptasparserow[j]] = 0;
+    for (PetscInt j = 0; j < ptanzi; j++) ptadenserow[ptasparserow[j]] = 0;
 
     /* Aside: Perhaps we should save the pta info for the numerical factorization. */
     /*        For now, we will recompute what is needed. */
@@ -183,13 +180,9 @@ PetscErrorCode MatPtAPSymbolic_SeqAIJ_SeqAIJ_SparseAxpy(Mat A, Mat P, PetscReal 
 
 PetscErrorCode MatPtAPNumeric_SeqAIJ_SeqAIJ_SparseAxpy(Mat A, Mat P, Mat C)
 {
-  Mat_SeqAIJ *a  = (Mat_SeqAIJ *)A->data;
-  Mat_SeqAIJ *p  = (Mat_SeqAIJ *)P->data;
-  Mat_SeqAIJ *c  = (Mat_SeqAIJ *)C->data;
-  PetscInt   *ai = a->i, *aj = a->j, *apj, *apjdense, *pi = p->i, *pj = p->j, *pJ = p->j, *pjj;
-  PetscInt   *ci = c->i, *cj = c->j, *cjj;
-  PetscInt    am = A->rmap->N, cn = C->cmap->N, cm = C->rmap->N;
-  PetscInt    i, j, k, anzi, pnzi, apnzj, nextap, pnzj, prow, crow;
+  Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data, *p = (Mat_SeqAIJ *)P->data, *c = (Mat_SeqAIJ *)C->data;
+  PetscInt   *ai = a->i, *aj = a->j, *apj, *apjdense, *pi = p->i, *pj = p->j, *pJ = p->j, *pjj, *ci = c->i, *cj = c->j, *cjj;
+  PetscInt    am = A->rmap->N, cn = C->cmap->N, cm = C->rmap->N, anzi, pnzi, apnzj, nextap, pnzj, prow, crow;
   MatScalar  *aa, *apa, *pa, *pA, *paj, *ca, *caj;
 
   PetscFunctionBegin;
@@ -215,16 +208,16 @@ PetscErrorCode MatPtAPNumeric_SeqAIJ_SeqAIJ_SparseAxpy(Mat A, Mat P, Mat C)
   /* Clear old values in C */
   PetscCall(PetscArrayzero(ca, ci[cm]));
 
-  for (i = 0; i < am; i++) {
+  for (PetscInt i = 0; i < am; i++) {
     /* Form sparse row of A*P */
     anzi  = ai[i + 1] - ai[i];
     apnzj = 0;
-    for (j = 0; j < anzi; j++) {
+    for (PetscInt j = 0; j < anzi; j++) {
       prow = *aj++;
       pnzj = pi[prow + 1] - pi[prow];
       pjj  = pj + pi[prow];
       paj  = pa + pi[prow];
-      for (k = 0; k < pnzj; k++) {
+      for (PetscInt k = 0; k < pnzj; k++) {
         if (!apjdense[pjj[k]]) {
           apjdense[pjj[k]] = -1;
           apj[apnzj++]     = pjj[k];
@@ -241,13 +234,13 @@ PetscErrorCode MatPtAPNumeric_SeqAIJ_SeqAIJ_SparseAxpy(Mat A, Mat P, Mat C)
 
     /* Compute P^T*A*P using outer product (P^T)[:,j]*(A*P)[j,:]. */
     pnzi = pi[i + 1] - pi[i];
-    for (j = 0; j < pnzi; j++) {
+    for (PetscInt j = 0; j < pnzi; j++) {
       nextap = 0;
       crow   = *pJ++;
       cjj    = cj + ci[crow];
       caj    = ca + ci[crow];
       /* Perform sparse axpy operation.  Note cjj includes apj. */
-      for (k = 0; nextap < apnzj; k++) {
+      for (PetscInt k = 0; nextap < apnzj; k++) {
         PetscAssert(k < ci[crow + 1] - ci[crow], PETSC_COMM_SELF, PETSC_ERR_PLIB, "k too large k %" PetscInt_FMT ", crow %" PetscInt_FMT, k, crow);
         if (cjj[k] == apj[nextap]) caj[k] += (*pA) * apa[apj[nextap++]];
       }
@@ -256,7 +249,7 @@ PetscErrorCode MatPtAPNumeric_SeqAIJ_SeqAIJ_SparseAxpy(Mat A, Mat P, Mat C)
     }
 
     /* Zero the current row info for A*P */
-    for (j = 0; j < apnzj; j++) {
+    for (PetscInt j = 0; j < apnzj; j++) {
       apa[apj[j]]      = 0.;
       apjdense[apj[j]] = 0;
     }
@@ -278,11 +271,11 @@ PetscErrorCode MatPtAPNumeric_SeqAIJ_SeqAIJ(Mat A, Mat P, Mat C)
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
   atb = (MatProductCtx_MatTransMatMult *)C->product->data;
-  PetscCheck(atb, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing data structure");
+  PetscCheck(atb != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing data structure");
   PetscCall(MatTranspose(P, MAT_REUSE_MATRIX, &atb->At));
-  PetscCheck(C->ops->matmultnumeric, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing numeric operation");
+  PetscCheck(C->ops->matmultnumeric != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing numeric operation");
   /* when using rap, MatMatMatMultSymbolic used a different data */
-  if (atb->data) C->product->data = atb->data;
+  if (atb->data != NULL) C->product->data = atb->data;
   PetscCall((*C->ops->matmatmultnumeric)(atb->At, A, P, C));
   C->product->data = atb;
   PetscFunctionReturn(PETSC_SUCCESS);

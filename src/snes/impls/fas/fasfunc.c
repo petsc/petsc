@@ -22,7 +22,7 @@ PetscErrorCode SNESFASSetType(SNES snes, SNESFASType fastype)
   PetscValidLogicalCollectiveEnum(snes, fastype, 2);
   fas          = (SNES_FAS *)snes->data;
   fas->fastype = fastype;
-  if (fas->next) PetscCall(SNESFASSetType(fas->next, fastype));
+  if (fas->next != NULL) PetscCall(SNESFASSetType(fas->next, fastype));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -73,7 +73,6 @@ PetscErrorCode SNESFASGetType(SNES snes, SNESFASType *fastype)
 @*/
 PetscErrorCode SNESFASSetLevels(SNES snes, PetscInt levels, MPI_Comm *comms)
 {
-  PetscInt    i;
   const char *optionsprefix;
   char        tprefix[128];
   SNES_FAS   *fas;
@@ -85,7 +84,7 @@ PetscErrorCode SNESFASSetLevels(SNES snes, PetscInt levels, MPI_Comm *comms)
   fas = (SNES_FAS *)snes->data;
   PetscCall(PetscObjectGetComm((PetscObject)snes, &comm));
   if (levels == fas->levels) {
-    if (!comms) PetscFunctionReturn(PETSC_SUCCESS);
+    if (comms == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   }
   /* user has changed the number of levels; reset */
   PetscUseTypeMethod(snes, reset);
@@ -96,8 +95,8 @@ PetscErrorCode SNESFASSetLevels(SNES snes, PetscInt levels, MPI_Comm *comms)
   /* setup the finest level */
   PetscCall(SNESGetOptionsPrefix(snes, &optionsprefix));
   PetscCall(PetscObjectComposedDataSetInt((PetscObject)snes, PetscMGLevelId, levels - 1));
-  for (i = levels - 1; i >= 0; i--) {
-    if (comms) comm = comms[i];
+  for (PetscInt i = levels - 1; i >= 0; i--) {
+    if (comms != NULL) comm = comms[i];
     fas->level  = i;
     fas->levels = levels;
     fas->fine   = snes;
@@ -164,7 +163,6 @@ PetscErrorCode SNESFASGetLevels(SNES snes, PetscInt *levels)
 PetscErrorCode SNESFASGetCycleSNES(SNES snes, PetscInt level, SNES *lsnes)
 {
   SNES_FAS *fas;
-  PetscInt  i;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(snes, SNES_CLASSID, 1, SNESFAS);
@@ -174,7 +172,7 @@ PetscErrorCode SNESFASGetCycleSNES(SNES snes, PetscInt level, SNES *lsnes)
   PetscCheck(fas->level == fas->levels - 1, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_OUTOFRANGE, "SNESFASGetCycleSNES may only be called on the finest-level SNES");
 
   *lsnes = snes;
-  for (i = fas->level; i > level; i--) {
+  for (PetscInt i = fas->level; i > level; i--) {
     *lsnes = fas->next;
     fas    = (SNES_FAS *)(*lsnes)->data;
   }
@@ -207,9 +205,9 @@ PetscErrorCode SNESFASSetNumberSmoothUp(SNES snes, PetscInt n)
   PetscValidHeaderSpecificType(snes, SNES_CLASSID, 1, SNESFAS);
   fas            = (SNES_FAS *)snes->data;
   fas->max_up_it = n;
-  if (!fas->smoothu && fas->level != 0) PetscCall(SNESFASCycleCreateSmoother_Private(snes, &fas->smoothu));
-  if (fas->smoothu) PetscCall(SNESSetTolerances(fas->smoothu, fas->smoothu->abstol, fas->smoothu->rtol, fas->smoothu->stol, n, fas->smoothu->max_funcs));
-  if (fas->next) PetscCall(SNESFASSetNumberSmoothUp(fas->next, n));
+  if (fas->smoothu == NULL && fas->level != 0) PetscCall(SNESFASCycleCreateSmoother_Private(snes, &fas->smoothu));
+  if (fas->smoothu != NULL) PetscCall(SNESSetTolerances(fas->smoothu, fas->smoothu->abstol, fas->smoothu->rtol, fas->smoothu->stol, n, fas->smoothu->max_funcs));
+  if (fas->next != NULL) PetscCall(SNESFASSetNumberSmoothUp(fas->next, n));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -237,11 +235,11 @@ PetscErrorCode SNESFASSetNumberSmoothDown(SNES snes, PetscInt n)
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(snes, SNES_CLASSID, 1, SNESFAS);
   fas = (SNES_FAS *)snes->data;
-  if (!fas->smoothd) PetscCall(SNESFASCycleCreateSmoother_Private(snes, &fas->smoothd));
+  if (fas->smoothd == NULL) PetscCall(SNESFASCycleCreateSmoother_Private(snes, &fas->smoothd));
   PetscCall(SNESSetTolerances(fas->smoothd, fas->smoothd->abstol, fas->smoothd->rtol, fas->smoothd->stol, n, fas->smoothd->max_funcs));
 
   fas->max_down_it = n;
-  if (fas->next) PetscCall(SNESFASSetNumberSmoothDown(fas->next, n));
+  if (fas->next != NULL) PetscCall(SNESFASSetNumberSmoothDown(fas->next, n));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -274,14 +272,14 @@ PetscErrorCode SNESFASSetContinuation(SNES snes, PetscBool continuation)
   PetscValidHeaderSpecificType(snes, SNES_CLASSID, 1, SNESFAS);
   fas = (SNES_FAS *)snes->data;
   PetscCall(SNESGetOptionsPrefix(fas->fine, &optionsprefix));
-  if (!fas->smoothu) PetscCall(SNESFASCycleCreateSmoother_Private(snes, &fas->smoothu));
+  if (fas->smoothu == NULL) PetscCall(SNESFASCycleCreateSmoother_Private(snes, &fas->smoothu));
   PetscCall(PetscStrncpy(tprefix, "fas_levels_continuation_", sizeof(tprefix)));
   PetscCall(SNESSetOptionsPrefix(fas->smoothu, optionsprefix));
   PetscCall(SNESAppendOptionsPrefix(fas->smoothu, tprefix));
   PetscCall(SNESSetType(fas->smoothu, SNESNEWTONLS));
   PetscCall(SNESSetTolerances(fas->smoothu, fas->fine->abstol, fas->fine->rtol, fas->fine->stol, 50, 100));
   fas->continuation = continuation;
-  if (fas->next) PetscCall(SNESFASSetContinuation(fas->next, continuation));
+  if (fas->next != NULL) PetscCall(SNESFASSetContinuation(fas->next, continuation));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -312,8 +310,8 @@ PetscErrorCode SNESFASSetCycles(SNES snes, PetscInt cycles)
   PetscCall(SNESFASCycleIsFine(snes, &isFine));
   fas           = (SNES_FAS *)snes->data;
   fas->n_cycles = cycles;
-  if (!isFine) PetscCall(SNESSetTolerances(snes, snes->abstol, snes->rtol, snes->stol, cycles, snes->max_funcs));
-  if (fas->next) PetscCall(SNESFASSetCycles(fas->next, cycles));
+  if (isFine == PETSC_FALSE) PetscCall(SNESSetTolerances(snes, snes->abstol, snes->rtol, snes->stol, cycles, snes->max_funcs));
+  if (fas->next != NULL) PetscCall(SNESFASSetCycles(fas->next, cycles));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -343,11 +341,11 @@ PetscErrorCode SNESFASSetMonitor(SNES snes, PetscViewerAndFormat *vf, PetscBool 
   PetscCall(SNESFASCycleIsFine(snes, &isFine));
   fas    = (SNES_FAS *)snes->data;
   levels = fas->levels;
-  if (isFine) {
+  if (isFine == PETSC_TRUE) {
     for (PetscInt i = 0; i < levels; i++) {
       PetscCall(SNESFASGetCycleSNES(snes, i, &levelsnes));
       fas = (SNES_FAS *)levelsnes->data;
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         /* set the monitors for the upsmoother and downsmoother */
         PetscCall(SNESMonitorCancel(levelsnes));
         /* Only register destroy on finest level */
@@ -387,11 +385,11 @@ PetscErrorCode SNESFASSetLog(SNES snes, PetscBool flg)
   PetscCall(SNESFASCycleIsFine(snes, &isFine));
   fas    = (SNES_FAS *)snes->data;
   levels = fas->levels;
-  if (isFine) {
+  if (isFine == PETSC_TRUE) {
     for (PetscInt i = 0; i < levels; i++) {
       PetscCall(SNESFASGetCycleSNES(snes, i, &levelsnes));
       fas = (SNES_FAS *)levelsnes->data;
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         PetscCall(PetscSNPrintf(eventname, sizeof(eventname), "FASSetup  %" PetscInt_FMT, i));
         PetscCall(PetscLogEventRegister(eventname, ((PetscObject)snes)->classid, &fas->eventsmoothsetup));
         PetscCall(PetscSNPrintf(eventname, sizeof(eventname), "FASSmooth %" PetscInt_FMT, i));
@@ -450,7 +448,7 @@ PetscErrorCode SNESFASCycleCreateSmoother_Private(SNES snes, SNES *smooth)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------- Functions called on a particular level ----------------- */
+// Functions called on a particular level
 
 /*@
   SNESFASCycleSetCycles - Sets the number of cycles for all levels in a `SNESFAS`
@@ -530,7 +528,7 @@ PetscErrorCode SNESFASCycleGetSmootherUp(SNES snes, SNES *smoothu)
   PetscValidHeaderSpecificType(snes, SNES_CLASSID, 1, SNESFAS);
   PetscAssertPointer(smoothu, 2);
   fas = (SNES_FAS *)snes->data;
-  if (!fas->smoothu) *smoothu = fas->smoothd;
+  if (fas->smoothu == NULL) *smoothu = fas->smoothd;
   else *smoothu = fas->smoothu;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -757,7 +755,7 @@ PetscErrorCode SNESFASSetInterpolation(SNES snes, PetscInt level, Mat mat)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(snes, SNES_CLASSID, 1, SNESFAS);
-  if (mat) PetscValidHeaderSpecific(mat, MAT_CLASSID, 3);
+  if (mat != NULL) PetscValidHeaderSpecific(mat, MAT_CLASSID, 3);
   PetscCall(SNESFASGetCycleSNES(snes, level, &levelsnes));
   fas = (SNES_FAS *)levelsnes->data;
   PetscCall(PetscObjectReference((PetscObject)mat));
@@ -825,7 +823,7 @@ PetscErrorCode SNESFASSetRestriction(SNES snes, PetscInt level, Mat mat)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(snes, SNES_CLASSID, 1, SNESFAS);
-  if (mat) PetscValidHeaderSpecific(mat, MAT_CLASSID, 3);
+  if (mat != NULL) PetscValidHeaderSpecific(mat, MAT_CLASSID, 3);
   PetscCall(SNESFASGetCycleSNES(snes, level, &levelsnes));
   fas = (SNES_FAS *)levelsnes->data;
   PetscCall(PetscObjectReference((PetscObject)mat));
@@ -887,7 +885,7 @@ PetscErrorCode SNESFASSetInjection(SNES snes, PetscInt level, Mat mat)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(snes, SNES_CLASSID, 1, SNESFAS);
-  if (mat) PetscValidHeaderSpecific(mat, MAT_CLASSID, 3);
+  if (mat != NULL) PetscValidHeaderSpecific(mat, MAT_CLASSID, 3);
   PetscCall(SNESFASGetCycleSNES(snes, level, &levelsnes));
   fas = (SNES_FAS *)levelsnes->data;
   PetscCall(PetscObjectReference((PetscObject)mat));
@@ -949,7 +947,7 @@ PetscErrorCode SNESFASSetRScale(SNES snes, PetscInt level, Vec rscale)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(snes, SNES_CLASSID, 1, SNESFAS);
-  if (rscale) PetscValidHeaderSpecific(rscale, VEC_CLASSID, 3);
+  if (rscale != NULL) PetscValidHeaderSpecific(rscale, VEC_CLASSID, 3);
   PetscCall(SNESFASGetCycleSNES(snes, level, &levelsnes));
   fas = (SNES_FAS *)levelsnes->data;
   PetscCall(PetscObjectReference((PetscObject)rscale));
@@ -1010,7 +1008,7 @@ PetscErrorCode SNESFASGetSmoother(SNES snes, PetscInt level, SNES *smooth)
   PetscAssertPointer(smooth, 3);
   PetscCall(SNESFASGetCycleSNES(snes, level, &levelsnes));
   fas = (SNES_FAS *)levelsnes->data;
-  if (!fas->smoothd) PetscCall(SNESFASCycleCreateSmoother_Private(levelsnes, &fas->smoothd));
+  if (fas->smoothd == NULL) PetscCall(SNESFASCycleCreateSmoother_Private(levelsnes, &fas->smoothd));
   *smooth = fas->smoothd;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1040,8 +1038,8 @@ PetscErrorCode SNESFASGetSmootherDown(SNES snes, PetscInt level, SNES *smooth)
   PetscCall(SNESFASGetCycleSNES(snes, level, &levelsnes));
   fas = (SNES_FAS *)levelsnes->data;
   /* if the user chooses to differentiate smoothers, create them both at this point */
-  if (!fas->smoothd) PetscCall(SNESFASCycleCreateSmoother_Private(levelsnes, &fas->smoothd));
-  if (!fas->smoothu) PetscCall(SNESFASCycleCreateSmoother_Private(levelsnes, &fas->smoothu));
+  if (fas->smoothd == NULL) PetscCall(SNESFASCycleCreateSmoother_Private(levelsnes, &fas->smoothd));
+  if (fas->smoothu == NULL) PetscCall(SNESFASCycleCreateSmoother_Private(levelsnes, &fas->smoothu));
   *smooth = fas->smoothd;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1071,8 +1069,8 @@ PetscErrorCode SNESFASGetSmootherUp(SNES snes, PetscInt level, SNES *smooth)
   PetscCall(SNESFASGetCycleSNES(snes, level, &levelsnes));
   fas = (SNES_FAS *)levelsnes->data;
   /* if the user chooses to differentiate smoothers, create them both at this point */
-  if (!fas->smoothd) PetscCall(SNESFASCycleCreateSmoother_Private(levelsnes, &fas->smoothd));
-  if (!fas->smoothu) PetscCall(SNESFASCycleCreateSmoother_Private(levelsnes, &fas->smoothu));
+  if (fas->smoothd == NULL) PetscCall(SNESFASCycleCreateSmoother_Private(levelsnes, &fas->smoothd));
+  if (fas->smoothu == NULL) PetscCall(SNESFASCycleCreateSmoother_Private(levelsnes, &fas->smoothu));
   *smooth = fas->smoothu;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1101,7 +1099,7 @@ PetscErrorCode SNESFASGetCoarseSolve(SNES snes, SNES *coarse)
   PetscCall(SNESFASGetCycleSNES(snes, 0, &levelsnes));
   fas = (SNES_FAS *)levelsnes->data;
   /* if the user chooses to differentiate smoothers, create them both at this point */
-  if (!fas->smoothd) PetscCall(SNESFASCycleCreateSmoother_Private(levelsnes, &fas->smoothd));
+  if (fas->smoothd == NULL) PetscCall(SNESFASCycleCreateSmoother_Private(levelsnes, &fas->smoothd));
   *coarse = fas->smoothd;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1130,7 +1128,7 @@ PetscErrorCode SNESFASFullSetDownSweep(SNES snes, PetscBool swp)
   PetscValidHeaderSpecificType(snes, SNES_CLASSID, 1, SNESFAS);
   fas                 = (SNES_FAS *)snes->data;
   fas->full_downsweep = swp;
-  if (fas->next) PetscCall(SNESFASFullSetDownSweep(fas->next, swp));
+  if (fas->next != NULL) PetscCall(SNESFASFullSetDownSweep(fas->next, swp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1162,7 +1160,7 @@ PetscErrorCode SNESFASFullSetTotal(SNES snes, PetscBool total)
   PetscValidHeaderSpecificType(snes, SNES_CLASSID, 1, SNESFAS);
   fas             = (SNES_FAS *)snes->data;
   fas->full_total = total;
-  if (fas->next) PetscCall(SNESFASFullSetTotal(fas->next, total));
+  if (fas->next != NULL) PetscCall(SNESFASFullSetTotal(fas->next, total));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

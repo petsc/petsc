@@ -34,7 +34,7 @@ static PetscErrorCode AOView_Mapping(AO ao, PetscViewer viewer)
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)ao), &rank));
   if (rank) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Number of elements in ordering %" PetscInt_FMT "\n", aomap->N));
     PetscCall(PetscViewerASCIIPrintf(viewer, "   App.   PETSc\n"));
     for (PetscInt i = 0; i < aomap->N; i++) PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT "   %" PetscInt_FMT "    %" PetscInt_FMT "\n", i, aomap->app[i], aomap->petsc[aomap->appPerm[i]]));
@@ -45,12 +45,8 @@ static PetscErrorCode AOView_Mapping(AO ao, PetscViewer viewer)
 static PetscErrorCode AOPetscToApplication_Mapping(AO ao, PetscInt n, PetscInt *ia)
 {
   AO_Mapping *aomap = (AO_Mapping *)ao->data;
-  PetscInt   *app   = aomap->app;
-  PetscInt   *petsc = aomap->petsc;
-  PetscInt   *perm  = aomap->petscPerm;
-  PetscInt    N     = aomap->N;
-  PetscInt    low, high, mid = 0;
-  PetscInt    idex;
+  PetscInt   *app = aomap->app, *petsc = aomap->petsc, *perm = aomap->petscPerm;
+  PetscInt    N = aomap->N, low, high, mid = 0, idex;
 
   /* It would be possible to use a single bisection search, which
      recursively divided the indices to be converted, and searched
@@ -79,12 +75,8 @@ static PetscErrorCode AOPetscToApplication_Mapping(AO ao, PetscInt n, PetscInt *
 static PetscErrorCode AOApplicationToPetsc_Mapping(AO ao, PetscInt n, PetscInt *ia)
 {
   AO_Mapping *aomap = (AO_Mapping *)ao->data;
-  PetscInt   *app   = aomap->app;
-  PetscInt   *petsc = aomap->petsc;
-  PetscInt   *perm  = aomap->appPerm;
-  PetscInt    N     = aomap->N;
-  PetscInt    low, high, mid = 0;
-  PetscInt    idex;
+  PetscInt   *app = aomap->app, *petsc = aomap->petsc, *perm = aomap->appPerm;
+  PetscInt    N = aomap->N, low, high, mid = 0, idex;
 
   /* It would be possible to use a single bisection search, which
      recursively divided the indices to be converted, and searched
@@ -236,9 +228,7 @@ PetscErrorCode AOCreateMapping(MPI_Comm comm, PetscInt napp, const PetscInt myap
 {
   AO          ao;
   AO_Mapping *aomap;
-  PetscInt   *allpetsc, *allapp;
-  PetscInt   *petscPerm, *appPerm;
-  PetscInt   *petsc;
+  PetscInt   *allpetsc, *allapp, *petscPerm, *appPerm, *petsc;
   PetscMPIInt size, rank, *lens, *disp, nnapp;
   PetscCount  N;
   PetscInt    start;
@@ -269,13 +259,11 @@ PetscErrorCode AOCreateMapping(MPI_Comm comm, PetscInt napp, const PetscInt myap
   ao->n = aomap->N;
 
   /* If mypetsc is 0 then use "natural" numbering */
-  if (!mypetsc) {
+  if (mypetsc == NULL) {
     start = disp[rank];
     PetscCall(PetscMalloc1(napp + 1, &petsc));
     for (PetscInt i = 0; i < napp; i++) petsc[i] = start + i;
-  } else {
-    petsc = (PetscInt *)mypetsc;
-  }
+  } else petsc = (PetscInt *)mypetsc;
 
   /* get all indices on all processors */
   PetscCall(PetscMalloc4(N, &allapp, N, &appPerm, N, &allpetsc, N, &petscPerm));
@@ -313,7 +301,7 @@ PetscErrorCode AOCreateMapping(MPI_Comm comm, PetscInt napp, const PetscInt myap
     for (PetscInt i = 0; i < N; i++) PetscCheck(i == aomap->appPerm[aomap->petscPerm[i]], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid ordering");
   }
   /* Cleanup */
-  if (!mypetsc) PetscCall(PetscFree(petsc));
+  if (mypetsc == NULL) PetscCall(PetscFree(petsc));
   PetscCall(PetscFree4(allapp, appPerm, allpetsc, petscPerm));
   PetscCall(AOViewFromOptions(ao, NULL, "-ao_view"));
   *aoout = ao;
@@ -350,18 +338,16 @@ PetscErrorCode AOCreateMappingIS(IS isapp, IS ispetsc, AO *aoout)
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)isapp, &comm));
   PetscCall(ISGetLocalSize(isapp, &napp));
-  if (ispetsc) {
+  if (ispetsc != NULL) {
     PetscCall(ISGetLocalSize(ispetsc, &npetsc));
     PetscCheck(napp == npetsc, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local IS lengths must match");
     PetscCall(ISGetIndices(ispetsc, &mypetsc));
-  } else {
-    mypetsc = NULL;
-  }
+  } else mypetsc = NULL;
   PetscCall(ISGetIndices(isapp, &myapp));
 
   PetscCall(AOCreateMapping(comm, napp, myapp, mypetsc, aoout));
 
   PetscCall(ISRestoreIndices(isapp, &myapp));
-  if (ispetsc) PetscCall(ISRestoreIndices(ispetsc, &mypetsc));
+  if (ispetsc != NULL) PetscCall(ISRestoreIndices(ispetsc, &mypetsc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

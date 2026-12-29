@@ -5,7 +5,7 @@ this case each local vector is as long as the entire parallel vector.\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt    n = 5, N, low, high, iglobal, i;
+  PetscInt    n = 5, N, low, high, iglobal;
   PetscMPIInt size, rank;
   PetscScalar value, zero = 0.0;
   Vec         x, y;
@@ -30,7 +30,7 @@ int main(int argc, char **argv)
 
   PetscCall(VecSet(x, zero));
   PetscCall(VecGetOwnershipRange(y, &low, &high));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     iglobal = i + low;
     value   = (PetscScalar)(i + 10 * rank);
     PetscCall(VecSetValues(y, 1, &iglobal, &value, INSERT_VALUES));

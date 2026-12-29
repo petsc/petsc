@@ -37,7 +37,7 @@ PetscErrorCode FormElementRhs(PetscReal x, PetscReal y, PetscReal H, PetscScalar
 int main(int argc, char **args)
 {
   Mat         C;
-  PetscInt    i, m = 2, N, M, its, idx[4], count, *rows;
+  PetscInt    m = 2, N, M, its, idx[4], count, *rows;
   PetscScalar val, Ke[16], r[4];
   PetscReal   x, y, h, norm;
   Vec         u, ustar, b;
@@ -69,13 +69,13 @@ int main(int argc, char **args)
 
   /* assemble the matrix: only process 0 adds the values, not scalable */
   if (rank == 0) {
-    for (i = 0; i < M; i++) {
+    for (PetscInt i = 0; i < M; i++) {
       /* node numbers for the four corners of element */
       idx[0] = (m + 1) * (i / m) + (i % m);
       idx[1] = idx[0] + 1;
       idx[2] = idx[1] + m + 1;
       idx[3] = idx[2] - 1;
-      if (i == M - 1 && !usezerorows) { /* If MatZeroRows not supported -> make it non-singular */
+      if (i == M - 1 && usezerorows == PETSC_FALSE) { /* If MatZeroRows not supported -> make it non-singular */
         for (PetscInt ii = 0; ii < 4; ii++) {
           Ke[2 * 4 + ii] = 0.0;
           Ke[ii * 4 + 2] = 0.0;
@@ -94,7 +94,7 @@ int main(int argc, char **args)
 
   /* assemble the right-hand side: only MPI process with rank 0 adds the values, this is not scalable */
   if (rank == 0) {
-    for (i = 0; i < M; i++) {
+    for (PetscInt i = 0; i < M; i++) {
       /* location of lower left corner of element */
       x = h * (i % m);
       y = h * (i / m);
@@ -113,32 +113,30 @@ int main(int argc, char **args)
   /* modify matrix and rhs for Dirichlet boundary conditions */
   if (rank == 0) {
     PetscCall(PetscMalloc1(4 * m + 1, &rows));
-    for (i = 0; i < m + 1; i++) {
+    for (PetscInt i = 0; i < m + 1; i++) {
       rows[i]             = i;               /* bottom */
       rows[3 * m - 1 + i] = m * (m + 1) + i; /* top */
     }
     count = m + 1; /* left side */
-    for (i = m + 1; i < m * (m + 1); i += m + 1) rows[count++] = i;
+    for (PetscInt i = m + 1; i < m * (m + 1); i += m + 1) rows[count++] = i;
 
     count = 2 * m; /* right side */
-    for (i = 2 * m + 1; i < m * (m + 1); i += m + 1) rows[count++] = i;
+    for (PetscInt i = 2 * m + 1; i < m * (m + 1); i += m + 1) rows[count++] = i;
 
-    for (i = 0; i < 4 * m; i++) {
+    for (PetscInt i = 0; i < 4 * m; i++) {
       val = h * (rows[i] / (m + 1));
       PetscCall(VecSetValues(u, 1, &rows[i], &val, INSERT_VALUES));
       PetscCall(VecSetValues(b, 1, &rows[i], &val, INSERT_VALUES));
     }
-    if (usezerorows) PetscCall(MatZeroRows(C, 4 * m, rows, 1.0, NULL, NULL));
+    if (usezerorows == PETSC_TRUE) PetscCall(MatZeroRows(C, 4 * m, rows, 1.0, NULL, NULL));
     PetscCall(PetscFree(rows));
-  } else {
-    if (usezerorows) PetscCall(MatZeroRows(C, 0, NULL, 1.0, NULL, NULL));
-  }
+  } else if (usezerorows == PETSC_TRUE) PetscCall(MatZeroRows(C, 0, NULL, 1.0, NULL, NULL));
   PetscCall(VecAssemblyBegin(u));
   PetscCall(VecAssemblyEnd(u));
   PetscCall(VecAssemblyBegin(b));
   PetscCall(VecAssemblyEnd(b));
 
-  if (!usezerorows) {
+  if (usezerorows == PETSC_FALSE) {
     PetscCall(VecSet(ustar, 1.0));
     PetscCall(MatMult(C, ustar, b));
   }
@@ -151,9 +149,9 @@ int main(int argc, char **args)
   PetscCall(KSPSolve(ksp, b, u));
 
   /* check error */
-  if (usezerorows) {
+  if (usezerorows == PETSC_TRUE) {
     if (rank == 0) {
-      for (i = 0; i < N; i++) {
+      for (PetscInt i = 0; i < N; i++) {
         val = h * (i / (m + 1));
         PetscCall(VecSetValues(ustar, 1, &i, &val, INSERT_VALUES));
       }
@@ -173,7 +171,7 @@ int main(int argc, char **args)
 
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCJACOBI, &is_pcjacobi));
-    if (is_pcjacobi) {
+    if (is_pcjacobi == PETSC_TRUE) {
       Vec diag;
 
       PetscCall(MatCreateVecs(C, &diag, NULL));

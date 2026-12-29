@@ -4,15 +4,15 @@ static char help[] = "Tests ISFilter().\n\n";
 
 static PetscErrorCode CreateIS(MPI_Comm comm, PetscInt n, PetscInt first, PetscInt step, IS *is)
 {
-  PetscInt   *idx, i, j;
+  PetscInt   *idx;
   PetscMPIInt rank;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   *is = NULL;
   first += rank;
   PetscCall(PetscMalloc1(n, &idx));
-  for (i = 0, j = first; i < n; i++, j += step) idx[i] = j;
+  for (PetscInt i = 0, j = first; i < n; i++, j += step) idx[i] = j;
   PetscCall(ISCreateGeneral(comm, n, idx, PETSC_OWN_POINTER, is));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

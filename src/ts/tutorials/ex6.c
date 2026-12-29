@@ -5,8 +5,7 @@ Input parameters include:\n\
   -debug              : Activate debugging printouts\n\
   -nox                : Deactivate x-window graphics\n\n";
 
-/* ------------------------------------------------------------------------
-
+/*
    This program solves the one-dimensional heat equation (also called the
    diffusion equation),
        u_t = u_xx,
@@ -34,8 +33,7 @@ Input parameters include:\n\
      - time-independent f: f(u,t) is simply f(u)
 
     The parallel version of this code is ts/tutorials/ex4.c
-
-  ------------------------------------------------------------------------- */
+*/
 
 /*
    Include "petscts.h" so that we can use the TS ODE integrators.  Note that this file
@@ -85,12 +83,9 @@ int main(int argc, char **argv)
   PetscDraw   draw;                   /* drawing context */
   PetscInt    steps, m;
   PetscMPIInt size;
-  PetscReal   dt;
-  PetscReal   ftime;
+  PetscReal   dt, ftime;
   PetscBool   flg;
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program and set problem parameters
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program and set problem parameters
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -108,9 +103,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "Solving a linear TS problem on 1 processor\n"));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create vector data structures
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create vector data structures
 
   /*
      Create vector data structures for approximate and exact solutions
@@ -118,9 +111,7 @@ int main(int argc, char **argv)
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, m, &u));
   PetscCall(VecDuplicate(u, &appctx.solution));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set up displays to show graphs of the solution and error
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set up displays to show graphs of the solution and error
 
   PetscCall(PetscViewerDrawOpen(PETSC_COMM_SELF, NULL, "", 80, 380, 400, 160, &appctx.viewer1));
   PetscCall(PetscViewerDrawGetDraw(appctx.viewer1, 0, &draw));
@@ -129,23 +120,16 @@ int main(int argc, char **argv)
   PetscCall(PetscViewerDrawGetDraw(appctx.viewer2, 0, &draw));
   PetscCall(PetscDrawSetDoubleBuffer(draw));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
 
   PetscCall(TSCreate(PETSC_COMM_SELF, &ts));
   PetscCall(TSSetProblemType(ts, TS_LINEAR));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set optional user-defined monitoring routine
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set optional user-defined monitoring routine
 
   PetscCall(TSMonitorSet(ts, Monitor, &appctx, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-     Create matrix data structure; set matrix evaluation routine.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix data structure; set matrix evaluation routine.
 
   PetscCall(MatCreate(PETSC_COMM_SELF, &A));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, m, m));
@@ -153,7 +137,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetUp(A));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-time_dependent_rhs", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     /*
        For linear problems with a time-dependent f(u,t) in the equation
        u_t = f(u,t), the user provides the discretized right-hand-side
@@ -173,15 +157,13 @@ int main(int argc, char **argv)
     PetscCall(TSSetRHSJacobian(ts, A, A, TSComputeRHSJacobianConstant, &appctx));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solution vector and initial timestep
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solution vector and initial timestep
 
   dt = appctx.h * appctx.h / 2.0;
   PetscCall(TSSetTimeStep(ts, dt));
   PetscCall(TSSetSolution(ts, u));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Customize timestepping solver:
        - Set the solution method to be the Backward Euler method.
        - Set timestepping duration info
@@ -189,16 +171,14 @@ int main(int argc, char **argv)
      For example,
           -ts_max_steps <maxsteps> -ts_max_time <maxtime>
      to override the defaults set by TSSetMaxSteps()/TSSetMaxTime().
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(TSSetMaxSteps(ts, time_steps_max));
   PetscCall(TSSetMaxTime(ts, time_total_max));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve the problem
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the problem
 
   /*
      Evaluate initial conditions
@@ -212,17 +192,15 @@ int main(int argc, char **argv)
   PetscCall(TSGetSolveTime(ts, &ftime));
   PetscCall(TSGetStepNumber(ts, &steps));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     View timestepping solver info
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // View timestepping solver info
 
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "avg. error (2 norm) = %g, avg. error (max norm) = %g\n", (double)(appctx.norm_2 / steps), (double)(appctx.norm_max / steps)));
   PetscCall(TSView(ts, PETSC_VIEWER_STDOUT_SELF));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(TSDestroy(&ts));
   PetscCall(MatDestroy(&A));
@@ -240,7 +218,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* --------------------------------------------------------------------- */
+
 /*
    InitialConditions - Computes the solution at the initial time.
 
@@ -254,7 +232,6 @@ int main(int argc, char **argv)
 PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
 {
   PetscScalar *u_localptr;
-  PetscInt     i;
 
   PetscFunctionBeginUser;
   /*
@@ -273,7 +250,7 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
      directly into the array locations.  Alternatively, we could use
      VecSetValues() or VecSetValuesLocal().
   */
-  for (i = 0; i < appctx->m; i++) u_localptr[i] = PetscSinReal(PETSC_PI * i * 6. * appctx->h) + 3. * PetscSinReal(PETSC_PI * i * 2. * appctx->h);
+  for (PetscInt i = 0; i < appctx->m; i++) u_localptr[i] = PetscSinReal(PETSC_PI * i * 6. * appctx->h) + 3. * PetscSinReal(PETSC_PI * i * 2. * appctx->h);
 
   /*
      Restore vector
@@ -283,10 +260,10 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_SELF));
+  if (appctx->debug == PETSC_TRUE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_SELF));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    ExactSolution - Computes the exact solution at a given time.
 
@@ -301,7 +278,6 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
 PetscErrorCode ExactSolution(PetscReal t, Vec solution, AppCtx *appctx)
 {
   PetscScalar *s_localptr, h = appctx->h, ex1, ex2, sc1, sc2;
-  PetscInt     i;
 
   PetscFunctionBeginUser;
   /*
@@ -317,7 +293,7 @@ PetscErrorCode ExactSolution(PetscReal t, Vec solution, AppCtx *appctx)
   ex2 = PetscExpReal(-4. * PETSC_PI * PETSC_PI * t);
   sc1 = PETSC_PI * 6. * h;
   sc2 = PETSC_PI * 2. * h;
-  for (i = 0; i < appctx->m; i++) s_localptr[i] = PetscSinReal(PetscRealPart(sc1) * (PetscReal)i) * ex1 + 3. * PetscSinReal(PetscRealPart(sc2) * (PetscReal)i) * ex2;
+  for (PetscInt i = 0; i < appctx->m; i++) s_localptr[i] = PetscSinReal(PetscRealPart(sc1) * (PetscReal)i) * ex1 + 3. * PetscSinReal(PetscRealPart(sc2) * (PetscReal)i) * ex2;
 
   /*
      Restore vector
@@ -325,7 +301,7 @@ PetscErrorCode ExactSolution(PetscReal t, Vec solution, AppCtx *appctx)
   PetscCall(VecRestoreArray(solution, &s_localptr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    Monitor - User-provided routine to monitor the solution computed at
    each timestep.  This example plots the solution and computes the
@@ -364,7 +340,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal crtime, Vec u, PetscCtx c
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Computed solution vector\n"));
     PetscCall(VecView(u, PETSC_VIEWER_STDOUT_SELF));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Exact solution vector\n"));
@@ -399,13 +375,13 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal crtime, Vec u, PetscCtx c
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error vector\n"));
     PetscCall(VecView(appctx->solution, PETSC_VIEWER_STDOUT_SELF));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    RHSMatrixHeat - User-provided routine to compute the right-hand-side
    matrix for the heat equation.
@@ -428,15 +404,12 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec X, Mat AA, Mat BB, PetscCtx
 {
   Mat         A      = AA;            /* Jacobian matrix */
   AppCtx     *appctx = (AppCtx *)ctx; /* user-defined application context */
-  PetscInt    mstart = 0;
-  PetscInt    mend   = appctx->m;
-  PetscInt    i, idx[3];
+  PetscInt    mstart = 0, mend = appctx->m;
+  PetscInt    idx[3];
   PetscScalar v[3], stwo = -2. / (appctx->h * appctx->h), sone = -.5 * stwo;
 
   PetscFunctionBeginUser;
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Compute entries for the locally owned part of the matrix
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Compute entries for the locally owned part of the matrix
   /*
      Set matrix rows corresponding to boundary data
   */
@@ -457,16 +430,14 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec X, Mat AA, Mat BB, PetscCtx
   v[0] = sone;
   v[1] = stwo;
   v[2] = sone;
-  for (i = mstart; i < mend; i++) {
+  for (PetscInt i = mstart; i < mend; i++) {
     idx[0] = i - 1;
     idx[1] = i;
     idx[2] = i + 1;
     PetscCall(MatSetValues(A, 1, &i, 3, idx, v, INSERT_VALUES));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Complete the matrix assembly process and set some options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Complete the matrix assembly process and set some options
   /*
      Assemble matrix, using the 2-step process:
        MatAssemblyBegin(), MatAssemblyEnd()
@@ -483,7 +454,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec X, Mat AA, Mat BB, PetscCtx
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_LOCATION_ERR, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    Input Parameters:
    ts - the TS context

@@ -51,7 +51,7 @@ PetscErrorCode PetscGetRealPath(const char path[], char rpath[])
 
   PetscFunctionBegin;
 #if PetscDefined(HAVE_REALPATH)
-  PetscCheck(realpath(path, rpath), PETSC_COMM_SELF, PETSC_ERR_LIB, "Error in realpath() due to \"%s\"", strerror(errno));
+  PetscCheck(realpath(path, rpath) != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Error in realpath() due to \"%s\"", strerror(errno));
 #else
   #if PetscDefined(HAVE_READLINK)
   /* Algorithm: we move through the path, replacing links with the real paths.   */
@@ -85,13 +85,11 @@ PetscErrorCode PetscGetRealPath(const char path[], char rpath[])
       PetscFunctionReturn(PETSC_SUCCESS);
     }
     PetscCall(PetscStrchr(tmp1, '/', &tmp2));
-    if (tmp2) {
+    if (tmp2 != NULL) {
       PetscCall(PetscStrlen(tmp1, &len1));
       PetscCall(PetscStrlen(tmp2, &len2));
       N = len1 - len2;
-    } else {
-      PetscCall(PetscStrlen(tmp1, &N));
-    }
+    } else PetscCall(PetscStrlen(tmp1, &N));
   }
   #endif
   PetscCall(PetscStrncpy(rpath, path, PETSC_MAX_PATH_LEN)); /* assuming adequate buffer */
@@ -104,7 +102,7 @@ PetscErrorCode PetscGetRealPath(const char path[], char rpath[])
     PetscBool    flg;
 
     PetscCall(PetscStrncmp(garbage, rpath, garbage_len, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       const size_t no_slash_len = garbage_len - 1; // 8
 
       PetscCall(PetscStrlen(rpath, &len));

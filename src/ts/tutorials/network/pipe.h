@@ -16,7 +16,6 @@ typedef struct {
 } PipeBoundary;
 
 /* pipe                 */
-/*----------------------*/
 struct _n_Pipe {
   /* identification variables */
   PetscInt id;

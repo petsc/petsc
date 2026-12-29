@@ -97,8 +97,7 @@ PetscErrorCode zero_vector(PetscInt dim, PetscReal time, const PetscReal x[], Pe
 {
   const PetscInt Ncomp = dim;
 
-  PetscInt comp;
-  for (comp = 0; comp < Ncomp; ++comp) u[comp] = 0.0;
+  for (PetscInt comp = 0; comp < Ncomp; ++comp) u[comp] = 0.0;
   return PETSC_SUCCESS;
 }
 
@@ -106,8 +105,7 @@ PetscErrorCode coordinates(PetscInt dim, PetscReal time, const PetscReal x[], Pe
 {
   const PetscInt Ncomp = dim;
 
-  PetscInt comp;
-  for (comp = 0; comp < Ncomp; ++comp) u[comp] = x[comp];
+  for (PetscInt comp = 0; comp < Ncomp; ++comp) u[comp] = x[comp];
   return PETSC_SUCCESS;
 }
 
@@ -130,15 +128,14 @@ void f1_u_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], c
   const PetscInt  Ncomp = dim;
   const PetscReal mu = PetscRealPart(a[0]), kappa = 3.0;
   PetscReal       cofu_x[9 /* Ncomp*dim */], detu_x, p = PetscRealPart(u[Ncomp]);
-  PetscInt        comp, d;
 
   Cof3D(cofu_x, u_x);
   Det3D(&detu_x, u_x);
   p += kappa * (detu_x - 1.0);
 
   /* f1 is the first Piola-Kirchhoff tensor */
-  for (comp = 0; comp < Ncomp; ++comp) {
-    for (d = 0; d < dim; ++d) f1[comp * dim + d] = mu * u_x[comp * dim + d] + p * cofu_x[comp * dim + d];
+  for (PetscInt comp = 0; comp < Ncomp; ++comp) {
+    for (PetscInt d = 0; d < dim; ++d) f1[comp * dim + d] = mu * u_x[comp * dim + d] + p * cofu_x[comp * dim + d];
   }
 }
 
@@ -147,7 +144,6 @@ void g3_uu_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], 
   const PetscInt  Ncomp = dim;
   const PetscReal mu = PetscRealPart(a[0]), kappa = 3.0;
   PetscReal       cofu_x[9 /* Ncomp*dim */], detu_x, pp, pm, p = PetscRealPart(u[Ncomp]);
-  PetscInt        compI, compJ, d1, d2;
 
   Cof3D(cofu_x, u_x);
   Det3D(&detu_x, u_x);
@@ -156,12 +152,12 @@ void g3_uu_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], 
   pm = p / detu_x;
 
   /* g3 is the first elasticity tensor, i.e. A_i^I_j^J = S^{IJ} g_{ij} + C^{KILJ} F^k_K F^l_L g_{kj} g_{li} */
-  for (compI = 0; compI < Ncomp; ++compI) {
-    for (compJ = 0; compJ < Ncomp; ++compJ) {
+  for (PetscInt compI = 0; compI < Ncomp; ++compI) {
+    for (PetscInt compJ = 0; compJ < Ncomp; ++compJ) {
       const PetscReal G = (compI == compJ) ? 1.0 : 0.0;
 
-      for (d1 = 0; d1 < dim; ++d1) {
-        for (d2 = 0; d2 < dim; ++d2) {
+      for (PetscInt d1 = 0; d1 < dim; ++d1) {
+        for (PetscInt d2 = 0; d2 < dim; ++d2) {
           const PetscReal g = (d1 == d2) ? 1.0 : 0.0;
 
           g3[((compI * Ncomp + compJ) * dim + d1) * dim + d2] = g * G * mu + pp * cofu_x[compI * dim + d1] * cofu_x[compJ * dim + d2] - pm * cofu_x[compI * dim + d2] * cofu_x[compJ * dim + d1];
@@ -176,10 +172,10 @@ void f0_bd_u_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[]
   const PetscInt    Ncomp = dim;
   const PetscScalar p     = a[aOff[1]];
   PetscReal         cofu_x[9 /* Ncomp*dim */];
-  PetscInt          comp, d;
+  PetscInt          d;
 
   Cof3D(cofu_x, u_x);
-  for (comp = 0; comp < Ncomp; ++comp) {
+  for (PetscInt comp = 0; comp < Ncomp; ++comp) {
     for (d = 0, f0[comp] = 0.0; d < dim; ++d) f0[comp] += cofu_x[comp * dim + d] * n[d];
     f0[comp] *= p;
   }
@@ -190,16 +186,16 @@ void g1_bd_uu_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
   const PetscInt Ncomp = dim;
   PetscScalar    p     = a[aOff[1]];
   PetscReal      cofu_x[9 /* Ncomp*dim */], m[3 /* Ncomp */], detu_x;
-  PetscInt       comp, compI, compJ, d;
+  PetscInt       d;
 
   Cof3D(cofu_x, u_x);
   Det3D(&detu_x, u_x);
   p /= detu_x;
 
-  for (comp = 0; comp < Ncomp; ++comp)
+  for (PetscInt comp = 0; comp < Ncomp; ++comp)
     for (d = 0, m[comp] = 0.0; d < dim; ++d) m[comp] += cofu_x[comp * dim + d] * n[d];
-  for (compI = 0; compI < Ncomp; ++compI) {
-    for (compJ = 0; compJ < Ncomp; ++compJ) {
+  for (PetscInt compI = 0; compI < Ncomp; ++compI) {
+    for (PetscInt compJ = 0; compJ < Ncomp; ++compJ) {
       for (d = 0; d < dim; ++d) g1[(compI * Ncomp + compJ) * dim + d] = p * (m[compI] * cofu_x[compJ * dim + d] - cofu_x[compI * dim + d] * m[compJ]);
     }
   }
@@ -215,21 +211,19 @@ void f0_p_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], c
 void g1_pu_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
   PetscReal cofu_x[9 /* Ncomp*dim */];
-  PetscInt  compI, d;
 
   Cof3D(cofu_x, u_x);
-  for (compI = 0; compI < dim; ++compI)
-    for (d = 0; d < dim; ++d) g1[compI * dim + d] = cofu_x[compI * dim + d];
+  for (PetscInt compI = 0; compI < dim; ++compI)
+    for (PetscInt d = 0; d < dim; ++d) g1[compI * dim + d] = cofu_x[compI * dim + d];
 }
 
 void g2_up_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g2[])
 {
   PetscReal cofu_x[9 /* Ncomp*dim */];
-  PetscInt  compI, d;
 
   Cof3D(cofu_x, u_x);
-  for (compI = 0; compI < dim; ++compI)
-    for (d = 0; d < dim; ++d) g2[compI * dim + d] = cofu_x[compI * dim + d];
+  for (PetscInt compI = 0; compI < dim; ++compI)
+    for (PetscInt d = 0; d < dim; ++d) g2[compI * dim + d] = cofu_x[compI * dim + d];
 }
 
 PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
@@ -263,9 +257,8 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     DM              cdm;
     DMLabel         label;
     IS              is;
-    PetscInt        d, dim, b, f, Nf;
+    PetscInt        dim, Nf, csize;
     const PetscInt *faces;
-    PetscInt        csize;
     PetscScalar    *coords = NULL;
     PetscSection    cs;
     Vec             coordinates;
@@ -275,7 +268,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(DMGetLabel(*dm, "boundary", &label));
     PetscCall(DMPlexMarkBoundaryFaces(*dm, 1, label));
     PetscCall(DMGetStratumIS(*dm, "boundary", 1, &is));
-    if (is) {
+    if (is != NULL) {
       PetscReal faceCoord;
 
       PetscCall(ISGetLocalSize(is, &Nf));
@@ -286,15 +279,15 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
       PetscCall(DMGetLocalSection(cdm, &cs));
 
       /* Check for each boundary face if any component of its centroid is either 0.0 or 1.0 */
-      for (f = 0; f < Nf; ++f) {
+      for (PetscInt f = 0; f < Nf; ++f) {
         PetscCall(DMPlexVecGetClosure(cdm, cs, coordinates, faces[f], &csize, &coords));
         /* Calculate mean coordinate vector */
-        for (d = 0; d < dim; ++d) {
+        for (PetscInt d = 0; d < dim; ++d) {
           const PetscInt Nv = csize / dim;
           faceCoord         = 0.0;
           for (PetscInt v = 0; v < Nv; ++v) faceCoord += PetscRealPart(coords[v * dim + d]);
           faceCoord /= Nv;
-          for (b = 0; b < 2; ++b) {
+          for (PetscInt b = 0; b < 2; ++b) {
             if (PetscAbs(faceCoord - b * 1.0) < PETSC_SMALL) PetscCall(DMSetLabelValue(*dm, "Faces", faces[f], d * 2 + b + 1));
           }
         }
@@ -374,7 +367,7 @@ static PetscErrorCode SetupAuxDM(DM dm, PetscInt NfAux, PetscFE feAux[], AppCtx 
   PetscFunctionBegin;
   /* MUST call DMGetCoordinateDM() in order to get p4est setup if present */
   PetscCall(DMGetCoordinateDM(dm, &coordDM));
-  if (!feAux) PetscFunctionReturn(PETSC_SUCCESS);
+  if (feAux == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMClone(dm, &dmAux));
   PetscCall(DMSetCoordinateDM(dmAux, coordDM));
   for (PetscInt f = 0; f < NfAux; ++f) PetscCall(DMSetField(dmAux, f, NULL, (PetscObject)feAux[f]));
@@ -417,7 +410,7 @@ PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
   PetscCall(DMSetField(dm, 1, NULL, (PetscObject)fe[1]));
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm, dim, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(SetupAuxDM(cdm, 2, feAux, user));
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));

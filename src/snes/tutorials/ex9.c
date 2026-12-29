@@ -34,11 +34,8 @@ Example usage:
 PetscReal psi(PetscReal x, PetscReal y)
 {
   const PetscReal r = PetscSqrtReal(x * x + y * y), r0 = 0.9, psi0 = PetscSqrtReal(1.0 - r0 * r0), dpsi0 = -r0 / psi0;
-  if (r <= r0) {
-    return PetscSqrtReal(1.0 - r * r);
-  } else {
-    return psi0 + dpsi0 * (r - r0);
-  }
+  if (r <= r0) return PetscSqrtReal(1.0 - r * r);
+  else return psi0 + dpsi0 * (r - r0);
 }
 
 /*  This exact solution solves a 1D radial free-boundary problem for the
@@ -118,16 +115,15 @@ int main(int argc, char **argv)
 
 PetscErrorCode FormExactSolution(DMDALocalInfo *info, Vec u)
 {
-  PetscInt    i, j;
   PetscReal **au, dx, dy, x, y;
 
   PetscFunctionBeginUser;
   dx = 4.0 / (PetscReal)(info->mx - 1);
   dy = 4.0 / (PetscReal)(info->my - 1);
   PetscCall(DMDAVecGetArray(info->da, u, &au));
-  for (j = info->ys; j < info->ys + info->ym; j++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
     y = -2.0 + j * dy;
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       x        = -2.0 + i * dx;
       au[j][i] = u_exact(x, y);
     }
@@ -140,7 +136,6 @@ PetscErrorCode FormBounds(SNES snes, Vec Xl, Vec Xu)
 {
   DM            da;
   DMDALocalInfo info;
-  PetscInt      i, j;
   PetscReal   **aXl, dx, dy, x, y;
 
   PetscFunctionBeginUser;
@@ -149,9 +144,9 @@ PetscErrorCode FormBounds(SNES snes, Vec Xl, Vec Xu)
   dx = 4.0 / (PetscReal)(info.mx - 1);
   dy = 4.0 / (PetscReal)(info.my - 1);
   PetscCall(DMDAVecGetArray(da, Xl, &aXl));
-  for (j = info.ys; j < info.ys + info.ym; j++) {
+  for (PetscInt j = info.ys; j < info.ys + info.ym; j++) {
     y = -2.0 + j * dy;
-    for (i = info.xs; i < info.xs + info.xm; i++) {
+    for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
       x         = -2.0 + i * dx;
       aXl[j][i] = psi(x, y);
     }
@@ -163,19 +158,17 @@ PetscErrorCode FormBounds(SNES snes, Vec Xl, Vec Xu)
 
 PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **au, PetscScalar **af, void *user)
 {
-  PetscInt  i, j;
   PetscReal dx, dy, x, y, ue, un, us, uw;
 
   PetscFunctionBeginUser;
   dx = 4.0 / (PetscReal)(info->mx - 1);
   dy = 4.0 / (PetscReal)(info->my - 1);
-  for (j = info->ys; j < info->ys + info->ym; j++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
     y = -2.0 + j * dy;
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       x = -2.0 + i * dx;
-      if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) {
-        af[j][i] = 4.0 * (au[j][i] - u_exact(x, y));
-      } else {
+      if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) af[j][i] = 4.0 * (au[j][i] - u_exact(x, y));
+      else {
         uw       = (i - 1 == 0) ? u_exact(x - dx, y) : au[j][i - 1];
         ue       = (i + 1 == info->mx - 1) ? u_exact(x + dx, y) : au[j][i + 1];
         us       = (j - 1 == 0) ? u_exact(x, y - dy) : au[j - 1][i];
@@ -190,7 +183,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **au, PetscSca
 
 PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **au, Mat A, Mat jac, void *user)
 {
-  PetscInt   i, j, n;
+  PetscInt   n;
   MatStencil col[5], row;
   PetscReal  v[5], dx, dy, oxx, oyy;
 
@@ -199,8 +192,8 @@ PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **au, Mat A, M
   dy  = 4.0 / (PetscReal)(info->my - 1);
   oxx = dy / dx;
   oyy = dx / dy;
-  for (j = info->ys; j < info->ys + info->ym; j++) {
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       row.j = j;
       row.i = i;
       if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) { /* boundary */

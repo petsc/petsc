@@ -17,12 +17,12 @@ static PetscErrorCode TSMimexGetX0AndXdot(TS ts, DM dm, Vec *X0, Vec *Xdot)
   TS_Mimex *mimex = (TS_Mimex *)ts->data;
 
   PetscFunctionBegin;
-  if (X0) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSMimex_X0", X0));
+  if (X0 != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSMimex_X0", X0));
     else *X0 = ts->vec_sol;
   }
-  if (Xdot) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSMimex_Xdot", Xdot));
+  if (Xdot != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSMimex_Xdot", Xdot));
     else *Xdot = mimex->Xdot;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -31,10 +31,10 @@ static PetscErrorCode TSMimexGetX0AndXdot(TS ts, DM dm, Vec *X0, Vec *Xdot)
 static PetscErrorCode TSMimexRestoreX0AndXdot(TS ts, DM dm, Vec *X0, Vec *Xdot)
 {
   PetscFunctionBegin;
-  if (X0)
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSMimex_X0", X0));
-  if (Xdot)
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSMimex_Xdot", Xdot));
+  if (X0 != NULL)
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSMimex_X0", X0));
+  if (Xdot != NULL)
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSMimex_Xdot", Xdot));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -81,7 +81,7 @@ static PetscErrorCode SNESTSFormFunction_Mimex(SNES snes, Vec x, Vec y, TS ts)
     Vec                Xstar = NULL, G = NULL;
     const PetscScalar *ax;
     PetscScalar       *axstar;
-    PetscInt           Nf, f, pStart, pEnd, p;
+    PetscInt           Nf, pStart, pEnd;
 
     PetscCall(TSGetDM(ts, &dm));
     PetscCall(DMGetDS(dm, &prob));
@@ -92,20 +92,20 @@ static PetscErrorCode SNESTSFormFunction_Mimex(SNES snes, Vec x, Vec y, TS ts)
     PetscCall(VecCopy(X0, Xstar));
     PetscCall(VecGetArrayRead(x, &ax));
     PetscCall(VecGetArray(Xstar, &axstar));
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       PetscBool implicit;
 
       PetscCall(PetscDSGetImplicit(prob, f, &implicit));
-      if (!implicit) continue;
-      for (p = pStart; p < pEnd; ++p) {
+      if (implicit == PETSC_FALSE) continue;
+      for (PetscInt p = pStart; p < pEnd; ++p) {
         PetscScalar *a, *axs;
-        PetscInt     fdof, fcdof, d;
+        PetscInt     fdof, fcdof;
 
         PetscCall(PetscSectionGetFieldDof(s, p, f, &fdof));
         PetscCall(PetscSectionGetFieldConstraintDof(s, p, f, &fcdof));
         PetscCall(DMPlexPointGlobalFieldRead(dm, p, f, ax, &a));
         PetscCall(DMPlexPointGlobalFieldRef(dm, p, f, axstar, &axs));
-        for (d = 0; d < fdof - fcdof; ++d) axs[d] = a[d];
+        for (PetscInt d = 0; d < fdof - fcdof; ++d) axs[d] = a[d];
       }
     }
     PetscCall(VecRestoreArrayRead(x, &ax));
@@ -149,7 +149,7 @@ static PetscErrorCode TSStep_Mimex_Split(TS ts)
   Vec                sol = ts->vec_sol, update = mimex->update;
   const PetscScalar *aupdate;
   PetscScalar       *asol, dt = ts->time_step;
-  PetscInt           Nf, f, pStart, pEnd, p;
+  PetscInt           Nf, pStart, pEnd;
 
   PetscFunctionBegin;
   PetscCall(TSGetDM(ts, &dm));
@@ -164,20 +164,20 @@ static PetscErrorCode TSStep_Mimex_Split(TS ts)
   PetscCall(SNESSolve(ts->snes, NULL, update));
   PetscCall(VecGetArrayRead(update, &aupdate));
   PetscCall(VecGetArray(sol, &asol));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscBool implicit;
 
     PetscCall(PetscDSGetImplicit(prob, f, &implicit));
-    if (!implicit) continue;
-    for (p = pStart; p < pEnd; ++p) {
+    if (implicit == PETSC_FALSE) continue;
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       PetscScalar *au, *as;
-      PetscInt     fdof, fcdof, d;
+      PetscInt     fdof, fcdof;
 
       PetscCall(PetscSectionGetFieldDof(s, p, f, &fdof));
       PetscCall(PetscSectionGetFieldConstraintDof(s, p, f, &fcdof));
       PetscCall(DMPlexPointGlobalFieldRead(dm, p, f, aupdate, &au));
       PetscCall(DMPlexPointGlobalFieldRef(dm, p, f, asol, &as));
-      for (d = 0; d < fdof - fcdof; ++d) as[d] = au[d];
+      for (PetscInt d = 0; d < fdof - fcdof; ++d) as[d] = au[d];
     }
   }
   PetscCall(VecRestoreArrayRead(update, &aupdate));
@@ -186,20 +186,20 @@ static PetscErrorCode TSStep_Mimex_Split(TS ts)
   PetscCall(TSComputeRHSFunction(ts, ts->ptime, sol, update));
   PetscCall(VecGetArrayRead(update, &aupdate));
   PetscCall(VecGetArray(sol, &asol));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscBool implicit;
 
     PetscCall(PetscDSGetImplicit(prob, f, &implicit));
-    if (implicit) continue;
-    for (p = pStart; p < pEnd; ++p) {
+    if (implicit == PETSC_TRUE) continue;
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       PetscScalar *au, *as;
-      PetscInt     fdof, fcdof, d;
+      PetscInt     fdof, fcdof;
 
       PetscCall(PetscSectionGetFieldDof(s, p, f, &fdof));
       PetscCall(PetscSectionGetFieldConstraintDof(s, p, f, &fcdof));
       PetscCall(DMPlexPointGlobalFieldRead(dm, p, f, aupdate, &au));
       PetscCall(DMPlexPointGlobalFieldRef(dm, p, f, asol, &as));
-      for (d = 0; d < fdof - fcdof; ++d) as[d] += dt * au[d];
+      for (PetscInt d = 0; d < fdof - fcdof; ++d) as[d] += dt * au[d];
     }
   }
   PetscCall(VecRestoreArrayRead(update, &aupdate));
@@ -212,9 +212,8 @@ static PetscErrorCode TSStep_Mimex_Split(TS ts)
 /* Evaluate F at U and G at U0 for explicit fields and U for implicit fields */
 static PetscErrorCode TSStep_Mimex_Implicit(TS ts)
 {
-  TS_Mimex *mimex  = (TS_Mimex *)ts->data;
-  Vec       sol    = ts->vec_sol;
-  Vec       update = mimex->update;
+  TS_Mimex *mimex = (TS_Mimex *)ts->data;
+  Vec       sol = ts->vec_sol, update = mimex->update;
 
   PetscFunctionBegin;
   PetscCall(TSPreStage(ts, ts->ptime));
@@ -294,7 +293,7 @@ static PetscErrorCode TSView_Mimex(TS ts, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "  Version = %" PetscInt_FMT "\n", mimex->version));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Version = %" PetscInt_FMT "\n", mimex->version));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

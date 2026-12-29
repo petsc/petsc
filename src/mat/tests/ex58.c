@@ -5,7 +5,7 @@ static char help[] = "Tests MatTranspose() and MatEqual() for MPIAIJ matrices.\n
 int main(int argc, char **argv)
 {
   Mat         A, B;
-  PetscInt    m = 7, n, i, rstart, rend, cols[3];
+  PetscInt    m = 7, n, rstart, rend, cols[3];
   PetscScalar v[3];
   PetscBool   equal;
   const char *eq[2];
@@ -15,7 +15,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, NULL));
   n = m;
 
-  /* ------- Assemble matrix, --------- */
+  // Assemble matrix,
 
   PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, m, n, 0, NULL, 0, NULL, &A));
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_LOCATION_ERR, PETSC_FALSE));
@@ -39,7 +39,7 @@ int main(int argc, char **argv)
   v[0] = -1.0;
   v[1] = 2.0;
   v[2] = -1.0;
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     cols[0] = i - 1;
     cols[1] = i;
     cols[2] = i + 1;
@@ -58,7 +58,7 @@ int main(int argc, char **argv)
 
   PetscCall(MatTranspose(A, MAT_REUSE_MATRIX, &B));
   PetscCall(MatEqual(A, B, &equal));
-  if (!equal) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatTranspose with MAT_REUSE_MATRIX failed"));
+  if (equal == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatTranspose with MAT_REUSE_MATRIX failed"));
 
   /* Free data structures */
   PetscCall(MatDestroy(&A));

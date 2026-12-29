@@ -78,11 +78,11 @@ PetscErrorCode PetscLimiterSetType(PetscLimiter lim, PetscLimiterType name)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(lim, PETSCLIMITER_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)lim, name, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscLimiterRegisterAll());
   PetscCall(PetscFunctionListFind(PetscLimiterList, name, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)lim), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscLimiter type: %s", name);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)lim), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscLimiter type: %s", name);
 
   PetscTryTypeMethod(lim, destroy);
   lim->ops->destroy = NULL;
@@ -163,7 +163,7 @@ PetscErrorCode PetscLimiterView(PetscLimiter lim, PetscViewer v)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(lim, PETSCLIMITER_CLASSID, 1);
-  if (!v) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)lim), &v));
+  if (v == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)lim), &v));
   PetscTryTypeMethod(lim, view, v);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -188,17 +188,14 @@ PetscErrorCode PetscLimiterSetFromOptions(PetscLimiter lim)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(lim, PETSCLIMITER_CLASSID, 1);
-  if (!((PetscObject)lim)->type_name) defaultType = PETSCLIMITERSIN;
+  if (((PetscObject)lim)->type_name == NULL) defaultType = PETSCLIMITERSIN;
   else defaultType = ((PetscObject)lim)->type_name;
   PetscCall(PetscLimiterRegisterAll());
 
   PetscObjectOptionsBegin((PetscObject)lim);
   PetscCall(PetscOptionsFList("-petsclimiter_type", "Finite volume slope limiter", "PetscLimiterSetType", PetscLimiterList, defaultType, name, sizeof(name), &flg));
-  if (flg) {
-    PetscCall(PetscLimiterSetType(lim, name));
-  } else if (!((PetscObject)lim)->type_name) {
-    PetscCall(PetscLimiterSetType(lim, defaultType));
-  }
+  if (flg == PETSC_TRUE) PetscCall(PetscLimiterSetType(lim, name));
+  else if (((PetscObject)lim)->type_name == NULL) PetscCall(PetscLimiterSetType(lim, defaultType));
   PetscTryTypeMethod(lim, setfromoptions);
   /* process any options handlers added with PetscObjectAddOptionsHandler() */
   PetscCall(PetscObjectProcessOptionsHandlers((PetscObject)lim, PetscOptionsObject));
@@ -242,7 +239,7 @@ PetscErrorCode PetscLimiterSetUp(PetscLimiter lim)
 PetscErrorCode PetscLimiterDestroy(PetscLimiter *lim)
 {
   PetscFunctionBegin;
-  if (!*lim) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*lim == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*lim, PETSCLIMITER_CLASSID, 1);
 
   if (--((PetscObject)*lim)->refct > 0) {
@@ -385,7 +382,7 @@ static PetscErrorCode PetscLimiterView_Sin(PetscLimiter lim, PetscViewer viewer)
   PetscValidHeaderSpecific(lim, PETSCLIMITER_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscLimiterView_Sin_Ascii(lim, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscLimiterView_Sin_Ascii(lim, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -453,7 +450,7 @@ static PetscErrorCode PetscLimiterView_Zero(PetscLimiter lim, PetscViewer viewer
   PetscValidHeaderSpecific(lim, PETSCLIMITER_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscLimiterView_Zero_Ascii(lim, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscLimiterView_Zero_Ascii(lim, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -521,7 +518,7 @@ static PetscErrorCode PetscLimiterView_None(PetscLimiter lim, PetscViewer viewer
   PetscValidHeaderSpecific(lim, PETSCLIMITER_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscLimiterView_None_Ascii(lim, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscLimiterView_None_Ascii(lim, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -589,7 +586,7 @@ static PetscErrorCode PetscLimiterView_Minmod(PetscLimiter lim, PetscViewer view
   PetscValidHeaderSpecific(lim, PETSCLIMITER_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscLimiterView_Minmod_Ascii(lim, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscLimiterView_Minmod_Ascii(lim, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -657,7 +654,7 @@ static PetscErrorCode PetscLimiterView_VanLeer(PetscLimiter lim, PetscViewer vie
   PetscValidHeaderSpecific(lim, PETSCLIMITER_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscLimiterView_VanLeer_Ascii(lim, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscLimiterView_VanLeer_Ascii(lim, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -725,7 +722,7 @@ static PetscErrorCode PetscLimiterView_VanAlbada(PetscLimiter lim, PetscViewer v
   PetscValidHeaderSpecific(lim, PETSCLIMITER_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscLimiterView_VanAlbada_Ascii(lim, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscLimiterView_VanAlbada_Ascii(lim, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -793,7 +790,7 @@ static PetscErrorCode PetscLimiterView_Superbee(PetscLimiter lim, PetscViewer vi
   PetscValidHeaderSpecific(lim, PETSCLIMITER_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscLimiterView_Superbee_Ascii(lim, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscLimiterView_Superbee_Ascii(lim, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -861,7 +858,7 @@ static PetscErrorCode PetscLimiterView_MC(PetscLimiter lim, PetscViewer viewer)
   PetscValidHeaderSpecific(lim, PETSCLIMITER_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscLimiterView_MC_Ascii(lim, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscLimiterView_MC_Ascii(lim, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -970,11 +967,11 @@ PetscErrorCode PetscFVSetType(PetscFV fvm, PetscFVType name)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fvm, PETSCFV_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)fvm, name, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFVRegisterAll());
   PetscCall(PetscFunctionListFind(PetscFVList, name, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)fvm), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscFV type: %s", name);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)fvm), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscFV type: %s", name);
 
   PetscTryTypeMethod(fvm, destroy);
   fvm->ops->destroy = NULL;
@@ -1055,7 +1052,7 @@ PetscErrorCode PetscFVView(PetscFV fvm, PetscViewer v)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fvm, PETSCFV_CLASSID, 1);
-  if (!v) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)fvm), &v));
+  if (v == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)fvm), &v));
   PetscTryTypeMethod(fvm, view, v);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1083,14 +1080,14 @@ PetscErrorCode PetscFVSetFromOptions(PetscFV fvm)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fvm, PETSCFV_CLASSID, 1);
-  if (!((PetscObject)fvm)->type_name) defaultType = PETSCFVUPWIND;
+  if (((PetscObject)fvm)->type_name == NULL) defaultType = PETSCFVUPWIND;
   else defaultType = ((PetscObject)fvm)->type_name;
   PetscCall(PetscFVRegisterAll());
 
   PetscObjectOptionsBegin((PetscObject)fvm);
   PetscCall(PetscOptionsFList("-petscfv_type", "Finite volume discretization", "PetscFVSetType", PetscFVList, defaultType, name, sizeof(name), &flg));
-  if (flg) PetscCall(PetscFVSetType(fvm, name));
-  else if (!((PetscObject)fvm)->type_name) PetscCall(PetscFVSetType(fvm, defaultType));
+  if (flg == PETSC_TRUE) PetscCall(PetscFVSetType(fvm, name));
+  else if (((PetscObject)fvm)->type_name == NULL) PetscCall(PetscFVSetType(fvm, defaultType));
   PetscCall(PetscOptionsBool("-petscfv_compute_gradients", "Compute cell gradients", "PetscFVSetComputeGradients", fvm->computeGradients, &fvm->computeGradients, NULL));
   PetscTryTypeMethod(fvm, setfromoptions);
   /* process any options handlers added with PetscObjectAddOptionsHandler() */
@@ -1137,7 +1134,7 @@ PetscErrorCode PetscFVSetUp(PetscFV fvm)
 PetscErrorCode PetscFVDestroy(PetscFV *fvm)
 {
   PetscFunctionBegin;
-  if (!*fvm) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*fvm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*fvm, PETSCFV_CLASSID, 1);
 
   if (--((PetscObject)*fvm)->refct > 0) {
@@ -1473,7 +1470,7 @@ PetscErrorCode PetscFVGetQuadrature(PetscFV fvm, PetscQuadrature *q)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fvm, PETSCFV_CLASSID, 1);
   PetscAssertPointer(q, 2);
-  if (!fvm->quadrature) {
+  if (fvm->quadrature == NULL) {
     /* Create default 1-point quadrature */
     PetscReal *points, *weights;
 
@@ -1555,7 +1552,7 @@ PetscErrorCode PetscFVGetDualSpace(PetscFV fvm, PetscDualSpace *sp)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fvm, PETSCFV_CLASSID, 1);
   PetscAssertPointer(sp, 2);
-  if (!fvm->dualSpace) {
+  if (fvm->dualSpace == NULL) {
     PetscInt dim;
 
     PetscCall(PetscFVGetSpatialDimension(fvm, &dim));
@@ -1623,7 +1620,7 @@ PetscErrorCode PetscFVGetCellTabulation(PetscFV fvm, PetscTabulation *T)
   PetscValidHeaderSpecific(fvm, PETSCFV_CLASSID, 1);
   PetscAssertPointer(T, 2);
   PetscCall(PetscQuadratureGetData(fvm->quadrature, NULL, NULL, &npoints, &points, NULL));
-  if (!fvm->T) PetscCall(PetscFVCreateTabulation(fvm, 1, npoints, points, 1, &fvm->T));
+  if (fvm->T == NULL) PetscCall(PetscFVCreateTabulation(fvm, 1, npoints, points, 1, &fvm->T));
   *T = fvm->T;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1659,7 +1656,6 @@ PetscErrorCode PetscFVCreateTabulation(PetscFV fvm, PetscInt nrepl, PetscInt npo
   PetscInt pdim; // Dimension of approximation space P
   PetscInt cdim; // Spatial dimension
   PetscInt Nc;   // Field components
-  PetscInt k, p, d, c, e;
 
   PetscFunctionBegin;
   if (!npoints || K < 0) {
@@ -1680,23 +1676,23 @@ PetscErrorCode PetscFVCreateTabulation(PetscFV fvm, PetscInt nrepl, PetscInt npo
   (*T)->Nc   = Nc;
   (*T)->cdim = cdim;
   PetscCall(PetscMalloc1((*T)->K + 1, &(*T)->T));
-  for (k = 0; k <= (*T)->K; ++k) PetscCall(PetscMalloc1(nrepl * npoints * pdim * Nc * PetscPowInt(cdim, k), &(*T)->T[k]));
+  for (PetscInt k = 0; k <= (*T)->K; ++k) PetscCall(PetscMalloc1(nrepl * npoints * pdim * Nc * PetscPowInt(cdim, k), &(*T)->T[k]));
   if (K >= 0) {
-    for (p = 0; p < nrepl * npoints; ++p)
-      for (d = 0; d < pdim; ++d)
-        for (c = 0; c < Nc; ++c) (*T)->T[0][(p * pdim + d) * Nc + c] = 1.;
+    for (PetscInt p = 0; p < nrepl * npoints; ++p)
+      for (PetscInt d = 0; d < pdim; ++d)
+        for (PetscInt c = 0; c < Nc; ++c) (*T)->T[0][(p * pdim + d) * Nc + c] = 1.;
   }
   if (K >= 1) {
-    for (p = 0; p < nrepl * npoints; ++p)
-      for (d = 0; d < pdim; ++d)
-        for (c = 0; c < Nc; ++c)
-          for (e = 0; e < cdim; ++e) (*T)->T[1][((p * pdim + d) * Nc + c) * cdim + e] = 0.0;
+    for (PetscInt p = 0; p < nrepl * npoints; ++p)
+      for (PetscInt d = 0; d < pdim; ++d)
+        for (PetscInt c = 0; c < Nc; ++c)
+          for (PetscInt e = 0; e < cdim; ++e) (*T)->T[1][((p * pdim + d) * Nc + c) * cdim + e] = 0.0;
   }
   if (K >= 2) {
-    for (p = 0; p < nrepl * npoints; ++p)
-      for (d = 0; d < pdim; ++d)
-        for (c = 0; c < Nc; ++c)
-          for (e = 0; e < cdim * cdim; ++e) (*T)->T[2][((p * pdim + d) * Nc + c) * cdim * cdim + e] = 0.0;
+    for (PetscInt p = 0; p < nrepl * npoints; ++p)
+      for (PetscInt d = 0; d < pdim; ++d)
+        for (PetscInt c = 0; c < Nc; ++c)
+          for (PetscInt e = 0; e < cdim * cdim; ++e) (*T)->T[2][((p * pdim + d) * Nc + c) * cdim * cdim + e] = 0.0;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1819,9 +1815,8 @@ PetscErrorCode PetscFVRefine(PetscFV fv, PetscFV *fvRef)
   PetscQuadrature q, qref;
   DMPolytopeType  ct;
   DMPlexTransform tr;
-  PetscReal      *v0;
-  PetscReal      *jac, *invjac;
-  PetscInt        numComp, numSubelements, s;
+  PetscReal      *v0, *jac, *invjac;
+  PetscInt        numComp, numSubelements;
 
   PetscFunctionBegin;
   PetscCall(PetscFVGetDualSpace(fv, &Q));
@@ -1846,7 +1841,7 @@ PetscErrorCode PetscFVRefine(PetscFV fv, PetscFV *fvRef)
   PetscCall(DMPlexRefineRegularGetAffineTransforms(tr, ct, &numSubelements, &v0, &jac, &invjac));
   PetscCall(PetscQuadratureExpandComposite(q, numSubelements, v0, jac, &qref));
   PetscCall(PetscDualSpaceSimpleSetDimension(Qref, numSubelements));
-  for (s = 0; s < numSubelements; ++s) {
+  for (PetscInt s = 0; s < numSubelements; ++s) {
     PetscQuadrature  qs;
     const PetscReal *points, *weights;
     PetscReal       *p, *w;
@@ -1890,7 +1885,7 @@ static PetscErrorCode PetscFVView_Upwind_Ascii(PetscFV fv, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPrintf(viewer, "Upwind Finite Volume:\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "  num components: %" PetscInt_FMT "\n", Nc));
   for (PetscInt c = 0; c < Nc; c++) {
-    if (fv->componentNames[c]) PetscCall(PetscViewerASCIIPrintf(viewer, "    component %" PetscInt_FMT ": %s\n", c, fv->componentNames[c]));
+    if (fv->componentNames[c] != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "    component %" PetscInt_FMT ": %s\n", c, fv->componentNames[c]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1903,7 +1898,7 @@ static PetscErrorCode PetscFVView_Upwind(PetscFV fv, PetscViewer viewer)
   PetscValidHeaderSpecific(fv, PETSCFV_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscFVView_Upwind_Ascii(fv, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscFVView_Upwind_Ascii(fv, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1929,7 +1924,7 @@ static PetscErrorCode PetscFVIntegrateRHSFunction_Upwind(PetscFV fvm, PetscDS pr
   void              *rctx;
   PetscScalar       *flux = fvm->fluxWork;
   const PetscScalar *constants;
-  PetscInt           dim, numConstants, pdim, totDim, Nc, off, f, d;
+  PetscInt           dim, numConstants, pdim, totDim, Nc, off;
 
   PetscFunctionBegin;
   PetscCall(PetscDSGetTotalComponents(prob, &Nc));
@@ -1940,9 +1935,9 @@ static PetscErrorCode PetscFVIntegrateRHSFunction_Upwind(PetscFV fvm, PetscDS pr
   PetscCall(PetscDSGetConstants(prob, &numConstants, &constants));
   PetscCall(PetscFVGetSpatialDimension(fvm, &dim));
   PetscCall(PetscFVGetNumComponents(fvm, &pdim));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     (*riemann)(dim, pdim, fgeom[f].centroid, fgeom[f].normal, &uL[f * Nc], &uR[f * Nc], numConstants, constants, flux, rctx);
-    for (d = 0; d < pdim; ++d) {
+    for (PetscInt d = 0; d < pdim; ++d) {
       fluxL[f * totDim + off + d] = flux[d] / neighborVol[f * 2 + 0];
       fluxR[f * totDim + off + d] = flux[d] / neighborVol[f * 2 + 1];
     }
@@ -2006,7 +2001,7 @@ static PetscErrorCode PetscFVView_LeastSquares_Ascii(PetscFV fv, PetscViewer vie
   PetscCall(PetscViewerASCIIPrintf(viewer, "Finite Volume with Least Squares Reconstruction:\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "  num components: %" PetscInt_FMT "\n", Nc));
   for (PetscInt c = 0; c < Nc; c++) {
-    if (fv->componentNames[c]) PetscCall(PetscViewerASCIIPrintf(viewer, "    component %" PetscInt_FMT ": %s\n", c, fv->componentNames[c]));
+    if (fv->componentNames[c] != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "    component %" PetscInt_FMT ": %s\n", c, fv->componentNames[c]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2019,7 +2014,7 @@ static PetscErrorCode PetscFVView_LeastSquares(PetscFV fv, PetscViewer viewer)
   PetscValidHeaderSpecific(fv, PETSCFV_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscFVView_LeastSquares_Ascii(fv, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscFVView_LeastSquares_Ascii(fv, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2031,7 +2026,7 @@ static PetscErrorCode PetscFVLeastSquaresPseudoInverse_Static(PetscInt m, PetscI
   PetscScalar *R, *Q, *Aback, Alpha;
 
   PetscFunctionBegin;
-  if (debug) {
+  if (debug == PETSC_TRUE) {
     PetscCall(PetscMalloc1(m * n, &Aback));
     PetscCall(PetscArraycpy(Aback, A, m * n));
   }
@@ -2057,7 +2052,7 @@ static PetscErrorCode PetscFVLeastSquaresPseudoInverse_Static(PetscInt m, PetscI
   BLAStrsm_("Right", "Upper", "ConjugateTranspose", "NotUnitTriangular", &M, &N, &Alpha, R, &lda, Q, &ldb);
   /* Ainv is Q, overwritten with inverse */
 
-  if (debug) { /* Check that pseudo-inverse worked */
+  if (debug == PETSC_TRUE) { /* Check that pseudo-inverse worked */
     PetscScalar  Beta = 0.0;
     PetscBLASInt ldc;
     K   = N;
@@ -2072,24 +2067,22 @@ static PetscErrorCode PetscFVLeastSquaresPseudoInverse_Static(PetscInt m, PetscI
 /* Overwrites A. Can handle degenerate problems and m<n. */
 static PetscErrorCode PetscFVLeastSquaresPseudoInverseSVD_Static(PetscInt m, PetscInt mstride, PetscInt n, PetscScalar *A, PetscScalar *Ainv, PetscScalar *tau, PetscInt worksize, PetscScalar *work)
 {
-  PetscScalar *Brhs;
-  PetscScalar *tmpwork;
+  PetscScalar *Brhs, *tmpwork;
   PetscReal    rcond;
 #if PetscDefined(USE_COMPLEX)
   PetscInt   rworkSize;
   PetscReal *rwork, *rtau;
 #endif
-  PetscInt     i, j, maxmn;
-  PetscBLASInt M, N, lda, ldb, ldwork;
-  PetscBLASInt nrhs, irank;
+  PetscInt     maxmn;
+  PetscBLASInt M, N, lda, ldb, ldwork, nrhs, irank;
 
   PetscFunctionBegin;
   /* initialize to identity */
   tmpwork = work;
   Brhs    = Ainv;
   maxmn   = PetscMax(m, n);
-  for (j = 0; j < maxmn; j++) {
-    for (i = 0; i < maxmn; i++) Brhs[i + j * maxmn] = 1.0 * (i == j);
+  for (PetscInt j = 0; j < maxmn; j++) {
+    for (PetscInt i = 0; i < maxmn; i++) Brhs[i + j * maxmn] = 1.0 * (i == j);
   }
 
   PetscCall(PetscBLASIntCast(m, &M));
@@ -2107,7 +2100,7 @@ static PetscErrorCode PetscFVLeastSquaresPseudoInverseSVD_Static(PetscInt m, Pet
   PetscCallLAPACKInfo("LAPACKgelss", LAPACKgelss_(&M, &N, &nrhs, A, &lda, Brhs, &ldb, rtau, &rcond, &irank, tmpwork, &ldwork, rwork, &info));
   PetscCall(PetscFPTrapPop());
   PetscCall(PetscFree(rwork));
-  for (i = 0; i < PetscMin(M, N); i++) tau[i] = rtau[i];
+  for (PetscInt i = 0; i < PetscMin(M, N); i++) tau[i] = rtau[i];
   PetscCall(PetscFree(rtau));
 #else
   nrhs = M;
@@ -2125,12 +2118,12 @@ static PetscErrorCode PetscFVLeastSquaresDebugCell_Static(PetscFV fvm, PetscInt 
 {
   PetscReal       grad[2] = {0, 0};
   const PetscInt *faces;
-  PetscInt        numFaces, f;
+  PetscInt        numFaces;
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetConeSize(dm, cell, &numFaces));
   PetscCall(DMPlexGetCone(dm, cell, &faces));
-  for (f = 0; f < numFaces; ++f) {
+  for (PetscInt f = 0; f < numFaces; ++f) {
     const PetscInt *fcells;
     const CellGeom *cg1;
     const FaceGeom *fg;
@@ -2169,7 +2162,7 @@ static PetscErrorCode PetscFVComputeGradient_LeastSquares(PetscFV fvm, PetscInt 
   PetscFV_LeastSquares *ls       = (PetscFV_LeastSquares *)fvm->data;
   const PetscBool       useSVD   = PETSC_TRUE;
   const PetscInt        maxFaces = ls->maxFaces;
-  PetscInt              dim, f, d;
+  PetscInt              dim;
 
   PetscFunctionBegin;
   if (numFaces > maxFaces) {
@@ -2177,22 +2170,22 @@ static PetscErrorCode PetscFVComputeGradient_LeastSquares(PetscFV fvm, PetscInt 
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of input faces %" PetscInt_FMT " > %" PetscInt_FMT " maxfaces", numFaces, maxFaces);
   }
   PetscCall(PetscFVGetSpatialDimension(fvm, &dim));
-  for (f = 0; f < numFaces; ++f) {
-    for (d = 0; d < dim; ++d) ls->B[d * maxFaces + f] = dx[f * dim + d];
+  for (PetscInt f = 0; f < numFaces; ++f) {
+    for (PetscInt d = 0; d < dim; ++d) ls->B[d * maxFaces + f] = dx[f * dim + d];
   }
   /* Overwrites B with garbage, returns Binv in row-major format */
-  if (useSVD) {
+  if (useSVD == PETSC_TRUE) {
     PetscInt maxmn = PetscMax(numFaces, dim);
     PetscCall(PetscFVLeastSquaresPseudoInverseSVD_Static(numFaces, maxFaces, dim, ls->B, ls->Binv, ls->tau, ls->workSize, ls->work));
     /* Binv shaped in column-major, coldim=maxmn.*/
-    for (f = 0; f < numFaces; ++f) {
-      for (d = 0; d < dim; ++d) grad[f * dim + d] = ls->Binv[d + maxmn * f];
+    for (PetscInt f = 0; f < numFaces; ++f) {
+      for (PetscInt d = 0; d < dim; ++d) grad[f * dim + d] = ls->Binv[d + maxmn * f];
     }
   } else {
     PetscCall(PetscFVLeastSquaresPseudoInverse_Static(numFaces, maxFaces, dim, ls->B, ls->Binv, ls->tau, ls->workSize, ls->work));
     /* Binv shaped in row-major, rowdim=maxFaces.*/
-    for (f = 0; f < numFaces; ++f) {
-      for (d = 0; d < dim; ++d) grad[f * dim + d] = ls->Binv[d * maxFaces + f];
+    for (PetscInt f = 0; f < numFaces; ++f) {
+      for (PetscInt d = 0; d < dim; ++d) grad[f * dim + d] = ls->Binv[d * maxFaces + f];
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2208,7 +2201,7 @@ static PetscErrorCode PetscFVIntegrateRHSFunction_LeastSquares(PetscFV fvm, Pets
   void              *rctx;
   PetscScalar       *flux = fvm->fluxWork;
   const PetscScalar *constants;
-  PetscInt           dim, numConstants, pdim, Nc, totDim, off, f, d;
+  PetscInt           dim, numConstants, pdim, Nc, totDim, off;
 
   PetscFunctionBegin;
   PetscCall(PetscDSGetTotalComponents(prob, &Nc));
@@ -2219,9 +2212,9 @@ static PetscErrorCode PetscFVIntegrateRHSFunction_LeastSquares(PetscFV fvm, Pets
   PetscCall(PetscDSGetConstants(prob, &numConstants, &constants));
   PetscCall(PetscFVGetSpatialDimension(fvm, &dim));
   PetscCall(PetscFVGetNumComponents(fvm, &pdim));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     (*riemann)(dim, pdim, fgeom[f].centroid, fgeom[f].normal, &uL[f * Nc], &uR[f * Nc], numConstants, constants, flux, rctx);
-    for (d = 0; d < pdim; ++d) {
+    for (PetscInt d = 0; d < pdim; ++d) {
       fluxL[f * totDim + off + d] = flux[d] / neighborVol[f * 2 + 0];
       fluxR[f * totDim + off + d] = flux[d] / neighborVol[f * 2 + 1];
     }

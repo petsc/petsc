@@ -29,15 +29,15 @@ PetscErrorCode DMStagGetBoundaryTypes(DM dm, DMBoundaryType *boundaryTypeX, DMBo
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
   PetscCall(DMGetDimension(dm, &dim));
-  if (boundaryTypeX) *boundaryTypeX = stag->boundaryType[0];
-  if (boundaryTypeY && dim > 1) *boundaryTypeY = stag->boundaryType[1];
-  if (boundaryTypeZ && dim > 2) *boundaryTypeZ = stag->boundaryType[2];
+  if (boundaryTypeX != NULL) *boundaryTypeX = stag->boundaryType[0];
+  if (boundaryTypeY != NULL && dim > 1) *boundaryTypeY = stag->boundaryType[1];
+  if (boundaryTypeZ != NULL && dim > 2) *boundaryTypeZ = stag->boundaryType[2];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode DMStagGetProductCoordinateArrays_Private(DM dm, void *arrX, void *arrY, void *arrZ, PetscBool read)
 {
-  PetscInt  dim, d, dofCheck[DMSTAG_MAX_STRATA], s;
+  PetscInt  dim, dofCheck[DMSTAG_MAX_STRATA];
   DM        dmCoord;
   void     *arr[DMSTAG_MAX_DIM];
   PetscBool checkDof;
@@ -50,17 +50,17 @@ static PetscErrorCode DMStagGetProductCoordinateArrays_Private(DM dm, void *arrX
   arr[1] = arrY;
   arr[2] = arrZ;
   PetscCall(DMGetCoordinateDM(dm, &dmCoord));
-  PetscCheck(dmCoord, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM does not have a coordinate DM");
+  PetscCheck(dmCoord != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM does not have a coordinate DM");
   {
     PetscBool isProduct;
     DMType    dmType;
     PetscCall(DMGetType(dmCoord, &dmType));
     PetscCall(PetscStrcmp(DMPRODUCT, dmType, &isProduct));
-    PetscCheck(isProduct, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate DM is not of type DMPRODUCT");
+    PetscCheck(isProduct == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate DM is not of type DMPRODUCT");
   }
-  for (s = 0; s < DMSTAG_MAX_STRATA; ++s) dofCheck[s] = 0;
+  for (PetscInt s = 0; s < DMSTAG_MAX_STRATA; ++s) dofCheck[s] = 0;
   checkDof = PETSC_FALSE;
-  for (d = 0; d < dim; ++d) {
+  for (PetscInt d = 0; d < dim; ++d) {
     DM        subDM;
     DMType    dmType;
     PetscBool isStag;
@@ -68,28 +68,24 @@ static PetscErrorCode DMStagGetProductCoordinateArrays_Private(DM dm, void *arrX
     Vec       coord1d_local;
 
     /* Ignore unrequested arrays */
-    if (!arr[d]) continue;
+    if (arr[d] == NULL) continue;
 
     PetscCall(DMProductGetDM(dmCoord, d, &subDM));
-    PetscCheck(subDM, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate DM is missing sub DM %" PetscInt_FMT, d);
+    PetscCheck(subDM != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate DM is missing sub DM %" PetscInt_FMT, d);
     PetscCall(DMGetDimension(subDM, &subDim));
     PetscCheck(subDim == 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate sub-DM is not of dimension 1");
     PetscCall(DMGetType(subDM, &dmType));
     PetscCall(PetscStrcmp(DMSTAG, dmType, &isStag));
-    PetscCheck(isStag, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate sub-DM is not of type DMSTAG");
+    PetscCheck(isStag == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate sub-DM is not of type DMSTAG");
     PetscCall(DMStagGetDOF(subDM, &dof[0], &dof[1], &dof[2], &dof[3]));
-    if (!checkDof) {
-      for (s = 0; s < DMSTAG_MAX_STRATA; ++s) dofCheck[s] = dof[s];
+    if (checkDof == PETSC_FALSE) {
+      for (PetscInt s = 0; s < DMSTAG_MAX_STRATA; ++s) dofCheck[s] = dof[s];
       checkDof = PETSC_TRUE;
-    } else {
-      for (s = 0; s < DMSTAG_MAX_STRATA; ++s) PetscCheck(dofCheck[s] == dof[s], PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate sub-DMs have different dofs");
-    }
+    } else
+      for (PetscInt s = 0; s < DMSTAG_MAX_STRATA; ++s) PetscCheck(dofCheck[s] == dof[s], PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate sub-DMs have different dofs");
     PetscCall(DMGetCoordinatesLocal(subDM, &coord1d_local));
-    if (read) {
-      PetscCall(DMStagVecGetArrayRead(subDM, coord1d_local, arr[d]));
-    } else {
-      PetscCall(DMStagVecGetArray(subDM, coord1d_local, arr[d]));
-    }
+    if (read == PETSC_TRUE) PetscCall(DMStagVecGetArrayRead(subDM, coord1d_local, arr[d]));
+    else PetscCall(DMStagVecGetArray(subDM, coord1d_local, arr[d]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -189,41 +185,40 @@ PetscErrorCode DMStagGetProductCoordinateArraysRead(DM dm, void *arrX, void *arr
 PETSC_EXTERN PetscErrorCode DMStagGetProductCoordinateLocationSlot(DM dm, DMStagStencilLocation loc, PetscInt *slot)
 {
   DM       dmCoord;
-  PetscInt dim, dofCheck[DMSTAG_MAX_STRATA], s, d;
+  PetscInt dim, dofCheck[DMSTAG_MAX_STRATA];
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMGetCoordinateDM(dm, &dmCoord));
-  PetscCheck(dmCoord, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM does not have a coordinate DM");
+  PetscCheck(dmCoord != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM does not have a coordinate DM");
   {
     PetscBool isProduct;
     DMType    dmType;
     PetscCall(DMGetType(dmCoord, &dmType));
     PetscCall(PetscStrcmp(DMPRODUCT, dmType, &isProduct));
-    PetscCheck(isProduct, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate DM is not of type DMPRODUCT");
+    PetscCheck(isProduct == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate DM is not of type DMPRODUCT");
   }
-  for (s = 0; s < DMSTAG_MAX_STRATA; ++s) dofCheck[s] = 0;
-  for (d = 0; d < dim; ++d) {
+  for (PetscInt s = 0; s < DMSTAG_MAX_STRATA; ++s) dofCheck[s] = 0;
+  for (PetscInt d = 0; d < dim; ++d) {
     DM        subDM;
     DMType    dmType;
     PetscBool isStag;
     PetscInt  dof[DMSTAG_MAX_STRATA], subDim;
     PetscCall(DMProductGetDM(dmCoord, d, &subDM));
-    PetscCheck(subDM, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate DM is missing sub DM %" PetscInt_FMT, d);
+    PetscCheck(subDM != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate DM is missing sub DM %" PetscInt_FMT, d);
     PetscCall(DMGetDimension(subDM, &subDim));
     PetscCheck(subDim == 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate sub-DM is not of dimension 1");
     PetscCall(DMGetType(subDM, &dmType));
     PetscCall(PetscStrcmp(DMSTAG, dmType, &isStag));
-    PetscCheck(isStag, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate sub-DM is not of type DMSTAG");
+    PetscCheck(isStag == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate sub-DM is not of type DMSTAG");
     PetscCall(DMStagGetDOF(subDM, &dof[0], &dof[1], &dof[2], &dof[3]));
     if (d == 0) {
       const PetscInt component = 0;
-      for (s = 0; s < DMSTAG_MAX_STRATA; ++s) dofCheck[s] = dof[s];
+      for (PetscInt s = 0; s < DMSTAG_MAX_STRATA; ++s) dofCheck[s] = dof[s];
       PetscCall(DMStagGetLocationSlot(subDM, loc, component, slot));
-    } else {
-      for (s = 0; s < DMSTAG_MAX_STRATA; ++s) PetscCheck(dofCheck[s] == dof[s], PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate sub-DMs have different dofs");
-    }
+    } else
+      for (PetscInt s = 0; s < DMSTAG_MAX_STRATA; ++s) PetscCheck(dofCheck[s] == dof[s], PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate sub-DMs have different dofs");
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -264,15 +259,15 @@ PetscErrorCode DMStagGetCorners(DM dm, PetscInt *x, PetscInt *y, PetscInt *z, Pe
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  if (x) *x = stag->start[0];
-  if (y) *y = stag->start[1];
-  if (z) *z = stag->start[2];
-  if (m) *m = stag->n[0];
-  if (n) *n = stag->n[1];
-  if (p) *p = stag->n[2];
-  if (nExtrax) *nExtrax = stag->boundaryType[0] != DM_BOUNDARY_PERIODIC && stag->lastRank[0] ? 1 : 0;
-  if (nExtray) *nExtray = stag->boundaryType[1] != DM_BOUNDARY_PERIODIC && stag->lastRank[1] ? 1 : 0;
-  if (nExtraz) *nExtraz = stag->boundaryType[2] != DM_BOUNDARY_PERIODIC && stag->lastRank[2] ? 1 : 0;
+  if (x != NULL) *x = stag->start[0];
+  if (y != NULL) *y = stag->start[1];
+  if (z != NULL) *z = stag->start[2];
+  if (m != NULL) *m = stag->n[0];
+  if (n != NULL) *n = stag->n[1];
+  if (p != NULL) *p = stag->n[2];
+  if (nExtrax != NULL) *nExtrax = stag->boundaryType[0] != DM_BOUNDARY_PERIODIC && stag->lastRank[0] == PETSC_TRUE ? 1 : 0;
+  if (nExtray != NULL) *nExtray = stag->boundaryType[1] != DM_BOUNDARY_PERIODIC && stag->lastRank[1] == PETSC_TRUE ? 1 : 0;
+  if (nExtraz != NULL) *nExtraz = stag->boundaryType[2] != DM_BOUNDARY_PERIODIC && stag->lastRank[2] == PETSC_TRUE ? 1 : 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -300,10 +295,10 @@ PetscErrorCode DMStagGetDOF(DM dm, PetscInt *dof0, PetscInt *dof1, PetscInt *dof
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  if (dof0) *dof0 = stag->dof[0];
-  if (dof1) *dof1 = stag->dof[1];
-  if (dof2) *dof2 = stag->dof[2];
-  if (dof3) *dof3 = stag->dof[3];
+  if (dof0 != NULL) *dof0 = stag->dof[0];
+  if (dof1 != NULL) *dof1 = stag->dof[1];
+  if (dof2 != NULL) *dof2 = stag->dof[2];
+  if (dof3 != NULL) *dof3 = stag->dof[3];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -336,12 +331,12 @@ PetscErrorCode DMStagGetGhostCorners(DM dm, PetscInt *x, PetscInt *y, PetscInt *
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  if (x) *x = stag->startGhost[0];
-  if (y) *y = stag->startGhost[1];
-  if (z) *z = stag->startGhost[2];
-  if (m) *m = stag->nGhost[0];
-  if (n) *n = stag->nGhost[1];
-  if (p) *p = stag->nGhost[2];
+  if (x != NULL) *x = stag->startGhost[0];
+  if (y != NULL) *y = stag->startGhost[1];
+  if (z != NULL) *z = stag->startGhost[2];
+  if (m != NULL) *m = stag->nGhost[0];
+  if (n != NULL) *n = stag->nGhost[1];
+  if (p != NULL) *p = stag->nGhost[2];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -371,9 +366,9 @@ PetscErrorCode DMStagGetGlobalSizes(DM dm, PetscInt *M, PetscInt *N, PetscInt *P
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  if (M) *M = stag->N[0];
-  if (N) *N = stag->N[1];
-  if (P) *P = stag->N[2];
+  if (M != NULL) *M = stag->N[0];
+  if (N != NULL) *N = stag->N[1];
+  if (P != NULL) *P = stag->N[2];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -403,9 +398,9 @@ PetscErrorCode DMStagGetIsFirstRank(DM dm, PetscBool *isFirstRank0, PetscBool *i
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  if (isFirstRank0) *isFirstRank0 = stag->firstRank[0];
-  if (isFirstRank1) *isFirstRank1 = stag->firstRank[1];
-  if (isFirstRank2) *isFirstRank2 = stag->firstRank[2];
+  if (isFirstRank0 != NULL) *isFirstRank0 = stag->firstRank[0];
+  if (isFirstRank1 != NULL) *isFirstRank1 = stag->firstRank[1];
+  if (isFirstRank2 != NULL) *isFirstRank2 = stag->firstRank[2];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -435,9 +430,9 @@ PetscErrorCode DMStagGetIsLastRank(DM dm, PetscBool *isLastRank0, PetscBool *isL
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  if (isLastRank0) *isLastRank0 = stag->lastRank[0];
-  if (isLastRank1) *isLastRank1 = stag->lastRank[1];
-  if (isLastRank2) *isLastRank2 = stag->lastRank[2];
+  if (isLastRank0 != NULL) *isLastRank0 = stag->lastRank[0];
+  if (isLastRank1 != NULL) *isLastRank1 = stag->lastRank[1];
+  if (isLastRank2 != NULL) *isLastRank2 = stag->lastRank[2];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -467,9 +462,9 @@ PetscErrorCode DMStagGetLocalSizes(DM dm, PetscInt *m, PetscInt *n, PetscInt *p)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  if (m) *m = stag->n[0];
-  if (n) *n = stag->n[1];
-  if (p) *p = stag->n[2];
+  if (m != NULL) *m = stag->n[0];
+  if (n != NULL) *n = stag->n[1];
+  if (p != NULL) *p = stag->n[2];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -496,9 +491,9 @@ PetscErrorCode DMStagGetNumRanks(DM dm, PetscInt *nRanks0, PetscInt *nRanks1, Pe
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  if (nRanks0) *nRanks0 = stag->nRanks[0];
-  if (nRanks1) *nRanks1 = stag->nRanks[1];
-  if (nRanks2) *nRanks2 = stag->nRanks[2];
+  if (nRanks0 != NULL) *nRanks0 = stag->nRanks[0];
+  if (nRanks1 != NULL) *nRanks1 = stag->nRanks[1];
+  if (nRanks2 != NULL) *nRanks2 = stag->nRanks[2];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -529,7 +524,7 @@ PetscErrorCode DMStagGetEntries(DM dm, PetscInt *entries)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  if (entries) *entries = stag->entries;
+  if (entries != NULL) *entries = stag->entries;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -560,7 +555,7 @@ PetscErrorCode DMStagGetEntriesLocal(DM dm, PetscInt *entries)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  if (entries) *entries = stag->entriesGhost;
+  if (entries != NULL) *entries = stag->entriesGhost;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -589,7 +584,7 @@ PetscErrorCode DMStagGetEntriesPerElement(DM dm, PetscInt *entriesPerElement)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  if (entriesPerElement) *entriesPerElement = stag->entriesPerElement;
+  if (entriesPerElement != NULL) *entriesPerElement = stag->entriesPerElement;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -639,7 +634,7 @@ PetscErrorCode DMStagGetStencilWidth(DM dm, PetscInt *stencilWidth)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  if (stencilWidth) *stencilWidth = stag->stencilWidth;
+  if (stencilWidth != NULL) *stencilWidth = stag->stencilWidth;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -674,9 +669,9 @@ PetscErrorCode DMStagGetOwnershipRanges(DM dm, const PetscInt *lx[], const Petsc
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  if (lx) *lx = stag->l[0];
-  if (ly) *ly = stag->l[1];
-  if (lz) *lz = stag->l[2];
+  if (lx != NULL) *lx = stag->l[0];
+  if (ly != NULL) *ly = stag->l[1];
+  if (lz != NULL) *lz = stag->l[2];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -777,9 +772,9 @@ PetscErrorCode DMStagGetRefinementFactor(DM dm, PetscInt *refine_x, PetscInt *re
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  if (refine_x) *refine_x = stag->refineFactor[0];
-  if (refine_y) *refine_y = stag->refineFactor[1];
-  if (refine_z) *refine_z = stag->refineFactor[2];
+  if (refine_x != NULL) *refine_x = stag->refineFactor[0];
+  if (refine_y != NULL) *refine_y = stag->refineFactor[1];
+  if (refine_z != NULL) *refine_z = stag->refineFactor[2];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -805,16 +800,14 @@ PetscErrorCode DMStagGetRefinementFactor(DM dm, PetscInt *refine_x, PetscInt *re
 @*/
 PetscErrorCode DMStagMigrateVec(DM dm, Vec vec, DM dmTo, Vec vecTo)
 {
-  DM_Stag *const     stag   = (DM_Stag *)dm->data;
-  DM_Stag *const     stagTo = (DM_Stag *)dmTo->data;
-  PetscInt           nLocalTo, nLocal, dim, i, j, k;
+  DM_Stag *const stag = (DM_Stag *)dm->data, *const stagTo = (DM_Stag *)dmTo->data;
+  PetscInt           nLocalTo, nLocal, dim;
   PetscInt           start[DMSTAG_MAX_DIM], startGhost[DMSTAG_MAX_DIM], n[DMSTAG_MAX_DIM], nExtra[DMSTAG_MAX_DIM], offset[DMSTAG_MAX_DIM];
   Vec                vecToLocal, vecLocal;
   PetscBool          compatible, compatibleSet;
   const PetscScalar *arr;
   PetscScalar       *arrTo;
-  const PetscInt     epe   = stag->entriesPerElement;
-  const PetscInt     epeTo = stagTo->entriesPerElement;
+  const PetscInt     epe = stag->entriesPerElement, epeTo = stagTo->entriesPerElement;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
@@ -822,14 +815,14 @@ PetscErrorCode DMStagMigrateVec(DM dm, Vec vec, DM dmTo, Vec vecTo)
   PetscValidHeaderSpecificType(dmTo, DM_CLASSID, 3, DMSTAG);
   PetscValidHeaderSpecific(vecTo, VEC_CLASSID, 4);
   PetscCall(DMGetCompatibility(dm, dmTo, &compatible, &compatibleSet));
-  PetscCheck(compatibleSet && compatible, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_INCOMP, "DMStag objects must be shown to be compatible");
+  PetscCheck(compatibleSet == PETSC_TRUE && compatible == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_INCOMP, "DMStag objects must be shown to be compatible");
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(VecGetLocalSize(vec, &nLocal));
   PetscCall(VecGetLocalSize(vecTo, &nLocalTo));
   PetscCheck(nLocal == stag->entries && nLocalTo == stagTo->entries, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Vector migration only implemented for global vector to global vector.");
   PetscCall(DMStagGetCorners(dm, &start[0], &start[1], &start[2], &n[0], &n[1], &n[2], &nExtra[0], &nExtra[1], &nExtra[2]));
   PetscCall(DMStagGetGhostCorners(dm, &startGhost[0], &startGhost[1], &startGhost[2], NULL, NULL, NULL));
-  for (i = 0; i < DMSTAG_MAX_DIM; ++i) offset[i] = start[i] - startGhost[i];
+  for (PetscInt i = 0; i < DMSTAG_MAX_DIM; ++i) offset[i] = start[i] - startGhost[i];
 
   /* Proceed by transferring to a local vector, copying, and transferring back to a global vector */
   PetscCall(DMGetLocalVector(dm, &vecLocal));
@@ -840,7 +833,7 @@ PetscErrorCode DMStagMigrateVec(DM dm, Vec vec, DM dmTo, Vec vecTo)
   PetscCall(VecGetArray(vecToLocal, &arrTo));
   /* Note that some superfluous copying of entries on partial dummy elements is done */
   if (dim == 1) {
-    for (i = offset[0]; i < offset[0] + n[0] + nExtra[0]; ++i) {
+    for (PetscInt i = offset[0]; i < offset[0] + n[0] + nExtra[0]; ++i) {
       PetscInt d = 0, dTo = 0, b = 0, bTo = 0;
       for (PetscInt si = 0; si < 2; ++si) {
         b += stag->dof[si];
@@ -851,12 +844,10 @@ PetscErrorCode DMStagMigrateVec(DM dm, Vec vec, DM dmTo, Vec vecTo)
       }
     }
   } else if (dim == 2) {
-    const PetscInt epr   = stag->nGhost[0] * epe;
-    const PetscInt eprTo = stagTo->nGhost[0] * epeTo;
-    for (j = offset[1]; j < offset[1] + n[1] + nExtra[1]; ++j) {
-      for (i = offset[0]; i < offset[0] + n[0] + nExtra[0]; ++i) {
-        const PetscInt base   = j * epr + i * epe;
-        const PetscInt baseTo = j * eprTo + i * epeTo;
+    const PetscInt epr = stag->nGhost[0] * epe, eprTo = stagTo->nGhost[0] * epeTo;
+    for (PetscInt j = offset[1]; j < offset[1] + n[1] + nExtra[1]; ++j) {
+      for (PetscInt i = offset[0]; i < offset[0] + n[0] + nExtra[0]; ++i) {
+        const PetscInt base = j * epr + i * epe, baseTo = j * eprTo + i * epeTo;
         PetscInt       d = 0, dTo = 0, b = 0, bTo = 0;
         const PetscInt s[4] = {0, 1, 1, 2}; /* Dimensions of points, in order */
         for (PetscInt si = 0; si < 4; ++si) {
@@ -868,18 +859,21 @@ PetscErrorCode DMStagMigrateVec(DM dm, Vec vec, DM dmTo, Vec vecTo)
         }
       }
     }
-  } else if (dim == 3) {
-    const PetscInt epr   = stag->nGhost[0] * epe;
-    const PetscInt eprTo = stagTo->nGhost[0] * epeTo;
-    const PetscInt epl   = stag->nGhost[1] * epr;
-    const PetscInt eplTo = stagTo->nGhost[1] * eprTo;
-    for (k = offset[2]; k < offset[2] + n[2] + nExtra[2]; ++k) {
-      for (j = offset[1]; j < offset[1] + n[1] + nExtra[1]; ++j) {
-        for (i = offset[0]; i < offset[0] + n[0] + nExtra[0]; ++i) {
+  } else {
+    PetscInt epr, eprTo, epl, eplTo;
+
+    PetscCheck(dim == 3, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported dimension %" PetscInt_FMT, dim);
+    epr   = stag->nGhost[0] * epe;
+    eprTo = stagTo->nGhost[0] * epeTo;
+    epl   = stag->nGhost[1] * epr;
+    eplTo = stagTo->nGhost[1] * eprTo;
+
+    for (PetscInt k = offset[2]; k < offset[2] + n[2] + nExtra[2]; ++k) {
+      for (PetscInt j = offset[1]; j < offset[1] + n[1] + nExtra[1]; ++j) {
+        for (PetscInt i = offset[0]; i < offset[0] + n[0] + nExtra[0]; ++i) {
           PetscInt       d = 0, dTo = 0, b = 0, bTo = 0;
-          const PetscInt base   = k * epl + j * epr + i * epe;
-          const PetscInt baseTo = k * eplTo + j * eprTo + i * epeTo;
-          const PetscInt s[8]   = {0, 1, 1, 2, 1, 2, 2, 3}; /* dimensions of points, in order */
+          const PetscInt base = k * epl + j * epr + i * epe, baseTo = k * eplTo + j * eprTo + i * epeTo;
+          const PetscInt s[8] = {0, 1, 1, 2, 1, 2, 2, 3}; /* dimensions of points, in order */
           for (PetscInt is = 0; is < 8; ++is) {
             b += stag->dof[s[is]];
             bTo += stagTo->dof[s[is]];
@@ -890,7 +884,7 @@ PetscErrorCode DMStagMigrateVec(DM dm, Vec vec, DM dmTo, Vec vecTo)
         }
       }
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported dimension %" PetscInt_FMT, dim);
+  }
   PetscCall(VecRestoreArrayRead(vecLocal, &arr));
   PetscCall(VecRestoreArray(vecToLocal, &arrTo));
   PetscCall(DMRestoreLocalVector(dm, &vecLocal));
@@ -939,7 +933,7 @@ PetscErrorCode DMStagPopulateLocalToGlobalInjective(DM dm)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  if (stag->ltog_injective) PetscFunctionReturn(PETSC_SUCCESS); /* Don't re-populate */
+  if (stag->ltog_injective != NULL) PetscFunctionReturn(PETSC_SUCCESS); /* Don't re-populate */
   PetscCall(DMGetDimension(dm, &dim));
   switch (dim) {
   case 1:
@@ -959,7 +953,7 @@ PetscErrorCode DMStagPopulateLocalToGlobalInjective(DM dm)
 
 static PetscErrorCode DMStagRestoreProductCoordinateArrays_Private(DM dm, void *arrX, void *arrY, void *arrZ, PetscBool read)
 {
-  PetscInt dim, d;
+  PetscInt dim;
   void    *arr[DMSTAG_MAX_DIM];
   DM       dmCoord;
 
@@ -971,20 +965,17 @@ static PetscErrorCode DMStagRestoreProductCoordinateArrays_Private(DM dm, void *
   arr[1] = arrY;
   arr[2] = arrZ;
   PetscCall(DMGetCoordinateDM(dm, &dmCoord));
-  for (d = 0; d < dim; ++d) {
+  for (PetscInt d = 0; d < dim; ++d) {
     DM  subDM;
     Vec coord1d_local;
 
     /* Ignore unrequested arrays */
-    if (!arr[d]) continue;
+    if (arr[d] == NULL) continue;
 
     PetscCall(DMProductGetDM(dmCoord, d, &subDM));
     PetscCall(DMGetCoordinatesLocal(subDM, &coord1d_local));
-    if (read) {
-      PetscCall(DMStagVecRestoreArrayRead(subDM, coord1d_local, arr[d]));
-    } else {
-      PetscCall(DMStagVecRestoreArray(subDM, coord1d_local, arr[d]));
-    }
+    if (read == PETSC_TRUE) PetscCall(DMStagVecRestoreArrayRead(subDM, coord1d_local, arr[d]));
+    else PetscCall(DMStagVecRestoreArray(subDM, coord1d_local, arr[d]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1082,7 +1073,7 @@ PetscErrorCode DMStagSetBoundaryTypes(DM dm, DMBoundaryType boundaryType0, DMBou
   PetscValidLogicalCollectiveEnum(dm, boundaryType0, 2);
   if (dim > 1) PetscValidLogicalCollectiveEnum(dm, boundaryType1, 3);
   if (dim > 2) PetscValidLogicalCollectiveEnum(dm, boundaryType2, 4);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   stag->boundaryType[0] = boundaryType0;
   if (dim > 1) stag->boundaryType[1] = boundaryType1;
   if (dim > 2) stag->boundaryType[2] = boundaryType2;
@@ -1143,7 +1134,7 @@ PetscErrorCode DMStagSetDOF(DM dm, PetscInt dof0, PetscInt dof1, PetscInt dof2, 
   PetscValidLogicalCollectiveInt(dm, dof1, 3);
   PetscValidLogicalCollectiveInt(dm, dof2, 4);
   PetscValidLogicalCollectiveInt(dm, dof3, 5);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   PetscCall(DMGetDimension(dm, &dim));
   PetscCheck(dof0 >= 0, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "dof0 cannot be negative");
   PetscCheck(dof1 >= 0, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "dof1 cannot be negative");
@@ -1184,7 +1175,7 @@ PetscErrorCode DMStagSetNumRanks(DM dm, PetscInt nRanks0, PetscInt nRanks1, Pets
   PetscValidLogicalCollectiveInt(dm, nRanks0, 2);
   PetscValidLogicalCollectiveInt(dm, nRanks1, 3);
   PetscValidLogicalCollectiveInt(dm, nRanks2, 4);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   PetscCall(DMGetDimension(dm, &dim));
   PetscCheck(nRanks0 == PETSC_DECIDE || nRanks0 >= 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "number of ranks in X direction cannot be less than 1");
   PetscCheck(dim <= 1 || nRanks1 == PETSC_DECIDE || nRanks1 >= 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "number of ranks in Y direction cannot be less than 1");
@@ -1215,7 +1206,7 @@ PetscErrorCode DMStagSetStencilType(DM dm, DMStagStencilType stencilType)
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
   PetscValidLogicalCollectiveEnum(dm, stencilType, 2);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   stag->stencilType = stencilType;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1243,7 +1234,7 @@ PetscErrorCode DMStagSetStencilWidth(DM dm, PetscInt stencilWidth)
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
   PetscValidLogicalCollectiveInt(dm, stencilWidth, 2);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   PetscCheck(stencilWidth >= 0, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Stencil width must be non-negative");
   stag->stencilWidth = stencilWidth;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1274,7 +1265,7 @@ PetscErrorCode DMStagSetGlobalSizes(DM dm, PetscInt N0, PetscInt N1, PetscInt N2
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   PetscCall(DMGetDimension(dm, &dim));
   PetscCheck(N0 >= 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_SIZ, "Number of elements in X direction must be positive");
   PetscCheck(dim <= 1 || N1 >= 0, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_SIZ, "Number of elements in Y direction must be positive");
@@ -1307,19 +1298,19 @@ PetscErrorCode DMStagSetOwnershipRanges(DM dm, const PetscInt lx[], const PetscI
 {
   DM_Stag *const  stag = (DM_Stag *)dm->data;
   const PetscInt *lin[3];
-  PetscInt        d, dim;
+  PetscInt        dim;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   lin[0] = lx;
   lin[1] = ly;
   lin[2] = lz;
   PetscCall(DMGetDimension(dm, &dim));
-  for (d = 0; d < dim; ++d) {
-    if (lin[d]) {
+  for (PetscInt d = 0; d < dim; ++d) {
+    if (lin[d] != NULL) {
       PetscCheck(stag->nRanks[d] >= 0, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot set ownership ranges before setting number of ranks");
-      if (!stag->l[d]) PetscCall(PetscMalloc1(stag->nRanks[d], &stag->l[d]));
+      if (stag->l[d] == NULL) PetscCall(PetscMalloc1(stag->nRanks[d], &stag->l[d]));
       PetscCall(PetscArraycpy(stag->l[d], lin[d], stag->nRanks[d]));
     }
   }
@@ -1393,15 +1384,15 @@ PetscErrorCode DMStagSetUniformCoordinates(DM dm, PetscReal xmin, PetscReal xmax
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  PetscCheck(dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
-  PetscCheck(stag->coordinateDMType, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "You must first call DMStagSetCoordinateDMType()");
+  PetscCheck(dm->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
+  PetscCheck(stag->coordinateDMType != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "You must first call DMStagSetCoordinateDMType()");
   PetscCall(PetscStrcmp(stag->coordinateDMType, DMSTAG, &flg_stag));
   PetscCall(PetscStrcmp(stag->coordinateDMType, DMPRODUCT, &flg_product));
-  if (flg_stag) {
-    PetscCall(DMStagSetUniformCoordinatesExplicit(dm, xmin, xmax, ymin, ymax, zmin, zmax));
-  } else if (flg_product) {
+  if (flg_stag == PETSC_TRUE) PetscCall(DMStagSetUniformCoordinatesExplicit(dm, xmin, xmax, ymin, ymax, zmin, zmax));
+  else {
+    PetscCheck(flg_product == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported DM Type %s", stag->coordinateDMType);
     PetscCall(DMStagSetUniformCoordinatesProduct(dm, xmin, xmax, ymin, ymax, zmin, zmax));
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported DM Type %s", stag->coordinateDMType);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1440,9 +1431,9 @@ PetscErrorCode DMStagSetUniformCoordinatesExplicit(DM dm, PetscReal xmin, PetscR
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  PetscCheck(dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
+  PetscCheck(dm->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
   PetscCall(PetscStrcmp(stag->coordinateDMType, DMSTAG, &flg));
-  PetscCheck(!stag->coordinateDMType || flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Refusing to change an already-set DM coordinate type");
+  PetscCheck(stag->coordinateDMType == NULL || flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Refusing to change an already-set DM coordinate type");
   PetscCall(DMStagSetCoordinateDMType(dm, DMSTAG));
   PetscCall(DMGetDimension(dm, &dim));
   switch (dim) {
@@ -1496,14 +1487,14 @@ PetscErrorCode DMStagSetUniformCoordinatesProduct(DM dm, PetscReal xmin, PetscRe
 {
   DM_Stag *const stag = (DM_Stag *)dm->data;
   DM             dmc;
-  PetscInt       dim, d, dof0, dof1;
+  PetscInt       dim, dof0, dof1;
   PetscBool      flg;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
-  PetscCheck(dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
+  PetscCheck(dm->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
   PetscCall(PetscStrcmp(stag->coordinateDMType, DMPRODUCT, &flg));
-  PetscCheck(!stag->coordinateDMType || flg, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Refusing to change an already-set DM coordinate type");
+  PetscCheck(stag->coordinateDMType == NULL || flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Refusing to change an already-set DM coordinate type");
   PetscCall(DMStagSetCoordinateDMType(dm, DMPRODUCT));
   PetscCall(DMGetCoordinateDM(dm, &dmc));
   PetscCall(DMGetDimension(dm, &dim));
@@ -1513,7 +1504,7 @@ PetscErrorCode DMStagSetUniformCoordinatesProduct(DM dm, PetscReal xmin, PetscRe
   dof0 = 1;
   dof1 = 1;
 
-  for (d = 0; d < dim; ++d) {
+  for (PetscInt d = 0; d < dim; ++d) {
     DM                subdm;
     MPI_Comm          subcomm;
     PetscMPIInt       color;
@@ -1603,8 +1594,7 @@ PetscErrorCode DMStagSetUniformCoordinatesProduct(DM dm, PetscReal xmin, PetscRe
 PetscErrorCode DMStagVecGetArray(DM dm, Vec vec, void *array)
 {
   DM_Stag *const stag = (DM_Stag *)dm->data;
-  PetscInt       dim;
-  PetscInt       nLocal;
+  PetscInt       dim, nLocal;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
@@ -1652,8 +1642,7 @@ PetscErrorCode DMStagVecGetArray(DM dm, Vec vec, void *array)
 PetscErrorCode DMStagVecGetArrayRead(DM dm, Vec vec, void *array)
 {
   DM_Stag *const stag = (DM_Stag *)dm->data;
-  PetscInt       dim;
-  PetscInt       nLocal;
+  PetscInt       dim, nLocal;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
@@ -1696,8 +1685,7 @@ PetscErrorCode DMStagVecGetArrayRead(DM dm, Vec vec, void *array)
 PetscErrorCode DMStagVecRestoreArray(DM dm, Vec vec, void *array)
 {
   DM_Stag *const stag = (DM_Stag *)dm->data;
-  PetscInt       dim;
-  PetscInt       nLocal;
+  PetscInt       dim, nLocal;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
@@ -1740,8 +1728,7 @@ PetscErrorCode DMStagVecRestoreArray(DM dm, Vec vec, void *array)
 PetscErrorCode DMStagVecRestoreArrayRead(DM dm, Vec vec, void *array)
 {
   DM_Stag *const stag = (DM_Stag *)dm->data;
-  PetscInt       dim;
-  PetscInt       nLocal;
+  PetscInt       dim, nLocal;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);

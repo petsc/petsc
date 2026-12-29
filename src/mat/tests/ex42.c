@@ -9,7 +9,7 @@ Input arguments are:\n\
 
 int main(int argc, char **args)
 {
-  PetscInt    nd = 2, ov = 1, i, j, lsize, m, n, *idx, bs;
+  PetscInt    nd = 2, ov = 1, lsize, m, n, *idx, bs;
   PetscMPIInt rank, size;
   PetscBool   flg;
   Mat         A, B, *submatA, *submatB;
@@ -56,38 +56,38 @@ int main(int argc, char **args)
   PetscCall(PetscMalloc1(nd, &is1));
   PetscCall(PetscMalloc1(nd, &is2));
   PetscCall(PetscMalloc1(m, &idx));
-  for (i = 0; i < m; i++) idx[i] = i;
+  for (PetscInt i = 0; i < m; i++) idx[i] = i;
 
   /* Create the random Index Sets */
-  for (i = 0; i < nd; i++) {
+  for (PetscInt i = 0; i < nd; i++) {
     /* Skip a few,so that the IS on different procs are different*/
-    for (j = 0; j < rank; j++) PetscCall(PetscRandomGetValue(r, &rand));
+    for (PetscInt j = 0; j < rank; j++) PetscCall(PetscRandomGetValue(r, &rand));
     PetscCall(PetscRandomGetValue(r, &rand));
     lsize = (PetscInt)(rand * (m / bs));
     /* shuffle */
-    for (j = 0; j < lsize; j++) {
-      PetscInt k, swap, l;
+    for (PetscInt j = 0; j < lsize; j++) {
+      PetscInt k, swap;
 
       PetscCall(PetscRandomGetValue(r, &rand));
       k = j + (PetscInt)(rand * ((m / bs) - j));
-      for (l = 0; l < bs; l++) {
+      for (PetscInt l = 0; l < bs; l++) {
         swap            = idx[bs * j + l];
         idx[bs * j + l] = idx[bs * k + l];
         idx[bs * k + l] = swap;
       }
     }
-    if (!test_unsorted) PetscCall(PetscSortInt(lsize * bs, idx));
+    if (test_unsorted == PETSC_FALSE) PetscCall(PetscSortInt(lsize * bs, idx));
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, lsize * bs, idx, PETSC_COPY_VALUES, is1 + i));
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, lsize * bs, idx, PETSC_COPY_VALUES, is2 + i));
     PetscCall(ISSetBlockSize(is1[i], bs));
     PetscCall(ISSetBlockSize(is2[i], bs));
   }
 
-  if (!test_unsorted) {
+  if (test_unsorted == PETSC_FALSE) {
     PetscCall(MatIncreaseOverlap(A, nd, is1, ov));
     PetscCall(MatIncreaseOverlap(B, nd, is2, ov));
 
-    for (i = 0; i < nd; ++i) {
+    for (PetscInt i = 0; i < nd; ++i) {
       PetscCall(ISSort(is1[i]));
       PetscCall(ISSort(is2[i]));
     }
@@ -97,13 +97,13 @@ int main(int argc, char **args)
   PetscCall(MatCreateSubMatrices(B, nd, is2, is2, MAT_INITIAL_MATRIX, &submatB));
 
   /* Now see if the serial and parallel case have the same answers */
-  for (i = 0; i < nd; ++i) {
+  for (PetscInt i = 0; i < nd; ++i) {
     PetscCall(MatEqual(submatA[i], submatB[i], &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%" PetscInt_FMT "-th parallel submatA != seq submatB", i);
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%" PetscInt_FMT "-th parallel submatA != seq submatB", i);
   }
 
   /* Free Allocated Memory */
-  for (i = 0; i < nd; ++i) {
+  for (PetscInt i = 0; i < nd; ++i) {
     PetscCall(ISDestroy(&is1[i]));
     PetscCall(ISDestroy(&is2[i]));
   }

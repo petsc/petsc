@@ -9,11 +9,8 @@ static PetscErrorCode TransposeAXPY(Mat C, PetscScalar alpha, Mat mat, PetscErro
 
   PetscFunctionBegin;
   PetscCall(MatGetType(mat, &mtype));
-  if (f == MatCreateTranspose) {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nMatAXPY:  (C^T)^T = (C^T)^T + alpha * A, C=A, SAME_NONZERO_PATTERN\n"));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nMatAXPY:  (C^H)^H = (C^H)^H + alpha * A, C=A, SAME_NONZERO_PATTERN\n"));
-  }
+  if (f == MatCreateTranspose) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nMatAXPY:  (C^T)^T = (C^T)^T + alpha * A, C=A, SAME_NONZERO_PATTERN\n"));
+  else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nMatAXPY:  (C^H)^H = (C^H)^H + alpha * A, C=A, SAME_NONZERO_PATTERN\n"));
   PetscCall(MatDuplicate(mat, MAT_COPY_VALUES, &C));
   PetscCall(f(C, &D));
   PetscCall(f(D, &E));
@@ -23,16 +20,10 @@ static PetscErrorCode TransposeAXPY(Mat C, PetscScalar alpha, Mat mat, PetscErro
   PetscCall(MatDestroy(&E));
   PetscCall(MatDestroy(&D));
   PetscCall(MatDestroy(&C));
-  if (f == MatCreateTranspose) {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  C = C + alpha * (A^T)^T, C=A, SAME_NONZERO_PATTERN\n"));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  C = C + alpha * (A^H)^H, C=A, SAME_NONZERO_PATTERN\n"));
-  }
-  if (f == MatCreateTranspose) {
-    PetscCall(MatTranspose(mat, MAT_INITIAL_MATRIX, &D));
-  } else {
-    PetscCall(MatHermitianTranspose(mat, MAT_INITIAL_MATRIX, &D));
-  }
+  if (f == MatCreateTranspose) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  C = C + alpha * (A^T)^T, C=A, SAME_NONZERO_PATTERN\n"));
+  else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  C = C + alpha * (A^H)^H, C=A, SAME_NONZERO_PATTERN\n"));
+  if (f == MatCreateTranspose) PetscCall(MatTranspose(mat, MAT_INITIAL_MATRIX, &D));
+  else PetscCall(MatHermitianTranspose(mat, MAT_INITIAL_MATRIX, &D));
   PetscCall(f(D, &E));
   PetscCall(MatDuplicate(mat, MAT_COPY_VALUES, &C));
   PetscCall(MatAXPY(C, alpha, E, SAME_NONZERO_PATTERN));
@@ -40,11 +31,8 @@ static PetscErrorCode TransposeAXPY(Mat C, PetscScalar alpha, Mat mat, PetscErro
   PetscCall(MatDestroy(&E));
   PetscCall(MatDestroy(&D));
   PetscCall(MatDestroy(&C));
-  if (f == MatCreateTranspose) {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  (C^T)^T = (C^T)^T + alpha * (A^T)^T, C=A, SAME_NONZERO_PATTERN\n"));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  (C^H)^H = (C^H)^H + alpha * (A^H)^H, C=A, SAME_NONZERO_PATTERN\n"));
-  }
+  if (f == MatCreateTranspose) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  (C^T)^T = (C^T)^T + alpha * (A^T)^T, C=A, SAME_NONZERO_PATTERN\n"));
+  else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  (C^H)^H = (C^H)^H + alpha * (A^H)^H, C=A, SAME_NONZERO_PATTERN\n"));
   PetscCall(MatDuplicate(mat, MAT_COPY_VALUES, &C));
   PetscCall(f(C, &D));
   PetscCall(f(D, &E));
@@ -78,7 +66,7 @@ static PetscErrorCode TransposeAXPY(Mat C, PetscScalar alpha, Mat mat, PetscErro
 int main(int argc, char **argv)
 {
   Mat         mat, tmat = NULL;
-  PetscInt    m = 7, n, i, j, rstart, rend, rect = 0;
+  PetscInt    m = 7, n, j, rstart, rend, rect = 0;
   PetscMPIInt size, rank;
   PetscBool   flg;
   PetscScalar v, alpha;
@@ -92,23 +80,23 @@ int main(int argc, char **argv)
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   n = m;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-rectA", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     n += 2;
     rect = 1;
   }
   PetscCall(PetscOptionsHasName(NULL, NULL, "-rectB", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     n -= 2;
     rect = 1;
   }
 
-  /* ------- Assemble matrix --------- */
+  // Assemble matrix
   PetscCall(MatCreate(PETSC_COMM_WORLD, &mat));
   PetscCall(MatSetSizes(mat, PETSC_DECIDE, PETSC_DECIDE, m, n));
   PetscCall(MatSetFromOptions(mat));
   PetscCall(MatSetUp(mat));
   PetscCall(MatGetOwnershipRange(mat, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     for (j = 0; j < n; j++) {
       v = 10.0 * i + j + 1.0;
       PetscCall(MatSetValues(mat, 1, &i, 1, &j, &v, INSERT_VALUES));
@@ -117,7 +105,7 @@ int main(int argc, char **argv)
   PetscCall(MatAssemblyBegin(mat, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(mat, MAT_FINAL_ASSEMBLY));
 
-  /* ----------------- Test MatNorm()  ----------------- */
+  // Test MatNorm()
   PetscCall(MatNorm(mat, NORM_FROBENIUS, &normf));
   PetscCall(MatNorm(mat, NORM_1, &norm1));
   PetscCall(MatNorm(mat, NORM_INFINITY, &normi));
@@ -136,10 +124,10 @@ int main(int argc, char **argv)
     for (PetscInt t = 0; t < 3; t++) {
       PetscCall(MatNorm(C, types[t], &nc));
       PetscCall(MatNorm(D, types[t], &nd));
-      PetscCheck(PetscIsCloseAtTol(nd, nc, PETSC_SMALL, 0.0), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "NORM_%s of -A is %g, but %g for a MATAIJ copy of A", NormTypes[types[t]], (double)nd, (double)nc);
+      PetscCheck(PetscIsCloseAtTol(nd, nc, PETSC_SMALL, 0.0) == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "NORM_%s of -A is %g, but %g for a MATAIJ copy of A", NormTypes[types[t]], (double)nd, (double)nc);
     }
     PetscCall(MatHasOperation(D, MATOP_GET_ROW_SUM_ABS, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       Vec vc, vd;
 
       PetscCall(MatCreateVecs(C, NULL, &vc));
@@ -156,7 +144,7 @@ int main(int argc, char **argv)
     PetscCall(MatDestroy(&C));
   }
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_comm_self", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     /* Each rank builds its own matrix of the requested type on PETSC_COMM_SELF, so a parallel type has a single-rank
        communicator even when PETSC_COMM_WORLD has several. The entries are negative so that the row sums only match
        if absolute values are taken, and they depend on the rank to keep the matrices distinct */
@@ -168,7 +156,7 @@ int main(int argc, char **argv)
     PetscCall(MatSetSizes(D, m, n, m, n));
     PetscCall(MatSetFromOptions(D));
     PetscCall(MatSetUp(D));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       for (j = 0; j < n; j++) {
         v = -(i + j + rank + 1.0);
         PetscCall(MatSetValues(D, 1, &i, 1, &j, &v, INSERT_VALUES));
@@ -190,9 +178,9 @@ int main(int argc, char **argv)
     PetscCall(MatDestroy(&C));
   }
 
-  /* --------------- Test MatTranspose()  -------------- */
+  // Test MatTranspose()
   PetscCall(PetscOptionsHasName(NULL, NULL, "-in_place", &flg));
-  if (!rect && flg) {
+  if (!rect && flg == PETSC_TRUE) {
     PetscCall(MatTranspose(mat, MAT_REUSE_MATRIX, &mat)); /* in-place transpose */
     tmat = mat;
     mat  = NULL;
@@ -200,7 +188,7 @@ int main(int argc, char **argv)
     PetscCall(MatTranspose(mat, MAT_INITIAL_MATRIX, &tmat));
   }
 
-  /* ----------------- Test MatNorm()  ----------------- */
+  // Test MatNorm()
   /* Print info about transpose matrix */
   PetscCall(MatNorm(tmat, NORM_FROBENIUS, &normf));
   PetscCall(MatNorm(tmat, NORM_1, &norm1));
@@ -208,8 +196,8 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "B = A^T: Frobenius norm = %g, one norm = %g, infinity norm = %g\n", (double)normf, (double)norm1, (double)normi));
   PetscCall(MatView(tmat, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* ----------------- Test MatAXPY(), MatAYPX()  ----------------- */
-  if (mat && !rect) {
+  // Test MatAXPY(), MatAYPX()
+  if (mat != NULL && !rect) {
     alpha = 1.0;
     PetscCall(PetscOptionsGetScalar(NULL, NULL, "-alpha", &alpha, NULL));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  B = B + alpha * A\n"));
@@ -229,7 +217,7 @@ int main(int argc, char **argv)
       PetscCall(MatAYPX(A, 2.0, A, SAME_NONZERO_PATTERN));
       PetscCall(MatScale(B, 3.0));
       PetscCall(MatEqual(A, B, &equal));
-      PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatAYPX() failed when Y == X");
+      PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatAYPX() failed when Y == X");
       PetscCall(MatDestroy(&A));
       PetscCall(MatDestroy(&B));
     }
@@ -256,7 +244,7 @@ int main(int argc, char **argv)
     PetscCall(MatSetUp(matB));
     PetscCall(MatGetOwnershipRange(matB, &rstart, &rend));
     if (rstart % 2 != 0) rstart++;
-    for (i = rstart; i < rend; i += 2) {
+    for (PetscInt i = rstart; i < rend; i += 2) {
       for (j = 0; j < n; j += 2) {
         v = 10.0 * i + j + 1.0;
         PetscCall(MatSetValues(matB, 1, &i, 1, &j, &v, INSERT_VALUES));

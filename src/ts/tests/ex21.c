@@ -1,7 +1,6 @@
 static char help[] = "Solves a time-dependent nonlinear PDE.\n";
 
-/* ------------------------------------------------------------------------
-
+/*
    This program solves the two-dimensional time-dependent Bratu problem
        u_t = u_xx +  u_yy + \lambda*exp(u),
    on the domain 0 <= x,y <= 1,
@@ -14,8 +13,7 @@ static char help[] = "Solves a time-dependent nonlinear PDE.\n";
    uniform grid spacings hx,hy:
        u_xx = (u_{i+1} - 2u_{i} + u_{i-1})/(hx^2)
        u_yy = (u_{j+1} - 2u_{j} + u_{j-1})/(hy^2)
-
-  ------------------------------------------------------------------------- */
+*/
 
 #include <petscdmda.h>
 #include <petscts.h>
@@ -33,7 +31,6 @@ typedef struct {
  */
 static PetscErrorCode FormIFunctionLocal(DMDALocalInfo *info, PetscReal t, PetscScalar **x, PetscScalar **xdot, PetscScalar **f, AppCtx *app)
 {
-  PetscInt    i, j;
   PetscReal   lambda, hx, hy;
   PetscScalar ut, u, ue, uw, un, us, uxx, uyy;
 
@@ -45,8 +42,8 @@ static PetscErrorCode FormIFunctionLocal(DMDALocalInfo *info, PetscReal t, Petsc
   /*
      Compute RHS function over the locally owned part of the grid
   */
-  for (j = info->ys; j < info->ys + info->ym; j++) {
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) {
         /* boundary points */
         f[j][i] = x[j][i] - (PetscReal)0;
@@ -73,7 +70,7 @@ static PetscErrorCode FormIFunctionLocal(DMDALocalInfo *info, PetscReal t, Petsc
 */
 static PetscErrorCode FormIJacobianLocal(DMDALocalInfo *info, PetscReal t, PetscScalar **x, PetscScalar **xdot, PetscScalar shift, Mat jac, Mat jacpre, AppCtx *app)
 {
-  PetscInt    i, j, k;
+  PetscInt    k;
   MatStencil  col[5], row;
   PetscScalar v[5], lambda, hx, hy;
 
@@ -85,8 +82,8 @@ static PetscErrorCode FormIJacobianLocal(DMDALocalInfo *info, PetscReal t, Petsc
   /*
      Compute Jacobian entries for the locally owned part of the grid
   */
-  for (j = info->ys; j < info->ys + info->ym; j++) {
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       row.j = j;
       row.i = i;
       k     = 0;
@@ -139,14 +136,10 @@ int main(int argc, char **argv)
   Vec             U;  /* solution vector */
   DMBoundaryType  bt = DM_BOUNDARY_NONE;
   DMDAStencilType st = DMDA_STENCIL_STAR;
-  PetscInt        sw = 1;
-  PetscInt        N  = 17;
-  PetscInt        n  = PETSC_DECIDE;
+  PetscInt        sw = 1, N = 17, n = PETSC_DECIDE;
   AppCtx          app;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "ex21 options", "");
@@ -157,17 +150,13 @@ int main(int argc, char **argv)
   }
   PetscOptionsEnd();
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create DM context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create DM context
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, bt, bt, st, N, N, n, n, 1, sw, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
   PetscCall(DMDASetUniformCoordinates(da, 0.0, 1.0, 0.0, 1.0, 0, 1.0));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetDM(ts, da));
@@ -177,30 +166,22 @@ int main(int argc, char **argv)
   PetscCall(DMDATSSetIFunctionLocal(da, INSERT_VALUES, (DMDATSIFunctionLocalFn *)FormIFunctionLocal, &app));
   PetscCall(DMDATSSetIJacobianLocal(da, (DMDATSIJacobianLocalFn *)FormIJacobianLocal, &app));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetType(ts, TSBDF));
   PetscCall(TSSetTimeStep(ts, 1e-4));
   PetscCall(TSSetMaxTime(ts, 1.0));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(TSGetDM(ts, &da));
   PetscCall(DMCreateGlobalVector(da, &U));
   PetscCall(TSSetSolution(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Run timestepping solver
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Run timestepping solver
   PetscCall(TSSolve(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-      All PETSc objects should be destroyed when they are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // All PETSc objects should be destroyed when they are no longer needed.
   PetscCall(VecDestroy(&U));
   PetscCall(TSDestroy(&ts));
   PetscCall(PetscFinalize());

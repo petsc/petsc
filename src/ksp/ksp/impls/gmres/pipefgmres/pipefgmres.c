@@ -21,7 +21,6 @@ extern PetscErrorCode KSPReset_PIPEFGMRES(KSP);
 
 static PetscErrorCode KSPSetUp_PIPEFGMRES(KSP ksp)
 {
-  PetscInt        k;
   KSP_PIPEFGMRES *pipefgmres   = (KSP_PIPEFGMRES *)ksp->data;
   const PetscInt  restart_size = pipefgmres->restart_size;
 
@@ -32,7 +31,7 @@ static PetscErrorCode KSPSetUp_PIPEFGMRES(KSP ksp)
   PetscCall(PetscMalloc1(VEC_OFFSET + restart_size, &pipefgmres->prevecs_user_work));
 
   PetscCall(KSPCreateVecs(ksp, pipefgmres->vv_allocated, &pipefgmres->prevecs_user_work[0], 0, NULL));
-  for (k = 0; k < pipefgmres->vv_allocated; k++) pipefgmres->prevecs[k] = pipefgmres->prevecs_user_work[0][k];
+  for (PetscInt k = 0; k < pipefgmres->vv_allocated; k++) pipefgmres->prevecs[k] = pipefgmres->prevecs_user_work[0][k];
 
   PetscCall(PetscMalloc1(VEC_OFFSET + restart_size, &pipefgmres->zvecs));
   PetscCall(PetscMalloc1(VEC_OFFSET + restart_size, &pipefgmres->zvecs_user_work));
@@ -40,26 +39,24 @@ static PetscErrorCode KSPSetUp_PIPEFGMRES(KSP ksp)
   PetscCall(PetscMalloc1(VEC_OFFSET + restart_size, &pipefgmres->redux));
 
   PetscCall(KSPCreateVecs(ksp, pipefgmres->vv_allocated, &pipefgmres->zvecs_user_work[0], 0, NULL));
-  for (k = 0; k < pipefgmres->vv_allocated; k++) pipefgmres->zvecs[k] = pipefgmres->zvecs_user_work[0][k];
+  for (PetscInt k = 0; k < pipefgmres->vv_allocated; k++) pipefgmres->zvecs[k] = pipefgmres->zvecs_user_work[0][k];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
 {
   KSP_PIPEFGMRES *pipefgmres = (KSP_PIPEFGMRES *)ksp->data;
-  PetscReal       res_norm;
-  PetscReal       hapbnd, tt;
+  PetscReal       res_norm, hapbnd, tt;
   PetscScalar    *hh, *hes, *lhh, shift = pipefgmres->shift;
   PetscBool       hapend = PETSC_FALSE;                    /* indicates happy breakdown ending */
   PetscInt        loc_it;                                  /* local count of # of dir. in Krylov space */
   PetscInt        restart_size = pipefgmres->restart_size; /* max # of directions Krylov space */
-  PetscInt        i, j, k;
   Mat             Amat, Pmat;
   Vec             Q, W;                      /* Pipelining vectors */
   Vec            *redux = pipefgmres->redux; /* workspace for single reduction */
 
   PetscFunctionBegin;
-  if (itcount) *itcount = 0;
+  if (itcount != NULL) *itcount = 0;
 
   /* Assign simpler names to these vectors, allocated as pipelining workspace */
   Q = VEC_Q;
@@ -100,7 +97,7 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
   /* check for the convergence - maybe the current guess is good enough */
   PetscCall((*ksp->converged)(ksp, ksp->its, ksp->rnorm, &ksp->reason, ksp->cnvP));
   if (ksp->reason) {
-    if (itcount) *itcount = 0;
+    if (itcount != NULL) *itcount = 0;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -136,7 +133,7 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
        coefficients we use in the orthogonalization process,because of the shift */
 
     /* Do some local twiddling to allow for a single reduction */
-    for (i = 0; i < loc_it + 1; i++) redux[i] = VEC_VV(i);
+    for (PetscInt i = 0; i < loc_it + 1; i++) redux[i] = VEC_VV(i);
     redux[loc_it + 1] = ZVEC(loc_it);
 
     /* note the extra dot product which ends up in lh[loc_it+1], which computes ||z||^2 */
@@ -172,7 +169,7 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
       relation AU = VH, which is wrt unshifted basis vectors */
     hh  = HH(0, loc_it);
     hes = HES(0, loc_it);
-    for (j = 0; j < loc_it; j++) {
+    for (PetscInt j = 0; j < loc_it; j++) {
       hh[j]  = lhh[j];
       hes[j] = lhh[j];
     }
@@ -180,11 +177,11 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
     hes[loc_it] = lhh[loc_it] + shift;
 
     /* we delay applying the shift here */
-    for (j = 0; j <= loc_it; j++) lhh[j] = -lhh[j]; /* flip sign */
+    for (PetscInt j = 0; j <= loc_it; j++) lhh[j] = -lhh[j]; /* flip sign */
 
     /* Compute the norm of the un-normalized new direction using the rearranged formula
        Note that these are shifted ("barred") quantities */
-    for (k = 0; k <= loc_it; k++) tt -= PetscAbsScalar(lhh[k]) * PetscAbsScalar(lhh[k]);
+    for (PetscInt k = 0; k <= loc_it; k++) tt -= PetscAbsScalar(lhh[k]) * PetscAbsScalar(lhh[k]);
     /* On AVX512 this is accumulating roundoff errors for eg: tt=-2.22045e-16 */
     if ((tt < 0.0) && tt > -PETSC_SMALL) tt = 0.0;
     if (tt < 0.0) {
@@ -196,9 +193,7 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
          */
       PetscCall(PetscInfo(ksp, "Restart due to square root breakdown at it = %" PetscInt_FMT ", tt=%g\n", ksp->its, (double)tt));
       break;
-    } else {
-      tt = PetscSqrtReal(tt);
-    }
+    } else tt = PetscSqrtReal(tt);
 
     /* new entry in Hessenberg is the 2-norm of our new direction */
     hh[loc_it + 1]  = tt;
@@ -269,9 +264,9 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
     PetscCall((*ksp->converged)(ksp, ksp->its, ksp->rnorm, &ksp->reason, ksp->cnvP));
 
     /* Catch error in happy breakdown and signal convergence and break from loop */
-    if (hapend) {
+    if (hapend == PETSC_TRUE) {
       if (!ksp->reason) {
-        PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy break down, but convergence was not indicated. Residual norm = %g", (double)res_norm);
+        PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy break down, but convergence was not indicated. Residual norm = %g", (double)res_norm);
         ksp->reason = KSP_DIVERGED_BREAKDOWN;
         break;
       }
@@ -279,7 +274,7 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
   }
   /* END OF ITERATION LOOP */
 
-  if (itcount) *itcount = loc_it;
+  if (itcount != NULL) *itcount = loc_it;
 
   /*
     Solve for the "best" coefficients of the Krylov
@@ -315,7 +310,7 @@ static PetscErrorCode KSPSolve_PIPEFGMRES(KSP ksp)
 
   PetscCall(PetscCitationsRegister(citation, &cited));
 
-  PetscCheck(!ksp->calc_sings || pipefgmres->Rsvd, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
+  PetscCheck(ksp->calc_sings == PETSC_FALSE || pipefgmres->Rsvd != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));
   ksp->its = 0;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)ksp));
@@ -420,7 +415,7 @@ static PetscErrorCode KSPPIPEFGMRESUpdateHessenberg(KSP ksp, PetscInt it, PetscB
 
   /* compute new plane rotation */
 
-  if (!*hapend) {
+  if (*hapend == PETSC_FALSE) {
     PetscReal delta = PetscSqrtReal(PetscSqr(PetscAbsScalar(hh[it])) + PetscSqr(PetscAbsScalar(hh[it + 1])));
     if (delta == 0.0) {
       ksp->reason = KSP_DIVERGED_NULL;
@@ -450,17 +445,17 @@ static PetscErrorCode KSPBuildSolution_PIPEFGMRES(KSP ksp, Vec ptr, Vec *result)
   KSP_PIPEFGMRES *pipefgmres = (KSP_PIPEFGMRES *)ksp->data;
 
   PetscFunctionBegin;
-  if (!ptr) {
-    if (!pipefgmres->sol_temp) PetscCall(VecDuplicate(ksp->vec_sol, &pipefgmres->sol_temp));
+  if (ptr == NULL) {
+    if (pipefgmres->sol_temp == NULL) PetscCall(VecDuplicate(ksp->vec_sol, &pipefgmres->sol_temp));
     ptr = pipefgmres->sol_temp;
   }
-  if (!pipefgmres->nrs) {
+  if (pipefgmres->nrs == NULL) {
     /* allocate the work area */
     PetscCall(PetscMalloc1(pipefgmres->restart_size, &pipefgmres->nrs));
   }
 
   PetscCall(KSPPIPEFGMRESBuildSoln(pipefgmres->nrs, ksp->vec_sol, ptr, ksp, pipefgmres->it));
-  if (result) *result = ptr;
+  if (result != NULL) *result = ptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -474,7 +469,7 @@ static PetscErrorCode KSPSetFromOptions_PIPEFGMRES(KSP ksp, PetscOptionItems Pet
   PetscCall(KSPSetFromOptions_GMRES(ksp, PetscOptionsObject));
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP pipelined FGMRES Options");
   PetscCall(PetscOptionsScalar("-ksp_pipefgmres_shift", "shift parameter", "KSPPIPEFGMRESSetShift", pipefgmres->shift, &shift, &flg));
-  if (flg) PetscCall(KSPPIPEFGMRESSetShift(ksp, shift));
+  if (flg == PETSC_TRUE) PetscCall(KSPPIPEFGMRESSetShift(ksp, shift));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -488,12 +483,12 @@ static PetscErrorCode KSPView_PIPEFGMRES(KSP ksp, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
 
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  restart=%" PetscInt_FMT "\n", pipefgmres->restart_size));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  happy breakdown tolerance=%g\n", (double)pipefgmres->haptol));
     if (PetscDefined(USE_COMPLEX)) PetscCall(PetscViewerASCIIPrintf(viewer, "  shift=%g+%gi\n", (double)PetscRealPart(pipefgmres->shift), (double)PetscImaginaryPart(pipefgmres->shift)));
     else PetscCall(PetscViewerASCIIPrintf(viewer, "  shift=%g\n", (double)PetscRealPart(pipefgmres->shift)));
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     PetscCall(PetscViewerStringSPrintf(viewer, "restart %" PetscInt_FMT, pipefgmres->restart_size));
     if (PetscDefined(USE_COMPLEX)) PetscCall(PetscViewerStringSPrintf(viewer, "   shift=%g+%gi\n", (double)PetscRealPart(pipefgmres->shift), (double)PetscImaginaryPart(pipefgmres->shift)));
     else PetscCall(PetscViewerStringSPrintf(viewer, "   shift=%g\n", (double)PetscRealPart(pipefgmres->shift)));

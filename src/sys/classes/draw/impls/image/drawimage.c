@@ -21,9 +21,7 @@ static PetscErrorCode PetscDrawSetViewport_Image(PetscDraw draw, PetscReal xl, P
 
   PetscFunctionBegin;
   {
-    int xmax = img->w - 1, ymax = img->h - 1;
-    int xa = (int)(xl * xmax), ya = ymax - (int)(yr * ymax);
-    int xb = (int)(xr * xmax), yb = ymax - (int)(yl * ymax);
+    int xmax = img->w - 1, ymax = img->h - 1, xa = (int)(xl * xmax), ya = ymax - (int)(yr * ymax), xb = (int)(xr * xmax), yb = ymax - (int)(yl * ymax);
     PetscImageSetClip(img, xa, ya, xb + 1 - xa, yb + 1 - ya);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -72,10 +70,9 @@ static PetscErrorCode PetscDrawPoint_Image(PetscDraw draw, PetscReal x, PetscRea
   PetscFunctionBegin;
   PetscDrawValidColor(c);
   {
-    int j, xx = XTRANS(draw, img, x);
-    int i, yy = YTRANS(draw, img, y);
-    for (i = -1; i <= 1; i++)
-      for (j = -1; j <= 1; j++) PetscImageDrawPixel(img, xx + j, yy + i, c);
+    int xx = XTRANS(draw, img, x), yy = YTRANS(draw, img, y);
+    for (int i = -1; i <= 1; i++)
+      for (int j = -1; j <= 1; j++) PetscImageDrawPixel(img, xx + j, yy + i, c);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -118,8 +115,7 @@ static PetscErrorCode PetscDrawLine_Image(PetscDraw draw, PetscReal xl, PetscRea
 
   PetscFunctionBegin;
   {
-    int x_1 = XTRANS(draw, img, xl), x_2 = XTRANS(draw, img, xr);
-    int y_1 = YTRANS(draw, img, yl), y_2 = YTRANS(draw, img, yr);
+    int x_1 = XTRANS(draw, img, xl), x_2 = XTRANS(draw, img, xr), y_1 = YTRANS(draw, img, yl), y_2 = YTRANS(draw, img, yr);
     PetscImageDrawLine(img, x_1, y_1, x_2, y_2, c);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -132,8 +128,7 @@ static PetscErrorCode PetscDrawArrow_Image(PetscDraw draw, PetscReal xl, PetscRe
   PetscFunctionBegin;
   PetscDrawValidColor(c);
   {
-    int x_1 = XTRANS(draw, img, xl), x_2 = XTRANS(draw, img, xr);
-    int y_1 = YTRANS(draw, img, yl), y_2 = YTRANS(draw, img, yr);
+    int x_1 = XTRANS(draw, img, xl), x_2 = XTRANS(draw, img, xr), y_1 = YTRANS(draw, img, yl), y_2 = YTRANS(draw, img, yr);
     if (x_1 == x_2 && y_1 == y_2) PetscFunctionReturn(PETSC_SUCCESS);
     PetscImageDrawLine(img, x_1, y_1, x_2, y_2, c);
     if (x_1 == x_2 && PetscAbs(y_1 - y_2) > 7) {
@@ -168,9 +163,7 @@ static PetscErrorCode PetscDrawRectangle_Image(PetscDraw draw, PetscReal xl, Pet
   PetscDrawValidColor(c3);
   PetscDrawValidColor(c4);
   {
-    int x = XTRANS(draw, img, xl), w = XTRANS(draw, img, xr) + 1 - x;
-    int y = YTRANS(draw, img, yr), h = YTRANS(draw, img, yl) + 1 - y;
-    int c = (c1 + c2 + c3 + c4) / 4;
+    int x = XTRANS(draw, img, xl), w = XTRANS(draw, img, xr) + 1 - x, y = YTRANS(draw, img, yr), h = YTRANS(draw, img, yl) + 1 - y, c = (c1 + c2 + c3 + c4) / 4;
     PetscImageDrawRectangle(img, x, y, w, h, c);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -185,8 +178,7 @@ static PetscErrorCode PetscDrawEllipse_Image(PetscDraw draw, PetscReal x, PetscR
   a = PetscAbsReal(a);
   b = PetscAbsReal(b);
   {
-    int xc = XTRANS(draw, img, x), w = XTRANS(draw, img, x + a / 2) + 0 - xc;
-    int yc = YTRANS(draw, img, y), h = YTRANS(draw, img, y - b / 2) + 0 - yc;
+    int xc = XTRANS(draw, img, x), w = XTRANS(draw, img, x + a / 2) + 0 - xc, yc = YTRANS(draw, img, y), h = YTRANS(draw, img, y - b / 2) + 0 - yc;
     if (PetscAbsReal(a - b) <= 0) w = h = PetscMin(w, h); /* workaround truncation errors */
     PetscImageDrawEllipse(img, xc, yc, w, h, c);
   }
@@ -202,8 +194,7 @@ static PetscErrorCode PetscDrawTriangle_Image(PetscDraw draw, PetscReal X_1, Pet
   PetscDrawValidColor(c2);
   PetscDrawValidColor(c3);
   {
-    int x_1 = XTRANS(draw, img, X_1), x_2 = XTRANS(draw, img, X_2), x_3 = XTRANS(draw, img, X_3);
-    int y_1 = YTRANS(draw, img, Y_1), y_2 = YTRANS(draw, img, Y_2), y_3 = YTRANS(draw, img, Y_3);
+    int x_1 = XTRANS(draw, img, X_1), x_2 = XTRANS(draw, img, X_2), x_3 = XTRANS(draw, img, X_3), y_1 = YTRANS(draw, img, Y_1), y_2 = YTRANS(draw, img, Y_2), y_3 = YTRANS(draw, img, Y_3);
     PetscImageDrawTriangle(img, x_1, y_1, c1, x_2, y_2, c2, x_3, y_3, c3);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -223,8 +214,7 @@ static PetscErrorCode PetscDrawStringGetSize_Image(PetscDraw draw, PetscReal *w,
 
   PetscFunctionBegin;
   {
-    int tw = PetscImageFontWidth;
-    int th = PetscImageFontHeight;
+    int tw = PetscImageFontWidth, th = PetscImageFontHeight;
     if (w != NULL) *w = tw * (draw->coor_xr - draw->coor_xl) / (img->w * (draw->port_xr - draw->port_xl));
     if (h != NULL) *h = th * (draw->coor_yr - draw->coor_yl) / (img->h * (draw->port_yr - draw->port_yl));
   }
@@ -240,8 +230,7 @@ static PetscErrorCode PetscDrawString_Image(PetscDraw draw, PetscReal x, PetscRe
   PetscFunctionBegin;
   PetscDrawValidColor(c);
   {
-    int xx = XTRANS(draw, img, x);
-    int yy = YTRANS(draw, img, y);
+    int xx = XTRANS(draw, img, x), yy = YTRANS(draw, img, y);
     PetscCall(PetscTokenCreate(text, '\n', &token));
     PetscCall(PetscTokenFind(token, &subtext));
     while (subtext != NULL) {
@@ -262,9 +251,7 @@ static PetscErrorCode PetscDrawStringVertical_Image(PetscDraw draw, PetscReal x,
   PetscDrawValidColor(c);
   {
     char chr[2] = {0, 0};
-    int  xx     = XTRANS(draw, img, x);
-    int  yy     = YTRANS(draw, img, y);
-    int  offset = PetscImageFontHeight;
+    int  xx = XTRANS(draw, img, x), yy = YTRANS(draw, img, y), offset = PetscImageFontHeight;
     while ((chr[0] = *text++)) {
       PetscImageDrawText(img, xx, yy + offset, c, chr);
       yy += PetscImageFontHeight;
@@ -422,8 +409,7 @@ static PetscErrorCode PetscDrawEndPage_Image(PetscDraw draw)
 
 static PetscErrorCode PetscDrawGetSingleton_Image(PetscDraw draw, PetscDraw *sdraw)
 {
-  PetscImage pimg = (PetscImage)draw->data;
-  PetscImage simg;
+  PetscImage pimg = (PetscImage)draw->data, simg;
 
   PetscFunctionBegin;
   PetscCall(PetscDrawCreate(PETSC_COMM_SELF, NULL, NULL, 0, 0, draw->w, draw->h, sdraw));
@@ -436,8 +422,7 @@ static PetscErrorCode PetscDrawGetSingleton_Image(PetscDraw draw, PetscDraw *sdr
 
 static PetscErrorCode PetscDrawRestoreSingleton_Image(PetscDraw draw, PetscDraw *sdraw)
 {
-  PetscImage pimg = (PetscImage)draw->data;
-  PetscImage simg = (PetscImage)(*sdraw)->data;
+  PetscImage pimg = (PetscImage)draw->data, simg = (PetscImage)(*sdraw)->data;
 
   PetscFunctionBegin;
   PetscCall(PetscArraycpy(pimg->buffer, simg->buffer, pimg->w * pimg->h));
@@ -470,11 +455,8 @@ static PetscErrorCode PetscDrawGetImage_Image(PetscDraw draw, unsigned char pale
     if (pixels != NULL) *pixels = buffer;
   }
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)draw), &size));
-  if (size == 1) {
-    PetscCall(PetscArraycpy(buffer, img->buffer, img->w * img->h));
-  } else {
-    PetscCallMPI(MPI_Reduce(img->buffer, buffer, img->w * img->h, MPI_UNSIGNED_CHAR, MPI_MAX, 0, PetscObjectComm((PetscObject)draw)));
-  }
+  if (size == 1) PetscCall(PetscArraycpy(buffer, img->buffer, img->w * img->h));
+  else PetscCallMPI(MPI_Reduce(img->buffer, buffer, img->w * img->h, MPI_UNSIGNED_CHAR, MPI_MAX, 0, PetscObjectComm((PetscObject)draw)));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -533,17 +515,15 @@ PETSC_EXTERN PetscErrorCode PetscDrawCreate_Image(PetscDraw draw)
   PetscCall(PetscCalloc1((size_t)(img->w * img->h), &img->buffer));
   PetscImageSetClip(img, 0, 0, img->w, img->h);
   {
-    int           i, k, ncolors = 256 - PETSC_DRAW_BASIC_COLORS;
-    unsigned char R[256 - PETSC_DRAW_BASIC_COLORS];
-    unsigned char G[256 - PETSC_DRAW_BASIC_COLORS];
-    unsigned char B[256 - PETSC_DRAW_BASIC_COLORS];
+    int           k, ncolors = 256 - PETSC_DRAW_BASIC_COLORS;
+    unsigned char R[256 - PETSC_DRAW_BASIC_COLORS], G[256 - PETSC_DRAW_BASIC_COLORS], B[256 - PETSC_DRAW_BASIC_COLORS];
     PetscCall(PetscDrawUtilitySetCmap(NULL, ncolors, R, G, B));
     for (k = 0; k < PETSC_DRAW_BASIC_COLORS; k++) {
       img->palette[k][0] = PetscDrawBasicColors[k][0];
       img->palette[k][1] = PetscDrawBasicColors[k][1];
       img->palette[k][2] = PetscDrawBasicColors[k][2];
     }
-    for (i = 0; i < ncolors; i++, k++) {
+    for (int i = 0; i < ncolors; i++, k++) {
       img->palette[k][0] = R[i];
       img->palette[k][1] = G[i];
       img->palette[k][2] = B[i];

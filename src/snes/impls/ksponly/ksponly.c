@@ -12,7 +12,7 @@ static PetscErrorCode SNESSolve_KSPONLY(SNES snes)
   SNESNormSchedule normschedule;
 
   PetscFunctionBegin;
-  PetscCheck(!snes->xl && !snes->xu && !snes->ops->computevariablebounds, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
 
   snes->numFailures            = 0;
   snes->numLinearSolveFailures = 0;
@@ -24,7 +24,7 @@ static PetscErrorCode SNESSolve_KSPONLY(SNES snes)
   F = snes->vec_func;
   Y = snes->vec_sol_update;
 
-  if (!snes->vec_func_init_set) PetscCall(SNESComputeFunction(snes, X, F));
+  if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
   else snes->vec_func_init_set = PETSC_FALSE;
 
   PetscCall(SNESGetNormSchedule(snes, &normschedule));
@@ -43,11 +43,8 @@ static PetscErrorCode SNESSolve_KSPONLY(SNES snes)
   SNESCheckJacobianDomainError(snes);
 
   PetscCall(KSPSetOperators(snes->ksp, snes->jacobian, snes->jacobian_pre));
-  if (ksponly->transpose_solve) {
-    PetscCall(KSPSolveTranspose(snes->ksp, F, Y));
-  } else {
-    PetscCall(KSPSolve(snes->ksp, F, Y));
-  }
+  if (ksponly->transpose_solve == PETSC_TRUE) PetscCall(KSPSolveTranspose(snes->ksp, F, Y));
+  else PetscCall(KSPSolve(snes->ksp, F, Y));
   snes->reason = SNES_CONVERGED_ITS;
   SNESCheckKSPSolve(snes);
 

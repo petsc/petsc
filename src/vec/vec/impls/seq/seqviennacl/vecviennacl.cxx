@@ -83,21 +83,21 @@ PETSC_EXTERN PetscErrorCode PetscViennaCLInit()
   PetscFunctionBegin;
   /* ViennaCL backend selection: CUDA, OpenCL, or OpenMP */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-viennacl_backend", string, sizeof(string), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     try {
       PetscCall(PetscStrcasecmp(string, "cuda", &flg_cuda));
       PetscCall(PetscStrcasecmp(string, "opencl", &flg_opencl));
       PetscCall(PetscStrcasecmp(string, "openmp", &flg_openmp));
 
+      PetscCheck(flg_openmp == PETSC_TRUE || (PetscDefined(HAVE_CUDA) && flg_cuda == PETSC_TRUE) || (PetscDefined(HAVE_OPENCL) && flg_opencl == PETSC_TRUE), PETSC_COMM_SELF, PETSC_ERR_LIB, "Unknown or unavailable ViennaCL backend %s. Use -viennacl_view to list available backends", string);
       /* A default (sequential) CPU backend is always available - even if OpenMP is not enabled. */
-      if (flg_openmp) viennacl::backend::default_memory_type(viennacl::MAIN_MEMORY);
+      if (flg_openmp == PETSC_TRUE) viennacl::backend::default_memory_type(viennacl::MAIN_MEMORY);
 #if PetscDefined(HAVE_CUDA)
-      else if (flg_cuda) viennacl::backend::default_memory_type(viennacl::CUDA_MEMORY);
+      else if (flg_cuda == PETSC_TRUE) viennacl::backend::default_memory_type(viennacl::CUDA_MEMORY);
 #endif
 #if PetscDefined(HAVE_OPENCL)
-      else if (flg_opencl) viennacl::backend::default_memory_type(viennacl::OPENCL_MEMORY);
+      else if (flg_opencl == PETSC_TRUE) viennacl::backend::default_memory_type(viennacl::OPENCL_MEMORY);
 #endif
-      else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "ViennaCL error: Backend not recognized or available: %s.\n Pass -viennacl_view to see available backends for ViennaCL.", string);
     } catch (std::exception const &ex) {
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "ViennaCL error: %s", ex.what());
     }
@@ -106,16 +106,16 @@ PETSC_EXTERN PetscErrorCode PetscViennaCLInit()
 #if PetscDefined(HAVE_OPENCL)
   /* ViennaCL OpenCL device type configuration */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-viennacl_opencl_device_type", string, sizeof(string), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     try {
       PetscCall(PetscStrcasecmp(string, "cpu", &flg));
-      if (flg) viennacl::ocl::set_context_device_type(0, CL_DEVICE_TYPE_CPU);
+      if (flg == PETSC_TRUE) viennacl::ocl::set_context_device_type(0, CL_DEVICE_TYPE_CPU);
 
       PetscCall(PetscStrcasecmp(string, "gpu", &flg));
-      if (flg) viennacl::ocl::set_context_device_type(0, CL_DEVICE_TYPE_GPU);
+      if (flg == PETSC_TRUE) viennacl::ocl::set_context_device_type(0, CL_DEVICE_TYPE_GPU);
 
       PetscCall(PetscStrcasecmp(string, "accelerator", &flg));
-      if (flg) viennacl::ocl::set_context_device_type(0, CL_DEVICE_TYPE_ACCELERATOR);
+      if (flg == PETSC_TRUE) viennacl::ocl::set_context_device_type(0, CL_DEVICE_TYPE_ACCELERATOR);
     } catch (std::exception const &ex) {
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "ViennaCL error: %s", ex.what());
     }
@@ -124,7 +124,7 @@ PETSC_EXTERN PetscErrorCode PetscViennaCLInit()
 
   /* Print available backends */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-viennacl_view", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "ViennaCL backends available: "));
 #if PetscDefined(HAVE_CUDA)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "CUDA, "));
@@ -188,7 +188,7 @@ PETSC_EXTERN PetscErrorCode VecViennaCLAllocateCheckHost(Vec v)
 PetscErrorCode VecViennaCLAllocateCheck(Vec v)
 {
   PetscFunctionBegin;
-  if (!v->spptr) {
+  if (v->spptr == nullptr) {
     try {
       v->spptr                                       = new Vec_ViennaCL;
       ((Vec_ViennaCL *)v->spptr)->GPUarray_allocated = new ViennaCLVector((PetscBLASInt)v->map->n);
@@ -270,12 +270,12 @@ static PetscErrorCode VecCopy_SeqViennaCL_Private(Vec xin, Vec yin)
 
 static PetscErrorCode VecSetRandom_SeqViennaCL_Private(Vec xin, PetscRandom r)
 {
-  PetscInt     n = xin->map->n, i;
+  PetscInt     n = xin->map->n;
   PetscScalar *xx;
 
   PetscFunctionBegin;
   PetscCall(VecGetArray(xin, &xx));
-  for (i = 0; i < n; i++) PetscCall(PetscRandomGetValue(r, &xx[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall(PetscRandomGetValue(r, &xx[i]));
   PetscCall(VecRestoreArray(xin, &xx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -326,9 +326,7 @@ PetscErrorCode VecAYPX_SeqViennaCL(Vec yin, PetscScalar alpha, Vec xin)
     if (alpha != 0.0 && xin->map->n > 0) {
       *ygpu = *xgpu + alpha * *ygpu;
       PetscCall(PetscLogGpuFlops(2.0 * yin->map->n));
-    } else {
-      *ygpu = *xgpu;
-    }
+    } else *ygpu = *xgpu;
     ViennaCLWaitForGPU();
   } catch (std::exception const &ex) {
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "ViennaCL error: %s", ex.what());
@@ -440,16 +438,12 @@ PetscErrorCode VecWAXPY_SeqViennaCL(Vec win, PetscScalar alpha, Vec xin, Vec yin
  */
 PetscErrorCode VecMAXPY_SeqViennaCL(Vec xin, PetscInt nv, const PetscScalar *alpha, Vec *y)
 {
-  PetscInt j;
-
   PetscFunctionBegin;
-  for (j = 0; j < nv; ++j) {
+  for (PetscInt j = 0; j < nv; ++j) {
     if (j + 1 < nv) {
       PetscCall(VecAXPBYPCZ_SeqViennaCL(xin, alpha[j], alpha[j + 1], 1.0, y[j], y[j + 1]));
       ++j;
-    } else {
-      PetscCall(VecAXPY_SeqViennaCL(xin, alpha[j], y[j]));
-    }
+    } else PetscCall(VecAXPY_SeqViennaCL(xin, alpha[j], y[j]));
   }
   ViennaCLWaitForGPU();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -485,7 +479,7 @@ PetscErrorCode VecDot_SeqViennaCL(Vec xin, Vec yin, PetscScalar *z)
  */
 PetscErrorCode VecMDot_SeqViennaCL(Vec xin, PetscInt nv, const Vec yin[], PetscScalar *z)
 {
-  PetscInt                                                n = xin->map->n, i;
+  PetscInt                                                n = xin->map->n;
   const ViennaCLVector                                   *xgpu, *ygpu;
   Vec                                                    *yyin = (Vec *)yin;
   std::vector<viennacl::vector_base<PetscScalar> const *> ygpu_array(nv);
@@ -493,7 +487,7 @@ PetscErrorCode VecMDot_SeqViennaCL(Vec xin, PetscInt nv, const Vec yin[], PetscS
   PetscFunctionBegin;
   if (xin->map->n > 0) {
     PetscCall(VecViennaCLGetArrayRead(xin, &xgpu));
-    for (i = 0; i < nv; i++) {
+    for (PetscInt i = 0; i < nv; i++) {
       PetscCall(VecViennaCLGetArrayRead(yyin[i], &ygpu));
       ygpu_array[i] = ygpu;
     }
@@ -501,14 +495,13 @@ PetscErrorCode VecMDot_SeqViennaCL(Vec xin, PetscInt nv, const Vec yin[], PetscS
     viennacl::vector_tuple<PetscScalar> y_tuple(ygpu_array);
     ViennaCLVector                      result = viennacl::linalg::inner_prod(*xgpu, y_tuple);
     viennacl::copy(result.begin(), result.end(), z);
-    for (i = 0; i < nv; i++) PetscCall(VecViennaCLRestoreArrayRead(yyin[i], &ygpu));
+    for (PetscInt i = 0; i < nv; i++) PetscCall(VecViennaCLRestoreArrayRead(yyin[i], &ygpu));
     ViennaCLWaitForGPU();
     PetscCall(PetscLogGpuTimeEnd());
     PetscCall(VecViennaCLRestoreArrayRead(xin, &xgpu));
     PetscCall(PetscLogGpuFlops(PetscMax(nv * (2.0 * n - 1), 0.0)));
-  } else {
-    for (i = 0; i < nv; i++) z[i] = 0.0;
-  }
+  } else
+    for (PetscInt i = 0; i < nv; i++) z[i] = 0.0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1025,19 +1018,16 @@ PetscErrorCode VecCreateSeqViennaCLWithArrays(MPI_Comm comm, PetscInt bs, PetscI
   // set V's viennaclvec to be viennaclvec, do not allocate memory on host yet.
   PetscCall(VecCreateSeqViennaCLWithArray(comm, bs, n, viennaclvec, V));
 
-  if (cpuarray && viennaclvec) {
+  if (cpuarray != nullptr && viennaclvec != nullptr) {
     Vec_Seq *s        = (Vec_Seq *)((*V)->data);
     s->array          = (PetscScalar *)cpuarray;
     (*V)->offloadmask = PETSC_OFFLOAD_BOTH;
-  } else if (cpuarray) {
+  } else if (cpuarray != nullptr) {
     Vec_Seq *s        = (Vec_Seq *)((*V)->data);
     s->array          = (PetscScalar *)cpuarray;
     (*V)->offloadmask = PETSC_OFFLOAD_CPU;
-  } else if (viennaclvec) {
-    (*V)->offloadmask = PETSC_OFFLOAD_GPU;
-  } else {
-    (*V)->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
-  }
+  } else if (viennaclvec != nullptr) (*V)->offloadmask = PETSC_OFFLOAD_GPU;
+  else (*V)->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1067,7 +1057,7 @@ PETSC_EXTERN PetscErrorCode VecViennaCLPlaceArray(Vec vin, const ViennaCLVector 
   PetscFunctionBegin;
   PetscCheckTypeNames(vin, VECSEQVIENNACL, VECMPIVIENNACL);
   PetscCall(VecViennaCLCopyToGPU(vin));
-  PetscCheck(!((Vec_Seq *)vin->data)->unplacedarray, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "VecViennaCLPlaceArray()/VecPlaceArray() was already called on this vector, without a call to VecViennaCLResetArray()/VecResetArray()");
+  PetscCheck(((Vec_Seq *)vin->data)->unplacedarray == nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "VecViennaCLPlaceArray()/VecPlaceArray() was already called on this vector, without a call to VecViennaCLResetArray()/VecResetArray()");
   ((Vec_Seq *)vin->data)->unplacedarray  = (PetscScalar *)((Vec_ViennaCL *)vin->spptr)->GPUarray; /* save previous GPU array so reset can bring it back */
   ((Vec_ViennaCL *)vin->spptr)->GPUarray = (ViennaCLVector *)a;
   vin->offloadmask                       = PETSC_OFFLOAD_GPU;
@@ -1128,7 +1118,7 @@ PetscErrorCode VecDestroy_SeqViennaCL(Vec v)
 {
   PetscFunctionBegin;
   try {
-    if (v->spptr) {
+    if (v->spptr != nullptr) {
       delete ((Vec_ViennaCL *)v->spptr)->GPUarray_allocated;
       delete (Vec_ViennaCL *)v->spptr;
     }
@@ -1142,11 +1132,8 @@ PetscErrorCode VecDestroy_SeqViennaCL(Vec v)
 PetscErrorCode VecGetArray_SeqViennaCL(Vec v, PetscScalar **a)
 {
   PetscFunctionBegin;
-  if (v->offloadmask == PETSC_OFFLOAD_GPU) {
-    PetscCall(VecViennaCLCopyFromGPU(v));
-  } else {
-    PetscCall(VecViennaCLAllocateCheckHost(v));
-  }
+  if (v->offloadmask == PETSC_OFFLOAD_GPU) PetscCall(VecViennaCLCopyFromGPU(v));
+  else PetscCall(VecViennaCLAllocateCheckHost(v));
   *a = *((PetscScalar **)v->data);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1170,7 +1157,7 @@ static PetscErrorCode VecBindToCPU_SeqAIJViennaCL(Vec V, PetscBool flg)
 {
   PetscFunctionBegin;
   V->boundtocpu = flg;
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(VecViennaCLCopyFromGPU(V));
     V->offloadmask          = PETSC_OFFLOAD_CPU; /* since the CPU code will likely change values in the vector */
     V->ops->dot             = VecDot_Seq;
@@ -1519,8 +1506,8 @@ PetscErrorCode VecCreate_SeqViennaCL_Private(Vec V, const ViennaCLVector *array)
   PetscCall(VecBindToCPU_SeqAIJViennaCL(V, PETSC_FALSE));
   V->ops->bindtocpu = VecBindToCPU_SeqAIJViennaCL;
 
-  if (array) {
-    if (!V->spptr) V->spptr = new Vec_ViennaCL;
+  if (array != nullptr) {
+    if (V->spptr == nullptr) V->spptr = new Vec_ViennaCL;
     vecviennacl                     = (Vec_ViennaCL *)V->spptr;
     vecviennacl->GPUarray_allocated = 0;
     vecviennacl->GPUarray           = (ViennaCLVector *)array;

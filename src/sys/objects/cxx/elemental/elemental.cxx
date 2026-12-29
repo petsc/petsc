@@ -25,8 +25,8 @@ PetscErrorCode PetscElementalInitializePackage(void)
     PetscCallMPI(MPI_Comm_compare(PETSC_COMM_WORLD, MPI_COMM_WORLD, &result));
     if (result == MPI_UNEQUAL) return PETSC_ERR_MPI; /* cannot use Elemental with PETSC_COMM_WORLD and MPI_COMM_WORLD comparing to MPI_UNEQUAL, call PetscElementalInitializePackage()/PetscElementalFinalizePackage() collectively */
   }
-  El::Initialize();            /* called by PetscInitialize_DynamicLibraries(void) or users */
-  if (PetscInitializeCalled) { /* true if MPI is initialized by PETSc, false if MPI has been initialized outside and thus PETSC_COMM_WORLD can't be set to something else than MPI_COMM_NULL, see src/sys/objects/pinit.c */
+  El::Initialize();                          /* called by PetscInitialize_DynamicLibraries(void) or users */
+  if (PetscInitializeCalled == PETSC_TRUE) { /* true if MPI is initialized by PETSc, false if MPI has been initialized outside and thus PETSC_COMM_WORLD can't be set to something else than MPI_COMM_NULL, see src/sys/objects/pinit.c */
     PetscCall(PetscRegisterFinalize(PetscElementalFinalizePackage));
   }
   return PETSC_SUCCESS;
@@ -49,7 +49,7 @@ PetscErrorCode PetscElementalInitializePackage(void)
 @*/
 PetscErrorCode PetscElementalInitialized(PetscBool *isInitialized)
 {
-  if (isInitialized) *isInitialized = (PetscBool)El::Initialized();
+  if (isInitialized != nullptr) *isInitialized = (PetscBool)El::Initialized();
   return PETSC_SUCCESS;
 }
 

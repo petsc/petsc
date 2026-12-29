@@ -93,7 +93,7 @@ int main(int argc, char **argv)
 
   /* This option allows loading user-provided PetscBag */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", filename, sizeof(filename), &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     /* write bag to stdio & binary file */
     PetscCall(PetscBagView(bag, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, filename, FILE_MODE_WRITE, &viewer));

@@ -29,7 +29,7 @@ static PetscErrorCode ISAdjustForBlockSize(PetscInt bs, PetscInt imax, IS is[])
 {
   PetscFunctionBegin;
   for (PetscInt i = 0; i < imax; i++) {
-    if (!is[i]) break;
+    if (is[i] == NULL) break;
     PetscInt        n = 0, N, Nmax, Nmin;
     const PetscInt *idx;
     PetscInt       *nidx = NULL;
@@ -64,22 +64,18 @@ static PetscErrorCode ISAdjustForBlockSize(PetscInt bs, PetscInt imax, IS is[])
 
 PetscErrorCode MatIncreaseOverlap_MPIAIJ(Mat C, PetscInt imax, IS is[], PetscInt ov)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscCheck(ov >= 0, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_OUTOFRANGE, "Negative overlap specified");
-  for (i = 0; i < ov; ++i) PetscCall(MatIncreaseOverlap_MPIAIJ_Once(C, imax, is));
+  for (PetscInt i = 0; i < ov; ++i) PetscCall(MatIncreaseOverlap_MPIAIJ_Once(C, imax, is));
   if (C->rmap->bs > 1 && C->rmap->bs == C->cmap->bs) PetscCall(ISAdjustForBlockSize(C->rmap->bs, imax, is));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode MatIncreaseOverlap_MPIAIJ_Scalable(Mat C, PetscInt imax, IS is[], PetscInt ov)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscCheck(ov >= 0, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_OUTOFRANGE, "Negative overlap specified");
-  for (i = 0; i < ov; ++i) PetscCall(MatIncreaseOverlap_MPIAIJ_Once_Scalable(C, imax, is));
+  for (PetscInt i = 0; i < ov; ++i) PetscCall(MatIncreaseOverlap_MPIAIJ_Once_Scalable(C, imax, is));
   if (C->rmap->bs > 1 && C->rmap->bs == C->cmap->bs) PetscCall(ISAdjustForBlockSize(C->rmap->bs, imax, is));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -87,9 +83,8 @@ PetscErrorCode MatIncreaseOverlap_MPIAIJ_Scalable(Mat C, PetscInt imax, IS is[],
 static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Once_Scalable(Mat mat, PetscInt nidx, IS is[])
 {
   MPI_Comm        comm;
-  PetscInt       *length, length_i, tlength, *remoterows, nrrows, reducednrrows, *rrow_isids, j;
-  PetscInt       *tosizes, *tosizes_temp, *toffsets, *fromsizes, *todata, *fromdata;
-  PetscInt        nrecvrows, *sbsizes = NULL, *sbdata = NULL;
+  PetscInt       *length, *remoterows, *rrow_isids, *tosizes, *tosizes_temp, *toffsets, *fromsizes, *todata, *fromdata, *sbsizes = NULL, *sbdata = NULL;
+  PetscInt        length_i, tlength, nrrows, reducednrrows, j, nrecvrows;
   const PetscInt *indices_i, **indices;
   PetscLayout     rmap;
   PetscMPIInt     rank, size, *toranks, *fromranks, nto, nfrom, owner, *rrow_ranks;
@@ -230,21 +225,21 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Once_Scalable(Mat mat, PetscInt 
 
 static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Receive_Scalable(Mat mat, PetscInt nidx, IS is[], PetscInt nrecvs, PetscInt *recvdata)
 {
-  PetscInt       *isz, isz_i, i, j, is_id, data_size;
-  PetscInt        col, lsize, max_lsize, *indices_temp, *indices_i;
+  PetscInt       *isz, *indices_temp, *indices_i;
+  PetscInt        isz_i, is_id, data_size, col, lsize, max_lsize;
   const PetscInt *indices_i_temp;
   MPI_Comm       *iscomms;
 
   PetscFunctionBegin;
   max_lsize = 0;
   PetscCall(PetscMalloc1(nidx, &isz));
-  for (i = 0; i < nidx; i++) {
+  for (PetscInt i = 0; i < nidx; i++) {
     PetscCall(ISGetLocalSize(is[i], &lsize));
     max_lsize = lsize > max_lsize ? lsize : max_lsize;
     isz[i]    = lsize;
   }
   PetscCall(PetscMalloc2((max_lsize + nrecvs) * nidx, &indices_temp, nidx, &iscomms));
-  for (i = 0; i < nidx; i++) {
+  for (PetscInt i = 0; i < nidx; i++) {
     PetscCall(PetscCommDuplicate(PetscObjectComm((PetscObject)is[i]), &iscomms[i], NULL));
     PetscCall(ISGetIndices(is[i], &indices_i_temp));
     PetscCall(PetscArraycpy(PetscSafePointerPlusOffset(indices_temp, i * (max_lsize + nrecvs)), indices_i_temp, isz[i]));
@@ -252,19 +247,19 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Receive_Scalable(Mat mat, PetscI
     PetscCall(ISDestroy(&is[i]));
   }
   /* retrieve information to get row id and its overlap */
-  for (i = 0; i < nrecvs;) {
+  for (PetscInt i = 0; i < nrecvs;) {
     is_id     = recvdata[i++];
     data_size = recvdata[i++];
     indices_i = indices_temp + (max_lsize + nrecvs) * is_id;
     isz_i     = isz[is_id];
-    for (j = 0; j < data_size; j++) {
+    for (PetscInt j = 0; j < data_size; j++) {
       col                = recvdata[i++];
       indices_i[isz_i++] = col;
     }
     isz[is_id] = isz_i;
   }
   /* remove duplicate entities */
-  for (i = 0; i < nidx; i++) {
+  for (PetscInt i = 0; i < nidx; i++) {
     indices_i = PetscSafePointerPlusOffset(indices_temp, (max_lsize + nrecvs) * i);
     isz_i     = isz[i];
     PetscCall(PetscSortRemoveDupsInt(&isz_i, indices_i));
@@ -279,9 +274,9 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Receive_Scalable(Mat mat, PetscI
 static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Send_Scalable(Mat mat, PetscInt nidx, PetscMPIInt nfrom, PetscMPIInt *fromranks, PetscInt *fromsizes, PetscInt *fromrows, PetscInt **sbrowsizes, PetscInt **sbrows)
 {
   PetscLayout     rmap, cmap;
-  PetscInt        i, j, k, l, *rows_i, *rows_data_ptr, **rows_data, max_fszs, rows_pos, *rows_pos_i;
-  PetscInt        is_id, tnz, an, bn, rstart, cstart, row, start, end, col, totalrows, *sbdata;
-  PetscInt       *indv_counts, indvc_ij, *sbsizes, *indices_tmp, *offsets;
+  PetscInt       *rows_i, *rows_data_ptr, *rows_pos_i, *sbdata, *indv_counts, *sbsizes, *indices_tmp, *offsets;
+  PetscInt      **rows_data;
+  PetscInt        max_fszs, rows_pos, is_id, tnz, an, bn, rstart, cstart, row, start, end, col, totalrows, indvc_ij;
   const PetscInt *gcols, *ai, *aj, *bi, *bj;
   Mat             amat, bmat;
   PetscMPIInt     rank;
@@ -294,9 +289,9 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Send_Scalable(Mat mat, PetscInt 
   PetscCall(MatMPIAIJGetSeqAIJ(mat, &amat, &bmat, &gcols));
   /* Even if the mat is symmetric, we still assume it is not symmetric */
   PetscCall(MatGetRowIJ(amat, 0, PETSC_FALSE, PETSC_FALSE, &an, &ai, &aj, &done));
-  PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "can not get row IJ ");
+  PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "can not get row IJ ");
   PetscCall(MatGetRowIJ(bmat, 0, PETSC_FALSE, PETSC_FALSE, &bn, &bi, &bj, &done));
-  PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "can not get row IJ ");
+  PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "can not get row IJ ");
   /* total number of nonzero values is used to estimate the memory usage in the next step */
   tnz = ai[an] + bi[bn];
   PetscCall(MatGetLayouts(mat, &rmap, &cmap));
@@ -304,35 +299,35 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Send_Scalable(Mat mat, PetscInt 
   PetscCall(PetscLayoutGetRange(cmap, &cstart, NULL));
   /* to find the longest message */
   max_fszs = 0;
-  for (i = 0; i < nfrom; i++) max_fszs = fromsizes[2 * i] > max_fszs ? fromsizes[2 * i] : max_fszs;
+  for (PetscInt i = 0; i < nfrom; i++) max_fszs = fromsizes[2 * i] > max_fszs ? fromsizes[2 * i] : max_fszs;
   /* better way to estimate number of nonzero in the mat??? */
   PetscCall(PetscCalloc5(max_fszs * nidx, &rows_data_ptr, nidx, &rows_data, nidx, &rows_pos_i, nfrom * nidx, &indv_counts, tnz, &indices_tmp));
-  for (i = 0; i < nidx; i++) rows_data[i] = PetscSafePointerPlusOffset(rows_data_ptr, max_fszs * i);
+  for (PetscInt i = 0; i < nidx; i++) rows_data[i] = PetscSafePointerPlusOffset(rows_data_ptr, max_fszs * i);
   rows_pos  = 0;
   totalrows = 0;
-  for (i = 0; i < nfrom; i++) {
+  for (PetscInt i = 0; i < nfrom; i++) {
     PetscCall(PetscArrayzero(rows_pos_i, nidx));
     /* group data together */
-    for (j = 0; j < fromsizes[2 * i]; j += 2) {
+    for (PetscInt j = 0; j < fromsizes[2 * i]; j += 2) {
       is_id                       = fromrows[rows_pos++]; /* no of is */
       rows_i                      = rows_data[is_id];
       rows_i[rows_pos_i[is_id]++] = fromrows[rows_pos++]; /* row */
     }
     /* estimate a space to avoid multiple allocations  */
-    for (j = 0; j < nidx; j++) {
+    for (PetscInt j = 0; j < nidx; j++) {
       indvc_ij = 0;
       rows_i   = rows_data[j];
-      for (l = 0; l < rows_pos_i[j]; l++) {
+      for (PetscInt l = 0; l < rows_pos_i[j]; l++) {
         row   = rows_i[l] - rstart;
         start = ai[row];
         end   = ai[row + 1];
-        for (k = start; k < end; k++) { /* Amat */
+        for (PetscInt k = start; k < end; k++) { /* Amat */
           col                     = aj[k] + cstart;
           indices_tmp[indvc_ij++] = col; /* do not count the rows from the original rank */
         }
         start = bi[row];
         end   = bi[row + 1];
-        for (k = start; k < end; k++) { /* Bmat */
+        for (PetscInt k = start; k < end; k++) { /* Bmat */
           col                     = gcols[bj[k]];
           indices_tmp[indvc_ij++] = col;
         }
@@ -347,32 +342,32 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Send_Scalable(Mat mat, PetscInt 
   totalrows = 0;
   rows_pos  = 0;
   /* use this code again */
-  for (i = 0; i < nfrom; i++) {
+  for (PetscInt i = 0; i < nfrom; i++) {
     PetscCall(PetscArrayzero(rows_pos_i, nidx));
-    for (j = 0; j < fromsizes[2 * i]; j += 2) {
+    for (PetscInt j = 0; j < fromsizes[2 * i]; j += 2) {
       is_id                       = fromrows[rows_pos++];
       rows_i                      = rows_data[is_id];
       rows_i[rows_pos_i[is_id]++] = fromrows[rows_pos++];
     }
     /* add data  */
-    for (j = 0; j < nidx; j++) {
+    for (PetscInt j = 0; j < nidx; j++) {
       if (!indv_counts[i * nidx + j]) continue;
       indvc_ij            = 0;
       sbdata[totalrows++] = j;
       sbdata[totalrows++] = indv_counts[i * nidx + j];
       sbsizes[2 * i] += 2;
       rows_i = rows_data[j];
-      for (l = 0; l < rows_pos_i[j]; l++) {
+      for (PetscInt l = 0; l < rows_pos_i[j]; l++) {
         row   = rows_i[l] - rstart;
         start = ai[row];
         end   = ai[row + 1];
-        for (k = start; k < end; k++) { /* Amat */
+        for (PetscInt k = start; k < end; k++) { /* Amat */
           col                     = aj[k] + cstart;
           indices_tmp[indvc_ij++] = col;
         }
         start = bi[row];
         end   = bi[row + 1];
-        for (k = start; k < end; k++) { /* Bmat */
+        for (PetscInt k = start; k < end; k++) { /* Bmat */
           col                     = gcols[bj[k]];
           indices_tmp[indvc_ij++] = col;
         }
@@ -385,13 +380,13 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Send_Scalable(Mat mat, PetscInt 
   }
   PetscCall(PetscMalloc1(nfrom + 1, &offsets));
   offsets[0] = 0;
-  for (i = 0; i < nfrom; i++) {
+  for (PetscInt i = 0; i < nfrom; i++) {
     offsets[i + 1]     = offsets[i] + sbsizes[2 * i];
     sbsizes[2 * i + 1] = offsets[i];
   }
   PetscCall(PetscFree(offsets));
-  if (sbrowsizes) *sbrowsizes = sbsizes;
-  if (sbrows) *sbrows = sbdata;
+  if (sbrowsizes != NULL) *sbrowsizes = sbsizes;
+  if (sbrows != NULL) *sbrows = sbdata;
   PetscCall(PetscFree5(rows_data_ptr, rows_data, rows_pos_i, indv_counts, indices_tmp));
   PetscCall(MatRestoreRowIJ(amat, 0, PETSC_FALSE, PETSC_FALSE, &an, &ai, &aj, &done));
   PetscCall(MatRestoreRowIJ(bmat, 0, PETSC_FALSE, PETSC_FALSE, &bn, &bi, &bj, &done));
@@ -401,8 +396,8 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Send_Scalable(Mat mat, PetscInt 
 static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Local_Scalable(Mat mat, PetscInt nidx, IS is[])
 {
   const PetscInt *gcols, *ai, *aj, *bi, *bj, *indices;
-  PetscInt        tnz, an, bn, i, j, row, start, end, rstart, cstart, col, k, *indices_temp;
-  PetscInt        lsize, lsize_tmp;
+  PetscInt        tnz, an, bn, row, start, end, rstart, cstart, col, lsize, lsize_tmp;
+  PetscInt       *indices_temp;
   PetscMPIInt     rank, owner;
   Mat             amat, bmat;
   PetscBool       done;
@@ -414,9 +409,9 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Local_Scalable(Mat mat, PetscInt
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCall(MatMPIAIJGetSeqAIJ(mat, &amat, &bmat, &gcols));
   PetscCall(MatGetRowIJ(amat, 0, PETSC_FALSE, PETSC_FALSE, &an, &ai, &aj, &done));
-  PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "can not get row IJ ");
+  PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "can not get row IJ ");
   PetscCall(MatGetRowIJ(bmat, 0, PETSC_FALSE, PETSC_FALSE, &bn, &bi, &bj, &done));
-  PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "can not get row IJ ");
+  PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "can not get row IJ ");
   /* is it a safe way to compute number of nonzero values ? */
   tnz = ai[an] + bi[bn];
   PetscCall(MatGetLayouts(mat, &rmap, &cmap));
@@ -426,13 +421,13 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Local_Scalable(Mat mat, PetscInt
    * where global size of matrix is used
    * */
   PetscCall(PetscMalloc1(tnz, &indices_temp));
-  for (i = 0; i < nidx; i++) {
+  for (PetscInt i = 0; i < nidx; i++) {
     MPI_Comm iscomm;
 
     PetscCall(ISGetLocalSize(is[i], &lsize));
     PetscCall(ISGetIndices(is[i], &indices));
     lsize_tmp = 0;
-    for (j = 0; j < lsize; j++) {
+    for (PetscInt j = 0; j < lsize; j++) {
       owner = -1;
       row   = indices[j];
       PetscCall(PetscLayoutFindOwner(rmap, row, &owner));
@@ -441,13 +436,13 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Local_Scalable(Mat mat, PetscInt
       row -= rstart;
       start = ai[row];
       end   = ai[row + 1];
-      for (k = start; k < end; k++) { /* Amat */
+      for (PetscInt k = start; k < end; k++) { /* Amat */
         col                       = aj[k] + cstart;
         indices_temp[lsize_tmp++] = col;
       }
       start = bi[row];
       end   = bi[row + 1];
-      for (k = start; k < end; k++) { /* Bmat */
+      for (PetscInt k = start; k < end; k++) { /* Bmat */
         col                       = gcols[bj[k]];
         indices_temp[lsize_tmp++] = col;
       }
@@ -501,8 +496,9 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Once(Mat C, PetscInt imax, IS is
   PetscInt *data_i, *d_p;
 #endif
   PetscMPIInt  size, rank, tag1, tag2, proc = 0, nrqs, *pa;
-  PetscInt     M, k, **rbuf, row, msz, **outdat, **ptr, *isz1;
-  PetscInt    *ctr, *tmp, *isz, **xdata, **rbuf2;
+  PetscInt     M, k, row, msz;
+  PetscInt   **rbuf, **outdat, **ptr, **xdata, **rbuf2;
+  PetscInt    *isz1, *ctr, *tmp, *isz;
   PetscBT     *table;
   MPI_Comm     comm;
   MPI_Request *s_waits1, *r_waits1, *s_waits2, *r_waits2;
@@ -816,7 +812,7 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Once(Mat C, PetscInt imax, IS is
   PetscCall(PetscFree(s_waits2));
   PetscCall(PetscFree(r_waits2));
   PetscCall(PetscFree(recv_status));
-  if (xdata) {
+  if (xdata != NULL) {
     PetscCall(PetscFree(xdata[0]));
     PetscCall(PetscFree(xdata));
   }
@@ -851,8 +847,8 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Local(Mat C, PetscInt imax, Pets
   Mat_MPIAIJ *c = (Mat_MPIAIJ *)C->data;
   Mat         A = c->A, B = c->B;
   Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data, *b = (Mat_SeqAIJ *)B->data;
-  PetscInt    start, end, val, max, rstart, cstart, *ai, *aj;
-  PetscInt   *bi, *bj, *garray, i, j, k, row, isz_i;
+  PetscInt    start, end, val, max, rstart, cstart, j, row, isz_i;
+  PetscInt   *ai, *aj, *bi, *bj, *garray;
   PetscBT     table_i;
 #if PetscDefined(USE_CTABLE)
   PetscHMapI    table_data_i;
@@ -871,7 +867,7 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Local(Mat C, PetscInt imax, Pets
   bj     = b->j;
   garray = c->garray;
 
-  for (i = 0; i < imax; i++) {
+  for (PetscInt i = 0; i < imax; i++) {
 #if PetscDefined(USE_CTABLE)
     /* copy existing entries of table_data_i into tdata[] */
     table_data_i = table_data[i];
@@ -902,7 +898,7 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Local(Mat C, PetscInt imax, Pets
 #endif
       start = ai[row];
       end   = ai[row + 1];
-      for (k = start; k < end; k++) { /* Amat */
+      for (PetscInt k = start; k < end; k++) { /* Amat */
         val = aj[k] + cstart;
         if (!PetscBTLookupSet(table_i, val)) {
 #if PetscDefined(USE_CTABLE)
@@ -915,7 +911,7 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Local(Mat C, PetscInt imax, Pets
       }
       start = bi[row];
       end   = bi[row + 1];
-      for (k = start; k < end; k++) { /* Bmat */
+      for (PetscInt k = start; k < end; k++) { /* Bmat */
         val = garray[bj[k]];
         if (!PetscBTLookupSet(table_i, val)) {
 #if PetscDefined(USE_CTABLE)
@@ -960,10 +956,8 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Receive(Mat C, PetscInt nrqr, Pe
   Mat_MPIAIJ *c = (Mat_MPIAIJ *)C->data;
   Mat         A = c->A, B = c->B;
   Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data, *b = (Mat_SeqAIJ *)B->data;
-  PetscInt    rstart, cstart, *ai, *aj, *bi, *bj, *garray, i, j, k;
-  PetscInt    row, total_sz, ct, ct1, ct2, ct3, mem_estimate, oct2, l, start, end;
-  PetscInt    val, max1, max2, m, no_malloc = 0, *tmp, new_estimate, ctr;
-  PetscInt   *rbuf_i, kmax, rbuf_0;
+  PetscInt    rstart, cstart, i, row, total_sz, ct, ct1, ct2, ct3, mem_estimate, oct2, start, end, val, max1, m, no_malloc = 0, new_estimate, kmax, rbuf_0;
+  PetscInt   *ai, *aj, *bi, *bj, *garray, *tmp, *rbuf_i;
   PetscBT     xtable;
 
   PetscFunctionBegin;
@@ -980,7 +974,7 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Receive(Mat C, PetscInt nrqr, Pe
     rbuf_i = rbuf[i];
     rbuf_0 = rbuf_i[0];
     ct += rbuf_0;
-    for (j = 1; j <= rbuf_0; j++) total_sz += rbuf_i[2 * j];
+    for (PetscInt j = 1; j <= rbuf_0; j++) total_sz += rbuf_i[2 * j];
   }
 
   if (C->rmap->n) max1 = ct * (a->nz + b->nz) / C->rmap->n;
@@ -1000,11 +994,11 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Receive(Mat C, PetscInt nrqr, Pe
     ct1    = 2 * rbuf_0 + 1;
     ct2    = ct1;
     ct3 += ct1;
-    for (j = 1; j <= rbuf_0; j++) { /* for each IS from proc i*/
+    for (PetscInt j = 1; j <= rbuf_0; j++) { /* for each IS from proc i*/
       PetscCall(PetscBTMemzero(m, xtable));
       oct2 = ct2;
       kmax = rbuf_i[2 * j];
-      for (k = 0; k < kmax; k++, ct1++) {
+      for (PetscInt k = 0; k < kmax; k++, ct1++) {
         row = rbuf_i[ct1];
         if (!PetscBTLookupSet(xtable, row)) {
           if (!(ct3 < mem_estimate)) {
@@ -1015,17 +1009,17 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Receive(Mat C, PetscInt nrqr, Pe
             xdata[0]     = tmp;
             mem_estimate = new_estimate;
             ++no_malloc;
-            for (ctr = 1; ctr <= i; ctr++) xdata[ctr] = xdata[ctr - 1] + isz1[ctr - 1];
+            for (PetscInt ctr = 1; ctr <= i; ctr++) xdata[ctr] = xdata[ctr - 1] + isz1[ctr - 1];
           }
           xdata[i][ct2++] = row;
           ct3++;
         }
       }
-      for (k = oct2, max2 = ct2; k < max2; k++) {
+      for (PetscInt k = oct2, max2 = ct2; k < max2; k++) {
         row   = xdata[i][k] - rstart;
         start = ai[row];
         end   = ai[row + 1];
-        for (l = start; l < end; l++) {
+        for (PetscInt l = start; l < end; l++) {
           val = aj[l] + cstart;
           if (!PetscBTLookupSet(xtable, val)) {
             if (!(ct3 < mem_estimate)) {
@@ -1036,7 +1030,7 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Receive(Mat C, PetscInt nrqr, Pe
               xdata[0]     = tmp;
               mem_estimate = new_estimate;
               ++no_malloc;
-              for (ctr = 1; ctr <= i; ctr++) xdata[ctr] = xdata[ctr - 1] + isz1[ctr - 1];
+              for (PetscInt ctr = 1; ctr <= i; ctr++) xdata[ctr] = xdata[ctr - 1] + isz1[ctr - 1];
             }
             xdata[i][ct2++] = val;
             ct3++;
@@ -1044,7 +1038,7 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Receive(Mat C, PetscInt nrqr, Pe
         }
         start = bi[row];
         end   = bi[row + 1];
-        for (l = start; l < end; l++) {
+        for (PetscInt l = start; l < end; l++) {
           val = garray[bj[l]];
           if (!PetscBTLookupSet(xtable, val)) {
             if (!(ct3 < mem_estimate)) {
@@ -1055,7 +1049,7 @@ static PetscErrorCode MatIncreaseOverlap_MPIAIJ_Receive(Mat C, PetscInt nrqr, Pe
               xdata[0]     = tmp;
               mem_estimate = new_estimate;
               ++no_malloc;
-              for (ctr = 1; ctr <= i; ctr++) xdata[ctr] = xdata[ctr - 1] + isz1[ctr - 1];
+              for (PetscInt ctr = 1; ctr <= i; ctr++) xdata[ctr] = xdata[ctr - 1] + isz1[ctr - 1];
             }
             xdata[i][ct2++] = val;
             ct3++;
@@ -1085,8 +1079,9 @@ PetscErrorCode MatCreateSubMatrix_MPIAIJ_All(Mat A, MatCreateSubMatrixOption fla
   Mat_MPIAIJ *a = (Mat_MPIAIJ *)A->data;
   Mat_SeqAIJ *b, *ad = (Mat_SeqAIJ *)a->A->data, *bd = (Mat_SeqAIJ *)a->B->data;
   PetscMPIInt size, rank;
-  PetscInt    sendcount, *rstarts = A->rmap->range, n, cnt, j, nrecv = 0;
-  PetscInt    m, *b_sendj, *garray = a->garray, *lens, *jsendbuf, *a_jsendbuf, *b_jsendbuf;
+  PetscInt   *rstarts = A->rmap->range;
+  PetscInt    sendcount, n, cnt, nrecv = 0, m;
+  PetscInt   *b_sendj, *garray = a->garray, *lens, *jsendbuf, *a_jsendbuf, *b_jsendbuf;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
@@ -1112,7 +1107,7 @@ PetscErrorCode MatCreateSubMatrix_MPIAIJ_All(Mat A, MatCreateSubMatrixOption fla
     /* zero column space */
     nrecv = 0;
     for (PetscMPIInt i = 0; i < size; i++) {
-      for (j = A->rmap->range[i]; j < A->rmap->range[i + 1]; j++) nrecv += lens[j];
+      for (PetscInt j = A->rmap->range[i]; j < A->rmap->range[i + 1]; j++) nrecv += lens[j];
     }
     PetscCall(PetscArrayzero(b->j, nrecv));
 
@@ -1216,10 +1211,8 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
   Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data, *b = (Mat_SeqAIJ *)B->data, *subc;
   Mat_SubSppt    *smatis1;
   const PetscInt *icol, *irow;
-  PetscInt        cstart = C->cmap->rstart, cend = C->cmap->rend, rstart = C->rmap->rstart;
-  PetscInt        nzA, nzB, nrow, ncol, start, k, ct1, ct2, ct3, row, msz, tcol, max1, nnz, rmax, ncols, Crow, ctr_j, kmax, jcnt, lwrite, ib, jb;
-  PetscInt       *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j, *bmap = c->garray;
-  PetscInt       *req_size, *ctr, *tmp, *iptr, *lens, *cols, *sbuf1_j, *sbuf_aj_i, *rbuf1_i, *sbuf1_i, *rbuf2_i, *rbuf3_i, *cworkB, *subcols;
+  PetscInt        cstart = C->cmap->rstart, cend = C->cmap->rend, rstart = C->rmap->rstart, nzA, nzB, nrow, ncol, start, k, ct1, ct2, ct3, row, msz, tcol, max1, nnz, rmax, ncols, Crow, ctr_j, kmax, jcnt, lwrite, ib, jb;
+  PetscInt       *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j, *bmap = c->garray, *req_size, *ctr, *tmp, *iptr, *lens, *cols, *sbuf1_j, *sbuf_aj_i, *rbuf1_i, *sbuf1_i, *rbuf2_i, *rbuf3_i, *cworkB, *subcols;
   PetscInt      **sbuf1, **sbuf2, **rbuf1, **ptr, **rbuf3, **sbuf_aj, **rbuf2;
 #if PetscDefined(USE_CTABLE)
   PetscInt  *cmap_loc, *rmap_loc;
@@ -1249,7 +1242,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
   PetscCall(ISSorted(isrow[0], &isrowsorted));
   PetscCall(ISGetIndices(isrow[0], &irow));
   PetscCall(ISGetLocalSize(isrow[0], &nrow));
-  if (allcolumns) {
+  if (allcolumns == PETSC_TRUE) {
     icol = NULL;
     ncol = C->cmap->N;
   } else {
@@ -1258,10 +1251,10 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
   }
 
   /* MAT_REUSE_MATRIX requires an unchanged pattern, so there are no values to update for a structure-only matrix */
-  if (C->structure_only && scall == MAT_REUSE_MATRIX) {
+  if (C->structure_only == PETSC_TRUE && scall == MAT_REUSE_MATRIX) {
     PetscCheck(submats[0]->rmap->n == nrow && submats[0]->cmap->n == ncol, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Cannot reuse matrix: wrong dimensions");
     PetscCall(ISRestoreIndices(isrow[0], &irow));
-    if (!allcolumns) PetscCall(ISRestoreIndices(iscol[0], &icol));
+    if (allcolumns == PETSC_FALSE) PetscCall(ISRestoreIndices(iscol[0], &icol));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -1285,7 +1278,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
     nrqs = 0; /* num of outgoing messages */
     for (PetscInt j = 0; j < nrow; j++) {
       row = irow[j];
-      if (!isrowsorted) proc = 0;
+      if (isrowsorted == PETSC_FALSE) proc = 0;
       while (row >= C->rmap->range[proc + 1]) proc++;
       w1[proc]++;
       row2proc[j] = proc; /* map row index to proc */
@@ -1470,15 +1463,12 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
 
     /* create column map (cmap): global col of C -> local col of submat */
 #if PetscDefined(USE_CTABLE)
-    if (!allcolumns) {
+    if (allcolumns == PETSC_FALSE) {
       PetscCall(PetscHMapICreateWithSize(ncol, &cmap));
       PetscCall(PetscCalloc1(C->cmap->n, &cmap_loc));
       for (PetscInt j = 0; j < ncol; j++) { /* use array cmap_loc[] for local col indices */
-        if (icol[j] >= cstart && icol[j] < cend) {
-          cmap_loc[icol[j] - cstart] = j + 1;
-        } else { /* use PetscHMapI for non-local col indices */
-          PetscCall(PetscHMapISet(cmap, icol[j] + 1, j + 1));
-        }
+        if (icol[j] >= cstart && icol[j] < cend) cmap_loc[icol[j] - cstart] = j + 1;
+        else PetscCall(PetscHMapISet(cmap, icol[j] + 1, j + 1)); // use PetscHMapI for non-local col indices
       }
     } else {
       cmap     = NULL;
@@ -1486,12 +1476,10 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
     }
     PetscCall(PetscCalloc1(C->rmap->n, &rmap_loc));
 #else
-    if (!allcolumns) {
+    if (allcolumns == PETSC_FALSE) {
       PetscCall(PetscCalloc1(C->cmap->N, &cmap));
       for (PetscInt j = 0; j < ncol; j++) cmap[icol[j]] = j + 1;
-    } else {
-      cmap = NULL;
-    }
+    } else cmap = NULL;
 #endif
 
     /* Create lens for MatSeqAIJSetPreallocation() */
@@ -1504,7 +1492,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
         /* diagonal part A = c->A */
         ncols = ai[row - rstart + 1] - ai[row - rstart];
         cols  = PetscSafePointerPlusOffset(aj, ai[row - rstart]);
-        if (!allcolumns) {
+        if (allcolumns == PETSC_FALSE) {
           for (PetscInt k = 0; k < ncols; k++) {
 #if PetscDefined(USE_CTABLE)
             tcol = cmap_loc[cols[k]];
@@ -1520,7 +1508,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
         /* off-diagonal part B = c->B */
         ncols = bi[row - rstart + 1] - bi[row - rstart];
         cols  = PetscSafePointerPlusOffset(bj, bi[row - rstart]);
-        if (!allcolumns) {
+        if (allcolumns == PETSC_FALSE) {
           for (PetscInt k = 0; k < ncols; k++) {
 #if PetscDefined(USE_CTABLE)
             PetscCall(PetscHMapIGetWithDefault(cmap, bmap[cols[k]] + 1, 0, &tcol));
@@ -1542,9 +1530,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
       row = irow[j];
       if (row2proc[j] == rank) { /* a local row */
         rmap_loc[row - rstart] = j;
-      } else {
-        PetscCall(PetscHMapISet(rmap, irow[j] + 1, j + 1));
-      }
+      } else PetscCall(PetscHMapISet(rmap, irow[j] + 1, j + 1));
     }
 #else
     PetscCall(PetscCalloc1(C->rmap->N, &rmap));
@@ -1576,14 +1562,11 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
         sbuf1_i[ct1] = row;
 
         nnz = rbuf2_i[ct1];
-        if (!allcolumns) {
+        if (allcolumns == PETSC_FALSE) {
           for (PetscMPIInt l = 0; l < nnz; l++, ct2++) {
 #if PetscDefined(USE_CTABLE)
-            if (rbuf3_i[ct2] >= cstart && rbuf3_i[ct2] < cend) {
-              tcol = cmap_loc[rbuf3_i[ct2] - cstart];
-            } else {
-              PetscCall(PetscHMapIGetWithDefault(cmap, rbuf3_i[ct2] + 1, 0, &tcol));
-            }
+            if (rbuf3_i[ct2] >= cstart && rbuf3_i[ct2] < cend) tcol = cmap_loc[rbuf3_i[ct2] - cstart];
+            else PetscCall(PetscHMapIGetWithDefault(cmap, rbuf3_i[ct2] + 1, 0, &tcol));
 #else
             tcol = cmap[rbuf3_i[ct2]]; /* column index in submat */
 #endif
@@ -1681,9 +1664,9 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
 #endif
     PetscCall(MatGetNonzeroState(submat, &submat_nonzerostate));
     // User changes to the submatrix graph invalidate the cached CSR positions.
-    direct_csr_reuse = (PetscBool)(iscolsorted && !allcolumns && submat_nonzerostate == smatis1->nonzerostate);
+    direct_csr_reuse = (PetscBool)(iscolsorted == PETSC_TRUE && allcolumns == PETSC_FALSE && submat_nonzerostate == smatis1->nonzerostate);
     // Build owned-row maps only when reuse first needs them and the initial graph still matches.
-    if (direct_csr_reuse && !smatis1->csrcached) {
+    if (direct_csr_reuse == PETSC_TRUE && smatis1->csrcached == PETSC_FALSE) {
       PetscInt nlocal_a = 0, nlocal_b = 0;
 
       for (PetscInt j = 0; j < nrow; j++) {
@@ -1760,7 +1743,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
 
   /* Post recv matrix values */
   PetscCall(PetscMalloc1(rmax, &subcols));
-  if (!C->structure_only) {
+  if (C->structure_only == PETSC_FALSE) {
     PetscCall(PetscMalloc2(nrqs, &rbuf4, rmax, &subvals));
     PetscCall(PetscMalloc4(nrqs, &r_waits4, nrqr, &s_waits4, nrqs, &r_status4, nrqr, &s_status4));
     PetscCall(PetscObjectGetNewTag((PetscObject)C, &tag4));
@@ -1813,7 +1796,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
 
   /* Assemble submat */
   /* First assemble the local rows */
-  if (direct_csr_reuse) {
+  if (direct_csr_reuse == PETSC_TRUE) {
     PetscCall(MatSeqAIJGetArray(submat, &suba));
     for (PetscInt j = 0; j < smatis1->nlocal_a; j++) suba[smatis1->local_a_sub[j]] = a_a[smatis1->local_a_parent[j]];
     for (PetscInt j = 0; j < smatis1->nlocal_b; j++) suba[smatis1->local_b_sub[j]] = b_a[smatis1->local_b_parent[j]];
@@ -1828,7 +1811,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
       row = rmap[row];
 #endif
 
-      if (allcolumns) {
+      if (allcolumns == PETSC_TRUE) {
         PetscInt ncol = 0;
 
         /* diagonal part A = c->A */
@@ -1837,7 +1820,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
         vals  = PetscSafePointerPlusOffset(a_a, ai[Crow]);
         for (PetscInt k = 0; k < ncols; k++, ncol++) {
           subcols[ncol] = cols[k] + cstart;
-          if (!C->structure_only) subvals[ncol] = vals[k];
+          if (C->structure_only == PETSC_FALSE) subvals[ncol] = vals[k];
         }
 
         /* off-diagonal part B = c->B */
@@ -1846,7 +1829,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
         vals  = PetscSafePointerPlusOffset(b_a, bi[Crow]);
         for (PetscInt k = 0; k < ncols; k++, ncol++) {
           subcols[ncol] = bmap[cols[k]];
-          if (!C->structure_only) subvals[ncol] = vals[k];
+          if (C->structure_only == PETSC_FALSE) subvals[ncol] = vals[k];
         }
 
         PetscCall(MatSetValues_SeqAIJ(submat, 1, &row, ncol, subcols, subvals, INSERT_VALUES));
@@ -1863,7 +1846,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
           tcol = cmap_loc[cols[k]];
           if (tcol) {
             subcols[ncol] = --tcol;
-            if (!C->structure_only) subvals[ncol] = vals[k];
+            if (C->structure_only == PETSC_FALSE) subvals[ncol] = vals[k];
             ncol++;
           }
         }
@@ -1876,7 +1859,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
           PetscCall(PetscHMapIGetWithDefault(cmap, bmap[cols[k]] + 1, 0, &tcol));
           if (tcol) {
             subcols[ncol] = --tcol;
-            if (!C->structure_only) subvals[ncol] = vals[k];
+            if (C->structure_only == PETSC_FALSE) subvals[ncol] = vals[k];
             ncol++;
           }
         }
@@ -1889,7 +1872,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
           tcol = cmap[cols[k] + cstart];
           if (tcol) {
             subcols[ncol] = --tcol;
-            if (!C->structure_only) subvals[ncol] = vals[k];
+            if (C->structure_only == PETSC_FALSE) subvals[ncol] = vals[k];
             ncol++;
           }
         }
@@ -1902,7 +1885,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
           tcol = cmap[bmap[cols[k]]];
           if (tcol) {
             subcols[ncol] = --tcol;
-            if (!C->structure_only) subvals[ncol] = vals[k];
+            if (C->structure_only == PETSC_FALSE) subvals[ncol] = vals[k];
             ncol++;
           }
         }
@@ -1915,43 +1898,40 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
   /* Now assemble the off-proc rows */
   for (PetscMPIInt i = 0; i < nrqs; i++) { /* for each requested message */
     /* recv values from other processes */
-    if (!C->structure_only) PetscCallMPI(MPI_Waitany(nrqs, r_waits4, &idex, r_status4 + i));
+    if (C->structure_only == PETSC_FALSE) PetscCallMPI(MPI_Waitany(nrqs, r_waits4, &idex, r_status4 + i));
     else idex = i;
     sbuf1_i = sbuf1[pa[idex]];
     /* jmax    = sbuf1_i[0]; PetscCheck(jmax == 1,PETSC_COMM_SELF,PETSC_ERR_PLIB,"jmax %d != 1",jmax); */
     ct1     = 2 + 1;
-    ct2     = 0;                                      /* count of received C->j */
-    ct3     = 0;                                      /* count of received C->j that will be inserted into submat */
-    rbuf2_i = rbuf2[idex];                            /* int** received length of C->j from other processes */
-    rbuf3_i = rbuf3[idex];                            /* int** received C->j from other processes */
-    rbuf4_i = C->structure_only ? NULL : rbuf4[idex]; /* scalar** received C->a from other processes */
+    ct2     = 0;                                                    /* count of received C->j */
+    ct3     = 0;                                                    /* count of received C->j that will be inserted into submat */
+    rbuf2_i = rbuf2[idex];                                          /* int** received length of C->j from other processes */
+    rbuf3_i = rbuf3[idex];                                          /* int** received C->j from other processes */
+    rbuf4_i = C->structure_only == PETSC_TRUE ? NULL : rbuf4[idex]; /* scalar** received C->a from other processes */
 
     /* is_no = sbuf1_i[2*j-1]; PetscCheck(is_no == 0,PETSC_COMM_SELF,PETSC_ERR_PLIB,"is_no !=0"); */
     max1 = sbuf1_i[2];                           /* num of rows */
     for (PetscInt k = 0; k < max1; k++, ct1++) { /* for each recved row */
       row = sbuf1_i[ct1];                        /* row index of submat */
-      if (!allcolumns) {
+      if (allcolumns == PETSC_FALSE) {
         idex = 0;
-        if (scall == MAT_INITIAL_MATRIX || !iscolsorted) {
+        if (scall == MAT_INITIAL_MATRIX || iscolsorted == PETSC_FALSE) {
           nnz = rbuf2_i[ct1];                         /* num of C entries in this row */
           for (PetscInt l = 0; l < nnz; l++, ct2++) { /* for each recved column */
 #if PetscDefined(USE_CTABLE)
-            if (rbuf3_i[ct2] >= cstart && rbuf3_i[ct2] < cend) {
-              tcol = cmap_loc[rbuf3_i[ct2] - cstart];
-            } else {
-              PetscCall(PetscHMapIGetWithDefault(cmap, rbuf3_i[ct2] + 1, 0, &tcol));
-            }
+            if (rbuf3_i[ct2] >= cstart && rbuf3_i[ct2] < cend) tcol = cmap_loc[rbuf3_i[ct2] - cstart];
+            else PetscCall(PetscHMapIGetWithDefault(cmap, rbuf3_i[ct2] + 1, 0, &tcol));
 #else
             tcol = cmap[rbuf3_i[ct2]];
 #endif
             if (tcol) {
               subcols[idex] = --tcol; /* may not be sorted */
-              if (!C->structure_only) subvals[idex] = rbuf4_i[ct2];
+              if (C->structure_only == PETSC_FALSE) subvals[idex] = rbuf4_i[ct2];
               idex++;
 
               /* We receive an entire column of C, but a subset of it needs to be inserted into submat.
                For reuse, we replace received C->j with index that should be inserted to submat */
-              if (iscolsorted) rbuf3_i[ct3++] = ct2;
+              if (iscolsorted == PETSC_TRUE) rbuf3_i[ct3++] = ct2;
             }
           }
           PetscCall(MatSetValues_SeqAIJ(submat, 1, &row, idex, subcols, subvals, INSERT_VALUES));
@@ -1962,10 +1942,10 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
           nnz = subc->i[row + 1] - subc->i[row]; /* num of submat entries in this row */
           for (PetscInt l = 0; l < nnz; l++) {
             ct2 = rbuf3_i[ct3++]; /* index of rbuf4_i[] which needs to be inserted into submat */
-            if (direct_csr_reuse) suba[subc->i[row] + idex++] = rbuf4_i[ct2];
+            if (direct_csr_reuse == PETSC_TRUE) suba[subc->i[row] + idex++] = rbuf4_i[ct2];
             else subvals[idex++] = rbuf4_i[ct2];
           }
-          if (!direct_csr_reuse) {
+          if (direct_csr_reuse == PETSC_FALSE) {
             bj = subc->j + subc->i[row]; /* sorted column indices */
             PetscCall(MatSetValues_SeqAIJ(submat, 1, &row, nnz, bj, subvals, INSERT_VALUES));
           }
@@ -1979,28 +1959,28 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
   }
 
   /* sending a->a are done */
-  if (!C->structure_only) {
+  if (C->structure_only == PETSC_FALSE) {
     PetscCallMPI(MPI_Waitall(nrqr, s_waits4, s_status4));
     PetscCall(PetscFree4(r_waits4, s_waits4, r_status4, s_status4));
   }
 
-  if (direct_csr_reuse) PetscCall(MatSeqAIJRestoreArray(submat, &suba));
+  if (direct_csr_reuse == PETSC_TRUE) PetscCall(MatSeqAIJRestoreArray(submat, &suba));
   PetscCall(MatAssemblyBegin(submat, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(submat, MAT_FINAL_ASSEMBLY));
   // Preserve the initial graph state even when no reuse maps have been built.
-  if (scall == MAT_INITIAL_MATRIX && !C->structure_only && iscolsorted && !allcolumns) PetscCall(MatGetNonzeroState(submat, &smatis1->nonzerostate));
+  if (scall == MAT_INITIAL_MATRIX && C->structure_only == PETSC_FALSE && iscolsorted == PETSC_TRUE && allcolumns == PETSC_FALSE) PetscCall(MatGetNonzeroState(submat, &smatis1->nonzerostate));
   submats[0] = submat;
 
   /* Restore the indices */
   PetscCall(ISRestoreIndices(isrow[0], &irow));
-  if (!allcolumns) PetscCall(ISRestoreIndices(iscol[0], &icol));
+  if (allcolumns == PETSC_FALSE) PetscCall(ISRestoreIndices(iscol[0], &icol));
 
   /* Destroy allocated memory */
   PetscCall(PetscFree(subcols));
-  if (!C->structure_only) {
+  if (C->structure_only == PETSC_FALSE) {
     for (PetscMPIInt i = 0; i < nrqs; ++i) PetscCall(PetscFree(rbuf4[i]));
     PetscCall(PetscFree2(rbuf4, subvals));
-    if (sbuf_aa) {
+    if (sbuf_aa != NULL) {
       PetscCall(PetscFree(sbuf_aa[0]));
       PetscCall(PetscFree(sbuf_aa));
     }
@@ -2008,7 +1988,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS_Local(Mat C, PetscInt ismax,
 
   if (scall == MAT_INITIAL_MATRIX) {
     PetscCall(PetscFree(lens));
-    if (sbuf_aj) {
+    if (sbuf_aj != NULL) {
       PetscCall(PetscFree(sbuf_aj[0]));
       PetscCall(PetscFree(sbuf_aj));
     }
@@ -2030,7 +2010,7 @@ static PetscErrorCode MatCreateSubMatrices_MPIAIJ_SingleIS(Mat C, PetscInt ismax
   /* Check for special case: each processor gets entire matrix columns */
   PetscCall(ISIdentity(iscol[0], &colflag));
   PetscCall(ISGetLocalSize(iscol[0], &ncol));
-  if (colflag && ncol == C->cmap->N) allcolumns = PETSC_TRUE;
+  if (colflag == PETSC_TRUE && ncol == C->cmap->N) allcolumns = PETSC_TRUE;
 
   PetscCall(MatCreateSubMatrices_MPIAIJ_SingleIS_Local(C, ismax, isrow, iscol, scall, allcolumns, *submat));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2045,7 +2025,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ(Mat C, PetscInt ismax, const IS isrow
 
   PetscFunctionBegin;
   /* Check for special case: each processor has a single IS */
-  if (C->submat_singleis) { /* flag is set in PCSetUp_ASM() to skip MPI_Allreduce() */
+  if (C->submat_singleis == PETSC_TRUE) { /* flag is set in PCSetUp_ASM() to skip MPI_Allreduce() */
     PetscCall(MatCreateSubMatrices_MPIAIJ_SingleIS(C, ismax, isrow, iscol, scall, submat));
     C->submat_singleis = PETSC_FALSE; /* resume its default value in case C will be used for non-single IS */
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -2063,7 +2043,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ(Mat C, PetscInt ismax, const IS isrow
       PetscCall(ISIdentity(*iscol, &colflag));
       PetscCall(ISGetLocalSize(*isrow, &nrow));
       PetscCall(ISGetLocalSize(*iscol, &ncol));
-      if (rowflag && colflag && nrow == C->rmap->N && ncol == C->cmap->N) {
+      if (rowflag == PETSC_TRUE && colflag == PETSC_TRUE && nrow == C->rmap->N && ncol == C->cmap->N) {
         wantallmatrix = PETSC_TRUE;
 
         PetscCall(PetscOptionsGetBool(((PetscObject)C)->options, ((PetscObject)C)->prefix, "-use_fast_submatrix", &wantallmatrix, NULL));
@@ -2090,18 +2070,16 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ(Mat C, PetscInt ismax, const IS isrow
     } else { /* (*submat)[0] is a dummy matrix */
       smat = (Mat_SubSppt *)(*submat)[0]->data;
     }
-    if (!smat) {
+    if (smat == NULL) {
       /* smat is not generated by MatCreateSubMatrix_MPIAIJ_All(...,MAT_INITIAL_MATRIX,...) */
       wantallmatrix = PETSC_TRUE;
-    } else if (smat->singleis) {
+    } else if (smat->singleis == PETSC_TRUE) {
       PetscCall(MatCreateSubMatrices_MPIAIJ_SingleIS(C, ismax, isrow, iscol, scall, submat));
       PetscFunctionReturn(PETSC_SUCCESS);
-    } else {
-      nstages = smat->nstages;
-    }
+    } else nstages = smat->nstages;
   }
 
-  if (wantallmatrix) {
+  if (wantallmatrix == PETSC_TRUE) {
     PetscCall(MatCreateSubMatrix_MPIAIJ_All(C, MAT_GET_VALUES, scall, submat));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -2139,13 +2117,12 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
   Mat              A = c->A;
   Mat_SeqAIJ      *a = (Mat_SeqAIJ *)A->data, *b = (Mat_SeqAIJ *)c->B->data, *subc;
   const PetscInt **icol, **irow;
-  PetscInt        *nrow, *ncol, start;
-  PetscMPIInt      nrqs = 0, *pa, proc = -1;
-  PetscMPIInt      rank, size, tag0, tag2, tag3, tag4, *w1, *w2, *w3, *w4, nrqr, *req_source1 = NULL, *req_source2;
-  PetscInt       **sbuf1, **sbuf2, k, ct1, ct2, **rbuf1, row;
-  PetscInt         msz, **ptr = NULL, *req_size = NULL, *ctr = NULL, *tmp = NULL, tcol;
-  PetscInt       **rbuf3 = NULL, **sbuf_aj, **rbuf2 = NULL, max1, max2;
-  PetscInt       **lens, is_no, ncols, *cols, mat_i, *mat_j, tmp2, jmax;
+  PetscInt         start, k, ct1, ct2, row, msz, tcol, max1, max2, is_no, ncols, mat_i, jmax;
+  PetscMPIInt      nrqs = 0, proc = -1, rank, size, tag0, tag2, tag3, tag4, nrqr;
+  PetscMPIInt     *pa, *w1, *w2, *w3, *w4, *req_source1 = NULL, *req_source2;
+  PetscInt       **sbuf1, **sbuf2, **rbuf1, **ptr = NULL;
+  PetscInt        *nrow, *ncol, *req_size = NULL, *ctr = NULL, *tmp = NULL, *cols, *mat_j;
+  PetscInt       **rbuf3 = NULL, **sbuf_aj, **rbuf2 = NULL, **lens;
 #if PetscDefined(USE_CTABLE)
   PetscHMapI *cmap, cmap_i = NULL, *rmap, rmap_i;
 #else
@@ -2153,8 +2130,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
 #endif
   const PetscInt *irow_i;
   PetscInt        ctr_j, *sbuf1_j, *sbuf_aj_i, *rbuf1_i, kmax, *lens_i;
-  MPI_Request    *s_waits1, *r_waits1, *s_waits2, *r_waits2, *r_waits3;
-  MPI_Request    *r_waits4, *s_waits3, *s_waits4;
+  MPI_Request    *s_waits1, *r_waits1, *s_waits2, *r_waits2, *r_waits3, *r_waits4, *s_waits3, *s_waits4;
   MPI_Comm        comm;
   PetscScalar   **rbuf4 = NULL, *rbuf4_i, **sbuf_aa = NULL, *vals, *mat_a, *imat_a, *sbuf_aa_i;
   PetscMPIInt    *onodes1, *olengths1, end, **row2proc, *row2proc_i;
@@ -2173,7 +2149,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
 
   for (PetscInt i = 0; i < ismax; i++) {
     PetscCall(ISSorted(iscol[i], &issorted[i]));
-    if (!issorted[i]) iscsorted = issorted[i];
+    if (issorted[i] == PETSC_FALSE) iscsorted = issorted[i];
 
     PetscCall(ISSorted(isrow[i], &issorted[i]));
 
@@ -2183,7 +2159,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
     /* Check for special case: allcolumn */
     PetscCall(ISIdentity(iscol[i], &colflag));
     PetscCall(ISGetLocalSize(iscol[i], &ncol[i]));
-    if (colflag && ncol[i] == C->cmap->N) {
+    if (colflag == PETSC_TRUE && ncol[i] == C->cmap->N) {
       allcolumns[i] = PETSC_TRUE;
       icol[i]       = NULL;
     } else {
@@ -2195,7 +2171,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
   if (scall == MAT_REUSE_MATRIX) {
     /* Assumes new rows are same length as the old rows */
     for (PetscInt i = 0; i < ismax; i++) {
-      PetscCheck(submats[i], PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "submats[%" PetscInt_FMT "] is null, cannot reuse", i);
+      PetscCheck(submats[i] != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "submats[%" PetscInt_FMT "] is null, cannot reuse", i);
       subc = (Mat_SeqAIJ *)submats[i]->data;
       PetscCheck(!(submats[i]->rmap->n != nrow[i]) && !(submats[i]->cmap->n != ncol[i]), PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Cannot reuse matrix. wrong size");
 
@@ -2228,7 +2204,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
     }
 
     if (!ismax) { /* Get dummy submatrices and retrieve struct submatis1 */
-      PetscCheck(submats[0], PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "submats are null, cannot reuse");
+      PetscCheck(submats[0] != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "submats are null, cannot reuse");
       smat_i = (Mat_SubSppt *)submats[0]->data;
 
       nrqs        = smat_i->nrqs;
@@ -2266,9 +2242,9 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
       PetscCall(PetscMalloc1(jmax, &row2proc_i));
       row2proc[i] = row2proc_i;
 
-      if (issorted[i]) proc = 0;
+      if (issorted[i] == PETSC_TRUE) proc = 0;
       for (PetscInt j = 0; j < jmax; j++) {
-        if (!issorted[i]) proc = 0;
+        if (issorted[i] == PETSC_FALSE) proc = 0;
         row = irow_i[j];
         while (row >= C->rmap->range[proc + 1]) proc++;
         w4[proc]++;
@@ -2388,8 +2364,8 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
     PetscCall(PetscMalloc1(nrqr, &s_waits2));
     PetscCall(PetscMalloc3(nrqr, &sbuf2, nrqr, &req_size, nrqr, &req_source1));
     {
-      PetscInt *sAi = a->i, *sBi = b->i, id, rstart = C->rmap->rstart;
-      PetscInt *sbuf2_i;
+      PetscInt *sAi = a->i, *sBi = b->i, *sbuf2_i;
+      PetscInt  id, rstart       = C->rmap->rstart;
 
       PetscCallMPI(MPI_Waitall(nrqr, r_waits1, MPI_STATUSES_IGNORE));
       for (PetscMPIInt i = 0; i < nrqr; ++i) {
@@ -2444,10 +2420,11 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
 
     PetscCall(PetscMalloc1(nrqr, &s_waits3));
     {
-      PetscInt  nzA, nzB, *a_i = a->i, *b_i = b->i, lwrite;
-      PetscInt *cworkA, *cworkB, cstart = C->cmap->rstart, rstart = C->rmap->rstart, *bmap = c->garray;
-      PetscInt  cend = C->cmap->rend;
-      PetscInt *a_j = a->j, *b_j = b->j, ctmp;
+      PetscInt *a_i = a->i, *b_i = b->i, *cworkA, *cworkB;
+      PetscInt  nzA, nzB, lwrite, cstart = C->cmap->rstart, rstart = C->rmap->rstart;
+      PetscInt *bmap = c->garray;
+      PetscInt  cend = C->cmap->rend, ctmp;
+      PetscInt *a_j = a->j, *b_j = b->j;
 
       for (PetscMPIInt i = 0; i < nrqr; i++) {
         rbuf1_i   = rbuf1[i];
@@ -2488,7 +2465,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
       const PetscInt *icol_i;
 #if PetscDefined(USE_CTABLE)
       for (PetscInt i = 0; i < ismax; i++) {
-        if (!allcolumns[i]) {
+        if (allcolumns[i] == PETSC_FALSE) {
           PetscCall(PetscHMapICreateWithSize(ncol[i], cmap + i));
 
           jmax   = ncol[i];
@@ -2499,7 +2476,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
       }
 #else
       for (PetscInt i = 0; i < ismax; i++) {
-        if (!allcolumns[i]) {
+        if (allcolumns[i] == PETSC_FALSE) {
           PetscCall(PetscCalloc1(C->cmap->N, &cmap[i]));
           jmax   = ncol[i];
           icol_i = icol[i];
@@ -2522,7 +2499,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
     for (PetscInt i = 0; i < ismax; i++) {
       row2proc_i = row2proc[i];
       jmax       = nrow[i];
-      if (!allcolumns[i]) cmap_i = cmap[i];
+      if (allcolumns[i] == PETSC_FALSE) cmap_i = cmap[i];
       irow_i = irow[i];
       lens_i = lens[i];
       for (PetscInt j = 0; j < jmax; j++) {
@@ -2530,7 +2507,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
         proc = row2proc_i[j];
         if (proc == rank) {
           PetscCall(MatGetRow_MPIAIJ(C, row, &ncols, &cols, NULL));
-          if (!allcolumns[i]) {
+          if (allcolumns[i] == PETSC_FALSE) {
             for (PetscInt k = 0; k < ncols; k++) {
 #if PetscDefined(USE_CTABLE)
               PetscCall(PetscHMapIGetWithDefault(cmap_i, cols[k] + 1, 0, &tcol));
@@ -2570,7 +2547,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
       PetscInt *rbuf2_i, *rbuf3_i, *sbuf1_i;
 
       PetscCallMPI(MPI_Waitall(nrqs, r_waits3, MPI_STATUSES_IGNORE));
-      for (tmp2 = 0; tmp2 < nrqs; tmp2++) {
+      for (PetscInt tmp2 = 0; tmp2 < nrqs; tmp2++) {
         sbuf1_i = sbuf1[pa[tmp2]];
         jmax    = sbuf1_i[0];
         ct1     = 2 * jmax + 1;
@@ -2581,7 +2558,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
           is_no  = sbuf1_i[2 * j - 1];
           max1   = sbuf1_i[2 * j];
           lens_i = lens[is_no];
-          if (!allcolumns[is_no]) cmap_i = cmap[is_no];
+          if (allcolumns[is_no] == PETSC_FALSE) cmap_i = cmap[is_no];
           rmap_i = rmap[is_no];
           for (PetscInt k = 0; k < max1; k++, ct1++) {
 #if PetscDefined(USE_CTABLE)
@@ -2593,7 +2570,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
 #endif
             max2 = rbuf2_i[ct1];
             for (PetscInt l = 0; l < max2; l++, ct2++) {
-              if (!allcolumns[is_no]) {
+              if (allcolumns[is_no] == PETSC_FALSE) {
 #if PetscDefined(USE_CTABLE)
                 PetscCall(PetscHMapIGetWithDefault(cmap_i, rbuf3_i[ct2] + 1, 0, &tcol));
 #else
@@ -2697,14 +2674,14 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
 
     if (ismax) PetscCall(PetscFree(lens[0]));
     PetscCall(PetscFree(lens));
-    if (sbuf_aj) {
+    if (sbuf_aj != NULL) {
       PetscCall(PetscFree(sbuf_aj[0]));
       PetscCall(PetscFree(sbuf_aj));
     }
 
   } /* endof scall == MAT_INITIAL_MATRIX */
 
-  if (!C->structure_only) {
+  if (C->structure_only == PETSC_FALSE) {
     /* Post recv matrix values */
     PetscCall(PetscObjectGetNewTag((PetscObject)C, &tag4));
     PetscCall(PetscMalloc1(nrqs, &rbuf4));
@@ -2723,8 +2700,9 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
 
     PetscCall(PetscMalloc1(nrqr, &s_waits4));
     {
-      PetscInt     nzA, nzB, *a_i = a->i, *b_i = b->i, *cworkB, lwrite;
-      PetscInt     cstart = C->cmap->rstart, rstart = C->rmap->rstart, *bmap = c->garray;
+      PetscInt    *a_i = a->i, *b_i = b->i, *cworkB;
+      PetscInt     nzA, nzB, lwrite, cstart = C->cmap->rstart, rstart = C->rmap->rstart;
+      PetscInt    *bmap = c->garray;
       PetscInt     cend = C->cmap->rend;
       PetscInt    *b_j  = b->j;
       PetscScalar *vworkA, *vworkB, *a_a, *b_a;
@@ -2779,7 +2757,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
     imat_i     = subc->i;
     PetscCall(MatSeqAIJGetArrayWrite(submats[i], &imat_a));
 
-    if (!allcolumns[i]) cmap_i = cmap[i];
+    if (allcolumns[i] == PETSC_FALSE) cmap_i = cmap[i];
     rmap_i = rmap[i];
     irow_i = irow[i];
     jmax   = nrow[i];
@@ -2795,11 +2773,11 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
         row = rmap_i[row];
 #endif
         ilen_row = imat_ilen[row];
-        PetscCall(MatGetRow_MPIAIJ(C, old_row, &ncols, &cols, C->structure_only ? NULL : &vals));
+        PetscCall(MatGetRow_MPIAIJ(C, old_row, &ncols, &cols, C->structure_only == PETSC_TRUE ? NULL : &vals));
         mat_i = imat_i[row];
         mat_a = PetscSafePointerPlusOffset(imat_a, mat_i);
         mat_j = PetscSafePointerPlusOffset(imat_j, mat_i);
-        if (!allcolumns[i]) {
+        if (allcolumns[i] == PETSC_FALSE) {
           for (PetscInt k = 0; k < ncols; k++) {
 #if PetscDefined(USE_CTABLE)
             PetscCall(PetscHMapIGetWithDefault(cmap_i, cols[k] + 1, 0, &tcol));
@@ -2808,17 +2786,17 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
 #endif
             if (tcol) {
               *mat_j++ = tcol - 1;
-              if (!C->structure_only) *mat_a++ = vals[k];
+              if (C->structure_only == PETSC_FALSE) *mat_a++ = vals[k];
               ilen_row++;
             }
           }
         } else { /* allcolumns */
           for (PetscInt k = 0; k < ncols; k++, ilen_row++) {
             *mat_j++ = cols[k]; /* global col index! */
-            if (!C->structure_only) *mat_a++ = vals[k];
+            if (C->structure_only == PETSC_FALSE) *mat_a++ = vals[k];
           }
         }
-        PetscCall(MatRestoreRow_MPIAIJ(C, old_row, &ncols, &cols, C->structure_only ? NULL : &vals));
+        PetscCall(MatRestoreRow_MPIAIJ(C, old_row, &ncols, &cols, C->structure_only == PETSC_TRUE ? NULL : &vals));
 
         imat_ilen[row] = ilen_row;
       }
@@ -2827,19 +2805,19 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
   }
 
   /* Now assemble the off proc rows */
-  if (!C->structure_only) PetscCallMPI(MPI_Waitall(nrqs, r_waits4, MPI_STATUSES_IGNORE));
-  for (tmp2 = 0; tmp2 < nrqs; tmp2++) {
+  if (C->structure_only == PETSC_FALSE) PetscCallMPI(MPI_Waitall(nrqs, r_waits4, MPI_STATUSES_IGNORE));
+  for (PetscInt tmp2 = 0; tmp2 < nrqs; tmp2++) {
     sbuf1_i = sbuf1[pa[tmp2]];
     jmax    = sbuf1_i[0];
     ct1     = 2 * jmax + 1;
     ct2     = 0;
     rbuf2_i = rbuf2[tmp2];
     rbuf3_i = rbuf3[tmp2];
-    rbuf4_i = C->structure_only ? NULL : rbuf4[tmp2];
+    rbuf4_i = C->structure_only == PETSC_TRUE ? NULL : rbuf4[tmp2];
     for (PetscInt j = 1; j <= jmax; j++) {
       is_no  = sbuf1_i[2 * j - 1];
       rmap_i = rmap[is_no];
-      if (!allcolumns[is_no]) cmap_i = cmap[is_no];
+      if (allcolumns[is_no] == PETSC_FALSE) cmap_i = cmap[is_no];
       subc      = (Mat_SeqAIJ *)submats[is_no]->data;
       imat_ilen = subc->ilen;
       imat_j    = subc->j;
@@ -2859,7 +2837,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
         mat_a = PetscSafePointerPlusOffset(imat_a, mat_i);
         mat_j = PetscSafePointerPlusOffset(imat_j, mat_i);
         max2  = rbuf2_i[ct1];
-        if (!allcolumns[is_no]) {
+        if (allcolumns[is_no] == PETSC_FALSE) {
           for (PetscInt l = 0; l < max2; l++, ct2++) {
 #if PetscDefined(USE_CTABLE)
             PetscCall(PetscHMapIGetWithDefault(cmap_i, rbuf3_i[ct2] + 1, 0, &tcol));
@@ -2868,14 +2846,14 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
 #endif
             if (tcol) {
               *mat_j++ = tcol - 1;
-              if (!C->structure_only) *mat_a++ = rbuf4_i[ct2];
+              if (C->structure_only == PETSC_FALSE) *mat_a++ = rbuf4_i[ct2];
               ilen++;
             }
           }
         } else { /* allcolumns */
           for (PetscInt l = 0; l < max2; l++, ct2++, ilen++) {
             *mat_j++ = rbuf3_i[ct2]; /* same global column index of C */
-            if (!C->structure_only) *mat_a++ = rbuf4_i[ct2];
+            if (C->structure_only == PETSC_FALSE) *mat_a++ = rbuf4_i[ct2];
           }
         }
         imat_ilen[row] = ilen;
@@ -2884,28 +2862,28 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
     }
   }
 
-  if (!iscsorted) { /* sort column indices of the rows */
+  if (iscsorted == PETSC_FALSE) { /* sort column indices of the rows */
     for (PetscInt i = 0; i < ismax; i++) {
       subc      = (Mat_SeqAIJ *)submats[i]->data;
       imat_j    = subc->j;
       imat_i    = subc->i;
       imat_ilen = subc->ilen;
 
-      if (allcolumns[i]) continue;
+      if (allcolumns[i] == PETSC_TRUE) continue;
       PetscCall(MatSeqAIJGetArrayWrite(submats[i], &imat_a));
       jmax = nrow[i];
       for (PetscInt j = 0; j < jmax; j++) {
         mat_i = imat_i[j];
         mat_a = PetscSafePointerPlusOffset(imat_a, mat_i);
         mat_j = PetscSafePointerPlusOffset(imat_j, mat_i);
-        if (C->structure_only) PetscCall(PetscSortInt(imat_ilen[j], mat_j));
+        if (C->structure_only == PETSC_TRUE) PetscCall(PetscSortInt(imat_ilen[j], mat_j));
         else PetscCall(PetscSortIntWithScalarArray(imat_ilen[j], mat_j, mat_a));
       }
       PetscCall(MatSeqAIJRestoreArrayWrite(submats[i], &imat_a));
     }
   }
 
-  if (!C->structure_only) {
+  if (C->structure_only == PETSC_FALSE) {
     PetscCall(PetscFree(r_waits4));
     PetscCallMPI(MPI_Waitall(nrqr, s_waits4, MPI_STATUSES_IGNORE));
     PetscCall(PetscFree(s_waits4));
@@ -2914,7 +2892,7 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
   /* Restore the indices */
   for (PetscInt i = 0; i < ismax; i++) {
     PetscCall(ISRestoreIndices(isrow[i], irow + i));
-    if (!allcolumns[i]) PetscCall(ISRestoreIndices(iscol[i], icol + i));
+    if (allcolumns[i] == PETSC_FALSE) PetscCall(ISRestoreIndices(iscol[i], icol + i));
   }
 
   for (PetscInt i = 0; i < ismax; i++) {
@@ -2923,13 +2901,13 @@ PetscErrorCode MatCreateSubMatrices_MPIAIJ_Local(Mat C, PetscInt ismax, const IS
   }
 
   /* Destroy allocated memory */
-  if (sbuf_aa) {
+  if (sbuf_aa != NULL) {
     PetscCall(PetscFree(sbuf_aa[0]));
     PetscCall(PetscFree(sbuf_aa));
   }
   PetscCall(PetscFree5(*(PetscInt ***)&irow, *(PetscInt ***)&icol, nrow, ncol, issorted));
 
-  if (rbuf4) {
+  if (rbuf4 != NULL) {
     for (PetscMPIInt i = 0; i < nrqs; ++i) PetscCall(PetscFree(rbuf4[i]));
     PetscCall(PetscFree(rbuf4));
   }
@@ -2962,26 +2940,26 @@ PetscErrorCode MatSetSeqMats_MPIAIJ(Mat C, IS rowemb, IS dcolemb, IS ocolemb, Ma
 
   PetscFunctionBegin;
   /* Check to make sure the component matrices (and embeddings) are compatible with C. */
-  if (A) {
+  if (A != NULL) {
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJ, &seqaij));
-    PetscCheck(seqaij, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Diagonal matrix is of wrong type");
-    if (rowemb) {
+    PetscCheck(seqaij == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Diagonal matrix is of wrong type");
+    if (rowemb != NULL) {
       PetscCall(ISGetLocalSize(rowemb, &m));
       PetscCheck(m == A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Row IS of size %" PetscInt_FMT " is incompatible with diag matrix row size %" PetscInt_FMT, m, A->rmap->n);
     } else PetscCheck(C->rmap->n == A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Diag seq matrix is row-incompatible with the MPIAIJ matrix");
-    if (dcolemb) {
+    if (dcolemb != NULL) {
       PetscCall(ISGetLocalSize(dcolemb, &n));
       PetscCheck(n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Diag col IS of size %" PetscInt_FMT " is incompatible with diag matrix col size %" PetscInt_FMT, n, A->cmap->n);
     } else PetscCheck(C->cmap->n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Diag seq matrix is col-incompatible with the MPIAIJ matrix");
   }
-  if (B) {
+  if (B != NULL) {
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATSEQAIJ, &seqaij));
-    PetscCheck(seqaij, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Off-diagonal matrix is of wrong type");
-    if (rowemb) {
+    PetscCheck(seqaij == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Off-diagonal matrix is of wrong type");
+    if (rowemb != NULL) {
       PetscCall(ISGetLocalSize(rowemb, &m));
       PetscCheck(m == B->rmap->n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Row IS of size %" PetscInt_FMT " is incompatible with off-diag matrix row size %" PetscInt_FMT, m, B->rmap->n);
     } else PetscCheck(C->rmap->n == B->rmap->n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Off-diag seq matrix is row-incompatible with the MPIAIJ matrix");
-    if (ocolemb) {
+    if (ocolemb != NULL) {
       PetscCall(ISGetLocalSize(ocolemb, &n));
       PetscCheck(n == B->cmap->n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Off-diag col IS of size %" PetscInt_FMT " is incompatible with off-diag matrix col size %" PetscInt_FMT, n, B->cmap->n);
     } else PetscCheck(C->cmap->N - C->cmap->n == B->cmap->n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Off-diag seq matrix is col-incompatible with the MPIAIJ matrix");
@@ -2989,16 +2967,16 @@ PetscErrorCode MatSetSeqMats_MPIAIJ(Mat C, IS rowemb, IS dcolemb, IS ocolemb, Ma
 
   PetscCall(MatGetRootType_Private(C, &type));
   aij = (Mat_MPIAIJ *)C->data;
-  if (!aij->A) {
+  if (aij->A == NULL) {
     /* Mimic parts of MatMPIAIJSetPreallocation() */
     PetscCall(MatCreate(PETSC_COMM_SELF, &aij->A));
     PetscCall(MatSetSizes(aij->A, C->rmap->n, C->cmap->n, C->rmap->n, C->cmap->n));
     PetscCall(MatSetBlockSizesFromMats(aij->A, C, C));
     PetscCall(MatSetType(aij->A, type));
   }
-  if (A) PetscCall(MatSetSeqMat_SeqAIJ(aij->A, rowemb, dcolemb, pattern, A));
+  if (A != NULL) PetscCall(MatSetSeqMat_SeqAIJ(aij->A, rowemb, dcolemb, pattern, A));
   else PetscCall(MatSetUp(aij->A));
-  if (B) { /* Destroy the old matrix or the column map, depending on the sparsity pattern. */
+  if (B != NULL) { /* Destroy the old matrix or the column map, depending on the sparsity pattern. */
     /*
       If pattern == DIFFERENT_NONZERO_PATTERN, we reallocate B and
       need to "disassemble" B -- convert it to using C's global indices.
@@ -3019,29 +2997,29 @@ PetscErrorCode MatSetSeqMats_MPIAIJ(Mat C, IS rowemb, IS dcolemb, IS ocolemb, Ma
       /* A bit of a HACK: ideally we should deal with case aij->B all in one code block below. */
 #endif
       ngcol = 0;
-      if (aij->lvec) PetscCall(VecGetSize(aij->lvec, &ngcol));
+      if (aij->lvec != NULL) PetscCall(VecGetSize(aij->lvec, &ngcol));
       PetscCall(PetscFree(aij->garray));
       PetscCall(VecDestroy(&aij->lvec));
       PetscCall(VecScatterDestroy(&aij->Mvctx));
     }
-    if (aij->B && pattern == DIFFERENT_NONZERO_PATTERN) PetscCall(MatDestroy(&aij->B));
-    if (aij->B && pattern == SUBSET_NONZERO_PATTERN) PetscCall(MatZeroEntries(aij->B));
+    if (aij->B != NULL && pattern == DIFFERENT_NONZERO_PATTERN) PetscCall(MatDestroy(&aij->B));
+    if (aij->B != NULL && pattern == SUBSET_NONZERO_PATTERN) PetscCall(MatZeroEntries(aij->B));
   }
   Bdisassembled = PETSC_FALSE;
-  if (!aij->B) {
+  if (aij->B == NULL) {
     PetscCall(MatCreate(PETSC_COMM_SELF, &aij->B));
     PetscCall(MatSetSizes(aij->B, C->rmap->n, C->cmap->N, C->rmap->n, C->cmap->N));
     PetscCall(MatSetBlockSizesFromMats(aij->B, B, B));
     PetscCall(MatSetType(aij->B, type));
     Bdisassembled = PETSC_TRUE;
   }
-  if (B) {
+  if (B != NULL) {
     Baij       = (Mat_SeqAIJ *)B->data;
     rowindices = NULL;
-    if (rowemb) PetscCall(ISGetIndices(rowemb, &rowindices));
+    if (rowemb != NULL) PetscCall(ISGetIndices(rowemb, &rowindices));
     if (pattern == DIFFERENT_NONZERO_PATTERN) {
       PetscCall(PetscMalloc1(C->rmap->n, &nz));
-      if (rowemb) {
+      if (rowemb != NULL) {
         PetscCall(PetscArrayzero(nz, C->rmap->n));
         for (PetscInt i = 0; i < B->rmap->n; i++) nz[rowindices[i]] = Baij->i[i + 1] - Baij->i[i];
       } else {
@@ -3055,22 +3033,22 @@ PetscErrorCode MatSetSeqMats_MPIAIJ(Mat C, IS rowemb, IS dcolemb, IS ocolemb, Ma
     shift      = cend - cstart;
     count      = 0;
     colindices = NULL;
-    if (ocolemb) PetscCall(ISGetIndices(ocolemb, &colindices));
+    if (ocolemb != NULL) PetscCall(ISGetIndices(ocolemb, &colindices));
     for (PetscInt i = 0; i < B->rmap->n; i++) {
       PetscInt row;
       row = i;
-      if (rowindices) row = rowindices[i];
+      if (rowindices != NULL) row = rowindices[i];
       for (PetscInt j = Baij->i[i]; j < Baij->i[i + 1]; j++) {
         col = Baij->j[count];
-        if (colindices) col = colindices[col];
-        if (Bdisassembled && col >= cstart) col += shift;
+        if (colindices != NULL) col = colindices[col];
+        if (Bdisassembled == PETSC_TRUE && col >= cstart) col += shift;
         v = Baij->a[count];
         PetscCall(MatSetValues(aij->B, 1, &row, 1, &col, &v, INSERT_VALUES));
         ++count;
       }
     }
-    if (ocolemb) PetscCall(ISRestoreIndices(ocolemb, &colindices));
-    if (rowemb) PetscCall(ISRestoreIndices(rowemb, &rowindices));
+    if (ocolemb != NULL) PetscCall(ISRestoreIndices(ocolemb, &colindices));
+    if (rowemb != NULL) PetscCall(ISRestoreIndices(rowemb, &rowindices));
     /* No assembly for aij->B is necessary. */
     /* FIXME: set aij->B's nonzerostate correctly. */
   } else PetscCall(MatSetUp(aij->B));
@@ -3280,7 +3258,7 @@ static PetscErrorCode MatCreateSubMatricesMPI_MPIXAIJ(Mat C, PetscInt ismax, con
       {
         Mat AA = A[i], BB = B[ii];
 
-        if (AA || BB) {
+        if (AA != NULL || BB != NULL) {
           PetscBool nooffprocentries = (*submat)[i]->nooffprocentries;
 
           PetscCall(setseqmats((*submat)[i], isrow_p[i], iscol_p[i], ciscol_p[ii], pattern, AA, BB));
@@ -3297,7 +3275,7 @@ static PetscErrorCode MatCreateSubMatricesMPI_MPIXAIJ(Mat C, PetscInt ismax, con
       ++ii;
     } else { /* if (size == 1) */
       if (scall == MAT_REUSE_MATRIX) PetscCall(MatDestroy(&(*submat)[i]));
-      if (isrow_p[i] || iscol_p[i]) {
+      if (isrow_p[i] != NULL || iscol_p[i] != NULL) {
         PetscCall(MatDuplicate(A[i], MAT_DO_NOT_COPY_VALUES, (*submat) + i));
         PetscCall(setseqmat((*submat)[i], isrow_p[i], iscol_p[i], pattern, A[i]));
         /* Otherwise A is extracted straight into (*submats)[i]. */

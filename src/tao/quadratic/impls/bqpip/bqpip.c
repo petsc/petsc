@@ -33,8 +33,7 @@ static PetscErrorCode QPIPComputeResidual(TAO_BQPIP *qp, Tao tao)
 
 static PetscErrorCode QPIPSetInitialPoint(TAO_BQPIP *qp, Tao tao)
 {
-  PetscReal two = 2.0, p01 = 1;
-  PetscReal gap1, gap2, fff, mu;
+  PetscReal two = 2.0, p01 = 1, gap1, gap2, fff, mu;
 
   PetscFunctionBegin;
   /* Compute function, Gradient R=Hx+b, and Hessian */
@@ -45,7 +44,7 @@ static PetscErrorCode QPIPSetInitialPoint(TAO_BQPIP *qp, Tao tao)
   PetscCall(VecDot(tao->solution, qp->Work, &fff));
   qp->pobj = fff + qp->d;
 
-  PetscCheck(!PetscIsInfOrNanReal(qp->pobj), PETSC_COMM_SELF, PETSC_ERR_USER, "User provided data contains infinity or NaN");
+  PetscCheck(PetscIsInfOrNanReal(qp->pobj) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_USER, "User provided data contains infinity or NaN");
 
   /* Initialize slack vectors */
   /* T = XU - X; G = X - XL */
@@ -113,11 +112,8 @@ static PetscErrorCode QPIPSetInitialPoint(TAO_BQPIP *qp, Tao tao)
 
     qp->gap  = gap1 + gap2;
     qp->dobj = qp->pobj - qp->gap;
-    if (qp->m > 0) {
-      qp->mu = qp->gap / qp->m;
-    } else {
-      qp->mu = 0.0;
-    }
+    if (qp->m > 0) qp->mu = qp->gap / qp->m;
+    else qp->mu = 0.0;
     qp->rgap = qp->gap / (PetscAbsReal(qp->dobj) + PetscAbsReal(qp->pobj) + 1.0);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -205,8 +201,8 @@ static PetscErrorCode TaoSetup_BQPIP(Tao tao)
   PetscCall(VecGetSize(tao->solution, &qp->n));
 
   /* Allocate some arrays */
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
 
   PetscCall(VecDuplicate(tao->solution, &qp->Work));
   PetscCall(VecDuplicate(tao->solution, &qp->XU));
@@ -238,8 +234,7 @@ static PetscErrorCode TaoSolve_BQPIP(Tao tao)
 {
   TAO_BQPIP *qp = (TAO_BQPIP *)tao->data;
   PetscInt   its;
-  PetscReal  d1, d2, ksptol, sigmamu;
-  PetscReal  gnorm, dstep, pstep, step = 0;
+  PetscReal  d1, d2, ksptol, sigmamu, gnorm, dstep, pstep, step = 0;
   PetscReal  gap[4];
   PetscBool  getdiagop;
 
@@ -266,8 +261,8 @@ static PetscErrorCode TaoSolve_BQPIP(Tao tao)
   PetscCall(TaoComputeVariableBounds(tao));
   PetscCall(VecSet(qp->XU, 1.0e20));
   PetscCall(VecSet(qp->XL, -1.0e20));
-  if (tao->XL) PetscCall(VecPointwiseMax(qp->XL, qp->XL, tao->XL));
-  if (tao->XU) PetscCall(VecPointwiseMin(qp->XU, qp->XU, tao->XU));
+  if (tao->XL != NULL) PetscCall(VecPointwiseMax(qp->XL, qp->XL, tao->XL));
+  if (tao->XU != NULL) PetscCall(VecPointwiseMin(qp->XU, qp->XU, tao->XU));
   PetscCall(VecMedian(qp->XL, tao->solution, qp->XU, tao->solution));
 
   /* Evaluate gradient and Hessian at zero to get the correct values
@@ -277,7 +272,7 @@ static PetscErrorCode TaoSolve_BQPIP(Tao tao)
   PetscCall(TaoComputeObjectiveAndGradient(tao, qp->Work, &qp->d, qp->C));
   PetscCall(TaoComputeHessian(tao, qp->Work, tao->hessian, tao->hessian_pre));
   PetscCall(MatHasOperation(tao->hessian, MATOP_GET_DIAGONAL, &getdiagop));
-  if (getdiagop) PetscCall(MatGetDiagonal(tao->hessian, qp->HDiag));
+  if (getdiagop == PETSC_TRUE) PetscCall(MatGetDiagonal(tao->hessian, qp->HDiag));
 
   /* Initialize starting point and residuals */
   PetscCall(QPIPSetInitialPoint(qp, tao));
@@ -327,7 +322,7 @@ static PetscErrorCode TaoSolve_BQPIP(Tao tao)
 
     /* Shift the diagonals of the Hessian matrix */
     PetscCall(MatDiagonalSet(tao->hessian, qp->DiagAxpy, ADD_VALUES));
-    if (!getdiagop) {
+    if (getdiagop == PETSC_FALSE) {
       PetscCall(VecCopy(qp->DiagAxpy, qp->HDiag));
       PetscCall(VecScale(qp->HDiag, -1.0));
     }
@@ -341,7 +336,7 @@ static PetscErrorCode TaoSolve_BQPIP(Tao tao)
     tao->ksp_tot_its += its;
 
     /* Restore the true diagonal of the Hessian matrix */
-    if (getdiagop) PetscCall(MatDiagonalSet(tao->hessian, qp->HDiag, INSERT_VALUES));
+    if (getdiagop == PETSC_TRUE) PetscCall(MatDiagonalSet(tao->hessian, qp->HDiag, INSERT_VALUES));
     else PetscCall(MatDiagonalSet(tao->hessian, qp->HDiag, ADD_VALUES));
     PetscCall(MatAssemblyBegin(tao->hessian, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(tao->hessian, MAT_FINAL_ASSEMBLY));
@@ -367,9 +362,7 @@ static PetscErrorCode TaoSolve_BQPIP(Tao tao)
       if (sigmamu < qp->mu) {
         sigmamu = sigmamu / qp->mu;
         sigmamu = sigmamu * sigmamu * sigmamu;
-      } else {
-        sigmamu = 1.0;
-      }
+      } else sigmamu = 1.0;
       sigmamu = sigmamu * qp->mu;
 
       /* Compute Corrector Step */
@@ -389,7 +382,7 @@ static PetscErrorCode TaoSolve_BQPIP(Tao tao)
 
       /* Approximately solve the linear system */
       PetscCall(MatDiagonalSet(tao->hessian, qp->DiagAxpy, ADD_VALUES));
-      if (!getdiagop) {
+      if (getdiagop == PETSC_FALSE) {
         PetscCall(VecCopy(qp->DiagAxpy, qp->HDiag));
         PetscCall(VecScale(qp->HDiag, -1.0));
       }
@@ -402,7 +395,7 @@ static PetscErrorCode TaoSolve_BQPIP(Tao tao)
       tao->ksp_its += its;
       tao->ksp_tot_its += its;
 
-      if (getdiagop) PetscCall(MatDiagonalSet(tao->hessian, qp->HDiag, INSERT_VALUES));
+      if (getdiagop == PETSC_TRUE) PetscCall(MatDiagonalSet(tao->hessian, qp->HDiag, INSERT_VALUES));
       else PetscCall(MatDiagonalSet(tao->hessian, qp->HDiag, ADD_VALUES));
       PetscCall(MatAssemblyBegin(tao->hessian, MAT_FINAL_ASSEMBLY));
       PetscCall(MatAssemblyEnd(tao->hessian, MAT_FINAL_ASSEMBLY));
@@ -463,7 +456,7 @@ static PetscErrorCode TaoDestroy_BQPIP(Tao tao)
   TAO_BQPIP *qp = (TAO_BQPIP *)tao->data;
 
   PetscFunctionBegin;
-  if (tao->setupcalled) {
+  if (tao->setupcalled == PETSC_TRUE) {
     PetscCall(VecDestroy(&qp->G));
     PetscCall(VecDestroy(&qp->DG));
     PetscCall(VecDestroy(&qp->Z));

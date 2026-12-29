@@ -141,14 +141,10 @@ int main(int argc, char **argv)
 
   comm = PETSC_COMM_WORLD;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set up the problem parameters.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set up the problem parameters.
   PetscCall(SetParams(&param, &grid));
   PetscCall(ReportParams(&param, &grid));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(SNESCreate(comm, &snes));
   PetscCall(DMDACreate2d(comm, grid.bx, grid.by, grid.stencil, grid.ni, grid.nj, PETSC_DECIDE, PETSC_DECIDE, grid.dof, grid.stencil_width, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
@@ -159,38 +155,28 @@ int main(int argc, char **argv)
   PetscCall(DMDASetFieldName(da, 2, "pressure"));
   PetscCall(DMDASetFieldName(da, 3, "temperature"));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create user context, set problem data, create vector data structures.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create user context, set problem data, create vector data structures.
   PetscCall(PetscNew(&user));
   user->param = &param;
   user->grid  = &grid;
   PetscCall(DMSetApplicationContext(da, user));
   PetscCall(DMCreateGlobalVector(da, &user->Xguess));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set up the SNES solver with callback functions.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set up the SNES solver with callback functions.
   PetscCall(DMDASNESSetFunctionLocal(da, INSERT_VALUES, (DMDASNESFunctionFn *)FormFunctionLocal, user));
   PetscCall(SNESSetFromOptions(snes));
 
   PetscCall(SNESSetConvergenceTest(snes, SNESConverged_Interactive, user, NULL));
   PetscCall(PetscPushSignalHandler(InteractiveHandler, user));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize and solve the nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize and solve the nonlinear system
   PetscCall(Initialize(da));
   PetscCall(UpdateSolution(snes, user, &nits));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Output variables.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Output variables.
   PetscCall(DoOutput(snes, nits));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.
   PetscCall(VecDestroy(&user->Xguess));
   PetscCall(VecDestroy(&user->x));
   PetscCall(PetscFree(user));
@@ -201,9 +187,7 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/*=====================================================================
-  PETSc INTERACTION FUNCTIONS (initialize & call SNESSolve)
-  =====================================================================*/
+// PETSc INTERACTION FUNCTIONS (initialize & call SNESSolve)
 
 /*  manages solve: adaptive continuation method  */
 PetscErrorCode UpdateSolution(SNES snes, AppCtx *user, PetscInt *nits)
@@ -227,7 +211,7 @@ PetscErrorCode UpdateSolution(SNES snes, AppCtx *user, PetscInt *nits)
   *nits = 0;
 
   /* Isoviscous solve */
-  if (param->ivisc == VISC_CONST && !param->stop_solve) {
+  if (param->ivisc == VISC_CONST && param->stop_solve == PETSC_FALSE) {
     param->ivisc = VISC_CONST;
 
     PetscCall(SNESSolve(snes, NULL, user->x));
@@ -235,16 +219,16 @@ PetscErrorCode UpdateSolution(SNES snes, AppCtx *user, PetscInt *nits)
     PetscCall(SNESGetIterationNumber(snes, &its));
     *nits += its;
     PetscCall(VecCopy(user->x, user->Xguess));
-    if (param->stop_solve) goto done;
+    if (param->stop_solve == PETSC_TRUE) goto done;
   }
 
   /* Olivine diffusion creep */
-  if (param->ivisc >= VISC_DIFN && !param->stop_solve) {
-    if (!q) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Computing Variable Viscosity Solution\n"));
+  if (param->ivisc >= VISC_DIFN && param->stop_solve == PETSC_FALSE) {
+    if (q == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Computing Variable Viscosity Solution\n"));
 
     /* continuation method on viscosity cutoff */
     for (param->continuation = 0.0;; param->continuation += cont_incr) {
-      if (!q) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " Continuation parameter = %g\n", (double)param->continuation));
+      if (q == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " Continuation parameter = %g\n", (double)param->continuation));
 
       /* solve the non-linear system */
       PetscCall(VecCopy(user->Xguess, user->x));
@@ -252,8 +236,8 @@ PetscErrorCode UpdateSolution(SNES snes, AppCtx *user, PetscInt *nits)
       PetscCall(SNESGetConvergedReason(snes, &reason));
       PetscCall(SNESGetIterationNumber(snes, &its));
       *nits += its;
-      if (!q) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " SNES iterations: %" PetscInt_FMT ", Cumulative: %" PetscInt_FMT "\n", its, *nits));
-      if (param->stop_solve) goto done;
+      if (q == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " SNES iterations: %" PetscInt_FMT ", Cumulative: %" PetscInt_FMT "\n", its, *nits));
+      if (param->stop_solve == PETSC_TRUE) goto done;
 
       if (reason < 0) {
         /* NOT converged */
@@ -273,14 +257,12 @@ PetscErrorCode UpdateSolution(SNES snes, AppCtx *user, PetscInt *nits)
     }
   }
 done:
-  if (param->stop_solve && !q) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "USER SIGNAL: stopping solve.\n"));
-  if (reason < 0 && !q) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "FAILED TO CONVERGE: stopping solve.\n"));
+  if (param->stop_solve == PETSC_TRUE && q == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "USER SIGNAL: stopping solve.\n"));
+  if (reason < 0 && q == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "FAILED TO CONVERGE: stopping solve.\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*=====================================================================
-  PHYSICS FUNCTIONS (compute the discrete residual)
-  =====================================================================*/
+// PHYSICS FUNCTIONS (compute the discrete residual)
 
 static inline PetscScalar UInterp(Field **x, PetscInt i, PetscInt j)
 {
@@ -357,8 +339,7 @@ static inline PetscScalar CalcSecInv(Field **x, PetscInt i, PetscInt j, PetscInt
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
   PetscInt    ilim = grid->ni - 1, jlim = grid->nj - 1;
-  PetscScalar uN, uS, uE, uW, wN, wS, wE, wW;
-  PetscScalar eps11, eps12, eps22;
+  PetscScalar uN, uS, uE, uW, wN, wS, wE, wW, eps11, eps12, eps22;
 
   if (i < j) return EPS_ZERO;
   if (i == ilim) i--;
@@ -422,9 +403,7 @@ static inline PetscScalar Viscosity(PetscScalar T, PetscScalar eps, PetscScalar 
   PetscReal   result = 0.0;
   ViscParam   difn = param->diffusion, disl = param->dislocation;
   PetscInt    iVisc     = param->ivisc;
-  PetscScalar eps_scale = param->V / (param->L * 1000.0);
-  PetscScalar strain_power, v1, v2, P;
-  PetscScalar rho_g = 32340.0, R = 8.3144;
+  PetscScalar eps_scale = param->V / (param->L * 1000.0), strain_power, v1, v2, P, rho_g = 32340.0, R = 8.3144;
 
   P = rho_g * (z * param->L * 1000.0); /* Pa */
 
@@ -463,10 +442,7 @@ static inline PetscScalar XMomentumResidual(Field **x, PetscInt i, PetscInt j, A
 {
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
-  PetscScalar dx = grid->dx, dz = grid->dz;
-  PetscScalar etaN, etaS, etaE, etaW, epsN = 0.0, epsS = 0.0, epsE = 0.0, epsW = 0.0;
-  PetscScalar TE = 0.0, TN = 0.0, TS = 0.0, TW = 0.0, dPdx, residual, z_scale;
-  PetscScalar dudxW, dudxE, dudzN, dudzS, dwdxN, dwdxS;
+  PetscScalar dx = grid->dx, dz = grid->dz, etaN, etaS, etaE, etaW, epsN = 0.0, epsS = 0.0, epsE = 0.0, epsW = 0.0, TE = 0.0, TN = 0.0, TS = 0.0, TW = 0.0, dPdx, residual, z_scale, dudxW, dudxE, dudzN, dudzS, dwdxN, dwdxS;
   PetscInt    jlim = grid->nj - 1;
 
   z_scale = param->z_scale;
@@ -514,10 +490,7 @@ static inline PetscScalar ZMomentumResidual(Field **x, PetscInt i, PetscInt j, A
 {
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
-  PetscScalar dx = grid->dx, dz = grid->dz;
-  PetscScalar etaN = 0.0, etaS = 0.0, etaE = 0.0, etaW = 0.0, epsN = 0.0, epsS = 0.0, epsE = 0.0, epsW = 0.0;
-  PetscScalar TE = 0.0, TN = 0.0, TS = 0.0, TW = 0.0, dPdz, residual, z_scale;
-  PetscScalar dudzE, dudzW, dwdxW, dwdxE, dwdzN, dwdzS;
+  PetscScalar dx = grid->dx, dz = grid->dz, etaN = 0.0, etaS = 0.0, etaE = 0.0, etaW = 0.0, epsN = 0.0, epsS = 0.0, epsE = 0.0, epsW = 0.0, TE = 0.0, TN = 0.0, TS = 0.0, TW = 0.0, dPdz, residual, z_scale, dudzE, dudzW, dwdxW, dwdxE, dwdzN, dwdzS;
   PetscInt    ilim = grid->ni - 1;
 
   /* geometric and other parameters */
@@ -584,11 +557,8 @@ static inline PetscScalar EnergyResidual(Field **x, PetscInt i, PetscInt j, AppC
 {
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
-  PetscScalar dx = grid->dx, dz = grid->dz;
+  PetscScalar dx = grid->dx, dz = grid->dz, TE, TN, TS, TW, residual, uE, uW, wN, wS, fN, fS, fE, fW, dTdxW, dTdxE, dTdzN, dTdzS;
   PetscInt    ilim = grid->ni - 1, jlim = grid->nj - 1, jlid = grid->jlid;
-  PetscScalar TE, TN, TS, TW, residual;
-  PetscScalar uE, uW, wN, wS;
-  PetscScalar fN, fS, fE, fW, dTdxW, dTdxE, dTdzN, dTdzS;
 
   dTdzN = (x[j + 1][i].T - x[j][i].T) / dz;
   dTdzS = (x[j][i].T - x[j - 1][i].T) / dz;
@@ -718,8 +688,7 @@ static inline PetscScalar ZNormalStress(Field **x, PetscInt i, PetscInt j, Petsc
   GridInfo   *grid  = user->grid;
   PetscScalar dz    = grid->dz;
   PetscInt    ilim = grid->ni - 1, jlim = grid->nj - 1, ivisc;
-  PetscScalar epsC = 0.0, etaC, TC;
-  PetscScalar pC, wN, wS, z_scale;
+  PetscScalar epsC = 0.0, etaC, TC, pC, wN, wS, z_scale;
   if (i < j || j <= grid->jlid) return EPS_ZERO;
 
   ivisc   = param->ivisc;
@@ -749,16 +718,13 @@ static inline PetscScalar ZNormalStress(Field **x, PetscInt i, PetscInt j, Petsc
   return 2.0 * etaC * (wN - wS) / dz - pC;
 }
 
-/*=====================================================================
-  INITIALIZATION, POST-PROCESSING AND OUTPUT FUNCTIONS
-  =====================================================================*/
+// INITIALIZATION, POST-PROCESSING AND OUTPUT FUNCTIONS
 
 /* initializes the problem parameters and checks for
    command line changes */
 PetscErrorCode SetParams(Parameter *param, GridInfo *grid)
 {
-  PetscReal SEC_PER_YR                     = 3600.00 * 24.00 * 365.2500;
-  PetscReal alpha_g_on_cp_units_inverse_km = 4.0e-5 * 9.8;
+  PetscReal SEC_PER_YR = 3600.00 * 24.00 * 365.2500, alpha_g_on_cp_units_inverse_km = 4.0e-5 * 9.8;
 
   PetscFunctionBeginUser;
   /* domain geometry */
@@ -896,7 +862,7 @@ PetscErrorCode ReportParams(Parameter *param, GridInfo *grid)
   PetscFunctionBeginUser;
   PetscCall(PetscGetDate(date, 30));
 
-  if (!param->quiet) {
+  if (param->quiet == PETSC_FALSE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "---------------------BEGIN ex30 PARAM REPORT-------------------\n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Domain: \n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Width = %g km,         Depth = %g km\n", (double)param->width, (double)param->depth));
@@ -911,7 +877,7 @@ PetscErrorCode ReportParams(Parameter *param, GridInfo *grid)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nRheology:"));
     if (param->ivisc == VISC_CONST) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "                 Isoviscous \n"));
-      if (param->pv_analytic) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "                          Pressure and Velocity prescribed! \n"));
+      if (param->pv_analytic == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "                          Pressure and Velocity prescribed! \n"));
     } else if (param->ivisc == VISC_DIFN) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "                 Diffusion Creep (T-Dependent Newtonian) \n"));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "                          Viscosity range: %g--%g Pa-sec \n", (double)param->eta0, (double)(param->visc_cutoff * param->eta0)));
@@ -927,18 +893,15 @@ PetscErrorCode ReportParams(Parameter *param, GridInfo *grid)
     }
 
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Boundary condition:"));
-    if (param->ibound == BC_ANALYTIC) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "       Isoviscous Analytic Dirichlet \n"));
-    } else if (param->ibound == BC_NOSTRESS) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "       Stress-Free (normal & shear stress)\n"));
-    } else if (param->ibound == BC_EXPERMNT) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "       Experimental boundary condition \n"));
-    } else {
+    if (param->ibound == BC_ANALYTIC) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "       Isoviscous Analytic Dirichlet \n"));
+    else if (param->ibound == BC_NOSTRESS) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "       Stress-Free (normal & shear stress)\n"));
+    else if (param->ibound == BC_EXPERMNT) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "       Experimental boundary condition \n"));
+    else {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "       Invalid! \n"));
       PetscFunctionReturn(PETSC_ERR_ARG_WRONG);
     }
 
-    if (param->output_to_file) {
+    if (param->output_to_file == PETSC_TRUE) {
 #if PetscDefined(HAVE_MATLAB)
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Output Destination:       Mat file \"%s\"\n", param->filename));
 #else
@@ -949,20 +912,19 @@ PetscErrorCode ReportParams(Parameter *param, GridInfo *grid)
 
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "---------------------END ex30 PARAM REPORT---------------------\n"));
   }
-  if (param->param_test) PetscCall(PetscEnd());
+  if (param->param_test == PETSC_TRUE) PetscCall(PetscEnd());
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*  generates an initial guess using the analytic solution for isoviscous
     corner flow */
 PetscErrorCode Initialize(DM da)
-/* ------------------------------------------------------------------- */
+
 {
   AppCtx    *user;
   Parameter *param;
   GridInfo  *grid;
-  PetscInt   i, j, is, js, im, jm;
+  PetscInt   is, js, im, jm;
   Field    **x;
   Vec        Xguess;
 
@@ -976,8 +938,8 @@ PetscErrorCode Initialize(DM da)
   PetscCall(DMDAVecGetArray(da, Xguess, (void **)&x));
 
   /* Compute initial guess */
-  for (j = js; j < js + jm; j++) {
-    for (i = is; i < is + im; i++) {
+  for (PetscInt j = js; j < js + jm; j++) {
+    for (PetscInt i = is; i < is + im; i++) {
       if (i < j) x[j][i].u = param->cb;
       else if (j <= grid->jlid) x[j][i].u = 0.0;
       else x[j][i].u = HorizVelocity(i, j, user);
@@ -1028,7 +990,7 @@ PetscErrorCode DoOutput(SNES snes, PetscInt its)
   PetscCall(PetscObjectGetComm((PetscObject)snes, &comm));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
 
-  if (param->output_to_file) { /* send output to binary file */
+  if (param->output_to_file == PETSC_TRUE) { /* send output to binary file */
     PetscCall(VecCreate(comm, &pars));
     if (rank == 0) { /* on processor 0 */
       PetscCall(VecSetSizes(pars, 20, PETSC_DETERMINE));
@@ -1086,10 +1048,9 @@ PetscErrorCode DoOutput(SNES snes, PetscInt its)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /* Compute both the second invariant of the strain rate tensor and the viscosity, at both cell centers and cell corners */
 PetscErrorCode ViscosityField(DM da, Vec X, Vec V)
-/* ------------------------------------------------------------------- */
+
 {
   AppCtx    *user;
   Parameter *param;
@@ -1097,7 +1058,7 @@ PetscErrorCode ViscosityField(DM da, Vec X, Vec V)
   Vec        localX;
   Field    **v, **x;
   PetscReal  eps, /* dx,*/ dz, T, epsC, TC;
-  PetscInt   i, j, is, js, im, jm, ilim, jlim, ivt;
+  PetscInt   is, js, im, jm, ilim, jlim, ivt;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetApplicationContext(da, &user));
@@ -1120,14 +1081,11 @@ PetscErrorCode ViscosityField(DM da, Vec X, Vec V)
 
   /* Compute real temperature, strain rate and viscosity */
   PetscCall(DMDAGetCorners(da, &is, &js, NULL, &im, &jm, NULL));
-  for (j = js; j < js + jm; j++) {
-    for (i = is; i < is + im; i++) {
+  for (PetscInt j = js; j < js + jm; j++) {
+    for (PetscInt i = is; i < is + im; i++) {
       T = PetscRealPart(param->potentialT * x[j][i].T * PetscExpScalar((j - 0.5) * dz * param->z_scale));
-      if (i < ilim && j < jlim) {
-        TC = PetscRealPart(param->potentialT * TInterp(x, i, j) * PetscExpScalar(j * dz * param->z_scale));
-      } else {
-        TC = T;
-      }
+      if (i < ilim && j < jlim) TC = PetscRealPart(param->potentialT * TInterp(x, i, j) * PetscExpScalar(j * dz * param->z_scale));
+      else TC = T;
       eps  = PetscRealPart(CalcSecInv(x, i, j, CELL_CENTER, user));
       epsC = PetscRealPart(CalcSecInv(x, i, j, CELL_CORNER, user));
 
@@ -1145,13 +1103,12 @@ PetscErrorCode ViscosityField(DM da, Vec X, Vec V)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /* post-processing: compute stress everywhere */
 PetscErrorCode StressField(DM da)
-/* ------------------------------------------------------------------- */
+
 {
   AppCtx  *user;
-  PetscInt i, j, is, js, im, jm;
+  PetscInt is, js, im, jm;
   Vec      locVec;
   Field  **x, **y;
 
@@ -1168,8 +1125,8 @@ PetscErrorCode StressField(DM da)
   PetscCall(DMDAVecGetArray(da, locVec, (void **)&y));
 
   /* Compute stress on the corner points */
-  for (j = js; j < js + jm; j++) {
-    for (i = is; i < is + im; i++) {
+  for (PetscInt j = js; j < js + jm; j++) {
+    for (PetscInt i = is; i < is + im; i++) {
       x[j][i].u = ShearStress(y, i, j, CELL_CENTER, user);
       x[j][i].w = ShearStress(y, i, j, CELL_CORNER, user);
       x[j][i].p = XNormalStress(y, i, j, CELL_CENTER, user);
@@ -1184,9 +1141,7 @@ PetscErrorCode StressField(DM da)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*=====================================================================
-  UTILITY FUNCTIONS
-  =====================================================================*/
+// UTILITY FUNCTIONS
 
 /* returns the velocity of the subducting slab and handles fault nodes for BC */
 static inline PetscScalar SlabVel(char c, PetscInt i, PetscInt j, AppCtx *user)
@@ -1221,30 +1176,27 @@ static inline PetscScalar PlateModel(PetscInt j, PetscInt plate, AppCtx *user)
 #endif
 }
 
-/*=====================================================================
-  INTERACTIVE SIGNAL HANDLING
-  =====================================================================*/
+// INTERACTIVE SIGNAL HANDLING
 
-/* ------------------------------------------------------------------- */
 PetscErrorCode SNESConverged_Interactive(SNES snes, PetscInt it, PetscReal xnorm, PetscReal snorm, PetscReal fnorm, SNESConvergedReason *reason, PetscCtx ctx)
-/* ------------------------------------------------------------------- */
+
 {
   AppCtx    *user  = (AppCtx *)ctx;
   Parameter *param = user->param;
   KSP        ksp;
 
   PetscFunctionBeginUser;
-  if (param->interrupted) {
+  if (param->interrupted == PETSC_TRUE) {
     param->interrupted = PETSC_FALSE;
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "USER SIGNAL: exiting SNES solve. \n"));
     *reason = SNES_CONVERGED_FNORM_ABS;
     PetscFunctionReturn(PETSC_SUCCESS);
-  } else if (param->toggle_kspmon) {
+  } else if (param->toggle_kspmon == PETSC_TRUE) {
     param->toggle_kspmon = PETSC_FALSE;
 
     PetscCall(SNESGetKSP(snes, &ksp));
 
-    if (param->kspmon) {
+    if (param->kspmon == PETSC_TRUE) {
       PetscCall(KSPMonitorCancel(ksp));
 
       param->kspmon = PETSC_FALSE;
@@ -1262,10 +1214,9 @@ PetscErrorCode SNESConverged_Interactive(SNES snes, PetscInt it, PetscReal xnorm
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 #include <signal.h>
 PetscErrorCode InteractiveHandler(int signum, PetscCtx ctx)
-/* ------------------------------------------------------------------- */
+
 {
   AppCtx    *user  = (AppCtx *)ctx;
   Parameter *param = user->param;
@@ -1291,7 +1242,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
   PetscScalar mag_w, mag_u;
-  PetscInt    i, j, mx, mz, ilim, jlim;
+  PetscInt    mx, mz, ilim, jlim;
   PetscInt    is, ie, js, je, ibound; /* ,ivisc */
 
   PetscFunctionBeginUser;
@@ -1308,28 +1259,21 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
   /* Define geometric and numeric parameters */
   /* ivisc = param->ivisc; */ ibound = param->ibound;
 
-  for (j = js; j < je; j++) {
-    for (i = is; i < ie; i++) {
-      /************* X-MOMENTUM/VELOCITY *************/
+  for (PetscInt j = js; j < je; j++) {
+    for (PetscInt i = is; i < ie; i++) {
+      // X-MOMENTUM/VELOCITY
       if (i < j) f[j][i].u = x[j][i].u - SlabVel('U', i, j, user);
-      else if (j <= grid->jlid || (j < grid->corner + grid->inose && i < grid->corner + grid->inose)) {
-        /* in the lithospheric lid */
-        f[j][i].u = x[j][i].u - 0.0;
-      } else if (i == ilim) {
+      else if (j <= grid->jlid || (j < grid->corner + grid->inose && i < grid->corner + grid->inose)) /* in the lithospheric lid */ f[j][i].u = x[j][i].u - 0.0;
+      else if (i == ilim) {
         /* on the right side boundary */
-        if (ibound == BC_ANALYTIC) {
-          f[j][i].u = x[j][i].u - HorizVelocity(i, j, user);
-        } else {
-          f[j][i].u = XNormalStress(x, i, j, CELL_CENTER, user) - EPS_ZERO;
-        }
+        if (ibound == BC_ANALYTIC) f[j][i].u = x[j][i].u - HorizVelocity(i, j, user);
+        else f[j][i].u = XNormalStress(x, i, j, CELL_CENTER, user) - EPS_ZERO;
 
       } else if (j == jlim) {
         /* on the bottom boundary */
-        if (ibound == BC_ANALYTIC) {
-          f[j][i].u = x[j][i].u - HorizVelocity(i, j, user);
-        } else if (ibound == BC_NOSTRESS) {
-          f[j][i].u = XMomentumResidual(x, i, j, user);
-        } else {
+        if (ibound == BC_ANALYTIC) f[j][i].u = x[j][i].u - HorizVelocity(i, j, user);
+        else if (ibound == BC_NOSTRESS) f[j][i].u = XMomentumResidual(x, i, j, user);
+        else {
           /* experimental boundary condition */
         }
 
@@ -1338,29 +1282,19 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
         f[j][i].u = XMomentumResidual(x, i, j, user);
       }
 
-      /************* Z-MOMENTUM/VELOCITY *************/
-      if (i <= j) {
-        f[j][i].w = x[j][i].w - SlabVel('W', i, j, user);
-
-      } else if (j <= grid->jlid || (j < grid->corner + grid->inose && i < grid->corner + grid->inose)) {
-        /* in the lithospheric lid */
-        f[j][i].w = x[j][i].w - 0.0;
-
-      } else if (j == jlim) {
+      // Z-MOMENTUM/VELOCITY
+      if (i <= j) f[j][i].w = x[j][i].w - SlabVel('W', i, j, user);
+      else if (j <= grid->jlid || (j < grid->corner + grid->inose && i < grid->corner + grid->inose)) /* in the lithospheric lid */ f[j][i].w = x[j][i].w - 0.0;
+      else if (j == jlim) {
         /* on the bottom boundary */
-        if (ibound == BC_ANALYTIC) {
-          f[j][i].w = x[j][i].w - VertVelocity(i, j, user);
-        } else {
-          f[j][i].w = ZNormalStress(x, i, j, CELL_CENTER, user) - EPS_ZERO;
-        }
+        if (ibound == BC_ANALYTIC) f[j][i].w = x[j][i].w - VertVelocity(i, j, user);
+        else f[j][i].w = ZNormalStress(x, i, j, CELL_CENTER, user) - EPS_ZERO;
 
       } else if (i == ilim) {
         /* on the right side boundary */
-        if (ibound == BC_ANALYTIC) {
-          f[j][i].w = x[j][i].w - VertVelocity(i, j, user);
-        } else if (ibound == BC_NOSTRESS) {
-          f[j][i].w = ZMomentumResidual(x, i, j, user);
-        } else {
+        if (ibound == BC_ANALYTIC) f[j][i].w = x[j][i].w - VertVelocity(i, j, user);
+        else if (ibound == BC_NOSTRESS) f[j][i].w = ZMomentumResidual(x, i, j, user);
+        else {
           /* experimental boundary condition */
         }
 
@@ -1369,7 +1303,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
         f[j][i].w = ZMomentumResidual(x, i, j, user);
       }
 
-      /************* CONTINUITY/PRESSURE *************/
+      // CONTINUITY/PRESSURE
       if (i < j || j <= grid->jlid || (j < grid->corner + grid->inose && i < grid->corner + grid->inose)) {
         /* in the lid or slab */
         f[j][i].p = x[j][i].p;
@@ -1383,7 +1317,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
         f[j][i].p = ContinuityResidual(x, i, j, user);
       }
 
-      /************* TEMPERATURE *************/
+      // TEMPERATURE
       if (j == 0) {
         /* on the surface */
         f[j][i].T = x[j][i].T + x[j + 1][i].T + PetscMax(PetscRealPart(x[j][i].T), 0.0);

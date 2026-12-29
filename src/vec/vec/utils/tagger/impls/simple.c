@@ -14,8 +14,7 @@ static PetscErrorCode VecTaggerDestroy_Simple(VecTagger tagger)
 PetscErrorCode VecTaggerSetFromOptions_Simple(VecTagger tagger, PetscOptionItems PetscOptionsObject)
 {
   PetscInt     nvals, bs;
-  char         headstring[BUFSIZ];
-  char         funcstring[BUFSIZ];
+  char         headstring[BUFSIZ], funcstring[BUFSIZ];
   const char  *name;
   PetscBool    set;
   PetscScalar *inBoxVals;
@@ -30,7 +29,7 @@ PetscErrorCode VecTaggerSetFromOptions_Simple(VecTagger tagger, PetscOptionItems
   PetscOptionsHeadBegin(PetscOptionsObject, headstring);
   PetscCall(PetscOptionsScalarArray("-vec_tagger_box", "lower and upper bounds of the box", funcstring, inBoxVals, &nvals, &set));
   PetscOptionsHeadEnd();
-  if (set) {
+  if (set == PETSC_TRUE) {
     PetscCheck(nvals == 2 * bs, PetscObjectComm((PetscObject)tagger), PETSC_ERR_ARG_INCOMP, "Expect array of %" PetscInt_FMT " values for -vec_tagger_box, got %" PetscInt_FMT, 2 * bs, nvals);
     PetscCall(VecTaggerSetBox_Simple(tagger, (VecTaggerBox *)inBoxVals));
   }
@@ -43,7 +42,7 @@ static PetscErrorCode VecTaggerSetUp_Simple(VecTagger tagger)
   VecTagger_Simple *smpl = (VecTagger_Simple *)tagger->data;
 
   PetscFunctionBegin;
-  PetscCheck(smpl->box, PetscObjectComm((PetscObject)tagger), PETSC_ERR_ARG_WRONGSTATE, "Must set a box before calling setup.");
+  PetscCheck(smpl->box != NULL, PetscObjectComm((PetscObject)tagger), PETSC_ERR_ARG_WRONGSTATE, "Must set a box before calling setup.");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -54,7 +53,7 @@ PetscErrorCode VecTaggerView_Simple(VecTagger tagger, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscInt    bs;
     const char *name;
 
@@ -67,11 +66,8 @@ PetscErrorCode VecTaggerView_Simple(VecTagger tagger, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPrintf(viewer, "%g,%g", (double)smpl->box[i].min, (double)smpl->box[i].max));
 #else
       // If the imaginary parts coincide, this is intended to be a real interval
-      if (PetscImaginaryPart(smpl->box[i].min) == PetscImaginaryPart(smpl->box[i].max)) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "%g,%g", (double)PetscRealPart(smpl->box[i].min), (double)PetscRealPart(smpl->box[i].max)));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "%g+%gi,%g+%gi", (double)PetscRealPart(smpl->box[i].min), (double)PetscImaginaryPart(smpl->box[i].min), (double)PetscRealPart(smpl->box[i].max), (double)PetscImaginaryPart(smpl->box[i].max)));
-      }
+      if (PetscImaginaryPart(smpl->box[i].min) == PetscImaginaryPart(smpl->box[i].max)) PetscCall(PetscViewerASCIIPrintf(viewer, "%g,%g", (double)PetscRealPart(smpl->box[i].min), (double)PetscRealPart(smpl->box[i].max)));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "%g+%gi,%g+%gi", (double)PetscRealPart(smpl->box[i].min), (double)PetscImaginaryPart(smpl->box[i].min), (double)PetscRealPart(smpl->box[i].max), (double)PetscImaginaryPart(smpl->box[i].max)));
 #endif
     }
     PetscCall(PetscViewerASCIIPrintf(viewer, "]\n"));

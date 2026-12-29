@@ -108,7 +108,7 @@ typedef struct {
   DM dm;
 } AppCtx;
 
-/* -------- User-defined Routines --------- */
+// User-defined Routines
 
 PetscErrorCode FormConstraints(Tao, Vec, Vec, void *);
 PetscErrorCode FormJacobian(Tao, Vec, Mat, Mat, void *);
@@ -122,7 +122,6 @@ int main(int argc, char **argv)
   PetscBool  flg;  /* A return variable when checking for user options */
   Tao        tao;  /* Tao solver context */
   AppCtx     user; /* user-defined work context */
-  PetscInt   i;
   PetscInt   xs, xm, gxs, gxm;
   PetscReal  sval = 0;
   PetscReal *x_array;
@@ -184,7 +183,7 @@ int main(int argc, char **argv)
      Calculate the values for the constant.  Vt1 begins with the ending
      boundary condition.
   */
-  for (i = 0; i < gxm; i++) {
+  for (PetscInt i = 0; i < gxm; i++) {
     sval        = (gxs + i) * user.ds;
     user.Vt1[i] = PetscMax(user.strike - sval, 0);
     user.c[i]   = (user.delta - user.rate) * sval;
@@ -214,7 +213,7 @@ int main(int argc, char **argv)
 
   /* Set initial solution guess */
   PetscCall(VecGetArray(x, &x_array));
-  for (i = 0; i < xm; i++) x_array[i] = user.Vt1[i - gxs + xs];
+  for (PetscInt i = 0; i < xm; i++) x_array[i] = user.Vt1[i - gxs + xs];
   PetscCall(VecRestoreArray(x, &x_array));
   /* Set data structure */
   PetscCall(TaoSetSolution(tao, x));
@@ -223,7 +222,7 @@ int main(int argc, char **argv)
   PetscCall(TaoSetFromOptions(tao));
 
   /* Iteratively solve the linear complementarity problems  */
-  for (i = 1; i < user.mt; i++) {
+  for (PetscInt i = 1; i < user.mt; i++) {
     /* Solve the current version */
     PetscCall(TaoSolve(tao));
 
@@ -254,13 +253,10 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* -------------------------------------------------------------------- */
 PetscErrorCode ComputeVariableBounds(Tao tao, Vec xl, Vec xu, PetscCtx ctx)
 {
   AppCtx   *user = (AppCtx *)ctx;
-  PetscInt  i;
-  PetscInt  xs, xm;
-  PetscInt  ms   = user->ms;
+  PetscInt  xs, xm, ms = user->ms;
   PetscReal sval = 0.0, *xl_array, ub = PETSC_INFINITY;
 
   PetscFunctionBeginUser;
@@ -269,7 +265,7 @@ PetscErrorCode ComputeVariableBounds(Tao tao, Vec xl, Vec xu, PetscCtx ctx)
   PetscCall(DMDAGetCorners(user->dm, &xs, NULL, NULL, &xm, NULL, NULL));
 
   PetscCall(VecGetArray(xl, &xl_array));
-  for (i = 0; i < xm; i++) {
+  for (PetscInt i = 0; i < xm; i++) {
     sval        = (xs + i) * user->ds;
     xl_array[i] = PetscMax(user->strike - sval, 0);
   }
@@ -287,7 +283,6 @@ PetscErrorCode ComputeVariableBounds(Tao tao, Vec xl, Vec xu, PetscCtx ctx)
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* -------------------------------------------------------------------- */
 
 /*
     FormFunction - Evaluates gradient of f.
@@ -303,12 +298,9 @@ PetscErrorCode ComputeVariableBounds(Tao tao, Vec xl, Vec xu, PetscCtx ctx)
 PetscErrorCode FormConstraints(Tao tao, Vec X, Vec F, void *ptr)
 {
   AppCtx    *user = (AppCtx *)ptr;
-  PetscReal *x, *f;
-  PetscReal *Vt1 = user->Vt1, *c = user->c, *d = user->d;
-  PetscReal  rate = user->rate;
-  PetscReal  dt = user->dt, ds = user->ds;
-  PetscInt   ms = user->ms;
-  PetscInt   i, xs, xm, gxs, gxm;
+  PetscReal *x, *f, *Vt1 = user->Vt1, *c = user->c, *d = user->d;
+  PetscReal  rate = user->rate, dt = user->dt, ds = user->ds;
+  PetscInt   ms = user->ms, xs, xm, gxs, gxm;
   Vec        localX, localF;
   PetscReal  zero = 0.0;
 
@@ -330,22 +322,17 @@ PetscErrorCode FormConstraints(Tao tao, Vec X, Vec F, void *ptr)
   PetscCall(VecGetArray(localF, &f));
 
   /* Left Boundary */
-  if (gxs == 0) {
-    f[0] = x[0] - user->strike;
-  } else {
-    f[0] = 0;
-  }
+  if (gxs == 0) f[0] = x[0] - user->strike;
+  else f[0] = 0;
 
   /* All points in the interior */
   /*  for (i=gxs+1;i<gxm-1;i++) { */
-  for (i = 1; i < gxm - 1; i++) f[i] = (1.0 / dt + rate) * x[i] - Vt1[i] / dt + (c[i] / (4 * ds)) * (x[i + 1] - x[i - 1] + Vt1[i + 1] - Vt1[i - 1]) + (d[i] / (2 * ds * ds)) * (x[i + 1] - 2 * x[i] + x[i - 1] + Vt1[i + 1] - 2 * Vt1[i] + Vt1[i - 1]);
+  for (PetscInt i = 1; i < gxm - 1; i++)
+    f[i] = (1.0 / dt + rate) * x[i] - Vt1[i] / dt + (c[i] / (4 * ds)) * (x[i + 1] - x[i - 1] + Vt1[i + 1] - Vt1[i - 1]) + (d[i] / (2 * ds * ds)) * (x[i + 1] - 2 * x[i] + x[i - 1] + Vt1[i + 1] - 2 * Vt1[i] + Vt1[i - 1]);
 
   /* Right boundary */
-  if (gxs + gxm == ms) {
-    f[xm - 1] = x[gxm - 1];
-  } else {
-    f[xm - 1] = 0;
-  }
+  if (gxs + gxm == ms) f[xm - 1] = x[gxm - 1];
+  else f[xm - 1] = 0;
 
   /* Restore vectors */
   PetscCall(VecRestoreArray(localX, &x));
@@ -361,7 +348,6 @@ PetscErrorCode FormConstraints(Tao tao, Vec X, Vec F, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormJacobian - Evaluates Jacobian matrix.
 
@@ -377,20 +363,17 @@ PetscErrorCode FormJacobian(Tao tao, Vec X, Mat J, Mat tJPre, void *ptr)
 {
   AppCtx    *user = (AppCtx *)ptr;
   PetscReal *c = user->c, *d = user->d;
-  PetscReal  rate = user->rate;
-  PetscReal  dt = user->dt, ds = user->ds;
-  PetscInt   ms = user->ms;
+  PetscReal  rate = user->rate, dt = user->dt, ds = user->ds;
+  PetscInt   ms = user->ms, i, gxs, gxm;
   PetscReal  val[3];
   PetscInt   col[3];
-  PetscInt   i;
-  PetscInt   gxs, gxm;
   PetscBool  assembled;
 
   PetscFunctionBeginUser;
   /* Set various matrix options */
   PetscCall(MatSetOption(J, MAT_IGNORE_OFF_PROC_ENTRIES, PETSC_TRUE));
   PetscCall(MatAssembled(J, &assembled));
-  if (assembled) PetscCall(MatZeroEntries(J));
+  if (assembled == PETSC_TRUE) PetscCall(MatZeroEntries(J));
 
   PetscCall(DMDAGetGhostCorners(user->dm, &gxs, NULL, NULL, &gxm, NULL, NULL));
 

@@ -120,8 +120,7 @@ typedef struct {
  */
 static void ConstructQ12D_Ni(PetscScalar _xi[], PetscScalar Ni[])
 {
-  PetscScalar xi  = _xi[0];
-  PetscScalar eta = _xi[1];
+  PetscScalar xi = _xi[0], eta = _xi[1];
 
   Ni[0] = 0.25 * (1.0 - xi) * (1.0 - eta);
   Ni[1] = 0.25 * (1.0 - xi) * (1.0 + eta);
@@ -131,8 +130,7 @@ static void ConstructQ12D_Ni(PetscScalar _xi[], PetscScalar Ni[])
 
 static void ConstructQ12D_GNi(PetscScalar _xi[], PetscScalar GNi[][NODES_PER_EL])
 {
-  PetscScalar xi  = _xi[0];
-  PetscScalar eta = _xi[1];
+  PetscScalar xi = _xi[0], eta = _xi[1];
 
   GNi[0][0] = -0.25 * (1.0 - eta);
   GNi[0][1] = -0.25 * (1.0 + eta);
@@ -147,14 +145,11 @@ static void ConstructQ12D_GNi(PetscScalar _xi[], PetscScalar GNi[][NODES_PER_EL]
 
 static void ConstructQ12D_GNx(PetscScalar GNi[][NODES_PER_EL], PetscScalar GNx[][NODES_PER_EL], PetscScalar coords[], PetscScalar *det_J)
 {
-  PetscScalar J00, J01, J10, J11, J;
-  PetscScalar iJ00, iJ01, iJ10, iJ11;
-  PetscInt    i;
+  PetscScalar J00, J01, J10, J11, J, iJ00, iJ01, iJ10, iJ11;
 
   J00 = J01 = J10 = J11 = 0.0;
-  for (i = 0; i < NODES_PER_EL; i++) {
-    PetscScalar cx = coords[2 * i + 0];
-    PetscScalar cy = coords[2 * i + 1];
+  for (PetscInt i = 0; i < NODES_PER_EL; i++) {
+    PetscScalar cx = coords[2 * i + 0], cy = coords[2 * i + 1];
 
     J00 = J00 + GNi[0][i] * cx; /* J_xx = dx/dxi */
     J01 = J01 + GNi[0][i] * cy; /* J_xy = dy/dxi */
@@ -168,12 +163,12 @@ static void ConstructQ12D_GNx(PetscScalar GNi[][NODES_PER_EL], PetscScalar GNx[]
   iJ10 = -J10 / J;
   iJ11 = J00 / J;
 
-  for (i = 0; i < NODES_PER_EL; i++) {
+  for (PetscInt i = 0; i < NODES_PER_EL; i++) {
     GNx[0][i] = GNi[0][i] * iJ00 + GNi[1][i] * iJ01;
     GNx[1][i] = GNi[0][i] * iJ10 + GNi[1][i] * iJ11;
   }
 
-  if (det_J) *det_J = J;
+  if (det_J != NULL) *det_J = J;
 }
 
 static void ConstructGaussQuadrature(PetscInt *ngp, PetscScalar gp_xi[][2], PetscScalar gp_weight[])
@@ -196,13 +191,10 @@ static void ConstructGaussQuadrature(PetscInt *ngp, PetscScalar gp_xi[][2], Pets
 static PetscErrorCode DMDAGetElementOwnershipRanges2d(DM da, PetscInt **_lx, PetscInt **_ly)
 {
   PetscMPIInt  rank;
-  PetscInt     proc_I, proc_J;
-  PetscInt     cpu_x, cpu_y;
-  PetscInt     local_mx, local_my;
-  Vec          vlx, vly;
-  PetscInt    *LX, *LY, i;
+  PetscInt     proc_I, proc_J, cpu_x, cpu_y, local_mx, local_my;
+  Vec          vlx, vly, V_SEQ;
+  PetscInt    *LX, *LY;
   PetscScalar *_a;
-  Vec          V_SEQ;
   VecScatter   ctx;
 
   PetscFunctionBeginUser;
@@ -236,7 +228,7 @@ static PetscErrorCode DMDAGetElementOwnershipRanges2d(DM da, PetscInt **_lx, Pet
   PetscCall(VecScatterBegin(ctx, vlx, V_SEQ, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterEnd(ctx, vlx, V_SEQ, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecGetArray(V_SEQ, &_a));
-  for (i = 0; i < cpu_x; i++) LX[i] = (PetscInt)PetscRealPart(_a[i]);
+  for (PetscInt i = 0; i < cpu_x; i++) LX[i] = (PetscInt)PetscRealPart(_a[i]);
   PetscCall(VecRestoreArray(V_SEQ, &_a));
   PetscCall(VecScatterDestroy(&ctx));
   PetscCall(VecDestroy(&V_SEQ));
@@ -245,7 +237,7 @@ static PetscErrorCode DMDAGetElementOwnershipRanges2d(DM da, PetscInt **_lx, Pet
   PetscCall(VecScatterBegin(ctx, vly, V_SEQ, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterEnd(ctx, vly, V_SEQ, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecGetArray(V_SEQ, &_a));
-  for (i = 0; i < cpu_y; i++) LY[i] = (PetscInt)PetscRealPart(_a[i]);
+  for (PetscInt i = 0; i < cpu_y; i++) LY[i] = (PetscInt)PetscRealPart(_a[i]);
   PetscCall(VecRestoreArray(V_SEQ, &_a));
   PetscCall(VecScatterDestroy(&ctx));
   PetscCall(VecDestroy(&V_SEQ));
@@ -263,7 +255,7 @@ static PetscErrorCode DMDACoordViewGnuplot2d(DM da, const char prefix[])
   DM           cda;
   Vec          coords;
   DMDACoor2d **_coords;
-  PetscInt     si, sj, nx, ny, i, j;
+  PetscInt     si, sj, nx, ny;
   FILE        *fp;
   char         fname[PETSC_MAX_PATH_LEN];
   PetscMPIInt  rank;
@@ -272,15 +264,15 @@ static PetscErrorCode DMDACoordViewGnuplot2d(DM da, const char prefix[])
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCall(PetscSNPrintf(fname, sizeof(fname), "%s-p%1.4d.dat", prefix, rank));
   PetscCall(PetscFOpen(PETSC_COMM_SELF, fname, "w", &fp));
-  PetscCheck(fp, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot open file");
+  PetscCheck(fp != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot open file");
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fp, "### Element geometry for processor %1.4d ### \n", rank));
 
   PetscCall(DMGetCoordinateDM(da, &cda));
   PetscCall(DMGetCoordinatesLocal(da, &coords));
   PetscCall(DMDAVecGetArray(cda, coords, &_coords));
   PetscCall(DMDAGetGhostCorners(cda, &si, &sj, NULL, &nx, &ny, NULL));
-  for (j = sj; j < sj + ny - 1; j++) {
-    for (i = si; i < si + nx - 1; i++) {
+  for (PetscInt j = sj; j < sj + ny - 1; j++) {
+    for (PetscInt i = si; i < si + nx - 1; i++) {
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, fp, "%1.6e %1.6e \n", (double)PetscRealPart(_coords[j][i].x), (double)PetscRealPart(_coords[j][i].y)));
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, fp, "%1.6e %1.6e \n", (double)PetscRealPart(_coords[j + 1][i].x), (double)PetscRealPart(_coords[j + 1][i].y)));
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, fp, "%1.6e %1.6e \n", (double)PetscRealPart(_coords[j + 1][i + 1].x), (double)PetscRealPart(_coords[j + 1][i + 1].y)));
@@ -303,15 +295,14 @@ static PetscErrorCode DMDAViewGnuplot2d(DM da, Vec fields, const char comment[],
   char         fname[PETSC_MAX_PATH_LEN];
   const char  *field_name;
   PetscMPIInt  rank;
-  PetscInt     si, sj, nx, ny, i, j;
-  PetscInt     n_dofs;
+  PetscInt     si, sj, nx, ny, n_dofs;
   PetscScalar *_fields;
 
   PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCall(PetscSNPrintf(fname, sizeof(fname), "%s-p%1.4d.dat", prefix, rank));
   PetscCall(PetscFOpen(PETSC_COMM_SELF, fname, "w", &fp));
-  PetscCheck(fp, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot open file");
+  PetscCheck(fp != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot open file");
 
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fp, "### %s (processor %1.4d) ### \n", comment, rank));
   PetscCall(DMDAGetInfo(da, NULL, NULL, NULL, NULL, NULL, NULL, NULL, &n_dofs, NULL, NULL, NULL, NULL, NULL));
@@ -332,10 +323,9 @@ static PetscErrorCode DMDAViewGnuplot2d(DM da, Vec fields, const char comment[],
   PetscCall(DMGlobalToLocalEnd(da, fields, INSERT_VALUES, local_fields));
   PetscCall(VecGetArray(local_fields, &_fields));
 
-  for (j = sj; j < sj + ny; j++) {
-    for (i = si; i < si + nx; i++) {
-      PetscScalar coord_x, coord_y;
-      PetscScalar field_d;
+  for (PetscInt j = sj; j < sj + ny; j++) {
+    for (PetscInt i = si; i < si + nx; i++) {
+      PetscScalar coord_x, coord_y, field_d;
 
       coord_x = _coords[j][i].x;
       coord_y = _coords[j][i].y;
@@ -365,15 +355,14 @@ static PetscErrorCode DMDAViewCoefficientsGnuplot2d(DM da, Vec fields, const cha
   char                     fname[PETSC_MAX_PATH_LEN];
   const char              *field_name;
   PetscMPIInt              rank;
-  PetscInt                 si, sj, nx, ny, i, j, p;
-  PetscInt                 n_dofs;
+  PetscInt                 si, sj, nx, ny, n_dofs;
   GaussPointCoefficients **_coefficients;
 
   PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCall(PetscSNPrintf(fname, sizeof(fname), "%s-p%1.4d.dat", prefix, rank));
   PetscCall(PetscFOpen(PETSC_COMM_SELF, fname, "w", &fp));
-  PetscCheck(fp, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot open file");
+  PetscCheck(fp != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot open file");
 
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fp, "### %s (processor %1.4d) ### \n", comment, rank));
   PetscCall(DMDAGetInfo(da, NULL, NULL, NULL, NULL, NULL, NULL, NULL, &n_dofs, NULL, NULL, NULL, NULL, NULL));
@@ -392,11 +381,11 @@ static PetscErrorCode DMDAViewCoefficientsGnuplot2d(DM da, Vec fields, const cha
   PetscCall(DMGlobalToLocalEnd(da, fields, INSERT_VALUES, local_fields));
   PetscCall(DMDAVecGetArray(da, local_fields, &_coefficients));
 
-  for (j = sj; j < sj + ny; j++) {
-    for (i = si; i < si + nx; i++) {
+  for (PetscInt j = sj; j < sj + ny; j++) {
+    for (PetscInt i = si; i < si + nx; i++) {
       PetscScalar coord_x, coord_y;
 
-      for (p = 0; p < GAUSS_POINTS; p++) {
+      for (PetscInt p = 0; p < GAUSS_POINTS; p++) {
         coord_x = _coefficients[j][i].gp_coords[2 * p];
         coord_y = _coefficients[j][i].gp_coords[2 * p + 1];
 
@@ -419,23 +408,21 @@ static void FormStressOperatorQ1(PetscScalar Ke[], PetscScalar coords[], PetscSc
   PetscInt    ngp;
   PetscScalar gp_xi[GAUSS_POINTS][2];
   PetscScalar gp_weight[GAUSS_POINTS];
-  PetscInt    p, i, j, k, l;
   PetscScalar GNi_p[NSD][NODES_PER_EL], GNx_p[NSD][NODES_PER_EL];
-  PetscScalar J_p;
+  PetscScalar J_p, prop_E, prop_nu, factor;
   PetscScalar B[3][U_DOFS * NODES_PER_EL];
-  PetscScalar prop_E, prop_nu, factor, constit_D[3][3];
+  PetscScalar constit_D[3][3];
 
   /* define quadrature rule */
   ConstructGaussQuadrature(&ngp, gp_xi, gp_weight);
 
   /* evaluate integral */
-  for (p = 0; p < ngp; p++) {
+  for (PetscInt p = 0; p < ngp; p++) {
     ConstructQ12D_GNi(gp_xi[p], GNi_p);
     ConstructQ12D_GNx(GNi_p, GNx_p, coords, &J_p);
 
-    for (i = 0; i < NODES_PER_EL; i++) {
-      PetscScalar d_dx_i = GNx_p[0][i];
-      PetscScalar d_dy_i = GNx_p[1][i];
+    for (PetscInt i = 0; i < NODES_PER_EL; i++) {
+      PetscScalar d_dx_i = GNx_p[0][i], d_dy_i = GNx_p[1][i];
 
       B[0][2 * i]     = d_dx_i;
       B[0][2 * i + 1] = 0.0;
@@ -458,8 +445,8 @@ static void FormStressOperatorQ1(PetscScalar Ke[], PetscScalar coords[], PetscSc
     constit_D[2][0] = 0.0;
     constit_D[2][1] = 0.0;
     constit_D[2][2] = 0.5 * (1.0 - 2.0 * prop_nu);
-    for (i = 0; i < 3; i++) {
-      for (j = 0; j < 3; j++) constit_D[i][j] = factor * constit_D[i][j] * gp_weight[p] * J_p;
+    for (PetscInt i = 0; i < 3; i++) {
+      for (PetscInt j = 0; j < 3; j++) constit_D[i][j] = factor * constit_D[i][j] * gp_weight[p] * J_p;
     }
 
     /* form Bt tildeD B */
@@ -467,10 +454,10 @@ static void FormStressOperatorQ1(PetscScalar Ke[], PetscScalar coords[], PetscSc
      Ke_ij = Bt_ik . D_kl . B_lj
      = B_ki . D_kl . B_lj
      */
-    for (i = 0; i < 8; i++) {
-      for (j = 0; j < 8; j++) {
-        for (k = 0; k < 3; k++) {
-          for (l = 0; l < 3; l++) Ke[8 * i + j] = Ke[8 * i + j] + B[k][i] * constit_D[k][l] * B[l][j];
+    for (PetscInt i = 0; i < 8; i++) {
+      for (PetscInt j = 0; j < 8; j++) {
+        for (PetscInt k = 0; k < 3; k++) {
+          for (PetscInt l = 0; l < 3; l++) Ke[8 * i + j] = Ke[8 * i + j] + B[k][i] * constit_D[k][l] * B[l][j];
         }
       }
     }
@@ -483,7 +470,6 @@ static void FormMomentumRhsQ1(PetscScalar Fe[], PetscScalar coords[], PetscScala
   PetscInt    ngp;
   PetscScalar gp_xi[GAUSS_POINTS][2];
   PetscScalar gp_weight[GAUSS_POINTS];
-  PetscInt    p, i;
   PetscScalar Ni_p[NODES_PER_EL];
   PetscScalar GNi_p[NSD][NODES_PER_EL], GNx_p[NSD][NODES_PER_EL];
   PetscScalar J_p, fac;
@@ -492,13 +478,13 @@ static void FormMomentumRhsQ1(PetscScalar Fe[], PetscScalar coords[], PetscScala
   ConstructGaussQuadrature(&ngp, gp_xi, gp_weight);
 
   /* evaluate integral */
-  for (p = 0; p < ngp; p++) {
+  for (PetscInt p = 0; p < ngp; p++) {
     ConstructQ12D_Ni(gp_xi[p], Ni_p);
     ConstructQ12D_GNi(gp_xi[p], GNi_p);
     ConstructQ12D_GNx(GNi_p, GNx_p, coords, &J_p);
     fac = gp_weight[p] * J_p;
 
-    for (i = 0; i < NODES_PER_EL; i++) {
+    for (PetscInt i = 0; i < NODES_PER_EL; i++) {
       Fe[NSD * i] += fac * Ni_p[i] * fx[p];
       Fe[NSD * i + 1] += fac * Ni_p[i] * fy[p];
     }
@@ -570,7 +556,6 @@ static PetscErrorCode AssembleA_Elasticity(Mat A, DM elas_da, DM properties_da, 
   DMDACoor2d             **_coords;
   MatStencil               u_eqn[NODES_PER_EL * U_DOFS]; /* 2 degrees of freedom */
   PetscInt                 sex, sey, mx, my;
-  PetscInt                 ej;
   PetscScalar              Ae[NODES_PER_EL * U_DOFS * NODES_PER_EL * U_DOFS];
   PetscScalar              el_coords[NODES_PER_EL * NSD];
   Vec                      local_properties;
@@ -591,7 +576,7 @@ static PetscErrorCode AssembleA_Elasticity(Mat A, DM elas_da, DM properties_da, 
 
   PetscCall(DMDAGetElementsCorners(elas_da, &sex, &sey, NULL));
   PetscCall(DMDAGetElementsSizes(elas_da, &mx, &my, NULL));
-  for (ej = sey; ej < sey + my; ej++) {
+  for (PetscInt ej = sey; ej < sey + my; ej++) {
     for (PetscInt ei = sex; ei < sex + mx; ei++) {
       /* get coords for the element */
       PetscCall(GetElementCoords(_coords, ei, ej, el_coords));
@@ -640,10 +625,9 @@ static PetscErrorCode AssembleF_Elasticity(Vec F, DM elas_da, DM properties_da, 
   PetscInt                 sex, sey, mx, my;
   PetscScalar              Fe[NODES_PER_EL * U_DOFS];
   PetscScalar              el_coords[NODES_PER_EL * NSD];
-  Vec                      local_properties;
+  Vec                      local_properties, local_F;
   GaussPointCoefficients **props;
   PetscScalar             *prop_fx, *prop_fy;
-  Vec                      local_F;
   ElasticityDOF          **ff;
 
   PetscFunctionBeginUser;
@@ -701,28 +685,17 @@ static PetscErrorCode AssembleF_Elasticity(Vec F, DM elas_da, DM properties_da, 
 
 static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
 {
-  DM                       elas_da, da_prop;
-  PetscInt                 u_dof, dof, stencil_width;
+  DM                       elas_da, da_prop, prop_cda, vel_cda;
   Mat                      A;
-  PetscInt                 mxl, myl;
-  DM                       prop_cda, vel_cda;
-  Vec                      prop_coords, vel_coords;
-  PetscInt                 si, sj, nx, ny, i, j, p;
-  Vec                      f, X;
-  PetscInt                 prop_dof, prop_stencil_width;
-  Vec                      properties, l_properties;
+  Vec                      prop_coords, vel_coords, f, X, properties, l_properties;
   MatNullSpace             matnull;
   PetscReal                dx, dy;
-  PetscInt                 M, N;
   DMDACoor2d             **_prop_coords, **_vel_coords;
   GaussPointCoefficients **element_props;
   KSP                      ksp_E;
-  PetscInt                 coefficient_structure = 0;
-  PetscInt                 cpu_x, cpu_y, *lx = NULL, *ly = NULL;
-  PetscBool                use_gp_coords = PETSC_FALSE;
-  PetscBool                use_nonsymbc  = PETSC_FALSE;
-  PetscBool                no_view       = PETSC_FALSE;
-  PetscBool                flg;
+  PetscInt                 u_dof, dof, stencil_width, mxl, myl, si, sj, nx, ny, prop_dof, prop_stencil_width, M, N, coefficient_structure = 0, cpu_x, cpu_y;
+  PetscInt                *lx = NULL, *ly = NULL;
+  PetscBool                use_gp_coords = PETSC_FALSE, use_nonsymbc = PETSC_FALSE, no_view = PETSC_FALSE, flg;
 
   PetscFunctionBeginUser;
   /* Generate the da for velocity and pressure */
@@ -788,8 +761,8 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
   PetscCall(DMDAVecGetArray(vel_cda, vel_coords, &_vel_coords));
 
   /* interpolate the coordinates */
-  for (j = sj; j < sj + ny; j++) {
-    for (i = si; i < si + nx; i++) {
+  for (PetscInt j = sj; j < sj + ny; j++) {
+    for (PetscInt i = si; i < si + nx; i++) {
       PetscInt    ngp;
       PetscScalar gp_xi[GAUSS_POINTS][2], gp_weight[GAUSS_POINTS];
       PetscScalar el_coords[8];
@@ -797,7 +770,7 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
       PetscCall(GetElementCoords(_vel_coords, i, j, el_coords));
       ConstructGaussQuadrature(&ngp, gp_xi, gp_weight);
 
-      for (p = 0; p < GAUSS_POINTS; p++) {
+      for (PetscInt p = 0; p < GAUSS_POINTS; p++) {
         PetscScalar gp_x, gp_y;
         PetscScalar xi_p[2], Ni_p[4];
 
@@ -820,8 +793,8 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
   /* define the coefficients */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_gp_coords", &use_gp_coords, &flg));
 
-  for (j = sj; j < sj + ny; j++) {
-    for (i = si; i < si + nx; i++) {
+  for (PetscInt j = sj; j < sj + ny; j++) {
+    for (PetscInt i = si; i < si + nx; i++) {
       PetscScalar              centroid_x = _prop_coords[j][i].x; /* centroids of cell */
       PetscScalar              centroid_y = _prop_coords[j][i].y;
       PETSC_UNUSED PetscScalar coord_x, coord_y;
@@ -834,7 +807,7 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
         PetscCall(PetscOptionsGetScalar(NULL, NULL, "-iso_E", &opts_E, &flg));
         PetscCall(PetscOptionsGetScalar(NULL, NULL, "-iso_nu", &opts_nu, &flg));
 
-        for (p = 0; p < GAUSS_POINTS; p++) {
+        for (PetscInt p = 0; p < GAUSS_POINTS; p++) {
           element_props[j][i].E[p]  = opts_E;
           element_props[j][i].nu[p] = opts_nu;
 
@@ -842,8 +815,7 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
           element_props[j][i].fy[p] = 0.0;
         }
       } else if (coefficient_structure == 1) { /* step */
-        PetscScalar opts_E0, opts_nu0, opts_xc;
-        PetscScalar opts_E1, opts_nu1;
+        PetscScalar opts_E0, opts_nu0, opts_xc, opts_E1, opts_nu1;
 
         opts_E0 = opts_E1 = 1.0;
         opts_nu0 = opts_nu1 = 0.333;
@@ -854,10 +826,10 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
         PetscCall(PetscOptionsGetScalar(NULL, NULL, "-step_nu1", &opts_nu1, &flg));
         PetscCall(PetscOptionsGetScalar(NULL, NULL, "-step_xc", &opts_xc, &flg));
 
-        for (p = 0; p < GAUSS_POINTS; p++) {
+        for (PetscInt p = 0; p < GAUSS_POINTS; p++) {
           coord_x = centroid_x;
           coord_y = centroid_y;
-          if (use_gp_coords) {
+          if (use_gp_coords == PETSC_TRUE) {
             coord_x = element_props[j][i].gp_coords[2 * p];
             coord_y = element_props[j][i].gp_coords[2 * p + 1];
           }
@@ -873,22 +845,19 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
           element_props[j][i].fy[p] = 0.0;
         }
       } else if (coefficient_structure == 2) { /* brick */
-        PetscReal values_E[10];
-        PetscReal values_nu[10];
-        PetscInt  nbricks, maxnbricks;
-        PetscInt  index, span;
-        PetscInt  jj;
+        PetscReal values_E[10], values_nu[10];
+        PetscInt  nbricks, maxnbricks, index, span, jj;
 
         flg        = PETSC_FALSE;
         maxnbricks = 10;
         PetscCall(PetscOptionsGetRealArray(NULL, NULL, "-brick_E", values_E, &maxnbricks, &flg));
         nbricks = maxnbricks;
-        PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_USER, "User must supply a list of E values for each brick");
+        PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "User must supply a list of E values for each brick");
 
         flg        = PETSC_FALSE;
         maxnbricks = 10;
         PetscCall(PetscOptionsGetRealArray(NULL, NULL, "-brick_nu", values_nu, &maxnbricks, &flg));
-        PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_USER, "User must supply a list of nu values for each brick");
+        PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "User must supply a list of nu values for each brick");
         PetscCheck(maxnbricks == nbricks, PETSC_COMM_SELF, PETSC_ERR_USER, "User must supply equal numbers of values for E and nu");
 
         span = 1;
@@ -899,16 +868,16 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
         index = (jj + i / span) % nbricks;
         /*printf("j=%d: index = %d \n", j,index); */
 
-        for (p = 0; p < GAUSS_POINTS; p++) {
+        for (PetscInt p = 0; p < GAUSS_POINTS; p++) {
           element_props[j][i].E[p]  = values_E[index];
           element_props[j][i].nu[p] = values_nu[index];
         }
-      } else if (coefficient_structure == 3) { /* sponge */
-        PetscScalar opts_E0, opts_nu0;
-        PetscScalar opts_E1, opts_nu1;
-        PetscInt    opts_t, opts_w;
-        PetscInt    ii, jj, ci, cj;
+      } else {
+        /* sponge */
+        PetscScalar opts_E0, opts_nu0, opts_E1, opts_nu1;
+        PetscInt    opts_t, opts_w, ii, jj, ci, cj;
 
+        PetscCheck(coefficient_structure == 3, PETSC_COMM_SELF, PETSC_ERR_USER, "Unknown coefficient_structure");
         opts_E0 = opts_E1 = 1.0;
         opts_nu0 = opts_nu1 = 0.333;
         PetscCall(PetscOptionsGetScalar(NULL, NULL, "-sponge_E0", &opts_E0, &flg));
@@ -926,19 +895,19 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
         ci = i - ii * (opts_t + opts_w + opts_t);
         cj = j - jj * (opts_t + opts_w + opts_t);
 
-        for (p = 0; p < GAUSS_POINTS; p++) {
+        for (PetscInt p = 0; p < GAUSS_POINTS; p++) {
           element_props[j][i].E[p]  = opts_E0;
           element_props[j][i].nu[p] = opts_nu0;
         }
         if (ci >= opts_t && ci < opts_t + opts_w) {
           if (cj >= opts_t && cj < opts_t + opts_w) {
-            for (p = 0; p < GAUSS_POINTS; p++) {
+            for (PetscInt p = 0; p < GAUSS_POINTS; p++) {
               element_props[j][i].E[p]  = opts_E1;
               element_props[j][i].nu[p] = opts_nu1;
             }
           }
         }
-      } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_USER, "Unknown coefficient_structure");
+      }
     }
   }
   PetscCall(DMDAVecRestoreArray(prop_cda, prop_coords, &_prop_coords));
@@ -950,7 +919,7 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
   PetscCall(DMLocalToGlobalEnd(da_prop, l_properties, ADD_VALUES, properties));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-no_view", &no_view, NULL));
-  if (!no_view) {
+  if (no_view == PETSC_FALSE) {
     PetscCall(DMDAViewCoefficientsGnuplot2d(da_prop, properties, "Coefficients for elasticity eqn.", "properties"));
     PetscCall(DMDACoordViewGnuplot2d(elas_da, "mesh"));
   }
@@ -975,7 +944,7 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_nonsymbc", &use_nonsymbc, &flg));
   /* solve */
-  if (!use_nonsymbc) {
+  if (use_nonsymbc == PETSC_FALSE) {
     Mat        AA;
     Vec        ff, XX;
     IS         is;
@@ -1010,7 +979,7 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
     PetscCall(KSPSolve(ksp_E, f, X));
   }
 
-  if (!no_view) PetscCall(DMDAViewGnuplot2d(elas_da, X, "Displacement solution for elasticity eqn.", "X"));
+  if (no_view == PETSC_FALSE) PetscCall(DMDAViewGnuplot2d(elas_da, X, "Displacement solution for elasticity eqn.", "X"));
   PetscCall(KSPDestroy(&ksp_E));
 
   PetscCall(VecDestroy(&X));
@@ -1039,20 +1008,17 @@ int main(int argc, char **args)
   return 0;
 }
 
-/* -------------------------- helpers for boundary conditions -------------------------------- */
+// helpers for boundary conditions
 
 static PetscErrorCode BCApply_EAST(DM da, PetscInt d_idx, PetscScalar bc_val, Mat A, Vec b)
 {
   DM                     cda;
   Vec                    coords;
-  PetscInt               si, sj, nx, ny, i, j;
-  PetscInt               M, N;
+  PetscInt               si, sj, nx, ny, i, M, N, nbcs, n_dofs;
   DMDACoor2d           **_coords;
   const PetscInt        *g_idx;
   PetscInt              *bc_global_ids;
   PetscScalar           *bc_vals;
-  PetscInt               nbcs;
-  PetscInt               n_dofs;
   ISLocalToGlobalMapping ltogm;
 
   PetscFunctionBeginUser;
@@ -1075,7 +1041,7 @@ static PetscErrorCode BCApply_EAST(DM da, PetscInt d_idx, PetscScalar bc_val, Ma
   for (i = 0; i < ny * n_dofs; i++) bc_global_ids[i] = -1;
 
   i = nx - 1;
-  for (j = 0; j < ny; j++) {
+  for (PetscInt j = 0; j < ny; j++) {
     PetscInt                 local_id;
     PETSC_UNUSED PetscScalar coordx, coordy;
 
@@ -1092,12 +1058,12 @@ static PetscErrorCode BCApply_EAST(DM da, PetscInt d_idx, PetscScalar bc_val, Ma
   nbcs = 0;
   if ((si + nx) == (M)) nbcs = ny;
 
-  if (b) {
+  if (b != NULL) {
     PetscCall(VecSetValues(b, nbcs, bc_global_ids, bc_vals, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(b));
     PetscCall(VecAssemblyEnd(b));
   }
-  if (A) PetscCall(MatZeroRows(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
+  if (A != NULL) PetscCall(MatZeroRows(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
 
   PetscCall(PetscFree(bc_vals));
   PetscCall(PetscFree(bc_global_ids));
@@ -1110,14 +1076,11 @@ static PetscErrorCode BCApply_WEST(DM da, PetscInt d_idx, PetscScalar bc_val, Ma
 {
   DM                     cda;
   Vec                    coords;
-  PetscInt               si, sj, nx, ny, i, j;
-  PetscInt               M, N;
+  PetscInt               si, sj, nx, ny, i, M, N, nbcs, n_dofs;
   DMDACoor2d           **_coords;
   const PetscInt        *g_idx;
   PetscInt              *bc_global_ids;
   PetscScalar           *bc_vals;
-  PetscInt               nbcs;
-  PetscInt               n_dofs;
   ISLocalToGlobalMapping ltogm;
 
   PetscFunctionBeginUser;
@@ -1140,7 +1103,7 @@ static PetscErrorCode BCApply_WEST(DM da, PetscInt d_idx, PetscScalar bc_val, Ma
   for (i = 0; i < ny * n_dofs; i++) bc_global_ids[i] = -1;
 
   i = 0;
-  for (j = 0; j < ny; j++) {
+  for (PetscInt j = 0; j < ny; j++) {
     PetscInt                 local_id;
     PETSC_UNUSED PetscScalar coordx, coordy;
 
@@ -1157,12 +1120,12 @@ static PetscErrorCode BCApply_WEST(DM da, PetscInt d_idx, PetscScalar bc_val, Ma
   nbcs = 0;
   if (si == 0) nbcs = ny;
 
-  if (b) {
+  if (b != NULL) {
     PetscCall(VecSetValues(b, nbcs, bc_global_ids, bc_vals, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(b));
     PetscCall(VecAssemblyEnd(b));
   }
-  if (A) PetscCall(MatZeroRows(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
+  if (A != NULL) PetscCall(MatZeroRows(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
 
   PetscCall(PetscFree(bc_vals));
   PetscCall(PetscFree(bc_global_ids));
@@ -1198,9 +1161,8 @@ static PetscErrorCode Orthogonalize(PetscInt n, Vec *vecs)
 
 static PetscErrorCode DMDABCApplySymmetricCompression(DM elas_da, Mat A, Vec f, IS *dofs, Mat *AA, Vec *ff)
 {
-  PetscInt     start, end, m;
+  PetscInt     start, end, m, cnt;
   PetscInt    *unconstrained;
-  PetscInt     cnt;
   Vec          x;
   PetscScalar *_x;
   IS           is;

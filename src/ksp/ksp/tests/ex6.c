@@ -52,11 +52,11 @@ int main(int argc, char **args)
 
   /* Read matrix and RHS */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f option");
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatLoad(A, fd));
-  if (b_in_f) {
+  if (b_in_f == PETSC_TRUE) {
     PetscCall(VecCreate(PETSC_COMM_WORLD, &b));
     PetscCall(VecLoad(b, fd));
   } else {
@@ -70,7 +70,7 @@ int main(int argc, char **args)
    to match the blocksize then create a new padded vector
   */
   {
-    PetscInt     m, n, j, mvec, start, end, indx;
+    PetscInt     m, n, mvec, start, end, indx;
     Vec          tmp;
     PetscScalar *bold;
 
@@ -81,7 +81,7 @@ int main(int argc, char **args)
     PetscCall(VecGetOwnershipRange(b, &start, &end));
     PetscCall(VecGetLocalSize(b, &mvec));
     PetscCall(VecGetArray(b, &bold));
-    for (j = 0; j < mvec; j++) {
+    for (PetscInt j = 0; j < mvec; j++) {
       indx = start + j;
       PetscCall(VecSetValues(tmp, 1, &indx, bold + j, INSERT_VALUES));
     }
@@ -101,7 +101,7 @@ int main(int argc, char **args)
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   PetscCall(KSPSetOperators(ksp, A, A));
   PetscCall(KSPSetFromOptions(ksp));
-  if (test_residual) PetscCall(KSPMonitorSet(ksp, KSPTestResidualMonitor, NULL, NULL));
+  if (test_residual == PETSC_TRUE) PetscCall(KSPMonitorSet(ksp, KSPTestResidualMonitor, NULL, NULL));
   if (test_solution == PETSC_TRUE) {
     PetscCall(VecDuplicate(b, &xlast));
     PetscCall(KSPMonitorSet(ksp, KSPTestSolutionMonitor, xlast, NULL));
@@ -130,7 +130,7 @@ int main(int argc, char **args)
   PetscCall(VecNorm(u, NORM_2, &norm));
   PetscCall(KSPGetIterationNumber(ksp, &its));
   /*  matrix PC   KSP   Options       its    residual  */
-  if (table) {
+  if (table == PETSC_TRUE) {
     char       *matrixname, kspinfo[120];
     PetscViewer viewer;
     PetscCall(PetscViewerStringOpen(PETSC_COMM_WORLD, kspinfo, sizeof(kspinfo), &viewer));

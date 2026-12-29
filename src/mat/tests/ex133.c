@@ -5,7 +5,7 @@ static char help[] = "Test saving SeqSBAIJ matrix that is missing diagonal entri
 int main(int argc, char **args)
 {
   Mat         A;
-  PetscInt    bs = 3, m = 4, i, j, val = 10, row[2], col[3], rstart;
+  PetscInt    bs = 3, m = 4, val = 10, row[2], col[3], rstart;
   PetscMPIInt size;
   PetscScalar x[6][9];
 
@@ -22,8 +22,8 @@ int main(int argc, char **args)
   col[0] = rstart + 0;
   col[1] = rstart + 1;
   col[2] = rstart + 3;
-  for (i = 0; i < 6; i++) {
-    for (j = 0; j < 9; j++) x[i][j] = (PetscScalar)val++;
+  for (PetscInt i = 0; i < 6; i++) {
+    for (PetscInt j = 0; j < 9; j++) x[i][j] = (PetscScalar)val++;
   }
   PetscCall(MatSetValuesBlocked(A, 2, row, 3, col, &x[0][0], INSERT_VALUES));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));

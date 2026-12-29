@@ -35,7 +35,7 @@ PetscErrorCode TaoLineSearchFinalizePackage(void)
 PetscErrorCode TaoLineSearchInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (TaoLineSearchPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TaoLineSearchPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TaoLineSearchPackageInitialized = PETSC_TRUE;
 #if !PetscDefined(USE_COMPLEX)
   PetscCall(PetscClassIdRegister("TaoLineSearch", &TAOLINESEARCH_CLASSID));

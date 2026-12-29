@@ -32,7 +32,7 @@ PetscErrorCode PetscViewerMatlabPutArray(PetscViewer mfile, int m, int n, const 
   mxArray            *mat;
 
   PetscFunctionBegin;
-  PetscCheck(mfile, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_VIEWER_MATLAB_() failed");
+  PetscCheck(mfile != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_VIEWER_MATLAB_() failed");
   ml = (PetscViewer_Matlab *)mfile->data;
   if (!ml->rank) {
     PetscCall(PetscInfo(mfile, "Putting MATLAB array %s\n", name));
@@ -97,12 +97,12 @@ PetscErrorCode PetscViewerMatlabGetArray(PetscViewer mfile, int m, int n, PetscS
   mxArray            *mat;
 
   PetscFunctionBegin;
-  PetscCheck(mfile, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_VIEWER_MATLAB_() failed");
+  PetscCheck(mfile != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null argument: probably PETSC_VIEWER_MATLAB_() failed");
   ml = (PetscViewer_Matlab *)mfile->data;
   if (!ml->rank) {
     PetscCall(PetscInfo(mfile, "Getting MATLAB array %s\n", name));
     mat = matGetVariable(ml->ep, name);
-    PetscCheck(mat, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to get array %s from matlab", name);
+    PetscCheck(mat != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to get array %s from matlab", name);
     PetscCall(PetscArraycpy(array, mxGetPr(mat), m * n));
     PetscCall(PetscInfo(mfile, "Got MATLAB array %s\n", name));
   }
@@ -128,7 +128,7 @@ static PetscErrorCode PetscViewerFileSetName_Matlab(PetscViewer viewer, const ch
 
   PetscFunctionBegin;
   PetscCheck(type != (PetscFileMode)-1, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Must call PetscViewerFileSetMode() before PetscViewerFileSetName()");
-  if (vmatlab->ep) matClose(vmatlab->ep);
+  if (vmatlab->ep != NULL) matClose(vmatlab->ep);
 
   /* only first processor opens file */
   if (!vmatlab->rank) {
@@ -147,7 +147,7 @@ static PetscErrorCode PetscViewerDestroy_Matlab(PetscViewer v)
   PetscViewer_Matlab *vf = (PetscViewer_Matlab *)v->data;
 
   PetscFunctionBegin;
-  if (vf->ep) matClose(vf->ep);
+  if (vf->ep != NULL) matClose(vf->ep);
   PetscCall(PetscFree(vf));
   PetscCall(PetscObjectComposeFunction((PetscObject)v, "PetscViewerFileSetName_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)v, "PetscViewerFileSetMode_C", NULL));
@@ -296,7 +296,7 @@ PetscViewer PETSC_VIEWER_MATLAB_(MPI_Comm comm)
   PetscCallMPINull(MPI_Comm_get_attr(ncomm, Petsc_Viewer_Matlab_keyval, (void **)&viewer, &iflg));
   if (!iflg) { /* PetscViewer not yet created */
     PetscCallNull(PetscOptionsGetenv(ncomm, "PETSC_VIEWER_MATLAB_FILENAME", fname, PETSC_MAX_PATH_LEN, &flg));
-    if (!flg) PetscCallNull(PetscStrncpy(fname, "matlaboutput.mat", sizeof(fname)));
+    if (flg == PETSC_FALSE) PetscCallNull(PetscStrncpy(fname, "matlaboutput.mat", sizeof(fname)));
     PetscCallNull(PetscViewerMatlabOpen(ncomm, fname, FILE_MODE_WRITE, &viewer));
     PetscCallNull(PetscObjectRegisterDestroy((PetscObject)viewer));
     PetscCallMPINull(MPI_Comm_set_attr(ncomm, Petsc_Viewer_Matlab_keyval, (void *)viewer));

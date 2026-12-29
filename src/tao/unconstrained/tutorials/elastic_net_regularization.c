@@ -21,16 +21,10 @@ int main(int argc, char **argv)
   PetscInt    m          = 100; // data size
   PetscInt    n          = 20;  // model size
   PetscInt    k          = 10;  // dictionary size
-  PetscBool   set_prefix = PETSC_TRUE;
-  PetscBool   set_name   = PETSC_FALSE;
-  PetscBool   check_eps  = PETSC_FALSE;
-  TaoTerm     data_term;
-  TaoTerm     l2_reg_term;
-  TaoTerm     l1_reg_term;
-  TaoTerm     full_objective;
+  PetscBool   set_prefix = PETSC_TRUE, set_name = PETSC_FALSE, check_eps = PETSC_FALSE;
+  TaoTerm     data_term, l2_reg_term, l1_reg_term, full_objective;
   PetscRandom rand;
-  PetscReal   lambda_1 = 0.1;
-  PetscReal   lambda_2 = 0.1;
+  PetscReal   lambda_1 = 0.1, lambda_2 = 0.1;
   Tao         tao;
 
   PetscFunctionBeginUser;
@@ -72,30 +66,30 @@ int main(int argc, char **argv)
 
   // the model term,  (1/2) || Ax - b ||_W^2
   PetscCall(TaoTermCreateQuadratic(W, &data_term));
-  if (set_prefix) {
+  if (set_prefix == PETSC_TRUE) {
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)data_term, "data_"));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)b, "bvec_"));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)A, "Amat_"));
   }
-  if (set_name) PetscCall(PetscObjectSetName((PetscObject)data_term, "Data TaoTerm"));
+  if (set_name == PETSC_TRUE) PetscCall(PetscObjectSetName((PetscObject)data_term, "Data TaoTerm"));
   PetscCall(TaoAddTerm(tao, "data_", 1.0, data_term, b, A));
   PetscCall(TaoTermDestroy(&data_term));
 
   // the L2 term,  (1/2) lambda_2 || x ||_2^2
   PetscCall(TaoTermCreateHalfL2Squared(comm, PETSC_DECIDE, n, &l2_reg_term));
-  if (set_prefix) PetscCall(PetscObjectSetOptionsPrefix((PetscObject)l2_reg_term, "ridge_"));
-  if (set_name) PetscCall(PetscObjectSetName((PetscObject)l2_reg_term, "Ridge TaoTerm"));
+  if (set_prefix == PETSC_TRUE) PetscCall(PetscObjectSetOptionsPrefix((PetscObject)l2_reg_term, "ridge_"));
+  if (set_name == PETSC_TRUE) PetscCall(PetscObjectSetName((PetscObject)l2_reg_term, "Ridge TaoTerm"));
   PetscCall(TaoAddTerm(tao, "ridge_", lambda_2, l2_reg_term, NULL, NULL)); // Note: no parameter vector, no map matrix needed
   PetscCall(TaoTermDestroy(&l2_reg_term));
 
   // the L1 term,  lambda_1 || Dx - y ||_1
   PetscCall(TaoTermCreateL1(comm, PETSC_DECIDE, k, 0.0, &l1_reg_term));
-  if (set_prefix) {
+  if (set_prefix == PETSC_TRUE) {
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)l1_reg_term, "lasso_"));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)y, "yvec_"));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)D, "Dmat_"));
   }
-  if (set_name) PetscCall(PetscObjectSetName((PetscObject)l1_reg_term, "Lasso TaoTerm"));
+  if (set_name == PETSC_TRUE) PetscCall(PetscObjectSetName((PetscObject)l1_reg_term, "Lasso TaoTerm"));
   PetscCall(TaoAddTerm(tao, "lasso_", lambda_1, l1_reg_term, y, D));
   PetscCall(TaoTermDestroy(&l1_reg_term));
 
@@ -119,23 +113,20 @@ int main(int argc, char **argv)
     PetscCheck(p2 == NULL, PETSC_COMM_SELF, PETSC_ERR_COR, "Second parameter vector is not none");
   }
 
-  if (check_eps) {
-    PetscReal scale_get;
-    TaoTerm   get_term;
+  if (check_eps == PETSC_TRUE) {
+    PetscReal scale_get, epsilon;
+    TaoTerm   get_term, last_subterm;
     Vec       get_vec;
     Mat       get_mat;
-    PetscInt  n_terms;
-    PetscInt  last_index;
+    PetscInt  n_terms, last_index;
     PetscBool is_l1;
-    TaoTerm   last_subterm;
-    PetscReal epsilon;
 
     PetscCall(TaoGetTerm(tao, &scale_get, &get_term, &get_vec, &get_mat));
     PetscCall(TaoTermSumGetNumberTerms(get_term, &n_terms));
     last_index = n_terms - 1;
     PetscCall(TaoTermSumGetTerm(get_term, last_index, NULL, NULL, &last_subterm, NULL));
     PetscCall(PetscObjectTypeCompare((PetscObject)last_subterm, TAOTERML1, &is_l1));
-    PetscCheck(is_l1, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Last term is not L1");
+    PetscCheck(is_l1 == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Last term is not L1");
     PetscCall(TaoTermL1GetEpsilon(last_subterm, &epsilon));
     PetscCheck(PetscAbsReal(epsilon - 0.1) < PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "L1 epsilon is not 0.1, got: %g", (double)epsilon);
   }

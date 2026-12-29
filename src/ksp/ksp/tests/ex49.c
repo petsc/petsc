@@ -9,7 +9,7 @@ int main(int argc, char **args)
   KSP         ksp;
   PetscRandom rctx;
   PetscReal   norm;
-  PetscInt    i, j, k, l, n = 27, its, bs = 2, Ii, J;
+  PetscInt    n = 27, its, bs = 2, Ii, J;
   PetscBool   test_hermitian = PETSC_FALSE, convert = PETSC_FALSE;
   PetscScalar v;
 
@@ -31,22 +31,19 @@ int main(int argc, char **args)
   PetscCall(MatMPIAIJSetPreallocation(A, n * bs, NULL, n * bs, NULL));
 
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &rctx));
-  for (i = 0; i < n; i++) {
-    for (j = i; j < n; j++) {
+  for (PetscInt i = 0; i < n; i++) {
+    for (PetscInt j = i; j < n; j++) {
       PetscCall(PetscRandomGetValue(rctx, &v));
       if (PetscRealPart(v) < .1 || i == j) {
-        for (k = 0; k < bs; k++) {
-          for (l = 0; l < bs; l++) {
+        for (PetscInt k = 0; k < bs; k++) {
+          for (PetscInt l = 0; l < bs; l++) {
             Ii = i * bs + k;
             J  = j * bs + l;
             PetscCall(PetscRandomGetValue(rctx, &v));
             if (Ii == J) v = PetscRealPart(v + 3 * n * bs);
             PetscCall(MatSetValue(A, Ii, J, v, INSERT_VALUES));
-            if (test_hermitian) {
-              PetscCall(MatSetValue(A, J, Ii, PetscConj(v), INSERT_VALUES));
-            } else {
-              PetscCall(MatSetValue(A, J, Ii, v, INSERT_VALUES));
-            }
+            if (test_hermitian == PETSC_TRUE) PetscCall(MatSetValue(A, J, Ii, PetscConj(v), INSERT_VALUES));
+            else PetscCall(MatSetValue(A, J, Ii, v, INSERT_VALUES));
           }
         }
       }
@@ -60,7 +57,7 @@ int main(int argc, char **args)
      - CHOLMOD only supports Hermitian matrices
      - SUPERLU_DIST seems supporting both
   */
-  if (test_hermitian) {
+  if (test_hermitian == PETSC_TRUE) {
     PetscCall(MatSetOption(A, MAT_HERMITIAN, PETSC_TRUE));
     PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_FALSE));
   }
@@ -73,7 +70,7 @@ int main(int argc, char **args)
   }
 
   A2 = NULL;
-  if (convert) PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &A2));
+  if (convert == PETSC_TRUE) PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &A2));
 
   PetscCall(VecCreate(PETSC_COMM_SELF, &u));
   PetscCall(VecSetSizes(u, PETSC_DECIDE, n * bs));
@@ -84,9 +81,7 @@ int main(int argc, char **args)
   PetscCall(VecSet(u, 1.0));
   PetscCall(MatMult(A, u, b));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
 
   /*
      Create linear solver context
@@ -96,19 +91,15 @@ int main(int argc, char **args)
   /*
      Set operators.
   */
-  PetscCall(KSPSetOperators(ksp, A2 ? A2 : A, A));
+  PetscCall(KSPSetOperators(ksp, A2 != NULL ? A2 : A, A));
 
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
 
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Check solution and clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
 
   /*
      Check the error

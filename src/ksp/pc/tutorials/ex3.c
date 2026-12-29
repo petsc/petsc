@@ -19,7 +19,7 @@ int main(int argc, char **args)
   KSP           ksp;     /* linear solver context */
   PetscRandom   rctx;    /* random number generator context */
   PetscReal     norm;    /* norm of solution error */
-  PetscInt      i, j, Ii, J, Istart, Iend, m, n = 7, its, nloc, matdistribute = 0;
+  PetscInt      i, j, J, Istart, Iend, m, n = 7, its, nloc, matdistribute = 0;
   PetscBool     flg = PETSC_FALSE;
   PetscScalar   v;
   PetscMPIInt   rank, size;
@@ -33,10 +33,10 @@ int main(int argc, char **args)
 
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-matdistribute", &matdistribute, NULL));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
   switch (matdistribute) {
   case 1: /* very imbalanced process load for matrix A */
     m    = (1 + size) * size;
@@ -47,11 +47,8 @@ int main(int argc, char **args)
     }
     break;
   default: /* proc[0] and proc[1] load much smaller row blocks, the rest processes have same loads */
-    if (rank == 0 || rank == 1) {
-      nloc = n;
-    } else {
-      nloc = 10 * n; /* 10x larger load */
-    }
+    if (rank == 0 || rank == 1) nloc = n;
+    else nloc = 10 * n; /* 10x larger load */
     m = 2 + (size - 2) * 10;
     break;
   }
@@ -69,7 +66,7 @@ int main(int argc, char **args)
 
   PetscCall(PetscLogStageRegister("Assembly", &stage));
   PetscCall(PetscLogStagePush(stage));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -108,37 +105,29 @@ int main(int argc, char **args)
 
   /* Set exact solution; then compute right-hand-side vector. */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-random_exact_sol", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rctx));
     PetscCall(PetscRandomSetFromOptions(rctx));
     PetscCall(VecSetRandom(u, rctx));
     PetscCall(PetscRandomDestroy(&rctx));
-  } else {
-    PetscCall(VecSet(u, 1.0));
-  }
+  } else PetscCall(VecSet(u, 1.0));
   PetscCall(MatMult(A, u, b));
 
   /* View the exact solution vector if desired */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_exact_sol", &flg, NULL));
-  if (flg) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
+  if (flg == PETSC_TRUE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   PetscCall(KSPSetOperators(ksp, A, A));
   PetscCall(KSPSetTolerances(ksp, 1.e-2 / ((m + 1) * (n + 1)), PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT));
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Check solution and clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
   PetscCall(VecAXPY(x, -1.0, u));
   PetscCall(VecNorm(x, NORM_2, &norm));
   PetscCall(KSPGetIterationNumber(ksp, &its));

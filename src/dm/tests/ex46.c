@@ -6,7 +6,7 @@ static char help[] = "Tests DMGetCompatibility() with a 3D DMDA.\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt        M = 3, N = 5, P = 3, s = 1, w = 2, i, m = PETSC_DECIDE, n = PETSC_DECIDE, p = PETSC_DECIDE;
+  PetscInt        M = 3, N = 5, P = 3, s = 1, w = 2, m = PETSC_DECIDE, n = PETSC_DECIDE, p = PETSC_DECIDE;
   PetscInt       *lx = NULL, *ly = NULL, *lz = NULL;
   PetscBool       test_order = PETSC_FALSE;
   DM              da;
@@ -28,35 +28,35 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-w", &w, NULL));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-star", &flg, NULL));
-  if (flg) stencil_type = DMDA_STENCIL_STAR;
+  if (flg == PETSC_TRUE) stencil_type = DMDA_STENCIL_STAR;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-box", &flg, NULL));
-  if (flg) stencil_type = DMDA_STENCIL_BOX;
+  if (flg == PETSC_TRUE) stencil_type = DMDA_STENCIL_BOX;
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-xperiodic", &flg, NULL));
-  if (flg) bx = DM_BOUNDARY_PERIODIC;
+  if (flg == PETSC_TRUE) bx = DM_BOUNDARY_PERIODIC;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-xghosted", &flg, NULL));
-  if (flg) bx = DM_BOUNDARY_GHOSTED;
+  if (flg == PETSC_TRUE) bx = DM_BOUNDARY_GHOSTED;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-xnonghosted", &flg, NULL));
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-yperiodic", &flg, NULL));
-  if (flg) by = DM_BOUNDARY_PERIODIC;
+  if (flg == PETSC_TRUE) by = DM_BOUNDARY_PERIODIC;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-yghosted", &flg, NULL));
-  if (flg) by = DM_BOUNDARY_GHOSTED;
+  if (flg == PETSC_TRUE) by = DM_BOUNDARY_GHOSTED;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-ynonghosted", &flg, NULL));
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-zperiodic", &flg, NULL));
-  if (flg) bz = DM_BOUNDARY_PERIODIC;
+  if (flg == PETSC_TRUE) bz = DM_BOUNDARY_PERIODIC;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-zghosted", &flg, NULL));
-  if (flg) bz = DM_BOUNDARY_GHOSTED;
+  if (flg == PETSC_TRUE) bz = DM_BOUNDARY_GHOSTED;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-znonghosted", &flg, NULL));
 
@@ -64,18 +64,18 @@ int main(int argc, char **argv)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-distribute", &distribute, NULL));
-  if (distribute) {
+  if (distribute == PETSC_TRUE) {
     PetscCheck(m != PETSC_DECIDE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must set -m option with -distribute option");
     PetscCall(PetscMalloc1(m, &lx));
-    for (i = 0; i < m - 1; i++) lx[i] = 4;
+    for (PetscInt i = 0; i < m - 1; i++) lx[i] = 4;
     lx[m - 1] = M - 4 * (m - 1);
     PetscCheck(n != PETSC_DECIDE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must set -n option with -distribute option");
     PetscCall(PetscMalloc1(n, &ly));
-    for (i = 0; i < n - 1; i++) ly[i] = 2;
+    for (PetscInt i = 0; i < n - 1; i++) ly[i] = 2;
     ly[n - 1] = N - 2 * (n - 1);
     PetscCheck(p != PETSC_DECIDE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must set -p option with -distribute option");
     PetscCall(PetscMalloc1(p, &lz));
-    for (i = 0; i < p - 1; i++) lz[i] = 2;
+    for (PetscInt i = 0; i < p - 1; i++) lz[i] = 2;
     lz[p - 1] = P - 2 * (p - 1);
   }
 
@@ -87,7 +87,7 @@ int main(int argc, char **argv)
   {
     PetscBool compatible, set;
     PetscCall(DMGetCompatibility(da, da, &compatible, &set));
-    if (!set || !compatible) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)da), "Error: DM not compatible with itself\n"));
+    if (set == PETSC_FALSE || compatible == PETSC_FALSE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)da), "Error: DM not compatible with itself\n"));
   }
 
   /* Check compatibility with the same DM on a dup'd communicator */
@@ -100,7 +100,7 @@ int main(int argc, char **argv)
     PetscCall(DMSetFromOptions(da2));
     PetscCall(DMSetUp(da2));
     PetscCall(DMGetCompatibility(da, da2, &compatible, &set));
-    if (!set || !compatible) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)da), "Error: DM not compatible with DMDA on dup'd comm\n"));
+    if (set == PETSC_FALSE || compatible == PETSC_FALSE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)da), "Error: DM not compatible with DMDA on dup'd comm\n"));
     PetscCall(DMDestroy(&da2));
     PetscCallMPI(MPI_Comm_free(&comm2));
   }
@@ -111,7 +111,7 @@ int main(int argc, char **argv)
     PetscBool compatible, set;
     PetscCall(DMDACreateCompatibleDMDA(da, w * 2, &da2));
     PetscCall(DMGetCompatibility(da, da2, &compatible, &set));
-    if (!set || !compatible) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)da), "Error: DM not compatible with DMDA created with DMDACreateCompatibleDMDA()\n"));
+    if (set == PETSC_FALSE || compatible == PETSC_FALSE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)da), "Error: DM not compatible with DMDA created with DMDACreateCompatibleDMDA()\n"));
     PetscCall(DMDestroy(&da2));
   }
 
@@ -122,7 +122,7 @@ int main(int argc, char **argv)
     PetscCall(DMDACreate3d(PETSC_COMM_WORLD, bx, by, bz, stencil_type, M, N, P, m, n, p, w, 0, lx, ly, lz, &da2));
     PetscCall(DMSetUp(da2));
     PetscCall(DMGetCompatibility(da, da2, &compatible, &set));
-    if (!set || compatible) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)da), "Error: DM not determined incompatible with known-incompatible DMDA (different stencil width)\n"));
+    if (set == PETSC_FALSE || compatible == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)da), "Error: DM not determined incompatible with known-incompatible DMDA (different stencil width)\n"));
     PetscCall(DMDestroy(&da2));
   }
 
@@ -135,11 +135,11 @@ int main(int argc, char **argv)
     PetscCall(DMDACreate3d(PETSC_COMM_WORLD, bx, by, bz2, stencil_type, M, N, P, m, n, p, w, s, lx, ly, lz, &da2));
     PetscCall(DMSetUp(da2));
     PetscCall(DMGetCompatibility(da, da2, &compatible, &set));
-    if (!set || compatible) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)da), "Error: DM not determined incompatible with known-incompatible DMDA (different boundary type)\n"));
+    if (set == PETSC_FALSE || compatible == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)da), "Error: DM not determined incompatible with known-incompatible DMDA (different boundary type)\n"));
     PetscCall(DMDestroy(&da2));
   }
 
-  if (!distribute) {
+  if (distribute == PETSC_FALSE) {
     /* Confirm incompatibility with different global sizes */
     {
       DM        da2;
@@ -147,12 +147,12 @@ int main(int argc, char **argv)
       PetscCall(DMDACreate3d(PETSC_COMM_WORLD, bx, by, bz, stencil_type, M, N, P * 2, m, n, p, w, s, lx, ly, lz, &da2));
       PetscCall(DMSetUp(da2));
       PetscCall(DMGetCompatibility(da, da2, &compatible, &set));
-      if (!set || compatible) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)da), "Error: DM not determined incompatible with known-incompatible DMDA (different global sizes)\n"));
+      if (set == PETSC_FALSE || compatible == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)da), "Error: DM not determined incompatible with known-incompatible DMDA (different global sizes)\n"));
       PetscCall(DMDestroy(&da2));
     }
   }
 
-  if (distribute && p > 1) {
+  if (distribute == PETSC_TRUE && p > 1) {
     /* Confirm incompatibility with different local size */
     {
       DM          da2;
@@ -160,13 +160,13 @@ int main(int argc, char **argv)
       PetscMPIInt rank;
       PetscInt   *lz2;
       PetscCall(PetscMalloc1(p, &lz2));
-      for (i = 0; i < p - 1; i++) lz2[i] = 1; /* One point per rank instead of 2 */
+      for (PetscInt i = 0; i < p - 1; i++) lz2[i] = 1; /* One point per rank instead of 2 */
       lz2[p - 1] = P - (p - 1);
       PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
       PetscCall(DMDACreate3d(PETSC_COMM_WORLD, bx, by, bz, stencil_type, M, N, P, m, n, p, w, s, lx, ly, lz2, &da2));
       PetscCall(DMSetUp(da2));
       PetscCall(DMGetCompatibility(da, da2, &compatible, &set));
-      if (!set || compatible) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)da), "Error: DM not determined incompatible with known-incompatible DMDA (different local sizes) \n"));
+      if (set == PETSC_FALSE || compatible == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)da), "Error: DM not determined incompatible with known-incompatible DMDA (different local sizes) \n"));
       PetscCall(DMDestroy(&da2));
       PetscCall(PetscFree(lz2));
     }

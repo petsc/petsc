@@ -9,21 +9,21 @@ static PetscErrorCode PetscViewerFileClose_ASCII(PetscViewer viewer)
   int                err;
 
   PetscFunctionBegin;
-  PetscCheck(!vascii->sviewer, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Cannot call with outstanding call to PetscViewerRestoreSubViewer()");
+  PetscCheck(vascii->sviewer == NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Cannot call with outstanding call to PetscViewerRestoreSubViewer()");
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)viewer), &rank));
   if (rank == 0 && vascii->fd != stderr && vascii->fd != PETSC_STDOUT) {
-    if (vascii->fd && vascii->closefile) {
+    if (vascii->fd != NULL && vascii->closefile == PETSC_TRUE) {
       err = fclose(vascii->fd);
       PetscCheck(!err, PETSC_COMM_SELF, PETSC_ERR_SYS, "fclose() failed on file");
     }
-    if (vascii->storecompressed) {
+    if (vascii->storecompressed == PETSC_TRUE) {
       char  par[PETSC_MAX_PATH_LEN], buf[PETSC_MAX_PATH_LEN];
       FILE *fp;
       PetscCall(PetscStrncpy(par, "gzip ", sizeof(par)));
       PetscCall(PetscStrlcat(par, vascii->filename, sizeof(par)));
 #if PetscDefined(HAVE_POPEN)
       PetscCall(PetscPOpen(PETSC_COMM_SELF, NULL, par, "r", &fp));
-      PetscCheck(!fgets(buf, 1024, fp), PETSC_COMM_SELF, PETSC_ERR_LIB, "Error from compression command %s %s", par, buf);
+      PetscCheck(fgets(buf, 1024, fp) == NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Error from compression command %s %s", par, buf);
       PetscCall(PetscPClose(PETSC_COMM_SELF, fp));
 #else
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP_SYS, "Cannot run external programs on this machine");
@@ -41,7 +41,7 @@ static PetscErrorCode PetscViewerDestroy_ASCII(PetscViewer viewer)
   PetscMPIInt        iflg;
 
   PetscFunctionBegin;
-  PetscCheck(!vascii->sviewer, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Cannot call with outstanding call to PetscViewerRestoreSubViewer()");
+  PetscCheck(vascii->sviewer == NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Cannot call with outstanding call to PetscViewerRestoreSubViewer()");
   PetscCall(PetscViewerFileClose_ASCII(viewer));
   PetscCall(PetscFree(vascii));
 
@@ -50,15 +50,12 @@ static PetscErrorCode PetscViewerDestroy_ASCII(PetscViewer viewer)
 
   PetscCallMPI(MPI_Comm_get_attr(PetscObjectComm((PetscObject)viewer), Petsc_Viewer_keyval, (void **)&vlink, &iflg));
   if (iflg) {
-    if (vlink && vlink->viewer == viewer) {
-      if (vlink->next) {
-        PetscCallMPI(MPI_Comm_set_attr(PetscObjectComm((PetscObject)viewer), Petsc_Viewer_keyval, vlink->next));
-      } else {
-        PetscCallMPI(MPI_Comm_delete_attr(PetscObjectComm((PetscObject)viewer), Petsc_Viewer_keyval));
-      }
+    if (vlink != NULL && vlink->viewer == viewer) {
+      if (vlink->next != NULL) PetscCallMPI(MPI_Comm_set_attr(PetscObjectComm((PetscObject)viewer), Petsc_Viewer_keyval, vlink->next));
+      else PetscCallMPI(MPI_Comm_delete_attr(PetscObjectComm((PetscObject)viewer), Petsc_Viewer_keyval));
       PetscCall(PetscFree(vlink));
     } else {
-      while (vlink && vlink->next) {
+      while (vlink != NULL && vlink->next != NULL) {
         if (vlink->next->viewer == viewer) {
           PetscViewerLink *nv = vlink->next;
           vlink->next         = vlink->next->next;
@@ -176,7 +173,7 @@ PetscErrorCode PetscViewerASCIISetTab(PetscViewer viewer, PetscInt tabs)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) ascii->tab = tabs;
+  if (isascii == PETSC_TRUE) ascii->tab = tabs;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -206,7 +203,7 @@ PetscErrorCode PetscViewerASCIIGetTab(PetscViewer viewer, PetscInt *tabs)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii && tabs) *tabs = ascii->tab;
+  if (isascii == PETSC_TRUE && tabs != NULL) *tabs = ascii->tab;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -236,7 +233,7 @@ PetscErrorCode PetscViewerASCIIAddTab(PetscViewer viewer, PetscInt tabs)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) ascii->tab += tabs;
+  if (isascii == PETSC_TRUE) ascii->tab += tabs;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -267,7 +264,7 @@ PetscErrorCode PetscViewerASCIISubtractTab(PetscViewer viewer, PetscInt tabs)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) ascii->tab -= tabs;
+  if (isascii == PETSC_TRUE) ascii->tab -= tabs;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -295,9 +292,9 @@ PetscErrorCode PetscViewerASCIIPushSynchronized(PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
-  PetscCheck(!ascii->sviewer, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Cannot call with outstanding call to PetscViewerRestoreSubViewer()");
+  PetscCheck(ascii->sviewer == NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Cannot call with outstanding call to PetscViewerRestoreSubViewer()");
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) ascii->allowsynchronized++;
+  if (isascii == PETSC_TRUE) ascii->allowsynchronized++;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -325,9 +322,9 @@ PetscErrorCode PetscViewerASCIIPopSynchronized(PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
-  PetscCheck(!ascii->sviewer, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Cannot call with outstanding call to PetscViewerRestoreSubViewer()");
+  PetscCheck(ascii->sviewer == NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Cannot call with outstanding call to PetscViewerRestoreSubViewer()");
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     ascii->allowsynchronized--;
     PetscCheck(ascii->allowsynchronized >= 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Called more times than PetscViewerASCIIPushSynchronized()");
   }
@@ -357,7 +354,7 @@ PetscErrorCode PetscViewerASCIIPushTab(PetscViewer viewer)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) ascii->tab++;
+  if (isascii == PETSC_TRUE) ascii->tab++;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -384,7 +381,7 @@ PetscErrorCode PetscViewerASCIIPopTab(PetscViewer viewer)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCheck(ascii->tab > 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "More tabs popped than pushed");
     ascii->tab--;
   }
@@ -414,8 +411,8 @@ PetscErrorCode PetscViewerASCIIUseTabs(PetscViewer viewer, PetscBool flg)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    if (flg) ascii->tab = ascii->tab_store;
+  if (isascii == PETSC_TRUE) {
+    if (flg == PETSC_TRUE) ascii->tab = ascii->tab_store;
     else {
       ascii->tab_store = ascii->tab;
       ascii->tab       = 0;
@@ -660,7 +657,7 @@ PetscErrorCode PetscViewerASCIIGetStdout(MPI_Comm comm, PetscViewer *viewer)
       PetscCall(PetscViewerCreate(ncomm, viewer));
       PetscCall(PetscViewerSetType(*viewer, PETSCVIEWERASCII));
       PetscCall(PetscOptionsGetEnum(NULL, NULL, "-petsc_viewer_stdout_format", PetscViewerFormats, (PetscEnum *)&format, &set));
-      if (set) PetscCall(PetscViewerPushFormat(*viewer, format));
+      if (set == PETSC_TRUE) PetscCall(PetscViewerPushFormat(*viewer, format));
       PetscCall(PetscViewerFileSetName(*viewer, "stdout"));
     }
     PetscCall(PetscObjectRegisterDestroy((PetscObject)*viewer));
@@ -704,14 +701,14 @@ PetscErrorCode PetscViewerASCIIPrintf(PetscViewer viewer, const char format[], .
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
-  PetscCheck(!ascii->sviewer, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Cannot call with outstanding call to PetscViewerRestoreSubViewer()");
+  PetscCheck(ascii->sviewer == NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Cannot call with outstanding call to PetscViewerRestoreSubViewer()");
   PetscAssertPointer(format, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  PetscCheck(isascii, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Not ASCII PetscViewer");
+  PetscCheck(isascii == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Not ASCII PetscViewer");
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)viewer), &rank));
   if (rank) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (ascii->bviewer) { /* pass string up to parent viewer */
+  if (ascii->bviewer != NULL) { /* pass string up to parent viewer */
     char   *string;
     va_list Argp;
     size_t  fullLength;
@@ -817,14 +814,14 @@ static PetscErrorCode PetscViewerFileSetName_ASCII(PetscViewer viewer, const cha
 
   PetscFunctionBegin;
   PetscCall(PetscViewerFileClose_ASCII(viewer));
-  if (!name) PetscFunctionReturn(PETSC_SUCCESS);
+  if (name == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscStrallocpy(name, &vascii->filename));
 
   /* Is this file to be compressed */
   vascii->storecompressed = PETSC_FALSE;
 
   PetscCall(PetscStrstr(vascii->filename, ".gz", &gz));
-  if (gz) {
+  if (gz != NULL) {
     PetscCall(PetscStrlen(gz, &len));
     if (len == 3) {
       PetscCheck(vascii->mode == FILE_MODE_WRITE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Cannot open ASCII PetscViewer file that is compressed; uncompress it manually first");
@@ -838,8 +835,8 @@ static PetscErrorCode PetscViewerFileSetName_ASCII(PetscViewer viewer, const cha
     PetscCall(PetscStrcmp(name, "stdout", &isstdout));
     /* empty filename means stdout */
     if (name[0] == 0) isstdout = PETSC_TRUE;
-    if (isstderr) vascii->fd = PETSC_STDERR;
-    else if (isstdout) vascii->fd = PETSC_STDOUT;
+    if (isstderr == PETSC_TRUE) vascii->fd = PETSC_STDERR;
+    else if (isstdout == PETSC_TRUE) vascii->fd = PETSC_STDOUT;
     else {
       PetscCall(PetscFixFilename(name, fname));
       switch (vascii->mode) {
@@ -854,14 +851,14 @@ static PetscErrorCode PetscViewerFileSetName_ASCII(PetscViewer viewer, const cha
         break;
       case FILE_MODE_UPDATE:
         vascii->fd = fopen(fname, "r+");
-        if (!vascii->fd) vascii->fd = fopen(fname, "w+");
+        if (vascii->fd == NULL) vascii->fd = fopen(fname, "w+");
         break;
       case FILE_MODE_APPEND_UPDATE:
         /* I really want a file which is opened at the end for updating,
            not a+, which opens at the beginning, but makes writes at the end.
         */
         vascii->fd = fopen(fname, "r+");
-        if (!vascii->fd) vascii->fd = fopen(fname, "w+");
+        if (vascii->fd == NULL) vascii->fd = fopen(fname, "w+");
         else {
           int ret = fseek(vascii->fd, 0, SEEK_END);
           PetscCheck(!ret, PETSC_COMM_SELF, PETSC_ERR_LIB, "fseek() failed with error code %d", ret);
@@ -870,7 +867,7 @@ static PetscErrorCode PetscViewerFileSetName_ASCII(PetscViewer viewer, const cha
       default:
         SETERRQ(PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Unsupported file mode %s", PetscFileModes[vascii->mode]);
       }
-      PetscCheck(vascii->fd, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open PetscViewer file: %s due to \"%s\"", fname, strerror(errno));
+      PetscCheck(vascii->fd != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open PetscViewer file: %s due to \"%s\"", fname, strerror(errno));
     }
   }
   PetscCall(PetscLogObjectState((PetscObject)viewer, "File: %s", name));
@@ -882,7 +879,7 @@ static PetscErrorCode PetscViewerGetSubViewer_ASCII(PetscViewer viewer, MPI_Comm
   PetscViewer_ASCII *vascii = (PetscViewer_ASCII *)viewer->data, *ovascii;
 
   PetscFunctionBegin;
-  PetscCheck(!vascii->sviewer, PETSC_COMM_SELF, PETSC_ERR_ORDER, "SubViewer already obtained from PetscViewer and not restored");
+  PetscCheck(vascii->sviewer == NULL, PETSC_COMM_SELF, PETSC_ERR_ORDER, "SubViewer already obtained from PetscViewer and not restored");
   PetscCall(PetscViewerASCIIPushSynchronized(viewer));
   /*
      The following line is a bug; it does another PetscViewerASCIIPushSynchronized() on viewer, but if it is removed the code won't work
@@ -914,7 +911,7 @@ static PetscErrorCode PetscViewerRestoreSubViewer_ASCII(PetscViewer viewer, MPI_
   PetscViewer_ASCII *ascii = (PetscViewer_ASCII *)viewer->data;
 
   PetscFunctionBegin;
-  PetscCheck(ascii->sviewer, PETSC_COMM_SELF, PETSC_ERR_ORDER, "SubViewer never obtained from PetscViewer");
+  PetscCheck(ascii->sviewer != NULL, PETSC_COMM_SELF, PETSC_ERR_ORDER, "SubViewer never obtained from PetscViewer");
   PetscCheck(ascii->sviewer == *outviewer, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "This PetscViewer did not generate this SubViewer");
 
   PetscCall(PetscViewerASCIIPopSynchronized(*outviewer));
@@ -932,7 +929,7 @@ static PetscErrorCode PetscViewerView_ASCII(PetscViewer v, PetscViewer viewer)
 
   PetscFunctionBegin;
   if (ascii->fileunit) PetscCall(PetscViewerASCIIPrintf(viewer, "Fortran FILE UNIT: %d\n", ascii->fileunit));
-  else if (ascii->filename) PetscCall(PetscViewerASCIIPrintf(viewer, "Filename: %s\n", ascii->filename));
+  else if (ascii->filename != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Filename: %s\n", ascii->filename));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -944,15 +941,15 @@ static PetscErrorCode PetscViewerFlush_ASCII(PetscViewer viewer)
   FILE              *fd = vascii->fd;
 
   PetscFunctionBegin;
-  PetscCheck(!vascii->sviewer, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Cannot call with outstanding call to PetscViewerRestoreSubViewer()");
+  PetscCheck(vascii->sviewer == NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "Cannot call with outstanding call to PetscViewerRestoreSubViewer()");
   PetscCall(PetscObjectGetComm((PetscObject)viewer, &comm));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCallMPI(MPI_Comm_size(comm, &size));
 
-  if (!vascii->bviewer && rank == 0 && (vascii->mode != FILE_MODE_READ)) PetscCall(PetscFFlush(vascii->fd));
+  if (vascii->bviewer == NULL && rank == 0 && (vascii->mode != FILE_MODE_READ)) PetscCall(PetscFFlush(vascii->fd));
 
   if (vascii->allowsynchronized) {
-    PetscMPIInt tag, i, j, n = 0, dummy = 0;
+    PetscMPIInt tag, n = 0, dummy = 0;
     char       *message;
     MPI_Status  status;
 
@@ -962,13 +959,11 @@ static PetscErrorCode PetscViewerFlush_ASCII(PetscViewer viewer)
     if (rank == 0) {
       /* flush my own messages that I may have queued up */
       PrintfQueue next = vascii->petsc_printfqueuebase, previous;
-      for (i = 0; i < vascii->petsc_printfqueuelength; i++) {
-        if (!vascii->bviewer) {
+      for (PetscMPIInt i = 0; i < vascii->petsc_printfqueuelength; i++) {
+        if (vascii->bviewer == NULL) {
           if (!vascii->fileunit) PetscCall(PetscFPrintf(comm, fd, "%s", next->string));
           else PetscCall(PetscFPrintfFortran(vascii->fileunit, next->string));
-        } else {
-          PetscCall(PetscViewerASCIISynchronizedPrintf(vascii->bviewer, "%s", next->string));
-        }
+        } else PetscCall(PetscViewerASCIISynchronizedPrintf(vascii->bviewer, "%s", next->string));
         previous = next;
         next     = next->next;
         PetscCall(PetscFree(previous->string));
@@ -976,22 +971,20 @@ static PetscErrorCode PetscViewerFlush_ASCII(PetscViewer viewer)
       }
       vascii->petsc_printfqueue       = NULL;
       vascii->petsc_printfqueuelength = 0;
-      for (i = 1; i < size; i++) {
+      for (PetscMPIInt i = 1; i < size; i++) {
         /* to prevent a flood of messages to process zero, request each message separately */
         PetscCallMPI(MPI_Send(&dummy, 1, MPI_INT, i, tag, comm));
         PetscCallMPI(MPI_Recv(&n, 1, MPI_INT, i, tag, comm, &status));
-        for (j = 0; j < n; j++) {
+        for (PetscMPIInt j = 0; j < n; j++) {
           size_t size;
 
           PetscCallMPI(MPI_Recv(&size, 1, MPIU_SIZE_T, i, tag, comm, &status));
           PetscCall(PetscMalloc1(size, &message));
           PetscCallMPI(MPI_Recv(message, (PetscMPIInt)size, MPI_CHAR, i, tag, comm, &status));
-          if (!vascii->bviewer) {
+          if (vascii->bviewer == NULL) {
             if (!vascii->fileunit) PetscCall(PetscFPrintf(comm, fd, "%s", message));
             else PetscCall(PetscFPrintfFortran(vascii->fileunit, message));
-          } else {
-            PetscCall(PetscViewerASCIISynchronizedPrintf(vascii->bviewer, "%s", message));
-          }
+          } else PetscCall(PetscViewerASCIISynchronizedPrintf(vascii->bviewer, "%s", message));
           PetscCall(PetscFree(message));
         }
       }
@@ -1000,7 +993,7 @@ static PetscErrorCode PetscViewerFlush_ASCII(PetscViewer viewer)
 
       PetscCallMPI(MPI_Recv(&dummy, 1, MPI_INT, 0, tag, comm, &status));
       PetscCallMPI(MPI_Send(&vascii->petsc_printfqueuelength, 1, MPI_INT, 0, tag, comm));
-      for (i = 0; i < vascii->petsc_printfqueuelength; i++) {
+      for (PetscMPIInt i = 0; i < vascii->petsc_printfqueuelength; i++) {
         PetscCallMPI(MPI_Send(&next->size, 1, MPIU_SIZE_T, 0, tag, comm));
         PetscCallMPI(MPI_Send(next->string, (PetscMPIInt)next->size, MPI_CHAR, 0, tag, comm));
         previous = next;
@@ -1113,13 +1106,13 @@ PetscErrorCode PetscViewerASCIISynchronizedPrintf(PetscViewer viewer, const char
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscAssertPointer(format, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  PetscCheck(isascii, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Not ASCII PetscViewer");
+  PetscCheck(isascii == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Not ASCII PetscViewer");
   PetscCheck(vascii->allowsynchronized, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "First call PetscViewerASCIIPushSynchronized() to allow this call");
 
   PetscCall(PetscObjectGetComm((PetscObject)viewer, &comm));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
 
-  if (vascii->bviewer) {
+  if (vascii->bviewer != NULL) {
     char   *string;
     va_list Argp;
     size_t  fullLength;
@@ -1146,7 +1139,7 @@ PetscErrorCode PetscViewerASCIISynchronizedPrintf(PetscViewer viewer, const char
     else PetscCall(PetscVFPrintfFortran(vascii->fileunit, format, Argp));
     va_end(Argp);
     PetscCall(PetscFFlush(fp));
-    if (petsc_history) {
+    if (petsc_history != NULL) {
       va_start(Argp, format);
       PetscCall((*PetscVFPrintf)(petsc_history, format, Argp));
       va_end(Argp);
@@ -1159,12 +1152,10 @@ PetscErrorCode PetscViewerASCIISynchronizedPrintf(PetscViewer viewer, const char
     PrintfQueue next;
 
     PetscCall(PetscNew(&next));
-    if (vascii->petsc_printfqueue) {
+    if (vascii->petsc_printfqueue != NULL) {
       vascii->petsc_printfqueue->next = next;
       vascii->petsc_printfqueue       = next;
-    } else {
-      vascii->petsc_printfqueuebase = vascii->petsc_printfqueue = next;
-    }
+    } else vascii->petsc_printfqueuebase = vascii->petsc_printfqueue = next;
     vascii->petsc_printfqueuelength++;
     next->size = QUEUESTRINGSIZE;
     PetscCall(PetscCalloc1(next->size, &next->string));
@@ -1232,7 +1223,6 @@ PetscErrorCode PetscViewerASCIIRead(PetscViewer viewer, void *data, PetscInt num
     else if (dtype == PETSC_LONG) ret = fscanf(fd, "%ld", &((long *)data)[i]);
     else if (dtype == PETSC_COUNT) ret = fscanf(fd, "%" PetscCount_FMT, &((PetscCount *)data)[i]);
     else if (dtype == PETSC_FLOAT) ret = fscanf(fd, "%f", &((float *)data)[i]);
-    else if (dtype == PETSC_DOUBLE) ret = fscanf(fd, "%lg", &((double *)data)[i]);
 #if PetscDefined(USE_REAL___FLOAT128)
     else if (dtype == PETSC___FLOAT128) {
       double tmp;
@@ -1240,12 +1230,14 @@ PetscErrorCode PetscViewerASCIIRead(PetscViewer viewer, void *data, PetscInt num
       ((__float128 *)data)[i] = tmp;
     }
 #endif
-    else
-      SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Data type %d not supported", (int)dtype);
+    else {
+      PetscCheck(dtype == PETSC_DOUBLE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Data type %d not supported", (int)dtype);
+      ret = fscanf(fd, "%lg", &((double *)data)[i]);
+    }
     PetscCheck(ret, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Conversion error for data type %d", (int)dtype);
     if (ret < 0) break; /* Proxy for EOF, need to check for it in configure */
   }
-  if (count) *count = i;
+  if (count != NULL) *count = i;
   else PetscCheck(ret >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Insufficient data, read only %" PetscInt_FMT " < %" PetscInt_FMT " items", i, num);
   PetscFunctionReturn(PETSC_SUCCESS);
 }

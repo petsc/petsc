@@ -42,14 +42,14 @@ int main(int argc, char **args)
      allocated until PCSetUp(). Querying them here must raise an error rather
      than hand back a null array. */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-before_setup", &before_setup, NULL));
-  if (before_setup) PetscCall(PCASMGetSubKSP(pc, &nlocal, NULL, &subksp));
+  if (before_setup == PETSC_TRUE) PetscCall(PCASMGetSubKSP(pc, &nlocal, NULL, &subksp));
 
   /* After setup the sub-KSPs exist. */
   PetscCall(PCSetFromOptions(pc));
   PetscCall(PCSetUp(pc));
   PetscCall(PCASMGetSubKSP(pc, &nlocal, NULL, &subksp));
   PetscCheck(nlocal == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected 1 local subdomain, got %" PetscInt_FMT, nlocal);
-  PetscCheck(subksp, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCASMGetSubKSP() returned a null array after PCSetUp()");
+  PetscCheck(subksp != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCASMGetSubKSP() returned a null array after PCSetUp()");
   PetscCall(PCApply(pc, b, x));
 
   /* A subsolver told to factor in place, e.g. -sub_pc_type ilu

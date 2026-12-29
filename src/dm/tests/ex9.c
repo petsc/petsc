@@ -10,8 +10,7 @@ int main(int argc, char **argv)
 {
   ISLocalToGlobalMapping *ltog, ltogs;
   PetscMPIInt             size;
-  DM                      packer;
-  DM                      da, dmred;
+  DM                      packer, da, dmred;
   Mat                     M;
 
   PetscFunctionBeginUser;

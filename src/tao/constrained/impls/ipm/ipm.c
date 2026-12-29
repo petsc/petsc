@@ -33,9 +33,8 @@ static PetscErrorCode IPMInitializeBounds(Tao tao);
 static PetscErrorCode TaoSolve_IPM(Tao tao)
 {
   TAO_IPM    *ipmP = (TAO_IPM *)tao->data;
-  PetscInt    its, i;
-  PetscScalar stepsize = 1.0;
-  PetscScalar step_s, step_l, alpha, tau, sigma, phi_target;
+  PetscInt    its;
+  PetscScalar stepsize = 1.0, step_s, step_l, alpha, tau, sigma, phi_target;
 
   PetscFunctionBegin;
   /* Push initial point away from bounds */
@@ -87,9 +86,7 @@ static PetscErrorCode TaoSolve_IPM(Tao tao)
       alpha        = PetscMin(step_s, step_l);
       alpha        = PetscMin(alpha, 1.0);
       ipmP->alpha1 = alpha;
-    } else {
-      ipmP->alpha1 = alpha = 1.0;
-    }
+    } else ipmP->alpha1 = alpha = 1.0;
 
     /* x_aff = x + alpha*d */
     PetscCall(VecCopy(tao->solution, ipmP->save_x));
@@ -107,11 +104,8 @@ static PetscErrorCode TaoSolve_IPM(Tao tao)
     }
 
     /* Recompute kkt to find centering parameter sigma = (new_mu/old_mu)^3 */
-    if (ipmP->mu == 0.0) {
-      sigma = 0.0;
-    } else {
-      sigma = 1.0 / ipmP->mu;
-    }
+    if (ipmP->mu == 0.0) sigma = 0.0;
+    else sigma = 1.0 / ipmP->mu;
     PetscCall(IPMComputeKKT(tao));
     sigma *= ipmP->mu;
     sigma *= sigma * sigma;
@@ -157,13 +151,11 @@ static PetscErrorCode TaoSolve_IPM(Tao tao)
       }
       alpha = PetscMin(step_s, step_l);
       alpha = PetscMin(alpha, 1.0);
-    } else {
-      alpha = 1.0;
-    }
+    } else alpha = 1.0;
     ipmP->alpha2 = alpha;
     /* TODO make phi_target meaningful */
     phi_target = ipmP->dec * ipmP->phi;
-    for (i = 0; i < 11; i++) {
+    for (PetscInt i = 0; i < 11; i++) {
       PetscCall(VecAXPY(tao->solution, alpha, tao->stepdirection));
       if (ipmP->nb > 0) {
         PetscCall(VecAXPY(ipmP->s, alpha, ipmP->ds));
@@ -196,13 +188,13 @@ static PetscErrorCode TaoSetup_IPM(Tao tao)
   ipmP->nb = ipmP->mi = ipmP->me = 0;
   ipmP->K                        = NULL;
   PetscCall(VecGetSize(tao->solution, &ipmP->n));
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
-  if (!ipmP->rd) PetscCall(VecDuplicate(tao->solution, &ipmP->rd));
-  if (!ipmP->rhs_x) PetscCall(VecDuplicate(tao->solution, &ipmP->rhs_x));
-  if (!ipmP->work) PetscCall(VecDuplicate(tao->solution, &ipmP->work));
-  if (!ipmP->save_x) PetscCall(VecDuplicate(tao->solution, &ipmP->save_x));
-  if (tao->constraints_equality) {
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (ipmP->rd == NULL) PetscCall(VecDuplicate(tao->solution, &ipmP->rd));
+  if (ipmP->rhs_x == NULL) PetscCall(VecDuplicate(tao->solution, &ipmP->rhs_x));
+  if (ipmP->work == NULL) PetscCall(VecDuplicate(tao->solution, &ipmP->work));
+  if (ipmP->save_x == NULL) PetscCall(VecDuplicate(tao->solution, &ipmP->save_x));
+  if (tao->constraints_equality != NULL) {
     PetscCall(VecGetSize(tao->constraints_equality, &ipmP->me));
     PetscCall(VecDuplicate(tao->constraints_equality, &ipmP->lambdae));
     PetscCall(VecDuplicate(tao->constraints_equality, &ipmP->dlambdae));
@@ -211,7 +203,7 @@ static PetscErrorCode TaoSetup_IPM(Tao tao)
     PetscCall(VecDuplicate(tao->constraints_equality, &ipmP->rpe));
     PetscCall(VecDuplicate(tao->constraints_equality, &tao->DE));
   }
-  if (tao->constraints_inequality) PetscCall(VecDuplicate(tao->constraints_inequality, &tao->DI));
+  if (tao->constraints_inequality != NULL) PetscCall(VecDuplicate(tao->constraints_inequality, &tao->DI));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -222,13 +214,10 @@ static PetscErrorCode IPMInitializeBounds(Tao tao)
   PetscInt        xstart, xend;
   PetscInt        ucstart, ucend;   /* user ci */
   PetscInt        ucestart, uceend; /* user ce */
-  PetscInt        sstart = 0, send = 0;
-  PetscInt        bigsize;
-  PetscInt        i, counter, nloc;
+  PetscInt        sstart = 0, send = 0, bigsize, counter, nloc, xl_offset, xu_offset;
   PetscInt       *cind, *xind, *ucind, *uceind, *stepind;
   VecType         vtype;
   const PetscInt *xli, *xui;
-  PetscInt        xl_offset, xu_offset;
   IS              bigxl, bigxu, isuc, isc, isx, sis, is1;
   MPI_Comm        comm;
 
@@ -242,26 +231,19 @@ static PetscErrorCode IPMInitializeBounds(Tao tao)
 
   PetscCall(VecDuplicate(tao->solution, &xtmp));
   PetscCall(TaoComputeVariableBounds(tao));
-  if (tao->XL) {
+  if (tao->XL != NULL) {
     PetscCall(VecSet(xtmp, PETSC_NINFINITY));
     PetscCall(VecWhichGreaterThan(tao->XL, xtmp, &ipmP->isxl));
     PetscCall(ISGetSize(ipmP->isxl, &ipmP->nxlb));
-  } else {
-    ipmP->nxlb = 0;
-  }
-  if (tao->XU) {
+  } else ipmP->nxlb = 0;
+  if (tao->XU != NULL) {
     PetscCall(VecSet(xtmp, PETSC_INFINITY));
     PetscCall(VecWhichLessThan(tao->XU, xtmp, &ipmP->isxu));
     PetscCall(ISGetSize(ipmP->isxu, &ipmP->nxub));
-  } else {
-    ipmP->nxub = 0;
-  }
+  } else ipmP->nxub = 0;
   PetscCall(VecDestroy(&xtmp));
-  if (tao->constraints_inequality) {
-    PetscCall(VecGetSize(tao->constraints_inequality, &ipmP->mi));
-  } else {
-    ipmP->mi = 0;
-  }
+  if (tao->constraints_inequality != NULL) PetscCall(VecGetSize(tao->constraints_inequality, &ipmP->mi));
+  else ipmP->mi = 0;
   ipmP->nb = ipmP->nxlb + ipmP->nxub + ipmP->mi;
 
   PetscCall(PetscObjectGetComm((PetscObject)tao->solution, &comm));
@@ -301,7 +283,7 @@ static PetscErrorCode IPMInitializeBounds(Tao tao)
     if (ipmP->mi > 0) {
       PetscCall(VecGetOwnershipRange(tao->constraints_inequality, &ucstart, &ucend));
       counter = 0;
-      for (i = ucstart; i < ucend; i++) cind[counter++] = i;
+      for (PetscInt i = ucstart; i < ucend; i++) cind[counter++] = i;
       PetscCall(ISCreateGeneral(comm, counter, cind, PETSC_COPY_VALUES, &isuc));
       PetscCall(ISCreateGeneral(comm, counter, cind, PETSC_COPY_VALUES, &isc));
       PetscCall(VecScatterCreate(tao->constraints_inequality, isuc, ipmP->ci, isc, &ipmP->ci_scat));
@@ -316,16 +298,15 @@ static PetscErrorCode IPMInitializeBounds(Tao tao)
       PetscCall(ISGetIndices(bigxl, &xli));
       /* find offsets for this processor */
       xl_offset = ipmP->mi;
-      for (i = 0; i < ipmP->nxlb; i++) {
-        if (xli[i] < xstart) {
-          xl_offset++;
-        } else break;
+      for (PetscInt i = 0; i < ipmP->nxlb; i++) {
+        if (xli[i] < xstart) xl_offset++;
+        else break;
       }
       PetscCall(ISRestoreIndices(bigxl, &xli));
 
       PetscCall(ISGetIndices(ipmP->isxl, &xli));
       PetscCall(ISGetLocalSize(ipmP->isxl, &nloc));
-      for (i = 0; i < nloc; i++) {
+      for (PetscInt i = 0; i < nloc; i++) {
         xind[i] = xli[i];
         cind[i] = xl_offset + i;
       }
@@ -343,16 +324,15 @@ static PetscErrorCode IPMInitializeBounds(Tao tao)
       PetscCall(ISGetIndices(bigxu, &xui));
       /* find offsets for this processor */
       xu_offset = ipmP->mi + ipmP->nxlb;
-      for (i = 0; i < ipmP->nxub; i++) {
-        if (xui[i] < xstart) {
-          xu_offset++;
-        } else break;
+      for (PetscInt i = 0; i < ipmP->nxub; i++) {
+        if (xui[i] < xstart) xu_offset++;
+        else break;
       }
       PetscCall(ISRestoreIndices(bigxu, &xui));
 
       PetscCall(ISGetIndices(ipmP->isxu, &xui));
       PetscCall(ISGetLocalSize(ipmP->isxu, &nloc));
-      for (i = 0; i < nloc; i++) {
+      for (PetscInt i = 0; i < nloc; i++) {
         xind[i] = xui[i];
         cind[i] = xu_offset + i;
       }
@@ -373,7 +353,7 @@ static PetscErrorCode IPMInitializeBounds(Tao tao)
   PetscCall(VecDuplicate(ipmP->bigrhs, &ipmP->bigstep));
 
   /* create scatters for step->x and x->rhs */
-  for (i = xstart; i < xend; i++) {
+  for (PetscInt i = xstart; i < xend; i++) {
     stepind[i - xstart] = i;
     xind[i - xstart]    = i;
   }
@@ -385,7 +365,7 @@ static PetscErrorCode IPMInitializeBounds(Tao tao)
   PetscCall(ISDestroy(&is1));
 
   if (ipmP->nb > 0) {
-    for (i = sstart; i < send; i++) {
+    for (PetscInt i = sstart; i < send; i++) {
       stepind[i - sstart] = i + ipmP->n;
       cind[i - sstart]    = i;
     }
@@ -394,7 +374,7 @@ static PetscErrorCode IPMInitializeBounds(Tao tao)
     PetscCall(VecScatterCreate(ipmP->bigstep, sis, ipmP->s, is1, &ipmP->step2));
     PetscCall(ISDestroy(&sis));
 
-    for (i = sstart; i < send; i++) {
+    for (PetscInt i = sstart; i < send; i++) {
       stepind[i - sstart] = i + ipmP->n + ipmP->me;
       cind[i - sstart]    = i;
     }
@@ -406,7 +386,7 @@ static PetscErrorCode IPMInitializeBounds(Tao tao)
 
   if (ipmP->me > 0) {
     PetscCall(VecGetOwnershipRange(tao->constraints_equality, &ucestart, &uceend));
-    for (i = ucestart; i < uceend; i++) {
+    for (PetscInt i = ucestart; i < uceend; i++) {
       stepind[i - ucestart] = i + ipmP->n + ipmP->nb;
       uceind[i - ucestart]  = i;
     }
@@ -416,7 +396,7 @@ static PetscErrorCode IPMInitializeBounds(Tao tao)
     PetscCall(VecScatterCreate(ipmP->bigstep, sis, tao->constraints_equality, is1, &ipmP->step3));
     PetscCall(ISDestroy(&sis));
 
-    for (i = ucestart; i < uceend; i++) stepind[i - ucestart] = i + ipmP->n;
+    for (PetscInt i = ucestart; i < uceend; i++) stepind[i - ucestart] = i + ipmP->n;
 
     PetscCall(ISCreateGeneral(comm, uceend - ucestart, stepind, PETSC_COPY_VALUES, &sis));
     PetscCall(VecScatterCreate(tao->constraints_equality, is1, ipmP->bigrhs, sis, &ipmP->rhs2));
@@ -425,7 +405,7 @@ static PetscErrorCode IPMInitializeBounds(Tao tao)
   }
 
   if (ipmP->nb > 0) {
-    for (i = sstart; i < send; i++) {
+    for (PetscInt i = sstart; i < send; i++) {
       stepind[i - sstart] = i + ipmP->n + ipmP->nb + ipmP->me;
       cind[i - sstart]    = i;
     }
@@ -601,9 +581,7 @@ static PetscErrorCode IPMComputeKKT(Tao tao)
     /* mu = s'*lami/nb */
     PetscCall(VecDot(ipmP->s, ipmP->lambdai, &ipmP->mu));
     ipmP->mu /= ipmP->nb;
-  } else {
-    ipmP->mu = 1.0;
-  }
+  } else ipmP->mu = 1.0;
 
   ipmP->phi = PetscSqrtScalar(ipmP->phi);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -664,17 +642,13 @@ static PetscErrorCode IPMUpdateAi(Tao tao)
 
   TAO_IPM           *ipmP = (TAO_IPM *)tao->data;
   MPI_Comm           comm;
-  PetscInt           i;
   PetscScalar        newval;
-  PetscInt           newrow, newcol, ncols;
+  PetscInt           newrow, newcol, ncols, astart, aend, jstart, jend, r2, r3, r4, nloc;
   const PetscScalar *vals;
   const PetscInt    *cols;
-  PetscInt           astart, aend, jstart, jend;
   PetscInt          *nonzeros;
-  PetscInt           r2, r3, r4;
   PetscMPIInt        size;
   Vec                solu;
-  PetscInt           nloc;
 
   PetscFunctionBegin;
   r2 = ipmP->mi;
@@ -684,17 +658,17 @@ static PetscErrorCode IPMUpdateAi(Tao tao)
   if (!ipmP->nb) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* Create Ai matrix if it doesn't exist yet */
-  if (!ipmP->Ai) {
+  if (ipmP->Ai == NULL) {
     comm = ((PetscObject)tao->solution)->comm;
     PetscCallMPI(MPI_Comm_size(comm, &size));
     if (size == 1) {
       PetscCall(PetscMalloc1(ipmP->nb, &nonzeros));
-      for (i = 0; i < ipmP->mi; i++) {
+      for (PetscInt i = 0; i < ipmP->mi; i++) {
         PetscCall(MatGetRow(tao->jacobian_inequality, i, &ncols, NULL, NULL));
         nonzeros[i] = ncols;
         PetscCall(MatRestoreRow(tao->jacobian_inequality, i, &ncols, NULL, NULL));
       }
-      for (i = r2; i < r4; i++) nonzeros[i] = 1;
+      for (PetscInt i = r2; i < r4; i++) nonzeros[i] = 1;
     }
     PetscCall(MatCreate(comm, &ipmP->Ai));
     PetscCall(MatSetType(ipmP->Ai, MATAIJ));
@@ -715,7 +689,7 @@ static PetscErrorCode IPMUpdateAi(Tao tao)
   if (ipmP->mi) {
     PetscCall(MatZeroEntries(ipmP->Ai));
     PetscCall(MatGetOwnershipRange(tao->jacobian_inequality, &jstart, &jend));
-    for (i = jstart; i < jend; i++) {
+    for (PetscInt i = jstart; i < jend; i++) {
       PetscCall(MatGetRow(tao->jacobian_inequality, i, &ncols, &cols, &vals));
       newrow = i;
       PetscCall(MatSetValues(ipmP->Ai, 1, &newrow, ncols, cols, vals, INSERT_VALUES));
@@ -725,7 +699,7 @@ static PetscErrorCode IPMUpdateAi(Tao tao)
 
   /* I w/ xlb */
   if (ipmP->nxlb) {
-    for (i = 0; i < ipmP->nxlb; i++) {
+    for (PetscInt i = 0; i < ipmP->nxlb; i++) {
       if (i >= astart && i < aend) {
         newrow = i + r2;
         newcol = i;
@@ -736,7 +710,7 @@ static PetscErrorCode IPMUpdateAi(Tao tao)
   }
   if (ipmP->nxub) {
     /* I w/ xub */
-    for (i = 0; i < ipmP->nxub; i++) {
+    for (PetscInt i = 0; i < ipmP->nxub; i++) {
       if (i >= astart && i < aend) {
         newrow = i + r3;
         newcol = i;
@@ -757,9 +731,9 @@ static PetscErrorCode IPMUpdateAi(Tao tao)
     PetscCall(VecScatterBegin(ipmP->ci_scat, tao->constraints_inequality, ipmP->ci, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(ipmP->ci_scat, tao->constraints_inequality, ipmP->ci, INSERT_VALUES, SCATTER_FORWARD));
   }
-  if (!ipmP->work) PetscCall(VecDuplicate(tao->solution, &ipmP->work));
+  if (ipmP->work == NULL) PetscCall(VecDuplicate(tao->solution, &ipmP->work));
   PetscCall(VecCopy(tao->solution, ipmP->work));
-  if (tao->XL) {
+  if (tao->XL != NULL) {
     PetscCall(VecAXPY(ipmP->work, -1.0, tao->XL));
 
     /* lower bounds on variables */
@@ -768,7 +742,7 @@ static PetscErrorCode IPMUpdateAi(Tao tao)
       PetscCall(VecScatterEnd(ipmP->xl_scat, ipmP->work, ipmP->ci, INSERT_VALUES, SCATTER_FORWARD));
     }
   }
-  if (tao->XU) {
+  if (tao->XU != NULL) {
     /* upper bounds on variables */
     PetscCall(VecCopy(tao->solution, ipmP->work));
     PetscCall(VecScale(ipmP->work, -1.0));
@@ -790,23 +764,13 @@ static PetscErrorCode IPMUpdateK(Tao tao)
   TAO_IPM         *ipmP = (TAO_IPM *)tao->data;
   MPI_Comm         comm;
   PetscMPIInt      size;
-  PetscInt         i, j, row;
-  PetscInt         ncols, newcol, newcols[2], newrow;
-  const PetscInt  *cols;
-  const PetscReal *vals;
-  const PetscReal *l, *y;
+  PetscInt         row, ncols, newcol, newrow, subsize, bigsize, r1, r2, r3, c1, c2, c3, klocalsize, hstart, hend, kstart, kend, aistart, aiend, aestart, aeend, sstart, send;
+  PetscInt         newcols[2];
+  const PetscInt  *cols, *indices;
+  const PetscReal *vals, *l, *y;
   PetscReal       *newvals;
   PetscReal        newval;
-  PetscInt         subsize;
-  const PetscInt  *indices;
   PetscInt        *nonzeros, *d_nonzeros, *o_nonzeros;
-  PetscInt         bigsize;
-  PetscInt         r1, r2, r3;
-  PetscInt         c1, c2, c3;
-  PetscInt         klocalsize;
-  PetscInt         hstart, hend, kstart, kend;
-  PetscInt         aistart, aiend, aestart, aeend;
-  PetscInt         sstart, send;
 
   PetscFunctionBegin;
   comm = ((PetscObject)tao->solution)->comm;
@@ -829,22 +793,18 @@ static PetscErrorCode IPMUpdateK(Tao tao)
   PetscCall(VecGetOwnershipRange(ipmP->bigrhs, &kstart, &kend));
   PetscCall(MatGetOwnershipRange(tao->hessian, &hstart, &hend));
   klocalsize = kend - kstart;
-  if (!ipmP->K) {
+  if (ipmP->K == NULL) {
     if (size == 1) {
       PetscCall(PetscMalloc1(kend - kstart, &nonzeros));
-      for (i = 0; i < bigsize; i++) {
+      for (PetscInt i = 0; i < bigsize; i++) {
         if (i < r1) {
           PetscCall(MatGetRow(tao->hessian, i, &ncols, NULL, NULL));
           nonzeros[i] = ncols;
           PetscCall(MatRestoreRow(tao->hessian, i, &ncols, NULL, NULL));
           nonzeros[i] += ipmP->me + ipmP->nb;
-        } else if (i < r2) {
-          nonzeros[i - kstart] = ipmP->n;
-        } else if (i < r3) {
-          nonzeros[i - kstart] = ipmP->n + 1;
-        } else if (i < bigsize) {
-          nonzeros[i - kstart] = 2;
-        }
+        } else if (i < r2) nonzeros[i - kstart] = ipmP->n;
+        else if (i < r3) nonzeros[i - kstart] = ipmP->n + 1;
+        else if (i < bigsize) nonzeros[i - kstart] = 2;
       }
       PetscCall(MatCreate(comm, &ipmP->K));
       PetscCall(MatSetType(ipmP->K, MATSEQAIJ));
@@ -855,7 +815,7 @@ static PetscErrorCode IPMUpdateK(Tao tao)
     } else {
       PetscCall(PetscMalloc1(kend - kstart, &d_nonzeros));
       PetscCall(PetscMalloc1(kend - kstart, &o_nonzeros));
-      for (i = kstart; i < kend; i++) {
+      for (PetscInt i = kstart; i < kend; i++) {
         if (i < r1) {
           /* TODO fix preallocation for mpi mats */
           d_nonzeros[i - kstart] = PetscMin(ipmP->n + ipmP->me + ipmP->nb, kend - kstart);
@@ -883,7 +843,7 @@ static PetscErrorCode IPMUpdateK(Tao tao)
 
   PetscCall(MatZeroEntries(ipmP->K));
   /* Copy H */
-  for (i = hstart; i < hend; i++) {
+  for (PetscInt i = hstart; i < hend; i++) {
     PetscCall(MatGetRow(tao->hessian, i, &ncols, &cols, &vals));
     if (ncols > 0) PetscCall(MatSetValues(ipmP->K, 1, &i, ncols, cols, vals, INSERT_VALUES));
     PetscCall(MatRestoreRow(tao->hessian, i, &ncols, &cols, &vals));
@@ -892,14 +852,14 @@ static PetscErrorCode IPMUpdateK(Tao tao)
   /* Copy Ae and Ae' */
   if (ipmP->me > 0) {
     PetscCall(MatGetOwnershipRange(tao->jacobian_equality, &aestart, &aeend));
-    for (i = aestart; i < aeend; i++) {
+    for (PetscInt i = aestart; i < aeend; i++) {
       PetscCall(MatGetRow(tao->jacobian_equality, i, &ncols, &cols, &vals));
       if (ncols > 0) {
         /*Ae*/
         row = i + r1;
         PetscCall(MatSetValues(ipmP->K, 1, &row, ncols, cols, vals, INSERT_VALUES));
         /*Ae'*/
-        for (j = 0; j < ncols; j++) {
+        for (PetscInt j = 0; j < ncols; j++) {
           newcol = i + c2;
           newrow = cols[j];
           newval = vals[j];
@@ -913,14 +873,14 @@ static PetscErrorCode IPMUpdateK(Tao tao)
   if (ipmP->nb > 0) {
     PetscCall(MatGetOwnershipRange(ipmP->Ai, &aistart, &aiend));
     /* Copy Ai,and Ai' */
-    for (i = aistart; i < aiend; i++) {
+    for (PetscInt i = aistart; i < aiend; i++) {
       row = i + r2;
       PetscCall(MatGetRow(ipmP->Ai, i, &ncols, &cols, &vals));
       if (ncols > 0) {
         /*Ai*/
         PetscCall(MatSetValues(ipmP->K, 1, &row, ncols, cols, vals, INSERT_VALUES));
         /*-Ai'*/
-        for (j = 0; j < ncols; j++) {
+        for (PetscInt j = 0; j < ncols; j++) {
           newcol = i + c3;
           newrow = cols[j];
           newval = -vals[j];
@@ -931,7 +891,7 @@ static PetscErrorCode IPMUpdateK(Tao tao)
     }
 
     /* -I */
-    for (i = kstart; i < kend; i++) {
+    for (PetscInt i = kstart; i < kend; i++) {
       if (i >= r2 && i < r3) {
         newrow = i;
         newcol = i - r2 + c1;
@@ -945,7 +905,7 @@ static PetscErrorCode IPMUpdateK(Tao tao)
     PetscCall(VecGetArrayRead(ipmP->lambdai, &l));
     PetscCall(VecGetArrayRead(ipmP->s, &y));
 
-    for (i = sstart; i < send; i++) {
+    for (PetscInt i = sstart; i < send; i++) {
       newcols[0] = c1 + i;
       newcols[1] = c3 + i;
       newvals[0] = l[i - sstart];
@@ -974,20 +934,20 @@ static PetscErrorCode IPMGatherRHS(Tao tao, Vec RHS, Vec X1, Vec X2, Vec X3, Vec
             x2     (me)
             x3     (nb)
             x4     (nb)] */
-  if (X1) {
+  if (X1 != NULL) {
     PetscCall(VecScatterBegin(ipmP->rhs1, X1, RHS, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(ipmP->rhs1, X1, RHS, INSERT_VALUES, SCATTER_FORWARD));
   }
-  if (ipmP->me > 0 && X2) {
+  if (ipmP->me > 0 && X2 != NULL) {
     PetscCall(VecScatterBegin(ipmP->rhs2, X2, RHS, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(ipmP->rhs2, X2, RHS, INSERT_VALUES, SCATTER_FORWARD));
   }
   if (ipmP->nb > 0) {
-    if (X3) {
+    if (X3 != NULL) {
       PetscCall(VecScatterBegin(ipmP->rhs3, X3, RHS, INSERT_VALUES, SCATTER_FORWARD));
       PetscCall(VecScatterEnd(ipmP->rhs3, X3, RHS, INSERT_VALUES, SCATTER_FORWARD));
     }
-    if (X4) {
+    if (X4 != NULL) {
       PetscCall(VecScatterBegin(ipmP->rhs4, X4, RHS, INSERT_VALUES, SCATTER_FORWARD));
       PetscCall(VecScatterEnd(ipmP->rhs4, X4, RHS, INSERT_VALUES, SCATTER_FORWARD));
     }
@@ -1005,19 +965,19 @@ static PetscErrorCode IPMScatterStep(Tao tao, Vec STEP, Vec X1, Vec X2, Vec X3, 
              x2    (nb) may be 0
              x3    (me) may be 0
              x4    (nb) may be 0 */
-  if (X1) {
+  if (X1 != NULL) {
     PetscCall(VecScatterBegin(ipmP->step1, STEP, X1, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(ipmP->step1, STEP, X1, INSERT_VALUES, SCATTER_FORWARD));
   }
-  if (X2 && ipmP->nb > 0) {
+  if (X2 != NULL && ipmP->nb > 0) {
     PetscCall(VecScatterBegin(ipmP->step2, STEP, X2, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(ipmP->step2, STEP, X2, INSERT_VALUES, SCATTER_FORWARD));
   }
-  if (X3 && ipmP->me > 0) {
+  if (X3 != NULL && ipmP->me > 0) {
     PetscCall(VecScatterBegin(ipmP->step3, STEP, X3, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(ipmP->step3, STEP, X3, INSERT_VALUES, SCATTER_FORWARD));
   }
-  if (X4 && ipmP->nb > 0) {
+  if (X4 != NULL && ipmP->nb > 0) {
     PetscCall(VecScatterBegin(ipmP->step4, STEP, X4, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(ipmP->step4, STEP, X4, INSERT_VALUES, SCATTER_FORWARD));
   }

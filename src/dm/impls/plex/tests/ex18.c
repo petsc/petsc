@@ -232,7 +232,7 @@ static PetscErrorCode DMPlexExpandedConesToFaces_Private(DM, IS, PetscSection, I
 static PetscErrorCode PortableBoundaryDestroy(PortableBoundary *bnd)
 {
   PetscFunctionBegin;
-  if (!*bnd) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*bnd == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(VecDestroy(&(*bnd)->coordinates));
   for (PetscInt d = 0; d < (*bnd)->depth; d++) PetscCall(PetscSectionDestroy(&(*bnd)->sections[d]));
   PetscCall(PetscFree((*bnd)->sections));
@@ -273,7 +273,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsBool("-distribute", "Distribute the mesh", "ex18.c", options->distribute, &options->distribute, NULL));
   PetscCall(PetscOptionsEList("-interpolate", "Type of mesh interpolation (none, create, after_create, after_distribute)", "ex18.c", interpTypes, 4, interpTypes[options->interpolate], &interp, NULL));
   options->interpolate = (InterpType)interp;
-  PetscCheck(options->distribute || options->interpolate != AFTER_DISTRIBUTE, comm, PETSC_ERR_SUP, "-interpolate after_distribute  needs  -distribute 1");
+  PetscCheck(options->distribute == PETSC_TRUE || options->interpolate != AFTER_DISTRIBUTE, comm, PETSC_ERR_SUP, "-interpolate after_distribute  needs  -distribute 1");
   PetscCall(PetscOptionsBool("-use_generator", "Use a mesh generator to build the mesh", "ex18.c", options->useGenerator, &options->useGenerator, NULL));
   options->ncoords = 128;
   PetscCall(PetscOptionsScalarArray("-view_vertices_from_coords", "Print DAG points corresponding to vertices with given coordinates", "ex18.c", options->coords, &options->ncoords, NULL));
@@ -286,17 +286,16 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsRangeInt("-dim", "The topological mesh dimension", "ex18.c", options->dim, &options->dim, &flg1, 1, 3));
   dim = 3;
   PetscCall(PetscOptionsIntArray("-faces", "Number of faces per dimension", "ex18.c", options->faces, &dim, &flg2));
-  if (flg2) {
-    PetscCheck(!flg1 || dim == options->dim, comm, PETSC_ERR_ARG_OUTOFRANGE, "specified -dim %" PetscInt_FMT " is not equal to length %" PetscInt_FMT " of -faces (note that -dim can be omitted)", options->dim, dim);
+  if (flg2 == PETSC_TRUE) {
+    PetscCheck(flg1 == PETSC_FALSE || dim == options->dim, comm, PETSC_ERR_ARG_OUTOFRANGE, "specified -dim %" PetscInt_FMT " is not equal to length %" PetscInt_FMT " of -faces (note that -dim can be omitted)", options->dim, dim);
     options->dim = dim;
   }
   PetscCall(PetscOptionsString("-filename", "The mesh file", "ex18.c", options->filename, options->filename, sizeof(options->filename), NULL));
   PetscCall(PetscOptionsBoundedInt("-rotate_interface_0", "Rotation (relative orientation) of interface on rank 0; implies -interpolate create -distribute 0", "ex18.c", options->ornt[0], &options->ornt[0], &options->testOrientIF, 0));
   PetscCall(PetscOptionsBoundedInt("-rotate_interface_1", "Rotation (relative orientation) of interface on rank 1; implies -interpolate create -distribute 0", "ex18.c", options->ornt[1], &options->ornt[1], &flg2, 0));
   PetscCheck(flg2 == options->testOrientIF, comm, PETSC_ERR_ARG_OUTOFRANGE, "neither or both -rotate_interface_0 -rotate_interface_1 must be set");
-  if (options->testOrientIF) {
-    PetscInt i;
-    for (i = 0; i < 2; i++) {
+  if (options->testOrientIF == PETSC_TRUE) {
+    for (PetscInt i = 0; i < 2; i++) {
       if (options->ornt[i] >= 10) options->ornt[i] = -(options->ornt[i] - 10); /* 11 12 13 become -1 -2 -3 */
     }
     options->filename[0]  = 0;
@@ -312,10 +311,8 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 
 static PetscErrorCode CreateMesh_1D(MPI_Comm comm, PetscBool interpolate, AppCtx *user, DM *dm)
 {
-  PetscInt    testNum = user->testNum;
+  PetscInt    testNum = user->testNum, numCorners = 2, numCells, numVertices, network;
   PetscMPIInt rank, size;
-  PetscInt    numCorners = 2, i;
-  PetscInt    numCells, numVertices, network;
   PetscInt   *cells;
   PetscReal  *coords;
 
@@ -331,7 +328,7 @@ static PetscErrorCode CreateMesh_1D(MPI_Comm comm, PetscBool interpolate, AppCtx
   if (size == 1) {
     numVertices = numCells + 1;
     PetscCall(PetscMalloc2(2 * numCells, &cells, 2 * numVertices, &coords));
-    for (i = 0; i < numCells; i++) {
+    for (PetscInt i = 0; i < numCells; i++) {
       cells[2 * i]      = i;
       cells[2 * i + 1]  = i + 1;
       coords[2 * i]     = i;
@@ -364,7 +361,7 @@ static PetscErrorCode CreateMesh_1D(MPI_Comm comm, PetscBool interpolate, AppCtx
       numCells -= 2;
       numVertices = numCells + 1;
       PetscCall(PetscMalloc2(2 * numCells, &cells, 2 * numCells, &coords));
-      for (i = 0; i < numCells; i++) {
+      for (PetscInt i = 0; i < numCells; i++) {
         cells[2 * i]      = 2 + i;
         cells[2 * i + 1]  = 2 + i + 1;
         coords[2 * i]     = 2 + i;
@@ -375,7 +372,6 @@ static PetscErrorCode CreateMesh_1D(MPI_Comm comm, PetscBool interpolate, AppCtx
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "No test mesh for rank %d", rank);
     }
   } else { /* network_case = 1 */
-    /* ----------------------- */
     switch (rank) {
     case 0: {
       numCells    = 2;
@@ -404,7 +400,7 @@ static PetscErrorCode CreateMesh_1D(MPI_Comm comm, PetscBool interpolate, AppCtx
 
 static PetscErrorCode CreateSimplex_2D(MPI_Comm comm, PetscBool interpolate, AppCtx *user, DM *dm)
 {
-  PetscInt    testNum = user->testNum, p;
+  PetscInt    testNum = user->testNum;
   PetscMPIInt rank, size;
 
   PetscFunctionBegin;
@@ -421,7 +417,7 @@ static PetscErrorCode CreateSimplex_2D(MPI_Comm comm, PetscBool interpolate, App
       PetscInt       markerPoints[6] = {1, 1, 2, 1, 3, 1};
 
       PetscCall(DMPlexCreateFromCellListParallelPetsc(comm, user->dim, numCells, numVertices, PETSC_DECIDE, numCorners, interpolate, cells, user->dim, coords, NULL, NULL, dm));
-      for (p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     case 1: {
       const PetscInt numCells = 1, numVertices = 2, numCorners = 3;
@@ -430,7 +426,7 @@ static PetscErrorCode CreateSimplex_2D(MPI_Comm comm, PetscBool interpolate, App
       PetscInt       markerPoints[6] = {1, 1, 2, 1, 3, 1};
 
       PetscCall(DMPlexCreateFromCellListParallelPetsc(comm, user->dim, numCells, numVertices, PETSC_DECIDE, numCorners, interpolate, cells, user->dim, coords, NULL, NULL, dm));
-      for (p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     default:
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "No test mesh for rank %d", rank);
@@ -446,7 +442,7 @@ static PetscErrorCode CreateSimplex_2D(MPI_Comm comm, PetscBool interpolate, App
       PetscInt       markerPoints[6] = {1, 1, 2, 1, 3, 1};
 
       PetscCall(DMPlexCreateFromCellListParallelPetsc(comm, user->dim, numCells, numVertices, PETSC_DECIDE, numCorners, interpolate, cells, user->dim, coords, NULL, NULL, dm));
-      for (p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     case 1: {
       const PetscInt numCells = 1, numVertices = 2, numCorners = 3;
@@ -455,7 +451,7 @@ static PetscErrorCode CreateSimplex_2D(MPI_Comm comm, PetscBool interpolate, App
       PetscInt       markerPoints[6] = {1, 1, 2, 1, 3, 1};
 
       PetscCall(DMPlexCreateFromCellListParallelPetsc(comm, user->dim, numCells, numVertices, PETSC_DECIDE, numCorners, interpolate, cells, user->dim, coords, NULL, NULL, dm));
-      for (p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     case 2: {
       const PetscInt numCells = 2, numVertices = 1, numCorners = 3;
@@ -464,7 +460,7 @@ static PetscErrorCode CreateSimplex_2D(MPI_Comm comm, PetscBool interpolate, App
       PetscInt       markerPoints[10] = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1};
 
       PetscCall(DMPlexCreateFromCellListParallelPetsc(comm, user->dim, numCells, numVertices, PETSC_DECIDE, numCorners, interpolate, cells, user->dim, coords, NULL, NULL, dm));
-      for (p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     default:
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "No test mesh for rank %d", rank);
@@ -480,7 +476,7 @@ static PetscErrorCode CreateSimplex_2D(MPI_Comm comm, PetscBool interpolate, App
       PetscInt       markerPoints[6] = {1, 1, 2, 1, 3, 1};
 
       PetscCall(DMPlexCreateFromCellListParallelPetsc(comm, user->dim, numCells, numVertices, PETSC_DECIDE, numCorners, interpolate, cells, user->dim, coords, NULL, NULL, dm));
-      for (p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     case 1: {
       const PetscInt numCells = 1, numVertices = 2, numCorners = 3;
@@ -489,7 +485,7 @@ static PetscErrorCode CreateSimplex_2D(MPI_Comm comm, PetscBool interpolate, App
       PetscInt       markerPoints[6] = {1, 1, 2, 1, 3, 1};
 
       PetscCall(DMPlexCreateFromCellListParallelPetsc(comm, user->dim, numCells, numVertices, PETSC_DECIDE, numCorners, interpolate, cells, user->dim, coords, NULL, NULL, dm));
-      for (p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     case 2: {
       const PetscInt numCells = 2, numVertices = 1, numCorners = 3;
@@ -498,7 +494,7 @@ static PetscErrorCode CreateSimplex_2D(MPI_Comm comm, PetscBool interpolate, App
       PetscInt       markerPoints[10] = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1};
 
       PetscCall(DMPlexCreateFromCellListParallelPetsc(comm, user->dim, numCells, numVertices, PETSC_DECIDE, numCorners, interpolate, cells, user->dim, coords, NULL, NULL, dm));
-      for (p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 3; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     default:
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "No test mesh for rank %d", rank);
@@ -512,7 +508,7 @@ static PetscErrorCode CreateSimplex_2D(MPI_Comm comm, PetscBool interpolate, App
 
 static PetscErrorCode CreateSimplex_3D(MPI_Comm comm, PetscBool interpolate, AppCtx *user, DM *dm)
 {
-  PetscInt    testNum = user->testNum, p;
+  PetscInt    testNum = user->testNum;
   PetscMPIInt rank, size;
 
   PetscFunctionBegin;
@@ -529,7 +525,7 @@ static PetscErrorCode CreateSimplex_3D(MPI_Comm comm, PetscBool interpolate, App
       PetscInt       markerPoints[8] = {1, 1, 2, 1, 3, 1, 4, 1};
 
       PetscCall(DMPlexCreateFromCellListParallelPetsc(comm, user->dim, numCells, numVertices, PETSC_DECIDE, numCorners, interpolate, cells, user->dim, coords, NULL, NULL, dm));
-      for (p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     case 1: {
       const PetscInt numCells = 1, numVertices = 3, numCorners = 4;
@@ -538,7 +534,7 @@ static PetscErrorCode CreateSimplex_3D(MPI_Comm comm, PetscBool interpolate, App
       PetscInt       markerPoints[8] = {1, 1, 2, 1, 3, 1, 4, 1};
 
       PetscCall(DMPlexCreateFromCellListParallelPetsc(comm, user->dim, numCells, numVertices, PETSC_DECIDE, numCorners, interpolate, cells, user->dim, coords, NULL, NULL, dm));
-      for (p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     default:
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "No test mesh for rank %d", rank);
@@ -547,7 +543,7 @@ static PetscErrorCode CreateSimplex_3D(MPI_Comm comm, PetscBool interpolate, App
   default:
     SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "No test mesh %" PetscInt_FMT, testNum);
   }
-  if (user->testOrientIF) {
+  if (user->testOrientIF == PETSC_TRUE) {
     PetscInt ifp[] = {8, 6};
 
     PetscCall(PetscObjectSetName((PetscObject)*dm, "Mesh before orientation"));
@@ -564,7 +560,7 @@ static PetscErrorCode CreateSimplex_3D(MPI_Comm comm, PetscBool interpolate, App
 
 static PetscErrorCode CreateQuad_2D(MPI_Comm comm, PetscBool interpolate, AppCtx *user, DM *dm)
 {
-  PetscInt    testNum = user->testNum, p;
+  PetscInt    testNum = user->testNum;
   PetscMPIInt rank, size;
 
   PetscFunctionBegin;
@@ -581,7 +577,7 @@ static PetscErrorCode CreateQuad_2D(MPI_Comm comm, PetscBool interpolate, AppCtx
       PetscInt       markerPoints[4 * 2] = {1, 1, 2, 1, 3, 1, 4, 1};
 
       PetscCall(DMPlexCreateFromCellListParallelPetsc(comm, user->dim, numCells, numVertices, PETSC_DECIDE, numCorners, interpolate, cells, user->dim, coords, NULL, NULL, dm));
-      for (p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     case 1: {
       const PetscInt numCells = 1, numVertices = 3, numCorners = 4;
@@ -590,7 +586,7 @@ static PetscErrorCode CreateQuad_2D(MPI_Comm comm, PetscBool interpolate, AppCtx
       PetscInt       markerPoints[4 * 2] = {1, 1, 2, 1, 3, 1, 4, 1};
 
       PetscCall(DMPlexCreateFromCellListParallelPetsc(comm, user->dim, numCells, numVertices, PETSC_DECIDE, numCorners, interpolate, cells, user->dim, coords, NULL, NULL, dm));
-      for (p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     default:
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "No test mesh for rank %d", rank);
@@ -604,7 +600,7 @@ static PetscErrorCode CreateQuad_2D(MPI_Comm comm, PetscBool interpolate, AppCtx
 
 static PetscErrorCode CreateHex_3D(MPI_Comm comm, PetscBool interpolate, AppCtx *user, DM *dm)
 {
-  PetscInt    testNum = user->testNum, p;
+  PetscInt    testNum = user->testNum;
   PetscMPIInt rank, size;
 
   PetscFunctionBegin;
@@ -621,7 +617,7 @@ static PetscErrorCode CreateHex_3D(MPI_Comm comm, PetscBool interpolate, AppCtx 
       PetscInt       markerPoints[8 * 2] = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1, 7, 1, 8, 1, 9, 1};
 
       PetscCall(DMPlexCreateFromCellListParallelPetsc(comm, user->dim, numCells, numVertices, PETSC_DECIDE, numCorners, interpolate, cells, user->dim, coords, NULL, NULL, dm));
-      for (p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     case 1: {
       const PetscInt numCells = 1, numVertices = 6, numCorners = 8;
@@ -630,7 +626,7 @@ static PetscErrorCode CreateHex_3D(MPI_Comm comm, PetscBool interpolate, AppCtx 
       PetscInt       markerPoints[8 * 2] = {2, 1, 3, 1, 4, 1, 5, 1, 6, 1, 7, 1, 8, 1, 9, 1};
 
       PetscCall(DMPlexCreateFromCellListParallelPetsc(comm, user->dim, numCells, numVertices, PETSC_DECIDE, numCorners, interpolate, cells, user->dim, coords, NULL, NULL, dm));
-      for (p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
+      for (PetscInt p = 0; p < 4; ++p) PetscCall(DMSetLabelValue(*dm, "marker", markerPoints[p * 2], markerPoints[p * 2 + 1]));
     } break;
     default:
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "No test mesh for rank %d", rank);
@@ -657,25 +653,23 @@ static PetscErrorCode CustomView(DM dm, PetscViewer v)
 
 static PetscErrorCode CreateMeshFromFile(MPI_Comm comm, AppCtx *user, DM *dm, DM *serialDM)
 {
-  const char *filename     = user->filename;
-  PetscBool   testHeavy    = user->testHeavy;
-  PetscBool   interpCreate = user->interpolate == CREATE ? PETSC_TRUE : PETSC_FALSE;
-  PetscBool   distributed  = PETSC_FALSE;
+  const char *filename  = user->filename;
+  PetscBool   testHeavy = user->testHeavy, interpCreate = user->interpolate == CREATE ? PETSC_TRUE : PETSC_FALSE, distributed = PETSC_FALSE;
 
   PetscFunctionBegin;
   *serialDM = NULL;
-  if (testHeavy && interpCreate) PetscCall(DMPlexSetOrientInterface_Private(NULL, PETSC_FALSE));
+  if (testHeavy == PETSC_TRUE && interpCreate == PETSC_TRUE) PetscCall(DMPlexSetOrientInterface_Private(NULL, PETSC_FALSE));
   PetscCall(PetscLogStagePush(stage[0]));
   PetscCall(DMPlexCreateFromFile(comm, filename, "ex18_plex", interpCreate, dm)); /* with DMPlexOrientInterface_Internal() call skipped so that PointSF issues are left to DMPlexCheckPointSFHeavy() */
   PetscCall(PetscLogStagePop());
-  if (testHeavy && interpCreate) PetscCall(DMPlexSetOrientInterface_Private(NULL, PETSC_TRUE));
+  if (testHeavy == PETSC_TRUE && interpCreate == PETSC_TRUE) PetscCall(DMPlexSetOrientInterface_Private(NULL, PETSC_TRUE));
   PetscCall(DMPlexIsDistributed(*dm, &distributed));
-  PetscCall(PetscPrintf(comm, "DMPlexCreateFromFile produced %s mesh.\n", distributed ? "distributed" : "serial"));
-  if (testHeavy && distributed) {
+  PetscCall(PetscPrintf(comm, "DMPlexCreateFromFile produced %s mesh.\n", distributed == PETSC_TRUE ? "distributed" : "serial"));
+  if (testHeavy == PETSC_TRUE && distributed == PETSC_TRUE) {
     PetscCall(PetscOptionsSetValue(NULL, "-dm_plex_hdf5_force_sequential", NULL));
     PetscCall(DMPlexCreateFromFile(comm, filename, "ex18_plex", interpCreate, serialDM));
     PetscCall(DMPlexIsDistributed(*serialDM, &distributed));
-    PetscCheck(!distributed, comm, PETSC_ERR_PLIB, "unable to create a serial DM from file");
+    PetscCheck(distributed == PETSC_FALSE, comm, PETSC_ERR_PLIB, "unable to create a serial DM from file");
   }
   PetscCall(DMGetDimension(*dm, &user->dim));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -684,21 +678,16 @@ static PetscErrorCode CreateMeshFromFile(MPI_Comm comm, AppCtx *user, DM *dm, DM
 static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
 {
   PetscPartitioner part;
-  PortableBoundary boundary       = NULL;
-  DM               serialDM       = NULL;
-  PetscBool        cellSimplex    = user->cellSimplex;
-  PetscBool        useGenerator   = user->useGenerator;
-  PetscBool        interpCreate   = user->interpolate == CREATE ? PETSC_TRUE : PETSC_FALSE;
-  PetscBool        interpSerial   = user->interpolate == AFTER_CREATE ? PETSC_TRUE : PETSC_FALSE;
-  PetscBool        interpParallel = user->interpolate == AFTER_DISTRIBUTE ? PETSC_TRUE : PETSC_FALSE;
-  PetscBool        testHeavy      = user->testHeavy;
+  PortableBoundary boundary    = NULL;
+  DM               serialDM    = NULL;
+  PetscBool        cellSimplex = user->cellSimplex, useGenerator = user->useGenerator, interpCreate = user->interpolate == CREATE ? PETSC_TRUE : PETSC_FALSE, interpSerial = user->interpolate == AFTER_CREATE ? PETSC_TRUE : PETSC_FALSE;
+  PetscBool        interpParallel = user->interpolate == AFTER_DISTRIBUTE ? PETSC_TRUE : PETSC_FALSE, testHeavy = user->testHeavy;
   PetscMPIInt      rank;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
-  if (user->filename[0]) {
-    PetscCall(CreateMeshFromFile(comm, user, dm, &serialDM));
-  } else if (useGenerator) {
+  if (user->filename[0]) PetscCall(CreateMeshFromFile(comm, user, dm, &serialDM));
+  else if (useGenerator == PETSC_TRUE) {
     PetscCall(PetscLogStagePush(stage[0]));
     PetscCall(DMPlexCreateBoxMesh(comm, user->dim, cellSimplex, user->faces, NULL, NULL, NULL, interpCreate, 0, PETSC_TRUE, dm));
     PetscCall(PetscLogStagePop());
@@ -709,18 +698,12 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
       PetscCall(CreateMesh_1D(comm, interpCreate, user, dm));
       break;
     case 2:
-      if (cellSimplex) {
-        PetscCall(CreateSimplex_2D(comm, interpCreate, user, dm));
-      } else {
-        PetscCall(CreateQuad_2D(comm, interpCreate, user, dm));
-      }
+      if (cellSimplex == PETSC_TRUE) PetscCall(CreateSimplex_2D(comm, interpCreate, user, dm));
+      else PetscCall(CreateQuad_2D(comm, interpCreate, user, dm));
       break;
     case 3:
-      if (cellSimplex) {
-        PetscCall(CreateSimplex_3D(comm, interpCreate, user, dm));
-      } else {
-        PetscCall(CreateHex_3D(comm, interpCreate, user, dm));
-      }
+      if (cellSimplex == PETSC_TRUE) PetscCall(CreateSimplex_3D(comm, interpCreate, user, dm));
+      else PetscCall(CreateHex_3D(comm, interpCreate, user, dm));
       break;
     default:
       SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "Cannot make meshes for dimension %" PetscInt_FMT, user->dim);
@@ -731,14 +714,14 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscCall(PetscObjectSetName((PetscObject)*dm, "Original Mesh"));
   PetscCall(DMViewFromOptions(*dm, NULL, "-orig_dm_view"));
 
-  if (interpSerial) {
+  if (interpSerial == PETSC_TRUE) {
     DM idm;
 
-    if (testHeavy) PetscCall(DMPlexSetOrientInterface_Private(*dm, PETSC_FALSE));
+    if (testHeavy == PETSC_TRUE) PetscCall(DMPlexSetOrientInterface_Private(*dm, PETSC_FALSE));
     PetscCall(PetscLogStagePush(stage[2]));
     PetscCall(DMPlexInterpolate(*dm, &idm)); /* with DMPlexOrientInterface_Internal() call skipped so that PointSF issues are left to DMPlexCheckPointSFHeavy() */
     PetscCall(PetscLogStagePop());
-    if (testHeavy) PetscCall(DMPlexSetOrientInterface_Private(*dm, PETSC_TRUE));
+    if (testHeavy == PETSC_TRUE) PetscCall(DMPlexSetOrientInterface_Private(*dm, PETSC_TRUE));
     PetscCall(DMDestroy(dm));
     *dm = idm;
     PetscCall(PetscObjectSetName((PetscObject)*dm, "Interpolated Mesh"));
@@ -747,58 +730,58 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
 
   /* Set partitioner options */
   PetscCall(DMPlexGetPartitioner(*dm, &part));
-  if (part) {
+  if (part != NULL) {
     PetscCall(PetscPartitionerSetType(part, PETSCPARTITIONERSIMPLE));
     PetscCall(PetscPartitionerSetFromOptions(part));
   }
 
-  if (user->customView) PetscCall(CustomView(*dm, PETSC_VIEWER_STDOUT_(comm)));
-  if (testHeavy) {
+  if (user->customView == PETSC_TRUE) PetscCall(CustomView(*dm, PETSC_VIEWER_STDOUT_(comm)));
+  if (testHeavy == PETSC_TRUE) {
     PetscBool distributed;
 
     PetscCall(DMPlexIsDistributed(*dm, &distributed));
-    if (!serialDM && !distributed) {
+    if (serialDM == NULL && distributed == PETSC_FALSE) {
       serialDM = *dm;
       PetscCall(PetscObjectReference((PetscObject)*dm));
     }
-    if (serialDM) PetscCall(DMPlexGetExpandedBoundary_Private(serialDM, &boundary));
-    if (boundary) {
+    if (serialDM != NULL) PetscCall(DMPlexGetExpandedBoundary_Private(serialDM, &boundary));
+    if (boundary != NULL) {
       /* check DM which has been created in parallel and already interpolated */
       PetscCall(DMPlexCheckPointSFHeavy(*dm, boundary));
     }
     /* Orient interface because it could be deliberately skipped above. It is idempotent. */
     PetscCall(DMPlexOrientInterface_Internal(*dm));
   }
-  if (user->distribute) {
+  if (user->distribute == PETSC_TRUE) {
     DM pdm = NULL;
 
     /* Redistribute mesh over processes using that partitioner */
     PetscCall(PetscLogStagePush(stage[1]));
     PetscCall(DMPlexDistribute(*dm, 0, NULL, &pdm));
     PetscCall(PetscLogStagePop());
-    if (pdm) {
+    if (pdm != NULL) {
       PetscCall(DMDestroy(dm));
       *dm = pdm;
       PetscCall(PetscObjectSetName((PetscObject)*dm, "Redistributed Mesh"));
       PetscCall(DMViewFromOptions(*dm, NULL, "-dist_dm_view"));
     }
 
-    if (interpParallel) {
+    if (interpParallel == PETSC_TRUE) {
       DM idm;
 
-      if (testHeavy) PetscCall(DMPlexSetOrientInterface_Private(*dm, PETSC_FALSE));
+      if (testHeavy == PETSC_TRUE) PetscCall(DMPlexSetOrientInterface_Private(*dm, PETSC_FALSE));
       PetscCall(PetscLogStagePush(stage[2]));
       PetscCall(DMPlexInterpolate(*dm, &idm)); /* with DMPlexOrientInterface_Internal() call skipped so that PointSF issues are left to DMPlexCheckPointSFHeavy() */
       PetscCall(PetscLogStagePop());
-      if (testHeavy) PetscCall(DMPlexSetOrientInterface_Private(*dm, PETSC_TRUE));
+      if (testHeavy == PETSC_TRUE) PetscCall(DMPlexSetOrientInterface_Private(*dm, PETSC_TRUE));
       PetscCall(DMDestroy(dm));
       *dm = idm;
       PetscCall(PetscObjectSetName((PetscObject)*dm, "Interpolated Redistributed Mesh"));
       PetscCall(DMViewFromOptions(*dm, NULL, "-intp_dm_view"));
     }
   }
-  if (testHeavy) {
-    if (boundary) PetscCall(DMPlexCheckPointSFHeavy(*dm, boundary));
+  if (testHeavy == PETSC_TRUE) {
+    if (boundary != NULL) PetscCall(DMPlexCheckPointSFHeavy(*dm, boundary));
     /* Orient interface because it could be deliberately skipped above. It is idempotent. */
     PetscCall(DMPlexOrientInterface_Internal(*dm));
   }
@@ -808,7 +791,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscCall(DMSetFromOptions(*dm));
   PetscCall(DMViewFromOptions(*dm, NULL, "-dm_view"));
 
-  if (user->customView) PetscCall(CustomView(*dm, PETSC_VIEWER_STDOUT_(comm)));
+  if (user->customView == PETSC_TRUE) PetscCall(CustomView(*dm, PETSC_VIEWER_STDOUT_(comm)));
   PetscCall(DMDestroy(&serialDM));
   PetscCall(PortableBoundaryDestroy(&boundary));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -847,7 +830,7 @@ static inline PetscErrorCode coord2str(char buf[], size_t len, PetscInt dim, con
 
 static PetscErrorCode ViewVerticesFromCoords(DM dm, Vec coordsVec, PetscReal tol, PetscViewer viewer)
 {
-  PetscInt           dim, i, npoints;
+  PetscInt           dim, npoints;
   IS                 pointsIS;
   const PetscInt    *points;
   const PetscScalar *coords;
@@ -864,7 +847,7 @@ static PetscErrorCode ViewVerticesFromCoords(DM dm, Vec coordsVec, PetscReal tol
   PetscCall(ISGetIndices(pointsIS, &points));
   PetscCall(ISGetLocalSize(pointsIS, &npoints));
   PetscCall(VecGetArrayRead(coordsVec, &coords));
-  for (i = 0; i < npoints; i++) {
+  for (PetscInt i = 0; i < npoints; i++) {
     PetscCall(coord2str(coordstr, sizeof(coordstr), dim, &coords[i * dim], tol));
     if (rank == 0 && i) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "-----\n"));
     PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %s --> points[%" PetscInt_FMT "] = %" PetscInt_FMT "\n", rank, coordstr, i, points[i]));
@@ -882,21 +865,18 @@ static PetscErrorCode TestExpandPoints(DM dm, AppCtx *user)
   IS            is;
   PetscSection *sects;
   IS           *iss;
-  PetscInt      d, depth;
+  PetscInt      depth;
   PetscMPIInt   rank;
   PetscViewer   viewer = PETSC_VIEWER_STDOUT_WORLD, sviewer;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
-  if (user->testExpandPointsEmpty && rank == 0) {
-    PetscCall(ISCreateGeneral(PETSC_COMM_SELF, 0, NULL, PETSC_USE_POINTER, &is));
-  } else {
-    PetscCall(ISCreateGeneral(PETSC_COMM_SELF, user->nPointsToExpand, user->pointsToExpand, PETSC_USE_POINTER, &is));
-  }
+  if (user->testExpandPointsEmpty == PETSC_TRUE && rank == 0) PetscCall(ISCreateGeneral(PETSC_COMM_SELF, 0, NULL, PETSC_USE_POINTER, &is));
+  else PetscCall(ISCreateGeneral(PETSC_COMM_SELF, user->nPointsToExpand, user->pointsToExpand, PETSC_USE_POINTER, &is));
   PetscCall(DMPlexGetConeRecursive(dm, is, &depth, &iss, &sects));
   PetscCall(PetscViewerGetSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
   PetscCall(PetscViewerASCIIPrintf(sviewer, "[%d] ==========================\n", rank));
-  for (d = depth - 1; d >= 0; d--) {
+  for (PetscInt d = depth - 1; d >= 0; d--) {
     IS        checkIS;
     PetscBool flg;
 
@@ -907,7 +887,7 @@ static PetscErrorCode TestExpandPoints(DM dm, AppCtx *user)
     if (d < depth - 1) {
       PetscCall(DMPlexExpandedConesToFaces_Private(dm, iss[d], sects[d], &checkIS));
       PetscCall(ISEqualUnsorted(checkIS, iss[d + 1], &flg));
-      PetscCheck(flg, PetscObjectComm((PetscObject)checkIS), PETSC_ERR_PLIB, "DMPlexExpandedConesToFaces_Private produced wrong IS");
+      PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)checkIS), PETSC_ERR_PLIB, "DMPlexExpandedConesToFaces_Private produced wrong IS");
       PetscCall(ISDestroy(&checkIS));
     }
   }
@@ -919,9 +899,8 @@ static PetscErrorCode TestExpandPoints(DM dm, AppCtx *user)
 
 static PetscErrorCode DMPlexExpandedConesToFaces_Private(DM dm, IS is, PetscSection section, IS *newis)
 {
-  PetscInt        n, n1, ncone, numCoveredPoints, o, p, q, start, end;
-  const PetscInt *coveredPoints;
-  const PetscInt *arr, *cone;
+  PetscInt        n, n1, ncone, numCoveredPoints, o, p, start, end;
+  const PetscInt *coveredPoints, *arr, *cone;
   PetscInt       *newarr;
 
   PetscFunctionBegin;
@@ -931,7 +910,7 @@ static PetscErrorCode DMPlexExpandedConesToFaces_Private(DM dm, IS is, PetscSect
   PetscCheck(n == n1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "IS size = %" PetscInt_FMT " != %" PetscInt_FMT " = section storage size", n, n1);
   PetscCall(ISGetIndices(is, &arr));
   PetscCall(PetscMalloc1(end - start, &newarr));
-  for (q = start; q < end; q++) {
+  for (PetscInt q = start; q < end; q++) {
     PetscCall(PetscSectionGetDof(section, q, &ncone));
     PetscCall(PetscSectionGetOffset(section, q, &o));
     cone = &arr[o];
@@ -939,9 +918,8 @@ static PetscErrorCode DMPlexExpandedConesToFaces_Private(DM dm, IS is, PetscSect
       numCoveredPoints = 1;
       p                = cone[0];
     } else {
-      PetscInt i;
       p = PETSC_INT_MAX;
-      for (i = 0; i < ncone; i++)
+      for (PetscInt i = 0; i < ncone; i++)
         if (cone[i] < 0) {
           p = -1;
           break;
@@ -990,10 +968,10 @@ static PetscErrorCode DMLabelViewFromOptionsOnComm_Private(DMLabel label, const 
   PetscViewerFormat format;
 
   PetscFunctionBegin;
-  if (incall) PetscFunctionReturn(PETSC_SUCCESS);
+  if (incall == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   incall = PETSC_TRUE;
   CHKERRQI(incall, PetscOptionsCreateViewer(comm, ((PetscObject)label)->options, ((PetscObject)label)->prefix, optionname, &viewer, &format, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     CHKERRQI(incall, PetscViewerPushFormat(viewer, format));
     CHKERRQI(incall, DMLabelView(label, viewer));
     CHKERRQI(incall, PetscViewerPopFormat(viewer));
@@ -1010,7 +988,7 @@ static inline PetscErrorCode DMLabelGetStratumISOnComm_Private(DMLabel label, Pe
 
   PetscFunctionBegin;
   PetscCall(DMLabelGetStratumIS(label, value, &tmpis));
-  if (!tmpis) PetscCall(ISCreateGeneral(PETSC_COMM_SELF, 0, NULL, PETSC_USE_POINTER, &tmpis));
+  if (tmpis == NULL) PetscCall(ISCreateGeneral(PETSC_COMM_SELF, 0, NULL, PETSC_USE_POINTER, &tmpis));
   PetscCall(ISOnComm(tmpis, comm, PETSC_COPY_VALUES, is));
   PetscCall(ISDestroy(&tmpis));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1020,7 +998,7 @@ static inline PetscErrorCode DMLabelGetStratumISOnComm_Private(DMLabel label, Pe
 static PetscErrorCode PetscSectionReplicate_Private(MPI_Comm comm, PetscMPIInt rootrank, PetscSection sec0, PetscSection *secout)
 {
   PetscSection sec;
-  PetscInt     chart[2], p;
+  PetscInt     chart[2];
   PetscInt    *dofarr;
   PetscMPIInt  rank;
 
@@ -1029,13 +1007,12 @@ static PetscErrorCode PetscSectionReplicate_Private(MPI_Comm comm, PetscMPIInt r
   if (rank == rootrank) PetscCall(PetscSectionGetChart(sec0, &chart[0], &chart[1]));
   PetscCallMPI(MPI_Bcast(chart, 2, MPIU_INT, rootrank, comm));
   PetscCall(PetscMalloc1(chart[1] - chart[0], &dofarr));
-  if (rank == rootrank) {
-    for (p = chart[0]; p < chart[1]; p++) PetscCall(PetscSectionGetDof(sec0, p, &dofarr[p - chart[0]]));
-  }
+  if (rank == rootrank)
+    for (PetscInt p = chart[0]; p < chart[1]; p++) PetscCall(PetscSectionGetDof(sec0, p, &dofarr[p - chart[0]]));
   PetscCallMPI(MPI_Bcast(dofarr, (PetscMPIInt)(chart[1] - chart[0]), MPIU_INT, rootrank, comm));
   PetscCall(PetscSectionCreate(comm, &sec));
   PetscCall(PetscSectionSetChart(sec, chart[0], chart[1]));
-  for (p = chart[0]; p < chart[1]; p++) PetscCall(PetscSectionSetDof(sec, p, dofarr[p - chart[0]]));
+  for (PetscInt p = chart[0]; p < chart[1]; p++) PetscCall(PetscSectionSetDof(sec, p, dofarr[p - chart[0]]));
   PetscCall(PetscSectionSetUp(sec));
   PetscCall(PetscFree(dofarr));
   *secout = sec;
@@ -1064,7 +1041,7 @@ static PetscErrorCode DMPlexSetOrientInterface_Private(DM dm, PetscBool enable)
   static PetscBool wasSetTrue = PETSC_FALSE;
 
   PetscFunctionBegin;
-  if (dm) {
+  if (dm != NULL) {
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)dm, &prefix));
     options = ((PetscObject)dm)->options;
   }
@@ -1072,21 +1049,17 @@ static PetscErrorCode DMPlexSetOrientInterface_Private(DM dm, PetscBool enable)
   PetscCall(PetscStrlcat(prefix_opt, prefix, sizeof(prefix_opt)));
   PetscCall(PetscStrlcat(prefix_opt, &opt[1], sizeof(prefix_opt)));
   PetscCall(PetscOptionsGetBool(options, prefix, opt, &flg, &set));
-  if (!enable) {
-    if (set && flg) wasSetTrue = PETSC_TRUE;
+  if (enable == PETSC_FALSE) {
+    if (set == PETSC_TRUE && flg == PETSC_TRUE) wasSetTrue = PETSC_TRUE;
     PetscCall(PetscOptionsSetValue(options, prefix_opt, "0"));
-  } else if (set && !flg) {
-    if (wasSetTrue) {
-      PetscCall(PetscOptionsSetValue(options, prefix_opt, "1"));
-    } else {
-      /* default is PETSC_TRUE */
-      PetscCall(PetscOptionsClearValue(options, prefix_opt));
-    }
+  } else if (set == PETSC_TRUE && flg == PETSC_FALSE) {
+    if (wasSetTrue == PETSC_TRUE) PetscCall(PetscOptionsSetValue(options, prefix_opt, "1"));
+    else PetscCall(PetscOptionsClearValue(options, prefix_opt)); // default is PETSC_TRUE
     wasSetTrue = PETSC_FALSE;
   }
   if (PetscDefined(USE_DEBUG)) {
     PetscCall(PetscOptionsGetBool(options, prefix, opt, &flg, &set));
-    PetscCheck(!set || flg == enable, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "PetscOptionsSetValue did not have the desired effect");
+    PetscCheck(set == PETSC_FALSE || flg == enable, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "PetscOptionsSetValue did not have the desired effect");
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1101,9 +1074,8 @@ static PetscErrorCode DMPlexGetExpandedBoundary_Private(DM dm, PortableBoundary 
   const char             boundaryName[] = "DMPlexDistributeInterpolateMarkInterface_boundary";
   IS                     boundary_is;
   IS                    *boundary_expanded_iss;
-  PetscMPIInt            rootrank = 0;
-  PetscMPIInt            rank, size;
-  PetscInt               value = 1;
+  PetscMPIInt            rootrank = 0, rank, size;
+  PetscInt               value    = 1;
   DMPlexInterpolatedFlag intp;
   PetscBool              flg;
 
@@ -1113,7 +1085,7 @@ static PetscErrorCode DMPlexGetExpandedBoundary_Private(DM dm, PortableBoundary 
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(DMPlexIsDistributed(dm, &flg));
-  PetscCheck(!flg, comm, PETSC_ERR_ARG_WRONG, "serial DM (all points on one rank) needed");
+  PetscCheck(flg == PETSC_FALSE, comm, PETSC_ERR_ARG_WRONG, "serial DM (all points on one rank) needed");
 
   /* interpolate serial DM if not yet interpolated */
   PetscCall(DMPlexIsInterpolatedCollective(dm, &intp));
@@ -1143,12 +1115,10 @@ static PetscErrorCode DMPlexGetExpandedBoundary_Private(DM dm, PortableBoundary 
       IS is0;
       PetscCall(DMPlexExpandedVerticesCoordinatesToFaces_Private(idm, bnd0, &is0));
       PetscCall(ISEqual(is0, boundary_is, &flg));
-      PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "DMPlexExpandedVerticesCoordinatesToFaces_Private produced a wrong IS");
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "DMPlexExpandedVerticesCoordinatesToFaces_Private produced a wrong IS");
       PetscCall(ISDestroy(&is0));
     }
-  } else {
-    PetscCall(VecCreateFromOptions(PETSC_COMM_SELF, NULL, 1, 0, 0, &bnd0->coordinates));
-  }
+  } else PetscCall(VecCreateFromOptions(PETSC_COMM_SELF, NULL, 1, 0, 0, &bnd0->coordinates));
 
   {
     Vec        tmp;
@@ -1159,11 +1129,8 @@ static PetscErrorCode DMPlexGetExpandedBoundary_Private(DM dm, PortableBoundary 
     /* just convert seq vectors to mpi vector */
     PetscCall(VecGetLocalSize(bnd0->coordinates, &n));
     PetscCallMPI(MPI_Bcast(&n, 1, MPIU_INT, rootrank, comm));
-    if (rank == rootrank) {
-      PetscCall(VecCreateFromOptions(comm, NULL, 1, n, n, &tmp));
-    } else {
-      PetscCall(VecCreateFromOptions(comm, NULL, 1, 0, n, &tmp));
-    }
+    if (rank == rootrank) PetscCall(VecCreateFromOptions(comm, NULL, 1, n, n, &tmp));
+    else PetscCall(VecCreateFromOptions(comm, NULL, 1, 0, n, &tmp));
     PetscCall(VecCopy(bnd0->coordinates, tmp));
     PetscCall(VecDestroy(&bnd0->coordinates));
     bnd0->coordinates = tmp;
@@ -1304,7 +1271,7 @@ static PetscErrorCode ViewPointsWithType_Internal(DM dm, IS pointsIS, PetscViewe
   PetscSection    coordsSection;
   Vec             coordsVec;
   PetscScalar    *coordsScalar;
-  PetscInt        coneSize, depth, dim, i, p, npoints;
+  PetscInt        coneSize, depth, dim, p, npoints;
   const PetscInt *points;
 
   PetscFunctionBegin;
@@ -1316,7 +1283,7 @@ static PetscErrorCode ViewPointsWithType_Internal(DM dm, IS pointsIS, PetscViewe
   PetscCall(ISGetIndices(pointsIS, &points));
   PetscCall(DMPlexGetDepthLabel(dm, &label));
   PetscCall(PetscViewerASCIIPushTab(v));
-  for (i = 0; i < npoints; i++) {
+  for (PetscInt i = 0; i < npoints; i++) {
     p = points[i];
     PetscCall(DMLabelGetValue(label, p, &depth));
     if (!depth) {
@@ -1371,7 +1338,7 @@ static PetscErrorCode ViewPointsWithType(DM dm, IS points, PetscViewer v)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)v), PETSC_ERR_SUP, "Only for ASCII viewer");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)v), PETSC_ERR_SUP, "Only for ASCII viewer");
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)v), &rank));
   PetscCall(PetscViewerASCIIPushSynchronized(v));
   PetscCall(ISGetLocalSize(points, &npoints));
@@ -1396,14 +1363,14 @@ static PetscErrorCode DMPlexComparePointSFWithInterface_Private(DM ipdm, IS inte
   PetscCall(PetscObjectGetComm((PetscObject)ipdm, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(DMGetPointSF(ipdm, &pointsf));
-  if (pointsf) {
+  if (pointsf != NULL) {
     PetscInt nroots;
     PetscCall(PetscSFGetGraph(pointsf, &nroots, NULL, NULL, NULL));
     if (nroots < 0) pointsf = NULL; /* uninitialized SF */
   }
-  if (!pointsf) {
+  if (pointsf == NULL) {
     PetscInt N = 0;
-    if (interface_is) PetscCall(ISGetSize(interface_is, &N));
+    if (interface_is != NULL) PetscCall(ISGetSize(interface_is, &N));
     PetscCheck(!N, comm, PETSC_ERR_PLIB, "interface_is should be NULL or empty for PointSF being NULL");
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -1414,7 +1381,7 @@ static PetscErrorCode DMPlexComparePointSFWithInterface_Private(DM ipdm, IS inte
   /* compare pointsf_is with interface_is */
   PetscCall(ISEqual(interface_is, pointsf_is, &flg));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &flg, 1, MPI_C_BOOL, MPI_LAND, comm));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     IS          pointsf_extra_is, pointsf_missing_is;
     PetscViewer errv = PETSC_VIEWER_STDERR_(comm);
     CHKERRMY(ISDifference(interface_is, pointsf_is, &pointsf_missing_is));
@@ -1481,9 +1448,8 @@ static PetscErrorCode DMPlexCheckPointSFHeavy(DM dm, PortableBoundary bnd)
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
 
   PetscCall(DMPlexIsInterpolatedCollective(dm, &intp));
-  if (intp == DMPLEX_INTERPOLATED_FULL) {
-    ipdm = dm;
-  } else {
+  if (intp == DMPLEX_INTERPOLATED_FULL) ipdm = dm;
+  else {
     /* create temporary interpolated DM if input DM is not interpolated */
     PetscCall(DMPlexSetOrientInterface_Private(dm, PETSC_FALSE));
     PetscCall(DMPlexInterpolate(dm, &ipdm)); /* with DMPlexOrientInterface_Internal() call skipped so that PointSF issues are left to DMPlexComparePointSFWithInterface_Private() below */

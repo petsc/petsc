@@ -19,12 +19,12 @@ int main(int argc, char **args)
   const char *funcNames[NUM_FUNCS] = {"random", "constant", "tanh"};
   Mat         A;
   PetscMPIInt size;
-  PetscInt    n = 10, N, ndim = 4, dim[4], DIM, i;
+  PetscInt    n = 10, N, ndim = 4, i, func;
+  PetscInt    dim[4];
   Vec         x, y, z;
   PetscScalar s;
   PetscRandom rdm;
   PetscReal   enorm, tol = PETSC_SMALL;
-  PetscInt    func;
   FuncType    function = RANDOM;
   PetscBool   view     = PETSC_FALSE;
 
@@ -38,11 +38,11 @@ int main(int argc, char **args)
   function = (FuncType)func;
   PetscOptionsEnd();
 
-  for (DIM = 0; DIM < ndim; DIM++) dim[DIM] = n; /* size of transformation in DIM-dimension */
+  for (PetscInt DIM = 0; DIM < ndim; DIM++) dim[DIM] = n; /* size of transformation in DIM-dimension */
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &rdm));
   PetscCall(PetscRandomSetFromOptions(rdm));
 
-  for (DIM = 1; DIM < 5; DIM++) {
+  for (PetscInt DIM = 1; DIM < 5; DIM++) {
     for (i = 0, N = 1; i < DIM; i++) N *= dim[i];
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n %d-D: FFTW on vector of size %d \n", DIM, N));
 
@@ -57,28 +57,26 @@ int main(int argc, char **args)
     PetscCall(PetscObjectSetName((PetscObject)z, "Reconstructed vector"));
 
     /* set values of space vector x */
-    if (function == RANDOM) {
-      PetscCall(VecSetRandom(x, rdm));
-    } else if (function == CONSTANT) {
-      PetscCall(VecSet(x, 1.0));
-    } else if (function == TANH) {
+    if (function == RANDOM) PetscCall(VecSetRandom(x, rdm));
+    else if (function == CONSTANT) PetscCall(VecSet(x, 1.0));
+    else if (function == TANH) {
       PetscScalar *a;
       PetscCall(VecGetArray(x, &a));
       for (i = 0; i < N; ++i) a[i] = tanh((i - N / 2.0) * (10.0 / N));
       PetscCall(VecRestoreArray(x, &a));
     }
-    if (view) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
 
     /* apply FFTW_FORWARD and FFTW_BACKWARD several times on same x, y, and z */
     for (i = 0; i < 3; i++) {
       PetscCall(MatMult(A, x, y));
-      if (view && i == 0) PetscCall(VecView(y, PETSC_VIEWER_DRAW_WORLD));
+      if (view == PETSC_TRUE && i == 0) PetscCall(VecView(y, PETSC_VIEWER_DRAW_WORLD));
       PetscCall(MatMultTranspose(A, y, z));
 
       /* compare x and z. FFTW computes an unnormalized DFT, thus z = N*x */
       s = 1.0 / (PetscReal)N;
       PetscCall(VecScale(z, s));
-      if (view && i == 0) PetscCall(VecView(z, PETSC_VIEWER_DRAW_WORLD));
+      if (view == PETSC_TRUE && i == 0) PetscCall(VecView(z, PETSC_VIEWER_DRAW_WORLD));
       PetscCall(VecAXPY(z, -1.0, x));
       PetscCall(VecNorm(z, NORM_1, &enorm));
       if (enorm > tol) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Error norm of |x - z| %g\n", (double)enorm));
@@ -96,7 +94,7 @@ int main(int argc, char **args)
       /* compare x and z. FFTW computes an unnormalized DFT, thus z = N*x */
       s = 1.0 / (PetscReal)N;
       PetscCall(VecScale(z, s));
-      if (view && i == 0) PetscCall(VecView(z, PETSC_VIEWER_DRAW_WORLD));
+      if (view == PETSC_TRUE && i == 0) PetscCall(VecView(z, PETSC_VIEWER_DRAW_WORLD));
       PetscCall(VecAXPY(z, -1.0, x));
       PetscCall(VecNorm(z, NORM_1, &enorm));
       if (enorm > tol) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Error norm of new |x - z| %g\n", (double)enorm));

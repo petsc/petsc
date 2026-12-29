@@ -38,7 +38,7 @@ static PetscErrorCode DMVecCreateTagName_Moab_Private(moab::Interface *, char **
 PetscErrorCode DMMoabCreateVector(DM dm, moab::Tag tag, const moab::Range *range, PetscBool is_global_vec, PetscBool destroy_tag, Vec *vec)
 {
   PetscFunctionBegin;
-  PetscCheck(tag || (range && !range->empty()), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Both tag and range cannot be null.");
+  PetscCheck(tag || (range != nullptr && !range->empty()), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Both tag and range cannot be null.");
 
   PetscCall(DMCreateVector_Moab_Private(dm, tag, range, is_global_vec, destroy_tag, vec));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -120,7 +120,7 @@ PetscErrorCode DMMoabGetVecRange(Vec vec, moab::Range *range)
 PetscErrorCode DMMoabVecGetArray(DM dm, Vec vec, void *array)
 {
   DM_Moab       *dmmoab;
-  PetscInt       count, i, f;
+  PetscInt       count, i;
   moab::Tag      vtag;
   PetscScalar  **varray;
   PetscScalar   *marray;
@@ -140,7 +140,7 @@ PetscErrorCode DMMoabVecGetArray(DM dm, Vec vec, void *array)
   /* Get the real scalar array handle */
   varray = reinterpret_cast<PetscScalar **>(array);
 
-  if (vmoab->is_native_vec) {
+  if (vmoab->is_native_vec == PETSC_TRUE) {
     /* get the local representation of the arrays from Vectors */
     PetscCall(DMGetLocalVector(dm, &vmoab->local));
     PetscCall(DMGlobalToLocalBegin(dm, vec, INSERT_VALUES, vmoab->local));
@@ -173,7 +173,7 @@ PetscErrorCode DMMoabVecGetArray(DM dm, Vec vec, void *array)
 
     i = 0;
     for (moab::Range::iterator iter = dmmoab->vlocal->begin(); iter != dmmoab->vlocal->end(); iter++) {
-      for (f = 0; f < dmmoab->numFields; f++, i++) (*varray)[dmmoab->lidmap[(PetscInt)*iter - dmmoab->seqstart] * dmmoab->numFields + f] = marray[i];
+      for (PetscInt f = 0; f < dmmoab->numFields; f++, i++) (*varray)[dmmoab->lidmap[(PetscInt)*iter - dmmoab->seqstart] * dmmoab->numFields + f] = marray[i];
       //(*varray)[dmmoab->llmap[dmmoab->lidmap[((PetscInt)*iter-dmmoab->seqstart)]*dmmoab->numFields+f]]=marray[i];
     }
   }
@@ -198,7 +198,7 @@ PetscErrorCode DMMoabVecRestoreArray(DM dm, Vec vec, void *array)
 {
   DM_Moab       *dmmoab;
   moab::Tag      vtag;
-  PetscInt       count, i, f;
+  PetscInt       count, i;
   PetscScalar  **varray;
   PetscScalar   *marray;
   PetscContainer moabdata;
@@ -217,7 +217,7 @@ PetscErrorCode DMMoabVecRestoreArray(DM dm, Vec vec, void *array)
   /* Get the real scalar array handle */
   varray = reinterpret_cast<PetscScalar **>(array);
 
-  if (vmoab->is_native_vec) {
+  if (vmoab->is_native_vec == PETSC_TRUE) {
     /* Get the Vec_MOAB struct for the original vector */
     PetscCall(PetscObjectQuery((PetscObject)vmoab->local, "MOABData", (PetscObject *)&moabdata));
     PetscCall(PetscContainerGetPointer(moabdata, &xmoab));
@@ -242,7 +242,7 @@ PetscErrorCode DMMoabVecRestoreArray(DM dm, Vec vec, void *array)
 
     i = 0;
     for (moab::Range::iterator iter = dmmoab->vlocal->begin(); iter != dmmoab->vlocal->end(); iter++) {
-      for (f = 0; f < dmmoab->numFields; f++, i++) marray[i] = (*varray)[dmmoab->lidmap[(PetscInt)*iter - dmmoab->seqstart] * dmmoab->numFields + f];
+      for (PetscInt f = 0; f < dmmoab->numFields; f++, i++) marray[i] = (*varray)[dmmoab->lidmap[(PetscInt)*iter - dmmoab->seqstart] * dmmoab->numFields + f];
       //marray[i] = (*varray)[dmmoab->llmap[dmmoab->lidmap[((PetscInt)*iter-dmmoab->seqstart)]*dmmoab->numFields+f]];
     }
 
@@ -275,7 +275,7 @@ PetscErrorCode DMMoabVecRestoreArray(DM dm, Vec vec, void *array)
 PetscErrorCode DMMoabVecGetArrayRead(DM dm, Vec vec, void *array)
 {
   DM_Moab       *dmmoab;
-  PetscInt       count, i, f;
+  PetscInt       count, i;
   moab::Tag      vtag;
   PetscScalar  **varray;
   PetscScalar   *marray;
@@ -295,7 +295,7 @@ PetscErrorCode DMMoabVecGetArrayRead(DM dm, Vec vec, void *array)
   /* Get the real scalar array handle */
   varray = reinterpret_cast<PetscScalar **>(array);
 
-  if (vmoab->is_native_vec) {
+  if (vmoab->is_native_vec == PETSC_TRUE) {
     /* get the local representation of the arrays from Vectors */
     PetscCall(DMGetLocalVector(dm, &vmoab->local));
     PetscCall(DMGlobalToLocalBegin(dm, vec, INSERT_VALUES, vmoab->local));
@@ -326,7 +326,7 @@ PetscErrorCode DMMoabVecGetArrayRead(DM dm, Vec vec, void *array)
 
     i = 0;
     for (moab::Range::iterator iter = dmmoab->vlocal->begin(); iter != dmmoab->vlocal->end(); iter++) {
-      for (f = 0; f < dmmoab->numFields; f++, i++) (*varray)[dmmoab->lidmap[(PetscInt)*iter - dmmoab->seqstart] * dmmoab->numFields + f] = marray[i];
+      for (PetscInt f = 0; f < dmmoab->numFields; f++, i++) (*varray)[dmmoab->lidmap[(PetscInt)*iter - dmmoab->seqstart] * dmmoab->numFields + f] = marray[i];
       //(*varray)[dmmoab->llmap[dmmoab->lidmap[((PetscInt)*iter-dmmoab->seqstart)]*dmmoab->numFields+f]]=marray[i];
     }
   }
@@ -365,7 +365,7 @@ PetscErrorCode DMMoabVecRestoreArrayRead(DM dm, Vec vec, void *array)
   /* Get the real scalar array handle */
   varray = reinterpret_cast<PetscScalar **>(array);
 
-  if (vmoab->is_native_vec) {
+  if (vmoab->is_native_vec == PETSC_TRUE) {
     /* Get the Vec_MOAB struct for the original vector */
     PetscCall(PetscObjectQuery((PetscObject)vmoab->local, "MOABData", (PetscObject *)&moabdata));
     PetscCall(PetscContainerGetPointer(moabdata, &xmoab));
@@ -401,9 +401,9 @@ static PetscErrorCode DMCreateVector_Moab_Private(DM dm, moab::Tag tag, const mo
 
   PetscFunctionBegin;
   PetscCheck(sizeof(PetscReal) == sizeof(PetscScalar), PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "MOAB tags only support Real types (Complex-type unsupported)");
-  if (!userrange) range = dmmoab->vowned;
+  if (userrange == nullptr) range = dmmoab->vowned;
   else range = userrange;
-  PetscCheck(range, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Input range cannot be empty or call DMSetUp first.");
+  PetscCheck(range != nullptr, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Input range cannot be empty or call DMSetUp first.");
 
 #if !defined(USE_NATIVE_PETSCVEC)
   /* If the tag data is in a single sequence, use PETSc native vector since tag_iterate isn't useful anymore */
@@ -421,7 +421,7 @@ static PetscErrorCode DMCreateVector_Moab_Private(DM dm, moab::Tag tag, const mo
   PetscCall(PetscNew(&vmoab));
   vmoab->is_native_vec = (gnative_vec > 0 ? PETSC_TRUE : PETSC_FALSE);
 
-  if (!vmoab->is_native_vec) {
+  if (vmoab->is_native_vec == PETSC_FALSE) {
     merr = moab::MB_SUCCESS;
     if (tag != 0) merr = mbiface->tag_get_name(tag, ttname);
     if (!ttname.length() || merr != moab::MB_SUCCESS) {
@@ -459,9 +459,9 @@ static PetscErrorCode DMCreateVector_Moab_Private(DM dm, moab::Tag tag, const mo
   vmoab->is_global_vec = is_global_vec;
   vmoab->tag_size      = dmmoab->bs;
 
-  if (vmoab->is_native_vec) {
+  if (vmoab->is_native_vec == PETSC_TRUE) {
     /* Create the PETSc Vector directly and attach our functions accordingly */
-    if (!is_global_vec) {
+    if (is_global_vec == PETSC_FALSE) {
       /* This is an MPI Vector with ghosted padding */
       PetscCall(VecCreateGhostBlock(((PetscObject)dm)->comm, dmmoab->bs, dmmoab->numFields * dmmoab->nloc, dmmoab->numFields * dmmoab->n, dmmoab->nghost, &dmmoab->gsindices[dmmoab->nloc], vec));
     } else {
@@ -484,7 +484,7 @@ static PetscErrorCode DMCreateVector_Moab_Private(DM dm, moab::Tag tag, const mo
       Query MOAB mesh to check if there are any ghosted entities
         -> if we do, create a ghosted vector to map correctly to the same layout
         -> else, create a non-ghosted parallel vector */
-    if (!is_global_vec) {
+    if (is_global_vec == PETSC_FALSE) {
       /* This is an MPI Vector with ghosted padding */
       PetscCall(VecCreateGhostBlockWithArray(((PetscObject)dm)->comm, dmmoab->bs, dmmoab->numFields * dmmoab->nloc, dmmoab->numFields * dmmoab->n, dmmoab->nghost, &dmmoab->gsindices[dmmoab->nloc], data_ptr, vec));
     } else {
@@ -499,7 +499,7 @@ static PetscErrorCode DMCreateVector_Moab_Private(DM dm, moab::Tag tag, const mo
   (*vec)->ops->duplicate = DMVecDuplicate_Moab;
 
   /* Vector created, manually set local to global mapping */
-  if (dmmoab->ltog_map) PetscCall(VecSetLocalToGlobalMapping(*vec, dmmoab->ltog_map));
+  if (dmmoab->ltog_map != nullptr) PetscCall(VecSetLocalToGlobalMapping(*vec, dmmoab->ltog_map));
 
   /* set the DM reference to the vector */
   PetscCall(VecSetDM(*vec, dm));
@@ -604,7 +604,7 @@ static PetscErrorCode DMVecCtxDestroy_Moab(PetscCtxRt ctx)
 
   PetscFunctionBegin;
   /* Tag was created via a call to VecDuplicate, delete the underlying tag in MOAB */
-  if (vmoab->new_tag && vmoab->tag) PetscCallMOAB(vmoab->mbiface->tag_delete(vmoab->tag));
+  if (vmoab->new_tag == PETSC_TRUE && vmoab->tag != nullptr) PetscCallMOAB(vmoab->mbiface->tag_delete(vmoab->tag));
   delete vmoab->tag_range;
   vmoab->tag     = NULL;
   vmoab->mbiface = NULL;

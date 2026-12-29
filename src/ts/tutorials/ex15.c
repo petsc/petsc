@@ -67,27 +67,21 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-boundary", &user.boundary, NULL));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-viewJacobian", &user.viewJacobian));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (user.nstencilpts == 5) {
-    PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, 11, 11, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
-  } else if (user.nstencilpts == 9) {
+  // Create distributed array (DMDA) to manage parallel grid and vectors
+  if (user.nstencilpts == 5) PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, 11, 11, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
+  else {
+    PetscCheck(user.nstencilpts == 9, PETSC_COMM_WORLD, PETSC_ERR_SUP, "nstencilpts %" PetscInt_FMT " is not supported", user.nstencilpts);
     PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, 11, 11, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "nstencilpts %" PetscInt_FMT " is not supported", user.nstencilpts);
+  }
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
   user.da = da;
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Extract global vectors from DMDA;
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Extract global vectors from DMDA;
   PetscCall(DMCreateGlobalVector(da, &u));
   PetscCall(VecDuplicate(u, &r));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetType(ts, TSBEULER));
@@ -96,17 +90,13 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, 1.0));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(FormInitialSolution(u, &user));
   PetscCall(TSSetSolution(ts, u));
   dt = .01;
   PetscCall(TSSetTimeStep(ts, dt));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Set Jacobian evaluation routine
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set Jacobian evaluation routine
   PetscCall(DMSetMatType(da, MATAIJ));
   PetscCall(DMCreateMatrix(da, &J));
   Jtype = 0;
@@ -119,24 +109,20 @@ int main(int argc, char **argv)
     PetscCall(MatCreateSNESMF(snes, &Jmf));
     if (Jtype == 1) { /* slow finite difference J; */
       PetscCall(SNESSetJacobian(snes, Jmf, J, SNESComputeJacobianDefault, NULL));
-    } else if (Jtype == 2) { /* Use coloring to compute  finite difference J efficiently */
+    } else {
+      PetscCheck(Jtype == 2, PETSC_COMM_SELF, PETSC_ERR_SUP, "Jtype is not supported");
+      /* Use coloring to compute  finite difference J efficiently */
       PetscCall(SNESSetJacobian(snes, Jmf, J, SNESComputeJacobianDefaultColor, NULL));
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Jtype is not supported");
+    }
   }
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Sets various TS parameters from user options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Sets various TS parameters from user options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, u));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.
   PetscCall(MatDestroy(&J));
   PetscCall(MatDestroy(&Jmf));
   PetscCall(VecDestroy(&u));
@@ -148,7 +134,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* --------------------------------------------------------------------- */
 /*
   FormIFunction = Udot - RHSFunction
 */
@@ -156,7 +141,7 @@ PetscErrorCode FormIFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, PetscCt
 {
   AppCtx     *user = (AppCtx *)ctx;
   DM          da   = user->da;
-  PetscInt    i, j, Mx, My, xs, ys, xm, ym;
+  PetscInt    Mx, My, xs, ys, xm, ym;
   PetscReal   hx, hy, sx, sy;
   PetscScalar u, uxx, uyy, **uarray, **f, **udot;
   Vec         localU;
@@ -189,8 +174,8 @@ PetscErrorCode FormIFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, PetscCt
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       /* Boundary conditions */
       if (i == 0 || j == 0 || i == Mx - 1 || j == My - 1) {
         if (user->boundary == 0) { /* Drichlet BC */
@@ -238,14 +223,13 @@ PetscErrorCode FormIFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, PetscCt
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
 /*
   FormIJacobian() - Compute IJacobian = dF/dU + a dF/dUdot
   This routine is not used with option '-use_coloring'
 */
 PetscErrorCode FormIJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a, Mat J, Mat Jpre, PetscCtx ctx)
 {
-  PetscInt    i, j, Mx, My, xs, ys, xm, ym, nc;
+  PetscInt    Mx, My, xs, ys, xm, ym, nc;
   AppCtx     *user = (AppCtx *)ctx;
   DM          da   = user->da;
   MatStencil  col[5], row;
@@ -260,8 +244,8 @@ PetscErrorCode FormIJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a, M
   hy = 1.0 / (PetscReal)(My - 1);
   sy = 1.0 / (hy * hy);
 
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       nc    = 0;
       row.j = j;
       row.i = i;
@@ -325,22 +309,20 @@ PetscErrorCode FormIJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a, M
     PetscCall(MatAssemblyEnd(J, MAT_FINAL_ASSEMBLY));
   }
 
-  if (user->viewJacobian) {
+  if (user->viewJacobian == PETSC_TRUE) {
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)Jpre), "Jpre:\n"));
     PetscCall(MatView(Jpre, PETSC_VIEWER_STDOUT_WORLD));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 PetscErrorCode FormInitialSolution(Vec U, void *ptr)
 {
   AppCtx       *user = (AppCtx *)ptr;
   DM            da   = user->da;
-  PetscReal     c    = user->c;
-  PetscInt      i, j, xs, ys, xm, ym, Mx, My;
+  PetscReal     c    = user->c, hx, hy, x, y, r;
+  PetscInt      xs, ys, xm, ym, Mx, My;
   PetscScalar **u;
-  PetscReal     hx, hy, x, y, r;
 
   PetscFunctionBeginUser;
   PetscCall(DMDAGetInfo(da, PETSC_IGNORE, &Mx, &My, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE));
@@ -355,9 +337,9 @@ PetscErrorCode FormInitialSolution(Vec U, void *ptr)
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     y = j * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x = i * hx;
       r = PetscSqrtReal((x - .5) * (x - .5) + (y - .5) * (y - .5));
       if (r < .125) u[j][i] = PetscExpReal(c * r * r * r);

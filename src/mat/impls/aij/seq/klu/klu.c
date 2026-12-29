@@ -97,7 +97,7 @@ static PetscErrorCode MatDestroy_KLU(Mat A)
   Mat_KLU *lu = (Mat_KLU *)A->data;
 
   PetscFunctionBegin;
-  if (lu->CleanUpKLU) {
+  if (lu->CleanUpKLU == PETSC_TRUE) {
     klu_K_free_symbolic(&lu->Symbolic, &lu->Common);
     klu_K_free_numeric(&lu->Numeric, &lu->Common);
     PetscCall(PetscFree2(lu->perm_r, lu->perm_c));
@@ -147,9 +147,9 @@ static PetscErrorCode MatLUFactorNumeric_KLU(Mat F, Mat A, const MatFactorInfo *
   PetscFunctionBegin;
   /* numeric factorization of A' */
 
-  if (lu->flg == SAME_NONZERO_PATTERN && lu->Numeric) klu_K_free_numeric(&lu->Numeric, &lu->Common);
+  if (lu->flg == SAME_NONZERO_PATTERN && lu->Numeric != NULL) klu_K_free_numeric(&lu->Numeric, &lu->Common);
   lu->Numeric = klu_K_factor(ai, aj, (PetscReal *)av, lu->Symbolic, &lu->Common);
-  PetscCheck(lu->Numeric, PETSC_COMM_SELF, PETSC_ERR_LIB, "KLU Numeric factorization failed");
+  PetscCheck(lu->Numeric != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "KLU Numeric factorization failed");
 
   lu->flg                = SAME_NONZERO_PATTERN;
   lu->CleanUpKLU         = PETSC_TRUE;
@@ -162,29 +162,29 @@ static PetscErrorCode MatLUFactorSymbolic_KLU(Mat F, Mat A, IS r, IS c, const Ma
 {
   Mat_SeqAIJ     *a  = (Mat_SeqAIJ *)A->data;
   Mat_KLU        *lu = (Mat_KLU *)F->data;
-  PetscInt        i, *ai = a->i, *aj = a->j, m = A->rmap->n, n = A->cmap->n;
+  PetscInt       *ai = a->i, *aj = a->j, m = A->rmap->n, n = A->cmap->n;
   const PetscInt *ra, *ca;
 
   PetscFunctionBegin;
-  if (lu->PetscMatOrdering) {
+  if (lu->PetscMatOrdering == PETSC_TRUE) {
     PetscCall(ISGetIndices(r, &ra));
     PetscCall(ISGetIndices(c, &ca));
     PetscCall(PetscMalloc2(m, &lu->perm_r, n, &lu->perm_c));
     /* we cannot simply memcpy on 64-bit archs */
-    for (i = 0; i < m; i++) lu->perm_r[i] = ra[i];
-    for (i = 0; i < n; i++) lu->perm_c[i] = ca[i];
+    for (PetscInt i = 0; i < m; i++) lu->perm_r[i] = ra[i];
+    for (PetscInt i = 0; i < n; i++) lu->perm_c[i] = ca[i];
     PetscCall(ISRestoreIndices(r, &ra));
     PetscCall(ISRestoreIndices(c, &ca));
   }
 
   /* symbolic factorization of A' */
-  if (r) {
+  if (r != NULL) {
     lu->PetscMatOrdering = PETSC_TRUE;
     lu->Symbolic         = klu_K_analyze_given(n, ai, aj, lu->perm_c, lu->perm_r, &lu->Common);
   } else { /* use klu internal ordering */
     lu->Symbolic = klu_K_analyze(n, ai, aj, &lu->Common);
   }
-  PetscCheck(lu->Symbolic, PETSC_COMM_SELF, PETSC_ERR_LIB, "KLU Symbolic Factorization failed");
+  PetscCheck(lu->Symbolic != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "KLU Symbolic Factorization failed");
 
   lu->flg                 = DIFFERENT_NONZERO_PATTERN;
   lu->CleanUpKLU          = PETSC_TRUE;
@@ -207,7 +207,7 @@ static PetscErrorCode MatView_Info_KLU(Mat A, PetscViewer viewer)
   /* BTF preordering */
   PetscCall(PetscViewerASCIIPrintf(viewer, "  BTF preordering enabled: %" PetscInt_FMT "\n", (PetscInt)lu->Common.btf));
   /* mat ordering */
-  if (!lu->PetscMatOrdering) PetscCall(PetscViewerASCIIPrintf(viewer, "  Ordering: %s (not using the PETSc ordering)\n", KluOrderingTypes[(int)lu->Common.ordering]));
+  if (lu->PetscMatOrdering == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Ordering: %s (not using the PETSc ordering)\n", KluOrderingTypes[(int)lu->Common.ordering]));
   /* matrix row scaling */
   PetscCall(PetscViewerASCIIPrintf(viewer, "  Matrix row scaling: %s\n", scale[(int)lu->Common.scale]));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -220,7 +220,7 @@ static PetscErrorCode MatView_KLU(Mat A, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO) PetscCall(MatView_Info_KLU(A, viewer));
   }

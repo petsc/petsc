@@ -225,7 +225,7 @@ int main(int argc, char **args)
   PetscCall(MatGetOrdering(A, MATORDERINGNATURAL, &isrow, &iscol));
   ip = isrow;
 
-  if (reorder) {
+  if (reorder == PETSC_TRUE) {
     IS        nip;
     PetscInt *nip_ptr;
     PetscCall(PetscMalloc1(mbs, &nip_ptr));

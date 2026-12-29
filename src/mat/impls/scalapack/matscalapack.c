@@ -36,7 +36,7 @@ static PetscErrorCode MatView_ScaLAPACK(Mat A, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO || format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "block sizes: %d,%d\n", (int)a->mb, (int)a->nb));
@@ -44,9 +44,7 @@ static PetscErrorCode MatView_ScaLAPACK(Mat A, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPrintf(viewer, "coordinates of process owning first row and column: (%d,%d)\n", (int)a->rsrc, (int)a->csrc));
       PetscCall(PetscViewerASCIIPrintf(viewer, "dimension of largest local matrix: %d x %d\n", (int)a->locr, (int)a->locc));
       PetscFunctionReturn(PETSC_SUCCESS);
-    } else if (format == PETSC_VIEWER_ASCII_FACTOR_INFO) {
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
+    } else if (format == PETSC_VIEWER_ASCII_FACTOR_INFO) PetscFunctionReturn(PETSC_SUCCESS);
   }
   /* convert to dense format and call MatView() */
   PetscCall(MatConvert(A, MATDENSE, MAT_INITIAL_MATRIX, &Adense));
@@ -113,7 +111,6 @@ static PetscErrorCode MatSetOption_ScaLAPACK(Mat A, MatOption op, PetscBool flg)
 static PetscErrorCode MatSetValues_ScaLAPACK(Mat A, PetscInt nr, const PetscInt *rows, PetscInt nc, const PetscInt *cols, const PetscScalar *vals, InsertMode imode)
 {
   Mat_ScaLAPACK *a = (Mat_ScaLAPACK *)A->data;
-  PetscInt       j;
   PetscBLASInt   gridx, gcidx, lridx, lcidx, rsrc, csrc;
   PetscBool      roworiented = a->roworiented;
 
@@ -122,12 +119,12 @@ static PetscErrorCode MatSetValues_ScaLAPACK(Mat A, PetscInt nr, const PetscInt 
   for (PetscInt i = 0; i < nr; i++) {
     if (rows[i] < 0) continue;
     PetscCall(PetscBLASIntCast(rows[i] + 1, &gridx));
-    for (j = 0; j < nc; j++) {
+    for (PetscInt j = 0; j < nc; j++) {
       if (cols[j] < 0) continue;
       PetscCall(PetscBLASIntCast(cols[j] + 1, &gcidx));
       PetscCallBLAS("SCALAPACKinfog2l", SCALAPACKinfog2l_(&gridx, &gcidx, a->desc, &a->grid->nprow, &a->grid->npcol, &a->grid->myrow, &a->grid->mycol, &lridx, &lcidx, &rsrc, &csrc));
       if (rsrc == a->grid->myrow && csrc == a->grid->mycol) {
-        if (roworiented) {
+        if (roworiented == PETSC_TRUE) {
           switch (imode) {
           case INSERT_VALUES:
             a->loc[lridx - 1 + (lcidx - 1) * a->lld] = vals[i * nc + j];
@@ -147,9 +144,9 @@ static PetscErrorCode MatSetValues_ScaLAPACK(Mat A, PetscInt nr, const PetscInt 
           }
         }
       } else {
-        PetscCheck(!A->nooffprocentries, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process entry even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set");
+        PetscCheck(A->nooffprocentries == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process entry even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set");
         A->assembled = PETSC_FALSE;
-        PetscCall(MatStashValuesRow_Private(&A->stash, rows[i], 1, cols + j, roworiented ? vals + i * nc + j : vals + i + j * nr, (PetscBool)(imode == ADD_VALUES)));
+        PetscCall(MatStashValuesRow_Private(&A->stash, rows[i], 1, cols + j, roworiented == PETSC_TRUE ? vals + i * nc + j : vals + i + j * nr, (PetscBool)(imode == ADD_VALUES)));
       }
     }
   }
@@ -164,7 +161,7 @@ static PetscErrorCode MatMultXXXYYY_ScaLAPACK(Mat A, PetscBool transpose, PetscB
   PetscBLASInt    xdesc[9], ydesc[9], x2desc[9], y2desc[9], mb, nb, lszx, lszy, zero = 0, one = 1, xlld, ylld;
 
   PetscFunctionBegin;
-  if (transpose) {
+  if (transpose == PETSC_TRUE) {
     /* create ScaLAPACK descriptors for vectors (1d block distribution) */
     PetscCall(PetscLayoutGetRanges(A->rmap, &ranges));
     PetscCall(PetscBLASIntCast(ranges[1], &mb)); /* x block size */
@@ -192,7 +189,7 @@ static PetscErrorCode MatMultXXXYYY_ScaLAPACK(Mat A, PetscBool transpose, PetscB
     if (beta != 0.0) PetscCallBLAS("SCALAPACKgemr2d", SCALAPACKgemr2d_(&one, &a->N, y, &one, &one, ydesc, y2d, &one, &one, y2desc, &a->grid->ictxrow));
 
     /* call PBLAS subroutine */
-    if (hermitian) PetscCallBLAS("PBLASgemv", PBLASgemv_("C", &a->M, &a->N, &alpha, a->loc, &one, &one, a->desc, x2d, &one, &one, x2desc, &one, &beta, y2d, &one, &one, y2desc, &one));
+    if (hermitian == PETSC_TRUE) PetscCallBLAS("PBLASgemv", PBLASgemv_("C", &a->M, &a->N, &alpha, a->loc, &one, &one, a->desc, x2d, &one, &one, x2desc, &one, &beta, y2d, &one, &one, y2desc, &one));
     else PetscCallBLAS("PBLASgemv", PBLASgemv_("T", &a->M, &a->N, &alpha, a->loc, &one, &one, a->desc, x2d, &one, &one, x2desc, &one, &beta, y2d, &one, &one, y2desc, &one));
 
     /* redistribute y from a row of a 2d matrix */
@@ -325,9 +322,7 @@ static PetscErrorCode MatMultHermitianTransposeAdd_ScaLAPACK(Mat A, Vec x, Vec y
 
 PetscErrorCode MatMatMultNumeric_ScaLAPACK(Mat A, Mat B, Mat C)
 {
-  Mat_ScaLAPACK *a    = (Mat_ScaLAPACK *)A->data;
-  Mat_ScaLAPACK *b    = (Mat_ScaLAPACK *)B->data;
-  Mat_ScaLAPACK *c    = (Mat_ScaLAPACK *)C->data;
+  Mat_ScaLAPACK *a = (Mat_ScaLAPACK *)A->data, *b = (Mat_ScaLAPACK *)B->data, *c = (Mat_ScaLAPACK *)C->data;
   PetscScalar    sone = 1.0, zero = 0.0;
   PetscBLASInt   one = 1;
 
@@ -349,9 +344,7 @@ PetscErrorCode MatMatMultSymbolic_ScaLAPACK(Mat A, Mat B, PetscReal fill, Mat C)
 
 static PetscErrorCode MatTransposeMatMultNumeric_ScaLAPACK(Mat A, Mat B, Mat C)
 {
-  Mat_ScaLAPACK *a    = (Mat_ScaLAPACK *)A->data;
-  Mat_ScaLAPACK *b    = (Mat_ScaLAPACK *)B->data;
-  Mat_ScaLAPACK *c    = (Mat_ScaLAPACK *)C->data;
+  Mat_ScaLAPACK *a = (Mat_ScaLAPACK *)A->data, *b = (Mat_ScaLAPACK *)B->data, *c = (Mat_ScaLAPACK *)C->data;
   PetscScalar    sone = 1.0, zero = 0.0;
   PetscBLASInt   one = 1;
 
@@ -373,9 +366,7 @@ static PetscErrorCode MatTransposeMatMultSymbolic_ScaLAPACK(Mat A, Mat B, PetscR
 
 static PetscErrorCode MatMatTransposeMultNumeric_ScaLAPACK(Mat A, Mat B, Mat C)
 {
-  Mat_ScaLAPACK *a    = (Mat_ScaLAPACK *)A->data;
-  Mat_ScaLAPACK *b    = (Mat_ScaLAPACK *)B->data;
-  Mat_ScaLAPACK *c    = (Mat_ScaLAPACK *)C->data;
+  Mat_ScaLAPACK *a = (Mat_ScaLAPACK *)A->data, *b = (Mat_ScaLAPACK *)B->data, *c = (Mat_ScaLAPACK *)C->data;
   PetscScalar    sone = 1.0, zero = 0.0;
   PetscBLASInt   one = 1;
 
@@ -424,7 +415,7 @@ static PetscErrorCode MatGetDiagonal_ScaLAPACK(Mat A, Vec D)
   Mat_ScaLAPACK  *a = (Mat_ScaLAPACK *)A->data;
   PetscScalar    *darray, *d2d, v;
   const PetscInt *ranges;
-  PetscBLASInt    j, ddesc[9], d2desc[9], mb, nb, lszd, zero = 0, one = 1, dlld;
+  PetscBLASInt    ddesc[9], d2desc[9], mb, nb, lszd, zero = 0, one = 1, dlld;
 
   PetscFunctionBegin;
   PetscCall(VecGetArray(D, &darray));
@@ -446,7 +437,7 @@ static PetscErrorCode MatGetDiagonal_ScaLAPACK(Mat A, Vec D)
     PetscCallScaLAPACKInfo("descinit", SCALAPACKdescinit_(d2desc, &a->M, &one, &a->mb, &one, &zero, &zero, &a->grid->ictxt, &dlld, &info));
 
     /* collect diagonal */
-    for (j = 1; j <= a->M; j++) {
+    for (PetscBLASInt j = 1; j <= a->M; j++) {
       PetscCallBLAS("SCALAPACKelget", SCALAPACKelget_("R", " ", &v, a->loc, &j, &j, a->desc));
       PetscCallBLAS("SCALAPACKelset", SCALAPACKelset_(d2d, &j, &one, d2desc, &v));
     }
@@ -471,7 +462,7 @@ static PetscErrorCode MatGetDiagonal_ScaLAPACK(Mat A, Vec D)
     PetscCallScaLAPACKInfo("descinit", SCALAPACKdescinit_(d2desc, &one, &a->N, &one, &a->nb, &zero, &zero, &a->grid->ictxt, &dlld, &info));
 
     /* collect diagonal */
-    for (j = 1; j <= a->N; j++) {
+    for (PetscBLASInt j = 1; j <= a->N; j++) {
       PetscCallBLAS("SCALAPACKelget", SCALAPACKelget_("C", " ", &v, a->loc, &j, &j, a->desc));
       PetscCallBLAS("SCALAPACKelset", SCALAPACKelset_(d2d, &one, &j, d2desc, &v));
     }
@@ -493,10 +484,10 @@ static PetscErrorCode MatDiagonalScale_ScaLAPACK(Mat A, Vec L, Vec R)
   const PetscScalar *d;
   const PetscInt    *ranges;
   PetscScalar       *d2d;
-  PetscBLASInt       i, j, ddesc[9], d2desc[9], mb, nb, lszd, zero = 0, one = 1, dlld;
+  PetscBLASInt       ddesc[9], d2desc[9], mb, nb, lszd, zero = 0, one = 1, dlld;
 
   PetscFunctionBegin;
-  if (R) {
+  if (R != NULL) {
     PetscCall(VecGetArrayRead(R, &d));
     /* create ScaLAPACK descriptor for vector (1d block distribution) */
     PetscCall(PetscLayoutGetRanges(A->cmap, &ranges));
@@ -519,13 +510,13 @@ static PetscErrorCode MatDiagonalScale_ScaLAPACK(Mat A, Vec L, Vec R)
     else Cdgebr2d(a->grid->ictxt, "C", " ", 1, lszd, d2d, dlld, 0, a->grid->mycol);
 
     /* local scaling */
-    for (j = 0; j < a->locc; j++)
-      for (i = 0; i < a->locr; i++) a->loc[i + j * a->lld] *= d2d[j];
+    for (PetscBLASInt j = 0; j < a->locc; j++)
+      for (PetscBLASInt i = 0; i < a->locr; i++) a->loc[i + j * a->lld] *= d2d[j];
 
     PetscCall(PetscFree(d2d));
     PetscCall(VecRestoreArrayRead(R, &d));
   }
-  if (L) {
+  if (L != NULL) {
     PetscCall(VecGetArrayRead(L, &d));
     /* create ScaLAPACK descriptor for vector (1d block distribution) */
     PetscCall(PetscLayoutGetRanges(A->rmap, &ranges));
@@ -549,8 +540,8 @@ static PetscErrorCode MatDiagonalScale_ScaLAPACK(Mat A, Vec L, Vec R)
     else Cdgebr2d(a->grid->ictxt, "R", " ", lszd, 1, d2d, dlld, a->grid->myrow, 0);
 
     /* local scaling */
-    for (i = 0; i < a->locr; i++)
-      for (j = 0; j < a->locc; j++) a->loc[i + j * a->lld] *= d2d[i];
+    for (PetscBLASInt i = 0; i < a->locr; i++)
+      for (PetscBLASInt j = 0; j < a->locc; j++) a->loc[i + j * a->lld] *= d2d[i];
 
     PetscCall(PetscFree(d2d));
     PetscCall(VecRestoreArrayRead(L, &d));
@@ -572,12 +563,12 @@ static PetscErrorCode MatScale_ScaLAPACK(Mat X, PetscScalar a)
 static PetscErrorCode MatShift_ScaLAPACK(Mat X, PetscScalar alpha)
 {
   Mat_ScaLAPACK *x = (Mat_ScaLAPACK *)X->data;
-  PetscBLASInt   i, n;
+  PetscBLASInt   n;
   PetscScalar    v;
 
   PetscFunctionBegin;
   n = PetscMin(x->M, x->N);
-  for (i = 1; i <= n; i++) {
+  for (PetscBLASInt i = 1; i <= n; i++) {
     PetscCallBLAS("SCALAPACKelget", SCALAPACKelget_("-", " ", &v, x->loc, &i, &i, x->desc));
     v += alpha;
     PetscCallBLAS("SCALAPACKelset", SCALAPACKelset_(x->loc, &i, &i, x->desc, &v));
@@ -587,8 +578,7 @@ static PetscErrorCode MatShift_ScaLAPACK(Mat X, PetscScalar alpha)
 
 static PetscErrorCode MatAXPY_ScaLAPACK(Mat Y, PetscScalar alpha, Mat X, MatStructure str)
 {
-  Mat_ScaLAPACK *x    = (Mat_ScaLAPACK *)X->data;
-  Mat_ScaLAPACK *y    = (Mat_ScaLAPACK *)Y->data;
+  Mat_ScaLAPACK *x = (Mat_ScaLAPACK *)X->data, *y = (Mat_ScaLAPACK *)Y->data;
   PetscBLASInt   one  = 1;
   PetscScalar    beta = 1.0;
 
@@ -601,8 +591,7 @@ static PetscErrorCode MatAXPY_ScaLAPACK(Mat Y, PetscScalar alpha, Mat X, MatStru
 
 static PetscErrorCode MatCopy_ScaLAPACK(Mat A, Mat B, MatStructure str)
 {
-  Mat_ScaLAPACK *a = (Mat_ScaLAPACK *)A->data;
-  Mat_ScaLAPACK *b = (Mat_ScaLAPACK *)B->data;
+  Mat_ScaLAPACK *a = (Mat_ScaLAPACK *)A->data, *b = (Mat_ScaLAPACK *)B->data;
 
   PetscFunctionBegin;
   PetscCall(PetscArraycpy(b->loc, a->loc, a->lld * a->locc));
@@ -641,9 +630,6 @@ static PetscErrorCode MatTranspose_ScaLAPACK(Mat A, MatReuse reuse, Mat *B)
   Mat            Bs   = *B;
   PetscBLASInt   one  = 1;
   PetscScalar    sone = 1.0, zero = 0.0;
-#if PetscDefined(USE_COMPLEX)
-  PetscInt i;
-#endif
 
   PetscFunctionBegin;
   if (reuse == MAT_REUSE_MATRIX) PetscCall(MatTransposeCheckNonzeroState_Private(A, *B));
@@ -654,7 +640,7 @@ static PetscErrorCode MatTranspose_ScaLAPACK(Mat A, MatReuse reuse, Mat *B)
   PetscCallBLAS("PBLAStran", PBLAStran_(&a->N, &a->M, &sone, a->loc, &one, &one, a->desc, &zero, b->loc, &one, &one, b->desc));
 #if PetscDefined(USE_COMPLEX)
   /* undo conjugation */
-  for (i = 0; i < b->locr; i++)
+  for (PetscInt i = 0; i < b->locr; i++)
     for (PetscInt j = 0; j < b->locc; j++) b->loc[i + j * b->lld] = PetscConj(b->loc[i + j * b->lld]);
 #endif
   Bs->assembled = PETSC_TRUE;
@@ -664,10 +650,9 @@ static PetscErrorCode MatTranspose_ScaLAPACK(Mat A, MatReuse reuse, Mat *B)
 static PetscErrorCode MatConjugate_ScaLAPACK(Mat A)
 {
   Mat_ScaLAPACK *a = (Mat_ScaLAPACK *)A->data;
-  PetscInt       i;
 
   PetscFunctionBegin;
-  for (i = 0; i < a->locr; i++)
+  for (PetscInt i = 0; i < a->locr; i++)
     for (PetscInt j = 0; j < a->locc; j++) a->loc[i + j * a->lld] = PetscConj(a->loc[i + j * a->lld]);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -756,14 +741,12 @@ static PetscErrorCode MatMatSolve_ScaLAPACK(Mat A, Mat B, Mat X)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATSCALAPACK, &flg1));
   PetscCall(PetscObjectTypeCompare((PetscObject)X, MATSCALAPACK, &flg2));
-  if (flg1 && flg2) MatScaLAPACKCheckDistribution(B, 2, X, 3);
-  if (flg2) {
-    if (flg1) PetscCall(MatCopy(B, X, SAME_NONZERO_PATTERN));
+  if (flg1 == PETSC_TRUE && flg2 == PETSC_TRUE) MatScaLAPACKCheckDistribution(B, 2, X, 3);
+  if (flg2 == PETSC_TRUE) {
+    if (flg1 == PETSC_TRUE) PetscCall(MatCopy(B, X, SAME_NONZERO_PATTERN));
     else PetscCall(MatConvert(B, MATSCALAPACK, MAT_REUSE_MATRIX, &X));
     C = X;
-  } else {
-    PetscCall(MatConvert(B, MATSCALAPACK, MAT_INITIAL_MATRIX, &C));
-  }
+  } else PetscCall(MatConvert(B, MATSCALAPACK, MAT_INITIAL_MATRIX, &C));
   x = (Mat_ScaLAPACK *)C->data;
 
   switch (A->factortype) {
@@ -776,7 +759,7 @@ static PetscErrorCode MatMatSolve_ScaLAPACK(Mat A, Mat B, Mat X)
   default:
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Unfactored Matrix or Unsupported MatFactorType");
   }
-  if (!flg2) {
+  if (flg2 == PETSC_FALSE) {
     PetscCall(MatGetType(X, &type));
     PetscCall(MatConvert(C, type, MAT_REUSE_MATRIX, &X));
     PetscCall(MatDestroy(&C));
@@ -790,7 +773,7 @@ static PetscErrorCode MatLUFactor_ScaLAPACK(Mat A, IS row, IS col, const MatFact
   PetscBLASInt   one = 1;
 
   PetscFunctionBegin;
-  if (!a->pivots) PetscCall(PetscMalloc1(a->locr + a->mb, &a->pivots));
+  if (a->pivots == NULL) PetscCall(PetscMalloc1(a->locr + a->mb, &a->pivots));
   PetscCallScaLAPACKInfo("getrf", SCALAPACKgetrf_(&a->M, &a->N, a->loc, &one, &one, a->desc, a->pivots, &info));
   A->factortype = MAT_FACTOR_LU;
   A->assembled  = PETSC_TRUE;
@@ -920,27 +903,27 @@ static PetscErrorCode MatZeroEntries_ScaLAPACK(Mat A)
 static PetscErrorCode MatGetOwnershipIS_ScaLAPACK(Mat A, IS *rows, IS *cols)
 {
   Mat_ScaLAPACK *a = (Mat_ScaLAPACK *)A->data;
-  PetscInt       i, n, nb, isrc, nproc, iproc, *idx;
+  PetscInt       n, nb, isrc, nproc, iproc, *idx;
 
   PetscFunctionBegin;
-  if (rows) {
+  if (rows != NULL) {
     n     = a->locr;
     nb    = a->mb;
     isrc  = a->rsrc;
     nproc = a->grid->nprow;
     iproc = a->grid->myrow;
     PetscCall(PetscMalloc1(n, &idx));
-    for (i = 0; i < n; i++) idx[i] = nproc * nb * (i / nb) + i % nb + ((nproc + iproc - isrc) % nproc) * nb;
+    for (PetscInt i = 0; i < n; i++) idx[i] = nproc * nb * (i / nb) + i % nb + ((nproc + iproc - isrc) % nproc) * nb;
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, idx, PETSC_OWN_POINTER, rows));
   }
-  if (cols) {
+  if (cols != NULL) {
     n     = a->locc;
     nb    = a->nb;
     isrc  = a->csrc;
     nproc = a->grid->npcol;
     iproc = a->grid->mycol;
     PetscCall(PetscMalloc1(n, &idx));
-    for (i = 0; i < n; i++) idx[i] = nproc * nb * (i / nb) + i % nb + ((nproc + iproc - isrc) % nproc) * nb;
+    for (PetscInt i = 0; i < n; i++) idx[i] = nproc * nb * (i / nb) + i % nb + ((nproc + iproc - isrc) % nproc) * nb;
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, idx, PETSC_OWN_POINTER, cols));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -951,7 +934,7 @@ static PetscErrorCode MatConvert_ScaLAPACK_Dense(Mat A, MatType newtype, MatReus
   Mat_ScaLAPACK     *a = (Mat_ScaLAPACK *)A->data;
   Mat                Bmpi;
   MPI_Comm           comm;
-  PetscInt           i, M = A->rmap->N, N = A->cmap->N, m, n, rstart, rend, nz, ldb;
+  PetscInt           M = A->rmap->N, N = A->cmap->N, m, n, rstart, rend, nz, ldb;
   const PetscInt    *ranges, *branges, *cwork;
   const PetscScalar *vwork;
   PetscBLASInt       bdesc[9], bmb, zero = 0, one = 1, lld;
@@ -966,14 +949,14 @@ static PetscErrorCode MatConvert_ScaLAPACK_Dense(Mat A, MatType newtype, MatReus
   if (reuse == MAT_REUSE_MATRIX) { /* check if local sizes differ in A and B */
     PetscCallMPI(MPI_Comm_size(comm, &size));
     PetscCall(PetscLayoutGetRanges((*B)->rmap, &branges));
-    for (i = 0; i < size; i++)
+    for (PetscInt i = 0; i < size; i++)
       if (ranges[i + 1] != branges[i + 1]) {
         differ = PETSC_TRUE;
         break;
       }
   }
 
-  if (reuse == MAT_REUSE_MATRIX && differ) { /* special case, use auxiliary dense matrix */
+  if (reuse == MAT_REUSE_MATRIX && differ == PETSC_TRUE) { /* special case, use auxiliary dense matrix */
     PetscCall(MatCreate(comm, &Bmpi));
     m = PETSC_DECIDE;
     PetscCall(PetscSplitOwnershipEqual(comm, &m, &M));
@@ -996,7 +979,7 @@ static PetscErrorCode MatConvert_ScaLAPACK_Dense(Mat A, MatType newtype, MatReus
 
     /* transfer rows of auxiliary matrix to the final matrix B */
     PetscCall(MatGetOwnershipRange(Bmpi, &rstart, &rend));
-    for (i = rstart; i < rend; i++) {
+    for (PetscInt i = rstart; i < rend; i++) {
       PetscCall(MatGetRow(Bmpi, i, &nz, &cwork, &vwork));
       PetscCall(MatSetValues(*B, 1, &i, nz, cwork, vwork, INSERT_VALUES));
       PetscCall(MatRestoreRow(Bmpi, i, &nz, &cwork, &vwork));
@@ -1087,8 +1070,8 @@ PETSC_INTERN PetscErrorCode MatConvert_Dense_ScaLAPACK(Mat A, MatType newtype, M
   PetscCall(MatDenseGetLDA(A, &lda));
   PetscCall(MatDenseGetArrayRead(A, &aarray));
   PetscCall(MatScaLAPACKCheckLayout(A->rmap, &flg));
-  if (flg) PetscCall(MatScaLAPACKCheckLayout(A->cmap, &flg));
-  if (flg) { /* if the input Mat has a ScaLAPACK-compatible layout, use ScaLAPACK for the redistribution */
+  if (flg == PETSC_TRUE) PetscCall(MatScaLAPACKCheckLayout(A->cmap, &flg));
+  if (flg == PETSC_TRUE) { /* if the input Mat has a ScaLAPACK-compatible layout, use ScaLAPACK for the redistribution */
     /* create ScaLAPACK descriptor for A (1d block distribution) */
     PetscCall(PetscLayoutGetRanges(A->rmap, &ranges));
     PetscCall(PetscBLASIntCast(ranges[1], &amb));        /* row block size */
@@ -1114,7 +1097,7 @@ PETSC_INTERN PetscErrorCode MatConvert_Dense_ScaLAPACK(Mat A, MatType newtype, M
   }
   PetscCall(MatDenseRestoreArrayRead(A, &aarray));
   nooffprocentries = Bmpi->nooffprocentries;
-  if (flg) Bmpi->nooffprocentries = PETSC_TRUE;
+  if (flg == PETSC_TRUE) Bmpi->nooffprocentries = PETSC_TRUE;
   PetscCall(MatAssemblyBegin(Bmpi, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(Bmpi, MAT_FINAL_ASSEMBLY));
   Bmpi->nooffprocentries = nooffprocentries;
@@ -1126,7 +1109,7 @@ PETSC_INTERN PetscErrorCode MatConvert_Dense_ScaLAPACK(Mat A, MatType newtype, M
 PETSC_INTERN PetscErrorCode MatConvert_AIJ_ScaLAPACK(Mat A, MatType newtype, MatReuse reuse, Mat *newmat)
 {
   Mat                mat_scal;
-  PetscInt           M = A->rmap->N, N = A->cmap->N, rstart = A->rmap->rstart, rend = A->rmap->rend, m, n, row, ncols;
+  PetscInt           M = A->rmap->N, N = A->cmap->N, rstart = A->rmap->rstart, rend = A->rmap->rend, m, n, ncols;
   const PetscInt    *cols;
   const PetscScalar *vals;
 
@@ -1144,7 +1127,7 @@ PETSC_INTERN PetscErrorCode MatConvert_AIJ_ScaLAPACK(Mat A, MatType newtype, Mat
     PetscCall(MatSetType(mat_scal, MATSCALAPACK));
     PetscCall(MatSetUp(mat_scal));
   }
-  for (row = rstart; row < rend; row++) {
+  for (PetscInt row = rstart; row < rend; row++) {
     PetscCall(MatGetRow(A, row, &ncols, &cols, &vals));
     PetscCall(MatSetValues(mat_scal, 1, &row, ncols, cols, vals, INSERT_VALUES));
     PetscCall(MatRestoreRow(A, row, &ncols, &cols, &vals));
@@ -1160,7 +1143,7 @@ PETSC_INTERN PetscErrorCode MatConvert_AIJ_ScaLAPACK(Mat A, MatType newtype, Mat
 PETSC_INTERN PetscErrorCode MatConvert_SBAIJ_ScaLAPACK(Mat A, MatType newtype, MatReuse reuse, Mat *newmat)
 {
   Mat                mat_scal;
-  PetscInt           M = A->rmap->N, N = A->cmap->N, m, n, row, ncols, j, rstart = A->rmap->rstart, rend = A->rmap->rend;
+  PetscInt           M = A->rmap->N, N = A->cmap->N, m, n, ncols, rstart = A->rmap->rstart, rend = A->rmap->rend;
   const PetscInt    *cols;
   const PetscScalar *vals;
   PetscScalar        v;
@@ -1180,10 +1163,10 @@ PETSC_INTERN PetscErrorCode MatConvert_SBAIJ_ScaLAPACK(Mat A, MatType newtype, M
     PetscCall(MatSetUp(mat_scal));
   }
   PetscCall(MatGetRowUpperTriangular(A));
-  for (row = rstart; row < rend; row++) {
+  for (PetscInt row = rstart; row < rend; row++) {
     PetscCall(MatGetRow(A, row, &ncols, &cols, &vals));
     PetscCall(MatSetValues(mat_scal, 1, &row, ncols, cols, vals, ADD_VALUES));
-    for (j = 0; j < ncols; j++) { /* lower triangular part */
+    for (PetscInt j = 0; j < ncols; j++) { /* lower triangular part */
       if (cols[j] == row) continue;
       v = A->hermitian == PETSC_BOOL3_TRUE ? PetscConj(vals[j]) : vals[j];
       PetscCall(MatSetValues(mat_scal, 1, &cols[j], 1, &row, &v, ADD_VALUES));
@@ -1258,9 +1241,9 @@ static PetscErrorCode MatSetUp_ScaLAPACK(Mat A)
 
   /* check that the layout is as enforced by MatCreateScaLAPACK() */
   PetscCall(MatScaLAPACKCheckLayout(A->rmap, &flg));
-  PetscCheck(flg, A->rmap->comm, PETSC_ERR_SUP, "MATSCALAPACK must have equal local row sizes in all processes (except possibly the last one), consider using MatCreateScaLAPACK");
+  PetscCheck(flg == PETSC_TRUE, A->rmap->comm, PETSC_ERR_SUP, "MATSCALAPACK must have equal local row sizes in all processes (except possibly the last one), consider using MatCreateScaLAPACK");
   PetscCall(MatScaLAPACKCheckLayout(A->cmap, &flg));
-  PetscCheck(flg, A->cmap->comm, PETSC_ERR_SUP, "MATSCALAPACK must have equal local column sizes in all processes (except possibly the last one), consider using MatCreateScaLAPACK");
+  PetscCheck(flg == PETSC_TRUE, A->cmap->comm, PETSC_ERR_SUP, "MATSCALAPACK must have equal local column sizes in all processes (except possibly the last one), consider using MatCreateScaLAPACK");
 
   /* compute local sizes */
   PetscCall(PetscBLASIntCast(A->rmap->N, &a->M));
@@ -1282,7 +1265,7 @@ static PetscErrorCode MatAssemblyBegin_ScaLAPACK(Mat A, MatAssemblyType type)
   PetscInt nstash, reallocs;
 
   PetscFunctionBegin;
-  if (A->nooffprocentries) PetscFunctionReturn(PETSC_SUCCESS);
+  if (A->nooffprocentries == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MatStashScatterBegin_Private(A, &A->stash, NULL));
   PetscCall(MatStashGetInfo_Private(&A->stash, &nstash, &reallocs));
   PetscCall(PetscInfo(A, "Stash has %" PetscInt_FMT " entries, uses %" PetscInt_FMT " mallocs.\n", nstash, reallocs));
@@ -1293,16 +1276,16 @@ static PetscErrorCode MatAssemblyEnd_ScaLAPACK(Mat A, MatAssemblyType type)
 {
   Mat_ScaLAPACK *a = (Mat_ScaLAPACK *)A->data;
   PetscMPIInt    n;
-  PetscInt       i, flg, *row, *col;
+  PetscInt       flg, *row, *col;
   PetscScalar   *val;
   PetscBLASInt   gridx, gcidx, lridx, lcidx, rsrc, csrc;
 
   PetscFunctionBegin;
-  if (A->nooffprocentries) PetscFunctionReturn(PETSC_SUCCESS);
+  if (A->nooffprocentries == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   while (1) {
     PetscCall(MatStashScatterGetMesg_Private(&A->stash, &n, &row, &col, &val, &flg));
     if (!flg) break;
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       PetscCall(PetscBLASIntCast(row[i] + 1, &gridx));
       PetscCall(PetscBLASIntCast(col[i] + 1, &gcidx));
       PetscCallBLAS("SCALAPACKinfog2l", SCALAPACKinfog2l_(&gridx, &gcidx, a->desc, &a->grid->nprow, &a->grid->npcol, &a->grid->myrow, &a->grid->mycol, &lridx, &lcidx, &rsrc, &csrc));
@@ -1490,9 +1473,9 @@ static struct _MatOps MatOps_Values = {MatSetValues_ScaLAPACK,
 
 static PetscErrorCode MatStashScatterBegin_ScaLAPACK(Mat mat, MatStash *stash, PetscInt *owners)
 {
-  PetscInt          *owner, *startv, *starti, bs2;
-  PetscInt           size = stash->size, nsends;
-  PetscInt          *sindices, **rindices, j, l;
+  PetscInt          *owner, *startv, *starti, *sindices;
+  PetscInt           bs2, size = stash->size, nsends, j;
+  PetscInt         **rindices;
   PetscScalar      **rvalues, *svalues;
   MPI_Comm           comm = stash->comm;
   MPI_Request       *send_waits, *recv_waits, *recv_waits1, *recv_waits2;
@@ -1519,9 +1502,9 @@ static PetscErrorCode MatStashScatterBegin_ScaLAPACK(Mat mat, MatStash *stash, P
 
   ii = j = 0;
   space  = stash->space_head;
-  while (space) {
+  while (space != NULL) {
     space_next = space->next;
-    for (l = 0; l < space->local_used; l++) {
+    for (PetscInt l = 0; l < space->local_used; l++) {
       PetscCall(PetscBLASIntCast(space->idx[l] + 1, &gridx));
       PetscCall(PetscBLASIntCast(space->idy[l] + 1, &gcidx));
       PetscCallBLAS("SCALAPACKinfog2l", SCALAPACKinfog2l_(&gridx, &gcidx, a->desc, &a->grid->nprow, &a->grid->npcol, &a->grid->myrow, &a->grid->mycol, &lridx, &lcidx, &rsrc, &csrc));
@@ -1577,16 +1560,15 @@ static PetscErrorCode MatStashScatterBegin_ScaLAPACK(Mat mat, MatStash *stash, P
 
   ii    = 0;
   space = stash->space_head;
-  while (space) {
+  while (space != NULL) {
     space_next = space->next;
     sp_idx     = space->idx;
     sp_idy     = space->idy;
     sp_val     = space->val;
-    for (l = 0; l < space->local_used; l++) {
+    for (PetscInt l = 0; l < space->local_used; l++) {
       j = owner[ii];
-      if (bs2 == 1) {
-        svalues[startv[j]] = sp_val[l];
-      } else {
+      if (bs2 == 1) svalues[startv[j]] = sp_val[l];
+      else {
         PetscScalar *buf1, *buf2;
         buf1 = svalues + bs2 * startv[j];
         buf2 = space->val + bs2 * l;
@@ -1648,7 +1630,7 @@ static PetscErrorCode MatScaLAPACKSetBlockSizes_ScaLAPACK(Mat A, PetscInt mb, Pe
   Mat_ScaLAPACK *a = (Mat_ScaLAPACK *)A->data;
 
   PetscFunctionBegin;
-  PetscCheck(!A->preallocated, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Cannot change block sizes after MatSetUp");
+  PetscCheck(A->preallocated == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Cannot change block sizes after MatSetUp");
   PetscCheck(mb >= 1 || mb == PETSC_DECIDE, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "mb %" PetscInt_FMT " must be at least 1", mb);
   PetscCheck(nb >= 1 || nb == PETSC_DECIDE, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "nb %" PetscInt_FMT " must be at least 1", nb);
   PetscCall(PetscBLASIntCast((mb == PETSC_DECIDE) ? DEFAULT_BLOCKSIZE : mb, &a->mb));
@@ -1689,8 +1671,8 @@ static PetscErrorCode MatScaLAPACKGetBlockSizes_ScaLAPACK(Mat A, PetscInt *mb, P
   Mat_ScaLAPACK *a = (Mat_ScaLAPACK *)A->data;
 
   PetscFunctionBegin;
-  if (mb) *mb = a->mb;
-  if (nb) *nb = a->nb;
+  if (mb != NULL) *mb = a->mb;
+  if (nb != NULL) *nb = a->nb;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1786,7 +1768,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_ScaLAPACK(Mat A)
 
     PetscOptionsBegin(PetscObjectComm((PetscObject)A), ((PetscObject)A)->prefix, "ScaLAPACK Grid Options", "Mat");
     PetscCall(PetscOptionsInt("-mat_scalapack_grid_height", "Grid Height", "None", grid->nprow, &optv1, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCheck(size % optv1 == 0, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_INCOMP, "Grid Height %" PetscInt_FMT " must evenly divide CommSize %d", optv1, size);
       PetscCall(PetscBLASIntCast(optv1, &grid->nprow));
     }
@@ -1819,7 +1801,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_ScaLAPACK(Mat A)
 
   PetscOptionsBegin(PetscObjectComm((PetscObject)A), NULL, "ScaLAPACK Options", "Mat");
   PetscCall(PetscOptionsIntArray("-mat_scalapack_block_sizes", "Size of the blocks to use (one or two comma-separated integers)", "MatCreateScaLAPACK", array, &k, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     a->mb = (PetscMPIInt)array[0];
     a->nb = (k > 1) ? (PetscMPIInt)array[1] : a->mb;
   }

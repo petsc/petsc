@@ -227,7 +227,7 @@ PetscErrorCode PetscDeviceDestroy(PetscDevice *device)
 {
   PetscFunctionBegin;
   PetscAssertPointer(device, 1);
-  if (!*device) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*device == nullptr) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidDevice(*device, 1);
   PetscCall(PetscDeviceDereference_Internal(*device));
   if ((*device)->refcnt) {
@@ -304,7 +304,7 @@ PetscErrorCode PetscDeviceView(PetscDevice device, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidDevice(device, 1);
-  if (viewer) {
+  if (viewer != nullptr) {
     PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
     PetscCall(PetscObjectTypeCompare(PetscObjectCast(viewer), PETSCVIEWERASCII, &isascii));
   } else {
@@ -312,7 +312,7 @@ PetscErrorCode PetscDeviceView(PetscDevice device, PetscViewer viewer)
     isascii = PETSC_TRUE;
   }
 
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     auto        dtype = PETSC_DEVICE_HOST;
     MPI_Comm    comm;
     PetscMPIInt size;
@@ -333,7 +333,7 @@ PetscErrorCode PetscDeviceView(PetscDevice device, PetscViewer viewer)
   // see if impls has extra viewer stuff
   PetscTryTypeMethod(device, view, sub);
 
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     // undo the ASCII specific stuff
     PetscCall(PetscViewerASCIIPopTab(sub));
     PetscCall(PetscViewerRestoreSubViewer(viewer, PETSC_COMM_SELF, &sub));
@@ -472,11 +472,11 @@ PetscErrorCode PetscDeviceInitializeDefaultDevice_Internal(PetscDeviceType type,
 {
   PetscFunctionBegin;
   PetscValidDeviceType(type, 1);
-  if (PetscUnlikely(!PetscDeviceInitialized(type))) {
+  if (PetscUnlikely(PetscDeviceInitialized(type) == PETSC_FALSE)) {
     auto &dev  = defaultDevices[type].first;
     auto &init = defaultDevices[type].second;
 
-    PetscAssert(!dev, PETSC_COMM_SELF, PETSC_ERR_MEM, "Trying to overwrite existing default device of type %s", PetscDeviceTypes[type]);
+    PetscAssert(dev == nullptr, PETSC_COMM_SELF, PETSC_ERR_MEM, "Trying to overwrite existing default device of type %s", PetscDeviceTypes[type]);
     PetscCall(PetscDeviceCreate(type, defaultDeviceId, &dev));
     PetscCall(PetscDeviceConfigure(dev));
     init = true;
@@ -533,7 +533,7 @@ PetscErrorCode PetscDeviceInitialize(PetscDeviceType type)
 @*/
 PetscBool PetscDeviceInitialized(PetscDeviceType type)
 {
-  return static_cast<PetscBool>(PetscDeviceConfiguredFor_Internal(type) && defaultDevices[type].second);
+  return static_cast<PetscBool>(PetscDeviceConfiguredFor_Internal(type) == PETSC_TRUE && defaultDevices[type].second);
 }
 
 /* Get the default PetscDevice for a particular type and constructs them if lazily initialized. */
@@ -584,7 +584,7 @@ namespace
 PetscErrorCode PetscDeviceInitializeTypeFromOptions_Private(MPI_Comm comm, PetscDeviceType type, PetscInt defaultDeviceId, PetscBool defaultView, PetscDeviceInitType *defaultInitType)
 {
   PetscFunctionBegin;
-  if (!PetscDeviceConfiguredFor_Internal(type)) {
+  if (PetscDeviceConfiguredFor_Internal(type) == PETSC_FALSE) {
     PetscCall(PetscInfo(nullptr, "PetscDeviceType %s not available\n", PetscDeviceTypes[type]));
     defaultDevices[type].first = nullptr;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -604,10 +604,10 @@ PetscErrorCode PetscDeviceInitializeTypeFromOptions_Private(MPI_Comm comm, Petsc
     defaultInitType, defaultView  and defaultDeviceId now represent what the individual TYPES
     have decided to initialize as
   */
-  if ((*defaultInitType == PETSC_DEVICE_INIT_EAGER) || defaultView) {
+  if ((*defaultInitType == PETSC_DEVICE_INIT_EAGER) || defaultView == PETSC_TRUE) {
     PetscCall(PetscInfo(nullptr, "Eagerly initializing %s PetscDevice\n", PetscDeviceTypes[type]));
     PetscCall(PetscDeviceInitializeDefaultDevice_Internal(type, defaultDeviceId));
-    if (defaultView) PetscCall(PetscDeviceView(defaultDevices[type].first, nullptr));
+    if (defaultView == PETSC_TRUE) PetscCall(PetscDeviceView(defaultDevices[type].first, nullptr));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -620,11 +620,11 @@ PetscErrorCode PetscDeviceInitializeQueryOptions_Private(MPI_Comm comm, PetscDev
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsHasName(nullptr, nullptr, "-log_view_gpu_time", &flg));
-  if (flg) PetscCall(PetscLogGpuTime());
+  if (flg == PETSC_TRUE) PetscCall(PetscLogGpuTime());
   PetscCall(PetscOptionsHasName(nullptr, nullptr, "-log_view_gpu_energy_meter", &flg));
-  if (flg) PetscCall(PetscLogGpuEnergyMeter());
+  if (flg == PETSC_TRUE) PetscCall(PetscLogGpuEnergyMeter());
   PetscCall(PetscOptionsHasName(nullptr, nullptr, "-log_view_gpu_energy", &flg));
-  if (flg) PetscCall(PetscLogGpuEnergy());
+  if (flg == PETSC_TRUE) PetscCall(PetscLogGpuEnergy());
 
   PetscOptionsBegin(comm, nullptr, "PetscDevice Options", "Sys");
   PetscCall(PetscOptionsEList("-device_enable", "How (or whether) to initialize PetscDevices", "PetscDeviceInitialize", PetscDeviceInitTypes, 3, PetscDeviceInitTypes[initIdx], &initIdx, nullptr));
@@ -639,8 +639,8 @@ PetscErrorCode PetscDeviceInitializeQueryOptions_Private(MPI_Comm comm, PetscDev
     *defaultView  = PETSC_FALSE;
     initDeviceIdx = PETSC_DEVICE_HOST;
   } else {
-    *defaultView = static_cast<PetscBool>(*defaultView && flg);
-    if (*defaultView) initIdx = PETSC_DEVICE_INIT_EAGER;
+    *defaultView = static_cast<PetscBool>(*defaultView == PETSC_TRUE && flg == PETSC_TRUE);
+    if (*defaultView == PETSC_TRUE) initIdx = PETSC_DEVICE_INIT_EAGER;
   }
   *defaultInitType         = PetscDeviceInitTypeCast(initIdx);
   *deviceContextInitDevice = PetscDeviceTypeCast(initDeviceIdx);
@@ -674,7 +674,7 @@ PetscErrorCode PetscDeviceFinalize_Private()
       for (auto &&device : defaultDevices) {
         const auto dev = device.first;
 
-        PetscCheck(!dev, PETSC_COMM_WORLD, PETSC_ERR_COR, "Device of type '%s' had reference count %" PetscInt_FMT " and was not fully destroyed during PetscFinalize()", PetscDeviceTypes[dev->type], dev->refcnt);
+        PetscCheck(dev == nullptr, PETSC_COMM_WORLD, PETSC_ERR_COR, "Device of type '%s' had reference count %" PetscInt_FMT " and was not fully destroyed during PetscFinalize()", PetscDeviceTypes[dev->type], dev->refcnt);
       }
       PetscFunctionReturn(PETSC_SUCCESS);
     }));
@@ -747,16 +747,17 @@ PetscErrorCode PetscDeviceInitializeFromOptions_Internal(MPI_Comm comm)
     auto       initType   = defaultInitType;
 
     PetscCall(PetscDeviceInitializeTypeFromOptions_Private(comm, deviceType, defaultDeviceId, defaultView, &initType));
-    if (PetscDeviceConfiguredFor_Internal(deviceType)) {
+    if (PetscDeviceConfiguredFor_Internal(deviceType) == PETSC_TRUE) {
       if (initType == PETSC_DEVICE_INIT_EAGER) {
         initializeDeviceContextEagerly = PETSC_TRUE;
         // only update the default device if the user hasn't set it previously
-        if (!defaultDeviceIdSet) {
+        if (defaultDeviceIdSet == PETSC_FALSE) {
           deviceContextInitDevice = deviceType;
           PetscCall(PetscInfo(nullptr, "PetscDevice %s set as default device type due to eager initialization\n", PetscDeviceTypes[deviceType]));
         }
       } else if (initType == PETSC_DEVICE_INIT_NONE) {
-        if (deviceType != PETSC_DEVICE_HOST) PetscCheck(!defaultDeviceIdSet || (deviceType != deviceContextInitDevice), comm, PETSC_ERR_USER_INPUT, "Cannot explicitly disable the device set as default device type (%s)", PetscDeviceTypes[deviceType]);
+        if (deviceType != PETSC_DEVICE_HOST)
+          PetscCheck(defaultDeviceIdSet == PETSC_FALSE || (deviceType != deviceContextInitDevice), comm, PETSC_ERR_USER_INPUT, "Cannot explicitly disable the device set as default device type (%s)", PetscDeviceTypes[deviceType]);
       }
     }
   }
@@ -779,11 +780,11 @@ PetscErrorCode PetscDeviceInitializeFromOptions_Internal(MPI_Comm comm)
     PetscCall(PetscDeviceContextQueryOptions_Internal(PetscOptionsObject, dtype, stype));
     PetscOptionsEnd();
 
-    if (dtype.second) PetscCall(PetscDeviceContextSetRootDeviceType_Internal(dtype.first));
-    if (stype.second) PetscCall(PetscDeviceContextSetRootStreamType_Internal(stype.first));
+    if (dtype.second == PETSC_TRUE) PetscCall(PetscDeviceContextSetRootDeviceType_Internal(dtype.first));
+    if (stype.second == PETSC_TRUE) PetscCall(PetscDeviceContextSetRootStreamType_Internal(stype.first));
   }
 
-  if (initializeDeviceContextEagerly) {
+  if (initializeDeviceContextEagerly == PETSC_TRUE) {
     PetscDeviceContext dctx;
 
     PetscCall(PetscInfo(nullptr, "Eagerly initializing PetscDeviceContext with %s device\n", PetscDeviceTypes[deviceContextInitDevice]));

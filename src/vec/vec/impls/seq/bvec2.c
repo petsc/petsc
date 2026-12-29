@@ -71,22 +71,22 @@ PetscErrorCode VecPointwiseMaxAbs_Seq(Vec win, Vec xin, Vec yin)
 
 PetscErrorCode VecPointwiseMult_Seq(Vec win, Vec xin, Vec yin)
 {
-  PetscInt     n = win->map->n, i;
+  PetscInt     n = win->map->n;
   PetscScalar *ww, *xx, *yy; /* cannot make xx or yy const since might be ww */
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(xin, (const PetscScalar **)&xx));
   PetscCall(VecGetArrayRead(yin, (const PetscScalar **)&yy));
   PetscCall(VecGetArray(win, &ww));
-  if (ww == xx) {
-    for (i = 0; i < n; i++) ww[i] *= yy[i];
-  } else if (ww == yy) {
-    for (i = 0; i < n; i++) ww[i] *= xx[i];
-  } else {
+  if (ww == xx)
+    for (PetscInt i = 0; i < n; i++) ww[i] *= yy[i];
+  else if (ww == yy)
+    for (PetscInt i = 0; i < n; i++) ww[i] *= xx[i];
+  else {
 #if PetscDefined(USE_FORTRAN_KERNEL_XTIMESY)
     fortranxtimesy_(xx, yy, ww, &n);
 #else
-    for (i = 0; i < n; i++) ww[i] = xx[i] * yy[i];
+    for (PetscInt i = 0; i < n; i++) ww[i] = xx[i] * yy[i];
 #endif
   }
   PetscCall(VecRestoreArrayRead(xin, (const PetscScalar **)&xx));
@@ -217,11 +217,8 @@ PetscErrorCode VecNorm_Seq(Vec xin, NormType type, PetscReal *z)
     PetscCall(VecGetArrayRead(xin, &xx));
     if (type == NORM_2 || type == NORM_FROBENIUS) {
     NORM_1_AND_2_DOING_NORM_2:
-      if (PetscDefined(USE_REAL___FP16)) {
-        PetscCallBLAS("BLASnrm2", ztmp[type == NORM_1_AND_2] = BLASnrm2_(&bn, xx, &one));
-      } else {
-        PetscCallBLAS("BLASdot", ztmp[type == NORM_1_AND_2] = PetscSqrtReal(PetscRealPart(BLASdot_(&bn, xx, &one, xx, &one))));
-      }
+      if (PetscDefined(USE_REAL___FP16)) PetscCallBLAS("BLASnrm2", ztmp[type == NORM_1_AND_2] = BLASnrm2_(&bn, xx, &one));
+      else PetscCallBLAS("BLASdot", ztmp[type == NORM_1_AND_2] = PetscSqrtReal(PetscRealPart(BLASdot_(&bn, xx, &one, xx, &one))));
       PetscCall(PetscLogFlops(2.0 * n - 1));
     } else if (type == NORM_INFINITY) {
       for (PetscInt i = 0; i < n; ++i) {
@@ -238,9 +235,7 @@ PetscErrorCode VecNorm_Seq(Vec xin, NormType type, PetscReal *z)
         // BLASasum() returns the nonstandard 1 norm of the 1 norm of the complex entries so we
         // provide a custom loop instead
         for (PetscInt i = 0; i < n; ++i) ztmp[0] += PetscAbsScalar(xx[i]);
-      } else {
-        PetscCallBLAS("BLASasum", ztmp[0] = BLASasum_(&bn, xx, &one));
-      }
+      } else PetscCallBLAS("BLASasum", ztmp[0] = BLASasum_(&bn, xx, &one));
       PetscCall(PetscLogFlops(n - 1.0));
       /* slight reshuffle so we can skip getting the array again (but still log the flops) if we
          do norm2 after this */
@@ -255,7 +250,7 @@ PetscErrorCode VecNorm_Seq(Vec xin, NormType type, PetscReal *z)
 
 static PetscErrorCode VecView_Seq_ASCII(Vec xin, PetscViewer viewer)
 {
-  PetscInt           i, n = xin->map->n;
+  PetscInt           n = xin->map->n;
   const char        *name;
   PetscViewerFormat  format;
   const PetscScalar *xv;
@@ -266,18 +261,14 @@ static PetscErrorCode VecView_Seq_ASCII(Vec xin, PetscViewer viewer)
   if (format == PETSC_VIEWER_ASCII_MATLAB) {
     PetscCall(PetscObjectGetName((PetscObject)xin, &name));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%s = [\n", name));
-    for (i = 0; i < n; i++) {
-      if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) > 0.0) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e + %18.16ei\n", (double)PetscRealPart(xv[i]), (double)PetscImaginaryPart(xv[i])));
-      } else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) < 0.0) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e - %18.16ei\n", (double)PetscRealPart(xv[i]), -(double)PetscImaginaryPart(xv[i])));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e\n", (double)PetscRealPart(xv[i])));
-      }
+    for (PetscInt i = 0; i < n; i++) {
+      if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) > 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e + %18.16ei\n", (double)PetscRealPart(xv[i]), (double)PetscImaginaryPart(xv[i])));
+      else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) < 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e - %18.16ei\n", (double)PetscRealPart(xv[i]), -(double)PetscImaginaryPart(xv[i])));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e\n", (double)PetscRealPart(xv[i])));
     }
     PetscCall(PetscViewerASCIIPrintf(viewer, "];\n"));
   } else if (format == PETSC_VIEWER_ASCII_SYMMODU) {
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       if (PetscDefined(USE_COMPLEX)) PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e %18.16e\n", (double)PetscRealPart(xv[i]), (double)PetscImaginaryPart(xv[i])));
       else PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e\n", (double)PetscRealPart(xv[i])));
     }
@@ -287,7 +278,7 @@ static PetscErrorCode VecView_Seq_ASCII(Vec xin, PetscViewer viewer)
     PetscCall(VecGetBlockSize(xin, &bs));
     PetscCheck(bs >= 1 && bs <= 3, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PCICE can only handle up to 3D objects, but vector dimension is %" PetscInt_FMT, bs);
     PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT "\n", xin->map->N / bs));
-    for (i = 0; i < n / bs; i++) {
+    for (PetscInt i = 0; i < n / bs; i++) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "%7" PetscInt_FMT "   ", i + 1));
       for (PetscInt b = 0; b < bs; b++) {
         if (b > 0) PetscCall(PetscViewerASCIIPrintf(viewer, " "));
@@ -300,7 +291,7 @@ static PetscErrorCode VecView_Seq_ASCII(Vec xin, PetscViewer viewer)
   } else if (format == PETSC_VIEWER_ASCII_GLVIS) {
     /* GLVis ASCII visualization/dump: this function mimics mfem::GridFunction::Save() */
     const PetscScalar      *array;
-    PetscInt                i, n, vdim, ordering = 1; /* mfem::FiniteElementSpace::Ordering::byVDIM */
+    PetscInt                n, vdim, ordering = 1; /* mfem::FiniteElementSpace::Ordering::byVDIM */
     PetscContainer          glvis_container;
     PetscViewerGLVisVecInfo glvis_vec_info;
     PetscViewerGLVisInfo    glvis_info;
@@ -309,7 +300,7 @@ static PetscErrorCode VecView_Seq_ASCII(Vec xin, PetscViewer viewer)
     PetscCall(VecGetBlockSize(xin, &vdim));
     PetscCall(PetscViewerASCIIPrintf(viewer, "FiniteElementSpace\n"));
     PetscCall(PetscObjectQuery((PetscObject)xin, "_glvis_info_container", (PetscObject *)&glvis_container));
-    PetscCheck(glvis_container, PetscObjectComm((PetscObject)xin), PETSC_ERR_PLIB, "Missing GLVis container");
+    PetscCheck(glvis_container != NULL, PetscObjectComm((PetscObject)xin), PETSC_ERR_PLIB, "Missing GLVis container");
     PetscCall(PetscContainerGetPointer(glvis_container, &glvis_vec_info));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%s\n", glvis_vec_info->fec_type));
     PetscCall(PetscViewerASCIIPrintf(viewer, "VDim: %" PetscInt_FMT "\n", vdim));
@@ -317,12 +308,12 @@ static PetscErrorCode VecView_Seq_ASCII(Vec xin, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
     /* mfem::Vector::Print() */
     PetscCall(PetscObjectQuery((PetscObject)viewer, "_glvis_info_container", (PetscObject *)&glvis_container));
-    PetscCheck(glvis_container, PetscObjectComm((PetscObject)viewer), PETSC_ERR_PLIB, "Missing GLVis container");
+    PetscCheck(glvis_container != NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_PLIB, "Missing GLVis container");
     PetscCall(PetscContainerGetPointer(glvis_container, &glvis_info));
-    if (glvis_info->enabled) {
+    if (glvis_info->enabled == PETSC_TRUE) {
       PetscCall(VecGetLocalSize(xin, &n));
       PetscCall(VecGetArrayRead(xin, &array));
-      for (i = 0; i < n; i++) {
+      for (PetscInt i = 0; i < n; i++) {
         PetscCall(PetscViewerASCIIPrintf(viewer, glvis_info->fmt, (double)PetscRealPart(array[i])));
         PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
       }
@@ -331,15 +322,11 @@ static PetscErrorCode VecView_Seq_ASCII(Vec xin, PetscViewer viewer)
   } else if (format == PETSC_VIEWER_ASCII_INFO || format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
     /* No info */
   } else {
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       if (format == PETSC_VIEWER_ASCII_INDEX) PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT ": ", i));
-      if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) > 0.0) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "%g + %g i\n", (double)PetscRealPart(xv[i]), (double)PetscImaginaryPart(xv[i])));
-      } else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) < 0.0) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "%g - %g i\n", (double)PetscRealPart(xv[i]), -(double)PetscImaginaryPart(xv[i])));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "%g\n", (double)PetscRealPart(xv[i])));
-      }
+      if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) > 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%g + %g i\n", (double)PetscRealPart(xv[i]), (double)PetscImaginaryPart(xv[i])));
+      else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) < 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%g - %g i\n", (double)PetscRealPart(xv[i]), -(double)PetscImaginaryPart(xv[i])));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "%g\n", (double)PetscRealPart(xv[i])));
     }
   }
   PetscCall(PetscViewerFlush(viewer));
@@ -353,7 +340,7 @@ static PetscErrorCode VecView_Seq_Draw_LG(Vec xin, PetscViewer v)
   PetscDraw          draw;
   PetscBool          isnull;
   PetscDrawLG        lg;
-  PetscInt           i, c, bs = xin->map->bs, n = xin->map->n / bs;
+  PetscInt           bs = xin->map->bs, n = xin->map->n / bs;
   const PetscScalar *xv;
   PetscReal         *xx, *yy, xmin, xmax, h;
   int                colors[] = {PETSC_DRAW_RED};
@@ -364,14 +351,14 @@ static PetscErrorCode VecView_Seq_Draw_LG(Vec xin, PetscViewer v)
   PetscFunctionBegin;
   PetscCall(PetscViewerDrawGetDraw(v, 0, &draw));
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscObjectGetName((PetscObject)xin, &name));
   PetscCall(PetscDrawSetTitle(draw, name));
   PetscCall(PetscViewerGetFormat(v, &format));
   PetscCall(PetscMalloc2(n, &xx, n, &yy));
   PetscCall(VecGetArrayRead(xin, &xv));
-  for (c = 0; c < bs; c++) {
+  for (PetscInt c = 0; c < bs; c++) {
     PetscCall(PetscViewerDrawGetDrawLG(v, c, &lg));
     PetscCall(PetscDrawLGReset(lg));
     PetscCall(PetscDrawLGSetDimension(lg, 1));
@@ -380,11 +367,10 @@ static PetscErrorCode VecView_Seq_Draw_LG(Vec xin, PetscViewer v)
       PetscCall(PetscDrawLGGetAxis(lg, &axis));
       PetscCall(PetscDrawAxisGetLimits(axis, &xmin, &xmax, NULL, NULL));
       h = (xmax - xmin) / n;
-      for (i = 0; i < n; i++) xx[i] = i * h + 0.5 * h; /* cell center */
-    } else {
-      for (i = 0; i < n; i++) xx[i] = (PetscReal)i;
-    }
-    for (i = 0; i < n; i++) yy[i] = PetscRealPart(xv[c + i * bs]);
+      for (PetscInt i = 0; i < n; i++) xx[i] = i * h + 0.5 * h; /* cell center */
+    } else
+      for (PetscInt i = 0; i < n; i++) xx[i] = (PetscReal)i;
+    for (PetscInt i = 0; i < n; i++) yy[i] = PetscRealPart(xv[c + i * bs]);
 
     PetscCall(PetscDrawLGAddPoints(lg, n, &xx, &yy));
     PetscCall(PetscDrawLGDraw(lg));
@@ -403,7 +389,7 @@ static PetscErrorCode VecView_Seq_Draw(Vec xin, PetscViewer v)
   PetscFunctionBegin;
   PetscCall(PetscViewerDrawGetDraw(v, 0, &draw));
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(VecView_Seq_Draw_LG(xin, v));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -462,25 +448,23 @@ PetscErrorCode VecView_Seq(Vec xin, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERADIOS, &isadios));
 #endif
 
-  if (isdraw) {
-    PetscCall(VecView_Seq_Draw(xin, viewer));
-  } else if (isascii) {
-    PetscCall(VecView_Seq_ASCII(xin, viewer));
-  } else if (isbinary) {
+  if (isdraw == PETSC_TRUE) PetscCall(VecView_Seq_Draw(xin, viewer));
+  else if (isascii == PETSC_TRUE) PetscCall(VecView_Seq_ASCII(xin, viewer));
+  else if (isbinary == PETSC_TRUE) {
     PetscCall(VecView_Seq_Binary(xin, viewer));
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
     PetscCall(VecView_MPI_HDF5(xin, viewer)); /* Reusing VecView_MPI_HDF5 ... don't want code duplication*/
 #endif
 #if PetscDefined(HAVE_ADIOS)
-  } else if (isadios) {
+  } else if (isadios == PETSC_TRUE) {
     PetscCall(VecView_MPI_ADIOS(xin, viewer)); /* Reusing VecView_MPI_ADIOS ... don't want code duplication*/
 #endif
 #if PetscDefined(HAVE_MATLAB)
-  } else if (ismatlab) {
+  } else if (ismatlab == PETSC_TRUE) {
     PetscCall(VecView_Seq_Matlab(xin, viewer));
 #endif
-  } else if (isglvis) PetscCall(VecView_GLVis(xin, viewer));
+  } else if (isglvis == PETSC_TRUE) PetscCall(VecView_GLVis(xin, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -492,7 +476,7 @@ PetscErrorCode VecGetValues_Seq(Vec xin, PetscInt ni, const PetscInt ix[], Petsc
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(xin, &xx));
   for (PetscInt i = 0; i < ni; ++i) {
-    if (ignorenegidx && (ix[i] < 0)) continue;
+    if (ignorenegidx == PETSC_TRUE && (ix[i] < 0)) continue;
     if (PetscDefined(USE_DEBUG)) {
       PetscCheck(ix[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT " cannot be negative", ix[i]);
       PetscCheck(ix[i] < xin->map->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT ", should be less than %" PetscInt_FMT, ix[i], xin->map->n);
@@ -514,17 +498,14 @@ PetscErrorCode VecSetValues_Seq(Vec xin, PetscInt ni, const PetscInt ix[], const
   // unless we are replacing the entire array -- we need to copy them up
   PetscCall(VecGetArray(xin, &xx));
   for (PetscInt i = 0; i < ni; i++) {
-    if (ignorenegidx && (ix[i] < 0)) continue;
-    PetscScalar yv = y ? y[i] : 0.0;
+    if (ignorenegidx == PETSC_TRUE && (ix[i] < 0)) continue;
+    PetscScalar yv = y != NULL ? y[i] : 0.0;
     if (PetscDefined(USE_DEBUG)) {
       PetscCheck(ix[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT " cannot be negative", ix[i]);
       PetscCheck(ix[i] < xin->map->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT ", should be less than %" PetscInt_FMT, ix[i], xin->map->n);
     }
-    if (m == INSERT_VALUES) {
-      xx[ix[i]] = yv;
-    } else {
-      xx[ix[i]] += yv;
-    }
+    if (m == INSERT_VALUES) xx[ix[i]] = yv;
+    else xx[ix[i]] += yv;
   }
   PetscCall(VecRestoreArray(xin, &xx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -545,11 +526,8 @@ PetscErrorCode VecSetValuesBlocked_Seq(Vec xin, PetscInt ni, const PetscInt ix[]
     if (start < 0) continue;
     PetscCheck(start < xin->map->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT ", should be less than %" PetscInt_FMT, start, xin->map->n);
     for (PetscInt j = 0; j < bs; j++) {
-      if (m == INSERT_VALUES) {
-        xx[start + j] = yin ? yin[j] : 0.0;
-      } else {
-        xx[start + j] += yin ? yin[j] : 0.0;
-      }
+      if (m == INSERT_VALUES) xx[start + j] = yin != NULL ? yin[j] : 0.0;
+      else xx[start + j] += yin != NULL ? yin[j] : 0.0;
     }
   }
   PetscCall(VecRestoreArray(xin, &xx));
@@ -561,7 +539,7 @@ static PetscErrorCode VecResetPreallocationCOO_Seq(Vec x)
   Vec_Seq *vs = (Vec_Seq *)x->data;
 
   PetscFunctionBegin;
-  if (vs) {
+  if (vs != NULL) {
     PetscCall(PetscFree(vs->jmap1)); /* Destroy old stuff */
     PetscCall(PetscFree(vs->perm1));
   }
@@ -588,7 +566,7 @@ PetscErrorCode VecSetPreallocationCOO_Seq(Vec x, PetscCount coo_n, const PetscIn
   nneg = k;
 
   PetscCall(VecGetLocalSize(x, &m));
-  PetscCheck(!nneg || x->stash.ignorenegidx, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Found a negative index in VecSetPreallocateCOO() but VEC_IGNORE_NEGATIVE_INDICES was not set");
+  PetscCheck(!nneg || x->stash.ignorenegidx == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Found a negative index in VecSetPreallocateCOO() but VEC_IGNORE_NEGATIVE_INDICES was not set");
   PetscCheck(!coo_n || i[coo_n - 1] < m, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Found index (%" PetscInt_FMT ") greater than the size of the vector (%" PetscInt_FMT ") in VecSetPreallocateCOO()", i[coo_n - 1], m);
 
   PetscCall(PetscCalloc1(m + 1, &jmap1));
@@ -637,7 +615,7 @@ PetscErrorCode VecDestroy_Seq(Vec v)
 
   PetscFunctionBegin;
   PetscCall(PetscLogObjectState((PetscObject)v, "Length=%" PetscInt_FMT, v->map->n));
-  if (vs) PetscCall(PetscShmgetDeallocateArray((void **)&vs->array_allocated));
+  if (vs != NULL) PetscCall(PetscShmgetDeallocateArray((void **)&vs->array_allocated));
   PetscCall(VecResetPreallocationCOO_Seq(v));
   PetscCall(PetscObjectComposeFunction((PetscObject)v, "PetscMatlabEnginePut_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)v, "PetscMatlabEngineGet_C", NULL));
@@ -845,21 +823,21 @@ PetscErrorCode VecCreate_Seq_Private(Vec v, const PetscScalar array[])
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-vec_maxpy_use_gemv", &maxpy_use_gemv, NULL));
 
   // allocate multiple vectors together
-  if (mdot_use_gemv || maxpy_use_gemv) v->ops[0].duplicatevecs = VecDuplicateVecs_Seq_GEMV;
+  if (mdot_use_gemv == PETSC_TRUE || maxpy_use_gemv == PETSC_TRUE) v->ops[0].duplicatevecs = VecDuplicateVecs_Seq_GEMV;
 
-  if (mdot_use_gemv) {
+  if (mdot_use_gemv == PETSC_TRUE) {
     v->ops[0].mdot        = VecMDot_Seq_GEMV;
     v->ops[0].mdot_local  = VecMDot_Seq_GEMV;
     v->ops[0].mtdot       = VecMTDot_Seq_GEMV;
     v->ops[0].mtdot_local = VecMTDot_Seq_GEMV;
   }
-  if (maxpy_use_gemv) v->ops[0].maxpy = VecMAXPY_Seq_GEMV;
+  if (maxpy_use_gemv == PETSC_TRUE) v->ops[0].maxpy = VecMAXPY_Seq_GEMV;
 
   v->data            = (void *)s;
   v->petscnative     = PETSC_TRUE;
   s->array           = (PetscScalar *)array;
   s->array_allocated = NULL;
-  if (array) v->offloadmask = PETSC_OFFLOAD_CPU;
+  if (array != NULL) v->offloadmask = PETSC_OFFLOAD_CPU;
 
   PetscCall(PetscLayoutSetUp(v->map));
   PetscCall(PetscObjectChangeTypeName((PetscObject)v, VECSEQ));

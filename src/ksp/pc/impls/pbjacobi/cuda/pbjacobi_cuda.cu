@@ -16,18 +16,18 @@ __global__ static void MatMultBatched(PetscInt bs, PetscInt mbs, const PetscScal
   for (; row < bs * mbs; row += gridSize) {
     const PetscScalar *Ap, *xp;
     PetscScalar       *yp;
-    PetscInt           i, j, k;
+    PetscInt           i, k;
 
-    k  = row / bs;                               /* k-th block */
-    i  = row % bs;                               /* this thread deals with i-th row of the block */
-    Ap = &A[bs2 * k + i * (transpose ? bs : 1)]; /* Ap points to the first entry of i-th row */
+    k  = row / bs;                                             /* k-th block */
+    i  = row % bs;                                             /* this thread deals with i-th row of the block */
+    Ap = &A[bs2 * k + i * (transpose == PETSC_TRUE ? bs : 1)]; /* Ap points to the first entry of i-th row */
     xp = &x[bs * k];
     yp = &y[bs * k];
     /* multiply i-th row (column) with x */
     yp[i] = 0.0;
-    for (j = 0; j < bs; j++) {
+    for (PetscInt j = 0; j < bs; j++) {
       yp[i] += Ap[0] * xp[j];
-      Ap += (transpose ? 1 : bs); /* block is in column major order */
+      Ap += (transpose == PETSC_TRUE ? 1 : bs); /* block is in column major order */
     }
   }
 }
@@ -35,11 +35,10 @@ __global__ static void MatMultBatched(PetscInt bs, PetscInt mbs, const PetscScal
 
 static PetscErrorCode PCApplyOrTranspose_PBJacobi_CUDA(PC pc, Vec x, Vec y, cublasOperation_t op)
 {
-  const PetscScalar *xx;
   PetscScalar       *yy;
   PetscDeviceContext dctx;
   PC_PBJacobi       *jac = (PC_PBJacobi *)pc->data;
-  const PetscScalar *A   = (const PetscScalar *)jac->spptr;
+  const PetscScalar *xx, *A = (const PetscScalar *)jac->spptr;
   const PetscInt     bs = jac->bs, mbs = jac->mbs;
 
   PetscFunctionBegin;
@@ -114,7 +113,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_PBJacobi_CUDA(PC pc, Mat diagVB)
   size = sizeof(PetscScalar) * jac->bs * jac->bs * jac->mbs;
 
   /* PBJacobi_CUDA is simple so that we use jac->spptr as if it is diag_d */
-  if (!jac->spptr) PetscCallCUDA(cudaMalloc(&jac->spptr, size));
+  if (jac->spptr == nullptr) PetscCallCUDA(cudaMalloc(&jac->spptr, size));
   PetscCallCUDA(cudaMemcpyAsync(jac->spptr, jac->diag, size, cudaMemcpyHostToDevice, *stream));
   // Complete the upload before setup can reuse the host array.
   PetscCall(PetscDeviceContextSynchronize(dctx));

@@ -4,15 +4,15 @@ static char help[] = "Tests for periodic mesh output\n\n";
 
 PetscErrorCode CheckMesh(DM dm)
 {
-  PetscReal detJ, J[9];
-  PetscReal vol;
-  PetscInt  dim, depth, cStart, cEnd, c;
+  PetscReal detJ, vol;
+  PetscReal J[9];
+  PetscInt  dim, depth, cStart, cEnd;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexGetDepth(dm, &depth));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     PetscCall(DMPlexComputeCellGeometryFEM(dm, c, NULL, NULL, J, NULL, &detJ));
     PetscCheck(detJ > 0.0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Mesh cell %" PetscInt_FMT " is inverted, |J| = %g", c, (double)detJ);
     if (depth > 1) {
@@ -25,7 +25,7 @@ PetscErrorCode CheckMesh(DM dm)
 
 PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
   PetscCall(DMSetFromOptions(*dm));

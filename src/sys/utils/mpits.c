@@ -71,7 +71,7 @@ PetscErrorCode PetscCommBuildTwoSidedGetType(MPI_Comm comm, PetscBuildTwoSidedTy
 #if PetscDefined(HAVE_MPI_NONBLOCKING_COLLECTIVES)
 static PetscErrorCode PetscCommBuildTwoSided_Ibarrier(MPI_Comm comm, PetscMPIInt count, MPI_Datatype dtype, PetscMPIInt nto, const PetscMPIInt *toranks, const void *todata, PetscMPIInt *nfrom, PetscMPIInt **fromranks, void *fromdata)
 {
-  PetscMPIInt    nrecvs, tag, done, i;
+  PetscMPIInt    nrecvs, tag;
   MPI_Aint       lb, unitbytes;
   char          *tdata;
   MPI_Request   *sendreqs, barrier;
@@ -84,7 +84,7 @@ static PetscErrorCode PetscCommBuildTwoSided_Ibarrier(MPI_Comm comm, PetscMPIInt
   PetscCheck(lb == 0, comm, PETSC_ERR_SUP, "Datatype with nonzero lower bound %ld", (long)lb);
   tdata = (char *)todata;
   PetscCall(PetscMalloc1(nto, &sendreqs));
-  for (i = 0; i < nto; i++) PetscCallMPI(MPI_Issend((void *)(tdata + count * unitbytes * i), count, dtype, toranks[i], tag, comm, sendreqs + i));
+  for (PetscMPIInt i = 0; i < nto; i++) PetscCallMPI(MPI_Issend((void *)(tdata + count * unitbytes * i), count, dtype, toranks[i], tag, comm, sendreqs + i));
   PetscCall(PetscSegBufferCreate(sizeof(PetscMPIInt), 4, &segrank));
   PetscCall(PetscSegBufferCreate(unitbytes, 4 * count, &segdata));
 
@@ -93,7 +93,7 @@ static PetscErrorCode PetscCommBuildTwoSided_Ibarrier(MPI_Comm comm, PetscMPIInt
   /* MPICH-3.2 sometimes does not create a request in some "optimized" cases.  This is arguably a standard violation,
    * but we need to work around it. */
   barrier_started = PETSC_FALSE;
-  for (done = 0; !done;) {
+  for (PetscMPIInt done = 0; !done;) {
     PetscMPIInt flag;
     MPI_Status  status;
     PetscCallMPI(MPI_Iprobe(MPI_ANY_SOURCE, tag, comm, &flag, &status));
@@ -106,7 +106,7 @@ static PetscErrorCode PetscCommBuildTwoSided_Ibarrier(MPI_Comm comm, PetscMPIInt
       PetscCallMPI(MPI_Recv(buf, count, dtype, status.MPI_SOURCE, tag, comm, MPI_STATUS_IGNORE));
       nrecvs++;
     }
-    if (!barrier_started) {
+    if (barrier_started == PETSC_FALSE) {
       PetscMPIInt sent, nsends;
       PetscCall(PetscMPIIntCast(nto, &nsends));
       PetscCallMPI(MPI_Testall(nsends, sendreqs, &sent, MPI_STATUSES_IGNORE));
@@ -115,9 +115,7 @@ static PetscErrorCode PetscCommBuildTwoSided_Ibarrier(MPI_Comm comm, PetscMPIInt
         barrier_started = PETSC_TRUE;
         PetscCall(PetscFree(sendreqs));
       }
-    } else {
-      PetscCallMPI(MPI_Test(&barrier, &done, MPI_STATUS_IGNORE));
-    }
+    } else PetscCallMPI(MPI_Test(&barrier, &done, MPI_STATUS_IGNORE));
   }
   *nfrom = nrecvs;
   PetscCall(PetscSegBufferExtractAlloc(segrank, fromranks));
@@ -131,7 +129,7 @@ static PetscErrorCode PetscCommBuildTwoSided_Ibarrier(MPI_Comm comm, PetscMPIInt
 
 static PetscErrorCode PetscCommBuildTwoSided_Allreduce(MPI_Comm comm, PetscMPIInt count, MPI_Datatype dtype, PetscMPIInt nto, const PetscMPIInt *toranks, const void *todata, PetscMPIInt *nfrom, PetscMPIInt **fromranks, void *fromdata)
 {
-  PetscMPIInt       size, rank, *iflags, nrecvs, tag, *franks, i, flg;
+  PetscMPIInt       size, rank, *iflags, nrecvs, tag, *franks, flg;
   MPI_Aint          lb, unitbytes;
   char             *tdata, *fdata;
   MPI_Request      *reqs, *sendreqs;
@@ -144,14 +142,14 @@ static PetscErrorCode PetscCommBuildTwoSided_Allreduce(MPI_Comm comm, PetscMPIIn
   PetscCall(PetscCommDuplicate(comm, &comm, &tag));
   PetscCallMPI(MPI_Comm_get_attr(comm, Petsc_Counter_keyval, &counter, &flg));
   PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Inner PETSc communicator does not have its tag/name counter attribute set");
-  if (!counter->iflags) {
+  if (counter->iflags == NULL) {
     PetscCall(PetscCalloc1(size, &counter->iflags));
     iflags = counter->iflags;
   } else {
     iflags = counter->iflags;
     PetscCall(PetscArrayzero(iflags, size));
   }
-  for (i = 0; i < nto; i++) iflags[toranks[i]] = 1;
+  for (PetscMPIInt i = 0; i < nto; i++) iflags[toranks[i]] = 1;
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, iflags, size, MPI_INT, MPI_SUM, comm));
   nrecvs = iflags[rank];
   PetscCallMPI(MPI_Type_get_extent(dtype, &lb, &unitbytes));
@@ -160,11 +158,11 @@ static PetscErrorCode PetscCommBuildTwoSided_Allreduce(MPI_Comm comm, PetscMPIIn
   tdata = (char *)todata;
   PetscCall(PetscMalloc2(nto + nrecvs, &reqs, nto + nrecvs, &statuses));
   sendreqs = PetscSafePointerPlusOffset(reqs, nrecvs);
-  for (i = 0; i < nrecvs; i++) PetscCallMPI(MPIU_Irecv((void *)(fdata + count * unitbytes * i), count, dtype, MPI_ANY_SOURCE, tag, comm, reqs + i));
-  for (i = 0; i < nto; i++) PetscCallMPI(MPIU_Isend((void *)(tdata + count * unitbytes * i), count, dtype, toranks[i], tag, comm, sendreqs + i));
+  for (PetscMPIInt i = 0; i < nrecvs; i++) PetscCallMPI(MPIU_Irecv((void *)(fdata + count * unitbytes * i), count, dtype, MPI_ANY_SOURCE, tag, comm, reqs + i));
+  for (PetscMPIInt i = 0; i < nto; i++) PetscCallMPI(MPIU_Isend((void *)(tdata + count * unitbytes * i), count, dtype, toranks[i], tag, comm, sendreqs + i));
   PetscCallMPI(MPI_Waitall(nto + nrecvs, reqs, statuses));
   PetscCall(PetscMalloc1(nrecvs, &franks));
-  for (i = 0; i < nrecvs; i++) franks[i] = statuses[i].MPI_SOURCE;
+  for (PetscMPIInt i = 0; i < nrecvs; i++) franks[i] = statuses[i].MPI_SOURCE;
   PetscCall(PetscFree2(reqs, statuses));
   PetscCall(PetscCommDestroy(&comm));
 
@@ -177,7 +175,7 @@ static PetscErrorCode PetscCommBuildTwoSided_Allreduce(MPI_Comm comm, PetscMPIIn
 #if PetscDefined(HAVE_MPI_REDUCE_SCATTER_BLOCK)
 static PetscErrorCode PetscCommBuildTwoSided_RedScatter(MPI_Comm comm, PetscMPIInt count, MPI_Datatype dtype, PetscMPIInt nto, const PetscMPIInt *toranks, const void *todata, PetscMPIInt *nfrom, PetscMPIInt **fromranks, void *fromdata)
 {
-  PetscMPIInt       size, *iflags, nrecvs, tag, *franks, i, flg;
+  PetscMPIInt       size, *iflags, nrecvs, tag, *franks, flg;
   MPI_Aint          lb, unitbytes;
   char             *tdata, *fdata;
   MPI_Request      *reqs, *sendreqs;
@@ -189,14 +187,14 @@ static PetscErrorCode PetscCommBuildTwoSided_RedScatter(MPI_Comm comm, PetscMPII
   PetscCall(PetscCommDuplicate(comm, &comm, &tag));
   PetscCallMPI(MPI_Comm_get_attr(comm, Petsc_Counter_keyval, &counter, &flg));
   PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Inner PETSc communicator does not have its tag/name counter attribute set");
-  if (!counter->iflags) {
+  if (counter->iflags == NULL) {
     PetscCall(PetscCalloc1(size, &counter->iflags));
     iflags = counter->iflags;
   } else {
     iflags = counter->iflags;
     PetscCall(PetscArrayzero(iflags, size));
   }
-  for (i = 0; i < nto; i++) iflags[toranks[i]] = 1;
+  for (PetscMPIInt i = 0; i < nto; i++) iflags[toranks[i]] = 1;
   PetscCallMPI(MPI_Reduce_scatter_block(iflags, &nrecvs, 1, MPI_INT, MPI_SUM, comm));
   PetscCallMPI(MPI_Type_get_extent(dtype, &lb, &unitbytes));
   PetscCheck(lb == 0, comm, PETSC_ERR_SUP, "Datatype with nonzero lower bound %ld", (long)lb);
@@ -204,11 +202,11 @@ static PetscErrorCode PetscCommBuildTwoSided_RedScatter(MPI_Comm comm, PetscMPII
   tdata = (char *)todata;
   PetscCall(PetscMalloc2(nto + nrecvs, &reqs, nto + nrecvs, &statuses));
   sendreqs = reqs + nrecvs;
-  for (i = 0; i < nrecvs; i++) PetscCallMPI(MPIU_Irecv((void *)(fdata + count * unitbytes * i), count, dtype, MPI_ANY_SOURCE, tag, comm, reqs + i));
-  for (i = 0; i < nto; i++) PetscCallMPI(MPIU_Isend((void *)(tdata + count * unitbytes * i), count, dtype, toranks[i], tag, comm, sendreqs + i));
+  for (PetscMPIInt i = 0; i < nrecvs; i++) PetscCallMPI(MPIU_Irecv((void *)(fdata + count * unitbytes * i), count, dtype, MPI_ANY_SOURCE, tag, comm, reqs + i));
+  for (PetscMPIInt i = 0; i < nto; i++) PetscCallMPI(MPIU_Isend((void *)(tdata + count * unitbytes * i), count, dtype, toranks[i], tag, comm, sendreqs + i));
   PetscCallMPI(MPI_Waitall(nto + nrecvs, reqs, statuses));
   PetscCall(PetscMalloc1(nrecvs, &franks));
-  for (i = 0; i < nrecvs; i++) franks[i] = statuses[i].MPI_SOURCE;
+  for (PetscMPIInt i = 0; i < nrecvs; i++) franks[i] = statuses[i].MPI_SOURCE;
   PetscCall(PetscFree2(reqs, statuses));
   PetscCall(PetscCommDestroy(&comm));
 
@@ -287,14 +285,14 @@ PetscErrorCode PetscCommBuildTwoSided(MPI_Comm comm, PetscMPIInt count, MPI_Data
 
 static PetscErrorCode PetscCommBuildTwoSidedFReq_Reference(MPI_Comm comm, PetscMPIInt count, MPI_Datatype dtype, PetscMPIInt nto, const PetscMPIInt *toranks, const void *todata, PetscMPIInt *nfrom, PetscMPIInt **fromranks, void *fromdata, PetscMPIInt ntags, MPI_Request **toreqs, MPI_Request **fromreqs, PetscErrorCode (*send)(MPI_Comm, const PetscMPIInt[], PetscMPIInt, PetscMPIInt, void *, MPI_Request[], void *), PetscErrorCode (*recv)(MPI_Comm, const PetscMPIInt[], PetscMPIInt, void *, MPI_Request[], void *), PetscCtx ctx)
 {
-  PetscMPIInt  i, *tag;
+  PetscMPIInt *tag;
   MPI_Aint     lb, unitbytes;
   MPI_Request *sendreq, *recvreq;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(ntags, &tag));
   if (ntags > 0) PetscCall(PetscCommDuplicate(comm, &comm, &tag[0]));
-  for (i = 1; i < ntags; i++) PetscCall(PetscCommGetNewTag(comm, &tag[i]));
+  for (PetscMPIInt i = 1; i < ntags; i++) PetscCall(PetscCommGetNewTag(comm, &tag[i]));
 
   /* Perform complete initial rendezvous */
   PetscCall(PetscCommBuildTwoSided(comm, count, dtype, nto, toranks, todata, nfrom, fromranks, fromdata));
@@ -304,15 +302,13 @@ static PetscErrorCode PetscCommBuildTwoSidedFReq_Reference(MPI_Comm comm, PetscM
 
   PetscCallMPI(MPI_Type_get_extent(dtype, &lb, &unitbytes));
   PetscCheck(lb == 0, comm, PETSC_ERR_SUP, "Datatype with nonzero lower bound %ld", (long)lb);
-  for (i = 0; i < nto; i++) {
-    PetscMPIInt k;
-    for (k = 0; k < ntags; k++) sendreq[i * ntags + k] = MPI_REQUEST_NULL;
+  for (PetscMPIInt i = 0; i < nto; i++) {
+    for (PetscMPIInt k = 0; k < ntags; k++) sendreq[i * ntags + k] = MPI_REQUEST_NULL;
     PetscCall((*send)(comm, tag, i, toranks[i], ((char *)todata) + count * unitbytes * i, sendreq + i * ntags, ctx));
   }
-  for (i = 0; i < *nfrom; i++) {
-    void       *header = (*(char **)fromdata) + count * unitbytes * i;
-    PetscMPIInt k;
-    for (k = 0; k < ntags; k++) recvreq[i * ntags + k] = MPI_REQUEST_NULL;
+  for (PetscMPIInt i = 0; i < *nfrom; i++) {
+    void *header = (*(char **)fromdata) + count * unitbytes * i;
+    for (PetscMPIInt k = 0; k < ntags; k++) recvreq[i * ntags + k] = MPI_REQUEST_NULL;
     PetscCall((*recv)(comm, tag, (*fromranks)[i], header, recvreq + i * ntags, ctx));
   }
   PetscCall(PetscFree(tag));
@@ -326,7 +322,7 @@ static PetscErrorCode PetscCommBuildTwoSidedFReq_Reference(MPI_Comm comm, PetscM
 
 static PetscErrorCode PetscCommBuildTwoSidedFReq_Ibarrier(MPI_Comm comm, PetscMPIInt count, MPI_Datatype dtype, PetscMPIInt nto, const PetscMPIInt *toranks, const void *todata, PetscMPIInt *nfrom, PetscMPIInt **fromranks, void *fromdata, PetscMPIInt ntags, MPI_Request **toreqs, MPI_Request **fromreqs, PetscErrorCode (*send)(MPI_Comm, const PetscMPIInt[], PetscMPIInt, PetscMPIInt, void *, MPI_Request[], void *), PetscErrorCode (*recv)(MPI_Comm, const PetscMPIInt[], PetscMPIInt, void *, MPI_Request[], void *), PetscCtx ctx)
 {
-  PetscMPIInt    nrecvs, tag, *tags, done, i;
+  PetscMPIInt    nrecvs, tag, *tags;
   MPI_Aint       lb, unitbytes;
   char          *tdata;
   MPI_Request   *sendreqs, *usendreqs, *req, barrier;
@@ -336,19 +332,18 @@ static PetscErrorCode PetscCommBuildTwoSidedFReq_Ibarrier(MPI_Comm comm, PetscMP
   PetscFunctionBegin;
   PetscCall(PetscCommDuplicate(comm, &comm, &tag));
   PetscCall(PetscMalloc1(ntags, &tags));
-  for (i = 0; i < ntags; i++) PetscCall(PetscCommGetNewTag(comm, &tags[i]));
+  for (PetscMPIInt i = 0; i < ntags; i++) PetscCall(PetscCommGetNewTag(comm, &tags[i]));
   PetscCallMPI(MPI_Type_get_extent(dtype, &lb, &unitbytes));
   PetscCheck(lb == 0, comm, PETSC_ERR_SUP, "Datatype with nonzero lower bound %ld", (long)lb);
   tdata = (char *)todata;
   PetscCall(PetscMalloc1(nto, &sendreqs));
   PetscCall(PetscMalloc1(nto * ntags, &usendreqs));
   /* Post synchronous sends */
-  for (i = 0; i < nto; i++) PetscCallMPI(MPI_Issend((void *)(tdata + count * unitbytes * i), count, dtype, toranks[i], tag, comm, sendreqs + i));
+  for (PetscMPIInt i = 0; i < nto; i++) PetscCallMPI(MPI_Issend((void *)(tdata + count * unitbytes * i), count, dtype, toranks[i], tag, comm, sendreqs + i));
   /* Post actual payloads.  These are typically larger messages.  Hopefully sending these later does not slow down the
    * synchronous messages above. */
-  for (i = 0; i < nto; i++) {
-    PetscMPIInt k;
-    for (k = 0; k < ntags; k++) usendreqs[i * ntags + k] = MPI_REQUEST_NULL;
+  for (PetscMPIInt i = 0; i < nto; i++) {
+    for (PetscMPIInt k = 0; k < ntags; k++) usendreqs[i * ntags + k] = MPI_REQUEST_NULL;
     PetscCall((*send)(comm, tags, i, toranks[i], tdata + count * unitbytes * i, usendreqs + i * ntags, ctx));
   }
 
@@ -361,23 +356,23 @@ static PetscErrorCode PetscCommBuildTwoSidedFReq_Ibarrier(MPI_Comm comm, PetscMP
   /* MPICH-3.2 sometimes does not create a request in some "optimized" cases.  This is arguably a standard violation,
    * but we need to work around it. */
   barrier_started = PETSC_FALSE;
-  for (done = 0; !done;) {
+  for (PetscMPIInt done = 0; !done;) {
     PetscMPIInt flag;
     MPI_Status  status;
     PetscCallMPI(MPI_Iprobe(MPI_ANY_SOURCE, tag, comm, &flag, &status));
     if (flag) { /* incoming message */
-      PetscMPIInt *recvrank, k;
+      PetscMPIInt *recvrank;
       void        *buf;
       PetscCall(PetscSegBufferGet(segrank, 1, &recvrank));
       PetscCall(PetscSegBufferGet(segdata, count, &buf));
       *recvrank = status.MPI_SOURCE;
       PetscCallMPI(MPI_Recv(buf, count, dtype, status.MPI_SOURCE, tag, comm, MPI_STATUS_IGNORE));
       PetscCall(PetscSegBufferGet(segreq, ntags, &req));
-      for (k = 0; k < ntags; k++) req[k] = MPI_REQUEST_NULL;
+      for (PetscMPIInt k = 0; k < ntags; k++) req[k] = MPI_REQUEST_NULL;
       PetscCall((*recv)(comm, tags, status.MPI_SOURCE, buf, req, ctx));
       nrecvs++;
     }
-    if (!barrier_started) {
+    if (barrier_started == PETSC_FALSE) {
       PetscMPIInt sent, nsends;
       PetscCall(PetscMPIIntCast(nto, &nsends));
       PetscCallMPI(MPI_Testall(nsends, sendreqs, &sent, MPI_STATUSES_IGNORE));
@@ -385,9 +380,7 @@ static PetscErrorCode PetscCommBuildTwoSidedFReq_Ibarrier(MPI_Comm comm, PetscMP
         PetscCallMPI(MPI_Ibarrier(comm, &barrier));
         barrier_started = PETSC_TRUE;
       }
-    } else {
-      PetscCallMPI(MPI_Test(&barrier, &done, MPI_STATUS_IGNORE));
-    }
+    } else PetscCallMPI(MPI_Test(&barrier, &done, MPI_STATUS_IGNORE));
   }
   *nfrom = nrecvs;
   PetscCall(PetscSegBufferExtractAlloc(segrank, fromranks));
@@ -487,12 +480,12 @@ PetscErrorCode PetscCommBuildTwoSidedFReq(MPI_Comm comm, PetscMPIInt count, MPI_
 {
   PetscErrorCode (*f)(MPI_Comm, PetscMPIInt, MPI_Datatype, PetscMPIInt, const PetscMPIInt[], const void *, PetscMPIInt *, PetscMPIInt **, void *, PetscMPIInt, MPI_Request **, MPI_Request **, PetscErrorCode (*send)(MPI_Comm, const PetscMPIInt[], PetscMPIInt, PetscMPIInt, void *, MPI_Request[], void *), PetscErrorCode (*recv)(MPI_Comm, const PetscMPIInt[], PetscMPIInt, void *, MPI_Request[], void *), PetscCtx ctx);
   PetscBuildTwoSidedType buildtype = PETSC_BUILDTWOSIDED_NOTSET;
-  PetscMPIInt            i, size;
+  PetscMPIInt            size;
 
   PetscFunctionBegin;
   PetscCall(PetscSysInitializePackage());
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  for (i = 0; i < nto; i++) PetscCheck(toranks[i] >= 0 && size > toranks[i], comm, PETSC_ERR_ARG_OUTOFRANGE, "toranks[%d] %d not in comm size %d", i, toranks[i], size);
+  for (PetscMPIInt i = 0; i < nto; i++) PetscCheck(toranks[i] >= 0 && size > toranks[i], comm, PETSC_ERR_ARG_OUTOFRANGE, "toranks[%d] %d not in comm size %d", i, toranks[i], size);
   PetscCall(PetscLogEventSync(PETSC_BuildTwoSidedF, comm));
   PetscCall(PetscLogEventBegin(PETSC_BuildTwoSidedF, 0, 0, 0, 0));
   PetscCall(PetscCommBuildTwoSidedGetType(comm, &buildtype));

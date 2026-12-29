@@ -8,7 +8,7 @@ int main(int argc, char **args)
   Mat           A, F;
   Vec           u, x, b;
   PetscMPIInt   rank, size;
-  PetscInt      m, n, nfact;
+  PetscInt      m, n;
   PetscReal     norm, tol = 1.e-12, Anorm;
   IS            perm, iperm;
   MatFactorInfo info;
@@ -23,7 +23,7 @@ int main(int argc, char **args)
 
   /* Determine file from which we read the matrix A */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
 
   /* Load matrix A */
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
@@ -49,12 +49,12 @@ int main(int argc, char **args)
   info.fill = 5.0;
   PetscCall(MatCholeskyFactorSymbolic(F, A, perm, &info));
 
-  for (nfact = 0; nfact < 1; nfact++) {
+  for (PetscInt nfact = 0; nfact < 1; nfact++) {
     if (rank == 0) printf(" %d-the Cholesky numfactorization \n", nfact);
     PetscCall(MatCholeskyFactorNumeric(F, A, &info));
 
     /* Test MatSolve() */
-    if (testMatSolve && nfact == 2) {
+    if (testMatSolve == PETSC_TRUE && nfact == 2) {
       PetscCall(MatSolve(F, b, x));
 
       /* Check the residual */

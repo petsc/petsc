@@ -7,19 +7,18 @@
 static PetscErrorCode TaoSolve_LMVM(Tao tao)
 {
   TAO_LMVM                    *lmP = (TAO_LMVM *)tao->data;
-  PetscReal                    f, fold, gdx, gnorm;
-  PetscReal                    step      = 1.0;
+  PetscReal                    f, fold, gdx, gnorm, step = 1.0;
   PetscInt                     stepType  = LMVM_STEP_GRAD, nupdates;
   TaoLineSearchConvergedReason ls_status = TAOLINESEARCH_CONTINUE_ITERATING;
 
   PetscFunctionBegin;
-  if (tao->XL || tao->XU || tao->ops->computebounds) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by lmvm algorithm\n"));
+  if (tao->XL != NULL || tao->XU != NULL || tao->ops->computebounds != NULL) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by lmvm algorithm\n"));
 
   /*  Check convergence criteria */
   PetscCall(TaoComputeObjectiveAndGradient(tao, tao->solution, &f, tao->gradient));
   PetscCall(TaoGradientNorm(tao, tao->gradient, NORM_2, &gnorm));
 
-  PetscCheck(!PetscIsInfOrNanReal(f) && !PetscIsInfOrNanReal(gnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+  PetscCheck(PetscIsInfOrNanReal(f) == PETSC_FALSE && PetscIsInfOrNanReal(gnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
 
   tao->reason = TAO_CONTINUE_ITERATING;
   PetscCall(TaoLogConvergenceHistory(tao, f, gnorm, 0.0, tao->ksp_its));
@@ -28,7 +27,7 @@ static PetscErrorCode TaoSolve_LMVM(Tao tao)
   if (tao->reason != TAO_CONTINUE_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
 
   /*  Set counter for gradient/reset steps */
-  if (!lmP->recycle) {
+  if (lmP->recycle == PETSC_FALSE) {
     lmP->bfgs = 0;
     lmP->grad = 0;
     PetscCall(MatLMVMReset(lmP->M, PETSC_FALSE));
@@ -37,13 +36,13 @@ static PetscErrorCode TaoSolve_LMVM(Tao tao)
   /*  Have not converged; continue with Newton method */
   while (tao->reason == TAO_CONTINUE_ITERATING) {
     /* Call general purpose update function */
-    if (tao->ops->update) {
+    if (tao->ops->update != NULL) {
       PetscUseTypeMethod(tao, update, tao->niter, tao->user_update);
       PetscCall(TaoComputeObjective(tao, tao->solution, &f));
     }
 
     /*  Compute direction */
-    if (lmP->H0) {
+    if (lmP->H0 != NULL) {
       PetscCall(MatLMVMSetJ0(lmP->M, lmP->H0));
       stepType = LMVM_STEP_BFGS;
     }
@@ -54,7 +53,7 @@ static PetscErrorCode TaoSolve_LMVM(Tao tao)
 
     /*  Check for success (descent direction) */
     PetscCall(VecDotRealPart(lmP->D, tao->gradient, &gdx));
-    if ((gdx <= 0.0) || PetscIsInfOrNanReal(gdx)) {
+    if ((gdx <= 0.0) || PetscIsInfOrNanReal(gdx) == PETSC_TRUE) {
       /* Step is not descent or direction produced not a number
          We can assert bfgsUpdates > 1 in this case because
          the first solve produces the scaled gradient direction,
@@ -146,11 +145,11 @@ static PetscErrorCode TaoSetUp_LMVM(Tao tao)
 
   PetscFunctionBegin;
   /* Existence of tao->solution checked in TaoSetUp() */
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
-  if (!lmP->D) PetscCall(VecDuplicate(tao->solution, &lmP->D));
-  if (!lmP->Xold) PetscCall(VecDuplicate(tao->solution, &lmP->Xold));
-  if (!lmP->Gold) PetscCall(VecDuplicate(tao->solution, &lmP->Gold));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (lmP->D == NULL) PetscCall(VecDuplicate(tao->solution, &lmP->D));
+  if (lmP->Xold == NULL) PetscCall(VecDuplicate(tao->solution, &lmP->Xold));
+  if (lmP->Gold == NULL) PetscCall(VecDuplicate(tao->solution, &lmP->Gold));
 
   /*  Create matrix for the limited memory approximation */
   PetscCall(VecGetLocalSize(tao->solution, &n));
@@ -158,10 +157,10 @@ static PetscErrorCode TaoSetUp_LMVM(Tao tao)
   PetscCall(MatSetSizes(lmP->M, n, n, N, N));
   PetscCall(MatLMVMAllocate(lmP->M, tao->solution, tao->gradient));
   PetscCall(MatIsSPDKnown(lmP->M, &is_set, &is_spd));
-  PetscCheck(is_set && is_spd, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM matrix is not symmetric positive-definite.");
+  PetscCheck(is_set == PETSC_TRUE && is_spd == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM matrix is not symmetric positive-definite.");
 
   /* If the user has set a matrix to solve as the initial H0, set the options prefix here, and set up the KSP */
-  if (lmP->H0) PetscCall(MatLMVMSetJ0(lmP->M, lmP->H0));
+  if (lmP->H0 != NULL) PetscCall(MatLMVMSetJ0(lmP->M, lmP->H0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -170,7 +169,7 @@ static PetscErrorCode TaoDestroy_LMVM(Tao tao)
   TAO_LMVM *lmP = (TAO_LMVM *)tao->data;
 
   PetscFunctionBegin;
-  if (tao->setupcalled) {
+  if (tao->setupcalled == PETSC_TRUE) {
     PetscCall(VecDestroy(&lmP->Xold));
     PetscCall(VecDestroy(&lmP->Gold));
     PetscCall(VecDestroy(&lmP->D));
@@ -202,10 +201,10 @@ static PetscErrorCode TaoView_LMVM(Tao tao, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Gradient steps: %" PetscInt_FMT "\n", lm->grad));
-    if (lm->recycle) {
+    if (lm->recycle == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "Recycle: on\n"));
       recycled_its = lm->bfgs + lm->grad;
       PetscCall(PetscViewerASCIIPrintf(viewer, "Total recycled iterations: %" PetscInt_FMT "\n", recycled_its));

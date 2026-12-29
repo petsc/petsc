@@ -38,11 +38,11 @@ static PetscErrorCode private_PetscViewerDestroy_XDMF(PetscViewer *v)
   PetscContainer container = NULL;
 
   PetscFunctionBegin;
-  if (!v) PetscFunctionReturn(PETSC_SUCCESS);
+  if (v == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   viewer = *v;
 
   PetscCall(PetscObjectQuery((PetscObject)viewer, "DMSwarm", (PetscObject *)&dm));
-  if (dm) {
+  if (dm != NULL) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "</Grid>\n"));
     PetscCall(PetscViewerASCIIPopTab(viewer));
   }
@@ -53,7 +53,7 @@ static PetscErrorCode private_PetscViewerDestroy_XDMF(PetscViewer *v)
   PetscCall(PetscViewerASCIIPrintf(viewer, "</Xdmf>\n"));
 
   PetscCall(PetscObjectQuery((PetscObject)viewer, "XDMFViewerContext", (PetscObject *)&container));
-  if (container) {
+  if (container != NULL) {
     PetscCall(PetscContainerGetPointer(container, &bytes));
     PetscCall(PetscFree(bytes));
     PetscCall(PetscContainerDestroy(&container));
@@ -72,7 +72,7 @@ static PetscErrorCode private_CreateDataFileNameXDMF(const char filename[], char
 
   PetscFunctionBegin;
   PetscCall(PetscStrendswith(filename, dot_xmf, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_SUP, "File extension must be %s", dot_xmf);
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "File extension must be %s", dot_xmf);
   PetscCall(PetscStrncpy(viewername_minus_ext, filename, sizeof(viewername_minus_ext)));
   PetscCall(PetscStrlen(filename, &len));
   len -= sizeof(dot_xmf) - 1;
@@ -85,34 +85,31 @@ static PetscErrorCode private_DMSwarmView_XDMF(DM dm, PetscViewer viewer)
 {
   DMSwarmCellDM  celldm;
   PetscBool      isswarm = PETSC_FALSE;
-  const char    *viewername;
+  const char    *viewername, *dmname;
   char           datafile[PETSC_MAX_PATH_LEN];
   char          *datafilename;
   PetscViewer    fviewer;
-  PetscInt       k, ng, dim, Nfc;
+  PetscInt       ng, dim, Nfc;
   Vec            dvec;
   long int      *bytes     = NULL;
   PetscContainer container = NULL;
-  const char    *dmname, **coordFields;
+  const char   **coordFields;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)viewer, "XDMFViewerContext", (PetscObject *)&container));
-  PetscCheck(container, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Valid to find attached data XDMFViewerContext");
+  PetscCheck(container != NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Valid to find attached data XDMFViewerContext");
   PetscCall(PetscContainerGetPointer(container, &bytes));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSWARM, &isswarm));
-  PetscCheck(isswarm, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Only valid for DMSwarm");
+  PetscCheck(isswarm == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Only valid for DMSwarm");
 
   PetscCall(PetscObjectCompose((PetscObject)viewer, "DMSwarm", (PetscObject)dm));
 
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscObjectGetName((PetscObject)dm, &dmname));
-  if (!dmname) PetscCall(DMGetOptionsPrefix(dm, &dmname));
-  if (!dmname) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "<Grid Name=\"DMSwarm\" GridType=\"Uniform\">\n"));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "<Grid Name=\"DMSwarm[%s]\" GridType=\"Uniform\">\n", dmname));
-  }
+  if (dmname == NULL) PetscCall(DMGetOptionsPrefix(dm, &dmname));
+  if (dmname == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "<Grid Name=\"DMSwarm\" GridType=\"Uniform\">\n"));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "<Grid Name=\"DMSwarm[%s]\" GridType=\"Uniform\">\n", dmname));
 
   /* create a sub-viewer for topology, geometry and all data fields */
   /* name is viewer.name + "_swarm_fields.pbin" */
@@ -143,7 +140,7 @@ static PetscErrorCode private_DMSwarmView_XDMF(DM dm, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPopTab(viewer));
 
   /* write topology data */
-  for (k = 0; k < ng; k++) {
+  for (PetscInt k = 0; k < ng; k++) {
     PetscInt pvertex[3];
 
     pvertex[0] = 1;
@@ -194,17 +191,15 @@ static PetscErrorCode private_VecView_Swarm_XDMF(Vec x, PetscViewer viewer)
 {
   long int      *bytes     = NULL;
   PetscContainer container = NULL;
-  const char    *viewername;
-  char           datafile[PETSC_MAX_PATH_LEN];
+  const char    *viewername, *vecname;
+  char           datafile[PETSC_MAX_PATH_LEN], fieldname[PETSC_MAX_PATH_LEN];
   char          *datafilename;
   PetscViewer    fviewer;
   PetscInt       N, bs;
-  const char    *vecname;
-  char           fieldname[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)viewer, "XDMFViewerContext", (PetscObject *)&container));
-  PetscCheck(container, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Unable to find attached data XDMFViewerContext");
+  PetscCheck(container != NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Unable to find attached data XDMFViewerContext");
   PetscCall(PetscContainerGetPointer(container, &bytes));
   PetscCall(PetscViewerFileGetName(viewer, &viewername));
   PetscCall(private_CreateDataFileNameXDMF(viewername, datafile));
@@ -223,21 +218,15 @@ static PetscErrorCode private_VecView_Swarm_XDMF(Vec x, PetscViewer viewer)
   PetscCall(VecGetBlockSize(x, &bs));
   N = N / bs;
   PetscCall(PetscObjectGetName((PetscObject)x, &vecname));
-  if (!vecname) {
-    PetscCall(PetscSNPrintf(fieldname, PETSC_MAX_PATH_LEN - 1, "swarmfield_%d", ((PetscObject)x)->tag));
-  } else {
-    PetscCall(PetscSNPrintf(fieldname, PETSC_MAX_PATH_LEN - 1, "%s", vecname));
-  }
+  if (vecname == NULL) PetscCall(PetscSNPrintf(fieldname, PETSC_MAX_PATH_LEN - 1, "swarmfield_%d", ((PetscObject)x)->tag));
+  else PetscCall(PetscSNPrintf(fieldname, PETSC_MAX_PATH_LEN - 1, "%s", vecname));
 
   /* write data header */
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscViewerASCIIPrintf(viewer, "<Attribute Center=\"Node\" Name=\"%s\" Type=\"None\">\n", fieldname));
   PetscCall(PetscViewerASCIIPushTab(viewer));
-  if (bs == 1) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "<DataItem Format=\"Binary\" Endian=\"Big\" DataType=\"Float\" Precision=\"8\" Dimensions=\"%" PetscInt_FMT "\" Seek=\"%ld\">\n", N, bytes[0]));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "<DataItem Format=\"Binary\" Endian=\"Big\" DataType=\"Float\" Precision=\"8\" Dimensions=\"%" PetscInt_FMT " %" PetscInt_FMT "\" Seek=\"%ld\">\n", N, bs, bytes[0]));
-  }
+  if (bs == 1) PetscCall(PetscViewerASCIIPrintf(viewer, "<DataItem Format=\"Binary\" Endian=\"Big\" DataType=\"Float\" Precision=\"8\" Dimensions=\"%" PetscInt_FMT "\" Seek=\"%ld\">\n", N, bytes[0]));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "<DataItem Format=\"Binary\" Endian=\"Big\" DataType=\"Float\" Precision=\"8\" Dimensions=\"%" PetscInt_FMT " %" PetscInt_FMT "\" Seek=\"%ld\">\n", N, bs, bytes[0]));
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscViewerASCIIPrintf(viewer, "%s\n", datafilename));
   PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -258,17 +247,15 @@ static PetscErrorCode private_ISView_Swarm_XDMF(IS is, PetscViewer viewer)
 {
   long int      *bytes     = NULL;
   PetscContainer container = NULL;
-  const char    *viewername;
-  char           datafile[PETSC_MAX_PATH_LEN];
+  const char    *viewername, *vecname;
+  char           datafile[PETSC_MAX_PATH_LEN], fieldname[PETSC_MAX_PATH_LEN];
   char          *datafilename;
   PetscViewer    fviewer;
   PetscInt       N, bs;
-  const char    *vecname;
-  char           fieldname[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)viewer, "XDMFViewerContext", (PetscObject *)&container));
-  PetscCheck(container, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Unable to find attached data XDMFViewerContext");
+  PetscCheck(container != NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Unable to find attached data XDMFViewerContext");
   PetscCall(PetscContainerGetPointer(container, &bytes));
   PetscCall(PetscViewerFileGetName(viewer, &viewername));
   PetscCall(private_CreateDataFileNameXDMF(viewername, datafile));
@@ -287,21 +274,15 @@ static PetscErrorCode private_ISView_Swarm_XDMF(IS is, PetscViewer viewer)
   PetscCall(ISGetBlockSize(is, &bs));
   N = N / bs;
   PetscCall(PetscObjectGetName((PetscObject)is, &vecname));
-  if (!vecname) {
-    PetscCall(PetscSNPrintf(fieldname, PETSC_MAX_PATH_LEN - 1, "swarmfield_%d", ((PetscObject)is)->tag));
-  } else {
-    PetscCall(PetscSNPrintf(fieldname, PETSC_MAX_PATH_LEN - 1, "%s", vecname));
-  }
+  if (vecname == NULL) PetscCall(PetscSNPrintf(fieldname, PETSC_MAX_PATH_LEN - 1, "swarmfield_%d", ((PetscObject)is)->tag));
+  else PetscCall(PetscSNPrintf(fieldname, PETSC_MAX_PATH_LEN - 1, "%s", vecname));
 
   /* write data header */
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscViewerASCIIPrintf(viewer, "<Attribute Center=\"Node\" Name=\"%s\" Type=\"None\">\n", fieldname));
   PetscCall(PetscViewerASCIIPushTab(viewer));
-  if (bs == 1) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "<DataItem Format=\"Binary\" Endian=\"Big\" DataType=\"Int\" Precision=\"4\" Dimensions=\"%" PetscInt_FMT "\" Seek=\"%ld\">\n", N, bytes[0]));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "<DataItem Format=\"Binary\" Endian=\"Big\" DataType=\"Int\" Precision=\"4\" Dimensions=\"%" PetscInt_FMT " %" PetscInt_FMT "\" Seek=\"%ld\">\n", N, bs, bytes[0]));
-  }
+  if (bs == 1) PetscCall(PetscViewerASCIIPrintf(viewer, "<DataItem Format=\"Binary\" Endian=\"Big\" DataType=\"Int\" Precision=\"4\" Dimensions=\"%" PetscInt_FMT "\" Seek=\"%ld\">\n", N, bytes[0]));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "<DataItem Format=\"Binary\" Endian=\"Big\" DataType=\"Int\" Precision=\"4\" Dimensions=\"%" PetscInt_FMT " %" PetscInt_FMT "\" Seek=\"%ld\">\n", N, bs, bytes[0]));
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscViewerASCIIPrintf(viewer, "%s\n", datafilename));
   PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -357,10 +338,11 @@ PetscErrorCode DMSwarmViewFieldsXDMF(DM dm, const char filename[], PetscInt nfie
       PetscCall(PetscObjectSetName((PetscObject)dvec, field_name_list[f]));
       PetscCall(private_VecView_Swarm_XDMF(dvec, viewer));
       PetscCall(DMSwarmDestroyGlobalVectorFromField(dm, field_name_list[f], &dvec));
-    } else if (type == PETSC_INT) {
+    } else {
       IS              is;
       const PetscInt *idx;
 
+      PetscCheck(type == PETSC_INT, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only write PETSC_INT and PETSC_DOUBLE");
       PetscCall(DMSwarmGetField(dm, field_name_list[f], NULL, &type, &data));
       idx = (const PetscInt *)data;
 
@@ -369,7 +351,7 @@ PetscErrorCode DMSwarmViewFieldsXDMF(DM dm, const char filename[], PetscInt nfie
       PetscCall(private_ISView_Swarm_XDMF(is, viewer));
       PetscCall(ISDestroy(&is));
       PetscCall(DMSwarmRestoreField(dm, field_name_list[f], NULL, &type, &data));
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only write PETSC_INT and PETSC_DOUBLE");
+    }
   }
   PetscCall(private_PetscViewerDestroy_XDMF(&viewer));
   PetscFunctionReturn(PETSC_SUCCESS);

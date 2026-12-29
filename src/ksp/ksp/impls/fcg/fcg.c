@@ -58,7 +58,7 @@ static PetscErrorCode KSPSetUp_FCG(KSP ksp)
   If user requested computations of eigenvalues then allocate work
   work space needed
   */
-  if (ksp->calc_sings) {
+  if (ksp->calc_sings == PETSC_TRUE) {
     /* get space to store tridiagonal matrix for Lanczos */
     PetscCall(PetscMalloc4(maxit, &fcg->e, maxit, &fcg->d, maxit, &fcg->ee, maxit, &fcg->dd));
 
@@ -70,7 +70,7 @@ static PetscErrorCode KSPSetUp_FCG(KSP ksp)
 
 static PetscErrorCode KSPSolve_FCG(KSP ksp)
 {
-  PetscInt    i, k, idx, mi;
+  PetscInt    i, idx, mi;
   KSP_FCG    *fcg   = (KSP_FCG *)ksp->data;
   PetscScalar alpha = 0.0, beta = 0.0, dpi = 0.0, dpiold, s;
   PetscReal   dp = 0.0;
@@ -97,12 +97,10 @@ static PetscErrorCode KSPSolve_FCG(KSP ksp)
   }
   /* Compute initial residual needed for convergence check*/
   ksp->its = 0;
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R));
     PetscCall(VecAYPX(R, -1.0, B)); /*   r <- b - Ax     */
-  } else {
-    PetscCall(VecCopy(B, R)); /*   r <- b (x is 0) */
-  }
+  } else PetscCall(VecCopy(B, R));  /*   r <- b (x is 0) */
   switch (ksp->normtype) {
   case KSP_NORM_PRECONDITIONED:
     PetscCall(KSP_PCApply(ksp, R, Z));  /*   z <- Br         */
@@ -130,11 +128,8 @@ static PetscErrorCode KSPSolve_FCG(KSP ksp)
   PetscCall(KSPLogResidualHistory(ksp, dp));
   PetscCall(KSPMonitor(ksp, 0, dp));
   ksp->rnorm = dp;
-  if (ksp->normtype == KSP_NORM_NONE) {
-    PetscCall(KSPConvergedSkip(ksp, 0, dp, &ksp->reason, ksp->cnvP));
-  } else {
-    PetscCall((*ksp->converged)(ksp, 0, dp, &ksp->reason, ksp->cnvP));
-  }
+  if (ksp->normtype == KSP_NORM_NONE) PetscCall(KSPConvergedSkip(ksp, 0, dp, &ksp->reason, ksp->cnvP));
+  else PetscCall((*ksp->converged)(ksp, 0, dp, &ksp->reason, ksp->cnvP));
   if (ksp->reason) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* Apply PC if not already done for convergence check */
@@ -173,18 +168,17 @@ static PetscErrorCode KSPSolve_FCG(KSP ksp)
       l     = PetscMax(0, i - mi);
       ndots = i - l;
       if (ndots) {
-        PetscInt     j;
         Vec         *Pold, *Cold;
         PetscScalar *dots;
 
         PetscCall(PetscMalloc3(ndots, &dots, ndots, &Cold, ndots, &Pold));
-        for (k = l, j = 0; j < ndots; ++k, ++j) {
+        for (PetscInt k = l, j = 0; j < ndots; ++k, ++j) {
           idx     = k % (fcg->mmax + 1);
           Cold[j] = fcg->Cvecs[idx];
           Pold[j] = fcg->Pvecs[idx];
         }
         PetscCall(VecXMDot(Z, ndots, Cold, dots));
-        for (k = 0; k < ndots; ++k) dots[k] = -dots[k];
+        for (PetscInt k = 0; k < ndots; ++k) dots[k] = -dots[k];
         PetscCall(VecMAXPY(Pcurr, ndots, dots, Pold));
         PetscCall(PetscFree3(dots, Cold, Pold));
       }
@@ -195,7 +189,7 @@ static PetscErrorCode KSPSolve_FCG(KSP ksp)
     PetscCall(VecXDot(Pcurr, R, &beta)); /*  beta <- pi'*r       */
     KSPCheckDot(ksp, beta);
     if ((i > 0) && (PetscAbsScalar(beta * betaold) < 0.0)) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Diverged due to indefinite preconditioner, beta %g, betaold %g", (double)PetscRealPart(beta), (double)PetscRealPart(betaold));
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Diverged due to indefinite preconditioner, beta %g, betaold %g", (double)PetscRealPart(beta), (double)PetscRealPart(betaold));
       ksp->reason = KSP_DIVERGED_INDEFINITE_PC;
       PetscCall(PetscInfo(ksp, "diverging due to indefinite preconditioner\n"));
       break;
@@ -204,7 +198,7 @@ static PetscErrorCode KSPSolve_FCG(KSP ksp)
     dpiold = dpi;
     PetscCall(VecXDot(Pcurr, Ccurr, &dpi)); /*  dpi <- pi'*w        */
     if ((dpi == 0.0) || ((i > 0) && ((PetscSign(PetscRealPart(dpi)) * PetscSign(PetscRealPart(dpiold))) < 0.0))) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Diverged due to indefinite matrix, dpi %g, dpiold %g", (double)PetscRealPart(dpi), (double)PetscRealPart(dpiold));
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Diverged due to indefinite matrix, dpi %g, dpiold %g", (double)PetscRealPart(dpi), (double)PetscRealPart(dpiold));
       ksp->reason = KSP_DIVERGED_INDEFINITE_MAT;
       PetscCall(PetscInfo(ksp, "diverging due to indefinite matrix\n"));
       break;
@@ -243,9 +237,7 @@ static PetscErrorCode KSPSolve_FCG(KSP ksp)
         PetscCheck(ksp->max_it == stored_max_it, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Can not change maxit AND calculate eigenvalues");
         e[i] = PetscSqrtReal(PetscAbsScalar(beta / betaold)) / alphaold;
         d[i] = PetscSqrtReal(PetscAbsScalar(beta / betaold)) * e[i] + 1.0 / alpha;
-      } else {
-        d[i] = PetscSqrtReal(PetscAbsScalar(beta)) * e[i] + 1.0 / alpha;
-      }
+      } else d[i] = PetscSqrtReal(PetscAbsScalar(beta)) * e[i] + 1.0 / alpha;
     }
 
     /* Check for convergence */
@@ -289,7 +281,7 @@ static PetscErrorCode KSPDestroy_FCG(KSP ksp)
 
   PetscFunctionBegin;
   /* free space used for singular value calculations */
-  if (ksp->calc_sings) PetscCall(PetscFree4(fcg->e, fcg->d, fcg->ee, fcg->dd));
+  if (ksp->calc_sings == PETSC_TRUE) PetscCall(PetscFree4(fcg->e, fcg->d, fcg->ee, fcg->dd));
   PetscCall(KSPDestroyDefault(ksp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -305,16 +297,16 @@ static PetscErrorCode KSPView_FCG(KSP ksp, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
 
   if (fcg->truncstrat == KSP_FCD_TRUNC_TYPE_STANDARD) truncstr = "Using standard truncation strategy";
-  else if (fcg->truncstrat == KSP_FCD_TRUNC_TYPE_NOTAY) truncstr = "Using Notay's truncation strategy";
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Undefined FCG truncation strategy");
+  else {
+    PetscCheck(fcg->truncstrat == KSP_FCD_TRUNC_TYPE_NOTAY, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Undefined FCG truncation strategy");
+    truncstr = "Using Notay's truncation strategy";
+  }
 
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  m_max=%" PetscInt_FMT "\n", fcg->mmax));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  preallocated %" PetscInt_FMT " directions\n", PetscMin(fcg->nprealloc, fcg->mmax + 1)));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  %s\n", truncstr));
-  } else if (isstring) {
-    PetscCall(PetscViewerStringSPrintf(viewer, "m_max %" PetscInt_FMT " nprealloc %" PetscInt_FMT " %s", fcg->mmax, fcg->nprealloc, truncstr));
-  }
+  } else if (isstring == PETSC_TRUE) PetscCall(PetscViewerStringSPrintf(viewer, "m_max %" PetscInt_FMT " nprealloc %" PetscInt_FMT " %s", fcg->mmax, fcg->nprealloc, truncstr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -496,9 +488,9 @@ static PetscErrorCode KSPSetFromOptions_FCG(KSP ksp, PetscOptionItems PetscOptio
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP FCG Options");
   PetscCall(PetscOptionsInt("-ksp_fcg_mmax", "Maximum number of search directions to store", "KSPFCGSetMmax", fcg->mmax, &mmax, &flg));
-  if (flg) PetscCall(KSPFCGSetMmax(ksp, mmax));
+  if (flg == PETSC_TRUE) PetscCall(KSPFCGSetMmax(ksp, mmax));
   PetscCall(PetscOptionsInt("-ksp_fcg_nprealloc", "Number of directions to preallocate", "KSPFCGSetNprealloc", fcg->nprealloc, &nprealloc, &flg));
-  if (flg) PetscCall(KSPFCGSetNprealloc(ksp, nprealloc));
+  if (flg == PETSC_TRUE) PetscCall(KSPFCGSetNprealloc(ksp, nprealloc));
   PetscCall(PetscOptionsEnum("-ksp_fcg_truncation_type", "Truncation approach for directions", "KSPFCGSetTruncationType", KSPFCDTruncationTypes, (PetscEnum)fcg->truncstrat, (PetscEnum *)&fcg->truncstrat, NULL));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);

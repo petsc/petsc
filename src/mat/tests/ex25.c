@@ -6,7 +6,7 @@ int main(int argc, char **args)
 {
   Mat         C, A;
   PetscScalar v;
-  PetscInt    i, j, m = 4, n = 4, Ii, J, Istart, Iend;
+  PetscInt    i, j, m = 4, n = 4, J, Istart, Iend;
   PetscMPIInt rank, size;
   PetscBool   equal = PETSC_FALSE;
 
@@ -22,7 +22,7 @@ int main(int argc, char **args)
 
   /* create the symmetric matrix for the five point stencil */
   PetscCall(MatGetOwnershipRange(C, &Istart, &Iend));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -51,7 +51,7 @@ int main(int argc, char **args)
   PetscCall(MatTranspose(C, MAT_INITIAL_MATRIX, &A));
 
   PetscCall(MatEqual(C, A, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_SUP, "C != C^T");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "C != C^T");
 
   PetscCall(MatDestroy(&C));
   PetscCall(MatDestroy(&A));

@@ -30,8 +30,8 @@ PetscErrorCode SNESApplyNPC(SNES snes, Vec x, Vec f, Vec y)
   PetscCheckSameComm(snes, 1, x, 2);
   PetscCheckSameComm(snes, 1, y, 4);
   PetscCall(VecValidValues_Internal(x, 2, PETSC_TRUE));
-  if (snes->npc) {
-    if (f) PetscCall(SNESSetInitialFunction(snes->npc, f));
+  if (snes->npc != NULL) {
+    if (f != NULL) PetscCall(SNESSetInitialFunction(snes->npc, f));
     PetscCall(VecCopy(x, y));
     PetscCall(PetscLogEventBegin(SNES_NPCSolve, snes->npc, x, y, 0));
     PetscCall(SNESSolve(snes->npc, snes->vec_rhs, y));
@@ -66,13 +66,11 @@ PetscErrorCode SNESComputeFunctionDefaultNPC(SNES snes, Vec X, Vec F)
   SNESConvergedReason reason;
 
   PetscFunctionBegin;
-  if (snes->npc) {
+  if (snes->npc != NULL) {
     PetscCall(SNESApplyNPC(snes, X, NULL, F));
     PetscCall(SNESGetConvergedReason(snes->npc, &reason));
     if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) PetscCall(SNESSetFunctionDomainError(snes));
-  } else {
-    PetscCall(SNESComputeFunction(snes, X, F));
-  }
+  } else PetscCall(SNESComputeFunction(snes, X, F));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -102,8 +100,8 @@ PetscErrorCode SNESGetNPCFunction(SNES snes, Vec F, PetscReal *fnorm)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (fnorm) PetscAssertPointer(fnorm, 3);
-  PetscCheck(snes->npc, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "No nonlinear preconditioner set");
+  if (fnorm != NULL) PetscAssertPointer(fnorm, 3);
+  PetscCheck(snes->npc != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "No nonlinear preconditioner set");
   PetscCall(SNESGetNPCSide(snes->npc, &npcside));
   PetscCall(SNESGetFunctionType(snes->npc, &functype));
   PetscCall(SNESGetNormSchedule(snes->npc, &normschedule));
@@ -111,14 +109,14 @@ PetscErrorCode SNESGetNPCFunction(SNES snes, Vec F, PetscReal *fnorm)
   /* check if the function is valid based upon how the inner solver is preconditioned */
   if (normschedule != SNES_NORM_NONE && normschedule != SNES_NORM_INITIAL_ONLY && (npcside == PC_RIGHT || functype == SNES_FUNCTION_UNPRECONDITIONED)) {
     PetscCall(SNESGetFunction(snes->npc, &FPC, NULL, NULL));
-    PetscCheck(FPC, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Nonlinear preconditioner has no function");
-    if (fnorm) PetscCall(VecNorm(FPC, NORM_2, fnorm));
+    PetscCheck(FPC != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Nonlinear preconditioner has no function");
+    if (fnorm != NULL) PetscCall(VecNorm(FPC, NORM_2, fnorm));
     PetscCall(VecCopy(FPC, F));
   } else {
     PetscCall(SNESGetSolution(snes->npc, &XPC));
-    PetscCheck(XPC, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Nonlinear preconditioner has no solution");
+    PetscCheck(XPC != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Nonlinear preconditioner has no solution");
     PetscCall(SNESComputeFunction(snes->npc, XPC, F));
-    if (fnorm) PetscCall(VecNorm(F, NORM_2, fnorm));
+    if (fnorm != NULL) PetscCall(VecNorm(F, NORM_2, fnorm));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

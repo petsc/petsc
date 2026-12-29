@@ -9,7 +9,7 @@
 PetscErrorCode PetscNvshmemInitializeCheck(void)
 {
   PetscFunctionBegin;
-  if (!PetscNvshmemInitialized) { /* Note NVSHMEM does not provide a routine to check whether it is initialized */
+  if (PetscNvshmemInitialized == PETSC_FALSE) { /* Note NVSHMEM does not provide a routine to check whether it is initialized */
     nvshmemx_init_attr_t attr;
     attr.mpi_comm = &PETSC_COMM_WORLD;
     PetscCall(PetscDeviceInitialize(PETSC_DEVICE_CUDA));
@@ -25,7 +25,7 @@ PetscErrorCode PetscNvshmemMalloc(size_t size, void **ptr)
   PetscFunctionBegin;
   PetscCall(PetscNvshmemInitializeCheck());
   *ptr = nvshmem_malloc(size);
-  PetscCheck(*ptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "nvshmem_malloc() failed to allocate %zu bytes", size);
+  PetscCheck(*ptr != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "nvshmem_malloc() failed to allocate %zu bytes", size);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -34,7 +34,7 @@ PetscErrorCode PetscNvshmemCalloc(size_t size, void **ptr)
   PetscFunctionBegin;
   PetscCall(PetscNvshmemInitializeCheck());
   *ptr = nvshmem_calloc(size, 1);
-  PetscCheck(*ptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "nvshmem_calloc() failed to allocate %zu bytes", size);
+  PetscCheck(*ptr != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "nvshmem_calloc() failed to allocate %zu bytes", size);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -91,7 +91,7 @@ static PetscErrorCode PetscSFSetUp_Basic_NVSHMEM(PetscSF sf)
   PetscDeviceContext dctx;
   cudaStream_t      *stream;
   PetscSF_Basic     *bas = (PetscSF_Basic *)sf->data;
-  PetscInt           i, nRemoteRootRanks, nRemoteLeafRanks;
+  PetscInt           nRemoteRootRanks, nRemoteLeafRanks;
   PetscInt           tmp, rtmp[4]; /* tmps for send/recv buffers */
   PetscMPIInt        tag;
   MPI_Comm           comm;
@@ -126,12 +126,12 @@ static PetscErrorCode PetscSFSetUp_Basic_NVSHMEM(PetscSF sf)
 
   /* Root ranks to leaf ranks: send info about rootsigdisp[] and rootbufdisp[] */
   PetscCall(PetscMalloc2(nRemoteRootRanks, &sf->rootsigdisp, nRemoteRootRanks, &sf->rootbufdisp));
-  for (i = 0; i < nRemoteRootRanks; i++) PetscCallMPI(MPIU_Irecv(&sf->rootsigdisp[i], 1, MPIU_INT, sf->ranks[i + sf->ndranks], tag, comm, &leafreqs[i])); /* Leaves recv */
-  for (i = 0; i < nRemoteLeafRanks; i++) PetscCallMPI(MPI_Send(&i, 1, MPIU_INT, bas->iranks[i + bas->ndiranks], tag, comm));                              /* Roots send. Note i changes, so we use MPI_Send. */
+  for (PetscInt i = 0; i < nRemoteRootRanks; i++) PetscCallMPI(MPIU_Irecv(&sf->rootsigdisp[i], 1, MPIU_INT, sf->ranks[i + sf->ndranks], tag, comm, &leafreqs[i])); /* Leaves recv */
+  for (PetscInt i = 0; i < nRemoteLeafRanks; i++) PetscCallMPI(MPI_Send(&i, 1, MPIU_INT, bas->iranks[i + bas->ndiranks], tag, comm));                              /* Roots send. Note i changes, so we use MPI_Send. */
   PetscCallMPI(MPI_Waitall(nRemoteRootRanks, leafreqs, MPI_STATUSES_IGNORE));
 
-  for (i = 0; i < nRemoteRootRanks; i++) PetscCallMPI(MPIU_Irecv(&sf->rootbufdisp[i], 1, MPIU_INT, sf->ranks[i + sf->ndranks], tag, comm, &leafreqs[i])); /* Leaves recv */
-  for (i = 0; i < nRemoteLeafRanks; i++) {
+  for (PetscInt i = 0; i < nRemoteRootRanks; i++) PetscCallMPI(MPIU_Irecv(&sf->rootbufdisp[i], 1, MPIU_INT, sf->ranks[i + sf->ndranks], tag, comm, &leafreqs[i])); /* Leaves recv */
+  for (PetscInt i = 0; i < nRemoteLeafRanks; i++) {
     tmp = bas->ioffset[i + bas->ndiranks] - bas->ioffset[bas->ndiranks];
     PetscCallMPI(MPI_Send(&tmp, 1, MPIU_INT, bas->iranks[i + bas->ndiranks], tag, comm)); /* Roots send. Note tmp changes, so we use MPI_Send. */
   }
@@ -149,12 +149,12 @@ static PetscErrorCode PetscSFSetUp_Basic_NVSHMEM(PetscSF sf)
 
   /* Leaf ranks to root ranks: send info about leafsigdisp[] and leafbufdisp[] */
   PetscCall(PetscMalloc2(nRemoteLeafRanks, &bas->leafsigdisp, nRemoteLeafRanks, &bas->leafbufdisp));
-  for (i = 0; i < nRemoteLeafRanks; i++) PetscCallMPI(MPIU_Irecv(&bas->leafsigdisp[i], 1, MPIU_INT, bas->iranks[i + bas->ndiranks], tag, comm, &rootreqs[i]));
-  for (i = 0; i < nRemoteRootRanks; i++) PetscCallMPI(MPI_Send(&i, 1, MPIU_INT, sf->ranks[i + sf->ndranks], tag, comm));
+  for (PetscInt i = 0; i < nRemoteLeafRanks; i++) PetscCallMPI(MPIU_Irecv(&bas->leafsigdisp[i], 1, MPIU_INT, bas->iranks[i + bas->ndiranks], tag, comm, &rootreqs[i]));
+  for (PetscInt i = 0; i < nRemoteRootRanks; i++) PetscCallMPI(MPI_Send(&i, 1, MPIU_INT, sf->ranks[i + sf->ndranks], tag, comm));
   PetscCallMPI(MPI_Waitall(nRemoteLeafRanks, rootreqs, MPI_STATUSES_IGNORE));
 
-  for (i = 0; i < nRemoteLeafRanks; i++) PetscCallMPI(MPIU_Irecv(&bas->leafbufdisp[i], 1, MPIU_INT, bas->iranks[i + bas->ndiranks], tag, comm, &rootreqs[i]));
-  for (i = 0; i < nRemoteRootRanks; i++) {
+  for (PetscInt i = 0; i < nRemoteLeafRanks; i++) PetscCallMPI(MPIU_Irecv(&bas->leafbufdisp[i], 1, MPIU_INT, bas->iranks[i + bas->ndiranks], tag, comm, &rootreqs[i]));
+  for (PetscInt i = 0; i < nRemoteRootRanks; i++) {
     tmp = sf->roffset[i + sf->ndranks] - sf->roffset[sf->ndranks];
     PetscCallMPI(MPI_Send(&tmp, 1, MPIU_INT, sf->ranks[i + sf->ndranks], tag, comm));
   }
@@ -188,18 +188,18 @@ PetscErrorCode PetscSFLinkNvshmemCheck(PetscSF sf, PetscMemType rootmtype, const
      Note the check result <use_nvshmem> must be the same over comm, since an SFLink must be collectively either NVSHMEM or MPI.
   */
   sf->checked_nvshmem_eligibility = PETSC_TRUE;
-  if (sf->use_nvshmem && !sf->checked_nvshmem_eligibility) {
+  if (sf->use_nvshmem == PETSC_TRUE && sf->checked_nvshmem_eligibility == PETSC_FALSE) {
     /* Only use NVSHMEM for SFBASIC on PETSC_COMM_WORLD  */
     PetscCall(PetscObjectTypeCompare((PetscObject)sf, PETSCSFBASIC, &isBasic));
-    if (isBasic) PetscCallMPI(MPI_Comm_compare(PETSC_COMM_WORLD, comm, &result));
-    if (!isBasic || (result != MPI_IDENT && result != MPI_CONGRUENT)) sf->use_nvshmem = PETSC_FALSE; /* If not eligible, clear the flag so that we don't try again */
+    if (isBasic == PETSC_TRUE) PetscCallMPI(MPI_Comm_compare(PETSC_COMM_WORLD, comm, &result));
+    if (isBasic == PETSC_FALSE || (result != MPI_IDENT && result != MPI_CONGRUENT)) sf->use_nvshmem = PETSC_FALSE; /* If not eligible, clear the flag so that we don't try again */
 
     /* Do further check: If on a rank, both rootdata and leafdata are NULL, we might think they are PETSC_MEMTYPE_CUDA (or HOST)
        and then use NVSHMEM. But if root/leafmtypes on other ranks are PETSC_MEMTYPE_HOST (or DEVICE), this would lead to
        inconsistency on the return value <use_nvshmem>. To be safe, we simply disable nvshmem on these rare SFs.
     */
-    if (sf->use_nvshmem) {
-      PetscInt hasNullRank = (!rootdata && !leafdata) ? 1 : 0;
+    if (sf->use_nvshmem == PETSC_TRUE) {
+      PetscInt hasNullRank = (rootdata == nullptr && leafdata == nullptr) ? 1 : 0;
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &hasNullRank, 1, MPIU_INT, MPI_LOR, comm));
       if (hasNullRank) sf->use_nvshmem = PETSC_FALSE;
     }
@@ -207,26 +207,22 @@ PetscErrorCode PetscSFLinkNvshmemCheck(PetscSF sf, PetscMemType rootmtype, const
   }
 
   /* Check if rootmtype and leafmtype collectively are PETSC_MEMTYPE_CUDA */
-  if (sf->use_nvshmem) {
-    PetscInt oneCuda = (!rootdata || PetscMemTypeCUDA(rootmtype)) && (!leafdata || PetscMemTypeCUDA(leafmtype)) ? 1 : 0; /* Do I use cuda for both root&leafmtype? */
-    PetscInt allCuda = oneCuda;                                                                                          /* Assume the same for all ranks. But if not, in opt mode, return value <use_nvshmem> won't be collective! */
-    if (PetscDefined(USE_DEBUG)) {                                                                                       /* Check in debug mode. Note MPI_Allreduce is expensive, so only in debug mode */
+  if (sf->use_nvshmem == PETSC_TRUE) {
+    PetscInt oneCuda = (rootdata == nullptr || PetscMemTypeCUDA(rootmtype) == PETSC_TRUE) && (leafdata == nullptr || PetscMemTypeCUDA(leafmtype) == PETSC_TRUE) ? 1 : 0; /* Do I use cuda for both root&leafmtype? */
+    PetscInt allCuda = oneCuda;    /* Assume the same for all ranks. But if not, in opt mode, return value <use_nvshmem> won't be collective! */
+    if (PetscDefined(USE_DEBUG)) { /* Check in debug mode. Note MPI_Allreduce is expensive, so only in debug mode */
       PetscCallMPI(MPIU_Allreduce(&oneCuda, &allCuda, 1, MPIU_INT, MPI_LAND, comm));
       PetscCheck(allCuda == oneCuda, comm, PETSC_ERR_SUP, "root/leaf mtypes are inconsistent among ranks, which may lead to SF nvshmem failure in opt mode. Add -use_nvshmem 0 to disable it.");
     }
     if (allCuda) {
       PetscCall(PetscNvshmemInitializeCheck());
-      if (!sf->setup_nvshmem) { /* Set up nvshmem related fields on this SF on-demand */
+      if (sf->setup_nvshmem == PETSC_FALSE) { /* Set up nvshmem related fields on this SF on-demand */
         PetscCall(PetscSFSetUp_Basic_NVSHMEM(sf));
         sf->setup_nvshmem = PETSC_TRUE;
       }
       *use_nvshmem = PETSC_TRUE;
-    } else {
-      *use_nvshmem = PETSC_FALSE;
-    }
-  } else {
-    *use_nvshmem = PETSC_FALSE;
-  }
+    } else *use_nvshmem = PETSC_FALSE;
+  } else *use_nvshmem = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -301,8 +297,7 @@ __global__ static void NvshmemWaitSignals(PetscInt n, uint64_t *sig, uint64_t ex
 #endif
 }
 
-/* ===========================================================================================================
-
+/*
    A set of routines to support receiver initiated communication using the get method
 
     The getting protocol is:
@@ -317,7 +312,7 @@ __global__ static void NvshmemWaitSignals(PetscInt n, uint64_t *sig, uint64_t ex
                                             |   2. Get data from remote sbuf to local rbuf
                                             |   3. Put 1 to sender's ssig
                                             |   4. Unpack data from local rbuf
-   ===========================================================================================================*/
+*/
 /* PrePack operation -- since sender will overwrite the send buffer which the receiver might be getting data from.
    Sender waits for signals (from receivers) indicating receivers have finished getting data
 */
@@ -349,7 +344,7 @@ __global__ static void GetDataFromRemotelyAccessible(PetscInt nsrcranks, PetscMP
   int         bid = blockIdx.x;
   PetscMPIInt pe  = srcranks[bid];
 
-  if (!nvshmem_ptr(src, pe)) {
+  if (nvshmem_ptr(src, pe) == nullptr) {
     PetscInt nelems = (dstdisp[bid + 1] - dstdisp[bid]) * unitbytes;
     nvshmem_getmem_nbi(dst + (dstdisp[bid] - dstdisp[0]) * unitbytes, src + srcdisp[bid] * unitbytes, nelems, pe);
   }
@@ -364,12 +359,9 @@ static PetscErrorCode PetscSFLinkGetDataBegin_NVSHMEM(PetscSF sf, PetscSFLink li
   PetscInt nsrcranks, ndstranks, nLocallyAccessible = 0;
 
   char        *src, *dst;
-  PetscInt    *srcdisp_h, *dstdisp_h;
-  PetscInt    *srcdisp_d, *dstdisp_d;
-  PetscMPIInt *srcranks_h;
-  PetscMPIInt *srcranks_d, *dstranks_d;
+  PetscInt    *srcdisp_h, *dstdisp_h, *srcdisp_d, *dstdisp_d, *dstsigdisp_d;
+  PetscMPIInt *srcranks_h, *srcranks_d, *dstranks_d;
   uint64_t    *dstsig;
-  PetscInt    *dstsigdisp_d;
 
   PetscFunctionBegin;
   PetscCall(PetscSFLinkBuildDependenceBegin(sf, link, direction));
@@ -427,7 +419,7 @@ static PetscErrorCode PetscSFLinkGetDataBegin_NVSHMEM(PetscSF sf, PetscSFLink li
 
   /* Count number of locally accessible src ranks, which should be a small number */
   for (int i = 0; i < nsrcranks; i++) {
-    if (nvshmem_ptr(src, srcranks_h[i])) nLocallyAccessible++;
+    if (nvshmem_ptr(src, srcranks_h[i]) != nullptr) nLocallyAccessible++;
   }
 
   /* Get data from remotely accessible PEs */
@@ -440,7 +432,7 @@ static PetscErrorCode PetscSFLinkGetDataBegin_NVSHMEM(PetscSF sf, PetscSFLink li
   if (nLocallyAccessible) {
     for (int i = 0; i < nsrcranks; i++) {
       int pe = srcranks_h[i];
-      if (nvshmem_ptr(src, pe)) {
+      if (nvshmem_ptr(src, pe) != nullptr) {
         size_t nelems = (dstdisp_h[i + 1] - dstdisp_h[i]) * link->unitbytes;
         nvshmemx_getmem_nbi_on_stream(dst + (dstdisp_h[i] - dstdisp_h[0]) * link->unitbytes, src + srcdisp_h[i] * link->unitbytes, nelems, pe, link->remoteCommStream);
       }
@@ -483,8 +475,7 @@ static PetscErrorCode PetscSFLinkGetDataEnd_NVSHMEM(PetscSF sf, PetscSFLink link
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ===========================================================================================================
-
+/*
    A set of routines to support sender initiated communication using the put-based method (the default)
 
     The putting protocol is:
@@ -502,7 +493,7 @@ static PetscErrorCode PetscSFLinkGetDataEnd_NVSHMEM(PetscSF sf, PetscSFLink link
   5.  Put 1 to receiver's rsig              |   1. Wait rsig to be 1, then set it 0
                                             |   2. Unpack data from local rbuf
                                             |   3. Put 0 to sender's ssig
-   ===========================================================================================================*/
+*/
 
 /* n thread blocks. Each takes in charge one remote rank */
 __global__ static void WaitAndPutDataToRemotelyAccessible(PetscInt ndstranks, PetscMPIInt *dstranks, char *dst, PetscInt *dstdisp, const char *src, PetscInt *srcdisp, uint64_t *srcsig, PetscInt unitbytes)
@@ -510,7 +501,7 @@ __global__ static void WaitAndPutDataToRemotelyAccessible(PetscInt ndstranks, Pe
   int         bid = blockIdx.x;
   PetscMPIInt pe  = dstranks[bid];
 
-  if (!nvshmem_ptr(dst, pe)) {
+  if (nvshmem_ptr(dst, pe) == nullptr) {
     PetscInt nelems = (srcdisp[bid + 1] - srcdisp[bid]) * unitbytes;
     nvshmem_uint64_wait_until(srcsig + bid, NVSHMEM_CMP_EQ, 0); /* Wait until the sig = 0 */
     srcsig[bid] = 1;
@@ -523,7 +514,7 @@ __global__ static void WaitSignalsFromLocallyAccessible(PetscInt ndstranks, Pets
 {
   for (int i = 0; i < ndstranks; i++) {
     int pe = dstranks[i];
-    if (nvshmem_ptr(dst, pe)) {
+    if (nvshmem_ptr(dst, pe) != nullptr) {
       nvshmem_uint64_wait_until(srcsig + i, NVSHMEM_CMP_EQ, 0); /* Wait until the sig = 0 */
       srcsig[i] = 1;
     }
@@ -537,10 +528,8 @@ static PetscErrorCode PetscSFLinkPutDataBegin_NVSHMEM(PetscSF sf, PetscSFLink li
   PetscSF_Basic *bas = (PetscSF_Basic *)sf->data;
   PetscInt       ndstranks, nLocallyAccessible = 0;
   char          *src, *dst;
-  PetscInt      *srcdisp_h, *dstdisp_h;
-  PetscInt      *srcdisp_d, *dstdisp_d;
-  PetscMPIInt   *dstranks_h;
-  PetscMPIInt   *dstranks_d;
+  PetscInt      *srcdisp_h, *dstdisp_h, *srcdisp_d, *dstdisp_d;
+  PetscMPIInt   *dstranks_h, *dstranks_d;
   uint64_t      *srcsig;
 
   PetscFunctionBegin;
@@ -577,7 +566,7 @@ static PetscErrorCode PetscSFLinkPutDataBegin_NVSHMEM(PetscSF sf, PetscSFLink li
 
   /* Count number of locally accessible neighbors, which should be a small number */
   for (int i = 0; i < ndstranks; i++) {
-    if (nvshmem_ptr(dst, dstranks_h[i])) nLocallyAccessible++;
+    if (nvshmem_ptr(dst, dstranks_h[i]) != nullptr) nLocallyAccessible++;
   }
 
   /* For remotely accessible PEs, send data to them in one kernel call */
@@ -591,7 +580,7 @@ static PetscErrorCode PetscSFLinkPutDataBegin_NVSHMEM(PetscSF sf, PetscSFLink li
     WaitSignalsFromLocallyAccessible<<<1, 1, 0, link->remoteCommStream>>>(ndstranks, dstranks_d, srcsig, dst);
     for (int i = 0; i < ndstranks; i++) {
       int pe = dstranks_h[i];
-      if (nvshmem_ptr(dst, pe)) { /* If return a non-null pointer, then <pe> is locally accessible */
+      if (nvshmem_ptr(dst, pe) != nullptr) { /* If return a non-null pointer, then <pe> is locally accessible */
         size_t nelems = (srcdisp_h[i + 1] - srcdisp_h[i]) * link->unitbytes;
         /* Initiate the nonblocking communication */
         nvshmemx_putmem_nbi_on_stream(dst + dstdisp_h[i] * link->unitbytes, src + (srcdisp_h[i] - srcdisp_h[0]) * link->unitbytes, nelems, pe, link->remoteCommStream);
@@ -717,20 +706,20 @@ PetscErrorCode PetscSFLinkCreate_NVSHMEM(PetscSF sf, MPI_Datatype unit, PetscMem
      We only care root/leafdirect[PETSCSF_REMOTE], since we never need intermediate buffers in local communication with NVSHMEM.
   */
   if (sfop == PETSCSF_BCAST) { /* Move data from rootbuf to leafbuf */
-    if (sf->use_nvshmem_get) {
+    if (sf->use_nvshmem_get == PETSC_TRUE) {
       rootdirect[PETSCSF_REMOTE] = PETSC_FALSE; /* send buffer has to be stand-alone (can't be rootdata) */
-      leafdirect[PETSCSF_REMOTE] = (PetscMemTypeNVSHMEM(leafmtype) && sf->leafcontig[PETSCSF_REMOTE] && op == MPI_REPLACE) ? PETSC_TRUE : PETSC_FALSE;
+      leafdirect[PETSCSF_REMOTE] = (PetscMemTypeNVSHMEM(leafmtype) == PETSC_TRUE && sf->leafcontig[PETSCSF_REMOTE] == PETSC_TRUE && op == MPI_REPLACE) ? PETSC_TRUE : PETSC_FALSE;
     } else {
-      rootdirect[PETSCSF_REMOTE] = (PetscMemTypeNVSHMEM(rootmtype) && bas->rootcontig[PETSCSF_REMOTE]) ? PETSC_TRUE : PETSC_FALSE;
+      rootdirect[PETSCSF_REMOTE] = (PetscMemTypeNVSHMEM(rootmtype) == PETSC_TRUE && bas->rootcontig[PETSCSF_REMOTE] == PETSC_TRUE) ? PETSC_TRUE : PETSC_FALSE;
       leafdirect[PETSCSF_REMOTE] = PETSC_FALSE; /* Our put-protocol always needs a nvshmem alloc'ed recv buffer */
     }
   } else if (sfop == PETSCSF_REDUCE) { /* Move data from leafbuf to rootbuf */
-    if (sf->use_nvshmem_get) {
-      rootdirect[PETSCSF_REMOTE] = (PetscMemTypeNVSHMEM(rootmtype) && bas->rootcontig[PETSCSF_REMOTE] && op == MPI_REPLACE) ? PETSC_TRUE : PETSC_FALSE;
+    if (sf->use_nvshmem_get == PETSC_TRUE) {
+      rootdirect[PETSCSF_REMOTE] = (PetscMemTypeNVSHMEM(rootmtype) == PETSC_TRUE && bas->rootcontig[PETSCSF_REMOTE] == PETSC_TRUE && op == MPI_REPLACE) ? PETSC_TRUE : PETSC_FALSE;
       leafdirect[PETSCSF_REMOTE] = PETSC_FALSE;
     } else {
       rootdirect[PETSCSF_REMOTE] = PETSC_FALSE;
-      leafdirect[PETSCSF_REMOTE] = (PetscMemTypeNVSHMEM(leafmtype) && sf->leafcontig[PETSCSF_REMOTE]) ? PETSC_TRUE : PETSC_FALSE;
+      leafdirect[PETSCSF_REMOTE] = (PetscMemTypeNVSHMEM(leafmtype) == PETSC_TRUE && sf->leafcontig[PETSCSF_REMOTE] == PETSC_TRUE) ? PETSC_TRUE : PETSC_FALSE;
     }
   } else {                                    /* PETSCSF_FETCH */
     rootdirect[PETSCSF_REMOTE] = PETSC_FALSE; /* FETCH always need a separate rootbuf */
@@ -738,10 +727,10 @@ PetscErrorCode PetscSFLinkCreate_NVSHMEM(PetscSF sf, MPI_Datatype unit, PetscMem
   }
 
   /* Look for free nvshmem links in cache */
-  for (p = &bas->avail; (link = *p); p = &link->next) {
-    if (link->use_nvshmem) {
+  for (p = &bas->avail; ((link = *p) != nullptr); p = &link->next) {
+    if (link->use_nvshmem == PETSC_TRUE) {
       PetscCall(MPIPetsc_Type_compare(unit, link->unit, &match));
-      if (match) {
+      if (match == PETSC_TRUE) {
         if (sf->backend == PETSCSF_BACKEND_CUDA) PetscCall(PetscSFLinkSetUp_CUDA(sf, link, unit));
         *p = link->next; /* Remove from available list */
         goto found;
@@ -759,17 +748,17 @@ PetscErrorCode PetscSFLinkCreate_NVSHMEM(PetscSF sf, MPI_Datatype unit, PetscMem
   link->leafdirect[PETSCSF_LOCAL] = PETSC_TRUE;
 
   /* Init signals to zero */
-  if (!link->rootSendSig) PetscCall(PetscNvshmemCalloc(bas->nRemoteLeafRanksMax * sizeof(uint64_t), (void **)&link->rootSendSig));
-  if (!link->rootRecvSig) PetscCall(PetscNvshmemCalloc(bas->nRemoteLeafRanksMax * sizeof(uint64_t), (void **)&link->rootRecvSig));
-  if (!link->leafSendSig) PetscCall(PetscNvshmemCalloc(sf->nRemoteRootRanksMax * sizeof(uint64_t), (void **)&link->leafSendSig));
-  if (!link->leafRecvSig) PetscCall(PetscNvshmemCalloc(sf->nRemoteRootRanksMax * sizeof(uint64_t), (void **)&link->leafRecvSig));
+  if (link->rootSendSig == nullptr) PetscCall(PetscNvshmemCalloc(bas->nRemoteLeafRanksMax * sizeof(uint64_t), (void **)&link->rootSendSig));
+  if (link->rootRecvSig == nullptr) PetscCall(PetscNvshmemCalloc(bas->nRemoteLeafRanksMax * sizeof(uint64_t), (void **)&link->rootRecvSig));
+  if (link->leafSendSig == nullptr) PetscCall(PetscNvshmemCalloc(sf->nRemoteRootRanksMax * sizeof(uint64_t), (void **)&link->leafSendSig));
+  if (link->leafRecvSig == nullptr) PetscCall(PetscNvshmemCalloc(sf->nRemoteRootRanksMax * sizeof(uint64_t), (void **)&link->leafRecvSig));
 
   link->use_nvshmem = PETSC_TRUE;
   link->rootmtype   = PETSC_MEMTYPE_DEVICE; /* Only need 0/1-based mtype from now on */
   link->leafmtype   = PETSC_MEMTYPE_DEVICE;
   /* Overwrite some function pointers set by PetscSFLinkSetUp_CUDA */
   link->Destroy = PetscSFLinkDestroy_NVSHMEM;
-  if (sf->use_nvshmem_get) { /* get-based protocol */
+  if (sf->use_nvshmem_get == PETSC_TRUE) { /* get-based protocol */
     link->PrePack             = PetscSFLinkWaitSignalsOfCompletionOfGettingData_NVSHMEM;
     link->StartCommunication  = PetscSFLinkGetDataBegin_NVSHMEM;
     link->FinishCommunication = PetscSFLinkGetDataEnd_NVSHMEM;
@@ -786,17 +775,15 @@ PetscErrorCode PetscSFLinkCreate_NVSHMEM(PetscSF sf, MPI_Datatype unit, PetscMem
   PetscCallCUDA(cudaEventCreateWithFlags(&link->endRemoteComm, cudaEventDisableTiming));
 
 found:
-  if (rootdirect[PETSCSF_REMOTE]) {
-    link->rootbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] = (char *)rootdata + bas->rootstart[PETSCSF_REMOTE] * link->unitbytes;
-  } else {
-    if (!link->rootbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE]) PetscCall(PetscNvshmemMalloc(bas->rootbuflen_rmax * link->unitbytes, (void **)&link->rootbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE]));
+  if (rootdirect[PETSCSF_REMOTE] == PETSC_TRUE) link->rootbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] = (char *)rootdata + bas->rootstart[PETSCSF_REMOTE] * link->unitbytes;
+  else {
+    if (link->rootbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] == nullptr) PetscCall(PetscNvshmemMalloc(bas->rootbuflen_rmax * link->unitbytes, (void **)&link->rootbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE]));
     link->rootbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] = link->rootbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE];
   }
 
-  if (leafdirect[PETSCSF_REMOTE]) {
-    link->leafbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] = (char *)leafdata + sf->leafstart[PETSCSF_REMOTE] * link->unitbytes;
-  } else {
-    if (!link->leafbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE]) PetscCall(PetscNvshmemMalloc(sf->leafbuflen_rmax * link->unitbytes, (void **)&link->leafbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE]));
+  if (leafdirect[PETSCSF_REMOTE] == PETSC_TRUE) link->leafbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] = (char *)leafdata + sf->leafstart[PETSCSF_REMOTE] * link->unitbytes;
+  else {
+    if (link->leafbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] == nullptr) PetscCall(PetscNvshmemMalloc(sf->leafbuflen_rmax * link->unitbytes, (void **)&link->leafbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE]));
     link->leafbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] = link->leafbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE];
   }
 

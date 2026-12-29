@@ -18,7 +18,7 @@ int main(int argc, char **args)
   } FuncType;
   const char  *funcNames[NUM_FUNCS] = {"random", "constant", "tanh"};
   PetscMPIInt  size;
-  int          n = 10, N, Ny, ndim = 4, i, dim[4], DIM;
+  int          n = 10, N, Ny, ndim = 4, dim[4];
   Vec          x, y, z;
   PetscScalar  s;
   PetscRandom  rdm;
@@ -41,15 +41,14 @@ int main(int argc, char **args)
   function = (FuncType)func;
   PetscOptionsEnd();
 
-  for (DIM = 0; DIM < ndim; DIM++) dim[DIM] = n; /* size of real space vector in DIM-dimension */
+  for (int DIM = 0; DIM < ndim; DIM++) dim[DIM] = n; /* size of real space vector in DIM-dimension */
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &rdm));
   PetscCall(PetscRandomSetFromOptions(rdm));
 
-  for (DIM = 1; DIM < 5; DIM++) {
+  for (int DIM = 1; DIM < 5; DIM++) {
     /* create vectors of length N=dim[0]*dim[1]* ...*dim[DIM-1] */
-    /*----------------------------------------------------------*/
     N = Ny = 1;
-    for (i = 0; i < DIM - 1; i++) N *= dim[i];
+    for (int i = 0; i < DIM - 1; i++) N *= dim[i];
     Ny = N;
     Ny *= 2 * (dim[DIM - 1] / 2 + 1); /* add padding elements to output vector y */
     N *= dim[DIM - 1];
@@ -65,7 +64,6 @@ int main(int argc, char **args)
     PetscCall(PetscObjectSetName((PetscObject)z, "Reconstructed vector"));
 
     /* Set fftw plan                    */
-    /*----------------------------------*/
     PetscCall(VecGetArray(x, &x_array));
     PetscCall(VecGetArray(y, &y_array));
     PetscCall(VecGetArray(z, &z_array));
@@ -98,27 +96,25 @@ int main(int argc, char **args)
     PetscCall(VecRestoreArray(y, &y_array));
     PetscCall(VecRestoreArray(z, &z_array));
 
-    /* Initialize Real space vector x:
-       The data in the in/out arrays is overwritten during FFTW_MEASURE planning, so planning
-       should be done before the input is initialized by the user.
-    --------------------------------------------------------*/
-    if (function == RANDOM) {
-      PetscCall(VecSetRandom(x, rdm));
-    } else if (function == CONSTANT) {
-      PetscCall(VecSet(x, 1.0));
-    } else if (function == TANH) {
+    /*
+       Initialize Real space vector x:
+             The data in the in/out arrays is overwritten during FFTW_MEASURE planning, so planning
+             should be done before the input is initialized by the user.
+    */
+    if (function == RANDOM) PetscCall(VecSetRandom(x, rdm));
+    else if (function == CONSTANT) PetscCall(VecSet(x, 1.0));
+    else if (function == TANH) {
       PetscCall(VecGetArray(x, &x_array));
-      for (i = 0; i < N; ++i) x_array[i] = tanh((i - N / 2.0) * (10.0 / N));
+      for (int i = 0; i < N; ++i) x_array[i] = tanh((i - N / 2.0) * (10.0 / N));
       PetscCall(VecRestoreArray(x, &x_array));
     }
-    if (view) PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
 
     /* FFT - also test repeated transformation   */
-    /*-------------------------------------------*/
     PetscCall(VecGetArray(x, &x_array));
     PetscCall(VecGetArray(y, &y_array));
     PetscCall(VecGetArray(z, &z_array));
-    for (i = 0; i < 4; i++) {
+    for (int i = 0; i < 4; i++) {
       /* FFTW_FORWARD */
       fftw_execute(fplan);
 
@@ -130,11 +126,10 @@ int main(int argc, char **args)
     PetscCall(VecRestoreArray(z, &z_array));
 
     /* Compare x and z. FFTW computes an unnormalized DFT, thus z = N*x */
-    /*------------------------------------------------------------------*/
     s = 1.0 / (PetscReal)N;
     PetscCall(VecScale(z, s));
-    if (view) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
-    if (view) PetscCall(VecView(z, PETSC_VIEWER_DRAW_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(z, PETSC_VIEWER_DRAW_WORLD));
     PetscCall(VecAXPY(z, -1.0, x));
     PetscCall(VecNorm(z, NORM_1, &enorm));
     if (enorm > 1.e-11) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Error norm of |x - z| %g\n", (double)enorm));

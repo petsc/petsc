@@ -59,35 +59,33 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
     PetscCall(PetscMalloc1(numCells, &options->vol));
     n = numCells * dim;
     PetscCall(PetscOptionsRealArray("-v0", "Input v0 for each cell", "ex8.c", options->v0, &n, &feFlg));
-    PetscCheck(!feFlg || n == numCells * dim, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid size of v0 %" PetscInt_FMT " should be %" PetscInt_FMT, n, numCells * dim);
+    PetscCheck(feFlg == PETSC_FALSE || n == numCells * dim, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid size of v0 %" PetscInt_FMT " should be %" PetscInt_FMT, n, numCells * dim);
     n = numCells * dim * dim;
     PetscCall(PetscOptionsRealArray("-J", "Input Jacobian for each cell", "ex8.c", options->J, &n, &flg));
-    PetscCheck(!flg || n == numCells * dim * dim, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid size of J %" PetscInt_FMT " should be %" PetscInt_FMT, n, numCells * dim * dim);
+    PetscCheck(flg == PETSC_FALSE || n == numCells * dim * dim, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid size of J %" PetscInt_FMT " should be %" PetscInt_FMT, n, numCells * dim * dim);
     n = numCells * dim * dim;
     PetscCall(PetscOptionsRealArray("-invJ", "Input inverse Jacobian for each cell", "ex8.c", options->invJ, &n, &flg));
-    PetscCheck(!flg || n == numCells * dim * dim, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid size of invJ %" PetscInt_FMT " should be %" PetscInt_FMT, n, numCells * dim * dim);
+    PetscCheck(flg == PETSC_FALSE || n == numCells * dim * dim, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid size of invJ %" PetscInt_FMT " should be %" PetscInt_FMT, n, numCells * dim * dim);
     n = numCells;
     PetscCall(PetscOptionsRealArray("-detJ", "Input Jacobian determinant for each cell", "ex8.c", options->detJ, &n, &flg));
-    PetscCheck(!flg || n == numCells, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid size of detJ %" PetscInt_FMT " should be %" PetscInt_FMT, n, numCells);
+    PetscCheck(flg == PETSC_FALSE || n == numCells, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid size of detJ %" PetscInt_FMT " should be %" PetscInt_FMT, n, numCells);
     n = numCells * dim;
-    if (!feFlg) PetscCall(PetscFree4(options->v0, options->J, options->invJ, options->detJ));
+    if (feFlg == PETSC_FALSE) PetscCall(PetscFree4(options->v0, options->J, options->invJ, options->detJ));
     PetscCall(PetscOptionsRealArray("-centroid", "Input centroid for each cell", "ex8.c", options->centroid, &n, &flg));
-    PetscCheck(!flg || n == numCells * dim, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid size of centroid %" PetscInt_FMT " should be %" PetscInt_FMT, n, numCells * dim);
-    if (!flg) PetscCall(PetscFree(options->centroid));
+    PetscCheck(flg == PETSC_FALSE || n == numCells * dim, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid size of centroid %" PetscInt_FMT " should be %" PetscInt_FMT, n, numCells * dim);
+    if (flg == PETSC_FALSE) PetscCall(PetscFree(options->centroid));
     n = numCells * dim;
     PetscCall(PetscOptionsRealArray("-normal", "Input normal for each cell", "ex8.c", options->normal, &n, &flg));
-    PetscCheck(!flg || n == numCells * dim, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid size of normal %" PetscInt_FMT " should be %" PetscInt_FMT, n, numCells * dim);
-    if (!flg) PetscCall(PetscFree(options->normal));
+    PetscCheck(flg == PETSC_FALSE || n == numCells * dim, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid size of normal %" PetscInt_FMT " should be %" PetscInt_FMT, n, numCells * dim);
+    if (flg == PETSC_FALSE) PetscCall(PetscFree(options->normal));
     n = numCells;
     PetscCall(PetscOptionsRealArray("-vol", "Input volume for each cell", "ex8.c", options->vol, &n, &flg));
-    PetscCheck(!flg || n == numCells, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid size of vol %" PetscInt_FMT " should be %" PetscInt_FMT, n, numCells);
-    if (!flg) PetscCall(PetscFree(options->vol));
-  } else if (options->runType == RUN_DISPLAY) {
-    PetscCall(ReadMesh(PETSC_COMM_WORLD, options, &options->dm));
-  }
+    PetscCheck(flg == PETSC_FALSE || n == numCells, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid size of vol %" PetscInt_FMT " should be %" PetscInt_FMT, n, numCells);
+    if (flg == PETSC_FALSE) PetscCall(PetscFree(options->vol));
+  } else if (options->runType == RUN_DISPLAY) PetscCall(ReadMesh(PETSC_COMM_WORLD, options, &options->dm));
   PetscOptionsEnd();
 
-  if (options->transform) PetscCall(PetscPrintf(comm, "Using random transforms\n"));
+  if (options->transform == PETSC_TRUE) PetscCall(PetscPrintf(comm, "Using random transforms\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -96,7 +94,7 @@ static PetscErrorCode ChangeCoordinates(DM dm, PetscInt spaceDim, PetscScalar ve
   PetscSection coordSection;
   Vec          coordinates;
   PetscScalar *coords;
-  PetscInt     vStart, vEnd, v, d, coordSize;
+  PetscInt     vStart, vEnd, coordSize;
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
@@ -104,7 +102,7 @@ static PetscErrorCode ChangeCoordinates(DM dm, PetscInt spaceDim, PetscScalar ve
   PetscCall(PetscSectionSetNumFields(coordSection, 1));
   PetscCall(PetscSectionSetFieldComponents(coordSection, 0, spaceDim));
   PetscCall(PetscSectionSetChart(coordSection, vStart, vEnd));
-  for (v = vStart; v < vEnd; ++v) {
+  for (PetscInt v = vStart; v < vEnd; ++v) {
     PetscCall(PetscSectionSetDof(coordSection, v, spaceDim));
     PetscCall(PetscSectionSetFieldDof(coordSection, v, 0, spaceDim));
   }
@@ -115,11 +113,11 @@ static PetscErrorCode ChangeCoordinates(DM dm, PetscInt spaceDim, PetscScalar ve
   PetscCall(VecSetSizes(coordinates, coordSize, PETSC_DETERMINE));
   PetscCall(VecSetFromOptions(coordinates));
   PetscCall(VecGetArray(coordinates, &coords));
-  for (v = vStart; v < vEnd; ++v) {
+  for (PetscInt v = vStart; v < vEnd; ++v) {
     PetscInt off;
 
     PetscCall(PetscSectionGetOffset(coordSection, v, &off));
-    for (d = 0; d < spaceDim; ++d) coords[off + d] = vertexCoords[(v - vStart) * spaceDim + d];
+    for (PetscInt d = 0; d < spaceDim; ++d) coords[off + d] = vertexCoords[(v - vStart) * spaceDim + d];
   }
   PetscCall(VecRestoreArray(coordinates, &coords));
   PetscCall(DMSetCoordinateDim(dm, spaceDim));
@@ -134,11 +132,10 @@ static PetscErrorCode ChangeCoordinates(DM dm, PetscInt spaceDim, PetscScalar ve
 static PetscErrorCode CheckFEMGeometry(DM dm, PetscInt cell, PetscInt spaceDim, PetscReal v0Ex[], PetscReal JEx[], PetscReal invJEx[], PetscReal detJEx)
 {
   PetscReal v0[3], J[9], invJ[9], detJ;
-  PetscInt  d, i, j;
 
   PetscFunctionBegin;
   PetscCall(DMPlexComputeCellGeometryFEM(dm, cell, NULL, v0, J, invJ, &detJ));
-  for (d = 0; d < spaceDim; ++d) {
+  for (PetscInt d = 0; d < spaceDim; ++d) {
     if (v0[d] != v0Ex[d]) {
       switch (spaceDim) {
       case 2:
@@ -150,8 +147,8 @@ static PetscErrorCode CheckFEMGeometry(DM dm, PetscInt cell, PetscInt spaceDim, 
       }
     }
   }
-  for (i = 0; i < spaceDim; ++i) {
-    for (j = 0; j < spaceDim; ++j) {
+  for (PetscInt i = 0; i < spaceDim; ++i) {
+    for (PetscInt j = 0; j < spaceDim; ++j) {
       PetscCheck(RelativeError(J[i * spaceDim + j], JEx[i * spaceDim + j]) < 10 * PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid J[%" PetscInt_FMT ",%" PetscInt_FMT "]: %g != %g", i, j, (double)J[i * spaceDim + j], (double)JEx[i * spaceDim + j]);
       PetscCheck(RelativeError(invJ[i * spaceDim + j], invJEx[i * spaceDim + j]) < 10 * PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid invJ[%" PetscInt_FMT ",%" PetscInt_FMT "]: %g != %g", i, j, (double)invJ[i * spaceDim + j], (double)invJEx[i * spaceDim + j]);
     }
@@ -162,16 +159,15 @@ static PetscErrorCode CheckFEMGeometry(DM dm, PetscInt cell, PetscInt spaceDim, 
 
 static PetscErrorCode CheckFVMGeometry(DM dm, PetscInt cell, PetscInt spaceDim, PetscReal centroidEx[], PetscReal normalEx[], PetscReal volEx)
 {
-  PetscReal tol = PetscMax(10 * PETSC_SMALL, 1e-10);
-  PetscReal centroid[3], normal[3], vol;
-  PetscInt  d;
+  PetscReal tol = PetscMax(10 * PETSC_SMALL, 1e-10), vol;
+  PetscReal centroid[3], normal[3];
 
   PetscFunctionBegin;
-  PetscCall(DMPlexComputeCellGeometryFVM(dm, cell, volEx ? &vol : NULL, centroidEx ? centroid : NULL, normalEx ? normal : NULL));
-  for (d = 0; d < spaceDim; ++d) {
-    if (centroidEx)
+  PetscCall(DMPlexComputeCellGeometryFVM(dm, cell, volEx ? &vol : NULL, centroidEx != NULL ? centroid : NULL, normalEx != NULL ? normal : NULL));
+  for (PetscInt d = 0; d < spaceDim; ++d) {
+    if (centroidEx != NULL)
       PetscCheck(RelativeError(centroid[d], centroidEx[d]) < tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cell %" PetscInt_FMT ", Invalid centroid[%" PetscInt_FMT "]: %g != %g diff %g", cell, d, (double)centroid[d], (double)centroidEx[d], (double)(centroid[d] - centroidEx[d]));
-    if (normalEx) PetscCheck(RelativeError(normal[d], normalEx[d]) < tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cell %" PetscInt_FMT ", Invalid normal[%" PetscInt_FMT "]: %g != %g", cell, d, (double)normal[d], (double)normalEx[d]);
+    if (normalEx != NULL) PetscCheck(RelativeError(normal[d], normalEx[d]) < tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cell %" PetscInt_FMT ", Invalid normal[%" PetscInt_FMT "]: %g != %g", cell, d, (double)normal[d], (double)normalEx[d]);
   }
   if (volEx) PetscCheck(RelativeError(volEx, vol) < tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cell %" PetscInt_FMT ", Invalid volume = %g != %g diff %g", cell, (double)vol, (double)volEx, (double)(vol - volEx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -180,10 +176,10 @@ static PetscErrorCode CheckFVMGeometry(DM dm, PetscInt cell, PetscInt spaceDim, 
 static PetscErrorCode CheckGaussLaw(DM dm, PetscInt cell)
 {
   DMPolytopeType  ct;
-  PetscReal       tol = PetscMax(10 * PETSC_SMALL, 1e-10);
-  PetscReal       normal[3], integral[3] = {0., 0., 0.}, area;
+  PetscReal       tol = PetscMax(10 * PETSC_SMALL, 1e-10), area;
+  PetscReal       normal[3], integral[3] = {0., 0., 0.};
   const PetscInt *cone, *ornt;
-  PetscInt        coneSize, f, dim, cdim, d;
+  PetscInt        coneSize, dim, cdim;
 
   PetscFunctionBegin;
   PetscCall(DMGetDimension(dm, &dim));
@@ -194,13 +190,13 @@ static PetscErrorCode CheckGaussLaw(DM dm, PetscInt cell)
   PetscCall(DMPlexGetConeSize(dm, cell, &coneSize));
   PetscCall(DMPlexGetCone(dm, cell, &cone));
   PetscCall(DMPlexGetConeOrientation(dm, cell, &ornt));
-  for (f = 0; f < coneSize; ++f) {
+  for (PetscInt f = 0; f < coneSize; ++f) {
     const PetscInt sgn = dim == 1 ? (f == 0 ? -1 : 1) : (ornt[f] < 0 ? -1 : 1);
 
     PetscCall(DMPlexComputeCellGeometryFVM(dm, cone[f], &area, NULL, normal));
-    for (d = 0; d < cdim; ++d) integral[d] += sgn * area * normal[d];
+    for (PetscInt d = 0; d < cdim; ++d) integral[d] += sgn * area * normal[d];
   }
-  for (d = 0; d < cdim; ++d)
+  for (PetscInt d = 0; d < cdim; ++d)
     PetscCheck(PetscAbsReal(integral[d]) < tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cell %" PetscInt_FMT " Surface integral for component %" PetscInt_FMT ": %g != 0. as it should be for a constant field", cell, d, (double)integral[d]);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -208,31 +204,30 @@ static PetscErrorCode CheckGaussLaw(DM dm, PetscInt cell)
 static PetscErrorCode CheckCell(DM dm, PetscInt cell, PetscBool transform, PetscReal v0Ex[], PetscReal JEx[], PetscReal invJEx[], PetscReal detJEx, PetscReal centroidEx[], PetscReal normalEx[], PetscReal volEx, PetscReal faceCentroidEx[], PetscReal faceNormalEx[], PetscReal faceVolEx[])
 {
   const PetscInt *cone;
-  PetscInt        coneSize;
-  PetscInt        dim, depth, cdim;
+  PetscInt        coneSize, dim, depth, cdim;
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetDepth(dm, &depth));
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMGetCoordinateDim(dm, &cdim));
-  if (v0Ex) PetscCall(CheckFEMGeometry(dm, cell, cdim, v0Ex, JEx, invJEx, detJEx));
-  if (dim == depth && centroidEx) {
+  if (v0Ex != NULL) PetscCall(CheckFEMGeometry(dm, cell, cdim, v0Ex, JEx, invJEx, detJEx));
+  if (dim == depth && centroidEx != NULL) {
     PetscCall(CheckFVMGeometry(dm, cell, cdim, centroidEx, normalEx, volEx));
     PetscCall(CheckGaussLaw(dm, cell));
-    if (faceCentroidEx) {
+    if (faceCentroidEx != NULL) {
       PetscCall(DMPlexGetConeSize(dm, cell, &coneSize));
       PetscCall(DMPlexGetCone(dm, cell, &cone));
       for (PetscInt c = 0; c < coneSize; ++c) PetscCall(CheckFVMGeometry(dm, cone[c], dim, &faceCentroidEx[c * dim], &faceNormalEx[c * dim], faceVolEx[c]));
     }
   }
-  if (transform) {
+  if (transform == PETSC_TRUE) {
     Vec          coordinates;
     PetscSection coordSection;
     PetscScalar *coords = NULL, *origCoords, *newCoords;
-    PetscReal   *v0ExT, *JExT, *invJExT, detJExT = 0, *centroidExT, *normalExT, volExT = 0;
-    PetscReal   *faceCentroidExT, *faceNormalExT, faceVolExT;
+    PetscReal   *v0ExT, *JExT, *invJExT, *centroidExT, *normalExT, *faceCentroidExT, *faceNormalExT;
+    PetscReal    detJExT = 0, volExT = 0, faceVolExT;
     PetscRandom  r, ang, ang2;
-    PetscInt     coordSize, numCorners, t;
+    PetscInt     coordSize, numCorners;
 
     PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
     PetscCall(DMGetCoordinateSection(dm, &coordSection));
@@ -253,11 +248,11 @@ static PetscErrorCode CheckCell(DM dm, PetscInt cell, PetscBool transform, Petsc
     PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &ang2));
     PetscCall(PetscRandomSetFromOptions(ang2));
     PetscCall(PetscRandomSetInterval(ang2, 0.0, PETSC_PI));
-    for (t = 0; t < 1; ++t) {
+    for (PetscInt t = 0; t < 1; ++t) {
       PetscScalar trans[3];
       PetscReal   R[9], rot[3], rotM[9];
       PetscReal   scale, phi, theta, psi = 0.0, norm;
-      PetscInt    d, e, f, p;
+      PetscInt    d, e, f;
 
       for (PetscInt c = 0; c < coordSize; ++c) newCoords[c] = origCoords[c];
       PetscCall(PetscRandomGetValueReal(r, &scale));
@@ -272,9 +267,7 @@ static PetscErrorCode CheckCell(DM dm, PetscInt cell, PetscBool transform, Petsc
         R[3] = PetscCosReal(phi);
         break;
       case 3: {
-        const PetscReal ct = PetscCosReal(theta), st = PetscSinReal(theta);
-        const PetscReal cp = PetscCosReal(phi), sp = PetscSinReal(phi);
-        const PetscReal cs = PetscCosReal(psi), ss = PetscSinReal(psi);
+        const PetscReal ct = PetscCosReal(theta), st = PetscSinReal(theta), cp = PetscCosReal(phi), sp = PetscSinReal(phi), cs = PetscCosReal(psi), ss = PetscSinReal(psi);
         R[0] = ct * cs;
         R[1] = sp * st * cs - cp * ss;
         R[2] = sp * ss + cp * st * cs;
@@ -289,7 +282,7 @@ static PetscErrorCode CheckCell(DM dm, PetscInt cell, PetscBool transform, Petsc
       default:
         SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Invalid coordinate dimension %" PetscInt_FMT, cdim);
       }
-      if (v0Ex) {
+      if (v0Ex != NULL) {
         detJExT = detJEx;
         for (d = 0; d < cdim; ++d) {
           v0ExT[d] = v0Ex[d];
@@ -330,7 +323,7 @@ static PetscErrorCode CheckCell(DM dm, PetscInt cell, PetscBool transform, Petsc
           for (e = 0; e < cdim; ++e) invJExT[d * cdim + e] = rotM[d * cdim + e];
         }
       }
-      if (centroidEx) {
+      if (centroidEx != NULL) {
         volExT = volEx;
         for (d = 0; d < cdim; ++d) {
           centroidExT[d] = centroidEx[d];
@@ -358,12 +351,12 @@ static PetscErrorCode CheckCell(DM dm, PetscInt cell, PetscBool transform, Petsc
           for (d = 0; d < cdim; ++d) normalExT[d] /= norm;
       }
       for (d = 0; d < cdim; ++d) {
-        for (p = 0; p < numCorners; ++p) {
+        for (PetscInt p = 0; p < numCorners; ++p) {
           newCoords[p * cdim + d] *= scale;
           newCoords[p * cdim + d] += trans[d];
         }
       }
-      for (p = 0; p < numCorners; ++p) {
+      for (PetscInt p = 0; p < numCorners; ++p) {
         for (d = 0; d < cdim; ++d) {
           for (e = 0, rot[d] = 0.0; e < cdim; ++e) rot[d] += R[d * cdim + e] * PetscRealPart(newCoords[p * cdim + e]);
         }
@@ -371,11 +364,11 @@ static PetscErrorCode CheckCell(DM dm, PetscInt cell, PetscBool transform, Petsc
       }
 
       PetscCall(ChangeCoordinates(dm, cdim, newCoords));
-      if (v0Ex) PetscCall(CheckFEMGeometry(dm, 0, cdim, v0ExT, JExT, invJExT, detJExT));
-      if (dim == depth && centroidEx) {
+      if (v0Ex != NULL) PetscCall(CheckFEMGeometry(dm, 0, cdim, v0ExT, JExT, invJExT, detJExT));
+      if (dim == depth && centroidEx != NULL) {
         PetscCall(CheckFVMGeometry(dm, cell, cdim, centroidExT, normalExT, volExT));
         PetscCall(CheckGaussLaw(dm, cell));
-        if (faceCentroidEx) {
+        if (faceCentroidEx != NULL) {
           PetscCall(DMPlexGetConeSize(dm, cell, &coneSize));
           PetscCall(DMPlexGetCone(dm, cell, &cone));
           for (PetscInt c = 0; c < coneSize; ++c) {
@@ -429,13 +422,11 @@ static PetscErrorCode TestTriangle(MPI_Comm comm, PetscBool transform)
   PetscCall(DMViewFromOptions(dm, NULL, "-dm_view"));
   /* Check reference geometry: determinant is scaled by reference volume (2.0) */
   {
-    PetscReal v0Ex[2]       = {-1.0, -1.0};
-    PetscReal JEx[4]        = {1.0, 0.0, 0.0, 1.0};
-    PetscReal invJEx[4]     = {1.0, 0.0, 0.0, 1.0};
+    PetscReal v0Ex[2] = {-1.0, -1.0};
+    PetscReal JEx[4] = {1.0, 0.0, 0.0, 1.0}, invJEx[4] = {1.0, 0.0, 0.0, 1.0};
     PetscReal detJEx        = 1.0;
-    PetscReal centroidEx[2] = {-((PetscReal)1.) / ((PetscReal)3.), -((PetscReal)1.) / ((PetscReal)3.)};
-    PetscReal normalEx[2]   = {0.0, 0.0};
-    PetscReal volEx         = 2.0;
+    PetscReal centroidEx[2] = {-((PetscReal)1.) / ((PetscReal)3.), -((PetscReal)1.) / ((PetscReal)3.)}, normalEx[2] = {0.0, 0.0};
+    PetscReal volEx = 2.0;
 
     PetscCall(CheckCell(dm, 0, transform, v0Ex, JEx, invJEx, detJEx, centroidEx, normalEx, volEx, NULL, NULL, NULL));
   }
@@ -443,12 +434,10 @@ static PetscErrorCode TestTriangle(MPI_Comm comm, PetscBool transform)
   {
     PetscScalar vertexCoords[9] = {-1.0, -1.0, 0.0, 1.0, -1.0, 0.0, -1.0, 1.0, 0.0};
     PetscReal   v0Ex[3]         = {-1.0, -1.0, 0.0};
-    PetscReal   JEx[9]          = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
-    PetscReal   invJEx[9]       = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
-    PetscReal   detJEx          = 1.0;
-    PetscReal   centroidEx[3]   = {-((PetscReal)1.) / ((PetscReal)3.), -((PetscReal)1.) / ((PetscReal)3.), 0.0};
-    PetscReal   normalEx[3]     = {0.0, 0.0, 1.0};
-    PetscReal   volEx           = 2.0;
+    PetscReal   JEx[9] = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0}, invJEx[9] = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
+    PetscReal   detJEx        = 1.0;
+    PetscReal   centroidEx[3] = {-((PetscReal)1.) / ((PetscReal)3.), -((PetscReal)1.) / ((PetscReal)3.), 0.0}, normalEx[3] = {0.0, 0.0, 1.0};
+    PetscReal   volEx = 2.0;
 
     PetscCall(ChangeCoordinates(dm, 3, vertexCoords));
     PetscCall(CheckCell(dm, 0, transform, v0Ex, JEx, invJEx, detJEx, centroidEx, normalEx, volEx, NULL, NULL, NULL));
@@ -467,13 +456,11 @@ static PetscErrorCode TestQuadrilateral(MPI_Comm comm, PetscBool transform)
   PetscCall(DMViewFromOptions(dm, NULL, "-dm_view"));
   /* Check reference geometry: determinant is scaled by reference volume (2.0) */
   {
-    PetscReal v0Ex[2]       = {-1.0, -1.0};
-    PetscReal JEx[4]        = {1.0, 0.0, 0.0, 1.0};
-    PetscReal invJEx[4]     = {1.0, 0.0, 0.0, 1.0};
+    PetscReal v0Ex[2] = {-1.0, -1.0};
+    PetscReal JEx[4] = {1.0, 0.0, 0.0, 1.0}, invJEx[4] = {1.0, 0.0, 0.0, 1.0};
     PetscReal detJEx        = 1.0;
-    PetscReal centroidEx[2] = {0.0, 0.0};
-    PetscReal normalEx[2]   = {0.0, 0.0};
-    PetscReal volEx         = 4.0;
+    PetscReal centroidEx[2] = {0.0, 0.0}, normalEx[2] = {0.0, 0.0};
+    PetscReal volEx = 4.0;
 
     PetscCall(CheckCell(dm, 0, transform, v0Ex, JEx, invJEx, detJEx, centroidEx, normalEx, volEx, NULL, NULL, NULL));
   }
@@ -481,12 +468,10 @@ static PetscErrorCode TestQuadrilateral(MPI_Comm comm, PetscBool transform)
   {
     PetscScalar vertexCoords[12] = {-1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0, 1.0, 0.0, -1.0, 1.0, 0.0};
     PetscReal   v0Ex[3]          = {-1.0, -1.0, 0.0};
-    PetscReal   JEx[9]           = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
-    PetscReal   invJEx[9]        = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
-    PetscReal   detJEx           = 1.0;
-    PetscReal   centroidEx[3]    = {0.0, 0.0, 0.0};
-    PetscReal   normalEx[3]      = {0.0, 0.0, 1.0};
-    PetscReal   volEx            = 4.0;
+    PetscReal   JEx[9] = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0}, invJEx[9] = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
+    PetscReal   detJEx        = 1.0;
+    PetscReal   centroidEx[3] = {0.0, 0.0, 0.0}, normalEx[3] = {0.0, 0.0, 1.0};
+    PetscReal   volEx = 4.0;
 
     PetscCall(ChangeCoordinates(dm, 3, vertexCoords));
     PetscCall(CheckCell(dm, 0, transform, v0Ex, JEx, invJEx, detJEx, centroidEx, normalEx, volEx, NULL, NULL, NULL));
@@ -494,9 +479,8 @@ static PetscErrorCode TestQuadrilateral(MPI_Comm comm, PetscBool transform)
   // Non-convex (dart) quadrilateral: the centroid is the reflex vertex
   {
     PetscScalar vertexCoords[12] = {-1.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, 1.0, 0.0};
-    PetscReal   centroidEx[3]    = {0.0, 0.0, 0.0};
-    PetscReal   normalEx[3]      = {0.0, 0.0, 1.0};
-    PetscReal   volEx            = 1.0;
+    PetscReal   centroidEx[3] = {0.0, 0.0, 0.0}, normalEx[3] = {0.0, 0.0, 1.0};
+    PetscReal   volEx = 1.0;
 
     PetscCall(ChangeCoordinates(dm, 3, vertexCoords));
     PetscCall(CheckFVMGeometry(dm, 0, 3, centroidEx, normalEx, volEx));
@@ -515,13 +499,11 @@ static PetscErrorCode TestTetrahedron(MPI_Comm comm, PetscBool transform)
   PetscCall(DMViewFromOptions(dm, NULL, "-dm_view"));
   /* Check reference geometry: determinant is scaled by reference volume (4/3) */
   {
-    PetscReal v0Ex[3]       = {-1.0, -1.0, -1.0};
-    PetscReal JEx[9]        = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
-    PetscReal invJEx[9]     = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
+    PetscReal v0Ex[3] = {-1.0, -1.0, -1.0};
+    PetscReal JEx[9] = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0}, invJEx[9] = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
     PetscReal detJEx        = 1.0;
-    PetscReal centroidEx[3] = {-0.5, -0.5, -0.5};
-    PetscReal normalEx[3]   = {0.0, 0.0, 0.0};
-    PetscReal volEx         = (PetscReal)4.0 / (PetscReal)3.0;
+    PetscReal centroidEx[3] = {-0.5, -0.5, -0.5}, normalEx[3] = {0.0, 0.0, 0.0};
+    PetscReal volEx = (PetscReal)4.0 / (PetscReal)3.0;
 
     PetscCall(CheckCell(dm, 0, transform, v0Ex, JEx, invJEx, detJEx, centroidEx, normalEx, volEx, NULL, NULL, NULL));
   }
@@ -539,13 +521,11 @@ static PetscErrorCode TestHexahedron(MPI_Comm comm, PetscBool transform)
   PetscCall(DMViewFromOptions(dm, NULL, "-dm_view"));
   /* Check reference geometry: determinant is scaled by reference volume 8.0 */
   {
-    PetscReal v0Ex[3]       = {-1.0, -1.0, -1.0};
-    PetscReal JEx[9]        = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
-    PetscReal invJEx[9]     = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
+    PetscReal v0Ex[3] = {-1.0, -1.0, -1.0};
+    PetscReal JEx[9] = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0}, invJEx[9] = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
     PetscReal detJEx        = 1.0;
-    PetscReal centroidEx[3] = {0.0, 0.0, 0.0};
-    PetscReal normalEx[3]   = {0.0, 0.0, 0.0};
-    PetscReal volEx         = 8.0;
+    PetscReal centroidEx[3] = {0.0, 0.0, 0.0}, normalEx[3] = {0.0, 0.0, 0.0};
+    PetscReal volEx = 8.0;
 
     PetscCall(CheckCell(dm, 0, transform, v0Ex, JEx, invJEx, detJEx, centroidEx, normalEx, volEx, NULL, NULL, NULL));
   }
@@ -564,9 +544,8 @@ static PetscErrorCode TestHexahedronCurved(MPI_Comm comm)
   PetscCall(ChangeCoordinates(dm, 3, coords));
   PetscCall(DMViewFromOptions(dm, NULL, "-dm_view"));
   {
-    PetscReal centroidEx[3] = {0.0, 0.0, 0.016803278688524603};
-    PetscReal normalEx[3]   = {0.0, 0.0, 0.0};
-    PetscReal volEx         = 8.1333333333333346;
+    PetscReal centroidEx[3] = {0.0, 0.0, 0.016803278688524603}, normalEx[3] = {0.0, 0.0, 0.0};
+    PetscReal volEx = 8.1333333333333346;
 
     PetscCall(CheckCell(dm, 0, PETSC_FALSE, NULL, NULL, NULL, 0.0, centroidEx, normalEx, volEx, NULL, NULL, NULL));
   }
@@ -587,14 +566,12 @@ static PetscErrorCode TestWedge(MPI_Comm comm, PetscBool transform)
 #if 0
     /* FEM geometry is not functional for wedges */
     PetscReal v0Ex[3]   = {-1.0, -1.0, -1.0};
-    PetscReal JEx[9]    = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
-    PetscReal invJEx[9] = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
+    PetscReal JEx[9] = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0}, invJEx[9] = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
     PetscReal detJEx    = 1.0;
 #endif
 
     {
-      PetscReal centroidEx[3]      = {-((PetscReal)1.) / ((PetscReal)3.), -((PetscReal)1.) / ((PetscReal)3.), 0.0};
-      PetscReal normalEx[3]        = {0.0, 0.0, 0.0};
+      PetscReal centroidEx[3] = {-((PetscReal)1.) / ((PetscReal)3.), -((PetscReal)1.) / ((PetscReal)3.), 0.0}, normalEx[3] = {0.0, 0.0, 0.0};
       PetscReal volEx              = 4.0;
       PetscReal faceVolEx[5]       = {2.0, 2.0, 4.0, PETSC_SQRT2 * 4.0, 4.0};
       PetscReal faceNormalEx[15]   = {0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0, PETSC_SQRT2 / 2.0, PETSC_SQRT2 / 2.0, 0.0, -1.0, 0.0, 0.0};
@@ -621,21 +598,17 @@ int main(int argc, char **argv)
     PetscCall(TestTetrahedron(PETSC_COMM_SELF, user.transform));
     PetscCall(TestHexahedron(PETSC_COMM_SELF, user.transform));
     PetscCall(TestWedge(PETSC_COMM_SELF, user.transform));
-  } else if (user.runType == RUN_HEX_CURVED) {
-    PetscCall(TestHexahedronCurved(PETSC_COMM_SELF));
-  } else if (user.runType == RUN_FILE) {
-    PetscInt dim, cStart, cEnd, c;
+  } else if (user.runType == RUN_HEX_CURVED) PetscCall(TestHexahedronCurved(PETSC_COMM_SELF));
+  else if (user.runType == RUN_FILE) {
+    PetscInt dim, cStart, cEnd;
 
     PetscCall(DMGetDimension(user.dm, &dim));
     PetscCall(DMPlexGetHeightStratum(user.dm, 0, &cStart, &cEnd));
-    for (c = 0; c < cEnd - cStart; ++c) {
-      PetscReal *v0       = PetscSafePointerPlusOffset(user.v0, c * dim);
-      PetscReal *J        = PetscSafePointerPlusOffset(user.J, c * dim * dim);
-      PetscReal *invJ     = PetscSafePointerPlusOffset(user.invJ, c * dim * dim);
-      PetscReal  detJ     = user.detJ ? user.detJ[c] : 0.0;
-      PetscReal *centroid = PetscSafePointerPlusOffset(user.centroid, c * dim);
-      PetscReal *normal   = PetscSafePointerPlusOffset(user.normal, c * dim);
-      PetscReal  vol      = user.vol ? user.vol[c] : 0.0;
+    for (PetscInt c = 0; c < cEnd - cStart; ++c) {
+      PetscReal *v0 = PetscSafePointerPlusOffset(user.v0, c * dim), *J = PetscSafePointerPlusOffset(user.J, c * dim * dim), *invJ = PetscSafePointerPlusOffset(user.invJ, c * dim * dim);
+      PetscReal  detJ     = user.detJ != NULL ? user.detJ[c] : 0.0;
+      PetscReal *centroid = PetscSafePointerPlusOffset(user.centroid, c * dim), *normal = PetscSafePointerPlusOffset(user.normal, c * dim);
+      PetscReal  vol = user.vol != NULL ? user.vol[c] : 0.0;
 
       PetscCall(CheckCell(user.dm, c + cStart, PETSC_FALSE, v0, J, invJ, detJ, centroid, normal, vol, NULL, NULL, NULL));
     }
@@ -648,11 +621,11 @@ int main(int argc, char **argv)
     DM                 gdm, dmCell;
     Vec                cellgeom, facegeom;
     const PetscScalar *cgeom;
-    PetscInt           dim, d, cStart, cEnd, cEndInterior, c;
+    PetscInt           dim, cStart, cEnd, cEndInterior;
 
     PetscCall(DMGetCoordinateDim(user.dm, &dim));
     PetscCall(DMPlexConstructGhostCells(user.dm, NULL, NULL, &gdm));
-    if (gdm) {
+    if (gdm != NULL) {
       PetscCall(DMDestroy(&user.dm));
       user.dm = gdm;
     }
@@ -662,12 +635,12 @@ int main(int argc, char **argv)
     if (cEndInterior >= 0) cEnd = cEndInterior;
     PetscCall(VecGetDM(cellgeom, &dmCell));
     PetscCall(VecGetArrayRead(cellgeom, &cgeom));
-    for (c = 0; c < cEnd - cStart; ++c) {
+    for (PetscInt c = 0; c < cEnd - cStart; ++c) {
       PetscFVCellGeom *cg;
 
       PetscCall(DMPlexPointLocalRead(dmCell, c, cgeom, &cg));
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "Cell %4" PetscInt_FMT ": Centroid (", c));
-      for (d = 0; d < dim; ++d) {
+      for (PetscInt d = 0; d < dim; ++d) {
         if (d > 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, ", "));
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "%12.2g", (double)cg->centroid[d]));
       }

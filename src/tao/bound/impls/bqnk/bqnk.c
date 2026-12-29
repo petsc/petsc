@@ -16,7 +16,7 @@ static PetscErrorCode TaoBQNKComputeHessian(Tao tao)
   PetscCall(PetscObjectReference((PetscObject)bqnk->B));
   tao->hessian_pre = bqnk->B;
   /* Update the Hessian with the latest solution */
-  if (bqnk->is_spd) {
+  if (bqnk->is_spd == PETSC_TRUE) {
     gnorm2 = bnk->gnorm * bnk->gnorm;
     if (gnorm2 == 0.0) gnorm2 = PETSC_MACHINE_EPSILON;
     if (bnk->f == 0.0) delta = 2.0 / gnorm2;
@@ -27,7 +27,7 @@ static PetscErrorCode TaoBQNKComputeHessian(Tao tao)
   PetscCall(MatLMVMResetShift(tao->hessian));
   /* Prepare the reduced sub-matrices for the inactive set */
   PetscCall(MatDestroy(&bnk->H_inactive));
-  if (bnk->active_idx) {
+  if (bnk->active_idx != NULL) {
     PetscCall(MatCreateSubMatrixVirtual(tao->hessian, bnk->inactive_idx, bnk->inactive_idx, &bnk->H_inactive));
     PetscCall(PCLMVMSetIS(bqnk->pc, bnk->inactive_idx));
   } else {
@@ -60,17 +60,16 @@ PetscErrorCode TaoSolve_BQNK(Tao tao)
 {
   TAO_BNK  *bnk  = (TAO_BNK *)tao->data;
   TAO_BQNK *bqnk = (TAO_BQNK *)bnk->ctx;
-  Mat_LMVM *lmvm = (Mat_LMVM *)bqnk->B->data;
-  Mat_LMVM *J0;
-  PetscBool flg = PETSC_FALSE;
+  Mat_LMVM *lmvm = (Mat_LMVM *)bqnk->B->data, *J0;
+  PetscBool flg  = PETSC_FALSE;
 
   PetscFunctionBegin;
-  if (!tao->recycle) {
+  if (tao->recycle == PETSC_FALSE) {
     PetscCall(MatLMVMReset(bqnk->B, PETSC_FALSE));
     lmvm->nresets = 0;
-    if (lmvm->J0) {
+    if (lmvm->J0 != NULL) {
       PetscCall(PetscObjectBaseTypeCompare((PetscObject)lmvm->J0, MATLMVM, &flg));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         J0          = (Mat_LMVM *)lmvm->J0->data;
         J0->nresets = 0;
       }
@@ -94,9 +93,9 @@ PetscErrorCode TaoSetUp_BQNK(Tao tao)
   PetscCall(MatSetSizes(bqnk->B, n, n, N, N));
   PetscCall(MatLMVMAllocate(bqnk->B, tao->solution, bnk->unprojected_gradient));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)bqnk->B, MATLMVM, &is_lmvm));
-  PetscCheck(is_lmvm, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "Matrix must be an LMVM-type");
+  PetscCheck(is_lmvm == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "Matrix must be an LMVM-type");
   PetscCall(MatIsSymmetricKnown(bqnk->B, &is_set, &is_sym));
-  PetscCheck(is_set && is_sym, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM matrix must be symmetric");
+  PetscCheck(is_set == PETSC_TRUE && is_sym == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM matrix must be symmetric");
   PetscCall(KSPGetPC(tao->ksp, &bqnk->pc));
   PetscCall(PCSetType(bqnk->pc, PCLMVM));
   PetscCall(PCLMVMSetMatLMVM(bqnk->pc, bqnk->B));
@@ -116,7 +115,7 @@ static PetscErrorCode TaoSetFromOptions_BQNK(Tao tao, PetscOptionItems PetscOpti
   PetscCall(MatAppendOptionsPrefix(bqnk->B, "tao_bqnk_"));
   PetscCall(MatSetFromOptions(bqnk->B));
   PetscCall(MatIsSPDKnown(bqnk->B, &is_set, &bqnk->is_spd));
-  if (!is_set) bqnk->is_spd = PETSC_FALSE;
+  if (is_set == PETSC_FALSE) bqnk->is_spd = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -129,7 +128,7 @@ static PetscErrorCode TaoView_BQNK(Tao tao, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(TaoView_BNK(tao, viewer));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_INFO));
     PetscCall(MatView(bqnk->B, viewer));
     PetscCall(PetscViewerPopFormat(viewer));
@@ -202,7 +201,7 @@ PetscErrorCode TaoGetLMVMMatrix(Tao tao, Mat *B)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)tao, &flg, TAOBQNLS, TAOBQNKLS, TAOBQNKTR, TAOBQNKTL, ""));
-  PetscCheck(flg, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM Matrix only exists for quasi-Newton algorithms");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM Matrix only exists for quasi-Newton algorithms");
   *B = bqnk->B;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -230,9 +229,9 @@ PetscErrorCode TaoSetLMVMMatrix(Tao tao, Mat B)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)tao, &flg, TAOBQNLS, TAOBQNKLS, TAOBQNKTR, TAOBQNKTL, ""));
-  PetscCheck(flg, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM Matrix only exists for quasi-Newton algorithms");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM Matrix only exists for quasi-Newton algorithms");
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "Given matrix is not an LMVM matrix");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "Given matrix is not an LMVM matrix");
   PetscCall(MatDestroy(&bqnk->B));
   PetscCall(PetscObjectReference((PetscObject)B));
   bqnk->B = B;

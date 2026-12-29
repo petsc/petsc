@@ -27,17 +27,15 @@ int main(int argc, char **args)
   Vec          x, v1, v2, v3, v4;
   PetscViewer  viewer;
   PetscMPIInt  size, rank;
-  PetscInt     i, m, n, j, *idxn, M, N, nzp, rstart, rend;
+  PetscInt     m, n, *idxn, M, N, nzp, rstart, rend;
   PetscReal    norm, norm_abs, norm_tmp, fill = 4.0;
   PetscRandom  rdm;
   char         file[4][128];
   PetscBool    flg, preload = PETSC_TRUE;
   PetscScalar *a, rval, alpha, none = -1.0;
-  PetscBool    Test_MatMatMult = PETSC_TRUE, Test_MatMatTr = PETSC_TRUE, Test_MatPtAP = PETSC_TRUE, Test_MatRARt = PETSC_TRUE, Test_MatMatMatMult = PETSC_TRUE;
-  PetscBool    Test_MatAXPY = PETSC_FALSE, view = PETSC_FALSE;
+  PetscBool    Test_MatMatMult = PETSC_TRUE, Test_MatMatTr = PETSC_TRUE, Test_MatPtAP = PETSC_TRUE, Test_MatRARt = PETSC_TRUE, Test_MatMatMatMult = PETSC_TRUE, Test_MatAXPY = PETSC_FALSE, view = PETSC_FALSE, seqaij;
   PetscInt     pm, pn, pM, pN;
   MatInfo      info;
-  PetscBool    seqaij;
   MatType      mattype;
   Mat          Cdensetest, Pdense, Cdense, Adense;
 
@@ -48,19 +46,18 @@ int main(int argc, char **args)
 
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-fill", &fill, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-matops_view", &view, NULL));
-  if (view) PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_WORLD, PETSC_VIEWER_ASCII_INFO));
+  if (view == PETSC_TRUE) PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_WORLD, PETSC_VIEWER_ASCII_INFO));
 
   /*  Load the matrices A_save and B */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f0", file[0], sizeof(file[0]), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate a file name for small matrix A with the -f0 option.");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate a file name for small matrix A with the -f0 option.");
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f1", file[1], sizeof(file[1]), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate a file name for small matrix B with the -f1 option.");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate a file name for small matrix B with the -f1 option.");
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f2", file[2], sizeof(file[2]), &flg));
-  if (!flg) {
-    preload = PETSC_FALSE;
-  } else {
+  if (flg == PETSC_FALSE) preload = PETSC_FALSE;
+  else {
     PetscCall(PetscOptionsGetString(NULL, NULL, "-f3", file[3], sizeof(file[3]), &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate a file name for test matrix B with the -f3 option.");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate a file name for test matrix B with the -f3 option.");
   }
 
   PetscPreLoadBegin(preload, "Load system");
@@ -94,9 +91,8 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-fill", &fill, NULL));
 
   /* Test MatAXPY()    */
-  /*-------------------*/
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_MatAXPY", &Test_MatAXPY));
-  if (Test_MatAXPY) {
+  if (Test_MatAXPY == PETSC_TRUE) {
     Mat Btmp;
     PetscCall(MatDuplicate(A_save, MAT_COPY_VALUES, &A));
     PetscCall(MatDuplicate(B, MAT_COPY_VALUES, &Btmp));
@@ -105,7 +101,7 @@ int main(int argc, char **args)
     PetscCall(MatScale(A, -1.0));                                 /* A = -A = B - A_save */
     PetscCall(MatAXPY(Btmp, -1.0, A, DIFFERENT_NONZERO_PATTERN)); /* Btmp = -A + B = A_save */
     PetscCall(MatMultEqual(A_save, Btmp, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatAXPY() is incorrect");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatAXPY() is incorrect");
     PetscCall(MatDestroy(&A));
     PetscCall(MatDestroy(&Btmp));
 
@@ -117,8 +113,7 @@ int main(int argc, char **args)
   }
 
   /* 1) Test MatMatMult() */
-  /* ---------------------*/
-  if (Test_MatMatMult) {
+  if (Test_MatMatMult == PETSC_TRUE) {
     PetscCall(MatDuplicate(A_save, MAT_COPY_VALUES, &A));
     PetscCall(MatCreateTranspose(A, &AT));
     PetscCall(MatCreateTranspose(AT, &ATT));
@@ -127,29 +122,29 @@ int main(int argc, char **args)
 
     PetscCall(MatMatMult(AT, B, MAT_INITIAL_MATRIX, fill, &C));
     PetscCall(MatMatMultEqual(AT, B, C, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult() for C=AT*B");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult() for C=AT*B");
     PetscCall(MatDestroy(&C));
 
     PetscCall(MatMatMult(ATT, B, MAT_INITIAL_MATRIX, fill, &C));
     PetscCall(MatMatMultEqual(ATT, B, C, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult() for C=ATT*B");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult() for C=ATT*B");
     PetscCall(MatDestroy(&C));
 
     PetscCall(MatMatMult(A, B, MAT_INITIAL_MATRIX, fill, &C));
     PetscCall(MatMatMultEqual(A, B, C, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult() for reuse C=A*B");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult() for reuse C=A*B");
     /* ATT has different matrix type as A (although they have same internal data structure),
        we cannot call MatProductReplaceMats(ATT,NULL,NULL,C) and MatMatMult(ATT,B,MAT_REUSE_MATRIX,fill,&C) */
     PetscCall(MatDestroy(&C));
 
     PetscCall(MatMatMult(A, BTT, MAT_INITIAL_MATRIX, fill, &C));
     PetscCall(MatMatMultEqual(A, BTT, C, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult() for C=A*BTT");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult() for C=A*BTT");
     PetscCall(MatDestroy(&C));
 
     PetscCall(MatMatMult(ATT, BTT, MAT_INITIAL_MATRIX, fill, &C));
     PetscCall(MatMatMultEqual(A, B, C, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult()");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult()");
     PetscCall(MatDestroy(&C));
 
     PetscCall(MatDestroy(&BTT));
@@ -163,13 +158,13 @@ int main(int argc, char **args)
 
     /* Test MAT_REUSE_MATRIX - reuse symbolic C */
     alpha = 1.0;
-    for (i = 0; i < 2; i++) {
+    for (PetscInt i = 0; i < 2; i++) {
       alpha -= 0.1;
       PetscCall(MatScale(A, alpha));
       PetscCall(MatMatMult(A, B, MAT_REUSE_MATRIX, fill, &C));
     }
     PetscCall(MatMatMultEqual(A, B, C, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult()");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult()");
     PetscCall(MatDestroy(&A));
 
     /* Test MatDuplicate() of C=A*B */
@@ -179,8 +174,7 @@ int main(int argc, char **args)
   } /* if (Test_MatMatMult) */
 
   /* 2) Test MatTransposeMatMult() and MatMatTransposeMult() */
-  /* ------------------------------------------------------- */
-  if (Test_MatMatTr) {
+  if (Test_MatMatTr == PETSC_TRUE) {
     /* Create P */
     PetscInt PN, rstart, rend;
     PN  = M / 2;
@@ -191,9 +185,9 @@ int main(int argc, char **args)
     PetscCall(MatSeqAIJSetPreallocation(P, nzp, NULL));
     PetscCall(MatMPIAIJSetPreallocation(P, nzp, NULL, nzp, NULL));
     PetscCall(MatGetOwnershipRange(P, &rstart, &rend));
-    for (i = 0; i < nzp; i++) PetscCall(PetscRandomGetValue(rdm, &a[i]));
-    for (i = rstart; i < rend; i++) {
-      for (j = 0; j < nzp; j++) {
+    for (PetscInt i = 0; i < nzp; i++) PetscCall(PetscRandomGetValue(rdm, &a[i]));
+    for (PetscInt i = rstart; i < rend; i++) {
+      for (PetscInt j = 0; j < nzp; j++) {
         PetscCall(PetscRandomGetValue(rdm, &rval));
         idxn[j] = (PetscInt)(PetscRealPart(rval) * PN);
       }
@@ -218,12 +212,12 @@ int main(int argc, char **args)
 
     /* Test MAT_REUSE_MATRIX - reuse symbolic C */
     PetscCall(MatTransposeMatMult(P, B, MAT_REUSE_MATRIX, fill, &C));
-    if (view) {
+    if (view == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "C = P^T * B:\n"));
       PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
     }
     PetscCall(MatProductClear(C));
-    if (view) {
+    if (view == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nC = P^T * B after MatProductClear():\n"));
       PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
     }
@@ -241,7 +235,7 @@ int main(int argc, char **args)
 
     /* C = B*R^T */
     PetscCall(PetscObjectTypeCompare((PetscObject)B, MATSEQAIJ, &seqaij));
-    if (size == 1 && seqaij) {
+    if (size == 1 && seqaij == PETSC_TRUE) {
       PetscCall(MatMatTransposeMult(B, R, MAT_INITIAL_MATRIX, fill, &C));
       PetscCall(MatSetOptionsPrefix(C, "matmatmulttr_")); /* enable '-matmatmulttr_' for matrix C */
       PetscCall(MatGetInfo(C, MAT_GLOBAL_SUM, &info));
@@ -261,8 +255,7 @@ int main(int argc, char **args)
   }
 
   /* 3) Test MatPtAP() */
-  /*-------------------*/
-  if (Test_MatPtAP) {
+  if (Test_MatPtAP == PETSC_TRUE) {
     PetscInt PN;
     Mat      Cdup;
 
@@ -277,10 +270,10 @@ int main(int argc, char **args)
     PetscCall(MatSetType(P, mattype));
     PetscCall(MatSeqAIJSetPreallocation(P, nzp, NULL));
     PetscCall(MatMPIAIJSetPreallocation(P, nzp, NULL, nzp, NULL));
-    for (i = 0; i < nzp; i++) PetscCall(PetscRandomGetValue(rdm, &a[i]));
+    for (PetscInt i = 0; i < nzp; i++) PetscCall(PetscRandomGetValue(rdm, &a[i]));
     PetscCall(MatGetOwnershipRange(P, &rstart, &rend));
-    for (i = rstart; i < rend; i++) {
-      for (j = 0; j < nzp; j++) {
+    for (PetscInt i = rstart; i < rend; i++) {
+      for (PetscInt j = 0; j < nzp; j++) {
         PetscCall(PetscRandomGetValue(rdm, &rval));
         idxn[j] = (PetscInt)(PetscRealPart(rval) * PN);
       }
@@ -296,7 +289,7 @@ int main(int argc, char **args)
 
     /* Test MAT_REUSE_MATRIX - reuse symbolic C */
     alpha = 1.0;
-    for (i = 0; i < 2; i++) {
+    for (PetscInt i = 0; i < 2; i++) {
       alpha -= 0.1;
       PetscCall(MatScale(A, alpha));
       PetscCall(MatPtAP(A, P, MAT_REUSE_MATRIX, fill, &C));
@@ -304,7 +297,7 @@ int main(int argc, char **args)
 
     /* Test PtAP ops with P Dense and A either AIJ or SeqDense (it assumes MatPtAP_XAIJ_XAIJ is fine) */
     PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQAIJ, &seqaij));
-    if (seqaij) {
+    if (seqaij == PETSC_TRUE) {
       PetscCall(MatConvert(C, MATSEQDENSE, MAT_INITIAL_MATRIX, &Cdensetest));
       PetscCall(MatConvert(P, MATSEQDENSE, MAT_INITIAL_MATRIX, &Pdense));
     } else {
@@ -316,16 +309,16 @@ int main(int argc, char **args)
     PetscCall(MatPtAP(A, Pdense, MAT_INITIAL_MATRIX, fill, &Cdense));
     PetscCall(MatPtAP(A, Pdense, MAT_REUSE_MATRIX, fill, &Cdense));
     PetscCall(MatPtAPMultEqual(A, Pdense, Cdense, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatPtAP with A AIJ and P Dense");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatPtAP with A AIJ and P Dense");
     PetscCall(MatDestroy(&Cdense));
 
     /* test with A SeqDense */
-    if (seqaij) {
+    if (seqaij == PETSC_TRUE) {
       PetscCall(MatConvert(A, MATSEQDENSE, MAT_INITIAL_MATRIX, &Adense));
       PetscCall(MatPtAP(Adense, Pdense, MAT_INITIAL_MATRIX, fill, &Cdense));
       PetscCall(MatPtAP(Adense, Pdense, MAT_REUSE_MATRIX, fill, &Cdense));
       PetscCall(MatPtAPMultEqual(Adense, Pdense, Cdense, 10, &flg));
-      PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in MatPtAP with A SeqDense and P SeqDense");
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in MatPtAP with A SeqDense and P SeqDense");
       PetscCall(MatDestroy(&Cdense));
       PetscCall(MatDestroy(&Adense));
     }
@@ -334,7 +327,7 @@ int main(int argc, char **args)
 
     /* Test MatDuplicate() of C=PtAP and MatView(Cdup,...) */
     PetscCall(MatDuplicate(C, MAT_COPY_VALUES, &Cdup));
-    if (view) {
+    if (view == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nC = P^T * A * P:\n"));
       PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
 
@@ -347,10 +340,9 @@ int main(int argc, char **args)
     }
     PetscCall(MatDestroy(&Cdup));
 
-    if (size > 1 || !seqaij) Test_MatRARt = PETSC_FALSE;
+    if (size > 1 || seqaij == PETSC_FALSE) Test_MatRARt = PETSC_FALSE;
     /* 4) Test MatRARt() */
-    /* ----------------- */
-    if (Test_MatRARt) {
+    if (Test_MatRARt == PETSC_TRUE) {
       Mat R, RARt, Rdense, RARtdense;
       PetscCall(MatTranspose(P, MAT_INITIAL_MATRIX, &R));
 
@@ -375,7 +367,7 @@ int main(int argc, char **args)
       PetscCall(MatDestroy(&RARt));
     }
 
-    if (Test_MatMatMatMult && size == 1) {
+    if (Test_MatMatMatMult == PETSC_TRUE && size == 1) {
       Mat R, RAP;
       PetscCall(MatTranspose(P, MAT_INITIAL_MATRIX, &R));
       PetscCall(MatMatMatMult(R, A, P, MAT_INITIAL_MATRIX, 2.0, &RAP));
@@ -398,7 +390,7 @@ int main(int argc, char **args)
     PetscCall(VecDuplicate(v3, &v4));
 
     norm = 0.0;
-    for (i = 0; i < 10; i++) {
+    for (PetscInt i = 0; i < 10; i++) {
       PetscCall(VecSetRandom(x, rdm));
       PetscCall(MatMult(P, x, v1));
       PetscCall(MatMult(A, v1, v2)); /* v2 = A*P*x */

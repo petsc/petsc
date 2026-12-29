@@ -4,10 +4,9 @@
 static PetscErrorCode VecTaggerDestroy_AndOr(VecTagger tagger)
 {
   VecTagger_AndOr *andOr = (VecTagger_AndOr *)tagger->data;
-  PetscInt         i;
 
   PetscFunctionBegin;
-  for (i = 0; i < andOr->nsubs; i++) PetscCall(VecTaggerDestroy(&andOr->subs[i]));
+  for (PetscInt i = 0; i < andOr->nsubs; i++) PetscCall(VecTaggerDestroy(&andOr->subs[i]));
   if (andOr->mode == PETSC_OWN_POINTER) PetscCall(PetscFree(andOr->subs));
   PetscCall(PetscFree(tagger->data));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -19,11 +18,11 @@ PetscErrorCode VecTaggerGetSubs_AndOr(VecTagger tagger, PetscInt *nsubs, VecTagg
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tagger, VEC_TAGGER_CLASSID, 1);
-  if (nsubs) {
+  if (nsubs != NULL) {
     PetscAssertPointer(nsubs, 2);
     *nsubs = andOr->nsubs;
   }
-  if (subs) {
+  if (subs != NULL) {
     PetscAssertPointer(subs, 3);
     *subs = andOr->subs;
   }
@@ -32,28 +31,26 @@ PetscErrorCode VecTaggerGetSubs_AndOr(VecTagger tagger, PetscInt *nsubs, VecTagg
 
 PetscErrorCode VecTaggerSetSubs_AndOr(VecTagger tagger, PetscInt nsubs, VecTagger *subs, PetscCopyMode mode)
 {
-  PetscInt         i;
   VecTagger_AndOr *andOr = (VecTagger_AndOr *)tagger->data;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tagger, VEC_TAGGER_CLASSID, 1);
-  if (subs) PetscAssertPointer(subs, 3);
+  if (subs != NULL) PetscAssertPointer(subs, 3);
   if (nsubs == andOr->nsubs && subs == andOr->subs && mode != PETSC_COPY_VALUES) PetscFunctionReturn(PETSC_SUCCESS);
-  if (subs) {
-    for (i = 0; i < nsubs; i++) PetscCall(PetscObjectReference((PetscObject)subs[i]));
-  }
-  for (i = 0; i < andOr->nsubs; i++) PetscCall(VecTaggerDestroy(&andOr->subs[i]));
+  if (subs != NULL)
+    for (PetscInt i = 0; i < nsubs; i++) PetscCall(PetscObjectReference((PetscObject)subs[i]));
+  for (PetscInt i = 0; i < andOr->nsubs; i++) PetscCall(VecTaggerDestroy(&andOr->subs[i]));
   if (andOr->mode == PETSC_OWN_POINTER && andOr->subs != subs) PetscCall(PetscFree(andOr->subs));
   andOr->nsubs = nsubs;
-  if (subs) {
+  if (subs != NULL) {
     if (mode == PETSC_COPY_VALUES) {
       andOr->mode = PETSC_OWN_POINTER;
       PetscCall(PetscMalloc1(nsubs, &andOr->subs));
-      for (i = 0; i < nsubs; i++) andOr->subs[i] = subs[i];
+      for (PetscInt i = 0; i < nsubs; i++) andOr->subs[i] = subs[i];
     } else {
       andOr->subs = subs;
       andOr->mode = mode;
-      for (i = 0; i < nsubs; i++) PetscCall(PetscObjectDereference((PetscObject)subs[i]));
+      for (PetscInt i = 0; i < nsubs; i++) PetscCall(PetscObjectDereference((PetscObject)subs[i]));
     }
   } else {
     MPI_Comm    comm = PetscObjectComm((PetscObject)tagger);
@@ -65,7 +62,7 @@ PetscErrorCode VecTaggerSetSubs_AndOr(VecTagger tagger, PetscInt nsubs, VecTagge
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)tagger, &prefix));
     andOr->mode = PETSC_OWN_POINTER;
     PetscCall(PetscMalloc1(nsubs, &andOr->subs));
-    for (i = 0; i < nsubs; i++) {
+    for (PetscInt i = 0; i < nsubs; i++) {
       VecTagger sub;
 
       PetscCall(PetscSNPrintf(tprefix, 128, "sub_%" PetscInt_FMT "_", i));
@@ -81,11 +78,9 @@ PetscErrorCode VecTaggerSetSubs_AndOr(VecTagger tagger, PetscInt nsubs, VecTagge
 
 static PetscErrorCode VecTaggerSetFromOptions_AndOr(VecTagger tagger, PetscOptionItems PetscOptionsObject)
 {
-  PetscInt    i, nsubs, nsubsOrig;
+  PetscInt    nsubs, nsubsOrig;
   const char *name;
-  char        headstring[BUFSIZ];
-  char        funcstring[BUFSIZ];
-  char        descstring[BUFSIZ];
+  char        headstring[BUFSIZ], funcstring[BUFSIZ], descstring[BUFSIZ];
   VecTagger  *subs;
 
   PetscFunctionBegin;
@@ -101,20 +96,20 @@ static PetscErrorCode VecTaggerSetFromOptions_AndOr(VecTagger tagger, PetscOptio
   if (nsubs != nsubsOrig) {
     PetscCall(VecTaggerSetSubs_AndOr(tagger, nsubs, NULL, PETSC_OWN_POINTER));
     PetscCall(VecTaggerGetSubs_AndOr(tagger, NULL, &subs));
-    for (i = 0; i < nsubs; i++) PetscCall(VecTaggerSetFromOptions(subs[i]));
+    for (PetscInt i = 0; i < nsubs; i++) PetscCall(VecTaggerSetFromOptions(subs[i]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode VecTaggerSetUp_AndOr(VecTagger tagger)
 {
-  PetscInt   nsubs, i;
+  PetscInt   nsubs;
   VecTagger *subs;
 
   PetscFunctionBegin;
   PetscCall(VecTaggerGetSubs_AndOr(tagger, &nsubs, &subs));
   PetscCheck(nsubs, PetscObjectComm((PetscObject)tagger), PETSC_ERR_ARG_WRONGSTATE, "Must set sub taggers before calling setup.");
-  for (i = 0; i < nsubs; i++) PetscCall(VecTaggerSetUp(subs[i]));
+  for (PetscInt i = 0; i < nsubs; i++) PetscCall(VecTaggerSetUp(subs[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -124,7 +119,7 @@ static PetscErrorCode VecTaggerView_AndOr(VecTagger tagger, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscInt    nsubs;
     VecTagger  *subs;
     const char *name;
@@ -189,9 +184,7 @@ PetscErrorCode VecTaggerAndOrIntersect_Private(PetscInt bs, const VecTaggerBox *
     }
 #else
     {
-      PetscReal maxMinReal = PetscMax(PetscRealPart(a[i].min), PetscRealPart(b[i].min));
-      PetscReal maxMinImag = PetscMax(PetscImaginaryPart(a[i].min), PetscImaginaryPart(b[i].min));
-      PetscReal minMaxReal = PetscMin(PetscRealPart(a[i].max), PetscRealPart(b[i].max));
+      PetscReal maxMinReal = PetscMax(PetscRealPart(a[i].min), PetscRealPart(b[i].min)), maxMinImag = PetscMax(PetscImaginaryPart(a[i].min), PetscImaginaryPart(b[i].min)), minMaxReal = PetscMin(PetscRealPart(a[i].max), PetscRealPart(b[i].max));
       PetscReal minMaxImag = PetscMin(PetscImaginaryPart(a[i].max), PetscImaginaryPart(b[i].max));
 
       c[i].min = PetscCMPLX(maxMinReal, maxMinImag);

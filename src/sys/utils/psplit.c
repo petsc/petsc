@@ -80,9 +80,8 @@ PetscErrorCode PetscSplitOwnership(MPI_Comm comm, PetscInt *n, PetscInt *N)
     PetscCheck(!g[1] || g[1] == size, comm, PETSC_ERR_ARG_INCOMP, "All processes must supply PETSC_DECIDE for global size");
   }
 
-  if (*N == PETSC_DECIDE) {
-    PetscCallMPI(MPIU_Allreduce(n, N, 1, MPIU_INT, MPI_SUM, comm));
-  } else if (*n == PETSC_DECIDE) {
+  if (*N == PETSC_DECIDE) PetscCallMPI(MPIU_Allreduce(n, N, 1, MPIU_INT, MPI_SUM, comm));
+  else if (*n == PETSC_DECIDE) {
     PetscCallMPI(MPI_Comm_size(comm, &size));
     PetscCallMPI(MPI_Comm_rank(comm, &rank));
     *n = *N / size + ((*N % size) > rank);
@@ -136,9 +135,8 @@ PetscErrorCode PetscSplitOwnershipEqual(MPI_Comm comm, PetscInt *n, PetscInt *N)
     PetscCheck(!g[1] || g[1] == size, comm, PETSC_ERR_ARG_INCOMP, "All processes must supply PETSC_DECIDE for global size");
   }
 
-  if (*N == PETSC_DECIDE) {
-    PetscCallMPI(MPIU_Allreduce(n, N, 1, MPIU_INT, MPI_SUM, comm));
-  } else if (*n == PETSC_DECIDE) {
+  if (*N == PETSC_DECIDE) PetscCallMPI(MPIU_Allreduce(n, N, 1, MPIU_INT, MPI_SUM, comm));
+  else if (*n == PETSC_DECIDE) {
     PetscCallMPI(MPI_Comm_size(comm, &size));
     PetscCallMPI(MPI_Comm_rank(comm, &rank));
     *n = *N / size;

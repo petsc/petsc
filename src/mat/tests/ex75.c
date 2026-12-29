@@ -10,7 +10,7 @@ int main(int argc, char **args)
   PetscRandom rctx;
   PetscReal   r1, r2, rnorm, tol = PETSC_SQRT_MACHINE_EPSILON;
   PetscScalar one = 1.0, neg_one = -1.0, value[3], four = 4.0, alpha = 0.1;
-  PetscInt    n, col[3], n1, block, row, i, j, i2, j2, Ii, J, rstart, rend, bs = 1, mbs = 16, d_nz = 3, o_nz = 3, prob = 1;
+  PetscInt    n, col[3], n1, row, i, j, i2, j2, Ii, J, rstart, rend, bs = 1, mbs = 16, d_nz = 3, o_nz = 3, prob = 1;
   PetscMPIInt size, rank;
   PetscBool   flg;
 
@@ -88,7 +88,7 @@ int main(int argc, char **args)
     }
     /* end of if (bs == 1) */
   } else { /* bs > 1 */
-    for (block = 0; block < n / bs; block++) {
+    for (PetscInt block = 0; block < n / bs; block++) {
       /* diagonal blocks */
       value[0] = -1.0;
       value[1] = 4.0;
@@ -155,7 +155,6 @@ int main(int argc, char **args)
   }
 
   /* vectors */
-  /*--------------------*/
   /* i is obtained from MatGetLocalSize() */
   PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
   PetscCall(VecSetSizes(x, i, PETSC_DECIDE));
@@ -198,7 +197,7 @@ int main(int argc, char **args)
   PetscCall(MatDiagonalScale(A, x, x));
   PetscCall(MatDiagonalScale(sA, x, x));
   PetscCall(MatMultEqual(A, sA, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatDiagonalScale");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatDiagonalScale");
 
   /* Test MatGetDiagonal(), MatScale() */
   PetscCall(MatGetDiagonal(A, s1));
@@ -225,13 +224,13 @@ int main(int argc, char **args)
 
   /* Test MatMult(), MatMultAdd() */
   PetscCall(MatMultEqual(A, sA, 10, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d], Error: MatMult() or MatScale()\n", rank));
     PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));
   }
 
   PetscCall(MatMultAddEqual(A, sA, 10, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d], Error: MatMultAdd()\n", rank));
     PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));
   }
@@ -266,14 +265,14 @@ int main(int argc, char **args)
   /* Test MatDuplicate() */
   PetscCall(MatDuplicate(sA, MAT_COPY_VALUES, &sB));
   PetscCall(MatEqual(sA, sB, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " Error in MatDuplicate(), sA != sB \n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " Error in MatDuplicate(), sA != sB \n"));
   PetscCall(MatMultEqual(sA, sB, 5, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d], Error: MatDuplicate() or MatMult()\n", rank));
     PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));
   }
   PetscCall(MatMultAddEqual(sA, sB, 5, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d], Error: MatDuplicate() or MatMultAdd(()\n", rank));
     PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));
   }

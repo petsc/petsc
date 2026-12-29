@@ -12,7 +12,7 @@ static char help[] = "This example is intended for showing how subvectors can\n\
 
 int main(int argc, char **argv)
 {
-  PetscInt           N = 10, i;
+  PetscInt           N = 10;
   Vec                X, Y, F, X1, Y1, X2, Y2, F1, F2;
   PetscScalar        value, zero = 0.0;
   const PetscScalar *x, *y;
@@ -28,7 +28,7 @@ int main(int argc, char **argv)
   PetscCall(VecDuplicate(X, &Y));
   PetscCall(VecDuplicate(X, &F));
   PetscCall(PetscObjectSetName((PetscObject)F, "F"));
-  for (i = 0; i < N; i++) {
+  for (PetscInt i = 0; i < N; i++) {
     value = i;
     PetscCall(VecSetValues(X, 1, &i, &value, INSERT_VALUES));
     value = 100 + i;

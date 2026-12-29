@@ -8,8 +8,7 @@ static PetscErrorCode surfArea(DM dm)
   DMLabel     bodyLabel, faceLabel;
   double      surfaceArea = 0., volume = 0.;
   PetscReal   vol, centroid[3], normal[3];
-  PetscInt    dim, cStart, cEnd, fStart, fEnd;
-  PetscInt    bodyID, faceID;
+  PetscInt    dim, cStart, cEnd, fStart, fEnd, bodyID, faceID;
   MPI_Comm    comm;
   const char *name;
 
@@ -53,9 +52,8 @@ static PetscErrorCode surfArea(DM dm)
     }
   }
 
-  if (dim == 2) {
-    PetscCall(PetscPrintf(comm, "%s Surface Area = %.6e \n\n", name, (double)surfaceArea));
-  } else if (dim == 3) {
+  if (dim == 2) PetscCall(PetscPrintf(comm, "%s Surface Area = %.6e \n\n", name, (double)surfaceArea));
+  else if (dim == 3) {
     PetscCall(PetscPrintf(comm, "%s Volume = %.6e \n", name, (double)volume));
     PetscCall(PetscPrintf(comm, "%s Surface Area = %.6e \n\n", name, (double)surfaceArea));
   }
@@ -73,10 +71,9 @@ int main(int argc, char *argv[])
   PetscContainer modelObj, cpHashTableObj, wHashTableObj, cpCoordDataLengthObj, wDataLengthObj;
   Vec            cntrlPtCoordsVec, cntrlPtWeightsVec;
   PetscScalar   *cpCoordData, *wData;
-  PetscInt       cpCoordDataLength, wDataLength;
   PetscInt      *cpCoordDataLengthPtr, *wDataLengthPtr;
   PetscHMapI     cpHashTable, wHashTable;
-  PetscInt       Nr = 2;
+  PetscInt       cpCoordDataLength, wDataLength, Nr = 2;
 
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   comm = PETSC_COMM_WORLD;
@@ -94,7 +91,7 @@ int main(int argc, char *argv[])
 
   // Get Attached EGADS model
   PetscCall(PetscObjectQuery((PetscObject)dm, "EGADS Model", (PetscObject *)&modelObj));
-  if (!modelObj) PetscCall(PetscObjectQuery((PetscObject)dm, "EGADSlite Model", (PetscObject *)&modelObj));
+  if (modelObj == NULL) PetscCall(PetscObjectQuery((PetscObject)dm, "EGADSlite Model", (PetscObject *)&modelObj));
 
   // Get attached EGADS model (pointer)
   PetscCall(PetscContainerGetPointer(modelObj, &model));
@@ -140,11 +137,11 @@ int main(int argc, char *argv[])
     PetscInt      faceCPStartRow, faceWStartRow;
 
     PetscCall(PetscHMapIFind(cpHashTable, id, &CPiter, &CPfound));
-    PetscCheck(CPfound, comm, PETSC_ERR_SUP, "FACE ID not found in Control Point Hash Table");
+    PetscCheck(CPfound == PETSC_TRUE, comm, PETSC_ERR_SUP, "FACE ID not found in Control Point Hash Table");
     PetscCall(PetscHMapIGet(cpHashTable, id, &faceCPStartRow));
 
     PetscCall(PetscHMapIFind(wHashTable, id, &Witer, &Wfound));
-    PetscCheck(Wfound, comm, PETSC_ERR_SUP, "FACE ID not found in Control Point Weights Hash Table");
+    PetscCheck(Wfound == PETSC_TRUE, comm, PETSC_ERR_SUP, "FACE ID not found in Control Point Weights Hash Table");
     PetscCall(PetscHMapIGet(wHashTable, id, &faceWStartRow));
 
     for (PetscInt ii = 0; ii < numCntrlPnts; ++ii) {

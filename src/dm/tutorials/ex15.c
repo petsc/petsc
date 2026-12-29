@@ -23,17 +23,17 @@ PetscErrorCode MyVecDump(const char fname[], PetscBool skippheader, PetscBool us
 
   PetscCall(PetscViewerCreate(comm, &viewer));
   PetscCall(PetscViewerSetType(viewer, PETSCVIEWERBINARY));
-  if (skippheader) PetscCall(PetscViewerBinarySetSkipHeader(viewer, PETSC_TRUE));
+  if (skippheader == PETSC_TRUE) PetscCall(PetscViewerBinarySetSkipHeader(viewer, PETSC_TRUE));
   PetscCall(PetscViewerFileSetMode(viewer, FILE_MODE_WRITE));
-  if (usempiio) PetscCall(PetscViewerBinarySetUseMPIIO(viewer, PETSC_TRUE));
+  if (usempiio == PETSC_TRUE) PetscCall(PetscViewerBinarySetUseMPIIO(viewer, PETSC_TRUE));
   PetscCall(PetscViewerFileSetName(viewer, fname));
 
   PetscCall(VecView(x, viewer));
 
   PetscCall(PetscViewerBinaryGetUseMPIIO(viewer, &ismpiio));
-  if (ismpiio) PetscCall(PetscPrintf(comm, "*** PetscViewer[write] using MPI-IO ***\n"));
+  if (ismpiio == PETSC_TRUE) PetscCall(PetscPrintf(comm, "*** PetscViewer[write] using MPI-IO ***\n"));
   PetscCall(PetscViewerBinaryGetSkipHeader(viewer, &isskip));
-  if (isskip) PetscCall(PetscPrintf(comm, "*** PetscViewer[write] skipping header ***\n"));
+  if (isskip == PETSC_TRUE) PetscCall(PetscPrintf(comm, "*** PetscViewer[write] skipping header ***\n"));
 
   PetscCall(PetscViewerDestroy(&viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -50,17 +50,17 @@ PetscErrorCode MyVecLoad(const char fname[], PetscBool skippheader, PetscBool us
 
   PetscCall(PetscViewerCreate(comm, &viewer));
   PetscCall(PetscViewerSetType(viewer, PETSCVIEWERBINARY));
-  if (skippheader) PetscCall(PetscViewerBinarySetSkipHeader(viewer, PETSC_TRUE));
+  if (skippheader == PETSC_TRUE) PetscCall(PetscViewerBinarySetSkipHeader(viewer, PETSC_TRUE));
   PetscCall(PetscViewerFileSetMode(viewer, FILE_MODE_READ));
-  if (usempiio) PetscCall(PetscViewerBinarySetUseMPIIO(viewer, PETSC_TRUE));
+  if (usempiio == PETSC_TRUE) PetscCall(PetscViewerBinarySetUseMPIIO(viewer, PETSC_TRUE));
   PetscCall(PetscViewerFileSetName(viewer, fname));
 
   PetscCall(VecLoad(x, viewer));
 
   PetscCall(PetscViewerBinaryGetSkipHeader(viewer, &isskip));
-  if (isskip) PetscCall(PetscPrintf(comm, "*** PetscViewer[load] skipping header ***\n"));
+  if (isskip == PETSC_TRUE) PetscCall(PetscPrintf(comm, "*** PetscViewer[load] skipping header ***\n"));
   PetscCall(PetscViewerBinaryGetUseMPIIO(viewer, &ismpiio));
-  if (ismpiio) PetscCall(PetscPrintf(comm, "*** PetscViewer[load] using MPI-IO ***\n"));
+  if (ismpiio == PETSC_TRUE) PetscCall(PetscPrintf(comm, "*** PetscViewer[load] using MPI-IO ***\n"));
 
   PetscCall(PetscViewerDestroy(&viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -69,19 +69,19 @@ PetscErrorCode MyVecLoad(const char fname[], PetscBool skippheader, PetscBool us
 PetscErrorCode DMDAVecGenerateEntries(DM dm, Vec a)
 {
   PetscScalar ****LA_v;
-  PetscInt        i, j, k, l, si, sj, sk, ni, nj, nk, M, N, dof;
+  PetscInt        si, sj, sk, ni, nj, nk, M, N, dof;
 
   PetscFunctionBeginUser;
   PetscCall(DMDAGetInfo(dm, NULL, &M, &N, NULL, NULL, NULL, NULL, &dof, NULL, NULL, NULL, NULL, NULL));
   PetscCall(DMDAGetCorners(dm, &si, &sj, &sk, &ni, &nj, &nk));
   PetscCall(DMDAVecGetArrayDOF(dm, a, &LA_v));
-  for (k = sk; k < sk + nk; k++) {
-    for (j = sj; j < sj + nj; j++) {
-      for (i = si; i < si + ni; i++) {
+  for (PetscInt k = sk; k < sk + nk; k++) {
+    for (PetscInt j = sj; j < sj + nj; j++) {
+      for (PetscInt i = si; i < si + ni; i++) {
         PetscScalar test_value_s;
 
         test_value_s = dmda_i_val[i] * ((PetscScalar)i) + dmda_j_val[j] * ((PetscScalar)(i + j * M)) + dmda_k_val[k] * ((PetscScalar)(i + j * M + k * M * N));
-        for (l = 0; l < dof; l++) LA_v[k][j][i][l] = (PetscScalar)dof * test_value_s + (PetscScalar)l;
+        for (PetscInt l = 0; l < dof; l++) LA_v[k][j][i][l] = (PetscScalar)dof * test_value_s + (PetscScalar)l;
       }
     }
   }
@@ -93,7 +93,7 @@ PetscErrorCode HeaderlessBinaryReadCheck(DM dm, const char name[])
 {
   int         fdes;
   PetscScalar buffer[DMDA_I * DMDA_J * DMDA_K * 10];
-  PetscInt    len, d, i, j, k, M, N, dof;
+  PetscInt    len, M, N, dof;
   PetscMPIInt rank;
   PetscBool   dataverified = PETSC_TRUE;
 
@@ -106,10 +106,10 @@ PetscErrorCode HeaderlessBinaryReadCheck(DM dm, const char name[])
     PetscCall(PetscBinaryRead(fdes, buffer, len, NULL, PETSC_SCALAR));
     PetscCall(PetscBinaryClose(fdes));
 
-    for (k = 0; k < DMDA_K; k++) {
-      for (j = 0; j < DMDA_J; j++) {
-        for (i = 0; i < DMDA_I; i++) {
-          for (d = 0; d < dof; d++) {
+    for (PetscInt k = 0; k < DMDA_K; k++) {
+      for (PetscInt j = 0; j < DMDA_J; j++) {
+        for (PetscInt i = 0; i < DMDA_I; i++) {
+          for (PetscInt d = 0; d < dof; d++) {
             PetscScalar v, test_value_s, test_value;
             PetscInt    index;
 
@@ -133,7 +133,7 @@ PetscErrorCode HeaderlessBinaryReadCheck(DM dm, const char name[])
         }
       }
     }
-    if (dataverified) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Headerless read of data verified for: %s\n", name));
+    if (dataverified == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Headerless read of data verified for: %s\n", name));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -165,9 +165,7 @@ PetscErrorCode VecCompare(Vec a, Vec b)
   if (PetscAbsReal(min[0]) > 1.0e-10) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  ERROR: min(a-b) > 1.0e-10\n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  min(a-b) = %+1.10e\n", (double)PetscAbsReal(min[0])));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  min(a-b) < 1.0e-10\n"));
-  }
+  } else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  min(a-b) < 1.0e-10\n"));
   PetscCall(VecDestroy(&ref));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -179,7 +177,7 @@ PetscErrorCode TestDMDAVec(PetscBool usempiio)
   PetscBool skipheader = PETSC_TRUE;
 
   PetscFunctionBeginUser;
-  if (!usempiio) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s\n", PETSC_FUNCTION_NAME));
+  if (usempiio == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s\n", PETSC_FUNCTION_NAME));
   else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s [using mpi-io]\n", PETSC_FUNCTION_NAME));
   PetscCall(DMDACreate3d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, DMDA_I, DMDA_J, DMDA_K, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 3, 2, NULL, NULL, NULL, &dm));
   PetscCall(DMSetFromOptions(dm));
@@ -188,27 +186,18 @@ PetscErrorCode TestDMDAVec(PetscBool usempiio)
   PetscCall(DMCreateGlobalVector(dm, &x_ref));
   PetscCall(DMDAVecGenerateEntries(dm, x_ref));
 
-  if (!usempiio) {
-    PetscCall(MyVecDump("dmda.pbvec", skipheader, PETSC_FALSE, x_ref));
-  } else {
-    PetscCall(MyVecDump("dmda-mpiio.pbvec", skipheader, PETSC_TRUE, x_ref));
-  }
+  if (usempiio == PETSC_FALSE) PetscCall(MyVecDump("dmda.pbvec", skipheader, PETSC_FALSE, x_ref));
+  else PetscCall(MyVecDump("dmda-mpiio.pbvec", skipheader, PETSC_TRUE, x_ref));
 
   PetscCall(DMCreateGlobalVector(dm, &x_test));
 
-  if (!usempiio) {
-    PetscCall(MyVecLoad("dmda.pbvec", skipheader, usempiio, x_test));
-  } else {
-    PetscCall(MyVecLoad("dmda-mpiio.pbvec", skipheader, usempiio, x_test));
-  }
+  if (usempiio == PETSC_FALSE) PetscCall(MyVecLoad("dmda.pbvec", skipheader, usempiio, x_test));
+  else PetscCall(MyVecLoad("dmda-mpiio.pbvec", skipheader, usempiio, x_test));
 
   PetscCall(VecCompare(x_ref, x_test));
 
-  if (!usempiio) {
-    PetscCall(HeaderlessBinaryReadCheck(dm, "dmda.pbvec"));
-  } else {
-    PetscCall(HeaderlessBinaryReadCheck(dm, "dmda-mpiio.pbvec"));
-  }
+  if (usempiio == PETSC_FALSE) PetscCall(HeaderlessBinaryReadCheck(dm, "dmda.pbvec"));
+  else PetscCall(HeaderlessBinaryReadCheck(dm, "dmda-mpiio.pbvec"));
   PetscCall(VecDestroy(&x_ref));
   PetscCall(VecDestroy(&x_test));
   PetscCall(DMDestroy(&dm));
@@ -222,7 +211,7 @@ int main(int argc, char **args)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-usempiio", &usempiio, NULL));
-  if (!usempiio) PetscCall(TestDMDAVec(PETSC_FALSE));
+  if (usempiio == PETSC_FALSE) PetscCall(TestDMDAVec(PETSC_FALSE));
   else {
 #if PetscDefined(HAVE_MPIIO)
     PetscCall(TestDMDAVec(PETSC_TRUE));

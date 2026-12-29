@@ -69,9 +69,8 @@ static PetscErrorCode testShell(MPI_Comm comm, PetscBool separate)
   PetscRandom rand;
   Mat         A;
   TaoTerm     term;
-  PetscInt    m = 23, n = 11;
+  PetscInt    m = 23, n = 11, test_m, test_n;
   Vec         x, params, g;
-  PetscInt    test_m, test_n;
   PetscReal   value, g_norm;
 
   PetscFunctionBeginUser;
@@ -85,7 +84,7 @@ static PetscErrorCode testShell(MPI_Comm comm, PetscBool separate)
   PetscCall(TaoTermCreateShell(comm, A, NULL, &term));
   PetscCall(TaoTermSetParametersMode(term, TAOTERM_PARAMETERS_REQUIRED));
 
-  if (separate) {
+  if (separate == PETSC_TRUE) {
     PetscCall(MatCreateVecs(A, &params, &x));
     PetscCall(TaoTermSetSolutionTemplate(term, x));
     PetscCall(TaoTermSetParametersTemplate(term, params));
@@ -103,7 +102,7 @@ static PetscErrorCode testShell(MPI_Comm comm, PetscBool separate)
   PetscCheck(test_m == m, comm, PETSC_ERR_PLIB, "Inconsistent solution size");
   PetscCheck(test_n == n, comm, PETSC_ERR_PLIB, "Inconsistent parameters size");
 
-  if (separate) {
+  if (separate == PETSC_TRUE) {
     PetscCall(TaoTermShellSetObjective(term, TaoTermComputeObjective_Test));
     PetscCall(TaoTermShellSetGradient(term, TaoTermComputeGradient_Test));
   } else {

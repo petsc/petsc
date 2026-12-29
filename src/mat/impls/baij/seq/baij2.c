@@ -12,9 +12,9 @@
 PetscErrorCode MatIncreaseOverlap_SeqBAIJ(Mat A, PetscInt is_max, IS is[], PetscInt ov)
 {
   Mat_SeqBAIJ    *a = (Mat_SeqBAIJ *)A->data;
-  PetscInt        row, i, j, k, l, m, n, *nidx, isz, val, ival;
+  PetscInt        row, k, m, n, isz, val, ival, start, end, bs;
+  PetscInt       *nidx, *ai, *aj;
   const PetscInt *idx;
-  PetscInt        start, end, *ai, *aj, bs;
   PetscBT         table;
 
   PetscFunctionBegin;
@@ -28,7 +28,7 @@ PetscErrorCode MatIncreaseOverlap_SeqBAIJ(Mat A, PetscInt is_max, IS is[], Petsc
   PetscCall(PetscBTCreate(m, &table));
   PetscCall(PetscMalloc1(m + 1, &nidx));
 
-  for (i = 0; i < is_max; i++) {
+  for (PetscInt i = 0; i < is_max; i++) {
     /* Initialise the two local arrays */
     isz = 0;
     PetscCall(PetscBTMemzero(m, table));
@@ -38,7 +38,7 @@ PetscErrorCode MatIncreaseOverlap_SeqBAIJ(Mat A, PetscInt is_max, IS is[], Petsc
     PetscCall(ISGetLocalSize(is[i], &n));
 
     /* Enter these into the temp arrays i.e mark table[row], enter row into new index */
-    for (j = 0; j < n; ++j) {
+    for (PetscInt j = 0; j < n; ++j) {
       ival = idx[j] / bs; /* convert the indices into block indices */
       PetscCheck(ival < m, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "index greater than mat-dim");
       if (!PetscBTLookupSet(table, ival)) nidx[isz++] = ival;
@@ -47,13 +47,13 @@ PetscErrorCode MatIncreaseOverlap_SeqBAIJ(Mat A, PetscInt is_max, IS is[], Petsc
     PetscCall(ISDestroy(&is[i]));
 
     k = 0;
-    for (j = 0; j < ov; j++) { /* for each overlap*/
+    for (PetscInt j = 0; j < ov; j++) { /* for each overlap*/
       n = isz;
       for (; k < n; k++) { /* do only those rows in nidx[k], which are not done yet */
         row   = nidx[k];
         start = ai[row];
         end   = ai[row + 1];
-        for (l = start; l < end; l++) {
+        for (PetscInt l = start; l < end; l++) {
           val = aj[l];
           if (!PetscBTLookupSet(table, val)) nidx[isz++] = val;
         }
@@ -69,11 +69,9 @@ PetscErrorCode MatIncreaseOverlap_SeqBAIJ(Mat A, PetscInt is_max, IS is[], Petsc
 static PetscErrorCode MatCreateSubMatrix_SeqBAIJ_Private(Mat A, IS isrow, IS iscol, MatReuse scall, Mat *B)
 {
   Mat_SeqBAIJ    *a = (Mat_SeqBAIJ *)A->data, *c;
-  PetscInt       *smap, i, k, kstart, kend, oldcols = a->nbs, *lens;
-  PetscInt        row, mat_i, *mat_j, tcol, *mat_ilen;
+  PetscInt        kstart, kend, oldcols = a->nbs, row, mat_i, tcol, nrows, ncols, bs = A->rmap->bs, bs2 = a->bs2;
   const PetscInt *irow, *icol;
-  PetscInt        nrows, ncols, *ssmap, bs = A->rmap->bs, bs2 = a->bs2;
-  PetscInt       *aj = a->j, *ai = a->i;
+  PetscInt       *smap, *lens, *mat_j, *mat_ilen, *ssmap, *aj = a->j, *ai = a->i;
   MatScalar      *mat_a;
   Mat             C;
   PetscBool       flag;
@@ -87,13 +85,13 @@ static PetscErrorCode MatCreateSubMatrix_SeqBAIJ_Private(Mat A, IS isrow, IS isc
   PetscCall(PetscCalloc1(1 + oldcols, &smap));
   ssmap = smap;
   PetscCall(PetscMalloc1(nrows, &lens));
-  for (i = 0; i < ncols; i++) smap[icol[i]] = i + 1;
+  for (PetscInt i = 0; i < ncols; i++) smap[icol[i]] = i + 1;
   /* determine lens of each row */
-  for (i = 0; i < nrows; i++) {
+  for (PetscInt i = 0; i < nrows; i++) {
     kstart  = ai[irow[i]];
     kend    = kstart + a->ilen[irow[i]];
     lens[i] = 0;
-    for (k = kstart; k < kend; k++) {
+    for (PetscInt k = kstart; k < kend; k++) {
       if (ssmap[aj[k]]) lens[i]++;
     }
   }
@@ -103,7 +101,7 @@ static PetscErrorCode MatCreateSubMatrix_SeqBAIJ_Private(Mat A, IS isrow, IS isc
 
     PetscCheck(c->mbs == nrows && c->nbs == ncols && (*B)->rmap->bs == bs, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Submatrix wrong size");
     PetscCall(PetscArraycmp(c->ilen, lens, c->mbs, &flag));
-    PetscCheck(flag, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Cannot reuse matrix. wrong number of nonzeros");
+    PetscCheck(flag == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Cannot reuse matrix. wrong number of nonzeros");
     PetscCall(PetscArrayzero(c->ilen, c->mbs));
     C = *B;
   } else {
@@ -114,7 +112,7 @@ static PetscErrorCode MatCreateSubMatrix_SeqBAIJ_Private(Mat A, IS isrow, IS isc
     PetscCall(MatSeqBAIJSetPreallocation(C, bs, 0, lens));
   }
   c = (Mat_SeqBAIJ *)C->data;
-  for (i = 0; i < nrows; i++) {
+  for (PetscInt i = 0; i < nrows; i++) {
     row      = irow[i];
     kstart   = ai[row];
     kend     = kstart + a->ilen[row];
@@ -122,10 +120,10 @@ static PetscErrorCode MatCreateSubMatrix_SeqBAIJ_Private(Mat A, IS isrow, IS isc
     mat_j    = PetscSafePointerPlusOffset(c->j, mat_i);
     mat_a    = PetscSafePointerPlusOffset(c->a, mat_i * bs2);
     mat_ilen = c->ilen + i;
-    for (k = kstart; k < kend; k++) {
+    for (PetscInt k = kstart; k < kend; k++) {
       if ((tcol = ssmap[a->j[k]])) {
         *mat_j++ = tcol - 1;
-        if (!A->structure_only) {
+        if (A->structure_only == PETSC_FALSE) {
           PetscCall(PetscArraycpy(mat_a, a->a + k * bs2, bs2));
           mat_a += bs2;
         }
@@ -134,17 +132,17 @@ static PetscErrorCode MatCreateSubMatrix_SeqBAIJ_Private(Mat A, IS isrow, IS isc
     }
   }
   /* sort */
-  if (c->j) {
+  if (c->j != NULL) {
     MatScalar *work = NULL;
 
-    if (!A->structure_only) PetscCall(PetscMalloc1(bs2, &work));
-    for (i = 0; i < nrows; i++) {
+    if (A->structure_only == PETSC_FALSE) PetscCall(PetscMalloc1(bs2, &work));
+    for (PetscInt i = 0; i < nrows; i++) {
       PetscInt ilen;
       mat_i = c->i[i];
       mat_j = c->j + mat_i;
       mat_a = PetscSafePointerPlusOffset(c->a, mat_i * bs2);
       ilen  = c->ilen[i];
-      if (A->structure_only) PetscCall(PetscSortInt(ilen, mat_j));
+      if (A->structure_only == PETSC_TRUE) PetscCall(PetscSortInt(ilen, mat_j));
       else PetscCall(PetscSortIntWithDataArray(ilen, mat_j, mat_a, bs2 * sizeof(MatScalar), work));
     }
     PetscCall(PetscFree(work));
@@ -180,12 +178,10 @@ PetscErrorCode MatCreateSubMatrix_SeqBAIJ(Mat A, IS isrow, IS iscol, MatReuse sc
 
 PetscErrorCode MatCreateSubMatrices_SeqBAIJ(Mat A, PetscInt n, const IS irow[], const IS icol[], MatReuse scall, Mat *B[])
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   if (scall == MAT_INITIAL_MATRIX) PetscCall(PetscCalloc1(n + 1, B));
 
-  for (i = 0; i < n; i++) PetscCall(MatCreateSubMatrix_SeqBAIJ(A, irow[i], icol[i], scall, &(*B)[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall(MatCreateSubMatrix_SeqBAIJ(A, irow[i], icol[i], scall, &(*B)[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -196,7 +192,7 @@ PetscErrorCode MatMult_SeqBAIJ_1(Mat A, Vec xx, Vec zz)
   PetscScalar       *z, sum;
   const PetscScalar *x;
   const MatScalar   *v;
-  PetscInt           mbs, i, n;
+  PetscInt           mbs, n;
   const PetscInt    *idx, *ii, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
@@ -204,7 +200,7 @@ PetscErrorCode MatMult_SeqBAIJ_1(Mat A, Vec xx, Vec zz)
   PetscCall(VecGetArrayRead(xx, &x));
   PetscCall(VecGetArrayWrite(zz, &z));
 
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -214,7 +210,7 @@ PetscErrorCode MatMult_SeqBAIJ_1(Mat A, Vec xx, Vec zz)
     ii  = a->i;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n   = ii[1] - ii[0];
     v   = a->a + ii[0];
     idx = a->j + ii[0];
@@ -223,11 +219,8 @@ PetscErrorCode MatMult_SeqBAIJ_1(Mat A, Vec xx, Vec zz)
     PetscPrefetchBlock(v + 1 * n, 1 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
     sum = 0.0;
     PetscSparseDensePlusDot(sum, x, v, idx, n);
-    if (usecprow) {
-      z[ridx[i]] = sum;
-    } else {
-      z[i] = sum;
-    }
+    if (usecprow == PETSC_TRUE) z[ridx[i]] = sum;
+    else z[i] = sum;
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArrayWrite(zz, &z));
@@ -238,11 +231,11 @@ PetscErrorCode MatMult_SeqBAIJ_1(Mat A, Vec xx, Vec zz)
 PetscErrorCode MatMult_SeqBAIJ_2(Mat A, Vec xx, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, sum1, sum2, *zarray;
+  PetscScalar       *z = NULL, *zarray;
+  PetscScalar        sum1, sum2, x1, x2;
   const PetscScalar *x, *xb;
-  PetscScalar        x1, x2;
   const MatScalar   *v;
-  PetscInt           mbs, i, *idx, *ii, j, n, *ridx = NULL;
+  PetscInt           mbs, *idx, *ii, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
@@ -251,7 +244,7 @@ PetscErrorCode MatMult_SeqBAIJ_2(Mat A, Vec xx, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -262,14 +255,14 @@ PetscErrorCode MatMult_SeqBAIJ_2(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
     sum1 = 0.0;
     sum2 = 0.0;
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);       /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 4 * n, 4 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 2 * (*idx++);
       x1 = xb[0];
       x2 = xb[1];
@@ -277,10 +270,10 @@ PetscErrorCode MatMult_SeqBAIJ_2(Mat A, Vec xx, Vec zz)
       sum2 += v[1] * x1 + v[3] * x2;
       v += 4;
     }
-    if (usecprow) z = zarray + 2 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + 2 * ridx[i];
     z[0] = sum1;
     z[1] = sum2;
-    if (!usecprow) z += 2;
+    if (usecprow == PETSC_FALSE) z += 2;
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArrayWrite(zz, &zarray));
@@ -294,7 +287,7 @@ PetscErrorCode MatMult_SeqBAIJ_3(Mat A, Vec xx, Vec zz)
   PetscScalar       *z = NULL, sum1, sum2, sum3, x1, x2, x3, *zarray;
   const PetscScalar *x, *xb;
   const MatScalar   *v;
-  PetscInt           mbs, i, *idx, *ii, j, n, *ridx = NULL;
+  PetscInt           mbs, *idx, *ii, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
 #if PetscDefined(HAVE_PRAGMA_DISJOINT)
@@ -307,7 +300,7 @@ PetscErrorCode MatMult_SeqBAIJ_3(Mat A, Vec xx, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -318,7 +311,7 @@ PetscErrorCode MatMult_SeqBAIJ_3(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
     sum1 = 0.0;
@@ -326,7 +319,7 @@ PetscErrorCode MatMult_SeqBAIJ_3(Mat A, Vec xx, Vec zz)
     sum3 = 0.0;
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);       /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 9 * n, 9 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 3 * (*idx++);
       x1 = xb[0];
       x2 = xb[1];
@@ -337,11 +330,11 @@ PetscErrorCode MatMult_SeqBAIJ_3(Mat A, Vec xx, Vec zz)
       sum3 += v[2] * x1 + v[5] * x2 + v[8] * x3;
       v += 9;
     }
-    if (usecprow) z = zarray + 3 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + 3 * ridx[i];
     z[0] = sum1;
     z[1] = sum2;
     z[2] = sum3;
-    if (!usecprow) z += 3;
+    if (usecprow == PETSC_FALSE) z += 3;
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArrayWrite(zz, &zarray));
@@ -355,7 +348,7 @@ PetscErrorCode MatMult_SeqBAIJ_4(Mat A, Vec xx, Vec zz)
   PetscScalar       *z = NULL, sum1, sum2, sum3, sum4, x1, x2, x3, x4, *zarray;
   const PetscScalar *x, *xb;
   const MatScalar   *v;
-  PetscInt           mbs, i, *idx, *ii, j, n, *ridx = NULL;
+  PetscInt           mbs, *idx, *ii, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
@@ -364,7 +357,7 @@ PetscErrorCode MatMult_SeqBAIJ_4(Mat A, Vec xx, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -375,7 +368,7 @@ PetscErrorCode MatMult_SeqBAIJ_4(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
     sum1 = 0.0;
@@ -385,7 +378,7 @@ PetscErrorCode MatMult_SeqBAIJ_4(Mat A, Vec xx, Vec zz)
 
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);         /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 16 * n, 16 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 4 * (*idx++);
       x1 = xb[0];
       x2 = xb[1];
@@ -397,12 +390,12 @@ PetscErrorCode MatMult_SeqBAIJ_4(Mat A, Vec xx, Vec zz)
       sum4 += v[3] * x1 + v[7] * x2 + v[11] * x3 + v[15] * x4;
       v += 16;
     }
-    if (usecprow) z = zarray + 4 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + 4 * ridx[i];
     z[0] = sum1;
     z[1] = sum2;
     z[2] = sum3;
     z[3] = sum4;
-    if (!usecprow) z += 4;
+    if (usecprow == PETSC_FALSE) z += 4;
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArrayWrite(zz, &zarray));
@@ -417,7 +410,7 @@ PetscErrorCode MatMult_SeqBAIJ_5(Mat A, Vec xx, Vec zz)
   const PetscScalar *xb, *x;
   const MatScalar   *v;
   const PetscInt    *idx, *ii, *ridx = NULL;
-  PetscInt           mbs, i, j, n;
+  PetscInt           mbs, n;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
@@ -426,7 +419,7 @@ PetscErrorCode MatMult_SeqBAIJ_5(Mat A, Vec xx, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -437,7 +430,7 @@ PetscErrorCode MatMult_SeqBAIJ_5(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
     sum1 = 0.0;
@@ -447,7 +440,7 @@ PetscErrorCode MatMult_SeqBAIJ_5(Mat A, Vec xx, Vec zz)
     sum5 = 0.0;
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);         /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 25 * n, 25 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 5 * (*idx++);
       x1 = xb[0];
       x2 = xb[1];
@@ -461,13 +454,13 @@ PetscErrorCode MatMult_SeqBAIJ_5(Mat A, Vec xx, Vec zz)
       sum5 += v[4] * x1 + v[9] * x2 + v[14] * x3 + v[19] * x4 + v[24] * x5;
       v += 25;
     }
-    if (usecprow) z = zarray + 5 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + 5 * ridx[i];
     z[0] = sum1;
     z[1] = sum2;
     z[2] = sum3;
     z[3] = sum4;
     z[4] = sum5;
-    if (!usecprow) z += 5;
+    if (usecprow == PETSC_FALSE) z += 5;
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArrayWrite(zz, &zarray));
@@ -478,11 +471,11 @@ PetscErrorCode MatMult_SeqBAIJ_5(Mat A, Vec xx, Vec zz)
 PetscErrorCode MatMult_SeqBAIJ_6(Mat A, Vec xx, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, sum1, sum2, sum3, sum4, sum5, sum6;
+  PetscScalar       *z = NULL, *zarray;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, sum6, x1, x2, x3, x4, x5, x6;
   const PetscScalar *x, *xb;
-  PetscScalar        x1, x2, x3, x4, x5, x6, *zarray;
   const MatScalar   *v;
-  PetscInt           mbs, i, *idx, *ii, j, n, *ridx = NULL;
+  PetscInt           mbs, *idx, *ii, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
@@ -491,7 +484,7 @@ PetscErrorCode MatMult_SeqBAIJ_6(Mat A, Vec xx, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -502,7 +495,7 @@ PetscErrorCode MatMult_SeqBAIJ_6(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
     sum1 = 0.0;
@@ -514,7 +507,7 @@ PetscErrorCode MatMult_SeqBAIJ_6(Mat A, Vec xx, Vec zz)
 
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);         /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 36 * n, 36 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 6 * (*idx++);
       x1 = xb[0];
       x2 = xb[1];
@@ -530,14 +523,14 @@ PetscErrorCode MatMult_SeqBAIJ_6(Mat A, Vec xx, Vec zz)
       sum6 += v[5] * x1 + v[11] * x2 + v[17] * x3 + v[23] * x4 + v[29] * x5 + v[35] * x6;
       v += 36;
     }
-    if (usecprow) z = zarray + 6 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + 6 * ridx[i];
     z[0] = sum1;
     z[1] = sum2;
     z[2] = sum3;
     z[3] = sum4;
     z[4] = sum5;
     z[5] = sum6;
-    if (!usecprow) z += 6;
+    if (usecprow == PETSC_FALSE) z += 6;
   }
 
   PetscCall(VecRestoreArrayRead(xx, &x));
@@ -549,11 +542,11 @@ PetscErrorCode MatMult_SeqBAIJ_6(Mat A, Vec xx, Vec zz)
 PetscErrorCode MatMult_SeqBAIJ_7(Mat A, Vec xx, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, sum1, sum2, sum3, sum4, sum5, sum6, sum7;
+  PetscScalar       *z = NULL, *zarray;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, sum6, sum7, x1, x2, x3, x4, x5, x6, x7;
   const PetscScalar *x, *xb;
-  PetscScalar        x1, x2, x3, x4, x5, x6, x7, *zarray;
   const MatScalar   *v;
-  PetscInt           mbs, i, *idx, *ii, j, n, *ridx = NULL;
+  PetscInt           mbs, *idx, *ii, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
@@ -562,7 +555,7 @@ PetscErrorCode MatMult_SeqBAIJ_7(Mat A, Vec xx, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -573,7 +566,7 @@ PetscErrorCode MatMult_SeqBAIJ_7(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
     sum1 = 0.0;
@@ -586,7 +579,7 @@ PetscErrorCode MatMult_SeqBAIJ_7(Mat A, Vec xx, Vec zz)
 
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);         /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 49 * n, 49 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 7 * (*idx++);
       x1 = xb[0];
       x2 = xb[1];
@@ -604,7 +597,7 @@ PetscErrorCode MatMult_SeqBAIJ_7(Mat A, Vec xx, Vec zz)
       sum7 += v[6] * x1 + v[13] * x2 + v[20] * x3 + v[27] * x4 + v[34] * x5 + v[41] * x6 + v[48] * x7;
       v += 49;
     }
-    if (usecprow) z = zarray + 7 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + 7 * ridx[i];
     z[0] = sum1;
     z[1] = sum2;
     z[2] = sum3;
@@ -612,7 +605,7 @@ PetscErrorCode MatMult_SeqBAIJ_7(Mat A, Vec xx, Vec zz)
     z[4] = sum5;
     z[5] = sum6;
     z[6] = sum7;
-    if (!usecprow) z += 7;
+    if (usecprow == PETSC_FALSE) z += 7;
   }
 
   PetscCall(VecRestoreArrayRead(xx, &x));
@@ -628,14 +621,11 @@ PetscErrorCode MatMult_SeqBAIJ_9_AVX2(Mat A, Vec xx, Vec zz)
   PetscScalar       *z = NULL, *work, *workt, *zarray;
   const PetscScalar *x, *xb;
   const MatScalar   *v;
-  PetscInt           mbs, i, bs = A->rmap->bs, j, n, bs2 = a->bs2;
+  PetscInt           mbs, bs = A->rmap->bs, n, bs2 = a->bs2, k;
   const PetscInt    *idx, *ii, *ridx = NULL;
-  PetscInt           k;
   PetscBool          usecprow = a->compressedrow.use;
 
-  __m256d a0, a1, a2, a3, a4, a5;
-  __m256d w0, w1, w2, w3;
-  __m256d z0, z1, z2;
+  __m256d a0, a1, a2, a3, a4, a5, w0, w1, w2, w3, z0, z1, z2;
   __m256i mask1 = _mm256_set_epi64x(0LL, 0LL, 0LL, 1LL << 63);
 
   PetscFunctionBegin;
@@ -644,7 +634,7 @@ PetscErrorCode MatMult_SeqBAIJ_9_AVX2(Mat A, Vec xx, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -655,28 +645,28 @@ PetscErrorCode MatMult_SeqBAIJ_9_AVX2(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  if (!a->mult_work) {
+  if (a->mult_work == NULL) {
     k = PetscMax(A->rmap->n, A->cmap->n);
     PetscCall(PetscMalloc1(k + 1, &a->mult_work));
   }
 
   work = a->mult_work;
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
     workt = work;
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + bs * (*idx++);
       for (k = 0; k < bs; k++) workt[k] = xb[k];
       workt += bs;
     }
-    if (usecprow) z = zarray + bs * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + bs * ridx[i];
 
     z0 = _mm256_setzero_pd();
     z1 = _mm256_setzero_pd();
     z2 = _mm256_setzero_pd();
 
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       /* first column of a */
       w0 = _mm256_set1_pd(work[j * 9]);
       a0 = _mm256_loadu_pd(&v[j * 81]);
@@ -764,7 +754,7 @@ PetscErrorCode MatMult_SeqBAIJ_9_AVX2(Mat A, Vec xx, Vec zz)
     _mm256_maskstore_pd(&z[8], mask1, z2);
 
     v += n * bs2;
-    if (!usecprow) z += bs;
+    if (usecprow == PETSC_FALSE) z += bs;
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArrayWrite(zz, &zarray));
@@ -776,12 +766,12 @@ PetscErrorCode MatMult_SeqBAIJ_9_AVX2(Mat A, Vec xx, Vec zz)
 PetscErrorCode MatMult_SeqBAIJ_11(Mat A, Vec xx, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11;
+  PetscScalar       *z = NULL, *zarray;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, xv;
   const PetscScalar *x, *xb;
-  PetscScalar       *zarray, xv;
   const MatScalar   *v;
   const PetscInt    *ii, *ij = a->j, *idx;
-  PetscInt           mbs, i, j, k, n, *ridx = NULL;
+  PetscInt           mbs, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
@@ -789,7 +779,7 @@ PetscErrorCode MatMult_SeqBAIJ_11(Mat A, Vec xx, Vec zz)
   PetscCall(VecGetArrayWrite(zz, &zarray));
 
   v = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -800,7 +790,7 @@ PetscErrorCode MatMult_SeqBAIJ_11(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n     = ii[i + 1] - ii[i];
     idx   = ij + ii[i];
     sum1  = 0.0;
@@ -815,10 +805,10 @@ PetscErrorCode MatMult_SeqBAIJ_11(Mat A, Vec xx, Vec zz)
     sum10 = 0.0;
     sum11 = 0.0;
 
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 11 * idx[j];
 
-      for (k = 0; k < 11; k++) {
+      for (PetscInt k = 0; k < 11; k++) {
         xv = xb[k];
         sum1 += v[0] * xv;
         sum2 += v[1] * xv;
@@ -834,7 +824,7 @@ PetscErrorCode MatMult_SeqBAIJ_11(Mat A, Vec xx, Vec zz)
         v += 11;
       }
     }
-    if (usecprow) z = zarray + 11 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + 11 * ridx[i];
     z[0]  = sum1;
     z[1]  = sum2;
     z[2]  = sum3;
@@ -847,7 +837,7 @@ PetscErrorCode MatMult_SeqBAIJ_11(Mat A, Vec xx, Vec zz)
     z[9]  = sum10;
     z[10] = sum11;
 
-    if (!usecprow) z += 11;
+    if (usecprow == PETSC_FALSE) z += 11;
   }
 
   PetscCall(VecRestoreArrayRead(xx, &x));
@@ -860,12 +850,12 @@ PetscErrorCode MatMult_SeqBAIJ_11(Mat A, Vec xx, Vec zz)
 PetscErrorCode MatMult_SeqBAIJ_12_ver1(Mat A, Vec xx, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12;
+  PetscScalar       *z = NULL, *zarray;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12, xv;
   const PetscScalar *x, *xb;
-  PetscScalar       *zarray, xv;
   const MatScalar   *v;
   const PetscInt    *ii, *ij = a->j, *idx;
-  PetscInt           mbs, i, j, k, n, *ridx = NULL;
+  PetscInt           mbs, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
@@ -873,7 +863,7 @@ PetscErrorCode MatMult_SeqBAIJ_12_ver1(Mat A, Vec xx, Vec zz)
   PetscCall(VecGetArrayWrite(zz, &zarray));
 
   v = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -884,7 +874,7 @@ PetscErrorCode MatMult_SeqBAIJ_12_ver1(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n     = ii[i + 1] - ii[i];
     idx   = ij + ii[i];
     sum1  = 0.0;
@@ -900,10 +890,10 @@ PetscErrorCode MatMult_SeqBAIJ_12_ver1(Mat A, Vec xx, Vec zz)
     sum11 = 0.0;
     sum12 = 0.0;
 
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 12 * idx[j];
 
-      for (k = 0; k < 12; k++) {
+      for (PetscInt k = 0; k < 12; k++) {
         xv = xb[k];
         sum1 += v[0] * xv;
         sum2 += v[1] * xv;
@@ -920,7 +910,7 @@ PetscErrorCode MatMult_SeqBAIJ_12_ver1(Mat A, Vec xx, Vec zz)
         v += 12;
       }
     }
-    if (usecprow) z = zarray + 12 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + 12 * ridx[i];
     z[0]  = sum1;
     z[1]  = sum2;
     z[2]  = sum3;
@@ -933,7 +923,7 @@ PetscErrorCode MatMult_SeqBAIJ_12_ver1(Mat A, Vec xx, Vec zz)
     z[9]  = sum10;
     z[10] = sum11;
     z[11] = sum12;
-    if (!usecprow) z += 12;
+    if (usecprow == PETSC_FALSE) z += 12;
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArrayWrite(zz, &zarray));
@@ -944,12 +934,12 @@ PetscErrorCode MatMult_SeqBAIJ_12_ver1(Mat A, Vec xx, Vec zz)
 PetscErrorCode MatMultAdd_SeqBAIJ_12_ver1(Mat A, Vec xx, Vec yy, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, *y = NULL, sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12;
+  PetscScalar       *z = NULL, *y = NULL, *zarray, *yarray;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12, xv;
   const PetscScalar *x, *xb;
-  PetscScalar       *zarray, *yarray, xv;
   const MatScalar   *v;
   const PetscInt    *ii, *ij = a->j, *idx;
-  PetscInt           mbs = a->mbs, i, j, k, n, *ridx = NULL;
+  PetscInt           mbs = a->mbs, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
@@ -957,7 +947,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_12_ver1(Mat A, Vec xx, Vec yy, Vec zz)
   PetscCall(VecGetArrayPair(yy, zz, &yarray, &zarray));
 
   v = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     if (zz != yy) PetscCall(PetscArraycpy(zarray, yarray, 12 * mbs));
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
@@ -968,11 +958,11 @@ PetscErrorCode MatMultAdd_SeqBAIJ_12_ver1(Mat A, Vec xx, Vec yy, Vec zz)
     z  = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n   = ii[i + 1] - ii[i];
     idx = ij + ii[i];
 
-    if (usecprow) {
+    if (usecprow == PETSC_TRUE) {
       y = yarray + 12 * ridx[i];
       z = zarray + 12 * ridx[i];
     }
@@ -989,10 +979,10 @@ PetscErrorCode MatMultAdd_SeqBAIJ_12_ver1(Mat A, Vec xx, Vec yy, Vec zz)
     sum11 = y[10];
     sum12 = y[11];
 
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 12 * idx[j];
 
-      for (k = 0; k < 12; k++) {
+      for (PetscInt k = 0; k < 12; k++) {
         xv = xb[k];
         sum1 += v[0] * xv;
         sum2 += v[1] * xv;
@@ -1022,7 +1012,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_12_ver1(Mat A, Vec xx, Vec yy, Vec zz)
     z[9]  = sum10;
     z[10] = sum11;
     z[11] = sum12;
-    if (!usecprow) {
+    if (usecprow == PETSC_FALSE) {
       y += 12;
       z += 12;
     }
@@ -1037,12 +1027,12 @@ PetscErrorCode MatMultAdd_SeqBAIJ_12_ver1(Mat A, Vec xx, Vec yy, Vec zz)
 PetscErrorCode MatMult_SeqBAIJ_12_ver2(Mat A, Vec xx, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12;
+  PetscScalar       *z = NULL, *zarray;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12, x1, x2, x3, x4;
   const PetscScalar *x, *xb;
-  PetscScalar        x1, x2, x3, x4, *zarray;
   const MatScalar   *v;
   const PetscInt    *ii, *ij = a->j, *idx, *ridx = NULL;
-  PetscInt           mbs, i, j, n;
+  PetscInt           mbs, n;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
@@ -1050,7 +1040,7 @@ PetscErrorCode MatMult_SeqBAIJ_12_ver2(Mat A, Vec xx, Vec zz)
   PetscCall(VecGetArrayWrite(zz, &zarray));
 
   v = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -1061,12 +1051,12 @@ PetscErrorCode MatMult_SeqBAIJ_12_ver2(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n   = ii[i + 1] - ii[i];
     idx = ij + ii[i];
 
     sum1 = sum2 = sum3 = sum4 = sum5 = sum6 = sum7 = sum8 = sum9 = sum10 = sum11 = sum12 = 0;
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 12 * idx[j];
       x1 = xb[0];
       x2 = xb[1];
@@ -1124,7 +1114,7 @@ PetscErrorCode MatMult_SeqBAIJ_12_ver2(Mat A, Vec xx, Vec zz)
       sum12 += v[11] * x1 + v[23] * x2 + v[35] * x3 + v[47] * x4;
       v += 48;
     }
-    if (usecprow) z = zarray + 12 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + 12 * ridx[i];
     z[0]  = sum1;
     z[1]  = sum2;
     z[2]  = sum3;
@@ -1137,7 +1127,7 @@ PetscErrorCode MatMult_SeqBAIJ_12_ver2(Mat A, Vec xx, Vec zz)
     z[9]  = sum10;
     z[10] = sum11;
     z[11] = sum12;
-    if (!usecprow) z += 12;
+    if (usecprow == PETSC_FALSE) z += 12;
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArrayWrite(zz, &zarray));
@@ -1149,12 +1139,12 @@ PetscErrorCode MatMult_SeqBAIJ_12_ver2(Mat A, Vec xx, Vec zz)
 PetscErrorCode MatMultAdd_SeqBAIJ_12_ver2(Mat A, Vec xx, Vec yy, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, *y = NULL, sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12;
+  PetscScalar       *z = NULL, *y = NULL, *zarray, *yarray;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12, x1, x2, x3, x4;
   const PetscScalar *x, *xb;
-  PetscScalar        x1, x2, x3, x4, *zarray, *yarray;
   const MatScalar   *v;
   const PetscInt    *ii, *ij = a->j, *idx, *ridx = NULL;
-  PetscInt           mbs      = a->mbs, i, j, n;
+  PetscInt           mbs      = a->mbs, n;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
@@ -1162,7 +1152,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_12_ver2(Mat A, Vec xx, Vec yy, Vec zz)
   PetscCall(VecGetArrayPair(yy, zz, &yarray, &zarray));
 
   v = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     if (zz != yy) PetscCall(PetscArraycpy(zarray, yarray, 12 * mbs));
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
@@ -1173,11 +1163,11 @@ PetscErrorCode MatMultAdd_SeqBAIJ_12_ver2(Mat A, Vec xx, Vec yy, Vec zz)
     z  = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n   = ii[i + 1] - ii[i];
     idx = ij + ii[i];
 
-    if (usecprow) {
+    if (usecprow == PETSC_TRUE) {
       y = yarray + 12 * ridx[i];
       z = zarray + 12 * ridx[i];
     }
@@ -1194,7 +1184,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_12_ver2(Mat A, Vec xx, Vec yy, Vec zz)
     sum11 = y[10];
     sum12 = y[11];
 
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 12 * idx[j];
       x1 = xb[0];
       x2 = xb[1];
@@ -1264,7 +1254,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_12_ver2(Mat A, Vec xx, Vec yy, Vec zz)
     z[9]  = sum10;
     z[10] = sum11;
     z[11] = sum12;
-    if (!usecprow) {
+    if (usecprow == PETSC_FALSE) {
       y += 12;
       z += 12;
     }
@@ -1282,20 +1272,18 @@ PetscErrorCode MatMult_SeqBAIJ_12_AVX2(Mat A, Vec xx, Vec zz)
   PetscScalar       *z = NULL, *zarray;
   const PetscScalar *x, *work;
   const MatScalar   *v = a->a;
-  PetscInt           mbs, i, j, n;
+  PetscInt           mbs, n;
   const PetscInt    *idx = a->j, *ii, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
   const PetscInt     bs = 12, bs2 = 144;
 
-  __m256d a0, a1, a2, a3, a4, a5;
-  __m256d w0, w1, w2, w3;
-  __m256d z0, z1, z2;
+  __m256d a0, a1, a2, a3, a4, a5, w0, w1, w2, w3, z0, z1, z2;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(xx, &x));
   PetscCall(VecGetArrayWrite(zz, &zarray));
 
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -1306,14 +1294,14 @@ PetscErrorCode MatMult_SeqBAIJ_12_AVX2(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     z0 = _mm256_setzero_pd();
     z1 = _mm256_setzero_pd();
     z2 = _mm256_setzero_pd();
 
     n = ii[1] - ii[0];
     ii++;
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       work = x + bs * (*idx++);
 
       /* first column of a */
@@ -1426,11 +1414,11 @@ PetscErrorCode MatMult_SeqBAIJ_12_AVX2(Mat A, Vec xx, Vec zz)
 
       v += bs2;
     }
-    if (usecprow) z = zarray + bs * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + bs * ridx[i];
     _mm256_storeu_pd(&z[0], z0);
     _mm256_storeu_pd(&z[4], z1);
     _mm256_storeu_pd(&z[8], z2);
-    if (!usecprow) z += bs;
+    if (usecprow == PETSC_FALSE) z += bs;
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArrayWrite(zz, &zarray));
@@ -1444,12 +1432,12 @@ PetscErrorCode MatMult_SeqBAIJ_12_AVX2(Mat A, Vec xx, Vec zz)
 PetscErrorCode MatMult_SeqBAIJ_15_ver1(Mat A, Vec xx, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12, sum13, sum14, sum15;
+  PetscScalar       *z = NULL, *zarray;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12, sum13, sum14, sum15, xv;
   const PetscScalar *x, *xb;
-  PetscScalar       *zarray, xv;
   const MatScalar   *v;
   const PetscInt    *ii, *ij = a->j, *idx;
-  PetscInt           mbs, i, j, k, n, *ridx = NULL;
+  PetscInt           mbs, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
@@ -1457,7 +1445,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver1(Mat A, Vec xx, Vec zz)
   PetscCall(VecGetArrayWrite(zz, &zarray));
 
   v = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -1468,7 +1456,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver1(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n     = ii[i + 1] - ii[i];
     idx   = ij + ii[i];
     sum1  = 0.0;
@@ -1487,10 +1475,10 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver1(Mat A, Vec xx, Vec zz)
     sum14 = 0.0;
     sum15 = 0.0;
 
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 15 * idx[j];
 
-      for (k = 0; k < 15; k++) {
+      for (PetscInt k = 0; k < 15; k++) {
         xv = xb[k];
         sum1 += v[0] * xv;
         sum2 += v[1] * xv;
@@ -1510,7 +1498,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver1(Mat A, Vec xx, Vec zz)
         v += 15;
       }
     }
-    if (usecprow) z = zarray + 15 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + 15 * ridx[i];
     z[0]  = sum1;
     z[1]  = sum2;
     z[2]  = sum3;
@@ -1527,7 +1515,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver1(Mat A, Vec xx, Vec zz)
     z[13] = sum14;
     z[14] = sum15;
 
-    if (!usecprow) z += 15;
+    if (usecprow == PETSC_FALSE) z += 15;
   }
 
   PetscCall(VecRestoreArrayRead(xx, &x));
@@ -1540,12 +1528,12 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver1(Mat A, Vec xx, Vec zz)
 PetscErrorCode MatMult_SeqBAIJ_15_ver2(Mat A, Vec xx, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12, sum13, sum14, sum15;
+  PetscScalar       *z = NULL, *zarray;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12, sum13, sum14, sum15, x1, x2, x3, x4;
   const PetscScalar *x, *xb;
-  PetscScalar        x1, x2, x3, x4, *zarray;
   const MatScalar   *v;
   const PetscInt    *ii, *ij = a->j, *idx;
-  PetscInt           mbs, i, j, n, *ridx = NULL;
+  PetscInt           mbs, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
@@ -1553,7 +1541,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver2(Mat A, Vec xx, Vec zz)
   PetscCall(VecGetArrayWrite(zz, &zarray));
 
   v = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -1564,7 +1552,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver2(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n     = ii[i + 1] - ii[i];
     idx   = ij + ii[i];
     sum1  = 0.0;
@@ -1583,7 +1571,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver2(Mat A, Vec xx, Vec zz)
     sum14 = 0.0;
     sum15 = 0.0;
 
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 15 * idx[j];
       x1 = xb[0];
       x2 = xb[1];
@@ -1671,7 +1659,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver2(Mat A, Vec xx, Vec zz)
       sum15 += v[14] * x1 + v[29] * x2 + v[44] * x3;
       v += 45;
     }
-    if (usecprow) z = zarray + 15 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + 15 * ridx[i];
     z[0]  = sum1;
     z[1]  = sum2;
     z[2]  = sum3;
@@ -1688,7 +1676,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver2(Mat A, Vec xx, Vec zz)
     z[13] = sum14;
     z[14] = sum15;
 
-    if (!usecprow) z += 15;
+    if (usecprow == PETSC_FALSE) z += 15;
   }
 
   PetscCall(VecRestoreArrayRead(xx, &x));
@@ -1701,12 +1689,12 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver2(Mat A, Vec xx, Vec zz)
 PetscErrorCode MatMult_SeqBAIJ_15_ver3(Mat A, Vec xx, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12, sum13, sum14, sum15;
+  PetscScalar       *z = NULL, *zarray;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12, sum13, sum14, sum15, x1, x2, x3, x4, x5, x6, x7, x8;
   const PetscScalar *x, *xb;
-  PetscScalar        x1, x2, x3, x4, x5, x6, x7, x8, *zarray;
   const MatScalar   *v;
   const PetscInt    *ii, *ij = a->j, *idx;
-  PetscInt           mbs, i, j, n, *ridx = NULL;
+  PetscInt           mbs, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
@@ -1714,7 +1702,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver3(Mat A, Vec xx, Vec zz)
   PetscCall(VecGetArrayWrite(zz, &zarray));
 
   v = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -1725,7 +1713,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver3(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n     = ii[i + 1] - ii[i];
     idx   = ij + ii[i];
     sum1  = 0.0;
@@ -1744,7 +1732,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver3(Mat A, Vec xx, Vec zz)
     sum14 = 0.0;
     sum15 = 0.0;
 
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 15 * idx[j];
       x1 = xb[0];
       x2 = xb[1];
@@ -1797,7 +1785,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver3(Mat A, Vec xx, Vec zz)
       sum15 += v[14] * x1 + v[29] * x2 + v[44] * x3 + v[59] * x4 + v[74] * x5 + v[89] * x6 + v[104] * x7;
       v += 105;
     }
-    if (usecprow) z = zarray + 15 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + 15 * ridx[i];
     z[0]  = sum1;
     z[1]  = sum2;
     z[2]  = sum3;
@@ -1814,7 +1802,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver3(Mat A, Vec xx, Vec zz)
     z[13] = sum14;
     z[14] = sum15;
 
-    if (!usecprow) z += 15;
+    if (usecprow == PETSC_FALSE) z += 15;
   }
 
   PetscCall(VecRestoreArrayRead(xx, &x));
@@ -1827,12 +1815,12 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver3(Mat A, Vec xx, Vec zz)
 PetscErrorCode MatMult_SeqBAIJ_15_ver4(Mat A, Vec xx, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12, sum13, sum14, sum15;
+  PetscScalar       *z = NULL, *zarray;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12, sum13, sum14, sum15, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15;
   const PetscScalar *x, *xb;
-  PetscScalar        x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, *zarray;
   const MatScalar   *v;
   const PetscInt    *ii, *ij = a->j, *idx;
-  PetscInt           mbs, i, j, n, *ridx = NULL;
+  PetscInt           mbs, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
@@ -1840,7 +1828,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver4(Mat A, Vec xx, Vec zz)
   PetscCall(VecGetArrayWrite(zz, &zarray));
 
   v = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -1851,7 +1839,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver4(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n     = ii[i + 1] - ii[i];
     idx   = ij + ii[i];
     sum1  = 0.0;
@@ -1870,7 +1858,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver4(Mat A, Vec xx, Vec zz)
     sum14 = 0.0;
     sum15 = 0.0;
 
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb  = x + 15 * idx[j];
       x1  = xb[0];
       x2  = xb[1];
@@ -1905,7 +1893,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver4(Mat A, Vec xx, Vec zz)
       sum15 += v[14] * x1 + v[29] * x2 + v[44] * x3 + v[59] * x4 + v[74] * x5 + v[89] * x6 + v[104] * x7 + v[119] * x8 + v[134] * x9 + v[149] * x10 + v[164] * x11 + v[179] * x12 + v[194] * x13 + v[209] * x14 + v[224] * x15;
       v += 225;
     }
-    if (usecprow) z = zarray + 15 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + 15 * ridx[i];
     z[0]  = sum1;
     z[1]  = sum2;
     z[2]  = sum3;
@@ -1922,7 +1910,7 @@ PetscErrorCode MatMult_SeqBAIJ_15_ver4(Mat A, Vec xx, Vec zz)
     z[13] = sum14;
     z[14] = sum15;
 
-    if (!usecprow) z += 15;
+    if (usecprow == PETSC_FALSE) z += 15;
   }
 
   PetscCall(VecRestoreArrayRead(xx, &x));
@@ -1940,9 +1928,8 @@ PetscErrorCode MatMult_SeqBAIJ_N(Mat A, Vec xx, Vec zz)
   PetscScalar       *z = NULL, *work, *workt, *zarray;
   const PetscScalar *x, *xb;
   const MatScalar   *v;
-  PetscInt           mbs, i, bs = A->rmap->bs, j, n, bs2 = a->bs2;
+  PetscInt           mbs, bs = A->rmap->bs, n, bs2 = a->bs2, ncols, k;
   const PetscInt    *idx, *ii, *ridx = NULL;
-  PetscInt           ncols, k;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
@@ -1951,7 +1938,7 @@ PetscErrorCode MatMult_SeqBAIJ_N(Mat A, Vec xx, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -1962,25 +1949,25 @@ PetscErrorCode MatMult_SeqBAIJ_N(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  if (!a->mult_work) {
+  if (a->mult_work == NULL) {
     k = PetscMax(A->rmap->n, A->cmap->n);
     PetscCall(PetscMalloc1(k + 1, &a->mult_work));
   }
   work = a->mult_work;
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
     ncols = n * bs;
     workt = work;
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + bs * (*idx++);
       for (k = 0; k < bs; k++) workt[k] = xb[k];
       workt += bs;
     }
-    if (usecprow) z = zarray + bs * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + bs * ridx[i];
     PetscKernel_w_gets_Ar_times_v(bs, ncols, work, v, z);
     v += n * bs2;
-    if (!usecprow) z += bs;
+    if (usecprow == PETSC_FALSE) z += bs;
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArrayWrite(zz, &zarray));
@@ -1994,7 +1981,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_1(Mat A, Vec xx, Vec yy, Vec zz)
   const PetscScalar *x;
   PetscScalar       *y, *z, sum;
   const MatScalar   *v;
-  PetscInt           mbs = a->mbs, i, n, *ridx = NULL;
+  PetscInt           mbs = a->mbs, n, *ridx = NULL;
   const PetscInt    *idx, *ii;
   PetscBool          usecprow = a->compressedrow.use;
 
@@ -2004,33 +1991,25 @@ PetscErrorCode MatMultAdd_SeqBAIJ_1(Mat A, Vec xx, Vec yy, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     if (zz != yy) PetscCall(PetscArraycpy(z, y, mbs));
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
-  } else {
-    ii = a->i;
-  }
+  } else ii = a->i;
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
-    if (!usecprow) {
-      sum = y[i];
-    } else {
-      sum = y[ridx[i]];
-    }
+    if (usecprow == PETSC_FALSE) sum = y[i];
+    else sum = y[ridx[i]];
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA); /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + n, n, 0, PETSC_PREFETCH_HINT_NTA);   /* Entries for the next row */
     PetscSparseDensePlusDot(sum, x, v, idx, n);
     v += n;
     idx += n;
-    if (usecprow) {
-      z[ridx[i]] = sum;
-    } else {
-      z[i] = sum;
-    }
+    if (usecprow == PETSC_TRUE) z[ridx[i]] = sum;
+    else z[i] = sum;
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArrayPair(yy, zz, &y, &z));
@@ -2041,11 +2020,11 @@ PetscErrorCode MatMultAdd_SeqBAIJ_1(Mat A, Vec xx, Vec yy, Vec zz)
 PetscErrorCode MatMultAdd_SeqBAIJ_2(Mat A, Vec xx, Vec yy, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *y = NULL, *z = NULL, sum1, sum2;
+  PetscScalar       *y = NULL, *z = NULL, *yarray, *zarray;
+  PetscScalar        sum1, sum2, x1, x2;
   const PetscScalar *x, *xb;
-  PetscScalar        x1, x2, *yarray, *zarray;
   const MatScalar   *v;
-  PetscInt           mbs = a->mbs, i, n, j;
+  PetscInt           mbs = a->mbs, n;
   const PetscInt    *idx, *ii, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
@@ -2055,7 +2034,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_2(Mat A, Vec xx, Vec yy, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     if (zz != yy) PetscCall(PetscArraycpy(zarray, yarray, 2 * mbs));
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
@@ -2066,10 +2045,10 @@ PetscErrorCode MatMultAdd_SeqBAIJ_2(Mat A, Vec xx, Vec yy, Vec zz)
     z  = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
-    if (usecprow) {
+    if (usecprow == PETSC_TRUE) {
       z = zarray + 2 * ridx[i];
       y = yarray + 2 * ridx[i];
     }
@@ -2077,7 +2056,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_2(Mat A, Vec xx, Vec yy, Vec zz)
     sum2 = y[1];
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);       /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 4 * n, 4 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 2 * (*idx++);
       x1 = xb[0];
       x2 = xb[1];
@@ -2088,7 +2067,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_2(Mat A, Vec xx, Vec yy, Vec zz)
     }
     z[0] = sum1;
     z[1] = sum2;
-    if (!usecprow) {
+    if (usecprow == PETSC_FALSE) {
       z += 2;
       y += 2;
     }
@@ -2105,7 +2084,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_3(Mat A, Vec xx, Vec yy, Vec zz)
   PetscScalar       *y = NULL, *z = NULL, sum1, sum2, sum3, x1, x2, x3, *yarray, *zarray;
   const PetscScalar *x, *xb;
   const MatScalar   *v;
-  PetscInt           mbs = a->mbs, i, j, n;
+  PetscInt           mbs = a->mbs, n;
   const PetscInt    *idx, *ii, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
@@ -2115,7 +2094,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_3(Mat A, Vec xx, Vec yy, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     if (zz != yy) PetscCall(PetscArraycpy(zarray, yarray, 3 * mbs));
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
@@ -2126,10 +2105,10 @@ PetscErrorCode MatMultAdd_SeqBAIJ_3(Mat A, Vec xx, Vec yy, Vec zz)
     z  = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
-    if (usecprow) {
+    if (usecprow == PETSC_TRUE) {
       z = zarray + 3 * ridx[i];
       y = yarray + 3 * ridx[i];
     }
@@ -2138,7 +2117,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_3(Mat A, Vec xx, Vec yy, Vec zz)
     sum3 = y[2];
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);       /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 9 * n, 9 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 3 * (*idx++);
       x1 = xb[0];
       x2 = xb[1];
@@ -2151,7 +2130,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_3(Mat A, Vec xx, Vec yy, Vec zz)
     z[0] = sum1;
     z[1] = sum2;
     z[2] = sum3;
-    if (!usecprow) {
+    if (usecprow == PETSC_FALSE) {
       z += 3;
       y += 3;
     }
@@ -2168,7 +2147,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_4(Mat A, Vec xx, Vec yy, Vec zz)
   PetscScalar       *y = NULL, *z = NULL, sum1, sum2, sum3, sum4, x1, x2, x3, x4, *yarray, *zarray;
   const PetscScalar *x, *xb;
   const MatScalar   *v;
-  PetscInt           mbs = a->mbs, i, j, n;
+  PetscInt           mbs = a->mbs, n;
   const PetscInt    *idx, *ii, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
@@ -2178,7 +2157,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_4(Mat A, Vec xx, Vec yy, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     if (zz != yy) PetscCall(PetscArraycpy(zarray, yarray, 4 * mbs));
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
@@ -2189,10 +2168,10 @@ PetscErrorCode MatMultAdd_SeqBAIJ_4(Mat A, Vec xx, Vec yy, Vec zz)
     z  = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
-    if (usecprow) {
+    if (usecprow == PETSC_TRUE) {
       z = zarray + 4 * ridx[i];
       y = yarray + 4 * ridx[i];
     }
@@ -2202,7 +2181,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_4(Mat A, Vec xx, Vec yy, Vec zz)
     sum4 = y[3];
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);         /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 16 * n, 16 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 4 * (*idx++);
       x1 = xb[0];
       x2 = xb[1];
@@ -2218,7 +2197,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_4(Mat A, Vec xx, Vec yy, Vec zz)
     z[1] = sum2;
     z[2] = sum3;
     z[3] = sum4;
-    if (!usecprow) {
+    if (usecprow == PETSC_FALSE) {
       z += 4;
       y += 4;
     }
@@ -2232,11 +2211,11 @@ PetscErrorCode MatMultAdd_SeqBAIJ_4(Mat A, Vec xx, Vec yy, Vec zz)
 PetscErrorCode MatMultAdd_SeqBAIJ_5(Mat A, Vec xx, Vec yy, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *y = NULL, *z = NULL, sum1, sum2, sum3, sum4, sum5, x1, x2, x3, x4, x5;
+  PetscScalar       *y = NULL, *z = NULL, *yarray, *zarray;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, x1, x2, x3, x4, x5;
   const PetscScalar *x, *xb;
-  PetscScalar       *yarray, *zarray;
   const MatScalar   *v;
-  PetscInt           mbs = a->mbs, i, j, n;
+  PetscInt           mbs = a->mbs, n;
   const PetscInt    *idx, *ii, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
@@ -2246,7 +2225,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_5(Mat A, Vec xx, Vec yy, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     if (zz != yy) PetscCall(PetscArraycpy(zarray, yarray, 5 * mbs));
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
@@ -2257,10 +2236,10 @@ PetscErrorCode MatMultAdd_SeqBAIJ_5(Mat A, Vec xx, Vec yy, Vec zz)
     z  = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
-    if (usecprow) {
+    if (usecprow == PETSC_TRUE) {
       z = zarray + 5 * ridx[i];
       y = yarray + 5 * ridx[i];
     }
@@ -2271,7 +2250,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_5(Mat A, Vec xx, Vec yy, Vec zz)
     sum5 = y[4];
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);         /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 25 * n, 25 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 5 * (*idx++);
       x1 = xb[0];
       x2 = xb[1];
@@ -2290,7 +2269,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_5(Mat A, Vec xx, Vec yy, Vec zz)
     z[2] = sum3;
     z[3] = sum4;
     z[4] = sum5;
-    if (!usecprow) {
+    if (usecprow == PETSC_FALSE) {
       z += 5;
       y += 5;
     }
@@ -2304,11 +2283,11 @@ PetscErrorCode MatMultAdd_SeqBAIJ_5(Mat A, Vec xx, Vec yy, Vec zz)
 PetscErrorCode MatMultAdd_SeqBAIJ_6(Mat A, Vec xx, Vec yy, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *y = NULL, *z = NULL, sum1, sum2, sum3, sum4, sum5, sum6;
+  PetscScalar       *y = NULL, *z = NULL, *yarray, *zarray;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, sum6, x1, x2, x3, x4, x5, x6;
   const PetscScalar *x, *xb;
-  PetscScalar        x1, x2, x3, x4, x5, x6, *yarray, *zarray;
   const MatScalar   *v;
-  PetscInt           mbs = a->mbs, i, j, n;
+  PetscInt           mbs = a->mbs, n;
   const PetscInt    *idx, *ii, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
@@ -2318,7 +2297,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_6(Mat A, Vec xx, Vec yy, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     if (zz != yy) PetscCall(PetscArraycpy(zarray, yarray, 6 * mbs));
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
@@ -2329,10 +2308,10 @@ PetscErrorCode MatMultAdd_SeqBAIJ_6(Mat A, Vec xx, Vec yy, Vec zz)
     z  = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
-    if (usecprow) {
+    if (usecprow == PETSC_TRUE) {
       z = zarray + 6 * ridx[i];
       y = yarray + 6 * ridx[i];
     }
@@ -2344,7 +2323,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_6(Mat A, Vec xx, Vec yy, Vec zz)
     sum6 = y[5];
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);         /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 36 * n, 36 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 6 * (*idx++);
       x1 = xb[0];
       x2 = xb[1];
@@ -2366,7 +2345,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_6(Mat A, Vec xx, Vec yy, Vec zz)
     z[3] = sum4;
     z[4] = sum5;
     z[5] = sum6;
-    if (!usecprow) {
+    if (usecprow == PETSC_FALSE) {
       z += 6;
       y += 6;
     }
@@ -2380,11 +2359,11 @@ PetscErrorCode MatMultAdd_SeqBAIJ_6(Mat A, Vec xx, Vec yy, Vec zz)
 PetscErrorCode MatMultAdd_SeqBAIJ_7(Mat A, Vec xx, Vec yy, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *y = NULL, *z = NULL, sum1, sum2, sum3, sum4, sum5, sum6, sum7;
+  PetscScalar       *y = NULL, *z = NULL, *yarray, *zarray;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, sum6, sum7, x1, x2, x3, x4, x5, x6, x7;
   const PetscScalar *x, *xb;
-  PetscScalar        x1, x2, x3, x4, x5, x6, x7, *yarray, *zarray;
   const MatScalar   *v;
-  PetscInt           mbs = a->mbs, i, j, n;
+  PetscInt           mbs = a->mbs, n;
   const PetscInt    *idx, *ii, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
@@ -2394,7 +2373,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_7(Mat A, Vec xx, Vec yy, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     if (zz != yy) PetscCall(PetscArraycpy(zarray, yarray, 7 * mbs));
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
@@ -2405,10 +2384,10 @@ PetscErrorCode MatMultAdd_SeqBAIJ_7(Mat A, Vec xx, Vec yy, Vec zz)
     z  = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
-    if (usecprow) {
+    if (usecprow == PETSC_TRUE) {
       z = zarray + 7 * ridx[i];
       y = yarray + 7 * ridx[i];
     }
@@ -2421,7 +2400,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_7(Mat A, Vec xx, Vec yy, Vec zz)
     sum7 = y[6];
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);         /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 49 * n, 49 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + 7 * (*idx++);
       x1 = xb[0];
       x2 = xb[1];
@@ -2446,7 +2425,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_7(Mat A, Vec xx, Vec yy, Vec zz)
     z[4] = sum5;
     z[5] = sum6;
     z[6] = sum7;
-    if (!usecprow) {
+    if (usecprow == PETSC_FALSE) {
       z += 7;
       y += 7;
     }
@@ -2464,14 +2443,11 @@ PetscErrorCode MatMultAdd_SeqBAIJ_9_AVX2(Mat A, Vec xx, Vec yy, Vec zz)
   PetscScalar       *z = NULL, *work, *workt, *zarray;
   const PetscScalar *x, *xb;
   const MatScalar   *v;
-  PetscInt           mbs, i, j, n;
-  PetscInt           k;
+  PetscInt           mbs, n, k;
   PetscBool          usecprow = a->compressedrow.use;
   const PetscInt    *idx, *ii, *ridx = NULL, bs = 9, bs2 = 81;
 
-  __m256d a0, a1, a2, a3, a4, a5;
-  __m256d w0, w1, w2, w3;
-  __m256d z0, z1, z2;
+  __m256d a0, a1, a2, a3, a4, a5, w0, w1, w2, w3, z0, z1, z2;
   __m256i mask1 = _mm256_set_epi64x(0LL, 0LL, 0LL, 1LL << 63);
 
   PetscFunctionBegin;
@@ -2481,7 +2457,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_9_AVX2(Mat A, Vec xx, Vec yy, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -2491,28 +2467,28 @@ PetscErrorCode MatMultAdd_SeqBAIJ_9_AVX2(Mat A, Vec xx, Vec yy, Vec zz)
     z   = zarray;
   }
 
-  if (!a->mult_work) {
+  if (a->mult_work == NULL) {
     k = PetscMax(A->rmap->n, A->cmap->n);
     PetscCall(PetscMalloc1(k + 1, &a->mult_work));
   }
 
   work = a->mult_work;
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
     workt = work;
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + bs * (*idx++);
       for (k = 0; k < bs; k++) workt[k] = xb[k];
       workt += bs;
     }
-    if (usecprow) z = zarray + bs * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + bs * ridx[i];
 
     z0 = _mm256_loadu_pd(&z[0]);
     z1 = _mm256_loadu_pd(&z[4]);
     z2 = _mm256_set1_pd(z[8]);
 
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       /* first column of a */
       w0 = _mm256_set1_pd(work[j * 9]);
       a0 = _mm256_loadu_pd(&v[j * 81]);
@@ -2600,7 +2576,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_9_AVX2(Mat A, Vec xx, Vec yy, Vec zz)
     _mm256_maskstore_pd(&z[8], mask1, z2);
 
     v += n * bs2;
-    if (!usecprow) z += bs;
+    if (usecprow == PETSC_FALSE) z += bs;
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArray(zz, &zarray));
@@ -2612,11 +2588,11 @@ PetscErrorCode MatMultAdd_SeqBAIJ_9_AVX2(Mat A, Vec xx, Vec yy, Vec zz)
 PetscErrorCode MatMultAdd_SeqBAIJ_11(Mat A, Vec xx, Vec yy, Vec zz)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *y = NULL, *z = NULL, sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11;
+  PetscScalar       *y = NULL, *z = NULL, *yarray, *zarray;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11;
   const PetscScalar *x, *xb;
-  PetscScalar        x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, *yarray, *zarray;
   const MatScalar   *v;
-  PetscInt           mbs = a->mbs, i, j, n;
+  PetscInt           mbs = a->mbs, n;
   const PetscInt    *idx, *ii, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
@@ -2626,7 +2602,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_11(Mat A, Vec xx, Vec yy, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     if (zz != yy) PetscCall(PetscArraycpy(zarray, yarray, 7 * mbs));
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
@@ -2637,10 +2613,10 @@ PetscErrorCode MatMultAdd_SeqBAIJ_11(Mat A, Vec xx, Vec yy, Vec zz)
     z  = zarray;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
-    if (usecprow) {
+    if (usecprow == PETSC_TRUE) {
       z = zarray + 11 * ridx[i];
       y = yarray + 11 * ridx[i];
     }
@@ -2657,7 +2633,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_11(Mat A, Vec xx, Vec yy, Vec zz)
     sum11 = y[10];
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);           /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 121 * n, 121 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb  = x + 11 * (*idx++);
       x1  = xb[0];
       x2  = xb[1];
@@ -2694,7 +2670,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_11(Mat A, Vec xx, Vec yy, Vec zz)
     z[8]  = sum9;
     z[9]  = sum10;
     z[10] = sum11;
-    if (!usecprow) {
+    if (usecprow == PETSC_FALSE) {
       z += 11;
       y += 11;
     }
@@ -2711,8 +2687,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_N(Mat A, Vec xx, Vec yy, Vec zz)
   PetscScalar       *z = NULL, *work, *workt, *zarray;
   const PetscScalar *x, *xb;
   const MatScalar   *v;
-  PetscInt           mbs, i, bs = A->rmap->bs, j, n, bs2 = a->bs2;
-  PetscInt           ncols, k;
+  PetscInt           mbs, bs = A->rmap->bs, n, bs2 = a->bs2, ncols, k;
   const PetscInt    *ridx     = NULL, *idx, *ii;
   PetscBool          usecprow = a->compressedrow.use;
 
@@ -2723,7 +2698,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_N(Mat A, Vec xx, Vec yy, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -2733,25 +2708,25 @@ PetscErrorCode MatMultAdd_SeqBAIJ_N(Mat A, Vec xx, Vec yy, Vec zz)
     z   = zarray;
   }
 
-  if (!a->mult_work) {
+  if (a->mult_work == NULL) {
     k = PetscMax(A->rmap->n, A->cmap->n);
     PetscCall(PetscMalloc1(k + 1, &a->mult_work));
   }
   work = a->mult_work;
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
     ncols = n * bs;
     workt = work;
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       xb = x + bs * (*idx++);
       for (k = 0; k < bs; k++) workt[k] = xb[k];
       workt += bs;
     }
-    if (usecprow) z = zarray + bs * ridx[i];
+    if (usecprow == PETSC_TRUE) z = zarray + bs * ridx[i];
     PetscKernel_w_gets_w_plus_Ar_times_v(bs, ncols, work, v, z);
     v += n * bs2;
-    if (!usecprow) z += bs;
+    if (usecprow == PETSC_FALSE) z += bs;
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArray(zz, &zarray));
@@ -2785,7 +2760,7 @@ PetscErrorCode MatMultHermitianTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec z
   PetscScalar       *z, x1, x2, x3, x4, x5;
   const PetscScalar *x, *xb = NULL;
   const MatScalar   *v;
-  PetscInt           mbs, i, rval, bs     = A->rmap->bs, j, n;
+  PetscInt           mbs, rval, bs = A->rmap->bs, n;
   const PetscInt    *idx, *ii, *ib, *ridx = NULL;
   Mat_CompressedRow  cprow    = a->compressedrow;
   PetscBool          usecprow = cprow.use;
@@ -2797,7 +2772,7 @@ PetscErrorCode MatMultHermitianTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec z
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = cprow.nrows;
     ii   = cprow.i;
     ridx = cprow.rindex;
@@ -2809,59 +2784,59 @@ PetscErrorCode MatMultHermitianTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec z
 
   switch (bs) {
   case 1:
-    for (i = 0; i < mbs; i++) {
-      if (usecprow) xb = x + ridx[i];
+    for (PetscInt i = 0; i < mbs; i++) {
+      if (usecprow == PETSC_TRUE) xb = x + ridx[i];
       x1 = xb[0];
       ib = idx + ii[0];
       n  = ii[1] - ii[0];
       ii++;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         rval = ib[j];
         z[rval] += PetscConj(*v) * x1;
         v++;
       }
-      if (!usecprow) xb++;
+      if (usecprow == PETSC_FALSE) xb++;
     }
     break;
   case 2:
-    for (i = 0; i < mbs; i++) {
-      if (usecprow) xb = x + 2 * ridx[i];
+    for (PetscInt i = 0; i < mbs; i++) {
+      if (usecprow == PETSC_TRUE) xb = x + 2 * ridx[i];
       x1 = xb[0];
       x2 = xb[1];
       ib = idx + ii[0];
       n  = ii[1] - ii[0];
       ii++;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         rval = ib[j] * 2;
         z[rval++] += PetscConj(v[0]) * x1 + PetscConj(v[1]) * x2;
         z[rval++] += PetscConj(v[2]) * x1 + PetscConj(v[3]) * x2;
         v += 4;
       }
-      if (!usecprow) xb += 2;
+      if (usecprow == PETSC_FALSE) xb += 2;
     }
     break;
   case 3:
-    for (i = 0; i < mbs; i++) {
-      if (usecprow) xb = x + 3 * ridx[i];
+    for (PetscInt i = 0; i < mbs; i++) {
+      if (usecprow == PETSC_TRUE) xb = x + 3 * ridx[i];
       x1 = xb[0];
       x2 = xb[1];
       x3 = xb[2];
       ib = idx + ii[0];
       n  = ii[1] - ii[0];
       ii++;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         rval = ib[j] * 3;
         z[rval++] += PetscConj(v[0]) * x1 + PetscConj(v[1]) * x2 + PetscConj(v[2]) * x3;
         z[rval++] += PetscConj(v[3]) * x1 + PetscConj(v[4]) * x2 + PetscConj(v[5]) * x3;
         z[rval++] += PetscConj(v[6]) * x1 + PetscConj(v[7]) * x2 + PetscConj(v[8]) * x3;
         v += 9;
       }
-      if (!usecprow) xb += 3;
+      if (usecprow == PETSC_FALSE) xb += 3;
     }
     break;
   case 4:
-    for (i = 0; i < mbs; i++) {
-      if (usecprow) xb = x + 4 * ridx[i];
+    for (PetscInt i = 0; i < mbs; i++) {
+      if (usecprow == PETSC_TRUE) xb = x + 4 * ridx[i];
       x1 = xb[0];
       x2 = xb[1];
       x3 = xb[2];
@@ -2869,7 +2844,7 @@ PetscErrorCode MatMultHermitianTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec z
       ib = idx + ii[0];
       n  = ii[1] - ii[0];
       ii++;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         rval = ib[j] * 4;
         z[rval++] += PetscConj(v[0]) * x1 + PetscConj(v[1]) * x2 + PetscConj(v[2]) * x3 + PetscConj(v[3]) * x4;
         z[rval++] += PetscConj(v[4]) * x1 + PetscConj(v[5]) * x2 + PetscConj(v[6]) * x3 + PetscConj(v[7]) * x4;
@@ -2877,12 +2852,12 @@ PetscErrorCode MatMultHermitianTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec z
         z[rval++] += PetscConj(v[12]) * x1 + PetscConj(v[13]) * x2 + PetscConj(v[14]) * x3 + PetscConj(v[15]) * x4;
         v += 16;
       }
-      if (!usecprow) xb += 4;
+      if (usecprow == PETSC_FALSE) xb += 4;
     }
     break;
   case 5:
-    for (i = 0; i < mbs; i++) {
-      if (usecprow) xb = x + 5 * ridx[i];
+    for (PetscInt i = 0; i < mbs; i++) {
+      if (usecprow == PETSC_TRUE) xb = x + 5 * ridx[i];
       x1 = xb[0];
       x2 = xb[1];
       x3 = xb[2];
@@ -2891,7 +2866,7 @@ PetscErrorCode MatMultHermitianTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec z
       ib = idx + ii[0];
       n  = ii[1] - ii[0];
       ii++;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         rval = ib[j] * 5;
         z[rval++] += PetscConj(v[0]) * x1 + PetscConj(v[1]) * x2 + PetscConj(v[2]) * x3 + PetscConj(v[3]) * x4 + PetscConj(v[4]) * x5;
         z[rval++] += PetscConj(v[5]) * x1 + PetscConj(v[6]) * x2 + PetscConj(v[7]) * x3 + PetscConj(v[8]) * x4 + PetscConj(v[9]) * x5;
@@ -2900,7 +2875,7 @@ PetscErrorCode MatMultHermitianTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec z
         z[rval++] += PetscConj(v[20]) * x1 + PetscConj(v[21]) * x2 + PetscConj(v[22]) * x3 + PetscConj(v[23]) * x4 + PetscConj(v[24]) * x5;
         v += 25;
       }
-      if (!usecprow) xb += 5;
+      if (usecprow == PETSC_FALSE) xb += 5;
     }
     break;
   default: /* block sizes larger than 5 by 5 are handled by BLAS */
@@ -2910,22 +2885,22 @@ PetscErrorCode MatMultHermitianTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec z
       PetscInt          ncols,k,bs2=a->bs2;
       PetscScalar       *work,*workt,zb;
       const PetscScalar *xtmp;
-      if (!a->mult_work) {
+      if (a->mult_work == NULL) {
         k    = PetscMax(A->rmap->n,A->cmap->n);
         PetscCall(PetscMalloc1(k+1,&a->mult_work));
       }
       work = a->mult_work;
       xtmp = x;
-      for (i=0; i<mbs; i++) {
+      for (PetscInt i=0; i<mbs; i++) {
         n     = ii[1] - ii[0]; ii++;
         ncols = n*bs;
         PetscCall(PetscArrayzero(work,ncols));
-        if (usecprow) xtmp = x + bs*ridx[i];
+        if (usecprow == PETSC_TRUE) xtmp = x + bs*ridx[i];
         PetscKernel_w_gets_w_plus_trans_Ar_times_v(bs,ncols,xtmp,v,work);
         v += n*bs2;
-        if (!usecprow) xtmp += bs;
+        if (usecprow == PETSC_FALSE) xtmp += bs;
         workt = work;
-        for (j=0; j<n; j++) {
+        for (PetscInt j=0; j<n; j++) {
           zb = z + bs*(*idx++);
           for (k=0; k<bs; k++) zb[k] += workt[k] ;
           workt += bs;
@@ -2946,7 +2921,7 @@ PetscErrorCode MatMultTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec zz)
   PetscScalar       *zb, *z, x1, x2, x3, x4, x5;
   const PetscScalar *x, *xb = NULL;
   const MatScalar   *v;
-  PetscInt           mbs, i, rval, bs = A->rmap->bs, j, n, bs2 = a->bs2;
+  PetscInt           mbs, rval, bs = A->rmap->bs, n, bs2 = a->bs2;
   const PetscInt    *idx, *ii, *ib, *ridx = NULL;
   Mat_CompressedRow  cprow    = a->compressedrow;
   PetscBool          usecprow = cprow.use;
@@ -2958,7 +2933,7 @@ PetscErrorCode MatMultTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec zz)
 
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = cprow.nrows;
     ii   = cprow.i;
     ridx = cprow.rindex;
@@ -2970,59 +2945,59 @@ PetscErrorCode MatMultTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec zz)
 
   switch (bs) {
   case 1:
-    for (i = 0; i < mbs; i++) {
-      if (usecprow) xb = x + ridx[i];
+    for (PetscInt i = 0; i < mbs; i++) {
+      if (usecprow == PETSC_TRUE) xb = x + ridx[i];
       x1 = xb[0];
       ib = idx + ii[0];
       n  = ii[1] - ii[0];
       ii++;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         rval = ib[j];
         z[rval] += *v * x1;
         v++;
       }
-      if (!usecprow) xb++;
+      if (usecprow == PETSC_FALSE) xb++;
     }
     break;
   case 2:
-    for (i = 0; i < mbs; i++) {
-      if (usecprow) xb = x + 2 * ridx[i];
+    for (PetscInt i = 0; i < mbs; i++) {
+      if (usecprow == PETSC_TRUE) xb = x + 2 * ridx[i];
       x1 = xb[0];
       x2 = xb[1];
       ib = idx + ii[0];
       n  = ii[1] - ii[0];
       ii++;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         rval = ib[j] * 2;
         z[rval++] += v[0] * x1 + v[1] * x2;
         z[rval++] += v[2] * x1 + v[3] * x2;
         v += 4;
       }
-      if (!usecprow) xb += 2;
+      if (usecprow == PETSC_FALSE) xb += 2;
     }
     break;
   case 3:
-    for (i = 0; i < mbs; i++) {
-      if (usecprow) xb = x + 3 * ridx[i];
+    for (PetscInt i = 0; i < mbs; i++) {
+      if (usecprow == PETSC_TRUE) xb = x + 3 * ridx[i];
       x1 = xb[0];
       x2 = xb[1];
       x3 = xb[2];
       ib = idx + ii[0];
       n  = ii[1] - ii[0];
       ii++;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         rval = ib[j] * 3;
         z[rval++] += v[0] * x1 + v[1] * x2 + v[2] * x3;
         z[rval++] += v[3] * x1 + v[4] * x2 + v[5] * x3;
         z[rval++] += v[6] * x1 + v[7] * x2 + v[8] * x3;
         v += 9;
       }
-      if (!usecprow) xb += 3;
+      if (usecprow == PETSC_FALSE) xb += 3;
     }
     break;
   case 4:
-    for (i = 0; i < mbs; i++) {
-      if (usecprow) xb = x + 4 * ridx[i];
+    for (PetscInt i = 0; i < mbs; i++) {
+      if (usecprow == PETSC_TRUE) xb = x + 4 * ridx[i];
       x1 = xb[0];
       x2 = xb[1];
       x3 = xb[2];
@@ -3030,7 +3005,7 @@ PetscErrorCode MatMultTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec zz)
       ib = idx + ii[0];
       n  = ii[1] - ii[0];
       ii++;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         rval = ib[j] * 4;
         z[rval++] += v[0] * x1 + v[1] * x2 + v[2] * x3 + v[3] * x4;
         z[rval++] += v[4] * x1 + v[5] * x2 + v[6] * x3 + v[7] * x4;
@@ -3038,12 +3013,12 @@ PetscErrorCode MatMultTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec zz)
         z[rval++] += v[12] * x1 + v[13] * x2 + v[14] * x3 + v[15] * x4;
         v += 16;
       }
-      if (!usecprow) xb += 4;
+      if (usecprow == PETSC_FALSE) xb += 4;
     }
     break;
   case 5:
-    for (i = 0; i < mbs; i++) {
-      if (usecprow) xb = x + 5 * ridx[i];
+    for (PetscInt i = 0; i < mbs; i++) {
+      if (usecprow == PETSC_TRUE) xb = x + 5 * ridx[i];
       x1 = xb[0];
       x2 = xb[1];
       x3 = xb[2];
@@ -3052,7 +3027,7 @@ PetscErrorCode MatMultTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec zz)
       ib = idx + ii[0];
       n  = ii[1] - ii[0];
       ii++;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         rval = ib[j] * 5;
         z[rval++] += v[0] * x1 + v[1] * x2 + v[2] * x3 + v[3] * x4 + v[4] * x5;
         z[rval++] += v[5] * x1 + v[6] * x2 + v[7] * x3 + v[8] * x4 + v[9] * x5;
@@ -3061,30 +3036,30 @@ PetscErrorCode MatMultTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec zz)
         z[rval++] += v[20] * x1 + v[21] * x2 + v[22] * x3 + v[23] * x4 + v[24] * x5;
         v += 25;
       }
-      if (!usecprow) xb += 5;
+      if (usecprow == PETSC_FALSE) xb += 5;
     }
     break;
   default: { /* block sizes larger than 5 by 5 are handled by BLAS */
     PetscInt           ncols, k;
     PetscScalar       *work, *workt;
     const PetscScalar *xtmp;
-    if (!a->mult_work) {
+    if (a->mult_work == NULL) {
       k = PetscMax(A->rmap->n, A->cmap->n);
       PetscCall(PetscMalloc1(k + 1, &a->mult_work));
     }
     work = a->mult_work;
     xtmp = x;
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       n = ii[1] - ii[0];
       ii++;
       ncols = n * bs;
       PetscCall(PetscArrayzero(work, ncols));
-      if (usecprow) xtmp = x + bs * ridx[i];
+      if (usecprow == PETSC_TRUE) xtmp = x + bs * ridx[i];
       PetscKernel_w_gets_w_plus_trans_Ar_times_v(bs, ncols, xtmp, v, work);
       v += n * bs2;
-      if (!usecprow) xtmp += bs;
+      if (usecprow == PETSC_FALSE) xtmp += bs;
       workt = work;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         zb = z + bs * (*idx++);
         for (k = 0; k < bs; k++) zb[k] += workt[k];
         workt += bs;
@@ -3117,7 +3092,7 @@ PetscErrorCode MatNorm_SeqBAIJ(Mat A, NormType type, PetscReal *norm)
   Mat_SeqBAIJ *a   = (Mat_SeqBAIJ *)A->data;
   MatScalar   *v   = a->a;
   PetscReal    sum = 0.0;
-  PetscInt     i, j, k, bs = A->rmap->bs, nz = a->nz, bs2 = a->bs2, k1;
+  PetscInt     bs = A->rmap->bs, nz = a->nz, bs2 = a->bs2, k1;
 
   PetscFunctionBegin;
   if (type == NORM_FROBENIUS) {
@@ -3125,7 +3100,7 @@ PetscErrorCode MatNorm_SeqBAIJ(Mat A, NormType type, PetscReal *norm)
     PetscBLASInt one = 1, cnt = bs2 * nz;
     PetscCallBLAS("BLASnrm2", *norm = BLASnrm2_(&cnt, v, &one));
 #else
-    for (i = 0; i < bs2 * nz; i++) {
+    for (PetscInt i = 0; i < bs2 * nz; i++) {
       sum += PetscRealPart(PetscConj(*v) * (*v));
       v++;
     }
@@ -3136,10 +3111,10 @@ PetscErrorCode MatNorm_SeqBAIJ(Mat A, NormType type, PetscReal *norm)
     PetscReal *tmp;
     PetscInt  *bcol = a->j;
     PetscCall(PetscCalloc1(A->cmap->n + 1, &tmp));
-    for (i = 0; i < nz; i++) {
-      for (j = 0; j < bs; j++) {
+    for (PetscInt i = 0; i < nz; i++) {
+      for (PetscInt j = 0; j < bs; j++) {
         k1 = bs * (*bcol) + j; /* column index */
-        for (k = 0; k < bs; k++) {
+        for (PetscInt k = 0; k < bs; k++) {
           tmp[k1] += PetscAbsScalar(*v);
           v++;
         }
@@ -3147,18 +3122,20 @@ PetscErrorCode MatNorm_SeqBAIJ(Mat A, NormType type, PetscReal *norm)
       bcol++;
     }
     *norm = 0.0;
-    for (j = 0; j < A->cmap->n; j++) {
+    for (PetscInt j = 0; j < A->cmap->n; j++) {
       if (tmp[j] > *norm) *norm = tmp[j];
     }
     PetscCall(PetscFree(tmp));
     PetscCall(PetscLogFlops(PetscMax(bs2 * nz - 1, 0)));
-  } else if (type == NORM_INFINITY) { /* maximum row sum */
+  } else {
+    PetscCheck(type == NORM_INFINITY, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for this norm yet");
+    /* maximum row sum */
     *norm = 0.0;
-    for (k = 0; k < bs; k++) {
-      for (j = 0; j < a->mbs; j++) {
+    for (PetscInt k = 0; k < bs; k++) {
+      for (PetscInt j = 0; j < a->mbs; j++) {
         v   = a->a + bs2 * a->i[j] + k;
         sum = 0.0;
-        for (i = 0; i < a->i[j + 1] - a->i[j]; i++) {
+        for (PetscInt i = 0; i < a->i[j + 1] - a->i[j]; i++) {
           for (k1 = 0; k1 < bs; k1++) {
             sum += PetscAbsScalar(*v);
             v += bs;
@@ -3168,7 +3145,7 @@ PetscErrorCode MatNorm_SeqBAIJ(Mat A, NormType type, PetscReal *norm)
       }
     }
     PetscCall(PetscLogFlops(PetscMax(bs2 * nz - 1, 0)));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for this norm yet");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3189,7 +3166,7 @@ PetscErrorCode MatGetDiagonal_SeqBAIJ(Mat A, Vec v)
   PetscCheck(n == A->rmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Nonconforming matrix and vector");
   PetscCall(VecGetArrayWrite(v, &x));
   PetscCall(MatGetDiagonalMarkers_SeqBAIJ(A, &adiag, &diagDense));
-  if (diagDense) {
+  if (diagDense == PETSC_TRUE) {
     for (PetscInt i = 0, row = 0; i < ambs; i++) {
       aa_j = aa + adiag[i] * bs2;
       for (PetscInt k = 0; k < bs2; k += (bs + 1)) x[row++] = aa_j[k];
@@ -3216,7 +3193,7 @@ PetscErrorCode MatDiagonalScale_SeqBAIJ(Mat A, Vec ll, Vec rr)
   const PetscScalar *l, *r, *li, *ri;
   PetscScalar        x;
   MatScalar         *aa, *v;
-  PetscInt           i, j, k, lm, rn, M, m, n, mbs, tmp, bs, bs2, iai;
+  PetscInt           lm, rn, M, m, n, mbs, bs, bs2, iai;
   const PetscInt    *ai, *aj;
 
   PetscFunctionBegin;
@@ -3228,35 +3205,35 @@ PetscErrorCode MatDiagonalScale_SeqBAIJ(Mat A, Vec ll, Vec rr)
   bs  = A->rmap->bs;
   mbs = a->mbs;
   bs2 = a->bs2;
-  if (ll) {
+  if (ll != NULL) {
     PetscCall(VecGetArrayRead(ll, &l));
     PetscCall(VecGetLocalSize(ll, &lm));
     PetscCheck(lm == m, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Left scaling vector wrong length");
-    for (i = 0; i < mbs; i++) { /* for each block row */
+    for (PetscInt i = 0; i < mbs; i++) { /* for each block row */
       M  = ai[i + 1] - ai[i];
       li = l + i * bs;
       v  = PetscSafePointerPlusOffset(aa, bs2 * ai[i]);
-      for (j = 0; j < M; j++) { /* for each block */
-        for (k = 0; k < bs2; k++) (*v++) *= li[k % bs];
+      for (PetscInt j = 0; j < M; j++) { /* for each block */
+        for (PetscInt k = 0; k < bs2; k++) (*v++) *= li[k % bs];
       }
     }
     PetscCall(VecRestoreArrayRead(ll, &l));
     PetscCall(PetscLogFlops(a->nz));
   }
 
-  if (rr) {
+  if (rr != NULL) {
     PetscCall(VecGetArrayRead(rr, &r));
     PetscCall(VecGetLocalSize(rr, &rn));
     PetscCheck(rn == n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Right scaling vector wrong length");
-    for (i = 0; i < mbs; i++) { /* for each block row */
+    for (PetscInt i = 0; i < mbs; i++) { /* for each block row */
       iai = ai[i];
       M   = ai[i + 1] - iai;
       v   = PetscSafePointerPlusOffset(aa, bs2 * iai);
-      for (j = 0; j < M; j++) { /* for each block */
+      for (PetscInt j = 0; j < M; j++) { /* for each block */
         ri = r + bs * aj[iai + j];
-        for (k = 0; k < bs; k++) {
+        for (PetscInt k = 0; k < bs; k++) {
           x = ri[k];
-          for (tmp = 0; tmp < bs; tmp++) v[tmp] *= x;
+          for (PetscInt tmp = 0; tmp < bs; tmp++) v[tmp] *= x;
           v += bs;
         }
       }
@@ -3319,17 +3296,17 @@ PetscErrorCode MatTransposeMatMultSymbolic_SeqBAIJ_SeqDense(Mat A, Mat B, PetscR
 static PetscErrorCode MatMatMult_SeqBAIJ_1_Private(Mat A, PetscScalar *b, PetscInt bm, PetscScalar *c, PetscInt cm, PetscInt cn)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, sum1;
+  PetscScalar       *z = NULL;
+  PetscScalar        sum1, x1;
   const PetscScalar *xb;
-  PetscScalar        x1;
   const MatScalar   *v, *vv;
-  PetscInt           mbs, i, *idx, *ii, j, *jj, n, k, *ridx = NULL;
+  PetscInt           mbs, *idx, *ii, *jj, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -3339,19 +3316,19 @@ static PetscErrorCode MatMatMult_SeqBAIJ_1_Private(Mat A, PetscScalar *b, PetscI
     z   = c;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA); /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + n, n, 0, PETSC_PREFETCH_HINT_NTA);   /* Entries for the next row */
-    if (usecprow) z = c + ridx[i];
+    if (usecprow == PETSC_TRUE) z = c + ridx[i];
     jj = idx;
     vv = v;
-    for (k = 0; k < cn; k++) {
+    for (PetscInt k = 0; k < cn; k++) {
       idx  = jj;
       v    = vv;
       sum1 = 0.0;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         xb = b + (*idx++);
         x1 = xb[0 + k * bm];
         sum1 += v[0] * x1;
@@ -3359,7 +3336,7 @@ static PetscErrorCode MatMatMult_SeqBAIJ_1_Private(Mat A, PetscScalar *b, PetscI
       }
       z[0 + k * cm] = sum1;
     }
-    if (!usecprow) z += 1;
+    if (usecprow == PETSC_FALSE) z += 1;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3367,17 +3344,17 @@ static PetscErrorCode MatMatMult_SeqBAIJ_1_Private(Mat A, PetscScalar *b, PetscI
 static PetscErrorCode MatMatMult_SeqBAIJ_2_Private(Mat A, PetscScalar *b, PetscInt bm, PetscScalar *c, PetscInt cm, PetscInt cn)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, sum1, sum2;
+  PetscScalar       *z = NULL;
+  PetscScalar        sum1, sum2, x1, x2;
   const PetscScalar *xb;
-  PetscScalar        x1, x2;
   const MatScalar   *v, *vv;
-  PetscInt           mbs, i, *idx, *ii, j, *jj, n, k, *ridx = NULL;
+  PetscInt           mbs, *idx, *ii, *jj, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -3387,20 +3364,20 @@ static PetscErrorCode MatMatMult_SeqBAIJ_2_Private(Mat A, PetscScalar *b, PetscI
     z   = c;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);       /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 4 * n, 4 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    if (usecprow) z = c + 2 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = c + 2 * ridx[i];
     jj = idx;
     vv = v;
-    for (k = 0; k < cn; k++) {
+    for (PetscInt k = 0; k < cn; k++) {
       idx  = jj;
       v    = vv;
       sum1 = 0.0;
       sum2 = 0.0;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         xb = b + 2 * (*idx++);
         x1 = xb[0 + k * bm];
         x2 = xb[1 + k * bm];
@@ -3411,7 +3388,7 @@ static PetscErrorCode MatMatMult_SeqBAIJ_2_Private(Mat A, PetscScalar *b, PetscI
       z[0 + k * cm] = sum1;
       z[1 + k * cm] = sum2;
     }
-    if (!usecprow) z += 2;
+    if (usecprow == PETSC_FALSE) z += 2;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3419,17 +3396,17 @@ static PetscErrorCode MatMatMult_SeqBAIJ_2_Private(Mat A, PetscScalar *b, PetscI
 static PetscErrorCode MatMatMult_SeqBAIJ_3_Private(Mat A, PetscScalar *b, PetscInt bm, PetscScalar *c, PetscInt cm, PetscInt cn)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, sum1, sum2, sum3;
+  PetscScalar       *z = NULL;
+  PetscScalar        sum1, sum2, sum3, x1, x2, x3;
   const PetscScalar *xb;
-  PetscScalar        x1, x2, x3;
   const MatScalar   *v, *vv;
-  PetscInt           mbs, i, *idx, *ii, j, *jj, n, k, *ridx = NULL;
+  PetscInt           mbs, *idx, *ii, *jj, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -3439,21 +3416,21 @@ static PetscErrorCode MatMatMult_SeqBAIJ_3_Private(Mat A, PetscScalar *b, PetscI
     z   = c;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);       /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 9 * n, 9 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    if (usecprow) z = c + 3 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = c + 3 * ridx[i];
     jj = idx;
     vv = v;
-    for (k = 0; k < cn; k++) {
+    for (PetscInt k = 0; k < cn; k++) {
       idx  = jj;
       v    = vv;
       sum1 = 0.0;
       sum2 = 0.0;
       sum3 = 0.0;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         xb = b + 3 * (*idx++);
         x1 = xb[0 + k * bm];
         x2 = xb[1 + k * bm];
@@ -3467,7 +3444,7 @@ static PetscErrorCode MatMatMult_SeqBAIJ_3_Private(Mat A, PetscScalar *b, PetscI
       z[1 + k * cm] = sum2;
       z[2 + k * cm] = sum3;
     }
-    if (!usecprow) z += 3;
+    if (usecprow == PETSC_FALSE) z += 3;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3475,17 +3452,17 @@ static PetscErrorCode MatMatMult_SeqBAIJ_3_Private(Mat A, PetscScalar *b, PetscI
 static PetscErrorCode MatMatMult_SeqBAIJ_4_Private(Mat A, PetscScalar *b, PetscInt bm, PetscScalar *c, PetscInt cm, PetscInt cn)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, sum1, sum2, sum3, sum4;
+  PetscScalar       *z = NULL;
+  PetscScalar        sum1, sum2, sum3, sum4, x1, x2, x3, x4;
   const PetscScalar *xb;
-  PetscScalar        x1, x2, x3, x4;
   const MatScalar   *v, *vv;
-  PetscInt           mbs, i, *idx, *ii, j, *jj, n, k, *ridx = NULL;
+  PetscInt           mbs, *idx, *ii, *jj, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -3495,22 +3472,22 @@ static PetscErrorCode MatMatMult_SeqBAIJ_4_Private(Mat A, PetscScalar *b, PetscI
     z   = c;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);         /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 16 * n, 16 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    if (usecprow) z = c + 4 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = c + 4 * ridx[i];
     jj = idx;
     vv = v;
-    for (k = 0; k < cn; k++) {
+    for (PetscInt k = 0; k < cn; k++) {
       idx  = jj;
       v    = vv;
       sum1 = 0.0;
       sum2 = 0.0;
       sum3 = 0.0;
       sum4 = 0.0;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         xb = b + 4 * (*idx++);
         x1 = xb[0 + k * bm];
         x2 = xb[1 + k * bm];
@@ -3527,7 +3504,7 @@ static PetscErrorCode MatMatMult_SeqBAIJ_4_Private(Mat A, PetscScalar *b, PetscI
       z[2 + k * cm] = sum3;
       z[3 + k * cm] = sum4;
     }
-    if (!usecprow) z += 4;
+    if (usecprow == PETSC_FALSE) z += 4;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3535,17 +3512,17 @@ static PetscErrorCode MatMatMult_SeqBAIJ_4_Private(Mat A, PetscScalar *b, PetscI
 static PetscErrorCode MatMatMult_SeqBAIJ_5_Private(Mat A, PetscScalar *b, PetscInt bm, PetscScalar *c, PetscInt cm, PetscInt cn)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  PetscScalar       *z = NULL, sum1, sum2, sum3, sum4, sum5;
+  PetscScalar       *z = NULL;
+  PetscScalar        sum1, sum2, sum3, sum4, sum5, x1, x2, x3, x4, x5;
   const PetscScalar *xb;
-  PetscScalar        x1, x2, x3, x4, x5;
   const MatScalar   *v, *vv;
-  PetscInt           mbs, i, *idx, *ii, j, *jj, n, k, *ridx = NULL;
+  PetscInt           mbs, *idx, *ii, *jj, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
 
   PetscFunctionBegin;
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -3555,15 +3532,15 @@ static PetscErrorCode MatMatMult_SeqBAIJ_5_Private(Mat A, PetscScalar *b, PetscI
     z   = c;
   }
 
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA);         /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + 25 * n, 25 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
-    if (usecprow) z = c + 5 * ridx[i];
+    if (usecprow == PETSC_TRUE) z = c + 5 * ridx[i];
     jj = idx;
     vv = v;
-    for (k = 0; k < cn; k++) {
+    for (PetscInt k = 0; k < cn; k++) {
       idx  = jj;
       v    = vv;
       sum1 = 0.0;
@@ -3571,7 +3548,7 @@ static PetscErrorCode MatMatMult_SeqBAIJ_5_Private(Mat A, PetscScalar *b, PetscI
       sum3 = 0.0;
       sum4 = 0.0;
       sum5 = 0.0;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         xb = b + 5 * (*idx++);
         x1 = xb[0 + k * bm];
         x2 = xb[1 + k * bm];
@@ -3591,7 +3568,7 @@ static PetscErrorCode MatMatMult_SeqBAIJ_5_Private(Mat A, PetscScalar *b, PetscI
       z[3 + k * cm] = sum4;
       z[4 + k * cm] = sum5;
     }
-    if (!usecprow) z += 5;
+    if (usecprow == PETSC_FALSE) z += 5;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3599,13 +3576,10 @@ static PetscErrorCode MatMatMult_SeqBAIJ_5_Private(Mat A, PetscScalar *b, PetscI
 PetscErrorCode MatMatMultNumeric_SeqBAIJ_SeqDense(Mat A, Mat B, Mat C)
 {
   Mat_SeqBAIJ     *a  = (Mat_SeqBAIJ *)A->data;
-  Mat_SeqDense    *bd = (Mat_SeqDense *)B->data;
-  Mat_SeqDense    *cd = (Mat_SeqDense *)C->data;
-  PetscInt         cm = cd->lda, cn = B->cmap->n, bm = bd->lda;
-  PetscInt         mbs, i, bs = A->rmap->bs, j, n, bs2 = a->bs2;
+  Mat_SeqDense    *bd = (Mat_SeqDense *)B->data, *cd = (Mat_SeqDense *)C->data;
+  PetscInt         cm = cd->lda, cn = B->cmap->n, bm = bd->lda, mbs, bs = A->rmap->bs, n, bs2 = a->bs2;
   PetscBLASInt     bbs, bcn, bbm, bcm;
-  PetscScalar     *z = NULL;
-  PetscScalar     *c, *b;
+  PetscScalar     *z = NULL, *c, *b;
   const MatScalar *v;
   const PetscInt  *idx, *ii, *ridx = NULL;
   PetscScalar      _DZero = 0.0, _DOne = 1.0;
@@ -3642,7 +3616,7 @@ PetscErrorCode MatMatMultNumeric_SeqBAIJ_SeqDense(Mat A, Mat B, Mat C)
     PetscCall(PetscBLASIntCast(cm, &bcm));
     idx = a->j;
     v   = a->a;
-    if (usecprow) {
+    if (usecprow == PETSC_TRUE) {
       mbs  = a->compressedrow.nrows;
       ii   = a->compressedrow.i;
       ridx = a->compressedrow.rindex;
@@ -3651,19 +3625,19 @@ PetscErrorCode MatMatMultNumeric_SeqBAIJ_SeqDense(Mat A, Mat B, Mat C)
       ii  = a->i;
       z   = c;
     }
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       n = ii[1] - ii[0];
       ii++;
-      if (usecprow) z = c + bs * ridx[i];
+      if (usecprow == PETSC_TRUE) z = c + bs * ridx[i];
       if (n) {
         PetscCallBLAS("BLASgemm", BLASgemm_("N", "N", &bbs, &bcn, &bbs, &_DOne, v, &bbs, b + bs * (*idx++), &bbm, &_DZero, z, &bcm));
         v += bs2;
       }
-      for (j = 1; j < n; j++) {
+      for (PetscInt j = 1; j < n; j++) {
         PetscCallBLAS("BLASgemm", BLASgemm_("N", "N", &bbs, &bcn, &bbs, &_DOne, v, &bbs, b + bs * (*idx++), &bbm, &_DOne, z, &bcm));
         v += bs2;
       }
-      if (!usecprow) z += bs;
+      if (usecprow == PETSC_FALSE) z += bs;
     }
   }
   PetscCall(MatDenseRestoreArrayWrite(C, &c));
@@ -3675,14 +3649,14 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_1_Private(Mat A, const PetscSc
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
   const MatScalar   *v;
-  PetscInt           mbs, i, *idx, *ii, j, n, k, *ridx = NULL;
+  PetscInt           mbs, *idx, *ii, j, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
   const PetscScalar *bi;
 
   PetscFunctionBegin;
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -3691,8 +3665,8 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_1_Private(Mat A, const PetscSc
     ii  = a->i;
   }
 
-  for (i = 0; i < mbs; i++) {
-    PetscInt brow = usecprow ? ridx[i] : i;
+  for (PetscInt i = 0; i < mbs; i++) {
+    PetscInt brow = usecprow == PETSC_TRUE ? ridx[i] : i;
 
     n = ii[1] - ii[0];
     ii++;
@@ -3702,7 +3676,7 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_1_Private(Mat A, const PetscSc
       PetscScalar      *zcol  = c + (*idx++);
       const PetscScalar value = conjugate == PETSC_TRUE ? PetscConj(*v) : *v;
 
-      for (k = 0; k < cn; k++) zcol[0 + k * cm] += value * bi[k * bm];
+      for (PetscInt k = 0; k < cn; k++) zcol[0 + k * cm] += value * bi[k * bm];
       ++v;
     }
   }
@@ -3713,7 +3687,7 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_2_Private(Mat A, PetscScalar *
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
   const MatScalar   *v;
-  PetscInt           mbs, i, *idx, *ii, j, n, k, *ridx = NULL;
+  PetscInt           mbs, *idx, *ii, j, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
   const PetscScalar *bi;
   PetscScalar        x1, x2;
@@ -3721,7 +3695,7 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_2_Private(Mat A, PetscScalar *
   PetscFunctionBegin;
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -3730,8 +3704,8 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_2_Private(Mat A, PetscScalar *
     ii  = a->i;
   }
 
-  for (i = 0; i < mbs; i++) {
-    PetscInt brow = usecprow ? ridx[i] : i;
+  for (PetscInt i = 0; i < mbs; i++) {
+    PetscInt brow = usecprow == PETSC_TRUE ? ridx[i] : i;
 
     n = ii[1] - ii[0];
     ii++;
@@ -3740,7 +3714,7 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_2_Private(Mat A, PetscScalar *
     for (j = 0, bi = b + 2 * brow; j < n; j++) {
       PetscScalar *zcol = c + 2 * (*idx++);
 
-      for (k = 0; k < cn; k++) {
+      for (PetscInt k = 0; k < cn; k++) {
         x1 = bi[0 + k * bm];
         x2 = bi[1 + k * bm];
         zcol[0 + k * cm] += v[0] * x1 + v[1] * x2;
@@ -3756,7 +3730,7 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_3_Private(Mat A, PetscScalar *
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
   const MatScalar   *v;
-  PetscInt           mbs, i, *idx, *ii, j, n, k, *ridx = NULL;
+  PetscInt           mbs, *idx, *ii, j, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
   const PetscScalar *bi;
   PetscScalar        x1, x2, x3;
@@ -3764,7 +3738,7 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_3_Private(Mat A, PetscScalar *
   PetscFunctionBegin;
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -3773,8 +3747,8 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_3_Private(Mat A, PetscScalar *
     ii  = a->i;
   }
 
-  for (i = 0; i < mbs; i++) {
-    PetscInt brow = usecprow ? ridx[i] : i;
+  for (PetscInt i = 0; i < mbs; i++) {
+    PetscInt brow = usecprow == PETSC_TRUE ? ridx[i] : i;
 
     n = ii[1] - ii[0];
     ii++;
@@ -3783,7 +3757,7 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_3_Private(Mat A, PetscScalar *
     for (j = 0, bi = b + 3 * brow; j < n; j++) {
       PetscScalar *zcol = c + 3 * (*idx++);
 
-      for (k = 0; k < cn; k++) {
+      for (PetscInt k = 0; k < cn; k++) {
         x1 = bi[0 + k * bm];
         x2 = bi[1 + k * bm];
         x3 = bi[2 + k * bm];
@@ -3801,7 +3775,7 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_4_Private(Mat A, PetscScalar *
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
   const MatScalar   *v;
-  PetscInt           mbs, i, *idx, *ii, j, n, k, *ridx = NULL;
+  PetscInt           mbs, *idx, *ii, j, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
   const PetscScalar *bi;
   PetscScalar        x1, x2, x3, x4;
@@ -3809,7 +3783,7 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_4_Private(Mat A, PetscScalar *
   PetscFunctionBegin;
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -3818,8 +3792,8 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_4_Private(Mat A, PetscScalar *
     ii  = a->i;
   }
 
-  for (i = 0; i < mbs; i++) {
-    PetscInt brow = usecprow ? ridx[i] : i;
+  for (PetscInt i = 0; i < mbs; i++) {
+    PetscInt brow = usecprow == PETSC_TRUE ? ridx[i] : i;
 
     n = ii[1] - ii[0];
     ii++;
@@ -3828,7 +3802,7 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_4_Private(Mat A, PetscScalar *
     for (j = 0, bi = b + 4 * brow; j < n; j++) {
       PetscScalar *zcol = c + 4 * (*idx++);
 
-      for (k = 0; k < cn; k++) {
+      for (PetscInt k = 0; k < cn; k++) {
         x1 = bi[0 + k * bm];
         x2 = bi[1 + k * bm];
         x3 = bi[2 + k * bm];
@@ -3848,7 +3822,7 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_5_Private(Mat A, PetscScalar *
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
   const MatScalar   *v;
-  PetscInt           mbs, i, *idx, *ii, j, n, k, *ridx = NULL;
+  PetscInt           mbs, *idx, *ii, j, n, *ridx = NULL;
   PetscBool          usecprow = a->compressedrow.use;
   const PetscScalar *bi;
   PetscScalar        x1, x2, x3, x4, x5;
@@ -3856,7 +3830,7 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_5_Private(Mat A, PetscScalar *
   PetscFunctionBegin;
   idx = a->j;
   v   = a->a;
-  if (usecprow) {
+  if (usecprow == PETSC_TRUE) {
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
@@ -3865,8 +3839,8 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_5_Private(Mat A, PetscScalar *
     ii  = a->i;
   }
 
-  for (i = 0; i < mbs; i++) {
-    PetscInt brow = usecprow ? ridx[i] : i;
+  for (PetscInt i = 0; i < mbs; i++) {
+    PetscInt brow = usecprow == PETSC_TRUE ? ridx[i] : i;
 
     n = ii[1] - ii[0];
     ii++;
@@ -3875,7 +3849,7 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_5_Private(Mat A, PetscScalar *
     for (j = 0, bi = b + 5 * brow; j < n; j++) {
       PetscScalar *zcol = c + 5 * (*idx++);
 
-      for (k = 0; k < cn; k++) {
+      for (PetscInt k = 0; k < cn; k++) {
         x1 = bi[0 + k * bm];
         x2 = bi[1 + k * bm];
         x3 = bi[2 + k * bm];
@@ -3896,10 +3870,8 @@ static PetscErrorCode MatTransposeMatMult_SeqBAIJ_5_Private(Mat A, PetscScalar *
 PetscErrorCode MatTransposeMatMultNumeric_SeqBAIJ_SeqDense(Mat A, Mat B, Mat C)
 {
   Mat_SeqBAIJ     *a  = (Mat_SeqBAIJ *)A->data;
-  Mat_SeqDense    *bd = (Mat_SeqDense *)B->data;
-  Mat_SeqDense    *cd = (Mat_SeqDense *)C->data;
-  PetscInt         cm = cd->lda, cn = B->cmap->n, bm = bd->lda;
-  PetscInt         mbs, i, bs = A->rmap->bs, j, n, bs2 = a->bs2;
+  Mat_SeqDense    *bd = (Mat_SeqDense *)B->data, *cd = (Mat_SeqDense *)C->data;
+  PetscInt         cm = cd->lda, cn = B->cmap->n, bm = bd->lda, mbs, bs = A->rmap->bs, n, bs2 = a->bs2;
   PetscBLASInt     bbs, bcn, bbm, bcm;
   PetscScalar     *c, *b;
   const MatScalar *v;
@@ -3938,7 +3910,7 @@ PetscErrorCode MatTransposeMatMultNumeric_SeqBAIJ_SeqDense(Mat A, Mat B, Mat C)
     PetscCall(PetscBLASIntCast(cm, &bcm));
     idx = a->j;
     v   = a->a;
-    if (usecprow) {
+    if (usecprow == PETSC_TRUE) {
       mbs  = a->compressedrow.nrows;
       ii   = a->compressedrow.i;
       ridx = a->compressedrow.rindex;
@@ -3946,12 +3918,12 @@ PetscErrorCode MatTransposeMatMultNumeric_SeqBAIJ_SeqDense(Mat A, Mat B, Mat C)
       mbs = a->mbs;
       ii  = a->i;
     }
-    for (i = 0; i < mbs; i++) {
-      const PetscScalar *bi = b + bs * (usecprow ? ridx[i] : i);
+    for (PetscInt i = 0; i < mbs; i++) {
+      const PetscScalar *bi = b + bs * (usecprow == PETSC_TRUE ? ridx[i] : i);
 
       n = ii[1] - ii[0];
       ii++;
-      for (j = 0; j < n; j++) {
+      for (PetscInt j = 0; j < n; j++) {
         PetscCallBLAS("BLASgemm", BLASgemm_("T", "N", &bbs, &bcn, &bbs, &_DOne, v, &bbs, bi, &bbm, &_DOne, c + bs * (*idx++), &bcm));
         v += bs2;
       }

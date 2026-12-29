@@ -5,8 +5,7 @@
    symmetric Broyden scaling parameter psi */
 static inline PetscScalar PhiFromPsi(PetscScalar psi, PetscScalar yts, PetscScalar stBs, PetscScalar ytHy)
 {
-  PetscScalar numer = (1.0 - psi) * PetscRealPart(PetscConj(yts) * yts);
-  PetscScalar phi   = numer / (numer + psi * stBs * ytHy);
+  PetscScalar numer = (1.0 - psi) * PetscRealPart(PetscConj(yts) * yts), phi = numer / (numer + psi * stBs * ytHy);
   return phi;
 }
 
@@ -31,9 +30,7 @@ static PetscErrorCode SymBroydenKernel_Recursive_Inner(Mat B, MatLMVMMode mode, 
   Mat_SymBrdn     *lsb  = (Mat_SymBrdn *)lmvm->ctx;
   MatLMVMBasisType Y_t  = LMVMModeMap(LMBASIS_Y, mode);
   LMBasis          BkS  = lsb->basis[LMVMModeMap(SYMBROYDEN_BASIS_BKS, mode)];
-  LMProducts       M00  = lsb->products[LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode)];
-  LMProducts       M01  = lsb->products[LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode)];
-  LMProducts       M11  = lsb->products[LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode)];
+  LMProducts       M00 = lsb->products[LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode)], M01 = lsb->products[LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode)], M11 = lsb->products[LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode)];
   LMBasis          Y;
   Vec              StBkX, YtX, U, V;
 
@@ -65,7 +62,7 @@ static PetscErrorCode MatLMVMSymBroydenGetConvexFactor(Mat B, SymBroydenProducts
   PetscScalar  phi  = Phi_t == SYMBROYDEN_PRODUCTS_PHI ? lsb->phi_scalar : lsb->psi_scalar;
 
   PetscFunctionBegin;
-  if (!lsb->products[Phi_t]) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lsb->products[Phi_t]));
+  if (lsb->products[Phi_t] == NULL) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lsb->products[Phi_t]));
   *Phi = lsb->products[Phi_t];
   if (phi != PETSC_DETERMINE) {
     PetscInt oldest, next, start;
@@ -80,38 +77,31 @@ static PetscErrorCode MatLMVMSymBroydenGetConvexFactor(Mat B, SymBroydenProducts
 
 static PetscErrorCode SymBroydenRecursiveBasisUpdate(Mat B, MatLMVMMode mode, PetscBool update_phi_from_psi)
 {
-  Mat_LMVM              *lmvm    = (Mat_LMVM *)B->data;
-  Mat_SymBrdn           *lsb     = (Mat_SymBrdn *)lmvm->ctx;
-  MatLMVMBasisType       S_t     = LMVMModeMap(LMBASIS_S, mode);
-  MatLMVMBasisType       B0S_t   = LMVMModeMap(LMBASIS_B0S, mode);
-  SymBroydenProductsType Phi_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_PHI, mode);
-  SymBroydenProductsType Psi_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_PSI, mode);
-  SymBroydenProductsType StBkS_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_STBKS, mode);
-  SymBroydenProductsType YtHkY_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_YTHKY, mode);
-  SymBroydenProductsType M00_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode);
-  SymBroydenProductsType M01_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode);
-  SymBroydenProductsType M11_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode);
-  SymBroydenProductsType M_t[3]  = {M00_t, M01_t, M11_t};
+  Mat_LMVM              *lmvm = (Mat_LMVM *)B->data;
+  Mat_SymBrdn           *lsb  = (Mat_SymBrdn *)lmvm->ctx;
+  MatLMVMBasisType       S_t = LMVMModeMap(LMBASIS_S, mode), B0S_t = LMVMModeMap(LMBASIS_B0S, mode);
+  SymBroydenProductsType Phi_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_PHI, mode), Psi_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_PSI, mode), StBkS_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_STBKS, mode), YtHkY_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_YTHKY, mode);
+  SymBroydenProductsType M00_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode), M01_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode), M11_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode);
+  SymBroydenProductsType M_t[3] = {M00_t, M01_t, M11_t};
   LMProducts             M[3];
   LMProducts             Phi, Psi = NULL;
   SymBroydenBasisType    BkS_t = LMVMModeMap(SYMBROYDEN_BASIS_BKS, mode);
   LMBasis                BkS;
   LMProducts             StBkS, YtHkY = NULL;
-  PetscInt               oldest, start, next;
-  PetscInt               products_oldest;
+  PetscInt               oldest, start, next, products_oldest;
   LMBasis                S;
 
   PetscFunctionBegin;
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
   for (PetscInt i = 0; i < 3; i++) {
-    if (lsb->products[M_t[i]] && lsb->products[M_t[i]]->block_type != LMBLOCK_DIAGONAL) PetscCall(LMProductsDestroy(&lsb->products[M_t[i]]));
-    if (!lsb->products[M_t[i]]) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lsb->products[M_t[i]]));
+    if (lsb->products[M_t[i]] != NULL && lsb->products[M_t[i]]->block_type != LMBLOCK_DIAGONAL) PetscCall(LMProductsDestroy(&lsb->products[M_t[i]]));
+    if (lsb->products[M_t[i]] == NULL) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lsb->products[M_t[i]]));
     M[i] = lsb->products[M_t[i]];
   }
-  if (!lsb->basis[BkS_t]) PetscCall(LMBasisCreate(MatLMVMBasisSizeOf(B0S_t) == LMBASIS_S ? lmvm->Xprev : lmvm->Fprev, lmvm->m, &lsb->basis[BkS_t]));
+  if (lsb->basis[BkS_t] == NULL) PetscCall(LMBasisCreate(MatLMVMBasisSizeOf(B0S_t) == LMBASIS_S ? lmvm->Xprev : lmvm->Fprev, lmvm->m, &lsb->basis[BkS_t]));
   BkS = lsb->basis[BkS_t];
   PetscCall(MatLMVMSymBroydenGetConvexFactor(B, Phi_t, &Phi));
-  if (!lsb->products[StBkS_t]) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lsb->products[StBkS_t]));
+  if (lsb->products[StBkS_t] == NULL) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lsb->products[StBkS_t]));
   StBkS = lsb->products[StBkS_t];
   PetscCall(LMProductsPrepare(StBkS, lmvm->J0, oldest, next));
   products_oldest = PetscMax(0, StBkS->k - lmvm->m);
@@ -123,7 +113,7 @@ static PetscErrorCode SymBroydenRecursiveBasisUpdate(Mat B, MatLMVMMode mode, Pe
   for (PetscInt i = 0; i < 3; i++) M[i]->k = start;
   if (start == next) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (update_phi_from_psi) {
+  if (update_phi_from_psi == PETSC_TRUE) {
     Phi->k = start;
     // we have to first make sure that the inverse data is up to date
     PetscCall(SymBroydenRecursiveBasisUpdate(B, (MatLMVMMode)(mode ^ 1), PETSC_FALSE));
@@ -134,9 +124,7 @@ static PetscErrorCode SymBroydenRecursiveBasisUpdate(Mat B, MatLMVMMode mode, Pe
 
   for (PetscInt j = start; j < next; j++) {
     Vec         p_j, s_j, B0s_j;
-    PetscScalar alpha, sjtbjsj;
-    PetscScalar m_00, m_01, m_11, yjtsj;
-    PetscScalar phi_j;
+    PetscScalar alpha, sjtbjsj, m_00, m_01, m_11, yjtsj, phi_j;
 
     PetscCall(LMBasisGetWorkVec(BkS, &p_j));
     // p_j starts as B_0 * s_j
@@ -154,9 +142,8 @@ static PetscErrorCode SymBroydenRecursiveBasisUpdate(Mat B, MatLMVMMode mode, Pe
     PetscCall(LMBasisRestoreWorkVec(BkS, &p_j));
 
     PetscCall(MatLMVMProductsGetDiagonalValue(B, LMBASIS_Y, LMBASIS_S, j, &yjtsj));
-    if (update_phi_from_psi) {
-      PetscScalar psi_j;
-      PetscScalar yjthjyj;
+    if (update_phi_from_psi == PETSC_TRUE) {
+      PetscScalar psi_j, yjthjyj;
 
       PetscCall(LMProductsGetDiagonalValue(YtHkY, j, &yjthjyj));
       PetscCall(LMProductsGetDiagonalValue(Psi, j, &psi_j));
@@ -205,13 +192,9 @@ static PetscErrorCode MatMult_LMVMSymBrdn_Recursive(Mat B, Vec X, Vec Y)
 
   PetscFunctionBegin;
   PetscCheck(lsb->phi_scalar != PETSC_DETERMINE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "Phi must first be set using MatLMVMSymBroydenSetPhi()");
-  if (lsb->phi_scalar == 0.0) {
-    PetscCall(BFGSKernel_Recursive(B, MATLMVM_MODE_PRIMAL, X, Y));
-  } else if (lsb->phi_scalar == 1.0) {
-    PetscCall(DFPKernel_Recursive(B, MATLMVM_MODE_PRIMAL, X, Y));
-  } else {
-    PetscCall(SymBroydenKernel_Recursive(B, MATLMVM_MODE_PRIMAL, X, Y, PETSC_FALSE));
-  }
+  if (lsb->phi_scalar == 0.0) PetscCall(BFGSKernel_Recursive(B, MATLMVM_MODE_PRIMAL, X, Y));
+  else if (lsb->phi_scalar == 1.0) PetscCall(DFPKernel_Recursive(B, MATLMVM_MODE_PRIMAL, X, Y));
+  else PetscCall(SymBroydenKernel_Recursive(B, MATLMVM_MODE_PRIMAL, X, Y, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -222,13 +205,9 @@ static PetscErrorCode MatSolve_LMVMSymBrdn_Recursive(Mat B, Vec X, Vec Y)
 
   PetscFunctionBegin;
   PetscCheck(lsb->phi_scalar != PETSC_DETERMINE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "Phi must first be set using MatLMVMSymBroydenSetPhi()");
-  if (lsb->phi_scalar == 0.0) {
-    PetscCall(DFPKernel_Recursive(B, MATLMVM_MODE_DUAL, X, Y));
-  } else if (lsb->phi_scalar == 1.0) {
-    PetscCall(BFGSKernel_Recursive(B, MATLMVM_MODE_DUAL, X, Y));
-  } else {
-    PetscCall(SymBroydenKernel_Recursive(B, MATLMVM_MODE_DUAL, X, Y, PETSC_TRUE));
-  }
+  if (lsb->phi_scalar == 0.0) PetscCall(DFPKernel_Recursive(B, MATLMVM_MODE_DUAL, X, Y));
+  else if (lsb->phi_scalar == 1.0) PetscCall(BFGSKernel_Recursive(B, MATLMVM_MODE_DUAL, X, Y));
+  else PetscCall(SymBroydenKernel_Recursive(B, MATLMVM_MODE_DUAL, X, Y, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -251,14 +230,8 @@ const char ErwayMarciaCitation[] = "@article{Erway2015,"
 // TODO: on device (e.g. cuBLAS) implementation?
 static PetscErrorCode SymBroydenCompactDenseUpdateArrays(PetscBLASInt m, PetscBLASInt oldest, PetscBLASInt next, PetscScalar M00[], PetscBLASInt lda00, PetscScalar M01[], PetscBLASInt lda01, PetscScalar M11[], PetscBLASInt lda11, const PetscScalar StB0S[], PetscBLASInt ldasbs, const PetscScalar YtS[], PetscBLASInt ldays, const PetscScalar Phi[], PetscScalar p0[], PetscScalar p1[], const PetscScalar Psi[], const PetscScalar YtHkY[], PetscScalar StBkS[])
 {
-  PetscBLASInt i;
-  PetscScalar  alpha, beta, delta;
-  PetscBLASInt ione  = 1;
-  PetscScalar  sone  = 1.0;
-  PetscScalar  szero = 0.0;
-  PetscScalar  sBis;
-  PetscScalar  yts;
-  PetscScalar  phi;
+  PetscBLASInt i, ione = 1;
+  PetscScalar  alpha, beta, delta, sone = 1.0, szero = 0.0, sBis, yts, phi;
 
   PetscFunctionBegin;
   if (next <= oldest || m <= 0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -273,13 +246,10 @@ static PetscErrorCode SymBroydenCompactDenseUpdateArrays(PetscBLASInt m, PetscBL
 
   // Base case entries
   sBis = StB0S[i + i * ldasbs];
-  if (StBkS) StBkS[i] = sBis;
+  if (StBkS != NULL) StBkS[i] = sBis;
   yts = YtS[i + i * ldays];
-  if (Psi) {
-    phi = PhiFromPsi(Psi[i], yts, sBis, YtHkY[i]);
-  } else {
-    phi = Phi[i];
-  }
+  if (Psi != NULL) phi = PhiFromPsi(Psi[i], yts, sBis, YtHkY[i]);
+  else phi = Phi[i];
   alpha              = PetscRealPart(-(1.0 - phi) / sBis);
   beta               = -phi / yts;
   delta              = (1.0 + phi * sBis / yts) / yts;
@@ -306,13 +276,10 @@ static PetscErrorCode SymBroydenCompactDenseUpdateArrays(PetscBLASInt m, PetscBL
     PetscCallBLAS("BLASdot", qp += BLASdot_(&m, q1, &ione, p1, &ione));
 
     sBis = StB0S[i + i * ldasbs] + qp;
-    if (StBkS) StBkS[i] = sBis;
+    if (StBkS != NULL) StBkS[i] = sBis;
     yts = YtS[i + i * ldays];
-    if (Psi) {
-      phi = PhiFromPsi(Psi[i], yts, sBis, YtHkY[i]);
-    } else {
-      phi = Phi[i];
-    }
+    if (Psi != NULL) phi = PhiFromPsi(Psi[i], yts, sBis, YtHkY[i]);
+    else phi = Phi[i];
 
     alpha = PetscRealPart(-(1.0 - phi) / sBis);
     beta  = -phi / yts;
@@ -341,17 +308,10 @@ static PetscErrorCode SymBroydenCompactProductsUpdate(Mat B, MatLMVMMode mode, P
   Mat_LMVM              *lmvm = (Mat_LMVM *)B->data;
   Mat_SymBrdn           *lsb  = (Mat_SymBrdn *)lmvm->ctx;
   PetscInt               oldest, next;
-  MatLMVMBasisType       S_t     = LMVMModeMap(LMBASIS_S, mode);
-  MatLMVMBasisType       B0S_t   = LMVMModeMap(LMBASIS_B0S, mode);
-  MatLMVMBasisType       Y_t     = LMVMModeMap(LMBASIS_Y, mode);
-  SymBroydenProductsType Phi_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_PHI, mode);
-  SymBroydenProductsType Psi_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_PSI, mode);
-  SymBroydenProductsType StBkS_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_STBKS, mode);
-  SymBroydenProductsType YtHkY_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_YTHKY, mode);
-  SymBroydenProductsType M00_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode);
-  SymBroydenProductsType M01_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode);
-  SymBroydenProductsType M11_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode);
-  SymBroydenProductsType M_t[3]  = {M00_t, M01_t, M11_t};
+  MatLMVMBasisType       S_t = LMVMModeMap(LMBASIS_S, mode), B0S_t = LMVMModeMap(LMBASIS_B0S, mode), Y_t = LMVMModeMap(LMBASIS_Y, mode);
+  SymBroydenProductsType Phi_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_PHI, mode), Psi_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_PSI, mode), StBkS_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_STBKS, mode), YtHkY_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_YTHKY, mode);
+  SymBroydenProductsType M00_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode), M01_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode), M11_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode);
+  SymBroydenProductsType M_t[3] = {M00_t, M01_t, M11_t};
   Mat                    M_local[3];
   LMProducts             M[3], Phi, Psi, YtS, StB0S, StBkS, YtHkY;
   PetscInt               products_oldest, k;
@@ -360,15 +320,15 @@ static PetscErrorCode SymBroydenCompactProductsUpdate(Mat B, MatLMVMMode mode, P
   PetscFunctionBegin;
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
   for (PetscInt i = 0; i < 3; i++) {
-    if (lsb->products[M_t[i]] && lsb->products[M_t[i]]->block_type != LMBLOCK_FULL) PetscCall(LMProductsDestroy(&lsb->products[M_t[i]]));
-    if (!lsb->products[M_t[i]]) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_FULL, &lsb->products[M_t[i]]));
+    if (lsb->products[M_t[i]] != NULL && lsb->products[M_t[i]]->block_type != LMBLOCK_FULL) PetscCall(LMProductsDestroy(&lsb->products[M_t[i]]));
+    if (lsb->products[M_t[i]] == NULL) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_FULL, &lsb->products[M_t[i]]));
     M[i] = lsb->products[M_t[i]];
   }
   PetscCall(MatLMVMSymBroydenGetConvexFactor(B, Phi_t, &Phi));
   PetscCall(MatLMVMSymBroydenGetConvexFactor(B, Psi_t, &Psi));
-  if (!lsb->products[StBkS_t]) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lsb->products[StBkS_t]));
+  if (lsb->products[StBkS_t] == NULL) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lsb->products[StBkS_t]));
   StBkS = lsb->products[StBkS_t];
-  if (!lsb->products[YtHkY_t]) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lsb->products[YtHkY_t]));
+  if (lsb->products[YtHkY_t] == NULL) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lsb->products[YtHkY_t]));
   YtHkY = lsb->products[YtHkY_t];
   PetscCall(LMProductsPrepare(M[0], lmvm->J0, oldest, next));
   PetscCall(LMProductsGetLocalMatrix(M[0], &M_local[0], &k, &local_is_nonempty));
@@ -384,24 +344,19 @@ static PetscErrorCode SymBroydenCompactProductsUpdate(Mat B, MatLMVMMode mode, P
     PetscCall(LMProductsGetLocalMatrix(YtS, &YtS_local, NULL, NULL));
     PetscCall(LMProductsGetLocalMatrix(M[1], &M_local[1], NULL, NULL));
     PetscCall(LMProductsGetLocalMatrix(M[2], &M_local[2], NULL, NULL));
-    if (update_phi_from_psi) {
+    if (update_phi_from_psi == PETSC_TRUE) {
       PetscCall(LMProductsGetLocalDiagonal(Psi, &Psi_local));
       PetscCall(LMProductsGetLocalDiagonal(YtHkY, &YtHkY_local));
     } else {
       PetscCall(LMProductsGetLocalDiagonal(Phi, &Phi_local));
       PetscCall(LMProductsGetLocalDiagonal(StBkS, &StBkS_local));
     }
-    if (local_is_nonempty) {
+    if (local_is_nonempty == PETSC_TRUE) {
       PetscInt           lda;
       PetscBLASInt       M_lda[3], StB0S_lda, YtS_lda, m_blas, oldest_blas, next_blas;
-      const PetscScalar *StB0S_;
-      const PetscScalar *YtS_;
       PetscScalar       *M_[3];
-      const PetscScalar *Phi_   = NULL;
-      const PetscScalar *Psi_   = NULL;
-      const PetscScalar *YtHkY_ = NULL;
-      PetscScalar       *StBkS_ = NULL;
-      PetscScalar       *p0, *p1;
+      const PetscScalar *StB0S_, *YtS_, *Phi_ = NULL, *Psi_ = NULL, *YtHkY_ = NULL;
+      PetscScalar       *StBkS_ = NULL, *p0, *p1;
 
       for (PetscInt i = 0; i < 3; i++) {
         PetscCall(MatDenseGetLDA(M_local[i], &lda));
@@ -421,7 +376,7 @@ static PetscErrorCode SymBroydenCompactProductsUpdate(Mat B, MatLMVMMode mode, P
       PetscCall(PetscBLASIntCast(oldest, &oldest_blas));
       PetscCall(PetscBLASIntCast(next, &next_blas));
 
-      if (update_phi_from_psi) {
+      if (update_phi_from_psi == PETSC_TRUE) {
         PetscCall(VecGetArrayRead(Psi_local, &Psi_));
         PetscCall(VecGetArrayRead(YtHkY_local, &YtHkY_));
       } else {
@@ -433,7 +388,7 @@ static PetscErrorCode SymBroydenCompactProductsUpdate(Mat B, MatLMVMMode mode, P
       PetscCall(SymBroydenCompactDenseUpdateArrays(m_blas, oldest_blas, next_blas, M_[0], M_lda[0], M_[1], M_lda[1], M_[2], M_lda[2], StB0S_, StB0S_lda, YtS_, YtS_lda, Phi_, p0, p1, Psi_, YtHkY_, StBkS_));
       PetscCall(PetscFree2(p0, p1));
 
-      if (update_phi_from_psi) {
+      if (update_phi_from_psi == PETSC_TRUE) {
         PetscCall(VecRestoreArrayRead(YtHkY_local, &YtHkY_));
         PetscCall(VecRestoreArrayRead(Psi_local, &Psi_));
       } else {
@@ -445,7 +400,7 @@ static PetscErrorCode SymBroydenCompactProductsUpdate(Mat B, MatLMVMMode mode, P
       PetscCall(MatDenseRestoreArrayRead(YtS_local, &YtS_));
       PetscCall(MatDenseRestoreArrayRead(StB0S_local, &StB0S_));
     }
-    if (update_phi_from_psi) {
+    if (update_phi_from_psi == PETSC_TRUE) {
       PetscCall(LMProductsRestoreLocalDiagonal(YtHkY, &YtHkY_local));
       PetscCall(LMProductsRestoreLocalDiagonal(Psi, &Psi_local));
     } else {
@@ -479,9 +434,9 @@ PETSC_INTERN PetscErrorCode SymBroydenCompactDenseKernelUseB0S(Mat B, MatLMVMMod
   PetscFunctionBegin;
   *use_B0S = PETSC_FALSE;
   PetscCall(MatLMVMGetJ0Scalar(B, &is_scalar, &J0_scale));
-  B0S = lmvm->basis[is_scalar ? LMVMModeMap(LMBASIS_S, mode) : LMVMModeMap(LMBASIS_B0S, mode)];
+  B0S = lmvm->basis[is_scalar == PETSC_TRUE ? LMVMModeMap(LMBASIS_S, mode) : LMVMModeMap(LMBASIS_B0S, mode)];
   if (B0S->k < lmvm->k || B0S->cached_product == NULL) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!is_scalar) {
+  if (is_scalar == PETSC_FALSE) {
     PetscCall(PetscObjectGetId((PetscObject)J0, &id));
     PetscCall(PetscObjectStateGet((PetscObject)J0, &state));
     if (id != B0S->operator_id || state != B0S->operator_state) PetscFunctionReturn(PETSC_SUCCESS);
@@ -502,17 +457,13 @@ PETSC_INTERN PetscErrorCode SymBroydenKernel_CompactDense(Mat B, MatLMVMMode mod
     Mat_LMVM              *lmvm = (Mat_LMVM *)B->data;
     Mat_SymBrdn           *lsb  = (Mat_SymBrdn *)lmvm->ctx;
     Vec                    StB0X, YtX, u, v;
-    MatLMVMBasisType       S_t   = LMVMModeMap(LMBASIS_S, mode);
-    MatLMVMBasisType       Y_t   = LMVMModeMap(LMBASIS_Y, mode);
-    MatLMVMBasisType       B0S_t = LMVMModeMap(LMBASIS_B0S, mode);
-    SymBroydenProductsType M00_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode);
-    SymBroydenProductsType M01_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode);
-    SymBroydenProductsType M11_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode);
+    MatLMVMBasisType       S_t = LMVMModeMap(LMBASIS_S, mode), Y_t = LMVMModeMap(LMBASIS_Y, mode), B0S_t = LMVMModeMap(LMBASIS_B0S, mode);
+    SymBroydenProductsType M00_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode), M01_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode), M11_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode);
     LMProducts             M00, M01, M11;
     LMBasis                S, Y;
     PetscBool              use_B0S;
 
-    if (update_phi_from_psi) PetscCall(SymBroydenCompactProductsUpdate(B, (MatLMVMMode)(mode ^ 1), PETSC_FALSE));
+    if (update_phi_from_psi == PETSC_TRUE) PetscCall(SymBroydenCompactProductsUpdate(B, (MatLMVMMode)(mode ^ 1), PETSC_FALSE));
     PetscCall(SymBroydenCompactProductsUpdate(B, mode, update_phi_from_psi));
     M00 = lsb->products[M00_t];
     M01 = lsb->products[M01_t];
@@ -527,7 +478,7 @@ PETSC_INTERN PetscErrorCode SymBroydenKernel_CompactDense(Mat B, MatLMVMMode mod
     PetscCall(MatLMVMGetWorkRow(B, &v));
 
     PetscCall(SymBroydenCompactDenseKernelUseB0S(B, mode, X, &use_B0S));
-    if (use_B0S) PetscCall(MatLMVMBasisGEMVH(B, B0S_t, oldest, next, 1.0, X, 0.0, StB0X));
+    if (use_B0S == PETSC_TRUE) PetscCall(MatLMVMBasisGEMVH(B, B0S_t, oldest, next, 1.0, X, 0.0, StB0X));
     else PetscCall(LMBasisGEMVH(S, oldest, next, 1.0, BX, 0.0, StB0X));
 
     PetscCall(LMBasisGEMVH(Y, oldest, next, 1.0, X, 0.0, YtX));
@@ -555,13 +506,9 @@ static PetscErrorCode MatMult_LMVMSymBrdn_CompactDense(Mat B, Vec X, Vec BX)
 
   PetscFunctionBegin;
   PetscCheck(lsb->phi_scalar != PETSC_DETERMINE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "Phi must first be set using MatLMVMSymBroydenSetPhi()");
-  if (lsb->phi_scalar == 0.0) {
-    PetscCall(BFGSKernel_CompactDense(B, MATLMVM_MODE_PRIMAL, X, BX));
-  } else if (lsb->phi_scalar == 1.0) {
-    PetscCall(DFPKernel_CompactDense(B, MATLMVM_MODE_PRIMAL, X, BX));
-  } else {
-    PetscCall(SymBroydenKernel_CompactDense(B, MATLMVM_MODE_PRIMAL, X, BX, PETSC_FALSE));
-  }
+  if (lsb->phi_scalar == 0.0) PetscCall(BFGSKernel_CompactDense(B, MATLMVM_MODE_PRIMAL, X, BX));
+  else if (lsb->phi_scalar == 1.0) PetscCall(DFPKernel_CompactDense(B, MATLMVM_MODE_PRIMAL, X, BX));
+  else PetscCall(SymBroydenKernel_CompactDense(B, MATLMVM_MODE_PRIMAL, X, BX, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -572,13 +519,9 @@ static PetscErrorCode MatSolve_LMVMSymBrdn_CompactDense(Mat B, Vec X, Vec HX)
 
   PetscFunctionBegin;
   PetscCheck(lsb->phi_scalar != PETSC_DETERMINE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "Phi must first be set using MatLMVMSymBroydenSetPhi()");
-  if (lsb->phi_scalar == 0.0) {
-    PetscCall(DFPKernel_CompactDense(B, MATLMVM_MODE_DUAL, X, HX));
-  } else if (lsb->phi_scalar == 1.0) {
-    PetscCall(BFGSKernel_CompactDense(B, MATLMVM_MODE_DUAL, X, HX));
-  } else {
-    PetscCall(SymBroydenKernel_CompactDense(B, MATLMVM_MODE_DUAL, X, HX, PETSC_TRUE));
-  }
+  if (lsb->phi_scalar == 0.0) PetscCall(DFPKernel_CompactDense(B, MATLMVM_MODE_DUAL, X, HX));
+  else if (lsb->phi_scalar == 1.0) PetscCall(BFGSKernel_CompactDense(B, MATLMVM_MODE_DUAL, X, HX));
+  else PetscCall(SymBroydenKernel_CompactDense(B, MATLMVM_MODE_DUAL, X, HX, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -587,13 +530,11 @@ static PetscErrorCode MatUpdate_LMVMSymBrdn(Mat B, Vec X, Vec F)
   Mat_LMVM        *lmvm = (Mat_LMVM *)B->data;
   Mat_SymBrdn     *lsb  = (Mat_SymBrdn *)lmvm->ctx;
   PetscReal        curvtol;
-  PetscScalar      curvature, ststmp;
   PetscInt         oldest, next;
-  PetscBool        cache_StFprev   = (lmvm->mult_alg != MAT_LMVM_MULT_RECURSIVE) ? lmvm->cache_gradient_products : PETSC_FALSE;
-  PetscBool        cache_YtH0Fprev = cache_StFprev;
+  PetscBool        cache_StFprev = (lmvm->mult_alg != MAT_LMVM_MULT_RECURSIVE) ? lmvm->cache_gradient_products : PETSC_FALSE, cache_YtH0Fprev = cache_StFprev;
   LMBasis          S = NULL, H0Y = NULL;
-  PetscScalar      H0_alpha = 1.0;
-  MatLMVMBasisType H0Y_t    = LMBASIS_H0Y;
+  PetscScalar      curvature, ststmp, H0_alpha = 1.0;
+  MatLMVMBasisType H0Y_t = LMBASIS_H0Y;
 
   PetscFunctionBegin;
   if (!lmvm->m) PetscFunctionReturn(PETSC_SUCCESS);
@@ -602,11 +543,11 @@ static PetscErrorCode MatUpdate_LMVMSymBrdn(Mat B, Vec X, Vec F)
   // Caching is no use if we are diagonally updating
   if (lsb->rescale->scale_type == MAT_LMVM_SYMBROYDEN_SCALE_DIAGONAL) cache_YtH0Fprev = PETSC_FALSE;
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
-  if (lmvm->prev_set) {
+  if (lmvm->prev_set == PETSC_TRUE) {
     LMBasis Y         = NULL;
     Vec     Fprev_old = NULL;
 
-    if (cache_StFprev || cache_YtH0Fprev) {
+    if (cache_StFprev == PETSC_TRUE || cache_YtH0Fprev == PETSC_TRUE) {
       PetscCall(MatLMVMGetUpdatedBasis(B, LMBASIS_Y, &Y, NULL, NULL));
       PetscCall(LMBasisGetWorkVec(Y, &Fprev_old));
       PetscCall(VecCopy(lmvm->Fprev, Fprev_old));
@@ -628,40 +569,35 @@ static PetscErrorCode MatUpdate_LMVMSymBrdn(Mat B, Vec X, Vec F)
     curvtol = lmvm->eps * PetscRealPart(ststmp);
 
     if (PetscRealPart(curvature) > curvtol) { /* Update is good, accept it */
-      LMProducts StY           = NULL;
-      LMProducts YtH0Y         = NULL;
-      Vec        StFprev_old   = NULL;
-      Vec        YtH0Fprev_old = NULL;
+      LMProducts StY = NULL, YtH0Y = NULL;
+      Vec        StFprev_old = NULL, YtH0Fprev_old = NULL;
       PetscInt   oldest_new, next_new;
 
       lsb->watchdog = 0;
-      if (cache_StFprev) {
+      if (cache_StFprev == PETSC_TRUE) {
         PetscCall(MatLMVMGetUpdatedBasis(B, LMBASIS_S, &S, NULL, NULL));
-        if (!lsb->StFprev) PetscCall(LMBasisCreateRow(S, &lsb->StFprev));
+        if (lsb->StFprev == NULL) PetscCall(LMBasisCreateRow(S, &lsb->StFprev));
         PetscCall(MatLMVMGetUpdatedProducts(B, LMBASIS_S, LMBASIS_Y, LMBLOCK_UPPER_TRIANGLE, &StY));
         PetscCall(LMProductsGetNextColumn(StY, &StFprev_old));
         PetscCall(VecCopy(lsb->StFprev, StFprev_old));
       }
-      if (cache_YtH0Fprev) {
+      if (cache_YtH0Fprev == PETSC_TRUE) {
         PetscCall(MatLMVMGetUpdatedBasis(B, LMBASIS_H0Y, &H0Y, &H0Y_t, &H0_alpha));
-        if (!lsb->YtH0Fprev) PetscCall(LMBasisCreateRow(H0Y, &lsb->YtH0Fprev));
+        if (lsb->YtH0Fprev == NULL) PetscCall(LMBasisCreateRow(H0Y, &lsb->YtH0Fprev));
         PetscCall(MatLMVMGetUpdatedProducts(B, LMBASIS_Y, H0Y_t, LMBLOCK_UPPER_TRIANGLE, &YtH0Y));
         PetscCall(LMProductsGetNextColumn(YtH0Y, &YtH0Fprev_old));
-        if (lsb->YtH0Fprev == H0Y->cached_product) {
-          PetscCall(VecCopy(lsb->YtH0Fprev, YtH0Fprev_old));
-        } else {
+        if (lsb->YtH0Fprev == H0Y->cached_product) PetscCall(VecCopy(lsb->YtH0Fprev, YtH0Fprev_old));
+        else {
           if (next > oldest) {
             // need to recalculate
             PetscCall(LMBasisGEMVH(H0Y, oldest, next, 1.0, Fprev_old, 0.0, YtH0Fprev_old));
-          } else {
-            PetscCall(VecZeroEntries(YtH0Fprev_old));
-          }
+          } else PetscCall(VecZeroEntries(YtH0Fprev_old));
         }
       }
 
       PetscCall(MatUpdateKernel_LMVM(B, lmvm->Xprev, lmvm->Fprev));
       PetscCall(MatLMVMGetRange(B, &oldest_new, &next_new));
-      if (cache_StFprev) {
+      if (cache_StFprev == PETSC_TRUE) {
         // compute the one new s_i^T F_old value
         PetscCall(LMBasisGEMVH(S, next, next_new, 1.0, Fprev_old, 0.0, StFprev_old));
         PetscCall(LMBasisGEMVH(S, oldest_new, next_new, 1.0, F, 0.0, lsb->StFprev));
@@ -669,7 +605,7 @@ static PetscErrorCode MatUpdate_LMVMSymBrdn(Mat B, Vec X, Vec F)
         PetscCall(VecAXPBY(StFprev_old, 1.0, -1.0, lsb->StFprev));
         PetscCall(LMProductsRestoreNextColumn(StY, &StFprev_old));
       }
-      if (cache_YtH0Fprev) {
+      if (cache_YtH0Fprev == PETSC_TRUE) {
         PetscCall(MatLMVMGetUpdatedBasis(B, LMBASIS_H0Y, &H0Y, &H0Y_t, &H0_alpha));
         // compute the one new (H_0 y_i)^T F_old value
         PetscCall(LMBasisGEMVH(H0Y, next, next_new, 1.0, Fprev_old, 0.0, YtH0Fprev_old));
@@ -688,31 +624,31 @@ static PetscErrorCode MatUpdate_LMVMSymBrdn(Mat B, Vec X, Vec F)
       PetscCall(PetscInfo(B, "Rejecting update: curvature %g, ||s||^2 %g\n", (double)PetscRealPart(curvature), (double)PetscRealPart(ststmp)));
       lmvm->nrejects++;
       lsb->watchdog++;
-      if (cache_StFprev) {
+      if (cache_StFprev == PETSC_TRUE) {
         // we still need to update the cached product
         PetscCall(MatLMVMGetUpdatedBasis(B, LMBASIS_S, &S, NULL, NULL));
         PetscCall(LMBasisGEMVH(S, oldest, next, 1.0, F, 0.0, lsb->StFprev));
         PetscCall(LMBasisSetCachedProduct(S, F, lsb->StFprev));
       }
-      if (cache_YtH0Fprev) {
+      if (cache_YtH0Fprev == PETSC_TRUE) {
         // we still need to update the cached product
         PetscCall(MatLMVMGetUpdatedBasis(B, LMBASIS_H0Y, &H0Y, &H0Y_t, &H0_alpha));
         PetscCall(LMBasisGEMVH(H0Y, oldest, next, 1.0, F, 0.0, lsb->YtH0Fprev));
         PetscCall(LMBasisSetCachedProduct(H0Y, F, lsb->StFprev));
       }
     }
-    if (cache_StFprev || cache_YtH0Fprev) PetscCall(LMBasisRestoreWorkVec(Y, &Fprev_old));
+    if (cache_StFprev == PETSC_TRUE || cache_YtH0Fprev == PETSC_TRUE) PetscCall(LMBasisRestoreWorkVec(Y, &Fprev_old));
   } else {
-    if (cache_StFprev) {
+    if (cache_StFprev == PETSC_TRUE) {
       PetscCall(MatLMVMGetUpdatedBasis(B, LMBASIS_S, &S, NULL, NULL));
-      if (!lsb->StFprev) PetscCall(LMBasisCreateRow(S, &lsb->StFprev));
+      if (lsb->StFprev == NULL) PetscCall(LMBasisCreateRow(S, &lsb->StFprev));
     }
-    if (cache_YtH0Fprev) {
+    if (cache_YtH0Fprev == PETSC_TRUE) {
       MatLMVMBasisType H0Y_t;
       PetscScalar      H0_alpha;
 
       PetscCall(MatLMVMGetUpdatedBasis(B, LMBASIS_H0Y, &H0Y, &H0Y_t, &H0_alpha));
-      if (!lsb->YtH0Fprev) PetscCall(LMBasisCreateRow(H0Y, &lsb->YtH0Fprev));
+      if (lsb->YtH0Fprev == NULL) PetscCall(LMBasisCreateRow(H0Y, &lsb->YtH0Fprev));
     }
   }
 
@@ -755,8 +691,8 @@ static PetscErrorCode MatReset_LMVMSymBrdn_Internal(Mat B, MatLMVMResetMode mode
   } else {
     for (PetscInt i = 0; i < SYMBROYDEN_BASIS_COUNT; i++) PetscCall(LMBasisReset(lsb->basis[i]));
     for (PetscInt i = 0; i < SYMBROYDEN_PRODUCTS_COUNT; i++) PetscCall(LMProductsReset(lsb->products[i]));
-    if (lsb->StFprev) PetscCall(VecZeroEntries(lsb->StFprev));
-    if (lsb->YtH0Fprev) PetscCall(VecZeroEntries(lsb->YtH0Fprev));
+    if (lsb->StFprev != NULL) PetscCall(VecZeroEntries(lsb->StFprev));
+    if (lsb->YtH0Fprev != NULL) PetscCall(VecZeroEntries(lsb->YtH0Fprev));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -811,11 +747,11 @@ static PetscErrorCode MatView_LMVMSymBrdn(Mat B, PetscViewer pv)
   PetscFunctionBegin;
   PetscCall(MatView_LMVM(B, pv));
   PetscCall(PetscObjectTypeCompare((PetscObject)pv, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscBool is_other;
 
     PetscCall(PetscObjectTypeCompareAny((PetscObject)B, &is_other, MATLMVMBFGS, MATLMVMDFP, ""));
-    if (!is_other) {
+    if (is_other == PETSC_FALSE) {
       if (lsb->phi_scalar != PETSC_DETERMINE) PetscCall(PetscViewerASCIIPrintf(pv, "Convex factor phi = %g\n", (double)lsb->phi_scalar));
       if (lsb->psi_scalar != PETSC_DETERMINE) PetscCall(PetscViewerASCIIPrintf(pv, "Dual convex factor psi = %g\n", (double)lsb->psi_scalar));
     }

@@ -29,18 +29,14 @@ int main(int argc, char **argv)
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_ghost", &test_ghost, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create matrix and vector data structures; set corresponding routines
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix and vector data structures; set corresponding routines
   /*
      Create vectors for solution and nonlinear function
   */
-  if (test_ghost) {
+  if (test_ghost == PETSC_TRUE) {
     PetscInt gIdx[] = {0, 1};
     PetscInt nghost = 2;
 
@@ -70,14 +66,10 @@ int main(int argc, char **argv)
   */
   PetscCall(SNESSetJacobian(snes, J, J, FormJacobian1, &test_ghost));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize nonlinear solver; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver; set runtime options
   PetscCall(SNESSetFromOptions(snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Evaluate initial guess; then solve nonlinear system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Evaluate initial guess; then solve nonlinear system
   PetscCall(VecGetArray(x, &xx));
   xx[0] = -1.2;
   xx[1] = 1.0;
@@ -102,10 +94,10 @@ int main(int argc, char **argv)
   */
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s number of SNES iterations = %" PetscInt_FMT "\n", reason > 0 ? "CONVERGED" : SNESConvergedReasons[reason], its));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(VecDestroy(&x));
   PetscCall(MatDestroy(&J));
@@ -119,7 +111,7 @@ PetscErrorCode VecCheckGhosted(Vec X, PetscBool test_rev)
   PetscFunctionBeginUser;
   PetscCall(VecGhostUpdateBegin(X, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecGhostUpdateEnd(X, INSERT_VALUES, SCATTER_FORWARD));
-  if (test_rev) {
+  if (test_rev == PETSC_TRUE) {
     PetscCall(VecGhostUpdateBegin(X, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecGhostUpdateEnd(X, INSERT_VALUES, SCATTER_REVERSE));
   }
@@ -132,7 +124,7 @@ PetscErrorCode FormFunction1(SNES snes, Vec x, Vec f, PetscCtx ctx)
   const PetscScalar *xx;
 
   PetscFunctionBeginUser;
-  if (*(PetscBool *)ctx) {
+  if (*(PetscBool *)ctx == PETSC_TRUE) {
     PetscCall(VecCheckGhosted(x, PETSC_FALSE));
     PetscCall(VecCheckGhosted(f, PETSC_TRUE));
   }
@@ -165,7 +157,7 @@ PetscErrorCode FormJacobian1(SNES snes, Vec x, Mat jac, Mat B, PetscCtx ctx)
   PetscMPIInt        rank;
 
   PetscFunctionBeginUser;
-  if (*(PetscBool *)ctx) PetscCall(VecCheckGhosted(x, PETSC_FALSE));
+  if (*(PetscBool *)ctx == PETSC_TRUE) PetscCall(VecCheckGhosted(x, PETSC_FALSE));
   /*
      Get pointer to vector data
   */

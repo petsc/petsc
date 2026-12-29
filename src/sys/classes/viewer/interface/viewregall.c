@@ -31,7 +31,7 @@ PetscBool PetscViewerRegisterAllCalled;
 PetscErrorCode PetscViewerRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (PetscViewerRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscViewerRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscViewerRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(PetscViewerRegister(PETSCVIEWERASCII, PetscViewerCreate_ASCII));

@@ -22,7 +22,7 @@ static PetscErrorCode PCFactorSetShiftType_Redundant(PC pc, MatFactorShiftType s
   PC_Redundant *red = (PC_Redundant *)pc->data;
 
   PetscFunctionBegin;
-  if (red->ksp) {
+  if (red->ksp != NULL) {
     PC pc;
     PetscCall(KSPGetPC(red->ksp, &pc));
     PetscCall(PCFactorSetShiftType(pc, shifttype));
@@ -42,10 +42,9 @@ static PetscErrorCode PCView_Redundant(PC pc, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  if (isascii) {
-    if (!red->psubcomm) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Not yet setup\n"));
-    } else {
+  if (isascii == PETSC_TRUE) {
+    if (red->psubcomm == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Not yet setup\n"));
+    else {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  First (color=0) of %" PetscInt_FMT " PCs follows\n", red->nsubcomm));
       PetscCall(PetscViewerGetSubViewer(viewer, ((PetscObject)red->pc)->comm, &subviewer));
       if (!red->psubcomm->color) { /* only view first redundant pc */
@@ -55,9 +54,7 @@ static PetscErrorCode PCView_Redundant(PC pc, PetscViewer viewer)
       }
       PetscCall(PetscViewerRestoreSubViewer(viewer, ((PetscObject)red->pc)->comm, &subviewer));
     }
-  } else if (isstring) {
-    PetscCall(PetscViewerStringSPrintf(viewer, " Redundant solver preconditioner"));
-  }
+  } else if (isstring == PETSC_TRUE) PetscCall(PetscViewerStringSPrintf(viewer, " Redundant solver preconditioner"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -76,14 +73,14 @@ static PetscErrorCode PCSetUp_Redundant(PC pc)
   PetscCallMPI(MPI_Comm_size(comm, &size));
   if (size == 1) red->useparallelmat = PETSC_FALSE;
 
-  if (!pc->setupcalled) {
-    if (!red->psubcomm) { /* create red->psubcomm, new ksp and pc over subcomm */
+  if (pc->setupcalled == PETSC_FALSE) {
+    if (red->psubcomm == NULL) { /* create red->psubcomm, new ksp and pc over subcomm */
       KSP ksp;
       PetscCall(PCRedundantGetKSP(pc, &ksp));
     }
     subcomm = PetscSubcommChild(red->psubcomm);
 
-    if (red->useparallelmat) {
+    if (red->useparallelmat == PETSC_TRUE) {
       /* grab the parallel matrix and put it into the processes of a subcommunicator */
       PetscCall(MatCreateRedundantMatrix(pc->pmat, red->psubcomm->n, subcomm, MAT_INITIAL_MATRIX, &red->pmats));
 
@@ -91,17 +88,12 @@ static PetscErrorCode PCSetUp_Redundant(PC pc)
       if (size > 1) {
         PetscBool foundpack, issbaij;
         PetscCall(PetscObjectTypeCompare((PetscObject)red->pmats, MATMPISBAIJ, &issbaij));
-        if (!issbaij) {
-          PetscCall(MatGetFactorAvailable(red->pmats, NULL, MAT_FACTOR_LU, &foundpack));
-        } else {
-          PetscCall(MatGetFactorAvailable(red->pmats, NULL, MAT_FACTOR_CHOLESKY, &foundpack));
-        }
-        if (!foundpack) { /* reset default ksp and pc */
+        if (issbaij == PETSC_FALSE) PetscCall(MatGetFactorAvailable(red->pmats, NULL, MAT_FACTOR_LU, &foundpack));
+        else PetscCall(MatGetFactorAvailable(red->pmats, NULL, MAT_FACTOR_CHOLESKY, &foundpack));
+        if (foundpack == PETSC_FALSE) { /* reset default ksp and pc */
           PetscCall(KSPSetType(red->ksp, KSPGMRES));
           PetscCall(PCSetType(red->pc, PCBJACOBI));
-        } else {
-          PetscCall(PCFactorSetMatSolverType(red->pc, NULL));
-        }
+        } else PetscCall(PCFactorSetMatSolverType(red->pc, NULL));
       }
 
       PetscCall(KSPSetOperators(red->ksp, red->pmats, red->pmats));
@@ -110,9 +102,9 @@ static PetscErrorCode PCSetUp_Redundant(PC pc)
       PetscCall(MatCreateVecs(red->pmats, &red->xsub, &red->ysub));
 
       /* create vecscatters */
-      if (!red->scatterin) { /* efficiency of scatterin is independent from psubcomm_type! */
+      if (red->scatterin == NULL) { /* efficiency of scatterin is independent from psubcomm_type! */
         IS        is1, is2;
-        PetscInt  i, j, k, mloc_sub;
+        PetscInt  j, mloc_sub;
         PetscInt *idx1, *idx2;
         Vec       x, xdup;
 
@@ -126,8 +118,8 @@ static PetscErrorCode PCSetUp_Redundant(PC pc)
         mlocal = mend - mstart;
         PetscCall(PetscMalloc2(red->psubcomm->n * mlocal, &idx1, red->psubcomm->n * mlocal, &idx2));
         j = 0;
-        for (k = 0; k < red->psubcomm->n; k++) {
-          for (i = mstart; i < mend; i++) {
+        for (PetscInt k = 0; k < red->psubcomm->n; k++) {
+          for (PetscInt i = mstart; i < mend; i++) {
             idx1[j]   = i;
             idx2[j++] = i + M * k;
           }
@@ -152,16 +144,14 @@ static PetscErrorCode PCSetUp_Redundant(PC pc)
       PetscCall(KSPSetOperators(red->ksp, pc->mat, pc->pmat));
     }
   } else { /* pc->setupcalled */
-    if (red->useparallelmat) {
+    if (red->useparallelmat == PETSC_TRUE) {
       MatReuse reuse;
       /* grab the parallel matrix and put it into the processes of a subcommunicator */
       if (pc->flag == DIFFERENT_NONZERO_PATTERN) {
         /* destroy old matrices */
         PetscCall(MatDestroy(&red->pmats));
         reuse = MAT_INITIAL_MATRIX;
-      } else {
-        reuse = MAT_REUSE_MATRIX;
-      }
+      } else reuse = MAT_REUSE_MATRIX;
       PetscCall(MatCreateRedundantMatrix(pc->pmat, red->psubcomm->n, PetscSubcommChild(red->psubcomm), reuse, &red->pmats));
       PetscCall(KSPSetOperators(red->ksp, red->pmats, red->pmats));
     } else { /* !red->useparallelmat */
@@ -255,7 +245,7 @@ static PetscErrorCode PCReset_Redundant(PC pc)
   PC_Redundant *red = (PC_Redundant *)pc->data;
 
   PetscFunctionBegin;
-  if (red->useparallelmat) {
+  if (red->useparallelmat == PETSC_TRUE) {
     PetscCall(VecScatterDestroy(&red->scatterin));
     PetscCall(VecScatterDestroy(&red->scatterout));
     PetscCall(VecDestroy(&red->ysub));
@@ -376,7 +366,7 @@ static PetscErrorCode PCRedundantGetKSP_Redundant(PC pc, KSP *innerksp)
   PetscBool     issbaij;
 
   PetscFunctionBegin;
-  if (!red->psubcomm) {
+  if (red->psubcomm == NULL) {
     PetscCall(PCGetOptionsPrefix(pc, &prefix));
 
     PetscCall(PetscObjectGetComm((PetscObject)pc, &comm));
@@ -397,13 +387,10 @@ static PetscErrorCode PCRedundantGetKSP_Redundant(PC pc, KSP *innerksp)
     PetscCall(KSPSetType(red->ksp, KSPPREONLY));
     PetscCall(KSPGetPC(red->ksp, &red->pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc->pmat, MATSEQSBAIJ, &issbaij));
-    if (!issbaij) PetscCall(PetscObjectTypeCompare((PetscObject)pc->pmat, MATMPISBAIJ, &issbaij));
-    if (!issbaij) {
-      PetscCall(PCSetType(red->pc, PCLU));
-    } else {
-      PetscCall(PCSetType(red->pc, PCCHOLESKY));
-    }
-    if (red->shifttypeset) {
+    if (issbaij == PETSC_FALSE) PetscCall(PetscObjectTypeCompare((PetscObject)pc->pmat, MATMPISBAIJ, &issbaij));
+    if (issbaij == PETSC_FALSE) PetscCall(PCSetType(red->pc, PCLU));
+    else PetscCall(PCSetType(red->pc, PCCHOLESKY));
+    if (red->shifttypeset == PETSC_TRUE) {
       PetscCall(PCFactorSetShiftType(red->pc, red->shifttype));
       red->shifttypeset = PETSC_FALSE;
     }
@@ -443,8 +430,8 @@ static PetscErrorCode PCRedundantGetOperators_Redundant(PC pc, Mat *mat, Mat *pm
   PC_Redundant *red = (PC_Redundant *)pc->data;
 
   PetscFunctionBegin;
-  if (mat) *mat = red->pmats;
-  if (pmat) *pmat = red->pmats;
+  if (mat != NULL) *mat = red->pmats;
+  if (pmat != NULL) *pmat = red->pmats;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -468,8 +455,8 @@ PetscErrorCode PCRedundantGetOperators(PC pc, Mat *mat, Mat *pmat)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (mat) PetscAssertPointer(mat, 2);
-  if (pmat) PetscAssertPointer(pmat, 3);
+  if (mat != NULL) PetscAssertPointer(mat, 2);
+  if (pmat != NULL) PetscAssertPointer(pmat, 3);
   PetscUseMethod(pc, "PCRedundantGetOperators_C", (PC, Mat *, Mat *), (pc, mat, pmat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -35,9 +35,9 @@ static PetscErrorCode MatGetDiagonal_Htool(Mat A, Vec v)
 
   PetscFunctionBegin;
   PetscCall(MatHasCongruentLayouts(A, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Only congruent layouts supported");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Only congruent layouts supported");
   PetscCall(MatShellGetContext(A, &a));
-  PetscCheck(a->block_diagonal_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Block diagonal htool::HMatrix not found");
+  PetscCheck(a->block_diagonal_hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Block diagonal htool::HMatrix not found");
   PetscCall(VecGetArrayWrite(v, &x));
   PetscCallExternalVoid("copy_diagonal_in_user_numbering", htool::copy_diagonal_in_user_numbering(*a->block_diagonal_hmatrix, x));
   PetscCall(VecRestoreArrayWrite(v, &x));
@@ -53,17 +53,17 @@ static PetscErrorCode MatGetDiagonalBlock_Htool(Mat A, Mat *b)
 
   PetscFunctionBegin;
   PetscCall(MatHasCongruentLayouts(A, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Only congruent layouts supported");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Only congruent layouts supported");
   PetscCall(MatShellGetContext(A, &a));
   PetscCall(PetscObjectQuery((PetscObject)A, "DiagonalBlock", (PetscObject *)&B)); /* same logic as in MatGetDiagonalBlock_MPIDense() */
   PetscCall(MatShellGetScalingShifts(A, shift, scale, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
-  if (B) {
+  if (B != nullptr) {
     PetscCall(MatShellGetScalingShifts(B, shift + 1, scale + 1, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
     /* invalidate cache when scale or shift changed; PetscObjectCompose() below releases the old entry */
     if (scale[0] != scale[1] || shift[0] != shift[1]) B = nullptr;
   }
-  if (!B) {
-    PetscCheck(a->block_diagonal_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Block diagonal htool::HMatrix not found");
+  if (B == nullptr) {
+    PetscCheck(a->block_diagonal_hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Block diagonal htool::HMatrix not found");
     PetscCall(MatCreate(PETSC_COMM_SELF, &B));
     PetscCall(MatSetSizes(B, A->rmap->n, A->cmap->n, A->rmap->n, A->cmap->n));
     PetscCall(MatSetType(B, MATHTOOL));
@@ -117,12 +117,12 @@ static PetscErrorCode MatDuplicate_Htool(Mat A, MatDuplicateOption op, Mat *B)
   PetscCall(MatPropagateSymmetryOptions(A, C));
   PetscCall(MatShellGetContext(C, &c));
   c->dim = a->dim;
-  if (a->gcoords_target) {
+  if (a->gcoords_target != nullptr) {
     PetscCall(PetscMalloc1(A->rmap->N * c->dim, &c->gcoords_target));
     PetscCall(PetscArraycpy(c->gcoords_target, a->gcoords_target, A->rmap->N * c->dim));
   }
   if (a->gcoords_source == a->gcoords_target) c->gcoords_source = c->gcoords_target;
-  else if (a->gcoords_source) {
+  else if (a->gcoords_source != nullptr) {
     PetscCall(PetscMalloc1(A->cmap->N * c->dim, &c->gcoords_source));
     PetscCall(PetscArraycpy(c->gcoords_source, a->gcoords_source, A->cmap->N * c->dim));
   }
@@ -139,21 +139,21 @@ static PetscErrorCode MatDuplicate_Htool(Mat A, MatDuplicateOption op, Mat *B)
   c->kernel                 = a->kernel;
   c->kernelctx              = a->kernelctx;
   // no copy of wrapper because it can be created within MatAssemblyEnd() or useless
-  if (a->local_hmatrix) {
+  if (a->local_hmatrix != nullptr) {
     c->target_cluster = a->target_cluster;
-    if (a->source_cluster) {
+    if (a->source_cluster != nullptr) {
       c->source_cluster = a->source_cluster;
       source_cluster    = c->source_cluster.get();
     } else source_cluster = c->target_cluster.get();
     c->local_hmatrix = std::make_unique<htool::HMatrix<PetscScalar>>(*a->local_hmatrix);
-    if (a->global_to_local_operator) {
+    if (a->global_to_local_operator != nullptr) {
       PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)A), &rank));
       c->global_to_local_operator    = std::make_unique<htool::RestrictedGlobalToLocalHMatrix<PetscScalar>>(*c->local_hmatrix, c->local_hmatrix->get_target_cluster(), c->local_hmatrix->get_source_cluster(), false, false);
       c->distributed_operator_holder = std::make_unique<htool::CustomApproximationBuilder<PetscScalar>>(*c->target_cluster, *source_cluster, PetscObjectComm((PetscObject)C), *c->global_to_local_operator);
       c->distributed_operator        = &c->distributed_operator_holder->distributed_operator;
       c->block_diagonal_hmatrix      = c->local_hmatrix->get_sub_hmatrix(c->target_cluster->get_cluster_on_partition(rank), source_cluster->get_cluster_on_partition(rank));
       c->local_hmatrix_view          = c->local_hmatrix.get();
-    } else if (a->local_to_local_operator) {
+    } else if (a->local_to_local_operator != nullptr) {
       c->local_to_local_operator = std::make_unique<htool::LocalToLocalHMatrix<PetscScalar>>(*a->block_diagonal_hmatrix);
       c->distributed_operator_holder = std::make_unique<htool::CustomApproximationBuilder<PetscScalar>>(a->block_diagonal_hmatrix->get_target_cluster(), a->block_diagonal_hmatrix->get_source_cluster(), PetscObjectComm((PetscObject)A), *c->local_to_local_operator);
       c->distributed_operator   = &c->distributed_operator_holder->distributed_operator;
@@ -183,7 +183,8 @@ static PetscErrorCode MatMult_Htool(Mat A, Vec x, Vec y)
   PetscCall(MatShellGetContext(A, &a));
   PetscCall(VecGetArrayRead(x, &in));
   PetscCall(VecGetArrayWrite(y, &out));
-  if (a->permutation) PetscCallExternalVoid("add_distributed_operator_vector_product_local_to_local", htool::add_distributed_operator_vector_product_local_to_local<PetscScalar>('N', 1.0, *a->distributed_operator, in, 0.0, out, nullptr));
+  if (a->permutation == PETSC_TRUE)
+    PetscCallExternalVoid("add_distributed_operator_vector_product_local_to_local", htool::add_distributed_operator_vector_product_local_to_local<PetscScalar>('N', 1.0, *a->distributed_operator, in, 0.0, out, nullptr));
   else PetscCallExternalVoid("internal_add_distributed_operator_vector_product_local_to_local", htool::internal_add_distributed_operator_vector_product_local_to_local<PetscScalar>('N', 1.0, *a->distributed_operator, in, 0.0, out, nullptr));
   PetscCall(VecRestoreArrayRead(x, &in));
   PetscCall(VecRestoreArrayWrite(y, &out));
@@ -200,7 +201,8 @@ static PetscErrorCode MatMultTranspose_Htool(Mat A, Vec x, Vec y)
   PetscCall(MatShellGetContext(A, &a));
   PetscCall(VecGetArrayRead(x, &in));
   PetscCall(VecGetArrayWrite(y, &out));
-  if (a->permutation) PetscCallExternalVoid("add_distributed_operator_vector_product_local_to_local", htool::add_distributed_operator_vector_product_local_to_local<PetscScalar>('T', 1.0, *a->distributed_operator, in, 0.0, out, nullptr));
+  if (a->permutation == PETSC_TRUE)
+    PetscCallExternalVoid("add_distributed_operator_vector_product_local_to_local", htool::add_distributed_operator_vector_product_local_to_local<PetscScalar>('T', 1.0, *a->distributed_operator, in, 0.0, out, nullptr));
   else PetscCallExternalVoid("internal_add_distributed_operator_vector_product_local_to_local", htool::internal_add_distributed_operator_vector_product_local_to_local<PetscScalar>('T', 1.0, *a->distributed_operator, in, 0.0, out, nullptr));
   PetscCall(VecRestoreArrayRead(x, &in));
   PetscCall(VecRestoreArrayWrite(y, &out));
@@ -270,15 +272,15 @@ static PetscErrorCode MatCreateSubMatrices_Htool(Mat A, PetscInt n, const IS iro
     flg = PETSC_FALSE;
     if (irow[i] == icol[i]) { /* same row and column IS? */
       PetscCall(MatHasCongruentLayouts(A, &flg));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         PetscCall(ISSorted(irow[i], &flg));
-        if (flg) { /* sorted IS? */
+        if (flg == PETSC_TRUE) { /* sorted IS? */
           it = std::lower_bound(idxr, idxr + nrow, A->rmap->rstart);
           if (it != idxr + nrow && *it == A->rmap->rstart) {    /* rmap->rstart in IS? */
             if (std::distance(idxr, it) + A->rmap->n <= nrow) { /* long enough IS to store the local diagonal block? */
-              for (PetscInt j = 0; j < A->rmap->n && flg; ++j)
+              for (PetscInt j = 0; j < A->rmap->n && flg == PETSC_TRUE; ++j)
                 if (PetscUnlikely(it[j] != A->rmap->rstart + j)) flg = PETSC_FALSE;
-              if (flg) { /* complete local diagonal block in IS? */
+              if (flg == PETSC_TRUE) { /* complete local diagonal block in IS? */
                 PetscInt  nb, nd, na, nblk, didx, bidx = -1, aidx = -1;
                 PetscInt  blk_sz[3], blk_off[3];
                 Mat       submats[9] = {}, D, B, BT;
@@ -317,12 +319,12 @@ static PetscErrorCode MatCreateSubMatrices_Htool(Mat A, PetscInt n, const IS iro
                 PetscCall(MatPropagateSymmetryOptions(A, D));
                 PetscCall(MatShellGetContext(D, &d));
                 d->dim = a->dim;
-                if (a->gcoords_target) {
+                if (a->gcoords_target != nullptr) {
                   PetscCall(PetscMalloc1(A->rmap->N * d->dim, &d->gcoords_target));
                   PetscCall(PetscArraycpy(d->gcoords_target, a->gcoords_target, A->rmap->N * d->dim));
                 }
                 if (a->gcoords_source == a->gcoords_target) d->gcoords_source = d->gcoords_target;
-                else if (a->gcoords_source) {
+                else if (a->gcoords_source != nullptr) {
                   PetscCall(PetscMalloc1(A->cmap->N * d->dim, &d->gcoords_source));
                   PetscCall(PetscArraycpy(d->gcoords_source, a->gcoords_source, A->cmap->N * d->dim));
                 }
@@ -339,7 +341,7 @@ static PetscErrorCode MatCreateSubMatrices_Htool(Mat A, PetscInt n, const IS iro
                 d->kernel                 = a->kernel;
                 d->kernelctx              = a->kernelctx;
                 d->target_cluster         = a->target_cluster;
-                if (a->source_cluster) d->source_cluster = a->source_cluster;
+                if (a->source_cluster != nullptr) d->source_cluster = a->source_cluster;
                 d->local_hmatrix           = std::make_unique<htool::HMatrix<PetscScalar>>(*a->block_diagonal_hmatrix);
                 d->local_to_local_operator = std::make_unique<htool::LocalToLocalHMatrix<PetscScalar>>(*d->local_hmatrix);
                 d->distributed_operator_holder = std::make_unique<htool::CustomApproximationBuilder<PetscScalar>>(a->block_diagonal_hmatrix->get_target_cluster(), a->block_diagonal_hmatrix->get_source_cluster(), PetscObjectComm((PetscObject)A), *d->local_to_local_operator);
@@ -353,7 +355,7 @@ static PetscErrorCode MatCreateSubMatrices_Htool(Mat A, PetscInt n, const IS iro
                   submats[didx * nblk + didx] = D;
                   PetscCall(PetscObjectReference((PetscObject)D));
                   for (PetscInt kr = 0; kr < nblk; kr++) {
-                    for (PetscInt kc = (sym ? kr : 0); kc < nblk; kc++) {
+                    for (PetscInt kc = (sym == PETSC_TRUE ? kr : 0); kc < nblk; kc++) {
                       if (kr == didx && kc == didx) continue;
                       PetscCall(MatCreateDense(PETSC_COMM_SELF, blk_sz[kr], blk_sz[kc], blk_sz[kr], blk_sz[kc], nullptr, &submats[kr * nblk + kc]));
                     }
@@ -365,7 +367,7 @@ static PetscErrorCode MatCreateSubMatrices_Htool(Mat A, PetscInt n, const IS iro
 
                 /* fill MATDENSE off-diagonal blocks; upper-triangle (kc >= kr) first, then exploit symmetry */
                 for (PetscInt kr = 0; kr < nblk; kr++) {
-                  for (PetscInt kc = (sym ? kr : 0); kc < nblk; kc++) {
+                  for (PetscInt kc = (sym == PETSC_TRUE ? kr : 0); kc < nblk; kc++) {
                     if (kr == didx && kc == didx) continue; /* MATHTOOL diagonal, skip */
                     PetscCall(MatNestGetSubMat((*submat)[i], kr, kc, &B));
                     PetscCall(MatDenseGetArrayWrite(B, &ptr));
@@ -373,7 +375,7 @@ static PetscErrorCode MatCreateSubMatrices_Htool(Mat A, PetscInt n, const IS iro
                     PetscCall(MatDenseRestoreArrayWrite(B, &ptr));
                   }
                 }
-                if (sym && scall == MAT_REUSE_MATRIX) { /* need to reset the lower-triangular blocks to avoid having them being MatScale() and MatShift() twice */
+                if (sym == PETSC_TRUE && scall == MAT_REUSE_MATRIX) { /* need to reset the lower-triangular blocks to avoid having them being MatScale() and MatShift() twice */
                   for (PetscInt kr = 0; kr < nblk; kr++) {
                     for (PetscInt kc = 0; kc < kr; kc++) PetscCall(MatNestSetSubMat((*submat)[i], kr, kc, nullptr));
                   }
@@ -381,7 +383,7 @@ static PetscErrorCode MatCreateSubMatrices_Htool(Mat A, PetscInt n, const IS iro
                 PetscCall(MatScale((*submat)[i], scale));
                 PetscCall(MatShift((*submat)[i], shift)); /* MatScale() and MatShift() before filling the lower-triangular blocks */
                 /* exploit symmetry: lower-triangular blocks are (conjugate) transposes of the upper ones */
-                if (sym) {
+                if (sym == PETSC_TRUE) {
                   for (PetscInt kr = 0; kr < nblk; kr++) {
                     for (PetscInt kc = 0; kc < kr; kc++) {
                       PetscCall(MatNestGetSubMat((*submat)[i], kc, kr, &B)); /* upper block (already filled) */
@@ -398,7 +400,7 @@ static PetscErrorCode MatCreateSubMatrices_Htool(Mat A, PetscInt n, const IS iro
         } /* unsorted IS */
       }
     } else flg = PETSC_FALSE; /* different row and column IS */
-    if (!flg) {               /* dense fallback: reassemble everything */
+    if (flg == PETSC_FALSE) { /* dense fallback: reassemble everything */
       if (scall != MAT_REUSE_MATRIX) PetscCall(MatCreateDense(PETSC_COMM_SELF, nrow, m, nrow, m, nullptr, (*submat) + i));
       PetscCall(MatDenseGetArrayWrite((*submat)[i], &ptr));
       a->wrapper->copy_submatrix(nrow, m, idxr, idxc, ptr);
@@ -406,7 +408,7 @@ static PetscErrorCode MatCreateSubMatrices_Htool(Mat A, PetscInt n, const IS iro
     }
     PetscCall(ISRestoreIndices(irow[i], &idxr));
     PetscCall(ISRestoreIndices(icol[i], &idxc));
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       PetscCall(MatScale((*submat)[i], scale));
       PetscCall(MatShift((*submat)[i], shift));
     }
@@ -450,7 +452,7 @@ static PetscErrorCode MatDestroy_Htool(Mat A)
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatHtoolSetClusteringType_C", nullptr));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatHtoolCreateFromKernel_C", nullptr));
   PetscCall(PetscObjectQuery((PetscObject)A, "KernelTranspose", (PetscObject *)&container));
-  if (container) { /* created in MatTranspose_Htool() */
+  if (container != nullptr) { /* created in MatTranspose_Htool() */
     PetscCall(PetscContainerGetPointer(container, &kernelt));
     PetscCall(MatDestroy(&kernelt->A));
     PetscCall(PetscObjectCompose((PetscObject)A, "KernelTranspose", nullptr));
@@ -536,7 +538,7 @@ static PetscErrorCode MatView_Htool_Draw(Mat A, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
   PetscCall(PetscDrawIsNull(draw, &flg));
-  if (flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   w = x_r / 10.0;
   h = y_r / 10.0;
   PetscCall(PetscDrawSetCoordinates(draw, -w, -h, x_r + w, y_r + h));
@@ -556,14 +558,14 @@ static PetscErrorCode MatView_Htool(Mat A, PetscViewer pv)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)pv, PETSCVIEWERDRAW, &flg));
-  if (flg) PetscCall(MatView_Htool_Draw(A, pv));
+  if (flg == PETSC_TRUE) PetscCall(MatView_Htool_Draw(A, pv));
   else {
     PetscCall(MatShellGetContext(A, &a));
     hmatrix_information = htool::get_distributed_hmatrix_information(*a->local_hmatrix_view, PetscObjectComm((PetscObject)A));
     PetscCall(PetscObjectTypeCompare((PetscObject)pv, PETSCVIEWERASCII, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(MatShellGetScalingShifts(A, &shift, &scale, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
-      PetscCall(PetscViewerASCIIPrintf(pv, "symmetry: %c\n", a->block_diagonal_hmatrix ? a->block_diagonal_hmatrix->get_symmetry() : 'N'));
+      PetscCall(PetscViewerASCIIPrintf(pv, "symmetry: %c\n", a->block_diagonal_hmatrix != nullptr ? a->block_diagonal_hmatrix->get_symmetry() : 'N'));
       if (PetscAbsScalar(scale - 1.0) > PETSC_MACHINE_EPSILON) {
 #if PetscDefined(USE_COMPLEX)
         PetscCall(PetscViewerASCIIPrintf(pv, "scaling: %g+%gi\n", (double)PetscRealPart(scale), (double)PetscImaginaryPart(scale)));
@@ -611,29 +613,29 @@ static PetscErrorCode MatGetRow_Htool(Mat A, PetscInt row, PetscInt *nz, PetscIn
   PetscFunctionBegin;
   PetscCall(MatShellGetScalingShifts(A, &shift, &scale, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
   PetscCall(MatShellGetContext(A, &a));
-  if (nz) *nz = A->cmap->N;
-  if (idx || v) { /* even if !idx, need to set idxc for htool::copy_submatrix() */
+  if (nz != nullptr) *nz = A->cmap->N;
+  if (idx != nullptr || v != nullptr) { /* even if !idx, need to set idxc for htool::copy_submatrix() */
     PetscCall(PetscMalloc1(A->cmap->N, &idxc));
     for (PetscInt i = 0; i < A->cmap->N; ++i) idxc[i] = i;
   }
-  if (idx) *idx = idxc;
-  if (v) {
+  if (idx != nullptr) *idx = idxc;
+  if (v != nullptr) {
     PetscCall(PetscMalloc1(A->cmap->N, v));
-    if (a->wrapper) a->wrapper->copy_submatrix(1, A->cmap->N, &row, idxc, *v);
+    if (a->wrapper != nullptr) a->wrapper->copy_submatrix(1, A->cmap->N, &row, idxc, *v);
     else reinterpret_cast<htool::VirtualGenerator<PetscScalar> *>(a->kernelctx)->copy_submatrix(1, A->cmap->N, &row, idxc, *v);
     PetscCall(PetscBLASIntCast(A->cmap->N, &bn));
     PetscCallExternalVoid("scal", htool::Blas<PetscScalar>::scal(&bn, &scale, *v, &one));
     if (row < A->cmap->N) (*v)[row] += shift;
   }
-  if (!idx) PetscCall(PetscFree(idxc));
+  if (idx == nullptr) PetscCall(PetscFree(idxc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode MatRestoreRow_Htool(Mat, PetscInt, PetscInt *, PetscInt **idx, PetscScalar **v)
 {
   PetscFunctionBegin;
-  if (idx) PetscCall(PetscFree(*idx));
-  if (v) PetscCall(PetscFree(*v));
+  if (idx != nullptr) PetscCall(PetscFree(*idx));
+  if (v != nullptr) PetscCall(PetscFree(*v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -649,60 +651,60 @@ static PetscErrorCode MatSetFromOptions_Htool(Mat A, PetscOptionItems PetscOptio
   PetscOptionsHeadBegin(PetscOptionsObject, "Htool options");
   n = a->max_cluster_leaf_size;
   PetscCall(PetscOptionsBoundedInt("-mat_htool_max_cluster_leaf_size", "Maximal leaf size in cluster tree", nullptr, a->max_cluster_leaf_size, &n, &flg, 0));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     if (n != a->max_cluster_leaf_size) changed = PETSC_TRUE;
     a->max_cluster_leaf_size = n;
   }
   r = a->epsilon;
   PetscCall(PetscOptionsBoundedReal("-mat_htool_epsilon", "Relative error in Frobenius norm when approximating a block", nullptr, a->epsilon, &r, &flg, 0.0));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     if (r != a->epsilon) changed = PETSC_TRUE;
     a->epsilon = r;
   }
   r = a->eta;
   PetscCall(PetscOptionsReal("-mat_htool_eta", "Admissibility condition tolerance", nullptr, a->eta, &r, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     if (r != a->eta) changed = PETSC_TRUE;
     a->eta = r;
   }
   n = a->depth[0];
   PetscCall(PetscOptionsBoundedInt("-mat_htool_min_target_depth", "Minimal cluster tree depth associated with the rows", nullptr, a->depth[0], &n, &flg, 0));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     if (n != a->depth[0]) changed = PETSC_TRUE;
     a->depth[0] = n;
   }
   n = a->depth[1];
   PetscCall(PetscOptionsBoundedInt("-mat_htool_min_source_depth", "Minimal cluster tree depth associated with the columns", nullptr, a->depth[1], &n, &flg, 0));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     if (n != a->depth[1]) changed = PETSC_TRUE;
     a->depth[1] = n;
   }
   b = a->block_tree_consistency;
   PetscCall(PetscOptionsBool("-mat_htool_block_tree_consistency", "Block tree consistency", nullptr, a->block_tree_consistency, &b, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     if (b != a->block_tree_consistency) changed = PETSC_TRUE;
     a->block_tree_consistency = b;
   }
   b = a->recompression;
   PetscCall(PetscOptionsBool("-mat_htool_recompression", "Use recompression", nullptr, a->recompression, &b, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     if (b != a->recompression) changed = PETSC_TRUE;
     a->recompression = b;
   }
   n = static_cast<PetscInt>(a->compressor);
   PetscCall(PetscOptionsEList("-mat_htool_compressor", "Type of compression", "MatHtoolCompressorType", MatHtoolCompressorTypes, PETSC_STATIC_ARRAY_LENGTH(MatHtoolCompressorTypes), MatHtoolCompressorTypes[a->compressor], &n, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     if (n != static_cast<PetscInt>(a->compressor)) changed = PETSC_TRUE;
     a->compressor = MatHtoolCompressorType(n);
   }
   n = static_cast<PetscInt>(a->clustering);
   PetscCall(PetscOptionsEList("-mat_htool_clustering", "Type of clustering", "MatHtoolClusteringType", MatHtoolClusteringTypes, PETSC_STATIC_ARRAY_LENGTH(MatHtoolClusteringTypes), MatHtoolClusteringTypes[a->clustering], &n, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     if (n != static_cast<PetscInt>(a->clustering)) changed = PETSC_TRUE;
     a->clustering = MatHtoolClusteringType(n);
   }
   PetscOptionsHeadEnd();
-  if (changed) A->assembled = PETSC_FALSE;
+  if (changed == PETSC_TRUE) A->assembled = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -784,7 +786,7 @@ static PetscErrorCode MatAssemblyEnd_Htool(Mat A, MatAssemblyType)
     } else source_cluster = a->target_cluster.get();
     PetscCall(PetscFree(offset));
     // generator
-    if (a->kernel) a->wrapper = new WrapperHtool(a->dim, a->kernel, a->kernelctx);
+    if (a->kernel != nullptr) a->wrapper = new WrapperHtool(a->dim, a->kernel, a->kernelctx);
     else {
       a->wrapper = nullptr;
       generator  = reinterpret_cast<htool::VirtualGenerator<PetscScalar> *>(a->kernelctx);
@@ -792,26 +794,26 @@ static PetscErrorCode MatAssemblyEnd_Htool(Mat A, MatAssemblyType)
     // compressor
     switch (a->compressor) {
     case MAT_HTOOL_COMPRESSOR_FULL_ACA:
-      compressor = std::make_shared<htool::fullACA<PetscScalar>>(a->wrapper ? *a->wrapper : *generator, a->target_cluster->get_permutation().data(), source_cluster->get_permutation().data());
+      compressor = std::make_shared<htool::fullACA<PetscScalar>>(a->wrapper != nullptr ? *a->wrapper : *generator, a->target_cluster->get_permutation().data(), source_cluster->get_permutation().data());
       break;
     case MAT_HTOOL_COMPRESSOR_SVD:
-      compressor = std::make_shared<htool::SVD<PetscScalar>>(a->wrapper ? *a->wrapper : *generator, a->target_cluster->get_permutation().data(), source_cluster->get_permutation().data());
+      compressor = std::make_shared<htool::SVD<PetscScalar>>(a->wrapper != nullptr ? *a->wrapper : *generator, a->target_cluster->get_permutation().data(), source_cluster->get_permutation().data());
       break;
     default:
-      compressor = std::make_shared<htool::sympartialACA<PetscScalar>>(a->wrapper ? *a->wrapper : *generator, a->target_cluster->get_permutation().data(), source_cluster->get_permutation().data());
+      compressor = std::make_shared<htool::sympartialACA<PetscScalar>>(a->wrapper != nullptr ? *a->wrapper : *generator, a->target_cluster->get_permutation().data(), source_cluster->get_permutation().data());
     }
     // local hierarchical matrix
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)A), &rank));
     auto hmatrix_builder = htool::HMatrixTreeBuilder<PetscScalar>(a->epsilon, a->eta, S, uplo);
-    if (a->recompression) {
+    if (a->recompression == PETSC_TRUE) {
       std::shared_ptr<htool::VirtualInternalLowRankGenerator<PetscScalar>> RecompressedLowRankGenerator = std::make_shared<htool::RecompressedLowRankGenerator<PetscScalar>>(*compressor, std::function<void(htool::LowRankMatrix<PetscScalar> &)>(htool::SVD_recompression<PetscScalar>));
       hmatrix_builder.set_low_rank_generator(RecompressedLowRankGenerator);
     } else hmatrix_builder.set_low_rank_generator(compressor);
     hmatrix_builder.set_minimal_target_depth(a->depth[0]);
     hmatrix_builder.set_minimal_source_depth(a->depth[1]);
-    PetscCheck(a->block_tree_consistency || (!a->block_tree_consistency && !(A->symmetric == PETSC_BOOL3_TRUE || A->hermitian == PETSC_BOOL3_TRUE)), PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot have a MatHtool with inconsistent block tree which is either symmetric or Hermitian");
+    PetscCheck(a->block_tree_consistency == PETSC_TRUE || (a->block_tree_consistency == PETSC_FALSE && !(A->symmetric == PETSC_BOOL3_TRUE || A->hermitian == PETSC_BOOL3_TRUE)), PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot have a MatHtool with inconsistent block tree which is either symmetric or Hermitian");
     hmatrix_builder.set_block_tree_consistency(a->block_tree_consistency);
-    a->local_hmatrix               = std::make_unique<htool::HMatrix<PetscScalar>>(hmatrix_builder.build(a->wrapper ? *a->wrapper : *generator, *a->target_cluster, *source_cluster, rank, rank));
+    a->local_hmatrix               = std::make_unique<htool::HMatrix<PetscScalar>>(hmatrix_builder.build(a->wrapper != nullptr ? *a->wrapper : *generator, *a->target_cluster, *source_cluster, rank, rank));
     a->global_to_local_operator    = std::make_unique<htool::RestrictedGlobalToLocalHMatrix<PetscScalar>>(*a->local_hmatrix, a->local_hmatrix->get_target_cluster(), a->local_hmatrix->get_source_cluster(), false, false);
     a->distributed_operator_holder = std::make_unique<htool::CustomApproximationBuilder<PetscScalar>>(*a->target_cluster, *source_cluster, PetscObjectComm((PetscObject)A), *a->global_to_local_operator);
     a->distributed_operator        = &a->distributed_operator_holder->distributed_operator;
@@ -840,11 +842,13 @@ static PetscErrorCode MatProductNumeric_Htool(Mat C)
   PetscCall(MatShellGetContext(product->A, &a));
   switch (product->type) {
   case MATPRODUCT_AB:
-    if (a->permutation) PetscCallExternalVoid("add_distributed_operator_matrix_product_local_to_local", htool::add_distributed_operator_matrix_product_local_to_local<PetscScalar>('N', 1.0, *a->distributed_operator, in, 0.0, out, N, nullptr));
+    if (a->permutation == PETSC_TRUE)
+      PetscCallExternalVoid("add_distributed_operator_matrix_product_local_to_local", htool::add_distributed_operator_matrix_product_local_to_local<PetscScalar>('N', 1.0, *a->distributed_operator, in, 0.0, out, N, nullptr));
     else PetscCallExternalVoid("internal_add_distributed_operator_matrix_product_local_to_local", htool::internal_add_distributed_operator_matrix_product_local_to_local<PetscScalar>('N', 1.0, *a->distributed_operator, in, 0.0, out, N, nullptr));
     break;
   case MATPRODUCT_AtB:
-    if (a->permutation) PetscCallExternalVoid("add_distributed_operator_matrix_product_local_to_local", htool::add_distributed_operator_matrix_product_local_to_local<PetscScalar>('T', 1.0, *a->distributed_operator, in, 0.0, out, N, nullptr));
+    if (a->permutation == PETSC_TRUE)
+      PetscCallExternalVoid("add_distributed_operator_matrix_product_local_to_local", htool::add_distributed_operator_matrix_product_local_to_local<PetscScalar>('T', 1.0, *a->distributed_operator, in, 0.0, out, N, nullptr));
     else PetscCallExternalVoid("internal_add_distributed_operator_matrix_product_local_to_local", htool::internal_add_distributed_operator_matrix_product_local_to_local<PetscScalar>('T', 1.0, *a->distributed_operator, in, 0.0, out, N, nullptr));
     break;
   default:
@@ -866,7 +870,7 @@ static PetscErrorCode MatProductSymbolic_Htool(Mat C)
   A = product->A;
   B = product->B;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)B, &flg, MATSEQDENSE, MATMPIDENSE, ""));
-  PetscCheck(flg && (product->type == MATPRODUCT_AB || product->type == MATPRODUCT_AtB), PetscObjectComm((PetscObject)B), PETSC_ERR_SUP, "ProductType %s not supported for %s", MatProductTypes[product->type], ((PetscObject)product->B)->type_name);
+  PetscCheck(flg == PETSC_TRUE && (product->type == MATPRODUCT_AB || product->type == MATPRODUCT_AtB), PetscObjectComm((PetscObject)B), PETSC_ERR_SUP, "ProductType %s not supported for %s", MatProductTypes[product->type], ((PetscObject)product->B)->type_name);
   if (C->rmap->n == PETSC_DECIDE || C->cmap->n == PETSC_DECIDE || C->rmap->N == PETSC_DECIDE || C->cmap->N == PETSC_DECIDE) {
     if (product->type == MATPRODUCT_AB) PetscCall(MatSetSizes(C, A->rmap->n, B->cmap->n, A->rmap->N, B->cmap->N));
     else PetscCall(MatSetSizes(C, A->cmap->n, B->cmap->n, A->cmap->N, B->cmap->N));
@@ -907,7 +911,7 @@ static PetscErrorCode MatHtoolSetKernel_Htool(Mat A, MatHtoolKernelFn *kernel, v
   a->kernel    = kernel;
   a->kernelctx = kernelctx;
   delete a->wrapper;
-  if (a->kernel) a->wrapper = new WrapperHtool(a->dim, a->kernel, a->kernelctx);
+  if (a->kernel != nullptr) a->wrapper = new WrapperHtool(a->dim, a->kernel, a->kernelctx);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -921,7 +925,7 @@ static PetscErrorCode MatHtoolGetPermutationSource_Htool(Mat A, IS *is)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(A, &a));
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)A), &rank));
-  local_source_cluster = a->source_cluster ? &a->source_cluster->get_cluster_on_partition(rank) : &a->target_cluster->get_cluster_on_partition(rank);
+  local_source_cluster = a->source_cluster != nullptr ? &a->source_cluster->get_cluster_on_partition(rank) : &a->target_cluster->get_cluster_on_partition(rank);
   source               = &local_source_cluster->get_permutation();
   PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)A), local_source_cluster->get_size(), source->data() + local_source_cluster->get_offset(), PETSC_COPY_VALUES, is));
   PetscCall(ISSetPermutation(*is));
@@ -1064,7 +1068,7 @@ static PetscErrorCode MatTranspose_Htool(Mat A, MatReuse reuse, Mat *B)
   } else {
     C = *B;
     PetscCall(PetscObjectQuery((PetscObject)C, "KernelTranspose", (PetscObject *)&container));
-    PetscCheck(container, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call MatTranspose() with MAT_INITIAL_MATRIX first");
+    PetscCheck(container != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call MatTranspose() with MAT_INITIAL_MATRIX first");
     PetscCall(PetscContainerGetPointer(container, &kernelt));
   }
   PetscCall(MatShellGetContext(C, &c));
@@ -1142,7 +1146,7 @@ static inline PetscErrorCode MatSolve_Private(Mat A, htool::Matrix<PetscScalar> 
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)A, "HMatrix", (PetscObject *)&container));
-  PetscCheck(container, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call Mat%sFactorNumeric() before Mat%sSolve%s()", A->factortype == MAT_FACTOR_LU ? "LU" : "Cholesky", X.nb_cols() == 1 ? "" : "Mat", trans == 'N' ? "" : "Transpose");
+  PetscCheck(container != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call Mat%sFactorNumeric() before Mat%sSolve%s()", A->factortype == MAT_FACTOR_LU ? "LU" : "Cholesky", X.nb_cols() == 1 ? "" : "Mat", trans == 'N' ? "" : "Transpose");
   PetscCall(PetscContainerGetPointer(container, &data));
   if (A->factortype == MAT_FACTOR_LU) PetscCallExternalVoid("lu_solve", htool::lu_solve(trans, *data->hmatrix, X));
   else if (data->ldlt) PetscCallExternalVoid("ldlt_solve", htool::ldlt_solve(data->ldlt, 'U', *data->hmatrix, X));
@@ -1199,7 +1203,7 @@ static PetscErrorCode MatFactorNumeric_Htool(Mat F, Mat A, const MatFactorInfo *
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(A, &a));
   PetscCall(PetscObjectQuery((PetscObject)F, "HMatrix", (PetscObject *)&container));
-  PetscCheck(container, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Mat%sFactorSymbolic() must be called before Mat%sFactorNumeric()", ftype == MAT_FACTOR_LU ? "LU" : "Cholesky", ftype == MAT_FACTOR_LU ? "LU" : "Cholesky");
+  PetscCheck(container != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Mat%sFactorSymbolic() must be called before Mat%sFactorNumeric()", ftype == MAT_FACTOR_LU ? "LU" : "Cholesky", ftype == MAT_FACTOR_LU ? "LU" : "Cholesky");
   PetscCall(PetscContainerGetPointer(container, &data));
   if (ftype == MAT_FACTOR_LU) PetscCheck(a->local_hmatrix_view->get_UPLO() == 'N', PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "LU factorization requires a MATHTOOL with full storage");
   delete data->hmatrix;
@@ -1233,7 +1237,7 @@ PetscErrorCode MatFactorSymbolic_Htool(Mat F, Mat)
   if (ftype == MAT_FACTOR_LU) F->ops->lufactornumeric = MatFactorNumeric_Htool<MAT_FACTOR_LU>;
   else F->ops->choleskyfactornumeric = MatFactorNumeric_Htool<MAT_FACTOR_CHOLESKY>;
   PetscCall(PetscObjectQuery((PetscObject)F, "HMatrix", (PetscObject *)&container));
-  if (!container) {
+  if (container == nullptr) {
     PetscCall(PetscNew(&data));
     PetscCall(PetscObjectContainerCompose((PetscObject)F, "HMatrix", data, MatFactorCtxDestroy));
   }
@@ -1264,7 +1268,7 @@ static PetscErrorCode MatGetFactor_htool_htool(Mat A, MatFactorType ftype, Mat *
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
   PetscCall(MatShellGetContext(A, &a));
   PetscCheck(size == 1, PetscObjectComm((PetscObject)A), PETSC_ERR_WRONG_MPI_SIZE, "Unsupported parallel MatGetFactor()");
-  PetscCheck(a->block_tree_consistency, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot factor a MatHtool with inconsistent block tree");
+  PetscCheck(a->block_tree_consistency == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot factor a MatHtool with inconsistent block tree");
   PetscCall(MatCreate(PetscObjectComm((PetscObject)A), &B));
   PetscCall(MatSetSizes(B, A->rmap->n, A->cmap->n, A->rmap->N, A->cmap->N));
   PetscCall(PetscStrallocpy(MATSOLVERHTOOL, &((PetscObject)B)->type_name));

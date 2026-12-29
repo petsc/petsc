@@ -99,7 +99,7 @@ static PetscErrorCode RHSHessianProductPP(TS ts, PetscReal t, Vec U, Vec *Vl, Ve
   const PetscScalar *v, *w, *vl, *vr, *u;
   PetscScalar       *vhv;
   PetscScalar        dJpdP[2][2][2] = {{{0}}};
-  PetscInt           step, i, j, k;
+  PetscInt           step;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetStepNumber(ts, &step));
@@ -118,10 +118,10 @@ static PetscErrorCode RHSHessianProductPP(TS ts, PetscReal t, Vec U, Vec *Vl, Ve
   dJpdP[1][1][0] = PetscCosReal(w[step]);
   dJpdP[1][1][1] = -v[step] * PetscSinReal(w[step]);
 
-  for (j = 0; j < 2; j++) {
+  for (PetscInt j = 0; j < 2; j++) {
     vhv[2 * step + j] = 0;
-    for (k = 0; k < 2; k++)
-      for (i = 0; i < 2; i++) vhv[2 * step + j] += vl[i] * dJpdP[i][j][k] * vr[2 * step + k];
+    for (PetscInt k = 0; k < 2; k++)
+      for (PetscInt i = 0; i < 2; i++) vhv[2 * step + j] += vl[i] * dJpdP[i][j][k] * vr[2 * step + k];
   }
   PetscCall(VecRestoreArrayRead(U, &u));
   PetscCall(VecRestoreArrayRead(Vl[0], &vl));
@@ -137,7 +137,7 @@ static PetscErrorCode IntegrandHessianProductUU(TS ts, PetscReal t, Vec U, Vec *
   const PetscScalar *v, *w, *vr, *u;
   PetscScalar       *vhv;
   PetscScalar        dRudU[2][2] = {{0}};
-  PetscInt           step, j, k;
+  PetscInt           step;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetStepNumber(ts, &step));
@@ -150,9 +150,9 @@ static PetscErrorCode IntegrandHessianProductUU(TS ts, PetscReal t, Vec U, Vec *
   dRudU[0][0] = 2.0;
   dRudU[1][1] = 2.0;
 
-  for (j = 0; j < 2; j++) {
+  for (PetscInt j = 0; j < 2; j++) {
     vhv[j] = 0;
-    for (k = 0; k < 2; k++) vhv[j] += dRudU[j][k] * vr[k];
+    for (PetscInt k = 0; k < 2; k++) vhv[j] += dRudU[j][k] * vr[k];
   }
   PetscCall(VecRestoreArrayRead(U, &u));
   PetscCall(VecRestoreArrayRead(Vr, &vr));
@@ -309,7 +309,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetRHSJacobianP(aircraft.quadts, aircraft.DRDP, (TSRHSJacobianPFn *)DRDPJacobianTranspose, &aircraft));
   PetscCall(MatCreateVecs(aircraft.A, &aircraft.Lambda[0], NULL));
   PetscCall(MatCreateVecs(aircraft.Jacp, &aircraft.Mup[0], NULL));
-  if (aircraft.eh) {
+  if (aircraft.eh == PETSC_TRUE) {
     PetscCall(MatCreateVecs(aircraft.A, &aircraft.rhshp1[0], NULL));
     PetscCall(MatCreateVecs(aircraft.A, &aircraft.rhshp2[0], NULL));
     PetscCall(MatCreateVecs(aircraft.Jacp, &aircraft.rhshp3[0], NULL));
@@ -356,8 +356,8 @@ int main(int argc, char **argv)
   /* Set routine for function and gradient evaluation */
   PetscCall(TaoSetObjectiveAndGradient(tao, NULL, FormObjFunctionGradient, (void *)&aircraft));
 
-  if (aircraft.eh) {
-    if (aircraft.mf) {
+  if (aircraft.eh == PETSC_TRUE) {
+    if (aircraft.mf == PETSC_TRUE) {
       PetscCall(MatCreateShell(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, 2 * aircraft.nsteps, 2 * aircraft.nsteps, (void *)&aircraft, &aircraft.H));
       PetscCall(MatShellSetOperation(aircraft.H, MATOP_MULT, (PetscErrorCodeFn *)MyMatMult));
       PetscCall(MatSetOption(aircraft.H, MAT_SYMMETRIC, PETSC_TRUE));
@@ -371,7 +371,7 @@ int main(int argc, char **argv)
 
   /* Check for any TAO command line options */
   PetscCall(TaoGetKSP(tao, &ksp));
-  if (ksp) {
+  if (ksp != NULL) {
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCSetType(pc, PCNONE));
   }
@@ -383,10 +383,10 @@ int main(int argc, char **argv)
   /* Free TAO data structures */
   PetscCall(TaoDestroy(&tao));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(TSDestroy(&aircraft.ts));
   PetscCall(MatDestroy(&aircraft.A));
   PetscCall(VecDestroy(&aircraft.U));
@@ -401,7 +401,7 @@ int main(int argc, char **argv)
   PetscCall(VecDestroy(&aircraft.Lambda[0]));
   PetscCall(VecDestroy(&aircraft.Mup[0]));
   PetscCall(VecDestroy(&P));
-  if (aircraft.eh) {
+  if (aircraft.eh == PETSC_TRUE) {
     PetscCall(VecDestroy(&aircraft.Lambda2[0]));
     PetscCall(VecDestroy(&aircraft.Mup2[0]));
     PetscCall(VecDestroy(&aircraft.Dir));
@@ -438,13 +438,12 @@ PetscErrorCode FormObjFunctionGradient(Tao tao, Vec P, PetscReal *f, Vec G, Pets
   Vec                Q;
   const PetscScalar *p, *q;
   PetscScalar       *u, *v, *w;
-  PetscInt           i;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(P, &p));
   PetscCall(VecGetArray(actx->V, &v));
   PetscCall(VecGetArray(actx->W, &w));
-  for (i = 0; i < actx->nsteps; i++) {
+  for (PetscInt i = 0; i < actx->nsteps; i++) {
     v[i] = p[2 * i];
     w[i] = p[2 * i + 1];
   }
@@ -489,7 +488,7 @@ PetscErrorCode FormObjHessian(Tao tao, Vec P, Mat H, Mat Hpre, PetscCtx ctx)
   const PetscScalar *p;
   PetscScalar       *harr, *v, *w, one = 1.0;
   PetscInt           ind[1];
-  PetscInt          *cols, i;
+  PetscInt          *cols;
   Vec                Dir;
 
   PetscFunctionBeginUser;
@@ -497,7 +496,7 @@ PetscErrorCode FormObjHessian(Tao tao, Vec P, Mat H, Mat Hpre, PetscCtx ctx)
   PetscCall(VecGetArrayRead(P, &p));
   PetscCall(VecGetArray(actx->V, &v));
   PetscCall(VecGetArray(actx->W, &w));
-  for (i = 0; i < actx->nsteps; i++) {
+  for (PetscInt i = 0; i < actx->nsteps; i++) {
     v[i] = p[2 * i];
     w[i] = p[2 * i + 1];
   }
@@ -507,9 +506,9 @@ PetscErrorCode FormObjHessian(Tao tao, Vec P, Mat H, Mat Hpre, PetscCtx ctx)
 
   PetscCall(PetscMalloc1(2 * actx->nsteps, &harr));
   PetscCall(PetscMalloc1(2 * actx->nsteps, &cols));
-  for (i = 0; i < 2 * actx->nsteps; i++) cols[i] = i;
+  for (PetscInt i = 0; i < 2 * actx->nsteps; i++) cols[i] = i;
   PetscCall(VecDuplicate(P, &Dir));
-  for (i = 0; i < 2 * actx->nsteps; i++) {
+  for (PetscInt i = 0; i < 2 * actx->nsteps; i++) {
     ind[0] = i;
     PetscCall(VecSet(Dir, 0.0));
     PetscCall(VecSetValues(Dir, 1, ind, &one, INSERT_VALUES));

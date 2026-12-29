@@ -33,7 +33,7 @@ int main(int argc, char **args)
   PetscCall(PetscViewerDestroy(&view));
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-fB", file[1], sizeof(file[1]), &flgB));
-  if (flgB) {
+  if (flgB == PETSC_TRUE) {
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file[1], FILE_MODE_READ, &view));
     PetscCall(MatCreate(PETSC_COMM_WORLD, &B));
     PetscCall(MatSetOptionsPrefix(B, "orig_"));
@@ -43,7 +43,7 @@ int main(int argc, char **args)
     PetscCall(PetscViewerDestroy(&view));
   } else {
     /* Create matrix B = I */
-    PetscInt rstart, rend, i;
+    PetscInt rstart, rend;
     PetscCall(MatGetSize(A, &M, &N));
     PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
 
@@ -53,13 +53,13 @@ int main(int argc, char **args)
     PetscCall(MatSetType(B, MATAIJ));
     PetscCall(MatSetFromOptions(B));
     PetscCall(MatSetUp(B));
-    for (i = rstart; i < rend; i++) PetscCall(MatSetValues(B, 1, &i, 1, &i, &one, ADD_VALUES));
+    for (PetscInt i = rstart; i < rend; i++) PetscCall(MatSetValues(B, 1, &i, 1, &i, &one, ADD_VALUES));
     PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
   }
 
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATELEMENTAL, &isElemental));
-  if (isElemental) {
+  if (isElemental == PETSC_TRUE) {
     Ae      = A;
     Be      = B;
     isDense = isAij = isSbaij = PETSC_FALSE;
@@ -75,25 +75,24 @@ int main(int argc, char **args)
     }
 
     if (rank == 0) {
-      if (isDense) {
-        printf(" Convert DENSE matrices A and B into Elemental matrix... \n");
-      } else if (isAij) {
-        printf(" Convert AIJ matrices A and B into Elemental matrix... \n");
-      } else if (isSbaij) {
+      if (isDense == PETSC_TRUE) printf(" Convert DENSE matrices A and B into Elemental matrix... \n");
+      else if (isAij == PETSC_TRUE) printf(" Convert AIJ matrices A and B into Elemental matrix... \n");
+      else {
+        PetscCheck(isSbaij == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not supported yet");
         printf(" Convert SBAIJ matrices A and B into Elemental matrix... \n");
-      } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not supported yet");
+      }
     }
     PetscCall(MatConvert(A, MATELEMENTAL, MAT_INITIAL_MATRIX, &Ae));
     PetscCall(MatConvert(B, MATELEMENTAL, MAT_INITIAL_MATRIX, &Be));
 
     /* Test accuracy */
     PetscCall(MatMultEqual(A, Ae, 5, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "A != A_elemental.");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "A != A_elemental.");
     PetscCall(MatMultEqual(B, Be, 5, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "B != B_elemental.");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "B != B_elemental.");
   }
 
-  if (!isElemental) {
+  if (isElemental == PETSC_FALSE) {
     PetscCall(MatDestroy(&Ae));
     PetscCall(MatDestroy(&Be));
 

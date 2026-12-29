@@ -20,7 +20,7 @@ static PetscErrorCode PetscConcat(MatSetValues_Seq_Hash, TYPE_BS)(Mat A, PetscIn
 #if defined(TYPE_BS_ON)
   const PetscInt bs = A->rmap->bs;
 #endif
-  const PetscBool ignorezeroentries = (PetscBool)(!A->structure_only && a->ignorezeroentries);
+  const PetscBool ignorezeroentries = (PetscBool)(A->structure_only == PETSC_FALSE && a->ignorezeroentries == PETSC_TRUE);
 
   PetscFunctionBegin;
   for (PetscInt r = 0; r < m; ++r) {
@@ -52,8 +52,8 @@ static PetscErrorCode PetscConcat(MatSetValues_Seq_Hash, TYPE_BS)(Mat A, PetscIn
       if (key.j < 0) continue;
   #endif
 #endif
-      value = values && !A->structure_only ? (a->roworiented ? values[r * n + c] : values[r + m * c]) : 0;
-      if (ignorezeroentries && value == 0.0 && key.i != key.j) continue;
+      value = values != NULL && A->structure_only == PETSC_FALSE ? (a->roworiented == PETSC_TRUE ? values[r * n + c] : values[r + m * c]) : 0;
+      if (ignorezeroentries == PETSC_TRUE && value == 0.0 && key.i != key.j) continue;
       switch (addv) {
       case INSERT_VALUES:
         PetscCall(PetscHMapIJVQuerySet(a->ht, key, value, &missing));
@@ -64,10 +64,10 @@ static PetscErrorCode PetscConcat(MatSetValues_Seq_Hash, TYPE_BS)(Mat A, PetscIn
       default:
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "InsertMode not supported");
       }
-      if (missing) ++a->dnz[key.i];
+      if (missing == PETSC_TRUE) ++a->dnz[key.i];
 #if defined(TYPE_BS_ON)
       PetscCall(PetscHSetIJQueryAdd(a->bht, bkey, &missing));
-      if (missing) ++a->bdnz[bkey.i];
+      if (missing == PETSC_TRUE) ++a->bdnz[bkey.i];
 #endif
     }
   }

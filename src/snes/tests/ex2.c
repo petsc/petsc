@@ -77,7 +77,7 @@ static PetscErrorCode CreatePoints_Centroid(DM dm, PetscInt *Np, PetscReal **pco
 {
   PetscSection coordSection;
   Vec          coordsLocal;
-  PetscInt     spaceDim, p;
+  PetscInt     spaceDim;
   PetscMPIInt  rank;
 
   PetscFunctionBegin;
@@ -87,17 +87,17 @@ static PetscErrorCode CreatePoints_Centroid(DM dm, PetscInt *Np, PetscReal **pco
   PetscCall(DMGetCoordinateDim(dm, &spaceDim));
   PetscCall(DMPlexGetHeightStratum(dm, 0, NULL, Np));
   PetscCall(PetscCalloc1(*Np * spaceDim, pcoords));
-  for (p = 0; p < *Np; ++p) {
+  for (PetscInt p = 0; p < *Np; ++p) {
     PetscScalar *coords = NULL;
-    PetscInt     size, num, n, d;
+    PetscInt     size, num;
 
     PetscCall(DMPlexVecGetClosure(dm, coordSection, coordsLocal, p, &size, &coords));
     num = size / spaceDim;
-    for (n = 0; n < num; ++n) {
-      for (d = 0; d < spaceDim; ++d) (*pcoords)[p * spaceDim + d] += PetscRealPart(coords[n * spaceDim + d]) / num;
+    for (PetscInt n = 0; n < num; ++n) {
+      for (PetscInt d = 0; d < spaceDim; ++d) (*pcoords)[p * spaceDim + d] += PetscRealPart(coords[n * spaceDim + d]) / num;
     }
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d]Point %" PetscInt_FMT " (", rank, p));
-    for (d = 0; d < spaceDim; ++d) {
+    for (PetscInt d = 0; d < spaceDim; ++d) {
       PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "%g", (double)(*pcoords)[p * spaceDim + d]));
       if (d < spaceDim - 1) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, ", "));
     }
@@ -113,7 +113,7 @@ static PetscErrorCode CreatePoints_Grid(DM dm, PetscInt *Np, PetscReal **pcoords
 {
   DM            da;
   DMDALocalInfo info;
-  PetscInt      N = 3, n = 0, dim, spaceDim, i, j, k, *ind, d;
+  PetscInt      N = 3, n = 0, dim, spaceDim, *ind;
   PetscReal    *h;
   PetscMPIInt   rank;
 
@@ -136,16 +136,16 @@ static PetscErrorCode CreatePoints_Grid(DM dm, PetscInt *Np, PetscReal **pcoords
   PetscCall(DMDAGetLocalInfo(da, &info));
   *Np = info.xm * info.ym * info.zm;
   PetscCall(PetscCalloc1(*Np * spaceDim, pcoords));
-  for (k = info.zs; k < info.zs + info.zm; ++k) {
+  for (PetscInt k = info.zs; k < info.zs + info.zm; ++k) {
     ind[2] = k;
-    for (j = info.ys; j < info.ys + info.ym; ++j) {
+    for (PetscInt j = info.ys; j < info.ys + info.ym; ++j) {
       ind[1] = j;
-      for (i = info.xs; i < info.xs + info.xm; ++i, ++n) {
+      for (PetscInt i = info.xs; i < info.xs + info.xm; ++i, ++n) {
         ind[0] = i;
 
-        for (d = 0; d < spaceDim; ++d) (*pcoords)[n * spaceDim + d] = ind[d] * h[d];
+        for (PetscInt d = 0; d < spaceDim; ++d) (*pcoords)[n * spaceDim + d] = ind[d] * h[d];
         PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d]Point %" PetscInt_FMT " (", rank, n));
-        for (d = 0; d < spaceDim; ++d) {
+        for (PetscInt d = 0; d < spaceDim; ++d) {
           PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "%g", (double)(*pcoords)[n * spaceDim + d]));
           if (d < spaceDim - 1) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, ", "));
         }
@@ -163,7 +163,7 @@ static PetscErrorCode CreatePoints_Grid(DM dm, PetscInt *Np, PetscReal **pcoords
 
 static PetscErrorCode CreatePoints_GridReplicated(DM dm, PetscInt *Np, PetscReal **pcoords, PetscBool *pointsAllProcs, AppCtx *ctx)
 {
-  PetscInt    N = 3, n = 0, dim, spaceDim, i, j, k, *ind, d;
+  PetscInt    N = 3, n = 0, dim, spaceDim, *ind;
   PetscReal  *h;
   PetscMPIInt rank;
 
@@ -178,16 +178,16 @@ static PetscErrorCode CreatePoints_GridReplicated(DM dm, PetscInt *Np, PetscReal
   h[2] = 1.0 / (N - 1);
   *Np  = N * (dim > 1 ? N : 1) * (dim > 2 ? N : 1);
   PetscCall(PetscCalloc1(*Np * spaceDim, pcoords));
-  for (k = 0; k < N; ++k) {
+  for (PetscInt k = 0; k < N; ++k) {
     ind[2] = k;
-    for (j = 0; j < N; ++j) {
+    for (PetscInt j = 0; j < N; ++j) {
       ind[1] = j;
-      for (i = 0; i < N; ++i, ++n) {
+      for (PetscInt i = 0; i < N; ++i, ++n) {
         ind[0] = i;
 
-        for (d = 0; d < spaceDim; ++d) (*pcoords)[n * spaceDim + d] = ind[d] * h[d];
+        for (PetscInt d = 0; d < spaceDim; ++d) (*pcoords)[n * spaceDim + d] = ind[d] * h[d];
         PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d]Point %" PetscInt_FMT " (", rank, n));
-        for (d = 0; d < spaceDim; ++d) {
+        for (PetscInt d = 0; d < spaceDim; ++d) {
           PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "%g", (double)(*pcoords)[n * spaceDim + d]));
           if (d < spaceDim - 1) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, ", "));
         }
@@ -225,7 +225,7 @@ static PetscErrorCode CreatePoints(DM dm, PetscInt *Np, PetscReal **pcoords, Pet
 static PetscErrorCode CreateDiscretization(DM dm, PetscInt Nc, AppCtx *ctx)
 {
   PetscFunctionBegin;
-  if (ctx->useFV) {
+  if (ctx->useFV == PETSC_TRUE) {
     PetscFV  fv;
     PetscInt cdim;
 
@@ -265,7 +265,7 @@ int main(int argc, char **argv)
   const PetscScalar  *ivals, *vcoords;
   PetscReal          *pcoords;
   PetscBool           pointsAllProcs = PETSC_TRUE;
-  PetscInt            dim, spaceDim, Nc, c, Np, p;
+  PetscInt            dim, spaceDim, Nc, Np;
   PetscMPIInt         rank, size;
   PetscViewer         selfviewer;
 
@@ -285,7 +285,7 @@ int main(int argc, char **argv)
   PetscCall(DMInterpolationAddPoints(interpolator, Np, pcoords));
   PetscCall(DMInterpolationSetUp(interpolator, dm, pointsAllProcs, PETSC_FALSE));
   /* Check locations */
-  for (c = 0; c < interpolator->n; ++c) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d]Point %" PetscInt_FMT " is in Cell %" PetscInt_FMT "\n", rank, c, interpolator->cells[c]));
+  for (PetscInt c = 0; c < interpolator->n; ++c) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d]Point %" PetscInt_FMT " is in Cell %" PetscInt_FMT "\n", rank, c, interpolator->cells[c]));
   PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, NULL));
   PetscCall(VecView(interpolator->coords, PETSC_VIEWER_STDOUT_WORLD));
   Nc = dim;
@@ -294,10 +294,10 @@ int main(int argc, char **argv)
   PetscCall(PetscCalloc2(Nc, &funcs, Nc, &vals));
   switch (ctx.funcType) {
   case CONSTANT:
-    for (c = 0; c < Nc; ++c) funcs[c] = constant;
+    for (PetscInt c = 0; c < Nc; ++c) funcs[c] = constant;
     break;
   case LINEAR:
-    for (c = 0; c < Nc; ++c) funcs[c] = linear;
+    for (PetscInt c = 0; c < Nc; ++c) funcs[c] = linear;
     break;
   default:
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Invalid function type: %d", (int)ctx.funcType);
@@ -314,7 +314,7 @@ int main(int argc, char **argv)
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, interpolator->n * Nc, &fieldVals));
   PetscCall(DMInterpolationSetDof(interpolator, Nc));
   PetscCall(DMInterpolationEvaluate(interpolator, dm, lu, fieldVals));
-  for (p = 0; p < size; ++p) {
+  for (PetscInt p = 0; p < size; ++p) {
     if (p == rank) {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d]Field values\n", rank));
       PetscCall(VecView(fieldVals, PETSC_VIEWER_STDOUT_SELF));
@@ -323,8 +323,8 @@ int main(int argc, char **argv)
   }
   PetscCall(VecGetArrayRead(interpolator->coords, &vcoords));
   PetscCall(VecGetArrayRead(fieldVals, &ivals));
-  for (p = 0; p < interpolator->n; ++p) {
-    for (c = 0; c < Nc; ++c) {
+  for (PetscInt p = 0; p < interpolator->n; ++p) {
+    for (PetscInt c = 0; c < Nc; ++c) {
 #if PetscDefined(USE_COMPLEX)
       PetscReal vcoordsReal[3];
 

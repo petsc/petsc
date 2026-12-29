@@ -4,8 +4,6 @@ static char help[] = "Simple wrapper object to solve DAE of the form:\n\
 
 #include <petscts.h>
 
-/* ----------------------------------------------------------------------------*/
-
 typedef struct _n_TSDAESimple *TSDAESimple;
 struct _n_TSDAESimple {
   MPI_Comm comm;
@@ -71,7 +69,6 @@ PetscErrorCode TSDAESimpleSetFromOptions(TSDAESimple tsdae)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ----------------------------------------------------------------------------*/
 /*
       Integrates the system by integrating the reduced ODE system and solving the
    algebraic constraints at each stage with a separate SNES solve.
@@ -174,8 +171,6 @@ PetscErrorCode TSDAESimpleSetUp_Reduced(TSDAESimple tsdae)
   PetscCall(SNESSetJacobian(red->snes, NULL, NULL, SNESComputeJacobianDefault, tsdae));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/* ----------------------------------------------------------------------------*/
 
 /*
       Integrates the system by integrating directly the entire DAE system
@@ -313,8 +308,6 @@ PetscErrorCode TSDAESimpleSetUp_Full(TSDAESimple tsdae)
   PetscCall(VecDestroy(&tsrhs));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/* ----------------------------------------------------------------------------*/
 
 /*
    Simple example:   f(U,V) = U + V

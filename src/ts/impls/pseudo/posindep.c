@@ -83,13 +83,13 @@ PetscErrorCode TSPseudoComputeFunction(TS ts, Vec solution, Vec *residual, Petsc
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(solution, VEC_CLASSID, 2);
-  if (residual) PetscAssertPointer(residual, 3);
-  if (fnorm) PetscAssertPointer(fnorm, 4);
+  if (residual != NULL) PetscAssertPointer(residual, 3);
+  if (fnorm != NULL) PetscAssertPointer(fnorm, 4);
   PetscCheckTypeName(ts, TSPSEUDO);
 
   PetscCall(PetscObjectStateGet((PetscObject)solution, &Xstate));
   PetscCall(PetscObjectContainerQuery((PetscObject)solution, TSPSEUDO_RESIDUAL_KEY, &pseudo_residual));
-  if (!pseudo_residual) {
+  if (pseudo_residual == NULL) {
     PetscCall(PetscNew(&pseudo_residual));
     PetscCall(VecDuplicate(solution, &pseudo_residual->func));
     pseudo_residual->Xstate = -1;
@@ -101,8 +101,8 @@ PetscErrorCode TSPseudoComputeFunction(TS ts, Vec solution, Vec *residual, Petsc
     pseudo_residual->Xstate = Xstate;
   }
 
-  if (residual) *residual = pseudo_residual->func;
-  if (fnorm) PetscCall(VecNorm(pseudo_residual->func, NORM_2, fnorm));
+  if (residual != NULL) *residual = pseudo_residual->func;
+  if (fnorm != NULL) PetscCall(VecNorm(pseudo_residual->func, NORM_2, fnorm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -116,12 +116,12 @@ static PetscErrorCode TSPseudoCopyResidualInfo(Vec src, Vec dest)
   PetscFunctionBegin;
   PetscCall(PetscObjectStateGet((PetscObject)src, &src_state));
   PetscCall(PetscObjectContainerQuery((PetscObject)src, TSPSEUDO_RESIDUAL_KEY, &src_pseudo_residual));
-  PetscCheck(src_pseudo_residual, PetscObjectComm((PetscObject)src), PETSC_ERR_ARG_WRONGSTATE, "Source vector should have TSPSEUDO residual information attached to it before copying");
+  PetscCheck(src_pseudo_residual != NULL, PetscObjectComm((PetscObject)src), PETSC_ERR_ARG_WRONGSTATE, "Source vector should have TSPSEUDO residual information attached to it before copying");
 
   if (src_pseudo_residual->Xstate != src_state) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscObjectContainerQuery((PetscObject)dest, TSPSEUDO_RESIDUAL_KEY, &dest_pseudo_residual));
-  if (!dest_pseudo_residual) {
+  if (dest_pseudo_residual == NULL) {
     PetscCall(PetscNew(&dest_pseudo_residual));
     PetscCall(VecDuplicate(dest, &dest_pseudo_residual->func));
     PetscCall(PetscObjectContainerCompose((PetscObject)dest, TSPSEUDO_RESIDUAL_KEY, dest_pseudo_residual, TSPseudoResidualDestroy));
@@ -158,15 +158,15 @@ static PetscErrorCode TSStep_Pseudo(TS ts)
     PetscCall(TSPostStage(ts, ts->ptime + ts->time_step, 0, &pseudo->update));
     PetscCall(TSGetAdapt(ts, &adapt));
     PetscCall(TSAdaptCheckStage(adapt, ts, ts->ptime + ts->time_step, pseudo->update, &accept));
-    if (!accept) goto reject_step;
+    if (accept == PETSC_FALSE) goto reject_step;
 
     pseudo->status = TS_STEP_PENDING;
     PetscCall(VecCopy(pseudo->update, ts->vec_sol));
     // Copy residual info in case TSPseudoComputeFunction() was called in TSAdaptCheckStage()
     PetscCall(TSPseudoCopyResidualInfo(pseudo->update, ts->vec_sol));
     PetscCall(TSAdaptChoose(adapt, ts, ts->time_step, NULL, &next_time_step, &accept));
-    pseudo->status = accept ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
-    if (!accept) {
+    pseudo->status = accept == PETSC_TRUE ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
+    if (accept == PETSC_FALSE) {
       ts->time_step = next_time_step;
       goto reject_step;
     }
@@ -275,7 +275,7 @@ static PetscErrorCode SNESTSFormFunction_Pseudo(SNES snes, Vec X, Vec Y, TS ts)
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(DMTSGetIFunction(dm, &ifunction, NULL));
   PetscCall(DMTSGetRHSFunction(dm, &rhsfunction, NULL));
-  PetscCheck(rhsfunction || ifunction, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must call TSSetRHSFunction() and / or TSSetIFunction()");
+  PetscCheck(rhsfunction != NULL || ifunction != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must call TSSetRHSFunction() and / or TSSetIFunction()");
 
   PetscCall(SNESGetIterationNumber(snes, &snes_it));
   PetscCall(SNESGetNumberFunctionEvals(snes, &snes_func_evals));
@@ -342,7 +342,7 @@ static PetscErrorCode TSSetFromOptions_Pseudo(TS ts, PetscOptionItems PetscOptio
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Pseudo-timestepping options");
   PetscCall(PetscOptionsBool("-ts_monitor_pseudo", "Monitor convergence", "", flg, &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIOpen(PetscObjectComm((PetscObject)ts), "stdout", &viewer));
     PetscCall(TSMonitorSet(ts, TSPseudoMonitorDefault, viewer, (PetscCtxDestroyFn *)PetscViewerDestroy));
   }
@@ -363,7 +363,7 @@ static PetscErrorCode TSView_Pseudo(TS ts, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     TS_Pseudo *pseudo = (TS_Pseudo *)ts->data;
     PetscCall(PetscViewerASCIIPrintf(viewer, "  frtol - relative tolerance in function value %g\n", (double)pseudo->frtol));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  fatol - absolute tolerance in function value %g\n", (double)pseudo->fatol));
@@ -403,7 +403,7 @@ PetscErrorCode TSPseudoTimeStepDefault(TS ts, PetscReal *newdt, void *dtctx)
     pseudo->fnorm_previous = fnorm;
   }
   if (fnorm == 0.0) *newdt = 1.e12 * inc * ts->time_step;
-  else if (pseudo->increment_dt_from_initial_dt) *newdt = inc * pseudo->dt_initial * pseudo->fnorm_initial / fnorm;
+  else if (pseudo->increment_dt_from_initial_dt == PETSC_TRUE) *newdt = inc * pseudo->dt_initial * pseudo->fnorm_initial / fnorm;
   else *newdt = inc * ts->time_step * pseudo->fnorm_previous / fnorm;
   if (pseudo->dt_max > 0) *newdt = PetscMin(*newdt, pseudo->dt_max);
   pseudo->fnorm_previous = fnorm;
@@ -431,7 +431,7 @@ static PetscErrorCode TSAdaptCheckStage_TSPseudo(TSAdapt adapt, TS ts, PetscReal
   TS_Pseudo *pseudo = (TS_Pseudo *)ts->data;
 
   PetscFunctionBegin;
-  if (pseudo->verify) {
+  if (pseudo->verify != NULL) {
     PetscReal dt;
     PetscCall(TSGetTimeStep(ts, &dt));
     PetscCallBack("TSPSEUDO callback verify time step", (*pseudo->verify)(ts, Y, pseudo->verifyctx, &dt, accept));
@@ -746,7 +746,7 @@ PETSC_EXTERN PetscErrorCode TSCreate_Pseudo(TS ts)
 
   PetscCall(TSGetSNES(ts, &snes));
   PetscCall(SNESGetType(snes, &stype));
-  if (!stype) PetscCall(SNESSetType(snes, SNESKSPONLY));
+  if (stype == NULL) PetscCall(SNESSetType(snes, SNESKSPONLY));
 
   PetscCall(PetscNew(&pseudo));
   ts->data = (void *)pseudo;

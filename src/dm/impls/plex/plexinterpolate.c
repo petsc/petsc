@@ -44,87 +44,85 @@ static PetscErrorCode PetscSortSFNode(PetscInt n, PetscSFNode A[])
 PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscInt cone[], PetscInt cone_size, PetscInt *numFaces, const DMPolytopeType *faceTypes[], const PetscInt *faceSizes[], const PetscInt *faces[])
 {
   DMPolytopeType *typesTmp = NULL;
-  PetscInt       *sizesTmp = NULL, *facesTmp = NULL;
-  PetscInt       *tmp;
-  PetscInt        maxConeSize, maxSupportSize, maxSize;
-  PetscInt        getSize = 0;
+  PetscInt       *sizesTmp = NULL, *facesTmp = NULL, *tmp;
+  PetscInt        maxConeSize, maxSupportSize, maxSize, getSize = 0;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (cone) PetscAssertPointer(cone, 3);
+  if (cone != NULL) PetscAssertPointer(cone, 3);
   PetscCall(DMPlexGetMaxSizes(dm, &maxConeSize, &maxSupportSize));
   maxSize = PetscMax(maxConeSize, maxSupportSize);
-  if (faceTypes) getSize += maxSize;
-  if (faceSizes) getSize += maxSize;
-  if (faces) getSize += PetscSqr(maxSize);
+  if (faceTypes != NULL) getSize += maxSize;
+  if (faceSizes != NULL) getSize += maxSize;
+  if (faces != NULL) getSize += PetscSqr(maxSize);
   PetscCall(DMGetWorkArray(dm, getSize, MPIU_INT, &tmp));
-  if (faceTypes) {
+  if (faceTypes != NULL) {
     typesTmp = (DMPolytopeType *)tmp;
     tmp += maxSize;
   }
-  if (faceSizes) {
+  if (faceSizes != NULL) {
     sizesTmp = tmp;
     tmp += maxSize;
   }
-  if (faces) facesTmp = tmp;
+  if (faces != NULL) facesTmp = tmp;
   switch (ct) {
   case DM_POLYTOPE_POINT:
-    if (numFaces) *numFaces = 0;
-    if (faceTypes) *faceTypes = typesTmp;
-    if (faceSizes) *faceSizes = sizesTmp;
-    if (faces) *faces = facesTmp;
+    if (numFaces != NULL) *numFaces = 0;
+    if (faceTypes != NULL) *faceTypes = typesTmp;
+    if (faceSizes != NULL) *faceSizes = sizesTmp;
+    if (faces != NULL) *faces = facesTmp;
     break;
   case DM_POLYTOPE_SEGMENT:
-    if (numFaces) *numFaces = 2;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 2;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_POINT;
       typesTmp[1] = DM_POLYTOPE_POINT;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 1;
       sizesTmp[1] = 1;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0] = cone[0];
       facesTmp[1] = cone[1];
       *faces      = facesTmp;
     }
     break;
   case DM_POLYTOPE_POINT_PRISM_TENSOR:
-    if (numFaces) *numFaces = 2;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 2;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_POINT;
       typesTmp[1] = DM_POLYTOPE_POINT;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 1;
       sizesTmp[1] = 1;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0] = cone[0];
       facesTmp[1] = cone[1];
       *faces      = facesTmp;
     }
     break;
   case DM_POLYTOPE_TRIANGLE:
-    if (numFaces) *numFaces = 3;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 3;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_SEGMENT;
       typesTmp[1] = DM_POLYTOPE_SEGMENT;
       typesTmp[2] = DM_POLYTOPE_SEGMENT;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 2;
       sizesTmp[1] = 2;
       sizesTmp[2] = 2;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0] = cone[0];
       facesTmp[1] = cone[1];
       facesTmp[2] = cone[1];
@@ -136,22 +134,22 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
     break;
   case DM_POLYTOPE_QUADRILATERAL:
     /* Vertices follow right hand rule */
-    if (numFaces) *numFaces = 4;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 4;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_SEGMENT;
       typesTmp[1] = DM_POLYTOPE_SEGMENT;
       typesTmp[2] = DM_POLYTOPE_SEGMENT;
       typesTmp[3] = DM_POLYTOPE_SEGMENT;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 2;
       sizesTmp[1] = 2;
       sizesTmp[2] = 2;
       sizesTmp[3] = 2;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0] = cone[0];
       facesTmp[1] = cone[1];
       facesTmp[2] = cone[1];
@@ -188,22 +186,22 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
     }
     break;
   case DM_POLYTOPE_SEG_PRISM_TENSOR:
-    if (numFaces) *numFaces = 4;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 4;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_SEGMENT;
       typesTmp[1] = DM_POLYTOPE_SEGMENT;
       typesTmp[2] = DM_POLYTOPE_POINT_PRISM_TENSOR;
       typesTmp[3] = DM_POLYTOPE_POINT_PRISM_TENSOR;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 2;
       sizesTmp[1] = 2;
       sizesTmp[2] = 2;
       sizesTmp[3] = 2;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0] = cone[0];
       facesTmp[1] = cone[1];
       facesTmp[2] = cone[2];
@@ -217,22 +215,22 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
     break;
   case DM_POLYTOPE_TETRAHEDRON:
     /* Vertices of first face follow right hand rule and normal points away from last vertex */
-    if (numFaces) *numFaces = 4;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 4;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_TRIANGLE;
       typesTmp[1] = DM_POLYTOPE_TRIANGLE;
       typesTmp[2] = DM_POLYTOPE_TRIANGLE;
       typesTmp[3] = DM_POLYTOPE_TRIANGLE;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 3;
       sizesTmp[1] = 3;
       sizesTmp[2] = 3;
       sizesTmp[3] = 3;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0]  = cone[0];
       facesTmp[1]  = cone[1];
       facesTmp[2]  = cone[2];
@@ -260,8 +258,8 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
        |/       |/
        0--------3
        */
-    if (numFaces) *numFaces = 6;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 6;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_QUADRILATERAL;
       typesTmp[1] = DM_POLYTOPE_QUADRILATERAL;
       typesTmp[2] = DM_POLYTOPE_QUADRILATERAL;
@@ -270,7 +268,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       typesTmp[5] = DM_POLYTOPE_QUADRILATERAL;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 4;
       sizesTmp[1] = 4;
       sizesTmp[2] = 4;
@@ -279,7 +277,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       sizesTmp[5] = 4;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0]  = cone[0];
       facesTmp[1]  = cone[1];
       facesTmp[2]  = cone[2];
@@ -308,8 +306,8 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
     }
     break;
   case DM_POLYTOPE_TRI_PRISM:
-    if (numFaces) *numFaces = 5;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 5;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_TRIANGLE;
       typesTmp[1] = DM_POLYTOPE_TRIANGLE;
       typesTmp[2] = DM_POLYTOPE_QUADRILATERAL;
@@ -317,7 +315,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       typesTmp[4] = DM_POLYTOPE_QUADRILATERAL;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 3;
       sizesTmp[1] = 3;
       sizesTmp[2] = 4;
@@ -325,7 +323,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       sizesTmp[4] = 4;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0]  = cone[0];
       facesTmp[1]  = cone[1];
       facesTmp[2]  = cone[2]; /* Bottom */
@@ -348,8 +346,8 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
     }
     break;
   case DM_POLYTOPE_TRI_PRISM_TENSOR:
-    if (numFaces) *numFaces = 5;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 5;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_TRIANGLE;
       typesTmp[1] = DM_POLYTOPE_TRIANGLE;
       typesTmp[2] = DM_POLYTOPE_SEG_PRISM_TENSOR;
@@ -357,7 +355,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       typesTmp[4] = DM_POLYTOPE_SEG_PRISM_TENSOR;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 3;
       sizesTmp[1] = 3;
       sizesTmp[2] = 4;
@@ -365,7 +363,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       sizesTmp[4] = 4;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0]  = cone[0];
       facesTmp[1]  = cone[1];
       facesTmp[2]  = cone[2]; /* Bottom */
@@ -399,8 +397,8 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
        |/       |/
        0--------1
        */
-    if (numFaces) *numFaces = 6;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 6;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_QUADRILATERAL;
       typesTmp[1] = DM_POLYTOPE_QUADRILATERAL;
       typesTmp[2] = DM_POLYTOPE_SEG_PRISM_TENSOR;
@@ -409,7 +407,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       typesTmp[5] = DM_POLYTOPE_SEG_PRISM_TENSOR;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 4;
       sizesTmp[1] = 4;
       sizesTmp[2] = 4;
@@ -418,7 +416,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       sizesTmp[5] = 4;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0]  = cone[0];
       facesTmp[1]  = cone[1];
       facesTmp[2]  = cone[2];
@@ -456,8 +454,8 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
        |/      \ /
        0--------3
        */
-    if (numFaces) *numFaces = 5;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 5;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_QUADRILATERAL;
       typesTmp[1] = DM_POLYTOPE_TRIANGLE;
       typesTmp[2] = DM_POLYTOPE_TRIANGLE;
@@ -465,7 +463,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       typesTmp[4] = DM_POLYTOPE_TRIANGLE;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 4;
       sizesTmp[1] = 3;
       sizesTmp[2] = 3;
@@ -473,7 +471,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       sizesTmp[4] = 3;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0]  = cone[0];
       facesTmp[1]  = cone[1];
       facesTmp[2]  = cone[2];
@@ -503,12 +501,12 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
 PetscErrorCode DMPlexRestoreRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscInt cone[], PetscInt *numFaces, const DMPolytopeType *faceTypes[], const PetscInt *faceSizes[], const PetscInt *faces[])
 {
   PetscFunctionBegin;
-  if (faceTypes) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, (void *)faceTypes));
-  else if (faceSizes) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, (void *)faceSizes));
-  else if (faces) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, (void *)faces));
-  if (faceTypes) *faceTypes = NULL;
-  if (faceSizes) *faceSizes = NULL;
-  if (faces) *faces = NULL;
+  if (faceTypes != NULL) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, (void *)faceTypes));
+  else if (faceSizes != NULL) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, (void *)faceSizes));
+  else if (faces != NULL) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, (void *)faces));
+  if (faceTypes != NULL) *faceTypes = NULL;
+  if (faceSizes != NULL) *faceSizes = NULL;
+  if (faces != NULL) *faces = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -518,8 +516,8 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
   DMLabel       ctLabel;
   PetscHMapIJKL faceTable;
   PetscInt      faceTypeNum[DM_NUM_POLYTOPES];
-  PetscInt      depth, pStart, Np, cStart, cEnd, fStart, fEnd, vStart, vEnd;
-  PetscInt      cntFaces, *facesId, minCone;
+  PetscInt      depth, pStart, Np, cStart, cEnd, fStart, fEnd, vStart, vEnd, cntFaces, minCone;
+  PetscInt     *facesId;
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetDepth(dm, &depth));
@@ -566,11 +564,8 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
     PetscCall(DMPlexGetCone(dm, c, &cone));
     PetscCall(DMPlexGetConeSize(dm, c, &coneSize));
     // Ignore faces since they are interpolated
-    if (ct != DM_POLYTOPE_SEGMENT && ct != DM_POLYTOPE_POINT_PRISM_TENSOR) {
-      PetscCall(DMPlexGetRawFaces_Internal(dm, ct, cone, coneSize, &numFaces, &faceTypes, &faceSizes, &faces));
-    } else {
-      numFaces = 0;
-    }
+    if (ct != DM_POLYTOPE_SEGMENT && ct != DM_POLYTOPE_POINT_PRISM_TENSOR) PetscCall(DMPlexGetRawFaces_Internal(dm, ct, cone, coneSize, &numFaces, &faceTypes, &faceSizes, &faces));
+    else numFaces = 0;
     for (PetscInt cf = 0; cf < numFaces; foff += faceSizes[cf], ++cf) {
       const PetscInt       faceSize = faceSizes[cf];
       const DMPolytopeType faceType = faceTypes[cf];
@@ -586,7 +581,7 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
       key.l = faceSize > 3 ? face[3] + minCone : 0;
       PetscCall(PetscSortInt(faceSize, (PetscInt *)&key));
       PetscCall(PetscHMapIJKLPut(faceTable, key, &iter, &missing));
-      if (missing) {
+      if (missing == PETSC_TRUE) {
         facesId[cntFaces] = fEnd;
         PetscCall(PetscHMapIJKLIterSet(faceTable, iter, fEnd++));
         ++faceTypeNum[faceType];
@@ -597,16 +592,16 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
   }
   /* We need to number faces contiguously among types */
   {
-    PetscInt faceTypeStart[DM_NUM_POLYTOPES], ct, numFT = 0;
+    PetscInt faceTypeStart[DM_NUM_POLYTOPES], numFT = 0;
 
-    for (ct = 0; ct < DM_NUM_POLYTOPES; ++ct) {
+    for (PetscInt ct = 0; ct < DM_NUM_POLYTOPES; ++ct) {
       if (faceTypeNum[ct]) ++numFT;
       faceTypeStart[ct] = 0;
     }
     if (numFT > 1) {
       PetscCall(PetscHMapIJKLClear(faceTable));
       faceTypeStart[0] = fStart;
-      for (ct = 1; ct < DM_NUM_POLYTOPES; ++ct) faceTypeStart[ct] = faceTypeStart[ct - 1] + faceTypeNum[ct - 1];
+      for (PetscInt ct = 1; ct < DM_NUM_POLYTOPES; ++ct) faceTypeStart[ct] = faceTypeStart[ct - 1] + faceTypeNum[ct - 1];
       cntFaces = 0;
       for (PetscInt c = cStart; c < cEnd; ++c) {
         const PetscInt       *cone, *faceSizes, *faces;
@@ -617,11 +612,8 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
         PetscCall(DMPlexGetCellType(dm, c, &ct));
         PetscCall(DMPlexGetCone(dm, c, &cone));
         PetscCall(DMPlexGetConeSize(dm, c, &coneSize));
-        if (ct != DM_POLYTOPE_SEGMENT && ct != DM_POLYTOPE_POINT_PRISM_TENSOR) {
-          PetscCall(DMPlexGetRawFaces_Internal(dm, ct, cone, coneSize, &numFaces, &faceTypes, &faceSizes, &faces));
-        } else {
-          numFaces = 0;
-        }
+        if (ct != DM_POLYTOPE_SEGMENT && ct != DM_POLYTOPE_POINT_PRISM_TENSOR) PetscCall(DMPlexGetRawFaces_Internal(dm, ct, cone, coneSize, &numFaces, &faceTypes, &faceSizes, &faces));
+        else numFaces = 0;
         for (PetscInt cf = 0; cf < numFaces; foff += faceSizes[cf], ++cf) {
           const PetscInt       faceSize = faceSizes[cf];
           const DMPolytopeType faceType = faceTypes[cf];
@@ -636,7 +628,7 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
           key.l = faceSize > 3 ? face[3] + minCone : 0;
           PetscCall(PetscSortInt(faceSize, (PetscInt *)&key));
           PetscCall(PetscHMapIJKLPut(faceTable, key, &iter, &missing));
-          if (missing) {
+          if (missing == PETSC_TRUE) {
             facesId[cntFaces] = faceTypeStart[faceType];
             PetscCall(PetscHMapIJKLIterSet(faceTable, iter, faceTypeStart[faceType]++));
           } else PetscCall(PetscHMapIJKLIterGet(faceTable, iter, &facesId[cntFaces]));
@@ -644,7 +636,7 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
         }
         if (ct != DM_POLYTOPE_SEGMENT && ct != DM_POLYTOPE_POINT_PRISM_TENSOR) PetscCall(DMPlexRestoreRawFaces_Internal(dm, ct, cone, &numFaces, &faceTypes, &faceSizes, &faces));
       }
-      for (ct = 1; ct < DM_NUM_POLYTOPES; ++ct) {
+      for (PetscInt ct = 1; ct < DM_NUM_POLYTOPES; ++ct) {
         PetscCheck(faceTypeStart[ct] == faceTypeStart[ct - 1] + faceTypeNum[ct], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Inconsistent numbering for cell type %s, %" PetscInt_FMT " != %" PetscInt_FMT " + %" PetscInt_FMT, DMPolytopeTypes[ct], faceTypeStart[ct], faceTypeStart[ct - 1], faceTypeNum[ct]);
       }
     }
@@ -766,10 +758,8 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
       PetscCall(DMPlexGetRawFaces_Internal(dm, ct, cone, coneSize, &numFaces, &faceTypes, &faceSizes, &faces));
       for (PetscInt cf = 0; cf < numFaces; foff += faceSizes[cf], ++cf) {
         DMPolytopeType  faceType = faceTypes[cf];
-        const PetscInt  faceSize = faceSizes[cf];
-        const PetscInt  f        = facesId[cntFaces];
-        const PetscInt *face     = &faces[foff];
-        const PetscInt *fcone;
+        const PetscInt  faceSize = faceSizes[cf], f = facesId[cntFaces];
+        const PetscInt *face = &faces[foff], *fcone;
 
         PetscCall(DMPlexInsertCone(idm, c, cf, f));
         PetscCall(DMPlexGetCone(idm, f, &fcone));
@@ -799,11 +789,10 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
 
 static PetscErrorCode SortRmineRremoteByRemote_Private(PetscSF sf, PetscInt *rmine1[], PetscInt *rremote1[])
 {
-  PetscInt           nleaves;
+  PetscInt           nleaves, n, o;
   PetscMPIInt        nranks;
   const PetscMPIInt *ranks   = NULL;
   const PetscInt    *roffset = NULL, *rmine = NULL, *rremote = NULL;
-  PetscInt           n, o;
 
   PetscFunctionBegin;
   PetscCall(PetscSFGetRootRanks(sf, &nranks, &ranks, &roffset, &rmine, &rremote));
@@ -824,12 +813,11 @@ static PetscErrorCode SortRmineRremoteByRemote_Private(PetscSF sf, PetscInt *rmi
 PetscErrorCode DMPlexOrientInterface_Internal(DM dm)
 {
   PetscSF            sf;
-  const PetscInt    *locals;
+  const PetscInt    *locals, *roffset;
   const PetscSFNode *remotes;
   const PetscMPIInt *ranks;
-  const PetscInt    *roffset;
   PetscInt          *rmine1, *rremote1; /* rmine and rremote copies simultaneously sorted by rank and rremote */
-  PetscInt           nroots, p, nleaves, maxConeSize = 0;
+  PetscInt           nroots, nleaves, maxConeSize = 0;
   PetscMPIInt        nranks, r;
   PetscInt (*roots)[4], (*leaves)[4], mainCone[4];
   PetscMPIInt (*rootsRanks)[4], (*leavesRanks)[4];
@@ -848,29 +836,29 @@ PetscErrorCode DMPlexOrientInterface_Internal(DM dm)
   if (nroots < 0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscSFSetUp(sf));
   PetscCall(SortRmineRremoteByRemote_Private(sf, &rmine1, &rremote1));
-  for (p = 0; p < nleaves; ++p) {
+  for (PetscInt p = 0; p < nleaves; ++p) {
     PetscInt coneSize;
     PetscCall(DMPlexGetConeSize(dm, locals[p], &coneSize));
     maxConeSize = PetscMax(maxConeSize, coneSize);
   }
   PetscCheck(maxConeSize <= 4, comm, PETSC_ERR_SUP, "This method does not support cones of size %" PetscInt_FMT, maxConeSize);
   PetscCall(PetscMalloc4(nroots, &roots, nroots, &leaves, nroots, &rootsRanks, nroots, &leavesRanks));
-  for (p = 0; p < nroots; ++p) {
+  for (PetscInt p = 0; p < nroots; ++p) {
     const PetscInt *cone;
-    PetscInt        coneSize, c, ind0;
+    PetscInt        coneSize, ind0;
 
     PetscCall(DMPlexGetConeSize(dm, p, &coneSize));
     PetscCall(DMPlexGetCone(dm, p, &cone));
     /* Ignore vertices */
     if (coneSize < 2) {
-      for (c = 0; c < 4; c++) {
+      for (PetscInt c = 0; c < 4; c++) {
         roots[p][c]      = -1;
         rootsRanks[p][c] = -1;
       }
       continue;
     }
     /* Translate all points to root numbering */
-    for (c = 0; c < PetscMin(coneSize, 4); c++) {
+    for (PetscInt c = 0; c < PetscMin(coneSize, 4); c++) {
       PetscCall(PetscFindInt(cone[c], nleaves, locals, &ind0));
       if (ind0 < 0) {
         roots[p][c]      = cone[c];
@@ -880,14 +868,13 @@ PetscErrorCode DMPlexOrientInterface_Internal(DM dm)
         PetscCall(PetscMPIIntCast(remotes[ind0].rank, &rootsRanks[p][c]));
       }
     }
-    for (c = coneSize; c < 4; c++) {
+    for (PetscInt c = coneSize; c < 4; c++) {
       roots[p][c]      = -1;
       rootsRanks[p][c] = -1;
     }
   }
-  for (p = 0; p < nroots; ++p) {
-    PetscInt c;
-    for (c = 0; c < 4; c++) {
+  for (PetscInt p = 0; p < nroots; ++p) {
+    for (PetscInt c = 0; c < 4; c++) {
       leaves[p][c]      = -2;
       leavesRanks[p][c] = -2;
     }
@@ -901,10 +888,10 @@ PetscErrorCode DMPlexOrientInterface_Internal(DM dm)
     if (rank == 0) PetscCall(PetscSynchronizedPrintf(comm, "Referenced roots\n"));
   }
   PetscCall(PetscSFGetRootRanks(sf, &nranks, &ranks, &roffset, NULL, NULL));
-  for (p = 0; p < nroots; ++p) {
+  for (PetscInt p = 0; p < nroots; ++p) {
     DMPolytopeType  ct;
     const PetscInt *cone;
-    PetscInt        coneSize, c, ind0, o, ir;
+    PetscInt        coneSize, ind0, o, ir;
 
     if (leaves[p][0] < 0) continue; /* Ignore vertices */
     PetscCall(DMPlexGetCellType(dm, p, &ct));
@@ -915,7 +902,7 @@ PetscErrorCode DMPlexOrientInterface_Internal(DM dm)
     }
     if (leavesRanks[p][0] != rootsRanks[p][0] || leaves[p][0] != roots[p][0] || leavesRanks[p][1] != rootsRanks[p][1] || leaves[p][1] != roots[p][1] || leavesRanks[p][2] != rootsRanks[p][2] || leaves[p][2] != roots[p][2] || leavesRanks[p][3] != rootsRanks[p][3] || leaves[p][3] != roots[p][3]) {
       /* Translate these leaves to my cone points; mainCone means desired order p's cone points */
-      for (c = 0; c < PetscMin(coneSize, 4); ++c) {
+      for (PetscInt c = 0; c < PetscMin(coneSize, 4); ++c) {
         PetscInt rS, rN;
 
         if (leavesRanks[p][c] == rank) {
@@ -960,7 +947,7 @@ static PetscErrorCode IntArrayViewFromOptions(MPI_Comm comm, const char opt[], c
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsHasName(NULL, NULL, opt, &flg));
-  if (!flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCall(PetscSynchronizedPrintf(comm, "[%d]%s:\n", rank, name));
   for (PetscInt idx = 0; idx < n; ++idx) PetscCall(PetscSynchronizedPrintf(comm, "[%d]%s %" PetscInt_FMT " %s %" PetscInt_FMT "\n", rank, idxname, idx, valname, a[idx]));
@@ -975,12 +962,12 @@ static PetscErrorCode SFNodeArrayViewFromOptions(MPI_Comm comm, const char opt[]
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsHasName(NULL, NULL, opt, &flg));
-  if (!flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCall(PetscSynchronizedPrintf(comm, "[%d]%s:\n", rank, name));
-  if (idxname) {
+  if (idxname != NULL)
     for (PetscInt idx = 0; idx < n; ++idx) PetscCall(PetscSynchronizedPrintf(comm, "[%d]%s %" PetscInt_FMT " rank %" PetscInt_FMT " index %" PetscInt_FMT "\n", rank, idxname, idx, a[idx].rank, a[idx].index));
-  } else {
+  else {
     for (PetscInt idx = 0; idx < n; ++idx) PetscCall(PetscSynchronizedPrintf(comm, "[%d]rank %" PetscInt_FMT " index %" PetscInt_FMT "\n", rank, a[idx].rank, a[idx].index));
   }
   PetscCall(PetscSynchronizedFlush(comm, NULL));
@@ -997,19 +984,17 @@ static PetscErrorCode DMPlexMapToLocalPoint(DM dm, PetscHMapIJ remotehash, Petsc
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
   PetscCall(DMGetPointSF(dm, &sf));
   PetscCall(PetscSFGetGraph(sf, NULL, NULL, &locals, NULL));
-  if (mapFailed) *mapFailed = PETSC_FALSE;
-  if (remotePoint.rank == rank) {
-    *localPoint = remotePoint.index;
-  } else {
+  if (mapFailed != NULL) *mapFailed = PETSC_FALSE;
+  if (remotePoint.rank == rank) *localPoint = remotePoint.index;
+  else {
     PetscHashIJKey key;
     PetscInt       l;
 
     key.i = remotePoint.index;
     key.j = remotePoint.rank;
     PetscCall(PetscHMapIJGet(remotehash, key, &l));
-    if (l >= 0) {
-      *localPoint = locals[l];
-    } else if (mapFailed) *mapFailed = PETSC_TRUE;
+    if (l >= 0) *localPoint = locals[l];
+    else if (mapFailed != NULL) *mapFailed = PETSC_TRUE;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1023,7 +1008,7 @@ static PetscErrorCode DMPlexMapToGlobalPoint(DM dm, PetscInt localPoint, PetscSF
   PetscMPIInt        rank;
 
   PetscFunctionBegin;
-  if (mapFailed) *mapFailed = PETSC_FALSE;
+  if (mapFailed != NULL) *mapFailed = PETSC_FALSE;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
   PetscCall(DMGetPointSF(dm, &sf));
   PetscCall(PetscSFGetGraph(sf, NULL, &Nl, &locals, &remotes));
@@ -1033,7 +1018,7 @@ static PetscErrorCode DMPlexMapToGlobalPoint(DM dm, PetscInt localPoint, PetscSF
   if (rootdegree[localPoint]) goto owned;
   PetscCall(PetscFindInt(localPoint, Nl, locals, &l));
   if (l < 0) {
-    if (mapFailed) *mapFailed = PETSC_TRUE;
+    if (mapFailed != NULL) *mapFailed = PETSC_TRUE;
   } else *remotePoint = remotes[l];
   PetscFunctionReturn(PETSC_SUCCESS);
 owned:
@@ -1067,17 +1052,17 @@ static PetscErrorCode DMPlexPointIsShared(DM dm, PetscInt p, PetscBool *isShared
 static PetscErrorCode DMPlexConeIsShared(DM dm, PetscInt p, PetscBool *isShared)
 {
   const PetscInt *cone;
-  PetscInt        coneSize, c;
+  PetscInt        coneSize;
   PetscBool       cShared = PETSC_TRUE;
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetConeSize(dm, p, &coneSize));
   PetscCall(DMPlexGetCone(dm, p, &cone));
-  for (c = 0; c < coneSize; ++c) {
+  for (PetscInt c = 0; c < coneSize; ++c) {
     PetscBool pointShared;
 
     PetscCall(DMPlexPointIsShared(dm, cone[c], &pointShared));
-    cShared = (PetscBool)(cShared && pointShared);
+    cShared = (PetscBool)(cShared == PETSC_TRUE && pointShared == PETSC_TRUE);
   }
   *isShared = coneSize ? cShared : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1086,22 +1071,19 @@ static PetscErrorCode DMPlexConeIsShared(DM dm, PetscInt p, PetscBool *isShared)
 static PetscErrorCode DMPlexGetConeMinimum(DM dm, PetscInt p, PetscSFNode *cpmin)
 {
   const PetscInt *cone;
-  PetscInt        coneSize, c;
+  PetscInt        coneSize;
   PetscSFNode     cmin = {PETSC_INT_MAX, PETSC_MPI_INT_MAX}, missing = {-1, -1};
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetConeSize(dm, p, &coneSize));
   PetscCall(DMPlexGetCone(dm, p, &cone));
-  for (c = 0; c < coneSize; ++c) {
+  for (PetscInt c = 0; c < coneSize; ++c) {
     PetscSFNode rcp;
     PetscBool   mapFailed;
 
     PetscCall(DMPlexMapToGlobalPoint(dm, cone[c], &rcp, &mapFailed));
-    if (mapFailed) {
-      cmin = missing;
-    } else {
-      cmin = (rcp.rank < cmin.rank) || (rcp.rank == cmin.rank && rcp.index < cmin.index) ? rcp : cmin;
-    }
+    if (mapFailed == PETSC_TRUE) cmin = missing;
+    else cmin = (rcp.rank < cmin.rank) || (rcp.rank == cmin.rank && rcp.index < cmin.index) ? rcp : cmin;
   }
   *cpmin = coneSize ? cmin : missing;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1116,7 +1098,7 @@ static PetscErrorCode DMPlexAddSharedFace_Private(DM dm, PetscSection candidateS
 {
   MPI_Comm        comm;
   const PetscInt *support;
-  PetscInt        supportSize, s, off = 0, idx = 0, overlap, cellHeight, height;
+  PetscInt        supportSize, off = 0, idx = 0, overlap, cellHeight, height;
   PetscMPIInt     rank;
 
   PetscFunctionBegin;
@@ -1127,22 +1109,22 @@ static PetscErrorCode DMPlexAddSharedFace_Private(DM dm, PetscSection candidateS
   PetscCall(DMPlexGetPointHeight(dm, p, &height));
   if (!overlap && height <= cellHeight + 1) {
     /* cells can't be shared for non-overlapping meshes */
-    if (debug) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Skipping face %" PetscInt_FMT " to avoid adding cell to hashmap since this is nonoverlapping mesh\n", rank, p));
+    if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Skipping face %" PetscInt_FMT " to avoid adding cell to hashmap since this is nonoverlapping mesh\n", rank, p));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(DMPlexGetSupportSize(dm, p, &supportSize));
   PetscCall(DMPlexGetSupport(dm, p, &support));
-  if (candidates) PetscCall(PetscSectionGetOffset(candidateSection, p, &off));
-  for (s = 0; s < supportSize; ++s) {
+  if (candidates != NULL) PetscCall(PetscSectionGetOffset(candidateSection, p, &off));
+  for (PetscInt s = 0; s < supportSize; ++s) {
     const PetscInt  face = support[s];
     const PetscInt *cone;
     PetscSFNode     cpmin = {-1, -1}, rp = {-1, -1};
-    PetscInt        coneSize, c, f;
+    PetscInt        coneSize, f;
     PetscBool       isShared = PETSC_FALSE;
     PetscHashIJKey  key;
 
     /* Only add point once */
-    if (debug) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Support face %" PetscInt_FMT "\n", rank, face));
+    if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Support face %" PetscInt_FMT "\n", rank, face));
     key.i = p;
     key.j = face;
     PetscCall(PetscHMapIJGet(faceHash, key, &f));
@@ -1150,32 +1132,32 @@ static PetscErrorCode DMPlexAddSharedFace_Private(DM dm, PetscSection candidateS
     PetscCall(DMPlexConeIsShared(dm, face, &isShared));
     PetscCall(DMPlexGetConeMinimum(dm, face, &cpmin));
     PetscCall(DMPlexMapToGlobalPoint(dm, p, &rp, NULL));
-    if (debug) {
+    if (debug == PETSC_TRUE) {
       PetscCall(PetscSynchronizedPrintf(comm, "[%d]      Face point %" PetscInt_FMT " is shared: %d\n", rank, face, (int)isShared));
       PetscCall(PetscSynchronizedPrintf(comm, "[%d]      Global point (%" PetscInt_FMT ", %" PetscInt_FMT ") Min Cone Point (%" PetscInt_FMT ", %" PetscInt_FMT ")\n", rank, rp.rank, rp.index, cpmin.rank, cpmin.index));
     }
-    if (isShared && (rp.rank == cpmin.rank && rp.index == cpmin.index)) {
+    if (isShared == PETSC_TRUE && (rp.rank == cpmin.rank && rp.index == cpmin.index)) {
       PetscCall(PetscHMapIJSet(faceHash, key, p));
-      if (candidates) {
-        if (debug) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Adding shared face %" PetscInt_FMT " at idx %" PetscInt_FMT "\n[%d]     ", rank, face, idx, rank));
+      if (candidates != NULL) {
+        if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Adding shared face %" PetscInt_FMT " at idx %" PetscInt_FMT "\n[%d]     ", rank, face, idx, rank));
         PetscCall(DMPlexGetConeSize(dm, face, &coneSize));
         PetscCall(DMPlexGetCone(dm, face, &cone));
         candidates[off + idx].rank    = -1;
         candidates[off + idx++].index = coneSize - 1;
         candidates[off + idx].rank    = rank;
         candidates[off + idx++].index = face;
-        for (c = 0; c < coneSize; ++c) {
+        for (PetscInt c = 0; c < coneSize; ++c) {
           const PetscInt cp = cone[c];
 
           if (cp == p) continue;
           PetscCall(DMPlexMapToGlobalPoint(dm, cp, &candidates[off + idx], NULL));
-          if (debug) PetscCall(PetscSynchronizedPrintf(comm, " (%" PetscInt_FMT "),%" PetscInt_FMT ")", candidates[off + idx].rank, candidates[off + idx].index));
+          if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, " (%" PetscInt_FMT "),%" PetscInt_FMT ")", candidates[off + idx].rank, candidates[off + idx].index));
           ++idx;
         }
-        if (debug) PetscCall(PetscSynchronizedPrintf(comm, "\n"));
+        if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "\n"));
       } else {
         /* Add cone size to section */
-        if (debug) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Scheduling shared face %" PetscInt_FMT "\n", rank, face));
+        if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Scheduling shared face %" PetscInt_FMT "\n", rank, face));
         PetscCall(DMPlexGetConeSize(dm, face, &coneSize));
         PetscCall(PetscHMapIJSet(faceHash, key, p));
         PetscCall(PetscSectionAddDof(candidateSection, p, coneSize + 1));
@@ -1210,8 +1192,7 @@ PetscErrorCode DMPlexInterpolatePointSF(DM dm, PetscSF pointSF)
   PetscSFNode       *candidates, *candidatesRemote, *claims;
   const PetscInt    *localPoints, *rootdegree;
   const PetscSFNode *remotePoints;
-  PetscInt           ov, Nr, r, Nl, l;
-  PetscInt           candidatesSize, candidatesRemoteSize, claimsSize;
+  PetscInt           ov, Nr, Nl, candidatesSize, candidatesRemoteSize, claimsSize;
   PetscBool          flg, debug = PETSC_FALSE;
   PetscMPIInt        rank;
 
@@ -1219,7 +1200,7 @@ PetscErrorCode DMPlexInterpolatePointSF(DM dm, PetscSF pointSF)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(pointSF, PETSCSF_CLASSID, 2);
   PetscCall(DMPlexIsDistributed(dm, &flg));
-  if (!flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   /* Set initial SF so that lower level queries work */
   PetscCall(DMSetPointSF(dm, pointSF));
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
@@ -1234,7 +1215,7 @@ PetscErrorCode DMPlexInterpolatePointSF(DM dm, PetscSF pointSF)
   PetscCall(PetscSFGetGraph(pointSF, &Nr, &Nl, &localPoints, &remotePoints));
   PetscCheck(Nr >= 0, comm, PETSC_ERR_ARG_WRONGSTATE, "This DMPlex is distributed but input PointSF has no graph set");
   PetscCall(PetscHMapIJCreate(&remoteHash));
-  for (l = 0; l < Nl; ++l) {
+  for (PetscInt l = 0; l < Nl; ++l) {
     PetscHashIJKey key;
 
     key.i = remotePoints[l].index;
@@ -1266,24 +1247,24 @@ PetscErrorCode DMPlexInterpolatePointSF(DM dm, PetscSF pointSF)
     PetscHMapIJ faceHash;
 
     PetscCall(PetscHMapIJCreate(&faceHash));
-    for (l = 0; l < Nl; ++l) {
+    for (PetscInt l = 0; l < Nl; ++l) {
       const PetscInt p = localPoints[l];
 
-      if (debug) PetscCall(PetscSynchronizedPrintf(comm, "[%d]  First pass leaf point %" PetscInt_FMT "\n", rank, p));
+      if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "[%d]  First pass leaf point %" PetscInt_FMT "\n", rank, p));
       PetscCall(DMPlexAddSharedFace_Private(dm, candidateSection, NULL, faceHash, p, debug));
     }
     PetscCall(PetscHMapIJClear(faceHash));
     PetscCall(PetscSectionSetUp(candidateSection));
     PetscCall(PetscSectionGetStorageSize(candidateSection, &candidatesSize));
     PetscCall(PetscMalloc1(candidatesSize, &candidates));
-    for (l = 0; l < Nl; ++l) {
+    for (PetscInt l = 0; l < Nl; ++l) {
       const PetscInt p = localPoints[l];
 
-      if (debug) PetscCall(PetscSynchronizedPrintf(comm, "[%d]  Second pass leaf point %" PetscInt_FMT "\n", rank, p));
+      if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "[%d]  Second pass leaf point %" PetscInt_FMT "\n", rank, p));
       PetscCall(DMPlexAddSharedFace_Private(dm, candidateSection, candidates, faceHash, p, debug));
     }
     PetscCall(PetscHMapIJDestroy(&faceHash));
-    if (debug) PetscCall(PetscSynchronizedFlush(comm, NULL));
+    if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedFlush(comm, NULL));
   }
   PetscCall(PetscObjectSetName((PetscObject)candidateSection, "Candidate Section"));
   PetscCall(PetscObjectViewFromOptions((PetscObject)candidateSection, NULL, "-petscsection_interp_candidate_view"));
@@ -1314,20 +1295,18 @@ PetscErrorCode DMPlexInterpolatePointSF(DM dm, PetscSF pointSF)
   /* Step 3: At the root, if at least two faces with a given cone are present, including a local face, mark the face as shared and choose the root face */
   {
     PetscHMapIJKLRemote faceTable;
-    PetscInt            idx, idx2;
 
     PetscCall(PetscHMapIJKLRemoteCreate(&faceTable));
     /* There is a section point for every leaf attached to a given root point */
-    for (r = 0, idx = 0, idx2 = 0; r < Nr; ++r) {
+    for (PetscInt r = 0, idx = 0, idx2 = 0; r < Nr; ++r) {
       for (PetscInt deg = 0; deg < rootdegree[r]; ++deg, ++idx) {
-        PetscInt offset, dof, d;
+        PetscInt offset, dof;
 
         PetscCall(PetscSectionGetDof(candidateRemoteSection, idx, &dof));
         PetscCall(PetscSectionGetOffset(candidateRemoteSection, idx, &offset));
         /* dof may include many faces from the remote process */
-        for (d = 0; d < dof; ++d) {
-          const PetscInt         hidx  = offset + d;
-          const PetscInt         Np    = candidatesRemote[hidx].index + 1;
+        for (PetscInt d = 0; d < dof; ++d) {
+          const PetscInt         hidx = offset + d, Np = candidatesRemote[hidx].index + 1;
           const PetscSFNode      rface = candidatesRemote[hidx + 1];
           const PetscSFNode     *fcone = &candidatesRemote[hidx + 2];
           PetscSFNode            fcp0;
@@ -1336,9 +1315,9 @@ PetscErrorCode DMPlexInterpolatePointSF(DM dm, PetscSF pointSF)
           PetscHMapIJKLRemoteKey key;
           PetscHashIter          iter;
           PetscBool              missing, mapToLocalPointFailed = PETSC_FALSE;
-          PetscInt               points[1024], p, joinSize;
+          PetscInt               points[1024], joinSize;
 
-          if (debug)
+          if (debug == PETSC_TRUE)
             PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)dm), "[%d]  Checking face (%" PetscInt_FMT "), %" PetscInt_FMT ") at (%" PetscInt_FMT ", %" PetscInt_FMT ", %" PetscInt_FMT ") with cone size %" PetscInt_FMT "\n", rank, rface.rank,
                                               rface.index, r, idx, d, Np));
 
@@ -1353,36 +1332,35 @@ PetscErrorCode DMPlexInterpolatePointSF(DM dm, PetscSF pointSF)
           key.l = Np > 3 ? fcone[2] : pmax;
           PetscCall(PetscSortSFNode(Np, (PetscSFNode *)&key));
           PetscCall(PetscHMapIJKLRemotePut(faceTable, key, &iter, &missing));
-          if (missing) {
-            if (debug) PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)dm), "[%d]  Setting remote face (%" PetscInt_FMT ", %" PetscInt_FMT "))\n", rank, rface.index, rface.rank));
+          if (missing == PETSC_TRUE) {
+            if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)dm), "[%d]  Setting remote face (%" PetscInt_FMT ", %" PetscInt_FMT "))\n", rank, rface.index, rface.rank));
             PetscCall(PetscHMapIJKLRemoteIterSet(faceTable, iter, rface));
           } else {
             PetscSFNode oface;
 
             PetscCall(PetscHMapIJKLRemoteIterGet(faceTable, iter, &oface));
             if ((rface.rank < oface.rank) || (rface.rank == oface.rank && rface.index < oface.index)) {
-              if (debug) PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)dm), "[%d]  Replacing with remote face (%" PetscInt_FMT ", %" PetscInt_FMT ")\n", rank, rface.index, rface.rank));
+              if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)dm), "[%d]  Replacing with remote face (%" PetscInt_FMT ", %" PetscInt_FMT ")\n", rank, rface.index, rface.rank));
               PetscCall(PetscHMapIJKLRemoteIterSet(faceTable, iter, rface));
             }
           }
           /* Check for local face */
           points[0] = r;
-          for (p = 1; p < Np; ++p) {
+          for (PetscInt p = 1; p < Np; ++p) {
             PetscCall(DMPlexMapToLocalPoint(dm, remoteHash, fcone[p - 1], &points[p], &mapToLocalPointFailed));
-            if (mapToLocalPointFailed) break; /* We got a point not in our overlap */
-            if (debug) PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)dm), "[%d]  Checking local candidate %" PetscInt_FMT "\n", rank, points[p]));
+            if (mapToLocalPointFailed == PETSC_TRUE) break; /* We got a point not in our overlap */
+            if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)dm), "[%d]  Checking local candidate %" PetscInt_FMT "\n", rank, points[p]));
           }
-          if (mapToLocalPointFailed) continue;
+          if (mapToLocalPointFailed == PETSC_TRUE) continue;
           PetscCall(DMPlexGetJoin(dm, Np, points, &joinSize, &join));
           if (joinSize == 1) {
-            PetscSFNode lface;
-            PetscSFNode oface;
+            PetscSFNode lface, oface;
 
             /* Always replace with local face */
             lface.rank  = rank;
             lface.index = join[0];
             PetscCall(PetscHMapIJKLRemoteIterGet(faceTable, iter, &oface));
-            if (debug)
+            if (debug == PETSC_TRUE)
               PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)dm), "[%d]  Replacing (%" PetscInt_FMT ", %" PetscInt_FMT ") with local face (%" PetscInt_FMT ", %" PetscInt_FMT ")\n", rank, oface.index, oface.rank, lface.index, lface.rank));
             PetscCall(PetscHMapIJKLRemoteIterSet(faceTable, iter, lface));
           }
@@ -1391,14 +1369,13 @@ PetscErrorCode DMPlexInterpolatePointSF(DM dm, PetscSF pointSF)
       }
       /* Put back faces for this root */
       for (PetscInt deg = 0; deg < rootdegree[r]; ++deg, ++idx2) {
-        PetscInt offset, dof, d;
+        PetscInt offset, dof;
 
         PetscCall(PetscSectionGetDof(candidateRemoteSection, idx2, &dof));
         PetscCall(PetscSectionGetOffset(candidateRemoteSection, idx2, &offset));
         /* dof may include many faces from the remote process */
-        for (d = 0; d < dof; ++d) {
-          const PetscInt         hidx  = offset + d;
-          const PetscInt         Np    = candidatesRemote[hidx].index + 1;
+        for (PetscInt d = 0; d < dof; ++d) {
+          const PetscInt         hidx = offset + d, Np = candidatesRemote[hidx].index + 1;
           const PetscSFNode     *fcone = &candidatesRemote[hidx + 2];
           PetscSFNode            fcp0;
           const PetscSFNode      pmax = {-1, -1};
@@ -1406,7 +1383,7 @@ PetscErrorCode DMPlexInterpolatePointSF(DM dm, PetscSF pointSF)
           PetscHashIter          iter;
           PetscBool              missing;
 
-          if (debug) PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)dm), "[%d]  Entering face at (%" PetscInt_FMT ", %" PetscInt_FMT ")\n", rank, r, idx));
+          if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)dm), "[%d]  Entering face at (%" PetscInt_FMT ", %" PetscInt_FMT ")\n", rank, r, idx));
           PetscCheck(Np <= 4, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot handle faces with %" PetscInt_FMT " cone points", Np);
           fcp0.rank  = rank;
           fcp0.index = r;
@@ -1417,16 +1394,16 @@ PetscErrorCode DMPlexInterpolatePointSF(DM dm, PetscSF pointSF)
           key.k = Np > 2 ? fcone[1] : pmax;
           key.l = Np > 3 ? fcone[2] : pmax;
           PetscCall(PetscSortSFNode(Np, (PetscSFNode *)&key));
-          if (debug)
+          if (debug == PETSC_TRUE)
             PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)dm), "[%d]    key (%" PetscInt_FMT ", %" PetscInt_FMT ") (%" PetscInt_FMT ", %" PetscInt_FMT ") (%" PetscInt_FMT ", %" PetscInt_FMT ") (%" PetscInt_FMT ", %" PetscInt_FMT ")\n", rank,
                                               key.i.rank, key.i.index, key.j.rank, key.j.index, key.k.rank, key.k.index, key.l.rank, key.l.index));
           PetscCall(PetscHMapIJKLRemotePut(faceTable, key, &iter, &missing));
-          PetscCheck(!missing, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Root %" PetscInt_FMT " Idx %" PetscInt_FMT " ought to have an associated face", r, idx2);
+          PetscCheck(missing == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Root %" PetscInt_FMT " Idx %" PetscInt_FMT " ought to have an associated face", r, idx2);
           PetscCall(PetscHMapIJKLRemoteIterGet(faceTable, iter, &candidatesRemote[hidx]));
         }
       }
     }
-    if (debug) PetscCall(PetscSynchronizedFlush(PetscObjectComm((PetscObject)dm), NULL));
+    if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedFlush(PetscObjectComm((PetscObject)dm), NULL));
     PetscCall(PetscHMapIJKLRemoteDestroy(&faceTable));
   }
   /* Step 4: Push back owned faces */
@@ -1434,7 +1411,7 @@ PetscErrorCode DMPlexInterpolatePointSF(DM dm, PetscSF pointSF)
     PetscSF      sfMulti, sfClaims, sfPointNew;
     PetscSFNode *remotePointsNew;
     PetscInt    *remoteOffsets, *localPointsNew;
-    PetscInt     pStart, pEnd, r, NlNew, p;
+    PetscInt     pStart, pEnd, NlNew, p;
 
     /* 4) Push claims back to receiver via the MultiSF and derive new pointSF mapping on receiver */
     PetscCall(PetscSFGetMultiSF(pointSF, &sfMulti));
@@ -1454,51 +1431,48 @@ PetscErrorCode DMPlexInterpolatePointSF(DM dm, PetscSF pointSF)
     /* Step 5) Walk the original section of local supports and add an SF entry for each updated item */
     /* TODO I should not have to do a join here since I already put the face and its cone in the candidate section */
     PetscCall(PetscHMapICreate(&claimshash));
-    for (r = 0; r < Nr; ++r) {
-      PetscInt dof, off, d;
+    for (PetscInt r = 0; r < Nr; ++r) {
+      PetscInt dof, off;
 
-      if (debug) PetscCall(PetscSynchronizedPrintf(comm, "[%d]  Checking root for claims %" PetscInt_FMT "\n", rank, r));
+      if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "[%d]  Checking root for claims %" PetscInt_FMT "\n", rank, r));
       PetscCall(PetscSectionGetDof(candidateSection, r, &dof));
       PetscCall(PetscSectionGetOffset(candidateSection, r, &off));
-      for (d = 0; d < dof;) {
+      for (PetscInt d = 0; d < dof;) {
         if (claims[off + d].rank >= 0) {
-          const PetscInt  faceInd = off + d;
-          const PetscInt  Np      = candidates[off + d].index;
-          const PetscInt *join    = NULL;
+          const PetscInt  faceInd = off + d, Np = candidates[off + d].index;
+          const PetscInt *join = NULL;
           PetscInt        joinSize, points[1024], c;
 
-          if (debug) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Found claim for remote point (%" PetscInt_FMT ", %" PetscInt_FMT ")\n", rank, claims[faceInd].rank, claims[faceInd].index));
+          if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Found claim for remote point (%" PetscInt_FMT ", %" PetscInt_FMT ")\n", rank, claims[faceInd].rank, claims[faceInd].index));
           points[0] = r;
-          if (debug) PetscCall(PetscSynchronizedPrintf(comm, "[%d]      point %" PetscInt_FMT "\n", rank, points[0]));
+          if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "[%d]      point %" PetscInt_FMT "\n", rank, points[0]));
           for (c = 0, d += 2; c < Np; ++c, ++d) {
             PetscCall(DMPlexMapToLocalPoint(dm, remoteHash, candidates[off + d], &points[c + 1], NULL));
-            if (debug) PetscCall(PetscSynchronizedPrintf(comm, "[%d]      point %" PetscInt_FMT "\n", rank, points[c + 1]));
+            if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "[%d]      point %" PetscInt_FMT "\n", rank, points[c + 1]));
           }
           PetscCall(DMPlexGetJoin(dm, Np + 1, points, &joinSize, &join));
           if (joinSize == 1) {
             if (claims[faceInd].rank == rank) {
-              if (debug) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Ignoring local face %" PetscInt_FMT " for non-remote partner\n", rank, join[0]));
+              if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Ignoring local face %" PetscInt_FMT " for non-remote partner\n", rank, join[0]));
             } else {
-              if (debug) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Found local face %" PetscInt_FMT "\n", rank, join[0]));
+              if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Found local face %" PetscInt_FMT "\n", rank, join[0]));
               PetscCall(PetscHMapISet(claimshash, join[0], faceInd));
             }
-          } else {
-            if (debug) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Failed to find face\n", rank));
-          }
+          } else if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Failed to find face\n", rank));
           PetscCall(DMPlexRestoreJoin(dm, Np + 1, points, &joinSize, &join));
         } else {
-          if (debug) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    No claim for point %" PetscInt_FMT "\n", rank, r));
+          if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    No claim for point %" PetscInt_FMT "\n", rank, r));
           d += claims[off + d].index + 1;
         }
       }
     }
-    if (debug) PetscCall(PetscSynchronizedFlush(comm, NULL));
+    if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedFlush(comm, NULL));
     /* Step 6) Create new pointSF from hashed claims */
     PetscCall(PetscHMapIGetSize(claimshash, &NlNew));
     PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
     PetscCall(PetscMalloc1(Nl + NlNew, &localPointsNew));
     PetscCall(PetscMalloc1(Nl + NlNew, &remotePointsNew));
-    for (l = 0; l < Nl; ++l) {
+    for (PetscInt l = 0; l < Nl; ++l) {
       localPointsNew[l]        = localPoints[l];
       remotePointsNew[l].index = remotePoints[l].index;
       remotePointsNew[l].rank  = remotePoints[l].rank;
@@ -1559,7 +1533,7 @@ PetscErrorCode DMPlexInterpolate(DM dm, DM *dmInt)
   DMPlexInterpolatedFlag interpolated;
   DM                     idm, odm = dm;
   PetscSF                sfPoint;
-  PetscInt               depth, dim, d;
+  PetscInt               depth, dim;
   const char            *name;
   PetscBool              flg = PETSC_TRUE;
 
@@ -1578,7 +1552,7 @@ PetscErrorCode DMPlexInterpolate(DM dm, DM *dmInt)
     PetscBool nonmanifold = PETSC_FALSE;
 
     PetscCall(PetscOptionsGetBool(NULL, dm->hdr.prefix, "-dm_plex_stratify_celltype", &nonmanifold, NULL));
-    if (nonmanifold) {
+    if (nonmanifold == PETSC_TRUE) {
       do {
         const char *prefix;
         PetscInt    pStart, pEnd, pdepth;
@@ -1610,7 +1584,7 @@ PetscErrorCode DMPlexInterpolate(DM dm, DM *dmInt)
             }
           }
         }
-        if (done) break;
+        if (done == PETSC_TRUE) break;
         /* Create interpolated mesh */
         PetscCall(DMCreate(PetscObjectComm((PetscObject)dm), &idm));
         PetscCall(DMSetType(idm, DMPLEX));
@@ -1632,7 +1606,7 @@ PetscErrorCode DMPlexInterpolate(DM dm, DM *dmInt)
         odm = idm;
       } while (1);
     } else {
-      for (d = 1; d < dim; ++d) {
+      for (PetscInt d = 1; d < dim; ++d) {
         const char *prefix;
 
         /* Create interpolated mesh */
@@ -1661,7 +1635,7 @@ PetscErrorCode DMPlexInterpolate(DM dm, DM *dmInt)
     PetscCall(DMPlexCopyCoordinates(dm, idm));
     PetscCall(DMCopyLabels(dm, idm, PETSC_COPY_VALUES, PETSC_FALSE, DM_COPY_LABELS_FAIL));
     PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_interpolate_orient_interfaces", &flg, NULL));
-    if (flg) PetscCall(DMPlexOrientInterface_Internal(idm));
+    if (flg == PETSC_TRUE) PetscCall(DMPlexOrientInterface_Internal(idm));
   }
   /* This function makes the mesh fully interpolated on all ranks */
   {
@@ -1700,8 +1674,7 @@ PetscErrorCode DMPlexCopyCoordinates(DM dmA, DM dmB)
   VecType      vtype;
   PetscSection coordSectionA, coordSectionB;
   PetscScalar *coordsA, *coordsB;
-  PetscInt     spaceDim, Nf, vStartA, vStartB, vEndA, vEndB, coordSizeB, v, d;
-  PetscInt     cStartA, cEndA, cStartB, cEndB, cS, cE, cdim;
+  PetscInt     spaceDim, Nf, vStartA, vStartB, vEndA, vEndB, coordSizeB, d, cStartA, cEndA, cStartB, cEndB, cS, cE, cdim;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dmA, DM_CLASSID, 1);
@@ -1746,7 +1719,7 @@ PetscErrorCode DMPlexCopyCoordinates(DM dmA, DM dmB)
   PetscCall(PetscSectionGetNumFields(coordSectionA, &Nf));
   if (!Nf) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(Nf <= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "The number of coordinate fields must be 1, not %" PetscInt_FMT, Nf);
-  if (!coordSectionB) {
+  if (coordSectionB == NULL) {
     PetscInt dim;
 
     PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)coordSectionA), &coordSectionB));
@@ -1761,7 +1734,7 @@ PetscErrorCode DMPlexCopyCoordinates(DM dmA, DM dmB)
   cS = vStartB;
   cE = vEndB;
   PetscCall(PetscSectionSetChart(coordSectionB, cS, cE));
-  for (v = vStartB; v < vEndB; ++v) {
+  for (PetscInt v = vStartB; v < vEndB; ++v) {
     PetscCall(PetscSectionSetDof(coordSectionB, v, spaceDim));
     PetscCall(PetscSectionSetFieldDof(coordSectionB, v, 0, spaceDim));
   }
@@ -1777,7 +1750,7 @@ PetscErrorCode DMPlexCopyCoordinates(DM dmA, DM dmB)
   PetscCall(VecSetType(coordinatesB, vtype));
   PetscCall(VecGetArray(coordinatesA, &coordsA));
   PetscCall(VecGetArray(coordinatesB, &coordsB));
-  for (v = 0; v < vEndB - vStartB; ++v) {
+  for (PetscInt v = 0; v < vEndB - vStartB; ++v) {
     PetscInt offA, offB;
 
     PetscCall(PetscSectionGetOffset(coordSectionA, v + vStartA, &offA));
@@ -1816,7 +1789,7 @@ PetscErrorCode DMPlexUninterpolate(DM dm, DM *dmUnint)
 {
   DMPlexInterpolatedFlag interpolated;
   DM                     udm;
-  PetscInt               dim, vStart, vEnd, cStart, cEnd, c, maxConeSize = 0, *cone;
+  PetscInt               dim, vStart, vEnd, cStart, cEnd, maxConeSize = 0, *cone;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
@@ -1837,11 +1810,11 @@ PetscErrorCode DMPlexUninterpolate(DM dm, DM *dmUnint)
   PetscCall(DMSetType(udm, DMPLEX));
   PetscCall(DMSetDimension(udm, dim));
   PetscCall(DMPlexSetChart(udm, cStart, vEnd));
-  for (c = cStart; c < cEnd; ++c) {
-    PetscInt *closure = NULL, closureSize, cl, coneSize = 0;
+  for (PetscInt c = cStart; c < cEnd; ++c) {
+    PetscInt *closure = NULL, closureSize, coneSize = 0;
 
     PetscCall(DMPlexGetTransitiveClosure(dm, c, PETSC_TRUE, &closureSize, &closure));
-    for (cl = 0; cl < closureSize * 2; cl += 2) {
+    for (PetscInt cl = 0; cl < closureSize * 2; cl += 2) {
       const PetscInt p = closure[cl];
 
       if (p >= vStart && p < vEnd) ++coneSize;
@@ -1852,11 +1825,11 @@ PetscErrorCode DMPlexUninterpolate(DM dm, DM *dmUnint)
   }
   PetscCall(DMSetUp(udm));
   PetscCall(PetscMalloc1(maxConeSize, &cone));
-  for (c = cStart; c < cEnd; ++c) {
-    PetscInt *closure = NULL, closureSize, cl, coneSize = 0;
+  for (PetscInt c = cStart; c < cEnd; ++c) {
+    PetscInt *closure = NULL, closureSize, coneSize = 0;
 
     PetscCall(DMPlexGetTransitiveClosure(dm, c, PETSC_TRUE, &closureSize, &closure));
-    for (cl = 0; cl < closureSize * 2; cl += 2) {
+    for (PetscInt cl = 0; cl < closureSize * 2; cl += 2) {
       const PetscInt p = closure[cl];
 
       if (p >= vStart && p < vEnd) cone[coneSize++] = p;
@@ -1874,8 +1847,7 @@ PetscErrorCode DMPlexUninterpolate(DM dm, DM *dmUnint)
     const PetscInt    *localPoints;
     PetscSFNode       *remotePointsUn;
     PetscInt          *localPointsUn;
-    PetscInt           numRoots, numLeaves, l;
-    PetscInt           numLeavesUn = 0, n = 0;
+    PetscInt           numRoots, numLeaves, numLeavesUn = 0, n = 0;
 
     /* Get original SF information */
     PetscCall(DMGetPointSF(dm, &sfPoint));
@@ -1884,7 +1856,7 @@ PetscErrorCode DMPlexUninterpolate(DM dm, DM *dmUnint)
     PetscCall(PetscSFGetGraph(sfPoint, &numRoots, &numLeaves, &localPoints, &remotePoints));
     if (numRoots >= 0) {
       /* Allocate space for cells and vertices */
-      for (l = 0; l < numLeaves; ++l) {
+      for (PetscInt l = 0; l < numLeaves; ++l) {
         const PetscInt p = localPoints[l];
 
         if ((vStart <= p && p < vEnd) || (cStart <= p && p < cEnd)) numLeavesUn++;
@@ -1892,7 +1864,7 @@ PetscErrorCode DMPlexUninterpolate(DM dm, DM *dmUnint)
       /* Fill in leaves */
       PetscCall(PetscMalloc1(numLeavesUn, &remotePointsUn));
       PetscCall(PetscMalloc1(numLeavesUn, &localPointsUn));
-      for (l = 0; l < numLeaves; l++) {
+      for (PetscInt l = 0; l < numLeaves; l++) {
         const PetscInt p = localPoints[l];
 
         if ((vStart <= p && p < vEnd) || (cStart <= p && p < cEnd)) {
@@ -1920,7 +1892,7 @@ PetscErrorCode DMPlexUninterpolate(DM dm, DM *dmUnint)
 
 static PetscErrorCode DMPlexIsInterpolated_Internal(DM dm, DMPlexInterpolatedFlag *interpolated)
 {
-  PetscInt coneSize, depth, dim, h, p, pStart, pEnd;
+  PetscInt coneSize, depth, dim, pStart, pEnd;
   MPI_Comm comm;
 
   PetscFunctionBegin;
@@ -1934,7 +1906,7 @@ static PetscErrorCode DMPlexIsInterpolated_Internal(DM dm, DMPlexInterpolatedFla
 
     /* Check points at height = dim are vertices (have no cones) */
     PetscCall(DMPlexGetHeightStratum(dm, dim, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; p++) {
+    for (PetscInt p = pStart; p < pEnd; p++) {
       PetscCall(DMPlexGetConeSize(dm, p, &coneSize));
       if (coneSize) {
         *interpolated = DMPLEX_INTERPOLATED_PARTIAL;
@@ -1943,9 +1915,9 @@ static PetscErrorCode DMPlexIsInterpolated_Internal(DM dm, DMPlexInterpolatedFla
     }
 
     /* Check points at height < dim have cones */
-    for (h = 0; h < dim; h++) {
+    for (PetscInt h = 0; h < dim; h++) {
       PetscCall(DMPlexGetHeightStratum(dm, h, &pStart, &pEnd));
-      for (p = pStart; p < pEnd; p++) {
+      for (PetscInt p = pStart; p < pEnd; p++) {
         PetscCall(DMPlexGetConeSize(dm, p, &coneSize));
         if (!coneSize) {
           *interpolated = DMPLEX_INTERPOLATED_PARTIAL;
@@ -1953,11 +1925,8 @@ static PetscErrorCode DMPlexIsInterpolated_Internal(DM dm, DMPlexInterpolatedFla
         }
       }
     }
-  } else if (depth == 1) {
-    *interpolated = DMPLEX_INTERPOLATED_NONE;
-  } else {
-    *interpolated = DMPLEX_INTERPOLATED_PARTIAL;
-  }
+  } else if (depth == 1) *interpolated = DMPLEX_INTERPOLATED_NONE;
+  else *interpolated = DMPLEX_INTERPOLATED_PARTIAL;
 finish:
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2003,13 +1972,12 @@ PetscErrorCode DMPlexIsInterpolated(DM dm, DMPlexInterpolatedFlag *interpolated)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(interpolated, 2);
-  if (plex->interpolated < 0) {
-    PetscCall(DMPlexIsInterpolated_Internal(dm, &plex->interpolated));
-  } else if (PetscDefined(USE_DEBUG)) {
+  if (plex->interpolated < 0) PetscCall(DMPlexIsInterpolated_Internal(dm, &plex->interpolated));
+  else if (PetscDefined(USE_DEBUG)) {
     DMPlexInterpolatedFlag flg;
 
     PetscCall(DMPlexIsInterpolated_Internal(dm, &flg));
-    PetscCheck(plex->tr || flg == plex->interpolated, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Stashed DMPlexInterpolatedFlag %s is inconsistent with current %s", DMPlexInterpolatedFlags[plex->interpolated], DMPlexInterpolatedFlags[flg]);
+    PetscCheck(plex->tr != NULL || flg == plex->interpolated, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Stashed DMPlexInterpolatedFlag %s is inconsistent with current %s", DMPlexInterpolatedFlags[plex->interpolated], DMPlexInterpolatedFlags[flg]);
   }
   *interpolated = plex->interpolated;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2063,7 +2031,7 @@ PetscErrorCode DMPlexIsInterpolatedCollective(DM dm, DMPlexInterpolatedFlag *int
     PetscCallMPI(MPIU_Allreduce(&plex->interpolatedCollective, &min, 1, MPIU_ENUM, MPI_MIN, comm));
     PetscCallMPI(MPIU_Allreduce(&plex->interpolatedCollective, &max, 1, MPIU_ENUM, MPI_MAX, comm));
     if (min != max) plex->interpolatedCollective = DMPLEX_INTERPOLATED_MIXED;
-    if (debug) {
+    if (debug == PETSC_TRUE) {
       PetscMPIInt rank;
 
       PetscCallMPI(MPI_Comm_rank(comm, &rank));

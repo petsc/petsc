@@ -69,7 +69,8 @@ PETSC_INTERN PetscErrorCode MatRestoreRow_SeqAIJ(Mat, PetscInt, PetscInt *, Pets
 
 PETSC_INTERN PetscErrorCode MatReorderForNonzeroDiagonal_SeqAIJ(Mat mat, PetscReal abstol, IS ris, IS cis)
 {
-  PetscInt     prow, k, nz, n, repl, *j, *col, *row, m, *icol, nnz, *jj, kk;
+  PetscInt     k, nz, n, repl, m, nnz;
+  PetscInt    *j, *col, *row, *icol, *jj;
   PetscScalar *v, *vv;
   PetscReal    repla;
   IS           icis;
@@ -82,7 +83,7 @@ PETSC_INTERN PetscErrorCode MatReorderForNonzeroDiagonal_SeqAIJ(Mat mat, PetscRe
   icol = ((IS_General *)icis->data)->idx;
   PetscCall(MatGetSize(mat, &m, &n));
 
-  for (prow = 0; prow < n; prow++) {
+  for (PetscInt prow = 0; prow < n; prow++) {
     PetscCall(MatGetRow_SeqAIJ(mat, row[prow], &nz, &j, &v));
     for (k = 0; k < nz; k++) {
       if (icol[j[k]] == prow) break;
@@ -112,7 +113,7 @@ PETSC_INTERN PetscErrorCode MatReorderForNonzeroDiagonal_SeqAIJ(Mat mat, PetscRe
           /* See if this one will work */
           repl = icol[j[k]];
           PetscCall(MatGetRow_SeqAIJ(mat, row[repl], &nnz, &jj, &vv));
-          for (kk = 0; kk < nnz; kk++) {
+          for (PetscInt kk = 0; kk < nnz; kk++) {
             if (icol[jj[kk]] == prow && PetscAbsScalar(vv[kk]) > abstol) {
               PetscCall(MatRestoreRow_SeqAIJ(mat, row[repl], &nnz, &jj, &vv));
               SWAP(icol[col[prow]], icol[col[repl]]);
@@ -129,7 +130,7 @@ PETSC_INTERN PetscErrorCode MatReorderForNonzeroDiagonal_SeqAIJ(Mat mat, PetscRe
       */
       for (k = prow + 1; k < n; k++) {
         PetscCall(MatGetRow_SeqAIJ(mat, row[k], &nnz, &jj, &vv));
-        for (kk = 0; kk < nnz; kk++) {
+        for (PetscInt kk = 0; kk < nnz; kk++) {
           if (icol[jj[kk]] == prow && PetscAbsScalar(vv[kk]) > abstol) {
             /* found a row */
             SWAP(row[prow], row[k]);

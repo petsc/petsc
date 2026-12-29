@@ -47,8 +47,7 @@ PetscErrorCode ReadCGNSDM(MPI_Comm comm, const char filename[], DM *dm)
 
   { // Setup fe to load in the initial condition data
     PetscFE        fe;
-    PetscInt       dim, cStart, cEnd;
-    PetscInt       ctInt, mincti, maxcti;
+    PetscInt       dim, cStart, cEnd, ctInt, mincti, maxcti;
     DMPolytopeType dm_polytope, cti;
 
     PetscCall(DMGetDimension(*dm, &dim));

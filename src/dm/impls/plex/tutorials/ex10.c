@@ -20,14 +20,14 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 static PetscErrorCode CreateDomainLabel(DM dm)
 {
   DMLabel  label;
-  PetscInt cStart, cEnd, c;
+  PetscInt cStart, cEnd;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetCoordinatesLocalSetUp(dm));
   PetscCall(DMCreateLabel(dm, "Cell Sets"));
   PetscCall(DMGetLabel(dm, "Cell Sets", &label));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     PetscReal centroid[3], volume, x, y;
 
     PetscCall(DMPlexComputeCellGeometryFVM(dm, c, &volume, centroid, NULL));
@@ -56,13 +56,13 @@ static PetscErrorCode AdaptMesh(DM *dm, AppCtx *ctx)
   const PetscInt *values;
   PetscReal      *volConst; /* Volume constraints for each label value */
   PetscReal       ratio;
-  PetscInt        dim, Nv, v, cStart, cEnd, c;
+  PetscInt        dim, Nv, cStart, cEnd;
   PetscBool       adapt = PETSC_TRUE;
 
   PetscFunctionBeginUser;
-  if (!ctx->adapt) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ctx->adapt == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMHasLabel(*dm, "Cell Sets", &hasLabel));
-  if (!hasLabel) PetscCall(CreateDomainLabel(*dm));
+  if (hasLabel == PETSC_FALSE) PetscCall(CreateDomainLabel(*dm));
   PetscCall(DMGetDimension(*dm, &dim));
   ratio = PetscPowRealInt(0.5, dim);
   /* Get volume constraints */
@@ -75,7 +75,7 @@ static PetscErrorCode AdaptMesh(DM *dm, AppCtx *ctx)
   PetscCall(ISGetLocalSize(valueIS, &Nv));
   PetscCall(ISGetIndices(valueIS, &values));
   PetscCall(PetscMalloc1(Nv, &volConst));
-  for (v = 0; v < Nv; ++v) {
+  for (PetscInt v = 0; v < Nv; ++v) {
     char opt[128];
 
     volConst[v] = PETSC_MAX_REAL;
@@ -85,7 +85,7 @@ static PetscErrorCode AdaptMesh(DM *dm, AppCtx *ctx)
   PetscCall(ISRestoreIndices(valueIS, &values));
   PetscCall(ISDestroy(&valueIS));
   /* Adapt mesh iteratively */
-  while (adapt) {
+  while (adapt == PETSC_TRUE) {
     DM       dmAdapt;
     DMLabel  adaptLabel;
     PetscInt nAdapt[2];
@@ -94,7 +94,7 @@ static PetscErrorCode AdaptMesh(DM *dm, AppCtx *ctx)
     nAdapt[0] = nAdapt[1] = 0;
     /* Adaptation is not preserving the domain label */
     PetscCall(DMHasLabel(dmCur, "Cell Sets", &hasLabel));
-    if (!hasLabel) PetscCall(CreateDomainLabel(dmCur));
+    if (hasLabel == PETSC_FALSE) PetscCall(CreateDomainLabel(dmCur));
     PetscCall(DMGetLabel(dmCur, "Cell Sets", &label));
     PetscCall(DMLabelGetValueIS(label, &vIS));
     PetscCall(ISDuplicate(vIS, &valueIS));
@@ -106,7 +106,7 @@ static PetscErrorCode AdaptMesh(DM *dm, AppCtx *ctx)
     /* Construct adaptation label */
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, "adapt", &adaptLabel));
     PetscCall(DMPlexGetHeightStratum(dmCur, 0, &cStart, &cEnd));
-    for (c = cStart; c < cEnd; ++c) {
+    for (PetscInt c = cStart; c < cEnd; ++c) {
       PetscReal volume, centroid[3];
       PetscInt  value, vidx;
 

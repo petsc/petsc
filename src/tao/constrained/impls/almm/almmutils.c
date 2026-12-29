@@ -58,7 +58,7 @@ PetscErrorCode TaoALMMSetType_Private(Tao tao, TaoALMMType type)
   TAO_ALMM *auglag = (TAO_ALMM *)tao->data;
 
   PetscFunctionBegin;
-  PetscCheck(!tao->setupcalled, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoALMMSetType() must be called before TaoSetUp()");
+  PetscCheck(tao->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoALMMSetType() must be called before TaoSetUp()");
   auglag->type = type;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -124,18 +124,18 @@ PetscErrorCode TaoALMMSetSubsolver_Private(Tao tao, Tao subsolver)
 
   PetscFunctionBegin;
   if (subsolver == auglag->subsolver) PetscFunctionReturn(PETSC_SUCCESS);
-  if (tao->bounded) {
+  if (tao->bounded == PETSC_TRUE) {
     PetscCall(PetscObjectTypeCompareAny((PetscObject)subsolver, &compatible, TAOSHELL, TAOBNCG, TAOBQNLS, TAOBQNKLS, TAOBQNKTR, TAOBQNKTL, ""));
-    PetscCheck(compatible, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "Subsolver must be a bound-constrained first-order method");
+    PetscCheck(compatible == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "Subsolver must be a bound-constrained first-order method");
   } else {
     PetscCall(PetscObjectTypeCompareAny((PetscObject)subsolver, &compatible, TAOSHELL, TAOCG, TAOLMVM, TAOBNCG, TAOBQNLS, TAOBQNKLS, TAOBQNKTR, TAOBQNKTL, ""));
-    PetscCheck(compatible, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "Subsolver must be a first-order method");
+    PetscCheck(compatible == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "Subsolver must be a first-order method");
   }
-  PetscCheck(compatible, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "Subsolver must be a first-order method");
+  PetscCheck(compatible == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "Subsolver must be a first-order method");
   PetscCall(PetscObjectReference((PetscObject)subsolver));
   PetscCall(TaoDestroy(&auglag->subsolver));
   auglag->subsolver = subsolver;
-  if (tao->setupcalled) {
+  if (tao->setupcalled == PETSC_TRUE) {
     PetscCall(TaoSetSolution(auglag->subsolver, auglag->P));
     PetscCall(TaoSetObjective(auglag->subsolver, TaoALMMSubsolverObjective_Private, (void *)auglag));
     PetscCall(TaoSetObjectiveAndGradient(auglag->subsolver, NULL, TaoALMMSubsolverObjectiveAndGradient_Private, (void *)auglag));
@@ -177,7 +177,7 @@ PetscErrorCode TaoALMMGetMultipliers_Private(Tao tao, Vec *Y)
   TAO_ALMM *auglag = (TAO_ALMM *)tao->data;
 
   PetscFunctionBegin;
-  PetscCheck(tao->setupcalled, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoSetUp() must be called first for scatters to be constructed");
+  PetscCheck(tao->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoSetUp() must be called first for scatters to be constructed");
   *Y = auglag->Y;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -225,24 +225,15 @@ PetscErrorCode TaoALMMSetMultipliers_Private(Tao tao, Vec Y)
   /* no-op if user provides vector from TaoALMMGetMultipliers() */
   if (Y == auglag->Y) PetscFunctionReturn(PETSC_SUCCESS);
   /* make sure vector type is same as equality and inequality constraints */
-  if (tao->eq_constrained) {
-    PetscCall(VecGetType(tao->constraints_equality, &Ytype));
-  } else {
-    PetscCall(VecGetType(tao->constraints_inequality, &Ytype));
-  }
+  if (tao->eq_constrained == PETSC_TRUE) PetscCall(VecGetType(tao->constraints_equality, &Ytype));
+  else PetscCall(VecGetType(tao->constraints_inequality, &Ytype));
   PetscCall(PetscObjectTypeCompare((PetscObject)Y, Ytype, &same));
-  PetscCheck(same, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "Given vector for multipliers is not the same type as constraint vectors");
+  PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "Given vector for multipliers is not the same type as constraint vectors");
   /* make sure global size matches sum of equality and inequality */
-  if (tao->eq_constrained) {
-    PetscCall(VecGetSize(tao->constraints_equality, &Neq));
-  } else {
-    Neq = 0;
-  }
-  if (tao->ineq_constrained) {
-    PetscCall(VecGetSize(tao->constraints_inequality, &Nineq));
-  } else {
-    Nineq = 0;
-  }
+  if (tao->eq_constrained == PETSC_TRUE) PetscCall(VecGetSize(tao->constraints_equality, &Neq));
+  else Neq = 0;
+  if (tao->ineq_constrained == PETSC_TRUE) PetscCall(VecGetSize(tao->constraints_inequality, &Nineq));
+  else Nineq = 0;
   N = Neq + Nineq;
   PetscCall(VecGetSize(Y, &Nuser));
   PetscCheck(Nuser == N, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "Given vector has wrong global size");
@@ -263,7 +254,7 @@ PetscErrorCode TaoALMMSetMultipliers_Private(Tao tao, Vec Y)
   auglag->Y = Y;
   /* if there are both types of constraints and the solver has already been set up,
      then we need to regenerate VecScatter objects for the new combined dual vector */
-  if (tao->setupcalled && tao->eq_constrained && tao->ineq_constrained) {
+  if (tao->setupcalled == PETSC_TRUE && tao->eq_constrained == PETSC_TRUE && tao->ineq_constrained == PETSC_TRUE) {
     PetscCall(VecDestroy(&auglag->C));
     PetscCall(VecDuplicate(auglag->Y, &auglag->C));
     PetscCall(VecScatterDestroy(&auglag->Yscatter[0]));
@@ -302,10 +293,10 @@ PetscErrorCode TaoALMMGetPrimalIS_Private(Tao tao, IS *opt_is, IS *slack_is)
   TAO_ALMM *auglag = (TAO_ALMM *)tao->data;
 
   PetscFunctionBegin;
-  PetscCheck(tao->ineq_constrained, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Primal space has index sets only for inequality constrained problems");
-  PetscCheck(tao->setupcalled, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoSetUp() must be called first for index sets to be constructed");
-  if (opt_is) *opt_is = auglag->Pis[0];
-  if (slack_is) *slack_is = auglag->Pis[1];
+  PetscCheck(tao->ineq_constrained == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Primal space has index sets only for inequality constrained problems");
+  PetscCheck(tao->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoSetUp() must be called first for index sets to be constructed");
+  if (opt_is != NULL) *opt_is = auglag->Pis[0];
+  if (slack_is != NULL) *slack_is = auglag->Pis[1];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -339,9 +330,9 @@ PetscErrorCode TaoALMMGetDualIS_Private(Tao tao, IS *eq_is, IS *ineq_is)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  PetscCheck(tao->ineq_constrained && tao->ineq_constrained, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Dual space has index sets only when problem has both equality and inequality constraints");
-  PetscCheck(tao->setupcalled, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoSetUp() must be called first for index sets to be constructed");
-  if (eq_is) *eq_is = auglag->Yis[0];
-  if (ineq_is) *ineq_is = auglag->Yis[1];
+  PetscCheck(tao->ineq_constrained == PETSC_TRUE && tao->ineq_constrained == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Dual space has index sets only when problem has both equality and inequality constraints");
+  PetscCheck(tao->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoSetUp() must be called first for index sets to be constructed");
+  if (eq_is != NULL) *eq_is = auglag->Yis[0];
+  if (ineq_is != NULL) *ineq_is = auglag->Yis[1];
   PetscFunctionReturn(PETSC_SUCCESS);
 }

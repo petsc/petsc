@@ -44,27 +44,27 @@ static PetscErrorCode MatSetUp_Preallocator(Mat A)
 static PetscErrorCode MatSetValues_Preallocator(Mat A, PetscInt m, const PetscInt *rows, PetscInt n, const PetscInt *cols, const PetscScalar *values, InsertMode addv)
 {
   Mat_Preallocator *p = (Mat_Preallocator *)A->data;
-  PetscInt          rStart, rEnd, r, cStart, cEnd, c, bs;
+  PetscInt          rStart, rEnd, cStart, cEnd, bs;
 
   PetscFunctionBegin;
   PetscCall(MatGetBlockSize(A, &bs));
   PetscCall(MatGetOwnershipRange(A, &rStart, &rEnd));
   PetscCall(MatGetOwnershipRangeColumn(A, &cStart, &cEnd));
-  for (r = 0; r < m; ++r) {
+  for (PetscInt r = 0; r < m; ++r) {
     PetscHashIJKey key;
     PetscBool      missing;
 
     key.i = rows[r];
     if (key.i < 0) continue;
-    if (key.i < rStart || key.i >= rEnd) {
-      PetscCall(MatStashValuesRow_Private(&A->stash, key.i, n, cols, values, PETSC_FALSE));
-    } else { /* Hash table is for blocked rows/cols */
+    if (key.i < rStart || key.i >= rEnd) PetscCall(MatStashValuesRow_Private(&A->stash, key.i, n, cols, values, PETSC_FALSE));
+    else {
+      // Hash table is for blocked rows/cols
       key.i = rows[r] / bs;
-      for (c = 0; c < n; ++c) {
+      for (PetscInt c = 0; c < n; ++c) {
         key.j = cols[c] / bs;
         if (key.j < 0) continue;
         PetscCall(PetscHSetIJQueryAdd(p->ht, key, &missing));
-        if (missing) {
+        if (missing == PETSC_TRUE) {
           if (key.j >= cStart / bs && key.j < cEnd / bs) {
             ++p->dnz[key.i - rStart / bs];
             if (key.j >= key.i) ++p->dnzu[key.i - rStart / bs];
@@ -94,7 +94,7 @@ static PetscErrorCode MatAssemblyEnd_Preallocator(Mat A, MatAssemblyType type)
 {
   PetscScalar *val;
   PetscInt    *row, *col;
-  PetscInt     i, j, rstart, ncols, flg;
+  PetscInt     j, rstart, ncols, flg;
   PetscMPIInt  n;
 
   PetscFunctionBegin;
@@ -102,7 +102,7 @@ static PetscErrorCode MatAssemblyEnd_Preallocator(Mat A, MatAssemblyType type)
     PetscCall(MatStashScatterGetMesg_Private(&A->stash, &n, &row, &col, &val, &flg));
     if (!flg) break;
 
-    for (i = 0; i < n;) {
+    for (PetscInt i = 0; i < n;) {
       /* Now identify the consecutive vals belonging to the same row */
       for (j = i, rstart = row[j]; j < n; j++) {
         if (row[j] != rstart) break;
@@ -124,14 +124,14 @@ static PetscErrorCode MatPreallocatorPreallocate_Preallocator(Mat mat, PetscBool
   PetscInt          bs;
 
   PetscFunctionBegin;
-  PetscCheck(!p->used, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "MatPreallocatorPreallocate() can only be used once for a give MatPreallocator object. Consider using MatDuplicate() after preallocation.");
+  PetscCheck(p->used == PETSC_FALSE, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "MatPreallocatorPreallocate() can only be used once for a give MatPreallocator object. Consider using MatDuplicate() after preallocation.");
   p->used = PETSC_TRUE;
-  if (!fill) PetscCall(PetscHSetIJDestroy(&p->ht));
+  if (fill == PETSC_FALSE) PetscCall(PetscHSetIJDestroy(&p->ht));
   PetscCall(MatGetBlockSize(mat, &bs));
   PetscCall(MatXAIJSetPreallocation(A, bs, p->dnz, p->onz, p->dnzu, p->onzu));
   PetscCall(MatSetUp(A));
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_TRUE));
-  if (fill) {
+  if (fill == PETSC_TRUE) {
     PetscHashIter   hi;
     PetscHashIJKey  key;
     PetscScalar    *zeros = NULL;
@@ -161,10 +161,9 @@ static PetscErrorCode MatPreallocatorPreallocate_Preallocator(Mat mat, PetscBool
     }
     PetscCall(PetscHSetIJDestroy(&p->ht));
 
-    if (!A->structure_only) PetscCall(PetscCalloc1(maxrow * bs * bs, &zeros));
+    if (A->structure_only == PETSC_FALSE) PetscCall(PetscCalloc1(maxrow * bs * bs, &zeros));
     for (PetscInt i = 0; i < rEnd - rStart; i++) {
-      PetscInt grow = rStart + i;
-      PetscInt end = rowstarts[i], start = end - p->dnz[i] - p->onz[i];
+      PetscInt grow = rStart + i, end = rowstarts[i], start = end - p->dnz[i] - p->onz[i];
       PetscCall(PetscSortInt(end - start, PetscSafePointerPlusOffset(cols, start)));
       PetscCall(MatSetValuesBlocked(A, 1, &grow, end - start, PetscSafePointerPlusOffset(cols, start), zeros, INSERT_VALUES));
     }

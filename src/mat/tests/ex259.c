@@ -17,7 +17,7 @@ PetscErrorCode ex1_nonsquare_bs1(void)
   N = 12;
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-type", type, sizeof(type), &flg));
-  if (flg) PetscCall(MatSetType(A, type));
+  if (flg == PETSC_TRUE) PetscCall(MatSetType(A, type));
   else PetscCall(MatSetType(A, MATAIJ));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, M, N));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-bs", &bs, NULL));

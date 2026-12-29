@@ -4,7 +4,7 @@ static char help[] = "Tests 1D Gauss-Lobatto-Legendre discretization on [-1, 1].
 
 int main(int argc, char **argv)
 {
-  PetscInt   n = 3, i;
+  PetscInt   n = 3;
   PetscReal *la_nodes, *la_weights, *n_nodes, *n_weights;
 
   PetscFunctionBeginUser;
@@ -25,7 +25,7 @@ int main(int argc, char **argv)
   PetscCall(PetscRealView(n, n_nodes, PETSC_VIEWER_STDOUT_SELF));
   PetscCall(PetscRealView(n, n_weights, PETSC_VIEWER_STDOUT_SELF));
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     la_nodes[i] -= n_nodes[i];
     la_weights[i] -= n_weights[i];
   }

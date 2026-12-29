@@ -116,8 +116,8 @@ static void RDMaterialEnergy_Saha(RD rd, const RDNode *n, PetscScalar *inEm, RDN
     b_t = -b * chi_t + 1.5 * b / chi * chi_t, c = -b, c_t = -b_t;
   QuadraticSolve(a, a_t, b, b_t, c, c_t, &alpha, &alpha_t);      /* Solve Eq 7 for alpha */
   Em = rd->k * T / rd->m_p * (1.5 * (1. + alpha) + alpha * chi); /* Eq 6 */
-  if (inEm) *inEm = Em;
-  if (dEm) {
+  if (inEm != NULL) *inEm = Em;
+  if (dEm != NULL) {
     dEm->E = 0;
     dEm->T = Em / T * T_t + rd->k * T / rd->m_p * (1.5 * alpha_t + alpha_t * chi + alpha * chi_t);
   }
@@ -127,8 +127,8 @@ static void RDMaterialEnergy_Reduced(RD rd, const RDNode *n, PetscScalar *Em, RD
 {
   PetscScalar alpha, alpha_t, T = n->T, T_t = 1., chi = -0.3 / T, chi_t = -chi / T * T_t, a = 1., a_t = 0., b = PetscExpScalar(chi), b_t = b * chi_t, c = -b, c_t = -b_t;
   QuadraticSolve(a, a_t, b, b_t, c, c_t, &alpha, &alpha_t);
-  if (Em) *Em = (1. + alpha) * T + 0.3 * alpha;
-  if (dEm) {
+  if (Em != NULL) *Em = (1. + alpha) * T + 0.3 * alpha;
+  if (dEm != NULL) {
     dEm->E = 0;
     dEm->T = alpha_t * T + (1. + alpha) * T_t + 0.3 * alpha_t;
   }
@@ -155,11 +155,11 @@ static void RDDiffusionCoefficient(RD rd, PetscBool limit, RDNode *n, RDNode *nx
   dxdenom.E = (int)limit * (PetscRealPart(nx->E) < 0 ? -1. : 1.) / n->E;
   dxdenom.T = 0;
   *D_R      = rd->c / denom;
-  if (dD_R) {
+  if (dD_R != NULL) {
     dD_R->E = -rd->c / PetscSqr(denom) * ddenom.E;
     dD_R->T = -rd->c / PetscSqr(denom) * ddenom.T;
   }
-  if (dxD_R) {
+  if (dxD_R != NULL) {
     dxD_R->E = -rd->c / PetscSqr(denom) * dxdenom.E;
     dxD_R->T = -rd->c / PetscSqr(denom) * dxdenom.T;
   }
@@ -168,7 +168,6 @@ static void RDDiffusionCoefficient(RD rd, PetscBool limit, RDNode *n, RDNode *nx
 static PetscErrorCode RDStateView(RD rd, Vec X, Vec Xdot, Vec F)
 {
   DMDALocalInfo info;
-  PetscInt      i;
   const RDNode *x, *xdot, *f;
   MPI_Comm      comm;
 
@@ -178,7 +177,7 @@ static PetscErrorCode RDStateView(RD rd, Vec X, Vec Xdot, Vec F)
   PetscCall(DMDAVecGetArrayRead(rd->da, X, (void *)&x));
   PetscCall(DMDAVecGetArrayRead(rd->da, Xdot, (void *)&xdot));
   PetscCall(DMDAVecGetArrayRead(rd->da, F, (void *)&f));
-  for (i = info.xs; i < info.xs + info.xm; i++) {
+  for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
     PetscCall(PetscSynchronizedPrintf(comm, "x[%" PetscInt_FMT "] (%10.2G,%10.2G) (%10.2G,%10.2G) (%10.2G,%10.2G)\n", i, (double)PetscRealPart(x[i].E), (double)PetscRealPart(x[i].T), (double)PetscRealPart(xdot[i].E), (double)PetscRealPart(xdot[i].T),
                                       (double)PetscRealPart(f[i].E), (double)PetscRealPart(f[i].T)));
   }
@@ -192,7 +191,7 @@ static PetscErrorCode RDStateView(RD rd, Vec X, Vec Xdot, Vec F)
 static PetscScalar RDRadiation(RD rd, const RDNode *n, RDNode *dn)
 {
   PetscScalar sigma_p = rd->K_p * rd->rho * PetscPowScalar(n->T, -rd->beta), sigma_p_T = -rd->beta * sigma_p / n->T, tmp = 4. * rd->sigma_b * PetscSqr(PetscSqr(n->T)) / rd->c - n->E, tmp_E = -1., tmp_T = 4. * rd->sigma_b * 4 * n->T * (PetscSqr(n->T)) / rd->c, rad = sigma_p * rd->c * rd->rho * tmp, rad_E = sigma_p * rd->c * rd->rho * tmp_E, rad_T = rd->c * rd->rho * (sigma_p_T * tmp + sigma_p * tmp_T);
-  if (dn) {
+  if (dn != NULL) {
     dn->E = rad_E;
     dn->T = rad_T;
   }
@@ -227,7 +226,7 @@ static PetscScalar RDDiffusion(RD rd, PetscReal hx, const RDNode x[], PetscInt i
   dfluxR[0].T = (0.5 * dD_R.T - ihx * dxD_R.T) * nx_R.E;
   dfluxR[1].T = (0.5 * dD_R.T + ihx * dxD_R.T) * nx_R.E;
 
-  if (d) {
+  if (d != NULL) {
     d[0].E = -ihx * dfluxL[0].E;
     d[0].T = -ihx * dfluxL[0].T;
     d[1].E = ihx * (dfluxR[0].E - dfluxL[1].E);
@@ -258,12 +257,12 @@ static PetscErrorCode RDGetLocalArrays(RD rd, TS ts, Vec X, Vec Xdot, PetscReal 
     radiation system is inconvenient to write in explicit form because the ionization model is "on the left".
    */
   PetscCall(PetscObjectTypeCompare((PetscObject)ts, TSTHETA, &istheta));
-  if (istheta && rd->endpoint) PetscCall(TSThetaGetTheta(ts, Theta));
+  if (istheta == PETSC_TRUE && rd->endpoint == PETSC_TRUE) PetscCall(TSThetaGetTheta(ts, Theta));
   else *Theta = 1.;
 
   PetscCall(TSGetTimeStep(ts, dt));
-  PetscCall(VecWAXPY(*X0loc, -(*Theta) * (*dt), *Xloc_t, *Xloc));     /* back out the value at the start of this step */
-  if (rd->endpoint) PetscCall(VecWAXPY(*Xloc, *dt, *Xloc_t, *X0loc)); /* move the abscissa to the end of the step */
+  PetscCall(VecWAXPY(*X0loc, -(*Theta) * (*dt), *Xloc_t, *Xloc));                   /* back out the value at the start of this step */
+  if (rd->endpoint == PETSC_TRUE) PetscCall(VecWAXPY(*Xloc, *dt, *Xloc_t, *X0loc)); /* move the abscissa to the end of the step */
 
   PetscCall(DMDAVecGetArray(rd->da, *X0loc, x0));
   PetscCall(DMDAVecGetArray(rd->da, *Xloc, x));
@@ -305,7 +304,7 @@ static PetscErrorCode PETSC_UNUSED RDCheckDomain_Private(RD rd, TS ts, Vec X, Pe
   do { \
     PetscBool _in; \
     PetscCall(RDCheckDomain_Private(rd, ts, X, &_in)); \
-    if (!_in) PetscFunctionReturn(PETSC_SUCCESS); \
+    if (_in == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS); \
   } while (0)
 
 static PetscErrorCode RDIFunction_FD(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, PetscCtx ctx)
@@ -315,7 +314,6 @@ static PetscErrorCode RDIFunction_FD(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F,
   Vec           X0loc, Xloc, Xloc_t;
   PetscReal     hx, Theta, dt;
   DMDALocalInfo info;
-  PetscInt      i;
 
   PetscFunctionBeginUser;
   PetscCall(RDGetLocalArrays(rd, ts, X, Xdot, &Theta, &dt, &X0loc, &x0, &Xloc, &x, &Xloc_t, &xdot));
@@ -325,12 +323,12 @@ static PetscErrorCode RDIFunction_FD(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F,
 
   hx = rd->L / (info.mx - 1);
 
-  for (i = info.xs; i < info.xs + info.xm; i++) {
+  for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
     PetscReal   rho = rd->rho;
     PetscScalar Em_t, rad;
 
     rad = (1. - Theta) * RDRadiation(rd, &x0[i], NULL) + Theta * RDRadiation(rd, &x[i], NULL);
-    if (rd->endpoint) {
+    if (rd->endpoint == PETSC_TRUE) {
       PetscScalar Em0, Em1;
       RDMaterialEnergy(rd, &x0[i], &Em0, NULL);
       RDMaterialEnergy(rd, &x[i], &Em1, NULL);
@@ -345,7 +343,7 @@ static PetscErrorCode RDIFunction_FD(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F,
     f[i].T = hx * (rho * Em_t + rad);
 
     if (i == 0) { /* Left boundary condition */
-      PetscScalar D_R, bcTheta = rd->bcmidpoint ? Theta : 1.;
+      PetscScalar D_R, bcTheta = rd->bcmidpoint == PETSC_TRUE ? Theta : 1.;
       RDNode      n, nx;
 
       n.E  = (1. - bcTheta) * x0[0].E + bcTheta * x[0].E;
@@ -372,7 +370,7 @@ static PetscErrorCode RDIFunction_FD(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F,
   }
   PetscCall(RDRestoreLocalArrays(rd, &X0loc, &x0, &Xloc, &x, &Xloc_t, &xdot));
   PetscCall(DMDAVecRestoreArray(rd->da, F, &f));
-  if (rd->monitor_residual) PetscCall(RDStateView(rd, X, Xdot, F));
+  if (rd->monitor_residual == PETSC_TRUE) PetscCall(RDStateView(rd, X, Xdot, F));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -383,7 +381,6 @@ static PetscErrorCode RDIJacobian_FD(TS ts, PetscReal t, Vec X, Vec Xdot, PetscR
   Vec           X0loc, Xloc, Xloc_t;
   PetscReal     hx, Theta, dt;
   DMDALocalInfo info;
-  PetscInt      i;
 
   PetscFunctionBeginUser;
   PetscCall(RDGetLocalArrays(rd, ts, X, Xdot, &Theta, &dt, &X0loc, &x0, &Xloc, &x, &Xloc_t, &xdot));
@@ -391,7 +388,7 @@ static PetscErrorCode RDIJacobian_FD(TS ts, PetscReal t, Vec X, Vec Xdot, PetscR
   hx = rd->L / (info.mx - 1);
   PetscCall(MatZeroEntries(B));
 
-  for (i = info.xs; i < info.xs + info.xm; i++) {
+  for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
     PetscInt                  col[3];
     PetscReal                 rho = rd->rho;
     PetscScalar /*Em_t,rad,*/ K[2][6];
@@ -400,7 +397,7 @@ static PetscErrorCode RDIJacobian_FD(TS ts, PetscReal t, Vec X, Vec Xdot, PetscR
     /*rad = (1.-Theta)* */ RDRadiation(rd, &x0[i], NULL); /* + Theta* */
     RDRadiation(rd, &x[i], &drad);
 
-    if (rd->endpoint) {
+    if (rd->endpoint == PETSC_TRUE) {
       PetscScalar Em0, Em1;
       RDNode      dEm1;
       RDMaterialEnergy(rd, &x0[i], &Em0, NULL);
@@ -410,8 +407,7 @@ static PetscErrorCode RDIJacobian_FD(TS ts, PetscReal t, Vec X, Vec Xdot, PetscR
       dEm_t.T = dEm1.T / (Theta * dt);
     } else {
       const PetscScalar epsilon = x[i].T * PETSC_SQRT_MACHINE_EPSILON;
-      RDNode            n1;
-      RDNode            dEm, dEm1;
+      RDNode            n1, dEm, dEm1;
       PetscScalar       Em_TT;
 
       n1.E = x[i].E;
@@ -429,9 +425,8 @@ static PetscErrorCode RDIJacobian_FD(TS ts, PetscReal t, Vec X, Vec Xdot, PetscR
     PetscCall(PetscMemzero(K, sizeof(K)));
     /* Residuals are multiplied by the volume element (hx).  */
     if (i == 0) {
-      PetscScalar D, bcTheta = rd->bcmidpoint ? Theta : 1.;
-      RDNode      n, nx;
-      RDNode      dD, dxD;
+      PetscScalar D, bcTheta = rd->bcmidpoint == PETSC_TRUE ? Theta : 1.;
+      RDNode      n, nx, dD, dxD;
 
       n.E  = (1. - bcTheta) * x0[0].E + bcTheta * x[0].E;
       n.T  = (1. - bcTheta) * x0[0].T + bcTheta * x[0].T;
@@ -487,12 +482,11 @@ static PetscErrorCode RDIJacobian_FD(TS ts, PetscReal t, Vec X, Vec Xdot, PetscR
 /* Evaluate interpolants and derivatives at a select quadrature point */
 static void RDEvaluate(PetscReal interp[][2], PetscReal deriv[][2], PetscInt q, const RDNode x[], PetscInt i, RDNode *n, RDNode *nx)
 {
-  PetscInt j;
   n->E  = 0;
   n->T  = 0;
   nx->E = 0;
   nx->T = 0;
-  for (j = 0; j < 2; j++) {
+  for (PetscInt j = 0; j < 2; j++) {
     n->E += interp[q][j] * x[i + j].E;
     n->T += interp[q][j] * x[i + j].T;
     nx->E += deriv[q][j] * x[i + j].E;
@@ -505,7 +499,6 @@ static void RDEvaluate(PetscReal interp[][2], PetscReal deriv[][2], PetscInt q, 
 */
 static PetscErrorCode RDGetQuadrature(RD rd, PetscReal hx, PetscInt *nq, PetscReal weight[], PetscReal interp[][2], PetscReal deriv[][2])
 {
-  PetscInt         q, j;
   const PetscReal *refweight, (*refinterp)[2], (*refderiv)[2];
 
   PetscFunctionBeginUser;
@@ -611,9 +604,9 @@ static PetscErrorCode RDGetQuadrature(RD rd, PetscReal hx, PetscInt *nq, PetscRe
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Unknown quadrature %d", (int)rd->quadrature);
   }
 
-  for (q = 0; q < *nq; q++) {
+  for (PetscInt q = 0; q < *nq; q++) {
     weight[q] = refweight[q] * hx;
-    for (j = 0; j < 2; j++) {
+    for (PetscInt j = 0; j < 2; j++) {
       interp[q][j] = refinterp[q][j];
       deriv[q][j]  = refderiv[q][j] / hx;
     }
@@ -631,7 +624,7 @@ static PetscErrorCode RDIFunction_FE(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F,
   Vec           X0loc, Xloc, Xloc_t, Floc;
   PetscReal     hx, Theta, dt, weight[5], interp[5][2], deriv[5][2];
   DMDALocalInfo info;
-  PetscInt      i, j, q, nq;
+  PetscInt      nq;
 
   PetscFunctionBeginUser;
   PetscCall(RDGetLocalArrays(rd, ts, X, Xdot, &Theta, &dt, &X0loc, &x0, &Xloc, &x, &Xloc_t, &xdot));
@@ -645,8 +638,8 @@ static PetscErrorCode RDIFunction_FE(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F,
   hx = rd->L / (info.mx - 1);
   PetscCall(RDGetQuadrature(rd, hx, &nq, weight, interp, deriv));
 
-  for (i = info.xs; i < PetscMin(info.xs + info.xm, info.mx - 1); i++) {
-    for (q = 0; q < nq; q++) {
+  for (PetscInt i = info.xs; i < PetscMin(info.xs + info.xm, info.mx - 1); i++) {
+    for (PetscInt q = 0; q < nq; q++) {
       PetscReal   rho = rd->rho;
       PetscScalar Em_t, rad, D_R, D0_R;
       RDNode      n, n0, nx, n0x, nt, ntx;
@@ -655,7 +648,7 @@ static PetscErrorCode RDIFunction_FE(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F,
       RDEvaluate(interp, deriv, q, xdot, i, &nt, &ntx);
 
       rad = (1. - Theta) * RDRadiation(rd, &n0, NULL) + Theta * RDRadiation(rd, &n, NULL);
-      if (rd->endpoint) {
+      if (rd->endpoint == PETSC_TRUE) {
         PetscScalar Em0, Em1;
         RDMaterialEnergy(rd, &n0, &Em0, NULL);
         RDMaterialEnergy(rd, &n, &Em1, NULL);
@@ -667,7 +660,7 @@ static PetscErrorCode RDIFunction_FE(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F,
       }
       RDDiffusionCoefficient(rd, PETSC_TRUE, &n0, &n0x, &D0_R, NULL, NULL);
       RDDiffusionCoefficient(rd, PETSC_TRUE, &n, &nx, &D_R, NULL, NULL);
-      for (j = 0; j < 2; j++) {
+      for (PetscInt j = 0; j < 2; j++) {
         f[i + j].E += (deriv[q][j] * weight[q] * ((1. - Theta) * D0_R * n0x.E + Theta * D_R * nx.E) + interp[q][j] * weight[q] * (nt.E - rad));
         f[i + j].T += interp[q][j] * weight[q] * (rho * Em_t + rad);
       }
@@ -677,7 +670,7 @@ static PetscErrorCode RDIFunction_FE(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F,
     switch (rd->leftbc) {
     case BC_ROBIN: {
       PetscScalar D_R, D_R_bc;
-      PetscReal   ratio, bcTheta = rd->bcmidpoint ? Theta : 1.;
+      PetscReal   ratio, bcTheta = rd->bcmidpoint == PETSC_TRUE ? Theta : 1.;
       RDNode      n, nx;
 
       n.E  = (1 - bcTheta) * x0[0].E + bcTheta * x[0].E;
@@ -706,7 +699,7 @@ static PetscErrorCode RDIFunction_FE(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F,
   PetscCall(DMLocalToGlobalEnd(rd->da, Floc, ADD_VALUES, F));
   PetscCall(DMRestoreLocalVector(rd->da, &Floc));
 
-  if (rd->monitor_residual) PetscCall(RDStateView(rd, X, Xdot, F));
+  if (rd->monitor_residual == PETSC_TRUE) PetscCall(RDStateView(rd, X, Xdot, F));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -717,7 +710,7 @@ static PetscErrorCode RDIJacobian_FE(TS ts, PetscReal t, Vec X, Vec Xdot, PetscR
   Vec           X0loc, Xloc, Xloc_t;
   PetscReal     hx, Theta, dt, weight[5], interp[5][2], deriv[5][2];
   DMDALocalInfo info;
-  PetscInt      i, j, k, q, nq;
+  PetscInt      nq;
   PetscScalar   K[4][4];
 
   PetscFunctionBeginUser;
@@ -726,13 +719,13 @@ static PetscErrorCode RDIJacobian_FE(TS ts, PetscReal t, Vec X, Vec Xdot, PetscR
   hx = rd->L / (info.mx - 1);
   PetscCall(RDGetQuadrature(rd, hx, &nq, weight, interp, deriv));
   PetscCall(MatZeroEntries(B));
-  for (i = info.xs; i < PetscMin(info.xs + info.xm, info.mx - 1); i++) {
+  for (PetscInt i = info.xs; i < PetscMin(info.xs + info.xm, info.mx - 1); i++) {
     PetscInt rc[2];
 
     rc[0] = i;
     rc[1] = i + 1;
     PetscCall(PetscMemzero(K, sizeof(K)));
-    for (q = 0; q < nq; q++) {
+    for (PetscInt q = 0; q < nq; q++) {
       PetscScalar              D_R;
       PETSC_UNUSED PetscScalar rad;
       RDNode                   n, nx, nt, ntx, drad, dD_R, dxD_R, dEm;
@@ -741,8 +734,8 @@ static PetscErrorCode RDIJacobian_FE(TS ts, PetscReal t, Vec X, Vec Xdot, PetscR
       rad = RDRadiation(rd, &n, &drad);
       RDDiffusionCoefficient(rd, PETSC_TRUE, &n, &nx, &D_R, &dD_R, &dxD_R);
       RDMaterialEnergy(rd, &n, NULL, &dEm);
-      for (j = 0; j < 2; j++) {
-        for (k = 0; k < 2; k++) {
+      for (PetscInt j = 0; j < 2; j++) {
+        for (PetscInt k = 0; k < 2; k++) {
           K[j * 2 + 0][k * 2 + 0] += (+interp[q][j] * weight[q] * (a - drad.E) * interp[q][k] + deriv[q][j] * weight[q] * ((D_R + dxD_R.E * nx.E) * deriv[q][k] + dD_R.E * nx.E * interp[q][k]));
           K[j * 2 + 0][k * 2 + 1] += (+interp[q][j] * weight[q] * (-drad.T * interp[q][k]) + deriv[q][j] * weight[q] * (dxD_R.T * deriv[q][k] + dD_R.T * interp[q][k]) * nx.E);
           K[j * 2 + 1][k * 2 + 0] += interp[q][j] * weight[q] * drad.E * interp[q][k];
@@ -795,13 +788,12 @@ static PetscScalar RDRadiationTemperature(RD rd, PetscScalar E)
 static PetscErrorCode RDInitialState(RD rd, Vec X)
 {
   DMDALocalInfo info;
-  PetscInt      i;
   RDNode       *x;
 
   PetscFunctionBeginUser;
   PetscCall(DMDAGetLocalInfo(rd->da, &info));
   PetscCall(DMDAVecGetArray(rd->da, X, &x));
-  for (i = info.xs; i < info.xs + info.xm; i++) {
+  for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
     PetscReal coord = i * rd->L / (info.mx - 1);
     switch (rd->initial) {
     case 1:
@@ -829,7 +821,7 @@ static PetscErrorCode RDView(RD rd, Vec X, PetscViewer viewer)
   Vec             Y;
   const RDNode   *x;
   PetscScalar    *y;
-  PetscInt        i, m, M;
+  PetscInt        m, M;
   const PetscInt *lx;
   DM              da;
   MPI_Comm        comm;
@@ -854,7 +846,7 @@ static PetscErrorCode RDView(RD rd, Vec X, PetscViewer viewer)
   PetscCall(VecGetLocalSize(Y, &m));
   PetscCall(VecGetArrayRead(X, (const PetscScalar **)&x));
   PetscCall(VecGetArray(Y, &y));
-  for (i = 0; i < m; i++) y[i] = RDRadiationTemperature(rd, x[i].E);
+  for (PetscInt i = 0; i < m; i++) y[i] = RDRadiationTemperature(rd, x[i].E);
   PetscCall(VecRestoreArrayRead(X, (const PetscScalar **)&x));
   PetscCall(VecRestoreArray(Y, &y));
 
@@ -1153,12 +1145,12 @@ int main(int argc, char *argv[])
     break;
   }
 
-  if (rd->test_diff) PetscCall(RDTestDifferentiation(rd));
+  if (rd->test_diff == PETSC_TRUE) PetscCall(RDTestDifferentiation(rd));
   PetscCall(TSSolve(ts, X));
   PetscCall(TSGetSolveTime(ts, &ftime));
   PetscCall(TSGetStepNumber(ts, &steps));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Steps %" PetscInt_FMT "  final time %g\n", steps, (double)ftime));
-  if (rd->view_draw) PetscCall(RDView(rd, X, PETSC_VIEWER_DRAW_WORLD));
+  if (rd->view_draw == PETSC_TRUE) PetscCall(RDView(rd, X, PETSC_VIEWER_DRAW_WORLD));
   if (rd->view_binary[0]) {
     PetscViewer viewer;
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, rd->view_binary, FILE_MODE_WRITE, &viewer));

@@ -51,7 +51,7 @@ PetscErrorCode KSPLoad(KSP newdm, PetscViewer viewer)
   PetscValidHeaderSpecific(newdm, KSP_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-  PetscCheck(isbinary, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid viewer; open viewer with PetscViewerBinaryOpen()");
+  PetscCheck(isbinary == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid viewer; open viewer with PetscViewerBinaryOpen()");
 
   PetscCall(PetscViewerBinaryRead(viewer, &classid, 1, NULL, PETSC_INT));
   PetscCheck(classid == KSP_FILE_CLASSID, PetscObjectComm((PetscObject)newdm), PETSC_ERR_ARG_WRONG, "Not KSP next in file");
@@ -112,7 +112,7 @@ PetscErrorCode KSPView(KSP ksp, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)ksp), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)ksp), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(ksp, 1, viewer, 2);
 
@@ -123,34 +123,27 @@ PetscErrorCode KSPView(KSP ksp, PetscViewer viewer)
 #if PetscDefined(HAVE_SAWS)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSAWS, &issaws));
 #endif
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)ksp, viewer));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscTryTypeMethod(ksp, view, viewer);
     PetscCall(PetscViewerASCIIPopTab(viewer));
-    if (ksp->guess_zero) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  maximum iterations=%" PetscInt_FMT ", initial guess is zero\n", ksp->max_it));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  maximum iterations=%" PetscInt_FMT ", nonzero initial guess\n", ksp->max_it));
-    }
+    if (ksp->guess_zero == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  maximum iterations=%" PetscInt_FMT ", initial guess is zero\n", ksp->max_it));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  maximum iterations=%" PetscInt_FMT ", nonzero initial guess\n", ksp->max_it));
     if (ksp->min_it) PetscCall(PetscViewerASCIIPrintf(viewer, "  minimum iterations=%" PetscInt_FMT "\n", ksp->min_it));
-    if (ksp->guess_knoll) PetscCall(PetscViewerASCIIPrintf(viewer, "  using preconditioner applied to right-hand side for initial guess\n"));
+    if (ksp->guess_knoll == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using preconditioner applied to right-hand side for initial guess\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  tolerances: relative=%g, absolute=%g, divergence=%g\n", (double)ksp->rtol, (double)ksp->abstol, (double)ksp->divtol));
-    if (ksp->pc_side == PC_RIGHT) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  right preconditioning\n"));
-    } else if (ksp->pc_side == PC_SYMMETRIC) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  symmetric preconditioning\n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  left preconditioning\n"));
-    }
-    if (ksp->guess) {
+    if (ksp->pc_side == PC_RIGHT) PetscCall(PetscViewerASCIIPrintf(viewer, "  right preconditioning\n"));
+    else if (ksp->pc_side == PC_SYMMETRIC) PetscCall(PetscViewerASCIIPrintf(viewer, "  symmetric preconditioning\n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  left preconditioning\n"));
+    if (ksp->guess != NULL) {
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(KSPGuessView(ksp->guess, viewer));
       PetscCall(PetscViewerASCIIPopTab(viewer));
     }
     if (ksp->converged == KSPConvergedSkip || ksp->normtype == KSP_NORM_NONE) PetscCall(PetscViewerASCIIPrintf(viewer, "  not checking for convergence\n"));
     else PetscCall(PetscViewerASCIIPrintf(viewer, "  using %s norm type for convergence test\n", KSPNormTypes[ksp->normtype]));
-  } else if (isbinary) {
+  } else if (isbinary == PETSC_TRUE) {
     PetscInt    classid = KSP_FILE_CLASSID;
     MPI_Comm    comm;
     PetscMPIInt rank;
@@ -164,12 +157,12 @@ PetscErrorCode KSPView(KSP ksp, PetscViewer viewer)
       PetscCall(PetscViewerBinaryWrite(viewer, type, 256, PETSC_CHAR));
     }
     PetscTryTypeMethod(ksp, view, viewer);
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     const char *type;
     PetscCall(KSPGetType(ksp, &type));
     PetscCall(PetscViewerStringSPrintf(viewer, " KSPType: %-7.7s", type));
     PetscTryTypeMethod(ksp, view, viewer);
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     PetscDraw draw;
     char      str[36];
     PetscReal x, y, bottom, h;
@@ -178,36 +171,34 @@ PetscErrorCode KSPView(KSP ksp, PetscViewer viewer)
     PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
     PetscCall(PetscDrawGetCurrentPoint(draw, &x, &y));
     PetscCall(PetscObjectTypeCompare((PetscObject)ksp, KSPPREONLY, &flg));
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       PetscCall(PetscStrncpy(str, "KSP: ", sizeof(str)));
       PetscCall(PetscStrlcat(str, ((PetscObject)ksp)->type_name, sizeof(str)));
       PetscCall(PetscDrawStringBoxed(draw, x, y, PETSC_DRAW_RED, PETSC_DRAW_BLACK, str, NULL, &h));
       bottom = y - h;
-    } else {
-      bottom = y;
-    }
+    } else bottom = y;
     PetscCall(PetscDrawPushCurrentPoint(draw, x, bottom));
 #if PetscDefined(HAVE_SAWS)
-  } else if (issaws) {
+  } else if (issaws == PETSC_TRUE) {
     PetscMPIInt rank;
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)ksp, &name));
     PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
-    if (!((PetscObject)ksp)->amsmem && rank == 0) {
+    if (((PetscObject)ksp)->amsmem == PETSC_FALSE && rank == 0) {
       char dir[1024];
 
       PetscCall(PetscObjectViewSAWs((PetscObject)ksp, viewer));
       PetscCall(PetscSNPrintf(dir, 1024, "/PETSc/Objects/%s/its", name));
       PetscCallSAWs(SAWs_Register, dir, &ksp->its, 1, SAWs_READ, SAWs_INT);
-      if (!ksp->res_hist) PetscCall(KSPSetResidualHistory(ksp, NULL, PETSC_DECIDE, PETSC_TRUE));
+      if (ksp->res_hist == NULL) PetscCall(KSPSetResidualHistory(ksp, NULL, PETSC_DECIDE, PETSC_TRUE));
       PetscCall(PetscSNPrintf(dir, 1024, "/PETSc/Objects/%s/res_hist", name));
       PetscCallSAWs(SAWs_Register, dir, ksp->res_hist, 10, SAWs_READ, SAWs_DOUBLE);
     }
 #endif
   } else PetscTryTypeMethod(ksp, view, viewer);
-  if (ksp->pc) PetscCall(PCView(ksp->pc, viewer));
-  if (isdraw) {
+  if (ksp->pc != NULL) PetscCall(PCView(ksp->pc, viewer));
+  if (isdraw == PETSC_TRUE) {
     PetscDraw draw;
     PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
     PetscCall(PetscDrawPopCurrentPoint(draw));
@@ -408,12 +399,12 @@ static PetscErrorCode KSPNormSupportTableReset_Private(KSP ksp)
 
 PetscErrorCode KSPSetUpNorms_Private(KSP ksp, PetscBool errorifnotsupported, KSPNormType *normtype, PCSide *pcside)
 {
-  PetscInt i, j, best, ibest = 0, jbest = 0;
+  PetscInt best, ibest = 0, jbest = 0;
 
   PetscFunctionBegin;
   best = 0;
-  for (i = 0; i < KSP_NORM_MAX; i++) {
-    for (j = 0; j < PC_SIDE_MAX; j++) {
+  for (PetscInt i = 0; i < KSP_NORM_MAX; i++) {
+    for (PetscInt j = 0; j < PC_SIDE_MAX; j++) {
       if ((ksp->normtype == KSP_NORM_DEFAULT || ksp->normtype == i) && (ksp->pc_side == PC_SIDE_DEFAULT || ksp->pc_side == j) && ksp->normsupporttable[i][j] > best) {
         best  = ksp->normsupporttable[i][j];
         ibest = i;
@@ -421,14 +412,14 @@ PetscErrorCode KSPSetUpNorms_Private(KSP ksp, PetscBool errorifnotsupported, KSP
       }
     }
   }
-  if (best < 1 && errorifnotsupported) {
+  if (best < 1 && errorifnotsupported == PETSC_TRUE) {
     PetscCheck(ksp->normtype != KSP_NORM_DEFAULT || ksp->pc_side != PC_SIDE_DEFAULT, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "The %s KSP implementation did not call KSPSetSupportedNorm()", ((PetscObject)ksp)->type_name);
     PetscCheck(ksp->normtype != KSP_NORM_DEFAULT, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "KSP %s does not support preconditioner side %s", ((PetscObject)ksp)->type_name, PCSides[ksp->pc_side]);
     PetscCheck(ksp->pc_side != PC_SIDE_DEFAULT, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "KSP %s does not support norm type %s", ((PetscObject)ksp)->type_name, KSPNormTypes[ksp->normtype]);
     SETERRQ(PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "KSP %s does not support norm type %s with preconditioner side %s", ((PetscObject)ksp)->type_name, KSPNormTypes[ksp->normtype], PCSides[ksp->pc_side]);
   }
-  if (normtype) *normtype = (KSPNormType)ibest;
-  if (pcside) *pcside = (PCSide)jbest;
+  if (normtype != NULL) *normtype = (KSPNormType)ibest;
+  if (pcside != NULL) *pcside = (PCSide)jbest;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -547,11 +538,11 @@ PetscErrorCode KSPSetOperators(KSP ksp, Mat Amat, Mat Pmat)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
-  if (Amat) PetscValidHeaderSpecific(Amat, MAT_CLASSID, 2);
-  if (Pmat) PetscValidHeaderSpecific(Pmat, MAT_CLASSID, 3);
-  if (Amat) PetscCheckSameComm(ksp, 1, Amat, 2);
-  if (Pmat) PetscCheckSameComm(ksp, 1, Pmat, 3);
-  if (!ksp->pc) PetscCall(KSPGetPC(ksp, &ksp->pc));
+  if (Amat != NULL) PetscValidHeaderSpecific(Amat, MAT_CLASSID, 2);
+  if (Pmat != NULL) PetscValidHeaderSpecific(Pmat, MAT_CLASSID, 3);
+  if (Amat != NULL) PetscCheckSameComm(ksp, 1, Amat, 2);
+  if (Pmat != NULL) PetscCheckSameComm(ksp, 1, Pmat, 3);
+  if (ksp->pc == NULL) PetscCall(KSPGetPC(ksp, &ksp->pc));
   PetscCall(PCSetOperators(ksp->pc, Amat, Pmat));
   if (ksp->setupstage == KSP_SETUP_NEWRHS) ksp->setupstage = KSP_SETUP_NEWMATRIX; /* so that next solve call will call PCSetUp() on new matrix */
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -588,7 +579,7 @@ PetscErrorCode KSPGetOperators(KSP ksp, Mat *Amat, Mat *Pmat)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
-  if (!ksp->pc) PetscCall(KSPGetPC(ksp, &ksp->pc));
+  if (ksp->pc == NULL) PetscCall(KSPGetPC(ksp, &ksp->pc));
   PetscCall(PCGetOperators(ksp->pc, Amat, Pmat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -618,7 +609,7 @@ PetscErrorCode KSPGetOperatorsSet(KSP ksp, PetscBool *mat, PetscBool *pmat)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
-  if (!ksp->pc) PetscCall(KSPGetPC(ksp, &ksp->pc));
+  if (ksp->pc == NULL) PetscCall(KSPGetPC(ksp, &ksp->pc));
   PetscCall(PCGetOperatorsSet(ksp->pc, mat, pmat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -699,8 +690,8 @@ PetscErrorCode KSPPreSolve(KSP ksp, Vec rhs, Vec sol)
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscValidHeaderSpecific(rhs, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(sol, VEC_CLASSID, 3);
-  if (ksp->presolve_ew) PetscCall((*ksp->presolve_ew)(ksp, rhs, sol, ksp->prectx_ew));
-  if (ksp->presolve) PetscCall((*ksp->presolve)(ksp, rhs, sol, ksp->prectx));
+  if (ksp->presolve_ew != NULL) PetscCall((*ksp->presolve_ew)(ksp, rhs, sol, ksp->prectx_ew));
+  if (ksp->presolve != NULL) PetscCall((*ksp->presolve)(ksp, rhs, sol, ksp->prectx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -727,8 +718,8 @@ PetscErrorCode KSPPostSolve(KSP ksp, Vec rhs, Vec sol)
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscValidHeaderSpecific(rhs, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(sol, VEC_CLASSID, 3);
-  if (ksp->postsolve_ew) PetscCall((*ksp->postsolve_ew)(ksp, rhs, sol, ksp->postctx_ew));
-  if (ksp->postsolve) PetscCall((*ksp->postsolve)(ksp, rhs, sol, ksp->postctx));
+  if (ksp->postsolve_ew != NULL) PetscCall((*ksp->postsolve_ew)(ksp, rhs, sol, ksp->postctx_ew));
+  if (ksp->postsolve != NULL) PetscCall((*ksp->postsolve)(ksp, rhs, sol, ksp->postctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -886,10 +877,10 @@ PetscErrorCode KSPSetType(KSP ksp, KSPType type)
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(KSPList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested KSP type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested KSP type %s", type);
   /* Destroy the previous private KSP context */
   PetscTryTypeMethod(ksp, destroy);
 
@@ -1023,7 +1014,7 @@ PetscErrorCode KSPMonitorRegister(const char name[], PetscViewerType vtype, Pets
   PetscCall(KSPInitializePackage());
   PetscCall(KSPMonitorMakeKey_Internal(name, vtype, format, key));
   PetscCall(PetscFunctionListAdd(&KSPMonitorList, key, monitor));
-  if (create) PetscCall(PetscFunctionListAdd(&KSPMonitorCreateList, key, create));
-  if (destroy) PetscCall(PetscFunctionListAdd(&KSPMonitorDestroyList, key, destroy));
+  if (create != NULL) PetscCall(PetscFunctionListAdd(&KSPMonitorCreateList, key, create));
+  if (destroy != NULL) PetscCall(PetscFunctionListAdd(&KSPMonitorDestroyList, key, destroy));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

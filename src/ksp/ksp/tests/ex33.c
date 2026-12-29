@@ -12,8 +12,7 @@ int main(int argc, char **args)
   Mat         A, B, F;
   KSP         ksp;
   PC          pc;
-  PetscInt    N, n = 10, m, Istart, Iend, II, J, i, j;
-  PetscInt    nneg, nzero, npos;
+  PetscInt    N, n = 10, m, Istart, Iend, J, i, j, nneg, nzero, npos;
   PetscScalar v, sigma;
   PetscBool   flag, loadA = PETSC_FALSE, loadB = PETSC_FALSE;
   char        file[2][PETSC_MAX_PATH_LEN];
@@ -22,18 +21,16 @@ int main(int argc, char **args)
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Compute the matrices that define the eigensystem, Ax=kBx
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Compute the matrices that define the eigensystem, Ax=kBx
   PetscCall(PetscOptionsGetString(NULL, NULL, "-fA", file[0], sizeof(file[0]), &loadA));
-  if (loadA) {
+  if (loadA == PETSC_TRUE) {
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file[0], FILE_MODE_READ, &viewer));
     PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
     PetscCall(MatLoad(A, viewer));
     PetscCall(PetscViewerDestroy(&viewer));
 
     PetscCall(PetscOptionsGetString(NULL, NULL, "-fB", file[1], sizeof(file[1]), &loadB));
-    if (loadB) {
+    if (loadB == PETSC_TRUE) {
       /* load B to get A = A + sigma*B */
       PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file[1], FILE_MODE_READ, &viewer));
       PetscCall(MatCreate(PETSC_COMM_WORLD, &B));
@@ -42,10 +39,10 @@ int main(int argc, char **args)
     }
   }
 
-  if (!loadA) { /* Matrix A is copied from slepc-3.0.0-p6/src/examples/ex13.c. */
+  if (loadA == PETSC_FALSE) { /* Matrix A is copied from slepc-3.0.0-p6/src/examples/ex13.c. */
     PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
     PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, &flag));
-    if (!flag) m = n;
+    if (flag == PETSC_FALSE) m = n;
     N = n * m;
     PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
     PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, N, N));
@@ -53,7 +50,7 @@ int main(int argc, char **args)
     PetscCall(MatSetUp(A));
 
     PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
-    for (II = Istart; II < Iend; II++) {
+    for (PetscInt II = Istart; II < Iend; II++) {
       v = -1.0;
       i = II / n;
       j = II - i * n;
@@ -81,7 +78,7 @@ int main(int argc, char **args)
   }
   /* PetscCall(MatView(A,PETSC_VIEWER_STDOUT_WORLD)); */
 
-  if (!loadB) {
+  if (loadB == PETSC_FALSE) {
     PetscCall(MatGetLocalSize(A, &m, &n));
     PetscCall(MatCreate(PETSC_COMM_WORLD, &B));
     PetscCall(MatSetSizes(B, m, n, PETSC_DECIDE, PETSC_DECIDE));
@@ -89,7 +86,7 @@ int main(int argc, char **args)
     PetscCall(MatSetUp(B));
     PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
 
-    for (II = Istart; II < Iend; II++) {
+    for (PetscInt II = Istart; II < Iend; II++) {
       v = 1.0;
       PetscCall(MatSetValues(B, 1, &II, 1, &II, &v, INSERT_VALUES));
     }
@@ -100,7 +97,7 @@ int main(int argc, char **args)
 
   /* Set a shift: A = A - sigma*B */
   PetscCall(PetscOptionsGetScalar(NULL, NULL, "-sigma", &sigma, &flag));
-  if (flag) {
+  if (flag == PETSC_TRUE) {
     sigma = -1.0 * sigma;
     PetscCall(MatAXPY(A, sigma, B, DIFFERENT_NONZERO_PATTERN)); /* A <- A - sigma*B */
     /* PetscCall(MatView(A,PETSC_VIEWER_STDOUT_WORLD)); */

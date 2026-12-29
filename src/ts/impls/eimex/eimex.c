@@ -46,7 +46,7 @@ static PetscErrorCode TSStage_EIMEX(TS ts, PetscInt istage)
   Vec       Y = ext->Y, Z = ext->Z;
   SNES      snes;
   TSAdapt   adapt;
-  PetscInt  i, its, lits;
+  PetscInt  its, lits;
   PetscBool accept;
 
   PetscFunctionBegin;
@@ -56,7 +56,7 @@ static PetscErrorCode TSStage_EIMEX(TS ts, PetscInt istage)
   PetscCall(SNESSetLagJacobian(snes, -2)); /* Recompute the Jacobian on this solve, but not again */
   PetscCall(VecCopy(ext->VecSolPrev, Y));  /* Take the previous solution as initial step */
 
-  for (i = 0; i < ext->N[istage]; i++) {
+  for (PetscInt i = 0; i < ext->N[istage]; i++) {
     ext->ctime = ts->ptime + h * i;
     PetscCall(VecCopy(Y, Z)); /* Save the solution of the previous substep */
     PetscCall(SNESSolve(snes, NULL, Y));
@@ -76,7 +76,6 @@ static PetscErrorCode TSStep_EIMEX(TS ts)
   const PetscInt ns  = ext->nstages;
   Vec           *T = ext->T, Y = ext->Y;
   SNES           snes;
-  PetscInt       j;
   PetscBool      accept = PETSC_FALSE;
   PetscReal      alpha, local_error, local_error_a, local_error_r;
 
@@ -88,13 +87,13 @@ static PetscErrorCode TSStep_EIMEX(TS ts)
   PetscCall(VecCopy(ts->vec_sol, ext->VecSolPrev));
 
   /* Apply n_j steps of the base method to obtain solutions of T(j,1),1<=j<=s */
-  for (j = 0; j < ns; j++) {
+  for (PetscInt j = 0; j < ns; j++) {
     PetscCall(TSStage_EIMEX(ts, j));
     PetscCall(VecCopy(Y, T[j]));
   }
 
   for (PetscInt i = 1; i < ns; i++) {
-    for (j = i; j < ns; j++) {
+    for (PetscInt j = i; j < ns; j++) {
       alpha = -(PetscReal)ext->N[j] / ext->N[j - i];
       PetscCall(VecAXPBYPCZ(T[Map(j, i, ns)], alpha, 1.0, 0, T[Map(j, i - 1, ns)], T[Map(j - 1, i - 1, ns)])); /* T[j][i]=alpha*T[j][i-1]+T[j-1][i-1] */
       alpha = 1.0 / (1.0 + alpha);
@@ -104,13 +103,13 @@ static PetscErrorCode TSStep_EIMEX(TS ts)
 
   PetscCall(TSEvaluateStep(ts, ns, ts->vec_sol, NULL)); /*update ts solution */
 
-  if (ext->ord_adapt && ext->nstages < ext->max_rows) {
+  if (ext->ord_adapt == PETSC_TRUE && ext->nstages < ext->max_rows) {
     accept = PETSC_FALSE;
-    while (!accept && ext->nstages < ext->max_rows) {
+    while (accept == PETSC_FALSE && ext->nstages < ext->max_rows) {
       PetscCall(TSErrorWeightedNorm(ts, ts->vec_sol, T[Map(ext->nstages - 1, ext->nstages - 2, ext->nstages)], ts->adapt->wnormtype, &local_error, &local_error_a, &local_error_r));
       accept = (local_error < 1.0) ? PETSC_TRUE : PETSC_FALSE;
 
-      if (!accept) { /* add one more stage*/
+      if (accept == PETSC_FALSE) { /* add one more stage*/
         PetscCall(TSStage_EIMEX(ts, ext->nstages));
         ext->nstages++;
         ext->row_ind++;
@@ -118,7 +117,7 @@ static PetscErrorCode TSStep_EIMEX(TS ts)
         /*T table need to be recycled*/
         PetscCall(VecDuplicateVecs(ts->vec_sol, (1 + ext->nstages) * ext->nstages / 2, &ext->T));
         for (PetscInt i = 0; i < ext->nstages - 1; i++) {
-          for (j = 0; j <= i; j++) PetscCall(VecCopy(T[Map(i, j, ext->nstages - 1)], ext->T[Map(i, j, ext->nstages)]));
+          for (PetscInt j = 0; j <= i; j++) PetscCall(VecCopy(T[Map(i, j, ext->nstages - 1)], ext->T[Map(i, j, ext->nstages)]));
         }
         PetscCall(VecDestroyVecs(ext->nstages * (ext->nstages - 1) / 2, &T));
         T = ext->T; /*reset the pointer*/
@@ -205,20 +204,20 @@ static PetscErrorCode TSEIMEXGetVecs(TS ts, DM dm, Vec *Z, Vec *Ydot, Vec *YdotI
   TS_EIMEX *ext = (TS_EIMEX *)ts->data;
 
   PetscFunctionBegin;
-  if (Z) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_Z", Z));
+  if (Z != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_Z", Z));
     else *Z = ext->Z;
   }
-  if (Ydot) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_Ydot", Ydot));
+  if (Ydot != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_Ydot", Ydot));
     else *Ydot = ext->Ydot;
   }
-  if (YdotI) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_YdotI", YdotI));
+  if (YdotI != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_YdotI", YdotI));
     else *YdotI = ext->YdotI;
   }
-  if (YdotRHS) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_YdotRHS", YdotRHS));
+  if (YdotRHS != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_YdotRHS", YdotRHS));
     else *YdotRHS = ext->YdotRHS;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -227,17 +226,17 @@ static PetscErrorCode TSEIMEXGetVecs(TS ts, DM dm, Vec *Z, Vec *Ydot, Vec *YdotI
 static PetscErrorCode TSEIMEXRestoreVecs(TS ts, DM dm, Vec *Z, Vec *Ydot, Vec *YdotI, Vec *YdotRHS)
 {
   PetscFunctionBegin;
-  if (Z) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_Z", Z));
+  if (Z != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_Z", Z));
   }
-  if (Ydot) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_Ydot", Ydot));
+  if (Ydot != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_Ydot", Ydot));
   }
-  if (YdotI) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_YdotI", YdotI));
+  if (YdotI != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_YdotI", YdotI));
   }
-  if (YdotRHS) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_YdotRHS", YdotRHS));
+  if (YdotRHS != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_YdotRHS", YdotRHS));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -319,21 +318,18 @@ static PetscErrorCode TSSetUp_EIMEX(TS ts)
   DM        dm;
 
   PetscFunctionBegin;
-  if (!ext->N) { /* ext->max_rows not set */
+  if (ext->N == NULL) { /* ext->max_rows not set */
     PetscCall(TSEIMEXSetMaxRows(ts, TSEIMEXDefault));
   }
-  if (-1 == ext->row_ind && -1 == ext->col_ind) {
-    PetscCall(TSEIMEXSetRowCol(ts, ext->max_rows, ext->max_rows));
-  } else { /* ext->row_ind and col_ind already set */
-    if (ext->ord_adapt) PetscCall(PetscInfo(ts, "Order adaptivity is enabled and TSEIMEXSetRowCol or -ts_eimex_row_col option will take no effect\n"));
+  if (-1 == ext->row_ind && -1 == ext->col_ind) PetscCall(TSEIMEXSetRowCol(ts, ext->max_rows, ext->max_rows));
+  else { /* ext->row_ind and col_ind already set */
+    if (ext->ord_adapt == PETSC_TRUE) PetscCall(PetscInfo(ts, "Order adaptivity is enabled and TSEIMEXSetRowCol or -ts_eimex_row_col option will take no effect\n"));
   }
 
-  if (ext->ord_adapt) {
+  if (ext->ord_adapt == PETSC_TRUE) {
     ext->nstages = 2; /* Start with the 2-stage scheme */
     PetscCall(TSEIMEXSetRowCol(ts, ext->nstages, ext->nstages));
-  } else {
-    ext->nstages = ext->max_rows; /* by default nstages is the same as max_rows, this can be changed by setting order adaptivity */
-  }
+  } else ext->nstages = ext->max_rows; /* by default nstages is the same as max_rows, this can be changed by setting order adaptivity */
 
   PetscCall(TSGetAdapt(ts, &ts->adapt));
 
@@ -345,7 +341,7 @@ static PetscErrorCode TSSetUp_EIMEX(TS ts)
   PetscCall(VecDuplicate(ts->vec_sol, &ext->Y));
   PetscCall(VecDuplicate(ts->vec_sol, &ext->Z));
   PetscCall(TSGetDM(ts, &dm));
-  if (dm) PetscCall(DMCoarsenHookAdd(dm, DMCoarsenHook_TSEIMEX, DMRestrictHook_TSEIMEX, ts));
+  if (dm != NULL) PetscCall(DMCoarsenHookAdd(dm, DMCoarsenHook_TSEIMEX, DMRestrictHook_TSEIMEX, ts));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -362,9 +358,9 @@ static PetscErrorCode TSSetFromOptions_EIMEX(TS ts, PetscOptionItems PetscOption
   {
     PetscBool flg;
     PetscCall(PetscOptionsInt("-ts_eimex_max_rows", "Define the maximum number of rows used", "TSEIMEXSetMaxRows", nrows, &nrows, &flg)); /* default value 3 */
-    if (flg) PetscCall(TSEIMEXSetMaxRows(ts, nrows));
+    if (flg == PETSC_TRUE) PetscCall(TSEIMEXSetMaxRows(ts, nrows));
     PetscCall(PetscOptionsIntArray("-ts_eimex_row_col", "Return the specific term in the T table", "TSEIMEXSetRowCol", tindex, &np, &flg));
-    if (flg) PetscCall(TSEIMEXSetRowCol(ts, tindex[0], tindex[1]));
+    if (flg == PETSC_TRUE) PetscCall(TSEIMEXSetRowCol(ts, tindex[0], tindex[1]));
     PetscCall(PetscOptionsBool("-ts_eimex_order_adapt", "Solve the problem with adaptive order", "TSEIMEXSetOrdAdapt", ext->ord_adapt, &ext->ord_adapt, NULL));
   }
   PetscOptionsHeadEnd();

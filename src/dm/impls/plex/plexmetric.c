@@ -40,13 +40,12 @@ PetscErrorCode DMPlexMetricSetFromOptions(DM dm)
 {
   DM_Plex  *plex = (DM_Plex *)dm->data;
   MPI_Comm  comm;
-  PetscBool isotropic = PETSC_FALSE, uniform = PETSC_FALSE, restrictAnisotropyFirst = PETSC_FALSE;
-  PetscBool noInsert = PETSC_FALSE, noSwap = PETSC_FALSE, noMove = PETSC_FALSE, noSurf = PETSC_FALSE;
+  PetscBool isotropic = PETSC_FALSE, uniform = PETSC_FALSE, restrictAnisotropyFirst = PETSC_FALSE, noInsert = PETSC_FALSE, noSwap = PETSC_FALSE, noMove = PETSC_FALSE, noSurf = PETSC_FALSE;
   PetscInt  verbosity = -1, numIter = 3;
   PetscReal h_min = 1.0e-30, h_max = 1.0e+30, a_max = 1.0e+05, p = 1.0, target = 1000.0, beta = 1.3, hausd = 0.01;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(PetscNew(&plex->metricCtx));
+  if (plex->metricCtx == NULL) PetscCall(PetscNew(&plex->metricCtx));
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscOptionsBegin(comm, "", "Riemannian metric options", "DMPlexMetric");
   PetscCall(PetscOptionsBool("-dm_plex_metric_isotropic", "Is the metric isotropic?", "DMPlexMetricCreateIsotropic", isotropic, &isotropic, NULL));
@@ -101,7 +100,7 @@ PetscErrorCode DMPlexMetricSetIsotropic(DM dm, PetscBool isotropic)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   plex->metricCtx->isotropic = isotropic;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -124,7 +123,7 @@ PetscErrorCode DMPlexMetricIsIsotropic(DM dm, PetscBool *isotropic)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *isotropic = plex->metricCtx->isotropic;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -148,9 +147,9 @@ PetscErrorCode DMPlexMetricSetUniform(DM dm, PetscBool uniform)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   plex->metricCtx->uniform = uniform;
-  if (uniform) plex->metricCtx->isotropic = uniform;
+  if (uniform == PETSC_TRUE) plex->metricCtx->isotropic = uniform;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -172,7 +171,7 @@ PetscErrorCode DMPlexMetricIsUniform(DM dm, PetscBool *uniform)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *uniform = plex->metricCtx->uniform;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -193,7 +192,7 @@ PetscErrorCode DMPlexMetricSetRestrictAnisotropyFirst(DM dm, PetscBool restrictA
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   plex->metricCtx->restrictAnisotropyFirst = restrictAnisotropyFirst;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -216,7 +215,7 @@ PetscErrorCode DMPlexMetricRestrictAnisotropyFirst(DM dm, PetscBool *restrictAni
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *restrictAnisotropyFirst = plex->metricCtx->restrictAnisotropyFirst;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -240,7 +239,7 @@ PetscErrorCode DMPlexMetricSetNoInsertion(DM dm, PetscBool noInsert)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   plex->metricCtx->noInsert = noInsert;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -266,7 +265,7 @@ PetscErrorCode DMPlexMetricNoInsertion(DM dm, PetscBool *noInsert)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *noInsert = plex->metricCtx->noInsert;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -290,7 +289,7 @@ PetscErrorCode DMPlexMetricSetNoSwapping(DM dm, PetscBool noSwap)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   plex->metricCtx->noSwap = noSwap;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -316,7 +315,7 @@ PetscErrorCode DMPlexMetricNoSwapping(DM dm, PetscBool *noSwap)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *noSwap = plex->metricCtx->noSwap;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -340,7 +339,7 @@ PetscErrorCode DMPlexMetricSetNoMovement(DM dm, PetscBool noMove)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   plex->metricCtx->noMove = noMove;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -366,7 +365,7 @@ PetscErrorCode DMPlexMetricNoMovement(DM dm, PetscBool *noMove)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *noMove = plex->metricCtx->noMove;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -390,7 +389,7 @@ PetscErrorCode DMPlexMetricSetNoSurf(DM dm, PetscBool noSurf)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   plex->metricCtx->noSurf = noSurf;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -416,7 +415,7 @@ PetscErrorCode DMPlexMetricNoSurf(DM dm, PetscBool *noSurf)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *noSurf = plex->metricCtx->noSurf;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -437,7 +436,7 @@ PetscErrorCode DMPlexMetricSetMinimumMagnitude(DM dm, PetscReal h_min)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   PetscCheck(h_min > 0.0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Metric magnitudes must be in (0, inf)");
   plex->metricCtx->h_min = h_min;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -461,7 +460,7 @@ PetscErrorCode DMPlexMetricGetMinimumMagnitude(DM dm, PetscReal *h_min)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *h_min = plex->metricCtx->h_min;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -482,7 +481,7 @@ PetscErrorCode DMPlexMetricSetMaximumMagnitude(DM dm, PetscReal h_max)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   PetscCheck(h_max > 0.0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Metric magnitudes must be in (0, inf)");
   plex->metricCtx->h_max = h_max;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -506,7 +505,7 @@ PetscErrorCode DMPlexMetricGetMaximumMagnitude(DM dm, PetscReal *h_max)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *h_max = plex->metricCtx->h_max;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -530,7 +529,7 @@ PetscErrorCode DMPlexMetricSetMaximumAnisotropy(DM dm, PetscReal a_max)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   PetscCheck(a_max >= 1.0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Anisotropy must be in [1, inf)");
   plex->metricCtx->a_max = a_max;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -554,7 +553,7 @@ PetscErrorCode DMPlexMetricGetMaximumAnisotropy(DM dm, PetscReal *a_max)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *a_max = plex->metricCtx->a_max;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -575,7 +574,7 @@ PetscErrorCode DMPlexMetricSetTargetComplexity(DM dm, PetscReal targetComplexity
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   PetscCheck(targetComplexity > 0.0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Metric complexity must be in (0, inf)");
   plex->metricCtx->targetComplexity = targetComplexity;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -599,7 +598,7 @@ PetscErrorCode DMPlexMetricGetTargetComplexity(DM dm, PetscReal *targetComplexit
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *targetComplexity = plex->metricCtx->targetComplexity;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -620,7 +619,7 @@ PetscErrorCode DMPlexMetricSetNormalizationOrder(DM dm, PetscReal p)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   PetscCheck(p >= 1.0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Normalization order must be in [1, inf)");
   plex->metricCtx->p = p;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -644,7 +643,7 @@ PetscErrorCode DMPlexMetricGetNormalizationOrder(DM dm, PetscReal *p)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *p = plex->metricCtx->p;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -672,7 +671,7 @@ PetscErrorCode DMPlexMetricSetGradationFactor(DM dm, PetscReal beta)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   PetscCheck(beta > 0.0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Metric gradation factor must be in (0, inf)");
   plex->metricCtx->gradationFactor = beta;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -703,7 +702,7 @@ PetscErrorCode DMPlexMetricGetGradationFactor(DM dm, PetscReal *beta)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *beta = plex->metricCtx->gradationFactor;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -734,7 +733,7 @@ PetscErrorCode DMPlexMetricSetHausdorffNumber(DM dm, PetscReal hausd)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   PetscCheck(hausd > 0.0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Metric Hausdorff number must be in (0, inf)");
   plex->metricCtx->hausdorffNumber = hausd;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -768,7 +767,7 @@ PetscErrorCode DMPlexMetricGetHausdorffNumber(DM dm, PetscReal *hausd)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *hausd = plex->metricCtx->hausdorffNumber;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -792,7 +791,7 @@ PetscErrorCode DMPlexMetricSetVerbosity(DM dm, PetscInt verbosity)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   plex->metricCtx->verbosity = verbosity;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -818,7 +817,7 @@ PetscErrorCode DMPlexMetricGetVerbosity(DM dm, PetscInt *verbosity)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *verbosity = plex->metricCtx->verbosity;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -842,7 +841,7 @@ PetscErrorCode DMPlexMetricSetNumIterations(DM dm, PetscInt numIter)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   plex->metricCtx->numIter = numIter;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -868,7 +867,7 @@ PetscErrorCode DMPlexMetricGetNumIterations(DM dm, PetscInt *numIter)
   DM_Plex *plex = (DM_Plex *)dm->data;
 
   PetscFunctionBegin;
-  if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
+  if (plex->metricCtx == NULL) PetscCall(DMPlexMetricSetFromOptions(dm));
   *numIter = plex->metricCtx->numIter;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -941,15 +940,15 @@ PetscErrorCode DMPlexMetricCreate(DM dm, PetscInt f, Vec *metric)
   Nd = coordDim * coordDim;
   PetscCall(DMPlexMetricIsUniform(dm, &uniform));
   PetscCall(DMPlexMetricIsIsotropic(dm, &isotropic));
-  if (uniform) {
+  if (uniform == PETSC_TRUE) {
     MPI_Comm comm;
 
     PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
-    PetscCheck(isotropic, comm, PETSC_ERR_SUP, "Uniform anisotropic metrics not supported");
+    PetscCheck(isotropic == PETSC_TRUE, comm, PETSC_ERR_SUP, "Uniform anisotropic metrics not supported");
     PetscCall(VecCreate(comm, metric));
     PetscCall(VecSetSizes(*metric, 1, PETSC_DECIDE));
     PetscCall(VecSetFromOptions(*metric));
-  } else if (isotropic) PetscCall(DMPlexP1FieldCreate_Private(dm, f, 1, metric));
+  } else if (isotropic == PETSC_TRUE) PetscCall(DMPlexP1FieldCreate_Private(dm, f, 1, metric));
   else PetscCall(DMPlexP1FieldCreate_Private(dm, f, Nd, metric));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1053,7 +1052,7 @@ PetscErrorCode DMPlexMetricDeterminantCreate(DM dm, PetscInt f, Vec *determinant
   PetscFunctionBegin;
   PetscCall(DMPlexMetricIsUniform(dm, &uniform));
   PetscCall(DMClone(dm, dmDet));
-  if (uniform) {
+  if (uniform == PETSC_TRUE) {
     MPI_Comm comm;
 
     PetscCall(PetscObjectGetComm((PetscObject)*dmDet, &comm));
@@ -1066,7 +1065,6 @@ PetscErrorCode DMPlexMetricDeterminantCreate(DM dm, PetscInt f, Vec *determinant
 
 static PetscErrorCode DMPlexMetricModify_Private(PetscInt dim, PetscReal h_min, PetscReal h_max, PetscReal a_max, PetscScalar Mp[], PetscScalar *detMp)
 {
-  PetscInt     i, j, k;
   PetscReal   *eigs, max_eig, l_min = 1.0 / (h_max * h_max), l_max = 1.0 / (h_min * h_min), la_min = 1.0 / (a_max * a_max);
   PetscScalar *Mpos;
 
@@ -1074,9 +1072,9 @@ static PetscErrorCode DMPlexMetricModify_Private(PetscInt dim, PetscReal h_min, 
   PetscCall(PetscMalloc2(dim * dim, &Mpos, dim, &eigs));
 
   /* Symmetrize */
-  for (i = 0; i < dim; ++i) {
+  for (PetscInt i = 0; i < dim; ++i) {
     Mpos[i * dim + i] = Mp[i * dim + i];
-    for (j = i + 1; j < dim; ++j) {
+    for (PetscInt j = i + 1; j < dim; ++j) {
       Mpos[i * dim + j] = 0.5 * (Mp[i * dim + j] + Mp[j * dim + i]);
       Mpos[j * dim + i] = Mpos[i * dim + j];
     }
@@ -1116,23 +1114,23 @@ static PetscErrorCode DMPlexMetricModify_Private(PetscInt dim, PetscReal h_min, 
 
   /* Reflect to positive orthant and enforce maximum and minimum size */
   max_eig = 0.0;
-  for (i = 0; i < dim; ++i) {
+  for (PetscInt i = 0; i < dim; ++i) {
     eigs[i] = PetscMin(l_max, PetscMax(l_min, PetscAbsReal(eigs[i])));
     max_eig = PetscMax(eigs[i], max_eig);
   }
 
   /* Enforce maximum anisotropy and compute determinant */
   *detMp = 1.0;
-  for (i = 0; i < dim; ++i) {
+  for (PetscInt i = 0; i < dim; ++i) {
     if (a_max >= 1.0) eigs[i] = PetscMax(eigs[i], max_eig * la_min);
     *detMp *= eigs[i];
   }
 
   /* Reconstruct Hessian */
-  for (i = 0; i < dim; ++i) {
-    for (j = 0; j < dim; ++j) {
+  for (PetscInt i = 0; i < dim; ++i) {
+    for (PetscInt j = 0; j < dim; ++j) {
       Mp[i * dim + j] = 0.0;
-      for (k = 0; k < dim; ++k) Mp[i * dim + j] += Mpos[k * dim + i] * eigs[k] * Mpos[k * dim + j];
+      for (PetscInt k = 0; k < dim; ++k) Mp[i * dim + j] += Mpos[k * dim + i] * eigs[k] * Mpos[k * dim + j];
     }
   }
   PetscCall(PetscFree2(Mpos, eigs));
@@ -1167,7 +1165,7 @@ PetscErrorCode DMPlexMetricEnforceSPD(DM dm, Vec metricIn, PetscBool restrictSiz
 {
   DM           dmDet;
   PetscBool    isotropic, uniform;
-  PetscInt     dim, vStart, vEnd, v;
+  PetscInt     dim, vStart, vEnd;
   PetscScalar *met, *det;
   PetscReal    h_min = 1.0e-30, h_max = 1.0e+30, a_max = 1.0e+15;
 
@@ -1176,14 +1174,14 @@ PetscErrorCode DMPlexMetricEnforceSPD(DM dm, Vec metricIn, PetscBool restrictSiz
 
   /* Extract metadata from dm */
   PetscCall(DMGetDimension(dm, &dim));
-  if (restrictSizes) {
+  if (restrictSizes == PETSC_TRUE) {
     PetscCall(DMPlexMetricGetMinimumMagnitude(dm, &h_min));
     PetscCall(DMPlexMetricGetMaximumMagnitude(dm, &h_max));
     h_min = PetscMax(h_min, 1.0e-30);
     h_max = PetscMin(h_max, 1.0e+30);
     PetscCheck(h_min < h_max, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Minimum metric magnitude should be smaller than maximum metric magnitude");
   }
-  if (restrictAnisotropy) {
+  if (restrictAnisotropy == PETSC_TRUE) {
     PetscCall(DMPlexMetricGetMaximumAnisotropy(dm, &a_max));
     a_max = PetscMin(a_max, 1.0e+30);
   }
@@ -1195,8 +1193,8 @@ PetscErrorCode DMPlexMetricEnforceSPD(DM dm, Vec metricIn, PetscBool restrictSiz
   PetscCall(VecGetArray(metricOut, &met));
   PetscCall(DMPlexMetricIsUniform(dm, &uniform));
   PetscCall(DMPlexMetricIsIsotropic(dm, &isotropic));
-  if (uniform) {
-    PetscCheck(isotropic, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Uniform anisotropic metrics cannot exist");
+  if (uniform == PETSC_TRUE) {
+    PetscCheck(isotropic == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Uniform anisotropic metrics cannot exist");
 
     /* Uniform case */
     PetscCall(VecGetArray(determinant, &det));
@@ -1206,12 +1204,12 @@ PetscErrorCode DMPlexMetricEnforceSPD(DM dm, Vec metricIn, PetscBool restrictSiz
     /* Spatially varying case */
     PetscInt nrow;
 
-    if (isotropic) nrow = 1;
+    if (isotropic == PETSC_TRUE) nrow = 1;
     else nrow = dim;
     PetscCall(VecGetDM(determinant, &dmDet));
     PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
     PetscCall(VecGetArray(determinant, &det));
-    for (v = vStart; v < vEnd; ++v) {
+    for (PetscInt v = vStart; v < vEnd; ++v) {
       PetscScalar *vmet, *vdet;
       PetscCall(DMPlexPointLocalRef(dm, v, met, &vmet));
       PetscCall(DMPlexPointLocalRef(dmDet, v, det, &vdet));
@@ -1265,7 +1263,7 @@ PetscErrorCode DMPlexMetricNormalize(DM dm, Vec metricIn, PetscBool restrictSize
   MPI_Comm     comm;
   PetscBool    restrictAnisotropyFirst, isotropic, uniform;
   PetscDS      ds;
-  PetscInt     dim, Nd, vStart, vEnd, v, i;
+  PetscInt     dim, Nd, vStart, vEnd;
   PetscScalar *met, *det, integral, constants[1];
   PetscReal    p, h_min = 1.0e-30, h_max = 1.0e+30, a_max = 0.0, factGlob, fact, target, realIntegral;
 
@@ -1277,19 +1275,19 @@ PetscErrorCode DMPlexMetricNormalize(DM dm, Vec metricIn, PetscBool restrictSize
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexMetricIsUniform(dm, &uniform));
   PetscCall(DMPlexMetricIsIsotropic(dm, &isotropic));
-  if (isotropic) Nd = 1;
+  if (isotropic == PETSC_TRUE) Nd = 1;
   else Nd = dim * dim;
 
   /* Set up metric and ensure it is SPD */
   PetscCall(DMPlexMetricRestrictAnisotropyFirst(dm, &restrictAnisotropyFirst));
-  PetscCall(DMPlexMetricEnforceSPD(dm, metricIn, PETSC_FALSE, (PetscBool)(restrictAnisotropy && restrictAnisotropyFirst), metricOut, determinant));
+  PetscCall(DMPlexMetricEnforceSPD(dm, metricIn, PETSC_FALSE, (PetscBool)(restrictAnisotropy == PETSC_TRUE && restrictAnisotropyFirst == PETSC_TRUE), metricOut, determinant));
 
   /* Compute global normalization factor */
   PetscCall(DMPlexMetricGetTargetComplexity(dm, &target));
   PetscCall(DMPlexMetricGetNormalizationOrder(dm, &p));
   constants[0] = p;
-  if (uniform) {
-    PetscCheck(isotropic, comm, PETSC_ERR_SUP, "Uniform anisotropic metrics not supported");
+  if (uniform == PETSC_TRUE) {
+    PetscCheck(isotropic == PETSC_TRUE, comm, PETSC_ERR_SUP, "Uniform anisotropic metrics not supported");
     DM  dmTmp;
     Vec tmp;
 
@@ -1316,39 +1314,39 @@ PetscErrorCode DMPlexMetricNormalize(DM dm, Vec metricIn, PetscBool restrictSize
   factGlob = PetscPowReal(target / realIntegral, 2.0 / dim);
 
   /* Apply local scaling */
-  if (restrictSizes) {
+  if (restrictSizes == PETSC_TRUE) {
     PetscCall(DMPlexMetricGetMinimumMagnitude(dm, &h_min));
     PetscCall(DMPlexMetricGetMaximumMagnitude(dm, &h_max));
     h_min = PetscMax(h_min, 1.0e-30);
     h_max = PetscMin(h_max, 1.0e+30);
     PetscCheck(h_min < h_max, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Minimum metric magnitude should be smaller than maximum metric magnitude");
   }
-  if (restrictAnisotropy && !restrictAnisotropyFirst) {
+  if (restrictAnisotropy == PETSC_TRUE && restrictAnisotropyFirst == PETSC_FALSE) {
     PetscCall(DMPlexMetricGetMaximumAnisotropy(dm, &a_max));
     a_max = PetscMin(a_max, 1.0e+30);
   }
   PetscCall(VecGetArray(metricOut, &met));
   PetscCall(VecGetArray(determinant, &det));
-  if (uniform) {
+  if (uniform == PETSC_TRUE) {
     /* Uniform case */
     met[0] *= factGlob * PetscPowReal(PetscAbsScalar(det[0]), -1.0 / (2 * p + dim));
-    if (restrictSizes) PetscCall(DMPlexMetricModify_Private(1, h_min, h_max, a_max, met, det));
+    if (restrictSizes == PETSC_TRUE) PetscCall(DMPlexMetricModify_Private(1, h_min, h_max, a_max, met, det));
   } else {
     /* Spatially varying case */
     PetscInt nrow;
 
-    if (isotropic) nrow = 1;
+    if (isotropic == PETSC_TRUE) nrow = 1;
     else nrow = dim;
     PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
     PetscCall(VecGetDM(determinant, &dmDet));
-    for (v = vStart; v < vEnd; ++v) {
+    for (PetscInt v = vStart; v < vEnd; ++v) {
       PetscScalar *Mp, *detM;
 
       PetscCall(DMPlexPointLocalRef(dm, v, met, &Mp));
       PetscCall(DMPlexPointLocalRef(dmDet, v, det, &detM));
       fact = factGlob * PetscPowReal(PetscAbsScalar(detM[0]), -1.0 / (2 * p + dim));
-      for (i = 0; i < Nd; ++i) Mp[i] *= fact;
-      if (restrictSizes) PetscCall(DMPlexMetricModify_Private(nrow, h_min, h_max, a_max, Mp, detM));
+      for (PetscInt i = 0; i < Nd; ++i) Mp[i] *= fact;
+      if (restrictSizes == PETSC_TRUE) PetscCall(DMPlexMetricModify_Private(nrow, h_min, h_max, a_max, Mp, detM));
     }
   }
   PetscCall(VecRestoreArray(determinant, &det));
@@ -1382,7 +1380,7 @@ PetscErrorCode DMPlexMetricNormalize(DM dm, Vec metricIn, PetscBool restrictSize
 PetscErrorCode DMPlexMetricAverage(DM dm, PetscInt numMetrics, PetscReal weights[], Vec metrics[], Vec metricAvg)
 {
   PetscBool haveWeights = PETSC_TRUE;
-  PetscInt  i, m, n;
+  PetscInt  m, n;
   PetscReal sum = 0.0, tol = 1.0e-10;
 
   PetscFunctionBegin;
@@ -1390,25 +1388,25 @@ PetscErrorCode DMPlexMetricAverage(DM dm, PetscInt numMetrics, PetscReal weights
   PetscCheck(numMetrics >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Cannot average %" PetscInt_FMT " < 1 metrics", numMetrics);
   PetscCall(VecSet(metricAvg, 0.0));
   PetscCall(VecGetSize(metricAvg, &m));
-  for (i = 0; i < numMetrics; ++i) {
+  for (PetscInt i = 0; i < numMetrics; ++i) {
     PetscCall(VecGetSize(metrics[i], &n));
     PetscCheck(m == n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Averaging different metric types not implemented");
   }
 
   /* Default to the unweighted case */
-  if (!weights) {
+  if (weights == NULL) {
     PetscCall(PetscMalloc1(numMetrics, &weights));
     haveWeights = PETSC_FALSE;
-    for (i = 0; i < numMetrics; ++i) weights[i] = 1.0 / numMetrics;
+    for (PetscInt i = 0; i < numMetrics; ++i) weights[i] = 1.0 / numMetrics;
   }
 
   /* Check weights sum to unity */
-  for (i = 0; i < numMetrics; ++i) sum += weights[i];
+  for (PetscInt i = 0; i < numMetrics; ++i) sum += weights[i];
   PetscCheck(PetscAbsReal(sum - 1) <= tol, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Weights do not sum to unity");
 
   /* Compute metric average */
-  for (i = 0; i < numMetrics; ++i) PetscCall(VecAXPY(metricAvg, weights[i], metrics[i]));
-  if (!haveWeights) PetscCall(PetscFree(weights));
+  for (PetscInt i = 0; i < numMetrics; ++i) PetscCall(VecAXPY(metricAvg, weights[i], metrics[i]));
+  if (haveWeights == PETSC_FALSE) PetscCall(PetscFree(weights));
 
   PetscCall(PetscLogEventEnd(DMPLEX_MetricAverage, 0, 0, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1467,7 +1465,6 @@ PetscErrorCode DMPlexMetricAverage3(DM dm, Vec metric1, Vec metric2, Vec metric3
 
 static PetscErrorCode DMPlexMetricIntersection_Private(PetscInt dim, PetscScalar M1[], PetscScalar M2[])
 {
-  PetscInt     i, j, k, l, m;
   PetscReal   *evals;
   PetscScalar *evecs, *sqrtM1, *isqrtM1;
 
@@ -1480,8 +1477,8 @@ static PetscErrorCode DMPlexMetricIntersection_Private(PetscInt dim, PetscScalar
 
   /* Anisotropic case */
   PetscCall(PetscMalloc4(dim * dim, &evecs, dim * dim, &sqrtM1, dim * dim, &isqrtM1, dim, &evals));
-  for (i = 0; i < dim; ++i) {
-    for (j = 0; j < dim; ++j) evecs[i * dim + j] = M1[i * dim + j];
+  for (PetscInt i = 0; i < dim; ++i) {
+    for (PetscInt j = 0; j < dim; ++j) evecs[i * dim + j] = M1[i * dim + j];
   }
   {
     PetscScalar *work;
@@ -1509,11 +1506,11 @@ static PetscErrorCode DMPlexMetricIntersection_Private(PetscInt dim, PetscScalar
       PetscCall(PetscFPTrapPop());
 
       /* Compute square root and the reciprocal thereof */
-      for (i = 0; i < dim; ++i) {
-        for (k = 0; k < dim; ++k) {
+      for (PetscInt i = 0; i < dim; ++i) {
+        for (PetscInt k = 0; k < dim; ++k) {
           sqrtM1[i * dim + k]  = 0.0;
           isqrtM1[i * dim + k] = 0.0;
-          for (j = 0; j < dim; ++j) {
+          for (PetscInt j = 0; j < dim; ++j) {
             sqrtj = PetscSqrtReal(evals[j]);
             sqrtM1[i * dim + k] += evecs[j * dim + i] * sqrtj * evecs[j * dim + k];
             isqrtM1[i * dim + k] += evecs[j * dim + i] * (1.0 / sqrtj) * evecs[j * dim + k];
@@ -1522,11 +1519,11 @@ static PetscErrorCode DMPlexMetricIntersection_Private(PetscInt dim, PetscScalar
       }
 
       /* Map M2 into the space spanned by the eigenvectors of M1 */
-      for (i = 0; i < dim; ++i) {
-        for (l = 0; l < dim; ++l) {
+      for (PetscInt i = 0; i < dim; ++i) {
+        for (PetscInt l = 0; l < dim; ++l) {
           evecs[i * dim + l] = 0.0;
-          for (j = 0; j < dim; ++j) {
-            for (k = 0; k < dim; ++k) evecs[i * dim + l] += isqrtM1[j * dim + i] * M2[j * dim + k] * isqrtM1[k * dim + l];
+          for (PetscInt j = 0; j < dim; ++j) {
+            for (PetscInt k = 0; k < dim; ++k) evecs[i * dim + l] += isqrtM1[j * dim + i] * M2[j * dim + k] * isqrtM1[k * dim + l];
           }
         }
       }
@@ -1546,15 +1543,15 @@ static PetscErrorCode DMPlexMetricIntersection_Private(PetscInt dim, PetscScalar
       PetscCall(PetscFPTrapPop());
 
       /* Modify eigenvalues */
-      for (i = 0; i < dim; ++i) evals[i] = PetscMax(evals[i], 1.0);
+      for (PetscInt i = 0; i < dim; ++i) evals[i] = PetscMax(evals[i], 1.0);
 
       /* Map back to get the intersection */
-      for (i = 0; i < dim; ++i) {
-        for (m = 0; m < dim; ++m) {
+      for (PetscInt i = 0; i < dim; ++i) {
+        for (PetscInt m = 0; m < dim; ++m) {
           M2[i * dim + m] = 0.0;
-          for (j = 0; j < dim; ++j) {
-            for (k = 0; k < dim; ++k) {
-              for (l = 0; l < dim; ++l) M2[i * dim + m] += sqrtM1[j * dim + i] * evecs[k * dim + j] * evals[k] * evecs[k * dim + l] * sqrtM1[l * dim + m];
+          for (PetscInt j = 0; j < dim; ++j) {
+            for (PetscInt k = 0; k < dim; ++k) {
+              for (PetscInt l = 0; l < dim; ++l) M2[i * dim + m] += sqrtM1[j * dim + i] * evecs[k * dim + j] * evals[k] * evecs[k * dim + l] * sqrtM1[l * dim + m];
             }
           }
         }
@@ -1589,7 +1586,7 @@ static PetscErrorCode DMPlexMetricIntersection_Private(PetscInt dim, PetscScalar
 PetscErrorCode DMPlexMetricIntersection(DM dm, PetscInt numMetrics, Vec metrics[], Vec metricInt)
 {
   PetscBool    isotropic, uniform;
-  PetscInt     v, i, m, n;
+  PetscInt     m, n;
   PetscScalar *met, *meti;
 
   PetscFunctionBegin;
@@ -1600,7 +1597,7 @@ PetscErrorCode DMPlexMetricIntersection(DM dm, PetscInt numMetrics, Vec metrics[
   PetscCall(VecCopy(metrics[0], metricInt));
   if (numMetrics == 1) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(VecGetSize(metricInt, &m));
-  for (i = 0; i < numMetrics; ++i) {
+  for (PetscInt i = 0; i < numMetrics; ++i) {
     PetscCall(VecGetSize(metrics[i], &n));
     PetscCheck(m == n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Intersecting different metric types not implemented");
   }
@@ -1608,10 +1605,10 @@ PetscErrorCode DMPlexMetricIntersection(DM dm, PetscInt numMetrics, Vec metrics[
   /* Intersect subsequent metrics in turn */
   PetscCall(DMPlexMetricIsUniform(dm, &uniform));
   PetscCall(DMPlexMetricIsIsotropic(dm, &isotropic));
-  if (uniform) {
+  if (uniform == PETSC_TRUE) {
     /* Uniform case */
     PetscCall(VecGetArray(metricInt, &met));
-    for (i = 1; i < numMetrics; ++i) {
+    for (PetscInt i = 1; i < numMetrics; ++i) {
       PetscCall(VecGetArray(metrics[i], &meti));
       PetscCall(DMPlexMetricIntersection_Private(1, meti, met));
       PetscCall(VecRestoreArray(metrics[i], &meti));
@@ -1623,13 +1620,13 @@ PetscErrorCode DMPlexMetricIntersection(DM dm, PetscInt numMetrics, Vec metrics[
     PetscScalar *M, *Mi;
 
     PetscCall(DMGetDimension(dm, &dim));
-    if (isotropic) nrow = 1;
+    if (isotropic == PETSC_TRUE) nrow = 1;
     else nrow = dim;
     PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
     PetscCall(VecGetArray(metricInt, &met));
-    for (i = 1; i < numMetrics; ++i) {
+    for (PetscInt i = 1; i < numMetrics; ++i) {
       PetscCall(VecGetArray(metrics[i], &meti));
-      for (v = vStart; v < vEnd; ++v) {
+      for (PetscInt v = vStart; v < vEnd; ++v) {
         PetscCall(DMPlexPointLocalRef(dm, v, met, &M));
         PetscCall(DMPlexPointLocalRef(dm, v, meti, &Mi));
         PetscCall(DMPlexMetricIntersection_Private(nrow, Mi, M));

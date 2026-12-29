@@ -32,16 +32,16 @@ static inline std::vector<PetscScalar> VecReal_to_VecScalar(const std::vector<Pe
 PetscErrorCode DMMoabGenerateHierarchy(DM dm, PetscInt nlevels, PetscInt *ldegrees)
 {
   DM_Moab                        *dmmoab;
-  PetscInt                       *pdegrees, ilevel;
+  PetscInt                       *pdegrees;
   std::vector<moab::EntityHandle> hsets;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   dmmoab = (DM_Moab *)dm->data;
 
-  if (!ldegrees) {
+  if (ldegrees == nullptr) {
     PetscCall(PetscMalloc1(nlevels, &pdegrees));
-    for (ilevel = 0; ilevel < nlevels; ilevel++) pdegrees[ilevel] = 2; /* default = Degree 2 refinement */
+    for (PetscInt ilevel = 0; ilevel < nlevels; ilevel++) pdegrees[ilevel] = 2; /* default = Degree 2 refinement */
   } else pdegrees = ldegrees;
 
   /* initialize set level refinement data for hierarchy */
@@ -65,7 +65,7 @@ PetscErrorCode DMMoabGenerateHierarchy(DM dm, PetscInt nlevels, PetscInt *ldegre
 
   /* copy the mesh sets for nested refinement hierarchy */
   dmmoab->hsets[0] = hsets[0];
-  for (ilevel = 1; ilevel <= nlevels; ilevel++) {
+  for (PetscInt ilevel = 1; ilevel <= nlevels; ilevel++) {
     dmmoab->hsets[ilevel] = hsets[ilevel];
 
 #if defined(MOAB_HAVE_MPI)
@@ -77,7 +77,7 @@ PetscErrorCode DMMoabGenerateHierarchy(DM dm, PetscInt nlevels, PetscInt *ldegre
   }
 
   hsets.clear();
-  if (!ldegrees) PetscCall(PetscFree(pdegrees));
+  if (ldegrees == nullptr) PetscCall(PetscFree(pdegrees));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -99,11 +99,9 @@ PetscErrorCode DMMoabGenerateHierarchy(DM dm, PetscInt nlevels, PetscInt *ldegre
 */
 PETSC_INTERN PetscErrorCode DMRefineHierarchy_Moab(DM dm, PetscInt nlevels, DM dmf[])
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscCall(DMRefine(dm, PetscObjectComm((PetscObject)dm), &dmf[0]));
-  for (i = 1; i < nlevels; i++) PetscCall(DMRefine(dmf[i - 1], PetscObjectComm((PetscObject)dm), &dmf[i]));
+  for (PetscInt i = 1; i < nlevels; i++) PetscCall(DMRefine(dmf[i - 1], PetscObjectComm((PetscObject)dm), &dmf[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -125,11 +123,9 @@ PETSC_INTERN PetscErrorCode DMRefineHierarchy_Moab(DM dm, PetscInt nlevels, DM d
 */
 PETSC_INTERN PetscErrorCode DMCoarsenHierarchy_Moab(DM dm, PetscInt nlevels, DM dmc[])
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscCall(DMCoarsen(dm, PetscObjectComm((PetscObject)dm), &dmc[0]));
-  for (i = 1; i < nlevels; i++) PetscCall(DMCoarsen(dmc[i - 1], PetscObjectComm((PetscObject)dm), &dmc[i]));
+  for (PetscInt i = 1; i < nlevels; i++) PetscCall(DMCoarsen(dmc[i - 1], PetscObjectComm((PetscObject)dm), &dmc[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -156,10 +152,9 @@ PETSC_INTERN PetscErrorCode DMMoab_Compute_NNZ_From_Connectivity(DM, PetscInt *,
 PETSC_INTERN PetscErrorCode DMCreateInterpolation_Moab(DM dmp, DM dmc, Mat *interpl, Vec *vec)
 {
   DM_Moab        *dmbp, *dmbc;
-  PetscInt        dim;
+  PetscInt        dim, innz, ionz, nlsizp, nlsizc, nlghsizp, ngsizp, ngsizc;
   PetscReal       factor;
-  PetscInt        innz, *nnz, ionz, *onz;
-  PetscInt        nlsizp, nlsizc, nlghsizp, ngsizp, ngsizc;
+  PetscInt       *nnz, *onz;
   const PetscBool use_consistent_bases = PETSC_TRUE;
 
   PetscFunctionBegin;
@@ -252,12 +247,11 @@ PETSC_INTERN PetscErrorCode DMCreateInterpolation_Moab(DM dmp, DM dmc, Mat *inte
   PetscCall(MatSetUp(*interpl));
 
   /* Define variables for assembly */
-  std::vector<moab::EntityHandle> children;
-  std::vector<moab::EntityHandle> connp, connc;
+  std::vector<moab::EntityHandle> children, connp, connc;
   std::vector<PetscReal>          pcoords, ccoords, values_phi;
   std::vector<PetscScalar>        values_phi_scalar;
 
-  if (use_consistent_bases) {
+  if (use_consistent_bases == PETSC_TRUE) {
     const moab::EntityHandle ehandle = dmbp->elocal->front();
 
     PetscCallMOAB(dmbp->hierarchy->parent_to_child(ehandle, dmbp->hlevel, dmbc->hlevel, children));
@@ -281,9 +275,7 @@ PETSC_INTERN PetscErrorCode DMCreateInterpolation_Moab(DM dmp, DM dmc, Mat *inte
       /* Scale ccoords relative to pcoords */
       PetscCall(DMMoabPToRMapping(dim, connp.size(), &pcoords[0], &ccoords[offset], &natparam[offset], &values_phi[connp.size() * tc]));
     }
-  } else {
-    factor = std::pow(2.0 /*degree_P_for_refinement*/, (dmbc->hlevel - dmbp->hlevel) * dmbp->dim * 1.0);
-  }
+  } else factor = std::pow(2.0 /*degree_P_for_refinement*/, (dmbc->hlevel - dmbp->hlevel) * dmbp->dim * 1.0);
 
   /* TODO: Decipher the correct non-zero pattern. There is still some issue with onz allocation */
   PetscCall(MatSetOption(*interpl, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
@@ -314,7 +306,7 @@ PETSC_INTERN PetscErrorCode DMCreateInterpolation_Moab(DM dmp, DM dmc, Mat *inte
     PetscCall(DMMoabGetDofsBlocked(dmc, connc.size(), &connc[0], &dofsc[0]));
 
     /* Compute the actual interpolation weights when projecting solution/residual between levels */
-    if (use_consistent_bases) {
+    if (use_consistent_bases == PETSC_TRUE) {
       /* Use the cached values of natural parametric coordinates and basis pre-evaluated.
          We are making an assumption here that UMR used in GMG to generate the hierarchy uses
          the same template for all elements; This will fail for mixed element meshes (TRI/QUAD).
@@ -343,9 +335,8 @@ PETSC_INTERN PetscErrorCode DMCreateInterpolation_Moab(DM dmp, DM dmc, Mat *inte
         for (unsigned tp = 0; tp < connp.size(); tp++) {
           values_phi[tp] = 0.0;
           for (unsigned k = 0; k < 3; k++) values_phi[tp] += std::pow(pcoords[tp * 3 + k] - ccoords[k + tc * 3], dim);
-          if (values_phi[tp] < 1e-12) {
-            values_phi[tp] = 1e12;
-          } else {
+          if (values_phi[tp] < 1e-12) values_phi[tp] = 1e12;
+          else {
             //values_phi[tp] = std::pow(values_phi[tp], -1.0/dim);
             values_phi[tp] = std::pow(values_phi[tp], -1.0);
             normsum += values_phi[tp];
@@ -360,7 +351,7 @@ PETSC_INTERN PetscErrorCode DMCreateInterpolation_Moab(DM dmp, DM dmc, Mat *inte
       }
     }
   }
-  if (vec) *vec = NULL; // TODO: <-- is it safe/appropriate?
+  if (vec != nullptr) *vec = NULL; // TODO: <-- is it safe/appropriate?
   PetscCall(MatAssemblyBegin(*interpl, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(*interpl, MAT_FINAL_ASSEMBLY));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -394,7 +385,7 @@ PETSC_INTERN PetscErrorCode DMCreateInjection_Moab(DM dm1, DM dm2, VecScatter *c
 
 static PetscErrorCode DMMoab_UMR_Private(DM dm, MPI_Comm comm, PetscBool refine, DM *dmref)
 {
-  PetscInt i, dim;
+  PetscInt dim;
   DM       dm2;
   DM_Moab *dmb = (DM_Moab *)dm->data, *dd2;
 
@@ -402,11 +393,11 @@ static PetscErrorCode DMMoab_UMR_Private(DM dm, MPI_Comm comm, PetscBool refine,
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(dmref, 4);
 
-  if ((dmb->hlevel == dmb->nhlevels && refine) || (dmb->hlevel == 0 && !refine)) {
-    if (dmb->hlevel + 1 > dmb->nhlevels && refine) {
+  if ((dmb->hlevel == dmb->nhlevels && refine == PETSC_TRUE) || (dmb->hlevel == 0 && refine == PETSC_FALSE)) {
+    if (dmb->hlevel + 1 > dmb->nhlevels && refine == PETSC_TRUE) {
       PetscCall(PetscInfo(NULL, "Invalid multigrid refinement hierarchy level specified (%" PetscInt_FMT "). MOAB UMR max levels = %" PetscInt_FMT ". Creating a NULL object.\n", dmb->hlevel + 1, dmb->nhlevels));
     }
-    if (dmb->hlevel - 1 < 0 && !refine) PetscCall(PetscInfo(NULL, "Invalid multigrid coarsen hierarchy level specified (%" PetscInt_FMT "). Creating a NULL object.\n", dmb->hlevel - 1));
+    if (dmb->hlevel - 1 < 0 && refine == PETSC_FALSE) PetscCall(PetscInfo(NULL, "Invalid multigrid coarsen hierarchy level specified (%" PetscInt_FMT "). Creating a NULL object.\n", dmb->hlevel - 1));
     *dmref = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -422,17 +413,14 @@ static PetscErrorCode DMMoab_UMR_Private(DM dm, MPI_Comm comm, PetscBool refine,
   dd2->nghostrings      = dmb->nghostrings;
 
   /* set the new level based on refinement/coarsening */
-  if (refine) {
-    dd2->hlevel = dmb->hlevel + 1;
-  } else {
-    dd2->hlevel = dmb->hlevel - 1;
-  }
+  if (refine == PETSC_TRUE) dd2->hlevel = dmb->hlevel + 1;
+  else dd2->hlevel = dmb->hlevel - 1;
 
   /* Copy the multilevel hierarchy pointers in MOAB */
   dd2->hierarchy = dmb->hierarchy;
   dd2->nhlevels  = dmb->nhlevels;
   PetscCall(PetscMalloc1(dd2->nhlevels + 1, &dd2->hsets));
-  for (i = 0; i <= dd2->nhlevels; i++) dd2->hsets[i] = dmb->hsets[i];
+  for (PetscInt i = 0; i <= dd2->nhlevels; i++) dd2->hsets[i] = dmb->hsets[i];
   dd2->fileset = dd2->hsets[dd2->hlevel];
 
   /* do the remaining initializations for DMMoab */

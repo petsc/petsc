@@ -37,11 +37,7 @@ PETSC_EXTERN const char *PetscHIPSolverGetErrorName(hipsolverStatus_t); /* PETSC
   #define PetscCallHIP(...) \
     do { \
       const hipError_t _p_hip_err__ = __VA_ARGS__; \
-      if (PetscUnlikely(_p_hip_err__ != hipSuccess)) { \
-        const char *name  = hipGetErrorName(_p_hip_err__); \
-        const char *descr = hipGetErrorString(_p_hip_err__); \
-        SETERRQ(PETSC_COMM_SELF, PETSC_ERR_GPU, "hip error %d (%s) : %s", (PetscErrorCode)_p_hip_err__, name, descr); \
-      } \
+      PetscCheck(_p_hip_err__ == hipSuccess, PETSC_COMM_SELF, PETSC_ERR_GPU, "hip error %d (%s) : %s", (PetscErrorCode)_p_hip_err__, hipGetErrorName(_p_hip_err__), hipGetErrorString(_p_hip_err__)); \
     } while (0)
   #define CHKERRHIP(...) PetscCallHIP(__VA_ARGS__)
 
@@ -56,10 +52,7 @@ PETSC_EXTERN const char *PetscHIPSolverGetErrorName(hipsolverStatus_t); /* PETSC
   #define PetscCallHIPBLAS(...) \
     do { \
       const hipblasStatus_t _p_hipblas_stat__ = __VA_ARGS__; \
-      if (PetscUnlikely(_p_hipblas_stat__ != HIPBLAS_STATUS_SUCCESS)) { \
-        const char *name = PetscHIPBLASGetErrorName(_p_hipblas_stat__); \
-        SETERRQ(PETSC_COMM_SELF, PETSC_ERR_GPU, "hipBLAS error %d (%s)", (PetscErrorCode)_p_hipblas_stat__, name); \
-      } \
+      PetscCheck(_p_hipblas_stat__ == HIPBLAS_STATUS_SUCCESS, PETSC_COMM_SELF, PETSC_ERR_GPU, "hipBLAS error %d (%s)", (PetscErrorCode)_p_hipblas_stat__, PetscHIPBLASGetErrorName(_p_hipblas_stat__)); \
     } while (0)
   #define CHKERRHIPBLAS(...) PetscCallHIPBLAS(__VA_ARGS__)
 
@@ -79,14 +72,11 @@ PETSC_EXTERN const char *PetscHIPSolverGetErrorName(hipsolverStatus_t); /* PETSC
       const hipsolverStatus_t _p_hipsolver_stat__ = __VA_ARGS__; \
       if (PetscUnlikely(_p_hipsolver_stat__ != HIPSOLVER_STATUS_SUCCESS)) { \
         const char *name = PetscHIPSolverGetErrorName(_p_hipsolver_stat__); \
-        if ((_p_hipsolver_stat__ == HIPSOLVER_STATUS_NOT_INITIALIZED || _p_hipsolver_stat__ == HIPSOLVER_STATUS_ALLOC_FAILED || _p_hipsolver_stat__ == HIPSOLVER_STATUS_INTERNAL_ERROR) && PetscDeviceInitialized(PETSC_DEVICE_HIP)) { \
-          SETERRQ(PETSC_COMM_SELF, PETSC_ERR_GPU_RESOURCE, \
-                  "hipSolver error %d (%s). " \
-                  "This indicates the GPU may have run out resources", \
-                  (PetscErrorCode)_p_hipsolver_stat__, name); \
-        } else { \
-          SETERRQ(PETSC_COMM_SELF, PETSC_ERR_GPU, "hipSolver error %d (%s)", (PetscErrorCode)_p_hipsolver_stat__, name); \
-        } \
+        PetscCheck((_p_hipsolver_stat__ != HIPSOLVER_STATUS_NOT_INITIALIZED && _p_hipsolver_stat__ != HIPSOLVER_STATUS_ALLOC_FAILED && _p_hipsolver_stat__ != HIPSOLVER_STATUS_INTERNAL_ERROR) || PetscDeviceInitialized(PETSC_DEVICE_HIP) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_GPU_RESOURCE, \
+                   "hipSolver error %d (%s). " \
+                   "This indicates the GPU may have run out resources", \
+                   (PetscErrorCode)_p_hipsolver_stat__, name); \
+        SETERRQ(PETSC_COMM_SELF, PETSC_ERR_GPU, "hipSolver error %d (%s)", (PetscErrorCode)_p_hipsolver_stat__, name); \
       } \
     } while (0)
   #define CHKERRHIPSOLVER(...) PetscCallHIPSOLVER(__VA_ARGS__)

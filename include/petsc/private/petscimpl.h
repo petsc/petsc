@@ -23,8 +23,8 @@ static inline PetscBool PetscStackGetValidFrame_Private(const PetscStack *stack,
     *file = "unknown file (stack depth exceeds PETSCSTACKSIZE=" PetscStringize(PETSCSTACKSIZE) ")";
     return PETSC_FALSE;
   }
-  if (!stack->function[index]) return PETSC_FALSE;
-  *file     = stack->file[index] ? stack->file[index] : "unknown file";
+  if (stack->function[index] == NULL) return PETSC_FALSE;
+  *file     = stack->file[index] != NULL ? stack->file[index] : "unknown file";
   *function = stack->function[index];
   *line     = stack->line[index];
   return PETSC_TRUE;
@@ -356,7 +356,7 @@ M*/
 PETSC_EXTERN PetscErrorCode PetscHeaderCreate_Function(PetscErrorCode, PetscObject *, PetscClassId, const char[], const char[], const char[], MPI_Comm, PetscObjectDestroyFn *, PetscObjectViewFn *);
 PETSC_EXTERN PetscErrorCode PetscHeaderCreate_Private(PetscObject, PetscClassId, const char[], const char[], const char[], MPI_Comm, PetscObjectDestroyFn *, PetscObjectViewFn *);
 PETSC_EXTERN PetscErrorCode PetscHeaderDestroy_Function(PetscObject *);
-PETSC_EXTERN PetscErrorCode PetscComposedQuantitiesDestroy(PetscObject obj);
+PETSC_EXTERN PetscErrorCode PetscComposedQuantitiesDestroy(PetscObject);
 PETSC_INTERN PetscObjectId  PetscObjectNewId_Internal(void);
 
 /*MC
@@ -436,7 +436,7 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *, const char *, c
 #if PetscDefined(HAVE_SETJMP_H)
 PETSC_EXTERN PetscBool PetscCheckPointer(const void *, PetscDataType);
 #else
-  #define PetscCheckPointer(ptr, data_type) ((ptr) ? PETSC_TRUE : PETSC_FALSE)
+  #define PetscCheckPointer(ptr, data_type) ((ptr) != NULL ? PETSC_TRUE : PETSC_FALSE)
 #endif
 
 #if PetscDefined(CLANG_STATIC_ANALYZER)
@@ -461,13 +461,13 @@ extern void PetscValidFunction(T, int);
         PetscBool _7_same; \
         PetscValidHeaderSpecific(h, ck, arg); \
         PetscCall(PetscObjectTypeCompare((PetscObject)(h), t, &_7_same)); \
-        PetscCheck(_7_same, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong subtype object:Parameter # %d must have implementation %s it is %s", arg, t, ((PetscObject)(h))->type_name); \
+        PetscCheck(_7_same == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong subtype object:Parameter # %d must have implementation %s it is %s", arg, t, ((PetscObject)(h))->type_name); \
       } while (0)
 
     #define PetscAssertPointer_Internal(ptr, arg, ptype, ptrtype) \
       do { \
-        PetscCheck(ptr, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null Pointer: Parameter # %d", arg); \
-        PetscCheck(PetscCheckPointer(ptr, ptype), PETSC_COMM_SELF, PETSC_ERR_ARG_BADPTR, "Invalid Pointer to %s: Argument '" PetscStringize(ptr) "' (parameter # %d)", ptrtype, arg); \
+        PetscCheck((ptr) != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null Pointer: Parameter # %d", arg); \
+        PetscCheck(PetscCheckPointer(ptr, ptype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_BADPTR, "Invalid Pointer to %s: Argument '" PetscStringize(ptr) "' (parameter # %d)", ptrtype, arg); \
       } while (0)
 
     #define PetscValidHeaderSpecific(h, ck, arg) \
@@ -592,7 +592,7 @@ PETSC_ASSERT_POINTER_IMPL_SPECIALIZATION(PetscComplex, PETSC_COMPLEX);
       #define PetscAssertPointer_String(h)        "memory"
     #endif // PETSC_C_VERSION >= 11 || defined(__cplusplus)
     #define PetscAssertPointer(h, arg) PetscAssertPointer_Internal(h, arg, PetscAssertPointer_PetscDataType(h), PetscAssertPointer_String(h))
-    #define PetscValidFunction(f, arg) PetscCheck((f), PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null Function Pointer: Parameter # %d", arg)
+    #define PetscValidFunction(f, arg) PetscCheck((f) != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null Function Pointer: Parameter # %d", arg)
   #else // PetscDefined(USE_DEBUG)
     #define PetscValidHeaderSpecific(h, ck, arg) \
       do { \
@@ -719,7 +719,7 @@ PETSC_ASSERT_POINTER_IMPL_SPECIALIZATION(PetscComplex, PETSC_COMPLEX);
       do { \
         PetscBool pcst_type_eq_ = PETSC_TRUE; \
         PetscCall(PetscStrcmp(((PetscObject)(a))->type_name, ((PetscObject)(b))->type_name, &pcst_type_eq_)); \
-        PetscCheck(pcst_type_eq_, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Objects not of same type: Argument # %d and %d, %s != %s", arga, argb, ((PetscObject)(a))->type_name, ((PetscObject)(b))->type_name); \
+        PetscCheck(pcst_type_eq_ == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Objects not of same type: Argument # %d and %d, %s != %s", arga, argb, ((PetscObject)(a))->type_name, ((PetscObject)(b))->type_name); \
       } while (0)
 
     /*
@@ -729,20 +729,20 @@ PETSC_ASSERT_POINTER_IMPL_SPECIALIZATION(PetscComplex, PETSC_COMPLEX);
       do { \
         PetscBool _7_match; \
         PetscCall(PetscObjectTypeCompare(((PetscObject)(a)), (type), &_7_match)); \
-        PetscCheck(_7_match, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Object (%s) is not %s", ((PetscObject)(a))->type_name, type); \
+        PetscCheck(_7_match == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Object (%s) is not %s", ((PetscObject)(a))->type_name, type); \
       } while (0)
 
     #define PetscCheckTypeNames(a, type1, type2) \
       do { \
         PetscBool _7_match; \
         PetscCall(PetscObjectTypeCompareAny(((PetscObject)(a)), &_7_match, (type1), (type2), "")); \
-        PetscCheck(_7_match, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Object (%s) is not %s or %s", ((PetscObject)(a))->type_name, type1, type2); \
+        PetscCheck(_7_match == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Object (%s) is not %s or %s", ((PetscObject)(a))->type_name, type1, type2); \
       } while (0)
 
     /*
    Use this macro to check if the type is set
 */
-    #define PetscValidType(a, arg) PetscCheck(((PetscObject)(a))->type_name, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "%s object's type is not set: Argument # %d", ((PetscObject)(a))->class_name, arg)
+    #define PetscValidType(a, arg) PetscCheck(((PetscObject)(a))->type_name != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "%s object's type is not set: Argument # %d", ((PetscObject)(a))->class_name, arg)
 
     /*
    Sometimes object must live on same communicator to inter-operate
@@ -764,31 +764,25 @@ PETSC_ASSERT_POINTER_IMPL_SPECIALIZATION(PetscComplex, PETSC_COMPLEX);
       do { \
         PetscScalar b0 = (b); \
         PetscReal   b1[5]; \
-        if (PetscIsNanScalar(b0)) { \
-          b1[4] = 1; \
-        } else { \
-          b1[4] = 0; \
-        }; \
+        if (PetscIsNanScalar(b0) == PETSC_TRUE) b1[4] = 1; \
+        else b1[4] = 0; \
         b1[0] = -PetscRealPart(b0); \
         b1[1] = PetscRealPart(b0); \
         b1[2] = -PetscImaginaryPart(b0); \
         b1[3] = PetscImaginaryPart(b0); \
         PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, b1, 5, MPIU_REAL, MPIU_MAX, PetscObjectComm((PetscObject)(a)))); \
-        PetscCheck(b1[4] > 0 || (PetscEqualReal(-b1[0], b1[1]) && PetscEqualReal(-b1[2], b1[3])), PetscObjectComm((PetscObject)(a)), PETSC_ERR_ARG_WRONG, "Scalar value must be same on all processes, argument # %d", arg); \
+        PetscCheck(b1[4] > 0 || (PetscEqualReal(-b1[0], b1[1]) == PETSC_TRUE && PetscEqualReal(-b1[2], b1[3]) == PETSC_TRUE), PetscObjectComm((PetscObject)(a)), PETSC_ERR_ARG_WRONG, "Scalar value must be same on all processes, argument # %d", arg); \
       } while (0)
 
     #define PetscValidLogicalCollectiveReal(a, b, arg) \
       do { \
         PetscReal b0 = (b), b1[3]; \
-        if (PetscIsNanReal(b0)) { \
-          b1[2] = 1; \
-        } else { \
-          b1[2] = 0; \
-        }; \
+        if (PetscIsNanReal(b0) == PETSC_TRUE) b1[2] = 1; \
+        else b1[2] = 0; \
         b1[0] = -b0; \
         b1[1] = b0; \
         PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, b1, 3, MPIU_REAL, MPIU_MAX, PetscObjectComm((PetscObject)(a)))); \
-        PetscCheck(b1[2] > 0 || PetscEqualReal(-b1[0], b1[1]), PetscObjectComm((PetscObject)(a)), PETSC_ERR_ARG_WRONG, "Real value must be same on all processes, argument # %d", arg); \
+        PetscCheck(b1[2] > 0 || PetscEqualReal(-b1[0], b1[1]) == PETSC_TRUE, PetscObjectComm((PetscObject)(a)), PETSC_ERR_ARG_WRONG, "Real value must be same on all processes, argument # %d", arg); \
       } while (0)
 
     #define PetscValidLogicalCollectiveInt(a, b, arg) \
@@ -830,10 +824,10 @@ PETSC_ASSERT_POINTER_IMPL_SPECIALIZATION(PetscComplex, PETSC_COMPLEX);
     #define PetscValidLogicalCollectiveBool(a, b, arg) \
       do { \
         PetscBool b0 = (PetscBool)(b), b1[2]; \
-        b1[0]        = !b0; \
+        b1[0]        = b0 == PETSC_FALSE; \
         b1[1]        = b0; \
         PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, b1, 2, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)(a)))); \
-        PetscCheck(!b1[0] == b1[1], PetscObjectComm((PetscObject)(a)), PETSC_ERR_ARG_WRONG, "Bool value must be same on all processes, argument # %d", arg); \
+        PetscCheck((b1[0] == PETSC_FALSE) == b1[1], PetscObjectComm((PetscObject)(a)), PETSC_ERR_ARG_WRONG, "Bool value must be same on all processes, argument # %d", arg); \
       } while (0)
 
     #define PetscValidLogicalCollectiveEnum(a, b, arg) \
@@ -849,7 +843,7 @@ PETSC_ASSERT_POINTER_IMPL_SPECIALIZATION(PetscComplex, PETSC_COMPLEX);
       do { \
         PetscBool _1_flg; \
         PetscSorted(n, idx, _1_flg); \
-        PetscCheck(_1_flg, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Input array needs to be sorted"); \
+        PetscCheck(_1_flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Input array needs to be sorted"); \
       } while (0)
 
   #endif
@@ -913,7 +907,7 @@ M*/
   do { \
     PetscErrorCode(*_7_f) B; \
     PetscCall(PetscObjectQueryFunction((PetscObject)(obj), A, &_7_f)); \
-    if (_7_f) PetscCall((*_7_f)C); \
+    if (_7_f != NULL) PetscCall((*_7_f)C); \
   } while (0)
 
 /*MC
@@ -943,7 +937,7 @@ M*/
   do { \
     PetscErrorCode(*_7_f) B; \
     PetscCall(PetscObjectQueryFunction((PetscObject)(obj), A, &_7_f)); \
-    PetscCheck(_7_f, PetscObjectComm((PetscObject)(obj)), PETSC_ERR_SUP, "Cannot locate function %s in object", A); \
+    PetscCheck(_7_f != NULL, PetscObjectComm((PetscObject)(obj)), PETSC_ERR_SUP, "Cannot locate function %s in object", A); \
     PetscCall((*_7_f)C); \
   } while (0)
 
@@ -965,14 +959,14 @@ M*/
     do { \
       PetscErrorCode ierr_p_; \
       PetscStackUpdateLine; \
-      PetscCheck((obj)->ops->OP, PetscObjectComm((PetscObject)(obj)), PETSC_ERR_SUP, "No method %s for %s of type %s", PetscStringize(OP), ((PetscObject)(obj))->class_name, ((PetscObject)(obj))->type_name); \
+      PetscCheck((obj)->ops->OP != NULL, PetscObjectComm((PetscObject)(obj)), PETSC_ERR_SUP, "No method %s for %s of type %s", PetscStringize(OP), ((PetscObject)(obj))->class_name, ((PetscObject)(obj))->type_name); \
       ierr_p_ = (*(obj)->ops->OP)(obj, __VA_ARGS__); \
       PetscCall(ierr_p_); \
     } while (0)
 
   #define PetscTryTypeMethod(obj, OP, ...) \
     do { \
-      if ((obj)->ops->OP) { \
+      if ((obj)->ops->OP != NULL) { \
         PetscErrorCode ierr_p_; \
         PetscStackUpdateLine; \
         ierr_p_ = (*(obj)->ops->OP)(obj, __VA_ARGS__); \
@@ -1005,7 +999,7 @@ M*/
 M*/
   #define PetscUseTypeMethod(obj, ...) \
     do { \
-      PetscCheck((obj)->ops->PETSC_FIRST_ARG((__VA_ARGS__, unused)), PetscObjectComm((PetscObject)(obj)), PETSC_ERR_SUP, "No method %s for %s of type %s", \
+      PetscCheck((obj)->ops->PETSC_FIRST_ARG((__VA_ARGS__, unused)) != NULL, PetscObjectComm((PetscObject)(obj)), PETSC_ERR_SUP, "No method %s for %s of type %s", \
                  PetscStringize(PETSC_FIRST_ARG((__VA_ARGS__,unused))), ((PetscObject)(obj))->class_name, ((PetscObject)(obj))->type_name); \
       PetscCall((*(obj)->ops->PETSC_FIRST_ARG((__VA_ARGS__, unused)))(obj PETSC_REST_ARG(__VA_ARGS__))); \
     } while (0)
@@ -1033,7 +1027,7 @@ M*/
 M*/
   #define PetscTryTypeMethod(obj, ...) \
     do { \
-      if ((obj)->ops->PETSC_FIRST_ARG((__VA_ARGS__, unused))) PetscCall((*(obj)->ops->PETSC_FIRST_ARG((__VA_ARGS__, unused)))(obj PETSC_REST_ARG(__VA_ARGS__))); \
+      if ((obj)->ops->PETSC_FIRST_ARG((__VA_ARGS__, unused)) != NULL) PetscCall((*(obj)->ops->PETSC_FIRST_ARG((__VA_ARGS__, unused)))(obj PETSC_REST_ARG(__VA_ARGS__))); \
     } while (0)
 
 #endif
@@ -1141,7 +1135,8 @@ M*/
           `PetscObjectComposedDataGetIntstar()`, `PetscObjectComposedDataSetIntstar()`, `PetscObject`,
           `PetscObjectCompose()`, `PetscObjectQuery()`
 M*/
-#define PetscObjectComposedDataGetInt(obj, id, data, flag) ((PetscErrorCode)(((obj)->intcomposedstate ? (data = (obj)->intcomposeddata[id], flag = (PetscBool)((obj)->intcomposedstate[id] == (obj)->state)) : (flag = PETSC_FALSE)), PETSC_SUCCESS))
+#define PetscObjectComposedDataGetInt(obj, id, data, flag) \
+  ((PetscErrorCode)(((obj)->intcomposedstate != NULL ? (data = (obj)->intcomposeddata[id], flag = (PetscBool)((obj)->intcomposedstate[id] == (obj)->state)) : (flag = PETSC_FALSE)), PETSC_SUCCESS))
 
 /*MC
    PetscObjectComposedDataSetIntstar - attach `PetscInt` array data to a `PetscObject` that may be accessed later with `PetscObjectComposedDataGetIntstar()`
@@ -1200,7 +1195,7 @@ M*/
           `PetscObjectCompose()`, `PetscObjectQuery()`
 M*/
 #define PetscObjectComposedDataGetIntstar(obj, id, data, flag) \
-  ((PetscErrorCode)(((obj)->intstarcomposedstate ? (data = (obj)->intstarcomposeddata[id], flag = (PetscBool)((obj)->intstarcomposedstate[id] == (obj)->state)) : (flag = PETSC_FALSE)), PETSC_SUCCESS))
+  ((PetscErrorCode)(((obj)->intstarcomposedstate != NULL ? (data = (obj)->intstarcomposeddata[id], flag = (PetscBool)((obj)->intstarcomposedstate[id] == (obj)->state)) : (flag = PETSC_FALSE)), PETSC_SUCCESS))
 
 /*MC
    PetscObjectComposedDataSetReal - attach `PetscReal` data to a `PetscObject` that may be later accessed with `PetscObjectComposedDataGetReal()`
@@ -1254,7 +1249,8 @@ M*/
           `PetscObjectComposedDataSetIntstar()`, `PetscObjectComposedDataGetInt()`, `PetscObject`,
           `PetscObjectCompose()`, `PetscObjectQuery()`
 M*/
-#define PetscObjectComposedDataGetReal(obj, id, data, flag) ((PetscErrorCode)(((obj)->realcomposedstate ? (data = (obj)->realcomposeddata[id], flag = (PetscBool)((obj)->realcomposedstate[id] == (obj)->state)) : (flag = PETSC_FALSE)), PETSC_SUCCESS))
+#define PetscObjectComposedDataGetReal(obj, id, data, flag) \
+  ((PetscErrorCode)(((obj)->realcomposedstate != NULL ? (data = (obj)->realcomposeddata[id], flag = (PetscBool)((obj)->realcomposedstate[id] == (obj)->state)) : (flag = PETSC_FALSE)), PETSC_SUCCESS))
 
 /*MC
    PetscObjectComposedDataSetRealstar - attach `PetscReal` array data to a `PetscObject` that may be retrieved with `PetscObjectComposedDataGetRealstar()`
@@ -1313,7 +1309,7 @@ M*/
           `PetscObjectCompose()`, `PetscObjectQuery()`, `PetscObjectComposedDataSetRealstar()`
 M*/
 #define PetscObjectComposedDataGetRealstar(obj, id, data, flag) \
-  ((PetscErrorCode)(((obj)->realstarcomposedstate ? (data = (obj)->realstarcomposeddata[id], flag = (PetscBool)((obj)->realstarcomposedstate[id] == (obj)->state)) : (flag = PETSC_FALSE)), PETSC_SUCCESS))
+  ((PetscErrorCode)(((obj)->realstarcomposedstate != NULL ? (data = (obj)->realstarcomposeddata[id], flag = (PetscBool)((obj)->realstarcomposedstate[id] == (obj)->state)) : (flag = PETSC_FALSE)), PETSC_SUCCESS))
 
 /*MC
    PetscObjectComposedDataSetScalar - attach `PetscScalar` data to a `PetscObject` that may be later retrieved with `PetscObjectComposedDataGetScalar()`
@@ -1372,7 +1368,7 @@ M*/
 M*/
 #if PetscDefined(USE_COMPLEX)
   #define PetscObjectComposedDataGetScalar(obj, id, data, flag) \
-    ((PetscErrorCode)(((obj)->scalarcomposedstate ? (data = (obj)->scalarcomposeddata[id], flag = (PetscBool)((obj)->scalarcomposedstate[id] == (obj)->state)) : (flag = PETSC_FALSE)), PETSC_SUCCESS))
+    ((PetscErrorCode)(((obj)->scalarcomposedstate != NULL ? (data = (obj)->scalarcomposeddata[id], flag = (PetscBool)((obj)->scalarcomposedstate[id] == (obj)->state)) : (flag = PETSC_FALSE)), PETSC_SUCCESS))
 #else
   #define PetscObjectComposedDataGetScalar(obj, id, data, flag) PetscObjectComposedDataGetReal(obj, id, data, flag)
 #endif
@@ -1439,7 +1435,7 @@ M*/
 M*/
 #if PetscDefined(USE_COMPLEX)
   #define PetscObjectComposedDataGetScalarstar(obj, id, data, flag) \
-    ((PetscErrorCode)(((obj)->scalarstarcomposedstate ? (data = (obj)->scalarstarcomposeddata[id], flag = (PetscBool)((obj)->scalarstarcomposedstate[id] == (obj)->state)) : (flag = PETSC_FALSE)), PETSC_SUCCESS))
+    ((PetscErrorCode)(((obj)->scalarstarcomposedstate != NULL ? (data = (obj)->scalarstarcomposeddata[id], flag = (PetscBool)((obj)->scalarstarcomposedstate[id] == (obj)->state)) : (flag = PETSC_FALSE)), PETSC_SUCCESS))
 #else
   #define PetscObjectComposedDataGetScalarstar(obj, id, data, flag) PetscObjectComposedDataGetRealstar(obj, id, data, flag)
 #endif

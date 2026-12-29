@@ -6,22 +6,19 @@ static char help[] = "This program illustrates the use of parallel real 3D fftw 
 
 int main(int argc, char **args)
 {
-  ptrdiff_t     N0 = 256, N1 = 256, N2 = 256, N3 = 2, dim[4];
+  ptrdiff_t     N0 = 256, N1 = 256, N2 = 256, N3 = 2, alloc_local, local_n0, local_0_start, local_n1, local_1_start;
+  ptrdiff_t     dim[4];
   fftw_plan     bplan, fplan;
   fftw_complex *out;
   double       *in1, *in2;
-  ptrdiff_t     alloc_local, local_n0, local_0_start;
-  ptrdiff_t     local_n1, local_1_start;
-  PetscInt      i, j, indx, n1;
-  PetscInt      size, rank, n, N, *in, N_factor, NM;
-  PetscScalar  *data_fin, value1, one = 1.57, zero = 0.0;
-  PetscScalar   a, *x_arr, *y_arr, *z_arr, enorm;
+  PetscInt      indx, n1, size, rank, n, N, N_factor, NM, l, low, tempindx, tempindx1;
+  PetscInt     *in, *indx3, *indx4;
+  PetscScalar   value1, one = 1.57, zero = 0.0, a, enorm;
+  PetscScalar  *data_fin, *x_arr, *y_arr, *z_arr;
   Vec           fin, fout, fout1, ini, final;
   PetscRandom   rnd;
   VecScatter    vecscat, vecscat1;
   IS            indx1, indx2;
-  PetscInt     *indx3, k, l, *indx4;
-  PetscInt      low, tempindx, tempindx1;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -101,9 +98,9 @@ int main(int argc, char **args)
   printf("The local index is %d from %d\n", low, rank);
   PetscCall(PetscMalloc1(local_n0 * N1 * N2, &indx3));
   PetscCall(PetscMalloc1(local_n0 * N1 * N2, &indx4));
-  for (i = 0; i < local_n0; i++) {
-    for (j = 0; j < N1; j++) {
-      for (k = 0; k < N2; k++) {
+  for (PetscInt i = 0; i < local_n0; i++) {
+    for (PetscInt j = 0; j < N1; j++) {
+      for (PetscInt k = 0; k < N2; k++) {
         tempindx  = i * N1 * N2 + j * N2 + k;
         tempindx1 = i * N1 * NM + j * NM + k;
 

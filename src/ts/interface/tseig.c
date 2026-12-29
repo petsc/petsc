@@ -117,7 +117,7 @@ PetscErrorCode TSMonitorSPEig(TS ts, PetscInt step, PetscReal ptime, Vec v, void
 {
   TSMonitorSPEigCtx ctx = (TSMonitorSPEigCtx)monctx;
   KSP               ksp = ctx->ksp;
-  PetscInt          n, N, nits, neig, i, its = 200;
+  PetscInt          n, N, nits, neig, its = 200;
   PetscReal        *r, *c, time_step_save;
   PetscDrawSP       drawsp = ctx->drawsp;
   Mat               A, B;
@@ -155,23 +155,20 @@ PetscErrorCode TSMonitorSPEig(TS ts, PetscInt step, PetscReal ptime, Vec v, void
 
     if (nits) {
       PetscDraw     draw;
-      PetscReal     pause;
+      PetscReal     pause, xmin, xmax, ymin, ymax;
       PetscDrawAxis axis;
-      PetscReal     xmin, xmax, ymin, ymax;
 
       PetscCall(PetscDrawSPReset(drawsp));
       PetscCall(PetscDrawSPSetLimits(drawsp, ctx->xmin, ctx->xmax, ctx->ymin, ctx->ymax));
       PetscCall(PetscMalloc2(PetscMax(n, N), &r, PetscMax(n, N), &c));
-      if (ctx->computeexplicitly) {
+      if (ctx->computeexplicitly == PETSC_TRUE) {
         PetscCall(KSPComputeEigenvaluesExplicitly(ksp, n, r, c));
         neig = n;
-      } else {
-        PetscCall(KSPComputeEigenvalues(ksp, N, r, c, &neig));
-      }
+      } else PetscCall(KSPComputeEigenvalues(ksp, N, r, c, &neig));
       /* We used the positive operator to be able to reuse KSPs that require positive definiteness, now flip the spectrum as is conventional for ODEs */
-      for (i = 0; i < neig; i++) r[i] = -r[i];
-      for (i = 0; i < neig; i++) {
-        if (ts->ops->linearstability) {
+      for (PetscInt i = 0; i < neig; i++) r[i] = -r[i];
+      for (PetscInt i = 0; i < neig; i++) {
+        if (ts->ops->linearstability != NULL) {
           PetscReal fr, fi;
           PetscCall(TSComputeLinearStability(ts, r[i], c[i], &fr, &fi));
           if ((fr * fr + fi * fi) > 1.0) PetscCall(PetscPrintf(ctx->comm, "Linearized Eigenvalue %g + %g i linear stability function %g norm indicates unstable scheme\n", (double)r[i], (double)c[i], (double)(fr * fr + fi * fi)));
@@ -184,7 +181,7 @@ PetscErrorCode TSMonitorSPEig(TS ts, PetscInt step, PetscReal ptime, Vec v, void
       PetscCall(PetscDrawSetPause(draw, 0.0));
       PetscCall(PetscDrawSPDraw(drawsp, PETSC_TRUE));
       PetscCall(PetscDrawSetPause(draw, pause));
-      if (ts->ops->linearstability) {
+      if (ts->ops->linearstability != NULL) {
         PetscCall(PetscDrawSPGetAxis(drawsp, &axis));
         PetscCall(PetscDrawAxisGetLimits(axis, &xmin, &xmax, &ymin, &ymax));
         PetscCall(PetscDrawIndicatorFunction(draw, xmin, xmax, ymin, ymax, PETSC_DRAW_CYAN, (PetscErrorCode (*)(void *, PetscReal, PetscReal, PetscBool *))TSLinearStabilityIndicator, ts));

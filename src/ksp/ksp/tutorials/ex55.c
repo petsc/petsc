@@ -10,11 +10,10 @@ Load of 1.0 in x direction on all nodes (not a true uniform load).\n\
 int main(int argc, char **args)
 {
   Mat           Amat;
-  PetscInt      i, m, M, its, Istart, Iend, j, Ii, ix, ne = 4;
-  PetscReal     x, y, h;
+  PetscInt      i, m, M, its, Istart, Iend, j, ne = 4;
+  PetscReal     x, y, h, soft_alpha = 1.e-3;
   Vec           xx, bb;
   KSP           ksp;
-  PetscReal     soft_alpha = 1.e-3;
   MPI_Comm      comm;
   PetscBool     use_coords = PETSC_FALSE;
   PetscMPIInt   npe, mype;
@@ -145,7 +144,7 @@ int main(int argc, char **args)
     PetscReal *coords;
     PetscCall(PetscMalloc1(m, &coords));
     /* forms the element stiffness and coordinates */
-    for (Ii = Istart / 2, ix = 0; Ii < Iend / 2; Ii++, ix++) {
+    for (PetscInt Ii = Istart / 2, ix = 0; Ii < Iend / 2; Ii++, ix++) {
       j = Ii / (ne + 1);
       i = Ii % (ne + 1);
       /* coords */
@@ -154,25 +153,23 @@ int main(int argc, char **args)
       coords[2 * ix]     = x;
       coords[2 * ix + 1] = y;
       if (i < ne && j < ne) {
-        PetscInt jj, ii, idx[4];
+        PetscInt idx[4];
         /* radius */
-        PetscReal radius = PetscSqrtReal((x - .5 + h / 2) * (x - .5 + h / 2) + (y - .5 + h / 2) * (y - .5 + h / 2));
-        PetscReal alpha  = 1.0;
+        PetscReal radius = PetscSqrtReal((x - .5 + h / 2) * (x - .5 + h / 2) + (y - .5 + h / 2) * (y - .5 + h / 2)), alpha = 1.0;
         if (radius < 0.25) alpha = soft_alpha;
 
         idx[0] = Ii;
         idx[1] = Ii + 1;
         idx[2] = Ii + (ne + 1) + 1;
         idx[3] = Ii + (ne + 1);
-        for (ii = 0; ii < 8; ii++) {
-          for (jj = 0; jj < 8; jj++) DD[ii][jj] = alpha * DD1[ii][jj];
+        for (PetscInt ii = 0; ii < 8; ii++) {
+          for (PetscInt jj = 0; jj < 8; jj++) DD[ii][jj] = alpha * DD1[ii][jj];
         }
-        if (j > 0) {
-          PetscCall(MatSetValuesBlocked(Amat, 4, idx, 4, idx, (const PetscScalar *)DD, ADD_VALUES));
-        } else {
+        if (j > 0) PetscCall(MatSetValuesBlocked(Amat, 4, idx, 4, idx, (const PetscScalar *)DD, ADD_VALUES));
+        else {
           /* a BC */
-          for (ii = 0; ii < 8; ii++) {
-            for (jj = 0; jj < 8; jj++) DD[ii][jj] = alpha * DD2[ii][jj];
+          for (PetscInt ii = 0; ii < 8; ii++) {
+            for (PetscInt jj = 0; jj < 8; jj++) DD[ii][jj] = alpha * DD2[ii][jj];
           }
           PetscCall(MatSetValuesBlocked(Amat, 4, idx, 4, idx, (const PetscScalar *)DD, ADD_VALUES));
         }
@@ -194,7 +191,7 @@ int main(int argc, char **args)
 
     /* finish KSP/PC setup */
     PetscCall(KSPSetOperators(ksp, Amat, Amat));
-    if (use_coords) {
+    if (use_coords == PETSC_TRUE) {
       PC pc;
 
       PetscCall(KSPGetPC(ksp, &pc));

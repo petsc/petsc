@@ -38,13 +38,12 @@ extern PetscErrorCode SNESComputeJacobian_MyShell(SNES, Vec, Mat, Mat, void *);
 int main(int argc, char **argv)
 {
   AppCtx      user; /* user-defined work context */
-  PetscInt    mx, my;
+  PetscInt    mx, my, mlocal, nlocal;
   MPI_Comm    comm;
   DM          da;
   Vec         x;
   Mat         J = NULL, Jmf = NULL;
   MatShellCtx matshellctx;
-  PetscInt    mlocal, nlocal;
   PC          pc;
   KSP         ksp;
   PetscBool   errorinmatmult = PETSC_FALSE, errorinpcapply = PETSC_FALSE, errorinpcsetup = PETSC_FALSE;
@@ -89,19 +88,16 @@ int main(int argc, char **argv)
   PetscCall(DMDASetFieldName(da, 2, "Omega"));
   PetscCall(DMDASetFieldName(da, 3, "temperature"));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Create user context, set problem data, create vector data structures.
      Also, compute the initial guess.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
   PetscCall(DMSetApplicationContext(da, &user));
   PetscCall(DMDASNESSetFunctionLocal(da, INSERT_VALUES, (DMDASNESFunctionFn *)FormFunctionLocal, &user));
 
-  if (errorinmatmult) {
+  if (errorinmatmult == PETSC_TRUE) {
     VecType   vtype;
     PetscBool same;
 
@@ -123,29 +119,27 @@ int main(int argc, char **argv)
   PetscCall(SNESSetFromOptions(user.snes));
   PetscCall(PetscPrintf(comm, "lid velocity = %g, prandtl # = %g, grashof # = %g\n", (double)user.lidvelocity, (double)user.prandtl, (double)user.grashof));
 
-  if (errorinpcapply) {
+  if (errorinpcapply == PETSC_TRUE) {
     PetscCall(SNESGetKSP(user.snes, &ksp));
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCSetType(pc, PCSHELL));
     PetscCall(PCShellSetApply(pc, PCApply_MyShell));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve the nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the nonlinear system
   PetscCall(DMCreateGlobalVector(da, &x));
   PetscCall(FormInitialGuess(&user, da, x));
 
-  if (errorinpcsetup) {
+  if (errorinpcsetup == PETSC_TRUE) {
     PetscCall(SNESSetUp(user.snes));
     PetscCall(SNESSetJacobian(user.snes, NULL, NULL, SNESComputeJacobian_MyShell, NULL));
   }
   PetscCall(SNESSolve(user.snes, NULL, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(MatDestroy(&J));
   PetscCall(MatDestroy(&Jmf));
   PetscCall(VecDestroy(&x));
@@ -167,7 +161,7 @@ int main(int argc, char **argv)
 */
 PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
 {
-  PetscInt  i, j, mx, xs, ys, xm, ym;
+  PetscInt  mx, xs, ys, xm, ym;
   PetscReal grashof, dx;
   Field   **x;
 
@@ -197,8 +191,8 @@ PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
      Compute initial guess over the locally owned part of the grid
      Initial condition is motionless fluid and equilibrium temperature
   */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x[j][i].u     = 0.0;
       x[j][i].v     = 0.0;
       x[j][i].omega = 0.0;
@@ -217,13 +211,12 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
 {
   AppCtx         *user = (AppCtx *)ptr;
   PetscInt        xints, xinte, yints, yinte, i, j;
-  PetscReal       hx, hy, dhx, dhy, hxdhy, hydhx;
-  PetscReal       grashof, prandtl, lid;
+  PetscReal       hx, hy, dhx, dhy, hxdhy, hydhx, grashof, prandtl, lid;
   PetscScalar     u, uxx, uyy, vx, vy, avx, avy, vxp, vxm, vyp, vym;
   static PetscInt fail = 0;
 
   PetscFunctionBeginUser;
-  if ((fail++ > 7 && user->errorindomainmf) || (fail++ > 36 && user->errorindomain)) {
+  if ((fail++ > 7 && user->errorindomainmf == PETSC_TRUE) || (fail++ > 36 && user->errorindomain == PETSC_TRUE)) {
     PetscMPIInt rank;
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)user->snes), &rank));
     if (rank == 0) PetscCall(SNESSetFunctionDomainError(user->snes));

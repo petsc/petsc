@@ -6,31 +6,27 @@ static PetscErrorCode DMPlexTransformView_Extrude(DMPlexTransform tr, PetscViewe
 {
   DMPlexTransform_Extrude *ex = (DMPlexTransform_Extrude *)tr->data;
   PetscBool                isascii;
+  DM                       dm;
+  DMLabel                  active;
+  PetscInt                 dim;
+  const char              *name;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    DM          dm;
-    DMLabel     active;
-    PetscInt    dim;
-    const char *name;
+  PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
+  PetscCall(PetscObjectGetName((PetscObject)tr, &name));
+  PetscCall(DMPlexTransformGetDM(tr, &dm));
+  PetscCall(DMGetDimension(dm, &dim));
+  PetscCall(DMPlexTransformGetActive(tr, &active));
 
-    PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(DMPlexTransformGetDM(tr, &dm));
-    PetscCall(DMGetDimension(dm, &dim));
-    PetscCall(DMPlexTransformGetActive(tr, &active));
-
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Extrusion transformation %s\n", name ? name : ""));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  number of layers: %" PetscInt_FMT "\n", ex->layers));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  create tensor cells: %s\n", ex->useTensor ? "YES" : "NO"));
-    if (ex->periodic) PetscCall(PetscViewerASCIIPrintf(viewer, "  periodic\n"));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  normal algorithm: %s\n", PlexNormalAlgs[ex->normalAlg]));
-    if (ex->normalFunc) PetscCall(PetscViewerASCIIPrintf(viewer, "  normal modified by user function\n"));
-  } else {
-    SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
-  }
+  PetscCall(PetscViewerASCIIPrintf(viewer, "Extrusion transformation %s\n", name != NULL ? name : ""));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "  number of layers: %" PetscInt_FMT "\n", ex->layers));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "  create tensor cells: %s\n", ex->useTensor == PETSC_TRUE ? "YES" : "NO"));
+  if (ex->periodic == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  periodic\n"));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "  normal algorithm: %s\n", PlexNormalAlgs[ex->normalAlg]));
+  if (ex->normalFunc != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  normal modified by user function\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -45,24 +41,24 @@ static PetscErrorCode DMPlexTransformSetFromOptions_Extrude(DMPlexTransform tr, 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "DMPlexTransform Extrusion Options");
   PetscCall(PetscOptionsBoundedInt("-dm_plex_transform_extrude_layers", "Number of layers to extrude", "", ex->layers, &nl, &flg, 1));
-  if (flg) PetscCall(DMPlexTransformExtrudeSetLayers(tr, nl));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexTransformExtrudeSetLayers(tr, nl));
   PetscCall(PetscOptionsReal("-dm_plex_transform_extrude_thickness", "Total thickness of extruded layers", "", ex->thickness, &th, &flg));
-  if (flg) PetscCall(DMPlexTransformExtrudeSetThickness(tr, th));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexTransformExtrudeSetThickness(tr, th));
   PetscCall(PetscOptionsBool("-dm_plex_transform_extrude_use_tensor", "Create tensor cells", "", ex->useTensor, &tensor, &flg));
-  if (flg) PetscCall(DMPlexTransformExtrudeSetTensor(tr, tensor));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexTransformExtrudeSetTensor(tr, tensor));
   PetscCall(PetscOptionsBool("-dm_plex_transform_extrude_symmetric", "Extrude layers symmetrically about the surface", "", ex->symmetric, &sym, &flg));
-  if (flg) PetscCall(DMPlexTransformExtrudeSetSymmetric(tr, sym));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexTransformExtrudeSetSymmetric(tr, sym));
   PetscCall(PetscOptionsBool("-dm_plex_transform_extrude_periodic", "Extrude layers periodically about the surface", "", ex->periodic, &per, &flg));
-  if (flg) PetscCall(DMPlexTransformExtrudeSetPeriodic(tr, per));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexTransformExtrudeSetPeriodic(tr, per));
   Nc = 3;
   PetscCall(PetscOptionsRealArray("-dm_plex_transform_extrude_normal", "Input normal vector for extrusion", "DMPlexTransformExtrudeSetNormal", normal, &Nc, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     // Extrusion dimension might not yet be determined
     PetscCheck(!ex->cdimEx || Nc == ex->cdimEx, PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_SIZ, "Input normal has size %" PetscInt_FMT " != %" PetscInt_FMT " extruded coordinate dimension", Nc, ex->cdimEx);
     PetscCall(DMPlexTransformExtrudeSetNormal(tr, normal));
   }
   PetscCall(PetscOptionsString("-dm_plex_transform_extrude_normal_function", "Function to determine normal vector", "DMPlexTransformExtrudeSetNormalFunction", NULL, funcname, sizeof(funcname), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscSimplePointFn *normalFunc;
 
     PetscCall(PetscDLSym(NULL, funcname, (void **)&normalFunc));
@@ -71,7 +67,7 @@ static PetscErrorCode DMPlexTransformSetFromOptions_Extrude(DMPlexTransform tr, 
   nl = ex->layers;
   PetscCall(PetscMalloc1(nl, &thicknesses));
   PetscCall(PetscOptionsRealArray("-dm_plex_transform_extrude_thicknesses", "Thickness of each individual extruded layer", "", thicknesses, &nl, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCheck(nl, PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_OUTOFRANGE, "Must give at least one thickness for -dm_plex_transform_extrude_thicknesses");
     PetscCall(DMPlexTransformExtrudeSetThicknesses(tr, nl, thicknesses));
   }
@@ -94,7 +90,7 @@ static PetscErrorCode DMPlexTransformExtrudeComputeExtrusionDim(DMPlexTransform 
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexTransformGetActive(tr, &active));
-  if (active) {
+  if (active != NULL) {
     IS              valueIS, pointIS;
     const PetscInt *values, *points;
     DMPolytopeType  ct;
@@ -145,7 +141,7 @@ static PetscErrorCode DMPlexTransformSetDimensions_Extrude(DMPlexTransform tr, D
 static PetscErrorCode DMPlexTransformExtrudeSetUp_Point(DMPlexTransform_Extrude *ex, PetscInt Nl)
 {
   const DMPolytopeType ct = DM_POLYTOPE_POINT;
-  const PetscInt       Np = ex->periodic ? Nl : Nl + 1;
+  const PetscInt       Np = ex->periodic == PETSC_TRUE ? Nl : Nl + 1;
   PetscInt             Nc, No;
 
   PetscFunctionBegin;
@@ -154,7 +150,7 @@ static PetscErrorCode DMPlexTransformExtrudeSetUp_Point(DMPlexTransform_Extrude 
   No         = 2 * Nl;
   PetscCall(PetscMalloc4(ex->Nt[ct], &ex->target[ct], ex->Nt[ct], &ex->size[ct], Nc, &ex->cone[ct], No, &ex->ornt[ct]));
   ex->target[ct][0] = DM_POLYTOPE_POINT;
-  ex->target[ct][1] = ex->useTensor ? DM_POLYTOPE_POINT_PRISM_TENSOR : DM_POLYTOPE_SEGMENT;
+  ex->target[ct][1] = ex->useTensor == PETSC_TRUE ? DM_POLYTOPE_POINT_PRISM_TENSOR : DM_POLYTOPE_SEGMENT;
   ex->size[ct][0]   = Np;
   ex->size[ct][1]   = Nl;
   /*   cones for segments/tensor segments */
@@ -177,7 +173,7 @@ static PetscErrorCode DMPlexTransformExtrudeSetUp_Point(DMPlexTransform_Extrude 
 static PetscErrorCode DMPlexTransformExtrudeSetUp_Segment(DMPlexTransform_Extrude *ex, PetscInt Nl)
 {
   const DMPolytopeType ct = DM_POLYTOPE_SEGMENT;
-  const PetscInt       Np = ex->periodic ? Nl : Nl + 1;
+  const PetscInt       Np = ex->periodic == PETSC_TRUE ? Nl : Nl + 1;
   PetscInt             Nc, No, coff, ooff;
 
   PetscFunctionBegin;
@@ -186,7 +182,7 @@ static PetscErrorCode DMPlexTransformExtrudeSetUp_Segment(DMPlexTransform_Extrud
   No         = 2 * Np + 4 * Nl;
   PetscCall(PetscMalloc4(ex->Nt[ct], &ex->target[ct], ex->Nt[ct], &ex->size[ct], Nc, &ex->cone[ct], No, &ex->ornt[ct]));
   ex->target[ct][0] = DM_POLYTOPE_SEGMENT;
-  ex->target[ct][1] = ex->useTensor ? DM_POLYTOPE_SEG_PRISM_TENSOR : DM_POLYTOPE_QUADRILATERAL;
+  ex->target[ct][1] = ex->useTensor == PETSC_TRUE ? DM_POLYTOPE_SEG_PRISM_TENSOR : DM_POLYTOPE_QUADRILATERAL;
   ex->size[ct][0]   = Np;
   ex->size[ct][1]   = Nl;
   /*   cones for segments */
@@ -205,7 +201,7 @@ static PetscErrorCode DMPlexTransformExtrudeSetUp_Segment(DMPlexTransform_Extrud
   coff = 8 * Np;
   ooff = 2 * Np;
   for (PetscInt i = 0; i < Nl; ++i) {
-    if (ex->useTensor) {
+    if (ex->useTensor == PETSC_TRUE) {
       ex->cone[ct][coff + 14 * i + 0]  = DM_POLYTOPE_SEGMENT;
       ex->cone[ct][coff + 14 * i + 1]  = 0;
       ex->cone[ct][coff + 14 * i + 2]  = i;
@@ -255,7 +251,7 @@ static PetscErrorCode DMPlexTransformExtrudeSetUp_Segment(DMPlexTransform_Extrud
 static PetscErrorCode DMPlexTransformExtrudeSetUp_Triangle(DMPlexTransform_Extrude *ex, PetscInt Nl)
 {
   const DMPolytopeType ct = DM_POLYTOPE_TRIANGLE;
-  const PetscInt       Np = ex->periodic ? Nl : Nl + 1;
+  const PetscInt       Np = ex->periodic == PETSC_TRUE ? Nl : Nl + 1;
   PetscInt             Nc, No, coff, ooff;
 
   PetscFunctionBegin;
@@ -264,7 +260,7 @@ static PetscErrorCode DMPlexTransformExtrudeSetUp_Triangle(DMPlexTransform_Extru
   No         = 3 * Np + 5 * Nl;
   PetscCall(PetscMalloc4(ex->Nt[ct], &ex->target[ct], ex->Nt[ct], &ex->size[ct], Nc, &ex->cone[ct], No, &ex->ornt[ct]));
   ex->target[ct][0] = DM_POLYTOPE_TRIANGLE;
-  ex->target[ct][1] = ex->useTensor ? DM_POLYTOPE_TRI_PRISM_TENSOR : DM_POLYTOPE_TRI_PRISM;
+  ex->target[ct][1] = ex->useTensor == PETSC_TRUE ? DM_POLYTOPE_TRI_PRISM_TENSOR : DM_POLYTOPE_TRI_PRISM;
   ex->size[ct][0]   = Np;
   ex->size[ct][1]   = Nl;
   /*   cones for triangles */
@@ -287,7 +283,7 @@ static PetscErrorCode DMPlexTransformExtrudeSetUp_Triangle(DMPlexTransform_Extru
   coff = 12 * Np;
   ooff = 3 * Np;
   for (PetscInt i = 0; i < Nl; ++i) {
-    if (ex->useTensor) {
+    if (ex->useTensor == PETSC_TRUE) {
       ex->cone[ct][coff + 18 * i + 0]  = DM_POLYTOPE_TRIANGLE;
       ex->cone[ct][coff + 18 * i + 1]  = 0;
       ex->cone[ct][coff + 18 * i + 2]  = i;
@@ -347,7 +343,7 @@ static PetscErrorCode DMPlexTransformExtrudeSetUp_Triangle(DMPlexTransform_Extru
 static PetscErrorCode DMPlexTransformExtrudeSetUp_Quadrilateral(DMPlexTransform_Extrude *ex, PetscInt Nl)
 {
   const DMPolytopeType ct = DM_POLYTOPE_QUADRILATERAL;
-  const PetscInt       Np = ex->periodic ? Nl : Nl + 1;
+  const PetscInt       Np = ex->periodic == PETSC_TRUE ? Nl : Nl + 1;
   PetscInt             Nc, No, coff, ooff;
 
   PetscFunctionBegin;
@@ -356,7 +352,7 @@ static PetscErrorCode DMPlexTransformExtrudeSetUp_Quadrilateral(DMPlexTransform_
   No         = 4 * Np + 6 * Nl;
   PetscCall(PetscMalloc4(ex->Nt[ct], &ex->target[ct], ex->Nt[ct], &ex->size[ct], Nc, &ex->cone[ct], No, &ex->ornt[ct]));
   ex->target[ct][0] = DM_POLYTOPE_QUADRILATERAL;
-  ex->target[ct][1] = ex->useTensor ? DM_POLYTOPE_QUAD_PRISM_TENSOR : DM_POLYTOPE_HEXAHEDRON;
+  ex->target[ct][1] = ex->useTensor == PETSC_TRUE ? DM_POLYTOPE_QUAD_PRISM_TENSOR : DM_POLYTOPE_HEXAHEDRON;
   ex->size[ct][0]   = Np;
   ex->size[ct][1]   = Nl;
   /*   cones for quads */
@@ -383,7 +379,7 @@ static PetscErrorCode DMPlexTransformExtrudeSetUp_Quadrilateral(DMPlexTransform_
   coff = 16 * Np;
   ooff = 4 * Np;
   for (PetscInt i = 0; i < Nl; ++i) {
-    if (ex->useTensor) {
+    if (ex->useTensor == PETSC_TRUE) {
       ex->cone[ct][coff + 22 * i + 0]  = DM_POLYTOPE_QUADRILATERAL;
       ex->cone[ct][coff + 22 * i + 1]  = 0;
       ex->cone[ct][coff + 22 * i + 2]  = i;
@@ -457,35 +453,32 @@ static PetscErrorCode DMPlexTransformSetUp_Extrude(DMPlexTransform tr)
   DMPlexTransform_Extrude *ex = (DMPlexTransform_Extrude *)tr->data;
   DM                       dm;
   DMLabel                  active;
-  PetscInt                 Nl = ex->layers, l, ict, dim;
+  PetscInt                 Nl = ex->layers, dim;
 
   PetscFunctionBegin;
   PetscCall(DMPlexTransformExtrudeComputeExtrusionDim(tr));
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexTransformGetActive(tr, &active));
-  if (active) {
+  if (active != NULL) {
     DMLabel  celltype;
-    PetscInt pStart, pEnd, p;
+    PetscInt pStart, pEnd;
 
     PetscCall(DMPlexGetCellTypeLabel(dm, &celltype));
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Refine Type", &tr->trType));
     PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       PetscInt ct, val;
 
       PetscCall(DMLabelGetValue(celltype, p, &ct));
       PetscCall(DMLabelGetValue(active, p, &val));
-      if (val < 0) {
-        PetscCall(DMLabelSetValue(tr->trType, p, ct + 100));
-      } else {
-        PetscCall(DMLabelSetValue(tr->trType, p, ct));
-      }
+      if (val < 0) PetscCall(DMLabelSetValue(tr->trType, p, ct + 100));
+      else PetscCall(DMLabelSetValue(tr->trType, p, ct));
     }
   }
   if (ex->normalAlg != NORMAL_INPUT) {
     if (dim != ex->cdim) ex->normalAlg = NORMAL_COMPUTE;
-    else if (active) ex->normalAlg = NORMAL_COMPUTE_BD;
+    else if (active != NULL) ex->normalAlg = NORMAL_COMPUTE_BD;
   }
   // Need this to determine face sharing
   PetscMPIInt size;
@@ -548,9 +541,9 @@ static PetscErrorCode DMPlexTransformSetUp_Extrude(DMPlexTransform tr)
           PetscCall(DMPlexGetSupportSize(ex->dmNormal, face, &suppSize));
           PetscCall(DMPlexGetSupport(ex->dmNormal, face, &supp));
           // Only use external faces, so I can get the orientation from any cell
-          if (leaves) PetscCall(PetscFindInt(face, Nl, leaves, &floc));
-          shared = floc >= 0 || (ex->degree && ex->degree[face]) ? PETSC_TRUE : PETSC_FALSE;
-          if (suppSize == 1 && !shared) {
+          if (leaves != NULL) PetscCall(PetscFindInt(face, Nl, leaves, &floc));
+          shared = floc >= 0 || (ex->degree != NULL && ex->degree[face]) ? PETSC_TRUE : PETSC_FALSE;
+          if (suppSize == 1 && shared == PETSC_FALSE) {
             const PetscInt *cone, *ornt;
             PetscInt        coneSize, c;
 
@@ -579,7 +572,7 @@ static PetscErrorCode DMPlexTransformSetUp_Extrude(DMPlexTransform tr)
     PetscCall(DMRestoreGlobalVector(ex->dmNormal, &g));
   }
   PetscCall(PetscMalloc5(DM_NUM_POLYTOPES, &ex->Nt, DM_NUM_POLYTOPES, &ex->target, DM_NUM_POLYTOPES, &ex->size, DM_NUM_POLYTOPES, &ex->cone, DM_NUM_POLYTOPES, &ex->ornt));
-  for (ict = 0; ict < DM_NUM_POLYTOPES; ++ict) {
+  for (PetscInt ict = 0; ict < DM_NUM_POLYTOPES; ++ict) {
     ex->Nt[ict]     = -1;
     ex->target[ict] = NULL;
     ex->size[ict]   = NULL;
@@ -592,20 +585,20 @@ static PetscErrorCode DMPlexTransformSetUp_Extrude(DMPlexTransform tr)
   PetscCall(DMPlexTransformExtrudeSetUp_Quadrilateral(ex, Nl));
   /* Layers positions */
   if (!ex->Nth) {
-    if (ex->symmetric)
-      for (l = 0; l <= ex->layers; ++l) ex->layerPos[l] = (ex->thickness * l) / ex->layers - ex->thickness / 2;
+    if (ex->symmetric == PETSC_TRUE)
+      for (PetscInt l = 0; l <= ex->layers; ++l) ex->layerPos[l] = (ex->thickness * l) / ex->layers - ex->thickness / 2;
     else
-      for (l = 0; l <= ex->layers; ++l) ex->layerPos[l] = (ex->thickness * l) / ex->layers;
+      for (PetscInt l = 0; l <= ex->layers; ++l) ex->layerPos[l] = (ex->thickness * l) / ex->layers;
   } else {
     ex->thickness   = 0.;
     ex->layerPos[0] = 0.;
-    for (l = 0; l < ex->layers; ++l) {
+    for (PetscInt l = 0; l < ex->layers; ++l) {
       const PetscReal t   = ex->thicknesses[PetscMin(l, ex->Nth - 1)];
       ex->layerPos[l + 1] = ex->layerPos[l] + t;
       ex->thickness += t;
     }
-    if (ex->symmetric)
-      for (l = 0; l <= ex->layers; ++l) ex->layerPos[l] -= ex->thickness / 2.;
+    if (ex->symmetric == PETSC_TRUE)
+      for (PetscInt l = 0; l <= ex->layers; ++l) ex->layerPos[l] -= ex->thickness / 2.;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -615,9 +608,8 @@ static PetscErrorCode DMPlexTransformDestroy_Extrude(DMPlexTransform tr)
   DMPlexTransform_Extrude *ex = (DMPlexTransform_Extrude *)tr->data;
 
   PetscFunctionBegin;
-  if (ex->target) {
+  if (ex->target != NULL)
     for (PetscInt ct = 0; ct < DM_NUM_POLYTOPES; ++ct) PetscCall(PetscFree4(ex->target[ct], ex->size[ct], ex->cone[ct], ex->ornt[ct]));
-  }
   PetscCall(PetscFree5(ex->Nt, ex->target, ex->size, ex->cone, ex->ornt));
   PetscCall(PetscFree(ex->layerPos));
   PetscCall(PetscFree(ex->thicknesses));
@@ -638,12 +630,12 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_Extrude(DMPlexTransfo
   *rnew = r;
   *onew = DMPolytopeTypeComposeOrientation(tct, o, so);
   PetscCall(DMPlexTransformGetActive(tr, &active));
-  if (!so && !active) PetscFunctionReturn(PETSC_SUCCESS);
-  if (trType) {
+  if (!so && active == NULL) PetscFunctionReturn(PETSC_SUCCESS);
+  if (trType != NULL) {
     PetscCall(DMLabelGetValue(tr->trType, sp, &rt));
     if (rt >= 100) PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (active) {
+  if (active != NULL) {
     // Get orientation of boundary face in cell
     if (DMPolytopeTypeGetDim(sct) == ex->dimEx - 1) {
       DM              dm;
@@ -664,7 +656,7 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_Extrude(DMPlexTransfo
       PetscCall(DMPlexRestoreOrientedCone(dm, supp[0], &cone, &ornt));
     }
   }
-  if (ex->useTensor) {
+  if (ex->useTensor == PETSC_TRUE) {
     switch (sct) {
     case DM_POLYTOPE_POINT:
       break;
@@ -673,7 +665,7 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_Extrude(DMPlexTransfo
       case DM_POLYTOPE_SEGMENT:
         break;
       case DM_POLYTOPE_SEG_PRISM_TENSOR:
-        *onew = onBd ? DMPolytopeTypeComposeOrientation(tct, o, so ? 0 : -1) : DMPolytopeTypeComposeOrientation(tct, o, so ? -1 : 0);
+        *onew = onBd == PETSC_TRUE ? DMPolytopeTypeComposeOrientation(tct, o, so ? 0 : -1) : DMPolytopeTypeComposeOrientation(tct, o, so ? -1 : 0);
         break;
       default:
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cell type %s is not produced by %s", DMPolytopeTypes[tct], DMPolytopeTypes[sct]);
@@ -685,7 +677,7 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_Extrude(DMPlexTransfo
       case DM_POLYTOPE_TRIANGLE:
         break;
       case DM_POLYTOPE_TRI_PRISM_TENSOR:
-        *onew = onBd ? DMPolytopeTypeComposeOrientation(tct, o, so ? 0 : -1) : DMPolytopeTypeComposeOrientation(tct, o, so ? -1 : 0);
+        *onew = onBd == PETSC_TRUE ? DMPolytopeTypeComposeOrientation(tct, o, so ? 0 : -1) : DMPolytopeTypeComposeOrientation(tct, o, so ? -1 : 0);
         break;
       default:
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cell type %s is not produced by %s", DMPolytopeTypes[tct], DMPolytopeTypes[sct]);
@@ -696,7 +688,7 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_Extrude(DMPlexTransfo
       case DM_POLYTOPE_QUADRILATERAL:
         break;
       case DM_POLYTOPE_QUAD_PRISM_TENSOR:
-        *onew = onBd ? DMPolytopeTypeComposeOrientation(tct, o, so ? 0 : -1) : DMPolytopeTypeComposeOrientation(tct, o, so ? -1 : 0);
+        *onew = onBd == PETSC_TRUE ? DMPolytopeTypeComposeOrientation(tct, o, so ? 0 : -1) : DMPolytopeTypeComposeOrientation(tct, o, so ? -1 : 0);
         break;
       default:
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cell type %s is not produced by %s", DMPolytopeTypes[tct], DMPolytopeTypes[sct]);
@@ -714,7 +706,7 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_Extrude(DMPlexTransfo
       case DM_POLYTOPE_SEGMENT:
         break;
       case DM_POLYTOPE_QUADRILATERAL:
-        *onew = onBd ? DMPolytopeTypeComposeOrientation(tct, o, so ? 0 : -3) : DMPolytopeTypeComposeOrientation(tct, o, so ? -3 : 0);
+        *onew = onBd == PETSC_TRUE ? DMPolytopeTypeComposeOrientation(tct, o, so ? 0 : -3) : DMPolytopeTypeComposeOrientation(tct, o, so ? -3 : 0);
         break;
       default:
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cell type %s is not produced by %s", DMPolytopeTypes[tct], DMPolytopeTypes[sct]);
@@ -725,7 +717,7 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_Extrude(DMPlexTransfo
       case DM_POLYTOPE_TRIANGLE:
         break;
       case DM_POLYTOPE_TRI_PRISM:
-        *onew = onBd ? DMPolytopeTypeComposeOrientation(tct, o, so ? 0 : -1) : DMPolytopeTypeComposeOrientation(tct, o, so ? -1 : 0);
+        *onew = onBd == PETSC_TRUE ? DMPolytopeTypeComposeOrientation(tct, o, so ? 0 : -1) : DMPolytopeTypeComposeOrientation(tct, o, so ? -1 : 0);
         break;
       default:
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cell type %s is not produced by %s", DMPolytopeTypes[tct], DMPolytopeTypes[sct]);
@@ -736,7 +728,7 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_Extrude(DMPlexTransfo
       case DM_POLYTOPE_QUADRILATERAL:
         break;
       case DM_POLYTOPE_HEXAHEDRON:
-        *onew = onBd ? DMPolytopeTypeComposeOrientation(tct, o, so ? 0 : -1) : DMPolytopeTypeComposeOrientation(tct, o, so ? -1 : 0);
+        *onew = onBd == PETSC_TRUE ? DMPolytopeTypeComposeOrientation(tct, o, so ? 0 : -1) : DMPolytopeTypeComposeOrientation(tct, o, so ? -1 : 0);
         break;
       default:
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cell type %s is not produced by %s", DMPolytopeTypes[tct], DMPolytopeTypes[sct]);
@@ -757,23 +749,20 @@ static PetscErrorCode DMPlexTransformCellTransform_Extrude(DMPlexTransform tr, D
   PetscInt                 val = 0;
 
   PetscFunctionBegin;
-  if (trType) {
+  if (trType != NULL) {
     PetscCall(DMLabelGetValue(trType, p, &val));
     identity = val >= 100 ? PETSC_TRUE : PETSC_FALSE;
-  } else {
-    ignore = ex->Nt[source] < 0 ? PETSC_TRUE : PETSC_FALSE;
-  }
-  if (rt) *rt = val;
-  if (ignore) {
+  } else ignore = ex->Nt[source] < 0 ? PETSC_TRUE : PETSC_FALSE;
+  if (rt != NULL) *rt = val;
+  if (ignore == PETSC_TRUE) {
     /* Ignore cells that cannot be extruded */
     *Nt     = 0;
     *target = NULL;
     *size   = NULL;
     *cone   = NULL;
     *ornt   = NULL;
-  } else if (identity) {
-    PetscCall(DMPlexTransformCellTransformIdentity(tr, source, p, NULL, Nt, target, size, cone, ornt));
-  } else {
+  } else if (identity == PETSC_TRUE) PetscCall(DMPlexTransformCellTransformIdentity(tr, source, p, NULL, Nt, target, size, cone, ornt));
+  else {
     *Nt     = ex->Nt[source];
     *target = ex->target[source];
     *size   = ex->size[source];
@@ -789,12 +778,10 @@ static PetscErrorCode DMPlexTransformMapCoordinates_Extrude(DMPlexTransform tr, 
   DMPlexTransform_Extrude *ex = (DMPlexTransform_Extrude *)tr->data;
   DM                       dm;
   DMLabel                  active;
-  PetscReal                ones2[2]  = {0., 1.};
-  PetscReal                ones3[3]  = {0., 0., 1.};
-  PetscReal                normal[3] = {0., 0., 0.};
-  PetscReal                norm      = 0.;
-  PetscInt                 dEx       = ex->cdimEx;
-  PetscInt                 dim, cStart, cEnd;
+  PetscReal                ones2[2] = {0., 1.};
+  PetscReal                ones3[3] = {0., 0., 1.}, normal[3] = {0., 0., 0.};
+  PetscReal                norm = 0.;
+  PetscInt                 dEx  = ex->cdimEx, dim, cStart, cEnd;
 
   PetscFunctionBeginHot;
   PetscCheck(pct == DM_POLYTOPE_POINT, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not for parent point type %s", DMPolytopeTypes[pct]);
@@ -850,7 +837,7 @@ static PetscErrorCode DMPlexTransformMapCoordinates_Extrude(DMPlexTransform tr, 
   default:
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to determine normal for extrusion");
   }
-  if (ex->normalFunc) {
+  if (ex->normalFunc != NULL) {
     PetscScalar n[3];
     PetscReal   x[3], dot = 0.;
 

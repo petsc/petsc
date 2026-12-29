@@ -6,12 +6,10 @@ PetscErrorCode TestInitialMatrix(void)
 {
   const PetscInt nr = 2, nc = 3, nk = 10;
   PetscInt       n, N, m, M;
-  const PetscInt arow[2 * 3] = {2, 2, 2, 3, 3, 3};
-  const PetscInt acol[2 * 3] = {3, 2, 4, 3, 2, 4};
+  const PetscInt arow[2 * 3] = {2, 2, 2, 3, 3, 3}, acol[2 * 3] = {3, 2, 4, 3, 2, 4};
   Mat            A, Atranspose, B, C;
   Mat            subs[2 * 3], **block;
   Vec            x, y, Ax, ATy;
-  PetscInt       j;
   PetscScalar    dot1, dot2, zero = 0.0, one = 1.0, *valsB, *valsC;
   PetscReal      norm;
   PetscRandom    rctx;
@@ -34,13 +32,13 @@ PetscErrorCode TestInitialMatrix(void)
   PetscCall(MatView(A, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(MatNestGetSubMats(A, NULL, NULL, &block));
   for (PetscInt i = 0; i < nr; i++) {
-    for (j = 0; j < nc; j++) PetscCall(MatView(block[i][j], PETSC_VIEWER_STDOUT_WORLD));
+    for (PetscInt j = 0; j < nc; j++) PetscCall(MatView(block[i][j], PETSC_VIEWER_STDOUT_WORLD));
   }
 
   PetscCall(MatView(Atranspose, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(MatNestGetSubMats(Atranspose, NULL, NULL, &block));
   for (PetscInt i = 0; i < nc; i++) {
-    for (j = 0; j < nr; j++) PetscCall(MatView(block[i][j], PETSC_VIEWER_STDOUT_WORLD));
+    for (PetscInt j = 0; j < nr; j++) PetscCall(MatView(block[i][j], PETSC_VIEWER_STDOUT_WORLD));
   }
 
   /* Check <Ax, y> = <x, A^Ty> */
@@ -65,7 +63,7 @@ PetscErrorCode TestInitialMatrix(void)
   PetscCall(MatMatMult(A, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
   PetscCall(MatMatMult(A, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &C));
   PetscCall(MatMatMultEqual(A, B, C, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in C != A*B");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in C != A*B");
 
   PetscCall(MatGetSize(A, &M, &N));
   PetscCall(MatGetLocalSize(A, &m, &n));

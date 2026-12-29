@@ -672,10 +672,9 @@ static PetscErrorCode CreateQuadMesh1(MPI_Comm comm, AppCtx *user, DM *dm)
   const PetscInt faces[2] = {1, 1};
   PetscReal      lower[2], upper[2];
   DMLabel        label;
-  PetscMPIInt    rank;
+  PetscMPIInt    rank, iflg;
   void          *get_tmp;
   PetscInt64    *cidx;
-  PetscMPIInt    iflg;
 
   PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -803,10 +802,9 @@ static PetscErrorCode CreateHexMesh1(MPI_Comm comm, AppCtx *user, DM *dm)
   const PetscInt faces[3] = {1, 1, 1};
   PetscReal      lower[3], upper[3];
   DMLabel        label;
-  PetscMPIInt    rank;
+  PetscMPIInt    rank, iflg;
   void          *get_tmp;
   PetscInt64    *cidx;
-  PetscMPIInt    iflg;
 
   PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -1055,7 +1053,7 @@ static PetscErrorCode CreateDiscretization(DM dm, AppCtx *user)
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, NULL));
   PetscCall(DMPlexGetCellType(dm, cStart, &ct));
   PetscCall(DMGetLabel(dm, "fault", &fault));
-  if (!fault) PetscFunctionReturn(PETSC_SUCCESS);
+  if (fault == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMLabelView(fault, PETSC_VIEWER_STDOUT_WORLD));
 
   PetscCall(PetscFECreateByCell(PETSC_COMM_SELF, dim, dim, ct, "displacement_", PETSC_DETERMINE, &fe));
@@ -1121,7 +1119,7 @@ static PetscErrorCode CreateMaterialLabel(DM dm)
     PetscInt        n;
 
     PetscCall(DMLabelGetStratumIS(fault, s > 1 ? 100 + dim : -(100 + dim), &pointIS));
-    if (!pointIS) continue;
+    if (pointIS == NULL) continue;
     PetscCall(ISGetLocalSize(pointIS, &n));
     PetscCall(ISGetIndices(pointIS, &points));
     for (PetscInt i = 0; i < n; ++i) {
@@ -1133,7 +1131,7 @@ static PetscErrorCode CreateMaterialLabel(DM dm)
   // This simple algorithm will work for now (note that cohesive cells get added into this label)
   // A process can hold only vertices of the fault, so all processes use a face from the lowest process that has one
   PetscCall(DMLabelGetStratumIS(fault, dim - 1, &faceIS));
-  if (faceIS) PetscCall(ISGetLocalSize(faceIS, &Nf));
+  if (faceIS != NULL) PetscCall(ISGetLocalSize(faceIS, &Nf));
   root = Nf ? rank : size;
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &root, 1, MPI_INT, MPI_MIN, PetscObjectComm((PetscObject)dm)));
   PetscCheck(root < size, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Fault label must contain at least one face");
@@ -1191,39 +1189,33 @@ static PetscErrorCode CreateFaultLabel(DM dm)
 
 static PetscErrorCode r(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) u[d] = x[d];
+  for (PetscInt d = 0; d < dim; ++d) u[d] = x[d];
   return PETSC_SUCCESS;
 }
 
 static PetscErrorCode rp1(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) u[d] = x[d] + (d > 0 ? 1.0 : 0.0);
+  for (PetscInt d = 0; d < dim; ++d) u[d] = x[d] + (d > 0 ? 1.0 : 0.0);
   return PETSC_SUCCESS;
 }
 
 static PetscErrorCode phi(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
   u[0] = -x[1];
   u[1] = x[0];
-  for (d = 2; d < dim; ++d) u[d] = x[d];
+  for (PetscInt d = 2; d < dim; ++d) u[d] = x[d];
   return PETSC_SUCCESS;
 }
 
 static void add_fields(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f[])
 {
-  PetscInt       d;
-  const PetscInt offN = 0;
-  const PetscInt offP = dim;
-  for (d = 0; d < dim; ++d) f[d] = u[offN + d] + u[offP + d];
+  const PetscInt offN = 0, offP = dim;
+  for (PetscInt d = 0; d < dim; ++d) f[d] = u[offN + d] + u[offP + d];
 }
 
 static void normal_field(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) f[d] = n[d];
+  for (PetscInt d = 0; d < dim; ++d) f[d] = n[d];
 }
 
 /* \lambda \cdot (\psi_u^- - \psi_u^+) */
@@ -1315,9 +1307,7 @@ static PetscErrorCode TestAssembly(DM dm, AppCtx *user)
       if (l < 0) points[Ncoh++] = c;
     }
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, Ncoh, points, PETSC_OWN_POINTER, &cohesiveCells));
-  } else {
-    PetscCall(ISCreateStride(PETSC_COMM_SELF, cEnd - cMax, cMax, 1, &cohesiveCells));
-  }
+  } else PetscCall(ISCreateStride(PETSC_COMM_SELF, cEnd - cMax, cMax, 1, &cohesiveCells));
   PetscCall(CreateFaultLabel(dm));
   PetscCall(DMGetLabel(dm, "faultCells", &fault));
   PetscCall(DMGetLocalVector(dm, &locX));
@@ -1347,7 +1337,7 @@ static PetscErrorCode TestAssembly(DM dm, AppCtx *user)
   // Test projection to fault mesh, which is collective although a process can have no cohesive cells
   hasCohesive = cMax < cEnd ? PETSC_TRUE : PETSC_FALSE;
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &hasCohesive, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)dm)));
-  if (hasCohesive) {
+  if (hasCohesive == PETSC_TRUE) {
     PetscCall(DMPlexCreateCohesiveSubmesh(dm, PETSC_FALSE, NULL, 0, &dmFault));
     PetscCall(PetscObjectSetName((PetscObject)dmFault, "Fault Mesh"));
     PetscCall(DMViewFromOptions(dmFault, NULL, "-fault_view"));
@@ -1427,14 +1417,14 @@ static PetscErrorCode TestAssembly(DM dm, AppCtx *user)
     PetscQuadrature quad;
     IS             *perm;
     const PetscInt *cone;
-    PetscInt        Na, a;
+    PetscInt        Na;
 
     PetscCall(DMPlexGetCone(dm, cMax, &cone));
     PetscCall(DMGetCellDS(dm, cMax, &ds, NULL));
     PetscCall(PetscDSGetDiscretization(ds, 0, (PetscObject *)&fe));
     PetscCall(PetscFEGetQuadrature(fe, &quad));
     PetscCall(PetscQuadratureComputePermutations(quad, &Na, &perm));
-    for (a = 0; a < Na; ++a) PetscCall(ISDestroy(&perm[a]));
+    for (PetscInt a = 0; a < Na; ++a) PetscCall(ISDestroy(&perm[a]));
     PetscCall(PetscFree(perm));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

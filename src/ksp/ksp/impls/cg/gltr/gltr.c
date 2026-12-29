@@ -60,16 +60,10 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
   Vec r, z, p, d;
   PC  pc;
 
-  PetscReal norm_r, norm_d, norm_dp1, norm_p, dMp;
-  PetscReal alpha, beta, kappa, rz, rzm1;
-  PetscReal rr, r2, piv, step;
-  PetscReal vl, vu;
-  PetscReal coef1, coef2, coef3, root1, root2, obj1, obj2;
-  PetscReal norm_t, norm_w, pert;
+  PetscReal norm_r, norm_d, norm_dp1, norm_p, dMp, alpha, beta, kappa, rz, rzm1, rr, r2, piv, step, vl, vu, coef1, coef2, coef3, root1, root2, obj1, obj2, norm_t, norm_w, pert;
 
-  PetscInt     i, j, max_cg_its, max_lanczos_its, max_newton_its, sigma;
-  PetscBLASInt t_size = 0, l_size = 0, il, iu, info;
-  PetscBLASInt nrhs, nldb;
+  PetscInt     i, max_cg_its, max_lanczos_its, max_newton_its, sigma;
+  PetscBLASInt t_size = 0, l_size = 0, il, iu, info, nrhs, nldb;
 
   PetscBLASInt e_valus = 0, e_splts;
 
@@ -120,7 +114,7 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
   */
   PetscCall(KSP_PCApply(ksp, r, z)); /* z = inv(M) r      */
   PetscCall(VecDot(r, z, &rz));      /* rz = r^T inv(M) r */
-  if (PetscIsInfOrNanScalar(rz)) {
+  if (PetscIsInfOrNanScalar(rz) == PETSC_TRUE) {
     /*
       The preconditioner contains not-a-number or an infinite value.
       Return the gradient direction intersected with the trust region.
@@ -219,7 +213,7 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
 
   /* Check the matrix for numerical problems.                                */
   PetscCall(VecDot(p, z, &kappa)); /* kappa = p^T Q p   */
-  if (PetscIsInfOrNanScalar(kappa)) {
+  if (PetscIsInfOrNanScalar(kappa) == PETSC_TRUE) {
     /*
       The matrix produced not-a-number or an infinite value.  In this case
       we must stop and use the gradient direction.  This condition need
@@ -336,7 +330,7 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
       /* In this case, the matrix is indefinite and we have encountered      */
       /* a direction of negative curvature.  Follow the direction to the     */
       /* boundary of the trust region.                                       */
-      ksp->reason = ksp->converged_neg_curve ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
+      ksp->reason = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
       PetscCall(PetscInfo(ksp, "KSPCGSolve_GLTR: negative curvature: kappa=%g\n", (double)kappa));
 
       if (cg->radius && norm_p > 0.0) {
@@ -489,7 +483,7 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
     if (PetscAbsReal(kappa) <= 0.0) {
       /* The method breaks down; move along the direction as if the matrix   */
       /* were indefinite.                                                    */
-      ksp->reason = ksp->converged_neg_curve ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
+      ksp->reason = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
       PetscCall(PetscInfo(ksp, "KSPCGSolve_GLTR: cg breakdown: kappa=%g\n", (double)kappa));
 
       if (cg->radius && norm_p > 0.0) {
@@ -615,9 +609,7 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
     if (cg->alloced) {
       PetscCall(PetscFree2(cg->rwork, cg->iwork));
       cg->alloced += cg->init_alloc;
-    } else {
-      cg->alloced = cg->init_alloc;
-    }
+    } else cg->alloced = cg->init_alloc;
 
     while (t_size > cg->alloced) cg->alloced += cg->init_alloc;
 
@@ -649,7 +641,7 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
     /* Calculation of the minimum eigenvalue failed.  Return the             */
     /* Steihaug-Toint direction.                                             */
     PetscCall(PetscInfo(ksp, "KSPCGSolve_GLTR: failed to compute eigenvalue.\n"));
-    ksp->reason = ksp->converged_neg_curve ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
+    ksp->reason = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -685,7 +677,7 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
     /* Calculation of the initial step failed; return the Steihaug-Toint     */
     /* direction.                                                            */
     PetscCall(PetscInfo(ksp, "KSPCGSolve_GLTR: failed to compute step.\n"));
-    ksp->reason = ksp->converged_neg_curve ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
+    ksp->reason = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -706,7 +698,7 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
         /* Calculation of the minimum eigenvalue failed.  Return the         */
         /* Steihaug-Toint direction.                                         */
         PetscCall(PetscInfo(ksp, "KSPCGSolve_GLTR: failed to compute eigenvector.\n"));
-        ksp->reason = ksp->converged_neg_curve ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
+        ksp->reason = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
 
@@ -763,18 +755,18 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
         /* Calculation of the step failed; return the Steihaug-Toint         */
         /* direction.                                                        */
         PetscCall(PetscInfo(ksp, "KSPCGSolve_GLTR: failed to compute step.\n"));
-        ksp->reason = ksp->converged_neg_curve ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
+        ksp->reason = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
 
       /* Modify lambda.                                                      */
       norm_w = 0.;
-      for (j = 0; j < t_size; ++j) norm_w += t_soln[j] * e_rwrk[j];
+      for (PetscInt j = 0; j < t_size; ++j) norm_w += t_soln[j] * e_rwrk[j];
 
       cg->lambda += (norm_t - cg->radius) / cg->radius * (norm_t * norm_t) / norm_w;
 
       /* Factor T + lambda I                                                 */
-      for (j = 0; j < t_size; ++j) {
+      for (PetscInt j = 0; j < t_size; ++j) {
         t_diag[j] = cg->diag[j] + cg->lambda;
         t_offd[j] = cg->offd[j];
       }
@@ -784,25 +776,25 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
         /* Calculation of factorization failed; return the Steihaug-Toint    */
         /* direction.                                                        */
         PetscCall(PetscInfo(ksp, "KSPCGSolve_GLTR: factorization failed.\n"));
-        ksp->reason = ksp->converged_neg_curve ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
+        ksp->reason = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
 
       /* Compute the new step and its norm.                                  */
       t_soln[0] = -cg->norm_r[0];
-      for (j = 1; j < t_size; ++j) t_soln[j] = 0.0;
+      for (PetscInt j = 1; j < t_size; ++j) t_soln[j] = 0.0;
 
       PetscCallBLAS("LAPACKpttrs", LAPACKpttrs_(&t_size, &nrhs, t_diag, t_offd + 1, t_soln, &nldb, &info));
       if (0 != info) {
         /* Calculation of the step failed; return the Steihaug-Toint         */
         /* direction.                                                        */
         PetscCall(PetscInfo(ksp, "KSPCGSolve_GLTR: failed to compute step.\n"));
-        ksp->reason = ksp->converged_neg_curve ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
+        ksp->reason = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
 
       norm_t = 0.;
-      for (j = 0; j < t_size; ++j) norm_t += t_soln[j] * t_soln[j];
+      for (PetscInt j = 0; j < t_size; ++j) norm_t += t_soln[j] * t_soln[j];
       norm_t = PetscSqrtReal(norm_t);
     }
 
@@ -810,7 +802,7 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
     if (PetscAbsReal(norm_t - cg->radius) > cg->newton_tol * cg->radius) {
       /* Newton method failed to converge in iteration limit.                */
       PetscCall(PetscInfo(ksp, "KSPCGSolve_GLTR: failed to converge.\n"));
-      ksp->reason = ksp->converged_neg_curve ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
+      ksp->reason = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
@@ -867,7 +859,7 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
   PetscCall(VecAXPY(d, sigma * t_soln[i + 1] / cg->norm_r[i + 1], z));
 
   /* Set the termination reason.                                             */
-  ksp->reason = ksp->converged_neg_curve ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
+  ksp->reason = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
   PetscFunctionReturn(PETSC_SUCCESS);
 #endif
 }
@@ -884,15 +876,13 @@ static PetscErrorCode KSPCGSetUp_GLTR(KSP ksp)
   /* Set work vectors needed by conjugate gradient method and allocate       */
   /* workspace for Lanczos matrix.                                           */
   PetscCall(KSPSetWorkVecs(ksp, 3));
-  if (cg->diag) {
+  if (cg->diag != NULL) {
     PetscCall(PetscArrayzero(cg->diag, max_its));
     PetscCall(PetscArrayzero(cg->offd, max_its));
     PetscCall(PetscArrayzero(cg->alpha, max_its));
     PetscCall(PetscArrayzero(cg->beta, max_its));
     PetscCall(PetscArrayzero(cg->norm_r, max_its));
-  } else {
-    PetscCall(PetscCalloc5(max_its, &cg->diag, max_its, &cg->offd, max_its, &cg->alpha, max_its, &cg->beta, max_its, &cg->norm_r));
-  }
+  } else PetscCall(PetscCalloc5(max_its, &cg->diag, max_its, &cg->offd, max_its, &cg->alpha, max_its, &cg->beta, max_its, &cg->norm_r));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -990,7 +980,7 @@ static PetscErrorCode KSPCGSetFromOptions_GLTR(KSP ksp, PetscOptionItems PetscOp
 
   PetscCall(PetscOptionsDeprecated("-ksp_cg_dtype", "-ksp_cg_tr_norm_type", "3.27", NULL));
   PetscCall(PetscOptionsEnum("-ksp_cg_tr_norm_type", "Norm used for the trust-region constraint", "KSPCGSetTRNormType", KSPCGTRNormTypes, (PetscEnum)dtype, (PetscEnum *)&dtype, &flg));
-  if (flg) PetscCall(KSPCGSetTRNormType(ksp, dtype));
+  if (flg == PETSC_TRUE) PetscCall(KSPCGSetTRNormType(ksp, dtype));
 
   PetscCall(PetscOptionsReal("-ksp_cg_gltr_init_pert", "Initial perturbation", "", cg->init_pert, &cg->init_pert, NULL));
   PetscCall(PetscOptionsReal("-ksp_cg_gltr_eigen_tol", "Eigenvalue tolerance", "", cg->eigen_tol, &cg->eigen_tol, NULL));

@@ -5,7 +5,7 @@ static char help[] = "Test MatCreate() with MAT_STRUCTURE_ONLY.\n\n";
 int main(int argc, char **argv)
 {
   Mat         mat;
-  PetscInt    m = 7, n, nlocal, i, j, rstart, rend, bs;
+  PetscInt    m = 7, n, nlocal, rstart, rend, bs;
   PetscMPIInt size;
   PetscScalar v;
   PetscBool   struct_only = PETSC_TRUE, explicit_preallocation = PETSC_FALSE, ismpiaij, ismpibaij, ismpisbaij;
@@ -22,19 +22,19 @@ int main(int argc, char **argv)
   nlocal = PETSC_DECIDE;
   PetscCall(PetscSplitOwnership(PETSC_COMM_WORLD, &nlocal, &n));
 
-  /* ------- Assemble matrix, test MatValid() --------- */
+  // Assemble matrix, test MatValid()
   PetscCall(MatCreate(PETSC_COMM_WORLD, &mat));
   PetscCall(MatSetSizes(mat, PETSC_DECIDE, PETSC_DECIDE, m, n));
   PetscCall(MatSetFromOptions(mat));
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPIAIJ, &ismpiaij));
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPIBAIJ, &ismpibaij));
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPISBAIJ, &ismpisbaij));
-  if (struct_only) PetscCall(MatSetOption(mat, MAT_STRUCTURE_ONLY, PETSC_TRUE));
-  if (explicit_preallocation) {
+  if (struct_only == PETSC_TRUE) PetscCall(MatSetOption(mat, MAT_STRUCTURE_ONLY, PETSC_TRUE));
+  if (explicit_preallocation == PETSC_TRUE) {
     PetscCall(MatGetBlockSize(mat, &bs));
-    if (ismpiaij) PetscCall(MatMPIAIJSetPreallocation(mat, nlocal, NULL, n - nlocal, NULL));
-    else if (ismpibaij) PetscCall(MatMPIBAIJSetPreallocation(mat, bs, nlocal / bs, NULL, (n - nlocal) / bs, NULL));
-    else if (ismpisbaij) PetscCall(MatMPISBAIJSetPreallocation(mat, bs, nlocal / bs, NULL, (n - nlocal) / bs, NULL));
+    if (ismpiaij == PETSC_TRUE) PetscCall(MatMPIAIJSetPreallocation(mat, nlocal, NULL, n - nlocal, NULL));
+    else if (ismpibaij == PETSC_TRUE) PetscCall(MatMPIBAIJSetPreallocation(mat, bs, nlocal / bs, NULL, (n - nlocal) / bs, NULL));
+    else if (ismpisbaij == PETSC_TRUE) PetscCall(MatMPISBAIJSetPreallocation(mat, bs, nlocal / bs, NULL, (n - nlocal) / bs, NULL));
     else {
       PetscCall(MatSeqAIJSetPreallocation(mat, n, NULL));
       PetscCall(MatSeqBAIJSetPreallocation(mat, bs, n / bs, NULL));
@@ -42,8 +42,8 @@ int main(int argc, char **argv)
     }
   } else PetscCall(MatSetUp(mat));
   PetscCall(MatGetOwnershipRange(mat, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = rstart; i < rend; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v = 10.0 * i + j;
       PetscCall(MatSetValues(mat, 1, &i, 1, &j, &v, INSERT_VALUES));
     }

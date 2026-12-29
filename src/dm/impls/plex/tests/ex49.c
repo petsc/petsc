@@ -44,7 +44,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
 
   PetscFunctionBeginUser;
   PetscCall(DMGetDimension(dm, &dim));
-  if (user->useFE) {
+  if (user->useFE == PETSC_TRUE) {
     PetscFE        fe;
     DMPolytopeType ct;
     PetscInt       cStart;
@@ -70,14 +70,14 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
     PetscCall(PetscFVDestroy(&fv));
   }
   PetscCall(DMCreateDS(dm));
-  if (user->bc) {
+  if (user->bc == PETSC_TRUE) {
     DMLabel  label;
     PetscInt id = 1;
 
     PetscCall(DMGetLabel(dm, "marker", &label));
     PetscCall(DMAddBoundary(dm, DM_BC_ESSENTIAL, "wall", label, 1, &id, 0, 0, NULL, NULL, NULL, NULL, NULL));
   }
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
@@ -93,10 +93,10 @@ static PetscErrorCode CheckOffsets(DM dm, AppCtx *user, const char *domain_name,
   ISLocalToGlobalMapping ltog;
 
   PetscFunctionBeginUser;
-  if (domain_name) PetscCall(DMGetLabel(dm, domain_name, &domain_label));
-  PetscCall(PetscPrintf(PETSC_COMM_WORLD, "## %s: '%s' {%" PetscInt_FMT "}%s\n", height_name[height], domain_name ? domain_name : "default", label_value, domain_name && !domain_label ? " (null label)" : ""));
-  if (domain_name && !domain_label) PetscFunctionReturn(PETSC_SUCCESS);
-  if (user->closure_tensor) PetscCall(DMPlexSetClosurePermutationTensor(dm, PETSC_DETERMINE, NULL));
+  if (domain_name != NULL) PetscCall(DMGetLabel(dm, domain_name, &domain_label));
+  PetscCall(PetscPrintf(PETSC_COMM_WORLD, "## %s: '%s' {%" PetscInt_FMT "}%s\n", height_name[height], domain_name != NULL ? domain_name : "default", label_value, domain_name != NULL && domain_label == NULL ? " (null label)" : ""));
+  if (domain_name != NULL && domain_label == NULL) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->closure_tensor == PETSC_TRUE) PetscCall(DMPlexSetClosurePermutationTensor(dm, PETSC_DETERMINE, NULL));
   // Offsets for cell closures
   PetscCall(DMGetNumFields(dm, &Nf));
   for (PetscInt f = 0; f < Nf; ++f) {
@@ -116,10 +116,12 @@ static PetscErrorCode CheckOffsets(DM dm, AppCtx *user, const char *domain_name,
       PetscCall(PetscObjectSetName((PetscObject)offIS, name));
       PetscCall(ISViewFromOptions(offIS, NULL, "-offsets_view"));
       PetscCall(ISDestroy(&offIS));
-    } else if (id == PETSCFV_CLASSID) {
+    } else {
       IS        offIS;
-      PetscInt *offsets, *offsetsNeg, *offsetsPos, Nface, Nc, n, i = 0;
+      PetscInt *offsets, *offsetsNeg, *offsetsPos;
+      PetscInt  Nface, Nc, n, i = 0;
 
+      PetscCheck(id == PETSCFV_CLASSID, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unrecognized type for DM field %" PetscInt_FMT, f);
       PetscCall(DMPlexGetLocalOffsetsSupport(dm, domain_label, label_value, &Nface, &Nc, &n, &offsetsNeg, &offsetsPos));
       PetscCall(PetscMalloc1(Nface * Nc * 2, &offsets));
       for (PetscInt f = 0; f < Nface; ++f) {
@@ -134,7 +136,7 @@ static PetscErrorCode CheckOffsets(DM dm, AppCtx *user, const char *domain_name,
       PetscCall(PetscObjectSetName((PetscObject)offIS, name));
       PetscCall(ISViewFromOptions(offIS, NULL, "-offsets_view"));
       PetscCall(ISDestroy(&offIS));
-    } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unrecognized type for DM field %" PetscInt_FMT, f);
+    }
   }
   PetscCall(DMGetLocalToGlobalMapping(dm, &ltog));
   PetscCall(ISLocalToGlobalMappingViewFromOptions(ltog, NULL, "-ltog_view"));
@@ -149,7 +151,7 @@ static PetscErrorCode CheckOffsets(DM dm, AppCtx *user, const char *domain_name,
     PetscBool          isDG = PETSC_FALSE;
 
     PetscCall(DMGetCellCoordinateDM(dm, &cdm));
-    if (!cdm) {
+    if (cdm == NULL) {
       PetscCall(DMGetCoordinateDM(dm, &cdm));
       cname = "Coordinates";
       PetscCall(DMGetCoordinatesLocal(dm, &X));
@@ -158,21 +160,21 @@ static PetscErrorCode CheckOffsets(DM dm, AppCtx *user, const char *domain_name,
       cname = "DG Coordinates";
       PetscCall(DMGetCellCoordinatesLocal(dm, &X));
     }
-    if (isDG && height) PetscFunctionReturn(PETSC_SUCCESS);
-    if (domain_name) PetscCall(DMGetLabel(cdm, domain_name, &domain_label));
-    if (user->closure_tensor) PetscCall(DMPlexSetClosurePermutationTensor(cdm, PETSC_DETERMINE, NULL));
+    if (isDG == PETSC_TRUE && height) PetscFunctionReturn(PETSC_SUCCESS);
+    if (domain_name != NULL) PetscCall(DMGetLabel(cdm, domain_name, &domain_label));
+    if (user->closure_tensor == PETSC_TRUE) PetscCall(DMPlexSetClosurePermutationTensor(cdm, PETSC_DETERMINE, NULL));
     PetscCall(DMPlexGetLocalOffsets(cdm, domain_label, label_value, height, 0, &Ncell, &Ncl, &Nc, &n, &offsets));
     PetscCall(DMGetCoordinateDim(dm, &cdim));
     PetscCheck(Nc == cdim, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Geometric dimension %" PetscInt_FMT " should be %" PetscInt_FMT, Nc, cdim);
     PetscCall(DMGetLocalSection(cdm, &s));
     PetscCall(VecGetArrayRead(X, &x));
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s by element in %s order\n", cname, user->closure_tensor ? "tensor" : "bfs"));
+    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s by element in %s order\n", cname, user->closure_tensor == PETSC_TRUE ? "tensor" : "bfs"));
     for (PetscInt c = 0; c < Ncell; ++c) {
       for (PetscInt v = 0; v < Ncl; ++v) {
         PetscInt           off = offsets[c * Ncl + v], dgdof;
         const PetscScalar *vx  = &x[off];
 
-        if (isDG) {
+        if (isDG == PETSC_TRUE) {
           PetscCall(PetscSectionGetDof(s, c, &dgdof));
           PetscCheck(Ncl * Nc == dgdof, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Offset size %" PetscInt_FMT " should be %" PetscInt_FMT, Ncl * Nc, dgdof);
         }
@@ -216,7 +218,7 @@ static PetscErrorCode CheckOffsets(DM dm, AppCtx *user, const char *domain_name,
       PetscCall(VecGetArrayRead(cloneX, &clonex));
 
       for (PetscInt i = 0; i < num_x; i++) {
-        PetscCheck(PetscIsCloseAtTolScalar(x[i], clonex[i], 1e-13, 1e-13), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Original coordinate (%4.2f) and cloned coordinate (%4.2f) are different", (double)PetscRealPart(x[i]), (double)PetscRealPart(clonex[i]));
+        PetscCheck(PetscIsCloseAtTolScalar(x[i], clonex[i], 1e-13, 1e-13) == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Original coordinate (%4.2f) and cloned coordinate (%4.2f) are different", (double)PetscRealPart(x[i]), (double)PetscRealPart(clonex[i]));
       }
 
       PetscCall(VecRestoreArrayRead(X, &x));
@@ -244,14 +246,14 @@ int main(int argc, char **argv)
   if (depth > 1) PetscCall(CheckOffsets(dm, &user, "Face Sets", user.check_face, 1));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-view_mat", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat A;
     PetscCall(DMCreateMatrix(dm, &A));
     PetscCall(MatViewFromOptions(A, NULL, "-view_mat"));
     PetscCall(MatDestroy(&A));
   }
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_section_reset", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscSection           sec;
     ISLocalToGlobalMapping ltog, ltognew;
 

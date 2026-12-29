@@ -37,7 +37,7 @@ PetscErrorCode TSInitializePackage(void)
   PetscBool opt, pkg, cls;
 
   PetscFunctionBegin;
-  if (TSPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSPackageInitialized = PETSC_TRUE;
   /* Initialize subpackages */
   PetscCall(TSAdaptInitializePackage());
@@ -85,15 +85,15 @@ PetscErrorCode TSInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("ts", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(TS_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(TS_CLASSID));
     PetscCall(PetscStrInList("dm", logList, ',', &cls));
-    if (pkg || cls) PetscCall(PetscLogEventExcludeClass(DMTS_CLASSID));
+    if (pkg == PETSC_TRUE || cls == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(DMTS_CLASSID));
     PetscCall(PetscStrInList("tsadapt", logList, ',', &cls));
-    if (pkg || cls) PetscCall(PetscLogEventExcludeClass(TSADAPT_CLASSID));
+    if (pkg == PETSC_TRUE || cls == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(TSADAPT_CLASSID));
     PetscCall(PetscStrInList("tstrajectory", logList, ',', &cls));
-    if (pkg || cls) PetscCall(PetscLogEventExcludeClass(TSTRAJECTORY_CLASSID));
+    if (pkg == PETSC_TRUE || cls == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(TSTRAJECTORY_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(TSFinalizePackage));

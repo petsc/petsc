@@ -34,7 +34,7 @@ PetscErrorCode ISAllGatherDisjoint(IS iis, IS **ois)
 
 int main(int argc, char **args)
 {
-  PetscInt    nd = 2, ov = 1, ndpar, i, start, m, n, end, lsize;
+  PetscInt    nd = 2, ov = 1, ndpar, start, m, n, end, lsize;
   PetscMPIInt rank;
   PetscBool   flg, useND = PETSC_FALSE;
   Mat         A, B;
@@ -48,7 +48,7 @@ int main(int argc, char **args)
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must use -f filename to indicate a file containing a PETSc binary matrix");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must use -f filename to indicate a file containing a PETSc binary matrix");
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-nd", &nd, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-ov", &ov, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-nested_dissection", &useND, NULL));
@@ -70,7 +70,7 @@ int main(int argc, char **args)
   PetscCall(PetscViewerDestroy(&fd));
 
   /* Create the IS corresponding to subdomains */
-  if (useND) {
+  if (useND == PETSC_TRUE) {
     MatPartitioning part;
     IS              ndmap;
     PetscMPIInt     size;
@@ -95,7 +95,7 @@ int main(int argc, char **args)
     PetscCall(MatGetSize(A, &m, &n));
     PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &r));
     PetscCall(PetscRandomSetFromOptions(r));
-    for (i = 0; i < nd; i++) {
+    for (PetscInt i = 0; i < nd; i++) {
       PetscCall(PetscRandomGetValue(r, &rand));
       start = (PetscInt)(rand * m);
       PetscCall(PetscRandomGetValue(r, &rand));
@@ -113,7 +113,7 @@ int main(int argc, char **args)
   }
   PetscCall(MatIncreaseOverlap(A, ndpar, is1, ov));
   PetscCall(MatIncreaseOverlap(B, nd, is2, ov));
-  if (useND) {
+  if (useND == PETSC_TRUE) {
     IS *is;
 
     PetscCall(ISAllGatherDisjoint(is1[0], &is));
@@ -122,9 +122,9 @@ int main(int argc, char **args)
     is1 = is;
   }
   /* Now see if the serial and parallel case have the same answers */
-  for (i = 0; i < nd; ++i) {
+  for (PetscInt i = 0; i < nd; ++i) {
     PetscCall(ISEqual(is1[i], is2[i], &flg));
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       PetscCall(ISViewFromOptions(is1[i], NULL, "-err_view"));
       PetscCall(ISViewFromOptions(is2[i], NULL, "-err_view"));
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "proc:[%d], i=%" PetscInt_FMT ", flg =%d", rank, i, (int)flg);
@@ -132,7 +132,7 @@ int main(int argc, char **args)
   }
 
   /* Free allocated memory */
-  for (i = 0; i < nd; ++i) {
+  for (PetscInt i = 0; i < nd; ++i) {
     PetscCall(ISDestroy(&is1[i]));
     PetscCall(ISDestroy(&is2[i]));
   }

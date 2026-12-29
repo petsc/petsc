@@ -33,19 +33,15 @@ static PetscErrorCode TaoLineSearchMonitor_MT(TaoLineSearch ls)
 static PetscErrorCode TaoLineSearchApply_MT(TaoLineSearch ls, Vec x, PetscReal *f, Vec g, Vec s)
 {
   TaoLineSearch_MT *mt     = (TaoLineSearch_MT *)ls->data;
-  PetscReal         xtrapf = 4.0;
-  PetscReal         finit, width, width1, dginit, fm, fxm, fym, dgm, dgxm, dgym;
-  PetscReal         dgx, dgy, dg, dg2, fx, fy, stx, sty, dgtest;
-  PetscReal         ftest1 = 0.0, ftest2 = 0.0;
-  PetscInt          i, stage1, n1, n2, nn1, nn2;
-  PetscReal         bstepmin1, bstepmin2, bstepmax, ostepmin, ostepmax;
+  PetscReal         xtrapf = 4.0, finit, width, width1, dginit, fm, fxm, fym, dgm, dgxm, dgym, dgx, dgy, dg, dg2, fx, fy, stx, sty, dgtest, ftest1 = 0.0, ftest2 = 0.0, bstepmin1, bstepmin2, bstepmax, ostepmin, ostepmax;
+  PetscInt          stage1, n1, n2, nn1, nn2;
   PetscBool         g_computed = PETSC_FALSE; /* to prevent extra gradient computation */
 
   PetscFunctionBegin;
   ls->reason = TAOLINESEARCH_CONTINUE_ITERATING;
   PetscCall(TaoLineSearchMonitor(ls, 0, *f, 0.0));
   /* Check work vector */
-  if (!mt->work) {
+  if (mt->work == NULL) {
     PetscCall(VecDuplicate(x, &mt->work));
     mt->x = x;
     PetscCall(PetscObjectReference((PetscObject)mt->x));
@@ -60,7 +56,7 @@ static PetscErrorCode TaoLineSearchApply_MT(TaoLineSearch ls, Vec x, PetscReal *
   ostepmax = ls->stepmax;
   ostepmin = ls->stepmin;
 
-  if (ls->bounded) {
+  if (ls->bounded == PETSC_TRUE) {
     /* Compute step length needed to make all variables equal a bound */
     /* Compute the smallest steplength that will make one nonbinding variable
      equal the bound */
@@ -77,7 +73,7 @@ static PetscErrorCode TaoLineSearchApply_MT(TaoLineSearch ls, Vec x, PetscReal *
   }
 
   PetscCall(VecDot(g, s, &dginit));
-  if (PetscIsInfOrNanReal(dginit)) {
+  if (PetscIsInfOrNanReal(dginit) == PETSC_TRUE) {
     PetscCall(PetscInfo(ls, "Initial Line Search step * g is infinity or NaN (%g)\n", (double)dginit));
     ls->reason = TAOLINESEARCH_FAILED_INFORNAN;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -110,7 +106,7 @@ static PetscErrorCode TaoLineSearchApply_MT(TaoLineSearch ls, Vec x, PetscReal *
   dgy = dginit;
 
   ls->step = ls->initstep;
-  for (i = 0; i < ls->max_funcs; i++) {
+  for (PetscInt i = 0; i < ls->max_funcs; i++) {
     /* Set min and max steps to correspond to the interval of uncertainty */
     if (mt->bracket) {
       ls->stepmin = PetscMin(stx, sty);
@@ -137,22 +133,20 @@ static PetscErrorCode TaoLineSearchApply_MT(TaoLineSearch ls, Vec x, PetscReal *
       break;
     }
 
-    if (ls->bounded) PetscCall(VecMedian(ls->lower, mt->work, ls->upper, mt->work));
+    if (ls->bounded == PETSC_TRUE) PetscCall(VecMedian(ls->lower, mt->work, ls->upper, mt->work));
     /* Make sure user code doesn't mess with the non-updated solution */
     PetscCall(VecLockReadPush(x));
-    if (ls->usegts) {
+    if (ls->usegts == PETSC_TRUE) {
       PetscCall(TaoLineSearchComputeObjectiveAndGTS(ls, mt->work, f, &dg));
       g_computed = PETSC_FALSE;
     } else {
       PetscCall(TaoLineSearchComputeObjectiveAndGradient(ls, mt->work, f, g));
       g_computed = PETSC_TRUE;
-      if (ls->bounded) {
+      if (ls->bounded == PETSC_TRUE) {
         PetscCall(VecDot(g, x, &dg));
         PetscCall(VecDot(g, mt->work, &dg2));
         dg = (dg2 - dg) / ls->step;
-      } else {
-        PetscCall(VecDot(g, s, &dg));
-      }
+      } else PetscCall(VecDot(g, s, &dg));
     }
     PetscCall(VecLockReadPop(x));
 
@@ -167,7 +161,7 @@ static PetscErrorCode TaoLineSearchApply_MT(TaoLineSearch ls, Vec x, PetscReal *
 
     if (i == 0) ls->f_fullstep = *f;
 
-    if (PetscIsInfOrNanReal(*f) || PetscIsInfOrNanReal(dg)) {
+    if (PetscIsInfOrNanReal(*f) == PETSC_TRUE || PetscIsInfOrNanReal(dg) == PETSC_TRUE) {
       /* User provided compute function generated Not-a-Number, assume
        domain violation and set function value and directional
        derivative to infinity. */
@@ -176,7 +170,7 @@ static PetscErrorCode TaoLineSearchApply_MT(TaoLineSearch ls, Vec x, PetscReal *
     }
 
     ftest1 = finit + ls->step * dgtest;
-    if (ls->bounded) ftest2 = finit + ls->step * dgtest * ls->ftol;
+    if (ls->bounded == PETSC_TRUE) ftest2 = finit + ls->step * dgtest * ls->ftol;
 
     /* Convergence testing */
     if ((*f - ftest1 <= PETSC_SMALL * PetscAbsReal(finit)) && (PetscAbsReal(dg) + ls->gtol * dginit <= 0.0)) {
@@ -186,7 +180,7 @@ static PetscErrorCode TaoLineSearchApply_MT(TaoLineSearch ls, Vec x, PetscReal *
     }
 
     /* Check Armijo if beyond the first breakpoint */
-    if (ls->bounded && *f <= ftest2 && ls->step >= bstepmin2) {
+    if (ls->bounded == PETSC_TRUE && *f <= ftest2 && ls->step >= bstepmin2) {
       PetscCall(PetscInfo(ls, "Line search success: Sufficient decrease.\n"));
       ls->reason = TAOLINESEARCH_SUCCESS;
       break;
@@ -264,7 +258,7 @@ static PetscErrorCode TaoLineSearchApply_MT(TaoLineSearch ls, Vec x, PetscReal *
 
   /* Set new solution vector and compute gradient if needed */
   PetscCall(VecCopy(mt->work, x));
-  if (!g_computed) PetscCall(TaoLineSearchComputeGradient(ls, x, g));
+  if (g_computed == PETSC_FALSE) PetscCall(TaoLineSearchComputeGradient(ls, x, g));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -474,11 +468,8 @@ static PetscErrorCode Tao_mcstep(TaoLineSearch ls, PetscReal *stx, PetscReal *fx
       r    = p / q;
       stpc = *stp + r * (*sty - *stp);
       stpf = stpc;
-    } else if (*stp > *stx) {
-      stpf = ls->stepmax;
-    } else {
-      stpf = ls->stepmin;
-    }
+    } else if (*stp > *stx) stpf = ls->stepmax;
+    else stpf = ls->stepmin;
   }
 
   /* Update the interval of uncertainty.  This update does not

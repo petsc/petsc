@@ -46,11 +46,11 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-reset", &reset, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-dependent", &dependent, NULL));
   PetscCheck(nmodes >= 0 && nmodes <= 2, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Use zero, one, or two user modes");
-  if (dependent) {
+  if (dependent == PETSC_TRUE) {
     nmodes   = 1;
     constant = PETSC_FALSE;
   }
-  active    = size - (empty_rank ? 1 : 0);
+  active    = size - (empty_rank == PETSC_TRUE ? 1 : 0);
   nlocal    = rank < active ? 6 : 0;
   npressure = rank < active ? 1 : 0;
   pressure  = rank;
@@ -79,7 +79,7 @@ int main(int argc, char **args)
   for (PetscInt k = 0; k < 2; k++) {
     PetscCall(VecGetArray(modes[k], &values));
     for (PetscInt i = start; i < end; i++) values[i - start] = (i == 2 * k ? 1.0 : 0.0) - (i == 2 * k + 1 ? 1.0 : 0.0);
-    if (dependent && !k)
+    if (dependent == PETSC_TRUE && !k)
       for (PetscInt i = start; i < end; i++) values[i - start] = i + 1;
     PetscCall(VecRestoreArray(modes[k], &values));
     PetscCall(VecNormalize(modes[k], NULL));
@@ -88,11 +88,11 @@ int main(int argc, char **args)
   PetscCall(VecAXPY(exact, 0.5, modes[1]));
   for (PetscInt step = 0; step < 5; step++) {
     // Rebuild the interface, replace the user modes, remove them, and reset or recreate the solver.
-    if (step == 4 && reset) {
+    if (step == 4 && reset == PETSC_TRUE) {
       PetscCall(PCReset(pc));
       PetscCall(PCBDDCSetDivergenceMat(pc, B, PETSC_FALSE, NULL));
     }
-    if (step == 0 || (step == 4 && !reset)) {
+    if (step == 0 || (step == 4 && reset == PETSC_FALSE)) {
       PetscCall(KSPDestroy(&ksp));
       PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
       PetscCall(KSPSetType(ksp, KSPCG));
@@ -107,7 +107,7 @@ int main(int argc, char **args)
       has_const = step == 2 || step == 3 ? PETSC_FALSE : constant;
       offset    = step == 2 ? 1 : 0;
       expected  = step == 2 ? 1 : step == 3 ? 0 : nmodes;
-      if (has_const || expected) PetscCall(MatNullSpaceCreate(PETSC_COMM_WORLD, has_const, expected, modes + offset, &nsp));
+      if (has_const == PETSC_TRUE || expected) PetscCall(MatNullSpaceCreate(PETSC_COMM_WORLD, has_const, expected, modes + offset, &nsp));
       PetscCall(MatSetNearNullSpace(A, nsp));
     }
     bddc = (PC_BDDC *)pc->data;
@@ -123,21 +123,21 @@ int main(int argc, char **args)
     PetscCheck(error < PETSC_SMALL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Solution error %g", (double)error);
 
     PetscCall(MatGetSize(bddc->ConstraintMatrix, &nconstraints, NULL));
-    PetscCheck(nconstraints == (active > 1 && nlocal ? expected + (has_const ? 1 : 0) + (dependent && step != 2 && step != 3 ? 0 : 1) : 0), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected number of constraints: %" PetscInt_FMT, nconstraints);
+    PetscCheck(nconstraints == (active > 1 && nlocal ? expected + (has_const == PETSC_TRUE ? 1 : 0) + (dependent == PETSC_TRUE && step != 2 && step != 3 ? 0 : 1) : 0), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected number of constraints: %" PetscInt_FMT, nconstraints);
     if (active > 1 && nlocal) {
       PetscCall(VecCreateSeq(PETSC_COMM_SELF, nlocal, &v));
       PetscCall(VecGetArray(v, &values));
       for (PetscInt i = 0; i < nlocal; i++) values[i] = i + 1;
       PetscCall(VecRestoreArray(v, &values));
       PetscCall(CheckConstraint(bddc->ConstraintMatrix, v));
-      if (has_const) {
+      if (has_const == PETSC_TRUE) {
         PetscCall(VecSet(v, 1.0));
         PetscCall(CheckConstraint(bddc->ConstraintMatrix, v));
       }
       for (PetscInt k = offset; k < offset + expected; k++) {
         PetscCall(VecGetArray(v, &values));
         for (PetscInt i = 0; i < nlocal; i++) values[i] = (i == 2 * k ? 1.0 : 0.0) - (i == 2 * k + 1 ? 1.0 : 0.0);
-        if (dependent && !k)
+        if (dependent == PETSC_TRUE && !k)
           for (PetscInt i = 0; i < nlocal; i++) values[i] = i + 1;
         PetscCall(VecRestoreArray(v, &values));
         PetscCall(CheckConstraint(bddc->ConstraintMatrix, v));

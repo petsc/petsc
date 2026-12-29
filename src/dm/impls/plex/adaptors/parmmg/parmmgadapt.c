@@ -16,32 +16,23 @@ const char ParMmgCitation[] = "@techreport{cirrottola:hal-02386837,\n"
 PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, DMLabel bdLabel, DMLabel rgLabel, DM *dmNew)
 {
   MPI_Comm           comm;
-  const char        *bdName = "_boundary_";
-  const char        *rgName = "_regions_";
+  const char        *bdName = "_boundary_", *rgName = "_regions_", *bdLabelName, *rgLabelName;
   DM                 udm, cdm;
   DMLabel            bdLabelNew, rgLabelNew;
-  const char        *bdLabelName, *rgLabelName;
   IS                 globalVertexNum;
   PetscSection       coordSection;
   Vec                coordinates;
   PetscSF            sf;
   const PetscScalar *coords, *met;
   PetscReal         *vertices, *metric, *verticesNew, *verticesNewLoc, gradationFactor, hausdorffNumber;
-  PetscInt          *cells, *cellsNew, *cellTags, *cellTagsNew, *verTags, *verTagsNew;
-  PetscInt          *bdFaces, *faceTags, *facesNew, *faceTagsNew;
-  PetscInt          *corners, *requiredCells, *requiredVer, *ridges, *requiredFaces;
-  PetscInt           cStart, cEnd, c, numCells, fStart, fEnd, f, numFaceTags, vStart, vEnd, v, numVertices;
-  PetscInt           numCellsNotShared, *cIsLeaf, numUsedVertices, *vertexNumber, *fIsIncluded;
-  PetscInt           dim, off, coff, maxConeSize, bdSize, i, j, k, Neq, verbosity, numIter;
-  PetscInt          *interfaces_lv, *interfaces_gv, *interfacesOffset;
-  PetscMPIInt        niranks, nrranks, numNgbRanks;
-  PetscInt           r, lv, gv;
-  PetscInt          *gv_new, *owners, *verticesNewSorted, pStart, pEnd;
+  PetscInt          *cells, *cellsNew, *cellTags, *cellTagsNew, *verTags, *verTagsNew, *bdFaces, *faceTags, *facesNew, *faceTagsNew, *corners, *requiredCells, *requiredVer, *ridges, *requiredFaces, *cIsLeaf, *vertexNumber, *fIsIncluded;
+  PetscInt           cStart, cEnd, c, numCells, fStart, fEnd, f, numFaceTags, vStart, vEnd, numVertices, numCellsNotShared, numUsedVertices, dim, off, coff, maxConeSize, bdSize, i, k, Neq, verbosity, numIter, r, lv, gv, pStart, pEnd;
+  PetscInt          *interfaces_lv, *interfaces_gv, *interfacesOffset, *gv_new, *owners, *verticesNewSorted;
+  PetscMPIInt        niranks, nrranks, numNgbRanks, numProcs, rank;
   PetscInt           numCellsNew, numVerticesNew, numCornersNew, numFacesNew, numVerticesNewLoc;
   const PetscInt    *gV, *ioffset, *irootloc, *roffset, *rmine, *rremote;
   PetscBool          flg = PETSC_FALSE, noInsert, noSwap, noMove, noSurf, isotropic, uniform;
   const PetscMPIInt *iranks, *rranks;
-  PetscMPIInt        numProcs, rank;
   PMMG_pParMesh      parmesh = NULL;
 
   // DEVELOPER NOTE: ParMmg wants to know the rank of every process which is sharing a given point and
@@ -52,15 +43,15 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &numProcs));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
-  if (bdLabel) {
+  if (bdLabel != NULL) {
     PetscCall(PetscObjectGetName((PetscObject)bdLabel, &bdLabelName));
     PetscCall(PetscStrcmp(bdLabelName, bdName, &flg));
-    PetscCheck(!flg, comm, PETSC_ERR_ARG_WRONG, "\"%s\" cannot be used as label for boundary facets", bdLabelName);
+    PetscCheck(flg == PETSC_FALSE, comm, PETSC_ERR_ARG_WRONG, "\"%s\" cannot be used as label for boundary facets", bdLabelName);
   }
-  if (rgLabel) {
+  if (rgLabel != NULL) {
     PetscCall(PetscObjectGetName((PetscObject)rgLabel, &rgLabelName));
     PetscCall(PetscStrcmp(rgLabelName, rgName, &flg));
-    PetscCheck(!flg, comm, PETSC_ERR_ARG_WRONG, "\"%s\" cannot be used as label for element tags", rgLabelName);
+    PetscCheck(flg == PETSC_FALSE, comm, PETSC_ERR_ARG_WRONG, "\"%s\" cannot be used as label for element tags", rgLabelName);
   }
 
   /* Get mesh information */
@@ -103,12 +94,12 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
   PetscCall(PetscMalloc1(numCellsNotShared * maxConeSize, &cells));
   for (c = 0, coff = 0; c < numCells; ++c) {
     const PetscInt *cone;
-    PetscInt        coneSize, cl;
+    PetscInt        coneSize;
 
     if (!cIsLeaf[c]) {
       PetscCall(DMPlexGetConeSize(udm, cStart + c, &coneSize));
       PetscCall(DMPlexGetCone(udm, cStart + c, &cone));
-      for (cl = 0; cl < coneSize; ++cl) {
+      for (PetscInt cl = 0; cl < coneSize; ++cl) {
         if (!vertexNumber[cone[cl] - vStart]) vertexNumber[cone[cl] - vStart] = ++numUsedVertices;
         cells[coff++] = vertexNumber[cone[cl] - vStart];
       }
@@ -121,7 +112,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
   PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
   PetscCall(VecGetArrayRead(coordinates, &coords));
   PetscCall(PetscMalloc2(numUsedVertices * Neq, &metric, dim * numUsedVertices, &vertices));
-  for (v = 0; v < vEnd - vStart; ++v) {
+  for (PetscInt v = 0; v < vEnd - vStart; ++v) {
     PetscCall(PetscSectionGetOffset(coordSection, v + vStart, &off));
     if (vertexNumber[v]) {
       for (i = 0; i < dim; ++i) vertices[dim * (vertexNumber[v] - 1) + i] = PetscRealPart(coords[off + i]);
@@ -130,7 +121,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
   PetscCall(VecRestoreArrayRead(coordinates, &coords));
 
   /* Get face tags */
-  if (!bdLabel) {
+  if (bdLabel == NULL) {
     flg = PETSC_TRUE;
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, bdName, &bdLabel));
     PetscCall(DMPlexMarkBoundaryFaces(dm, 1, bdLabel));
@@ -139,10 +130,10 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
   PetscCall(PetscCalloc1(pEnd - pStart, &fIsIncluded));
   for (f = pStart, bdSize = 0, numFaceTags = 0; f < pEnd; ++f) {
     PetscBool hasPoint;
-    PetscInt *closure = NULL, closureSize, cl;
+    PetscInt *closure = NULL, closureSize;
 
     PetscCall(DMLabelHasPoint(bdLabel, f, &hasPoint));
-    if (!hasPoint || f < fStart || f >= fEnd) continue;
+    if (hasPoint == PETSC_FALSE || f < fStart || f >= fEnd) continue;
 
     /* Only faces adjacent to an owned (non-leaf) cell are included */
     PetscInt        nnbrs;
@@ -155,19 +146,19 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
     numFaceTags++;
 
     PetscCall(DMPlexGetTransitiveClosure(dm, f, PETSC_TRUE, &closureSize, &closure));
-    for (cl = 0; cl < closureSize * 2; cl += 2) {
+    for (PetscInt cl = 0; cl < closureSize * 2; cl += 2) {
       if (closure[cl] >= vStart && closure[cl] < vEnd) ++bdSize;
     }
     PetscCall(DMPlexRestoreTransitiveClosure(dm, f, PETSC_TRUE, &closureSize, &closure));
   }
   PetscCall(PetscMalloc2(bdSize, &bdFaces, numFaceTags, &faceTags));
   for (f = pStart, bdSize = 0, numFaceTags = 0; f < pEnd; ++f) {
-    PetscInt *closure = NULL, closureSize, cl;
+    PetscInt *closure = NULL, closureSize;
 
     if (!fIsIncluded[f - pStart]) continue;
 
     PetscCall(DMPlexGetTransitiveClosure(dm, f, PETSC_TRUE, &closureSize, &closure));
-    for (cl = 0; cl < closureSize * 2; cl += 2) {
+    for (PetscInt cl = 0; cl < closureSize * 2; cl += 2) {
       if (closure[cl] >= vStart && closure[cl] < vEnd) bdFaces[bdSize++] = vertexNumber[closure[cl] - vStart];
     }
     PetscCall(DMPlexRestoreTransitiveClosure(dm, f, PETSC_TRUE, &closureSize, &closure));
@@ -177,7 +168,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
 
   /* Get cell tags */
   PetscCall(PetscCalloc2(numUsedVertices, &verTags, numCellsNotShared, &cellTags));
-  if (rgLabel) {
+  if (rgLabel != NULL) {
     for (c = cStart, coff = 0; c < cEnd; ++c) {
       if (!cIsLeaf[c - cStart]) PetscCall(DMLabelGetValue(rgLabel, c, &cellTags[coff++]));
     }
@@ -189,14 +180,14 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
   PetscCall(VecGetArrayRead(vertexMetric, &met));
   PetscCall(DMPlexMetricIsIsotropic(dm, &isotropic));
   PetscCall(DMPlexMetricIsUniform(dm, &uniform));
-  for (v = 0; v < (vEnd - vStart); ++v) {
+  for (PetscInt v = 0; v < (vEnd - vStart); ++v) {
     PetscInt vv = vertexNumber[v];
     if (!vv--) continue;
     for (i = 0, k = 0; i < dim; ++i) {
-      for (j = i; j < dim; ++j, ++k) {
-        if (isotropic) {
+      for (PetscInt j = i; j < dim; ++j, ++k) {
+        if (isotropic == PETSC_TRUE) {
           if (i == j) {
-            if (uniform) metric[Neq * vv + k] = PetscRealPart(met[0]);
+            if (uniform == PETSC_TRUE) metric[Neq * vv + k] = PetscRealPart(met[0]);
             else metric[Neq * vv + k] = PetscRealPart(met[v]);
           } else metric[Neq * vv + k] = 0.0;
         } else metric[Neq * vv + k] = PetscRealPart(met[dim * dim * v + dim * i + j]);
@@ -212,8 +203,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
     PetscSection    rankSection, rankGlobalSection;
     PetscSF         rankSF;
     const PetscInt *degree;
-    PetscInt       *rankOfUsedVertices, *rankOfUsedMultiRootLeaves, *usedCopies;
-    PetscInt       *rankArray, *rankGlobalArray, *interfacesPerRank;
+    PetscInt       *rankOfUsedVertices, *rankOfUsedMultiRootLeaves, *usedCopies, *rankArray, *rankGlobalArray, *interfacesPerRank;
     PetscInt        offset, mrl, rootDegreeCnt, s, shareCnt, gv;
 
     PetscCall(PetscSFComputeDegreeBegin(sf, &degree));
@@ -238,7 +228,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
     PetscCall(PetscCalloc1(pEnd - pStart, &usedCopies));
     for (i = 0, mrl = 0; i < vStart - pStart; i++) mrl += degree[i];
     for (i = vStart - pStart; i < vEnd - pStart; ++i) {
-      for (j = 0; j < degree[i]; j++, mrl++) {
+      for (PetscInt j = 0; j < degree[i]; j++, mrl++) {
         if (rankOfUsedMultiRootLeaves[mrl] != -1) usedCopies[i]++;
       }
       if (vertexNumber[i - vStart + pStart]) usedCopies[i]++;
@@ -263,7 +253,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
       if (usedCopies[i] > 1 && degree[i]) {
         PetscCall(PetscSectionGetOffset(rankSection, k, &offset));
         if (vertexNumber[i - vStart + pStart]) rankGlobalArray[k++] = rank;
-        for (j = 0; j < degree[i]; j++, mrl++) {
+        for (PetscInt j = 0; j < degree[i]; j++, mrl++) {
           if (rankOfUsedMultiRootLeaves[mrl] != -1) rankGlobalArray[k++] = rankOfUsedMultiRootLeaves[mrl];
         }
       } else mrl += degree[i];
@@ -289,12 +279,12 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
 
     /* Count the number of interfaces per rank, not including those on the root */
     PetscCall(PetscCalloc1(numProcs, &interfacesPerRank));
-    for (v = vStart; v < vEnd; v++) {
+    for (PetscInt v = vStart; v < vEnd; v++) {
       if (vertexNumber[v - vStart]) {
         PetscCall(PetscSectionGetDof(rankSection, v, &shareCnt));
         if (shareCnt) {
           PetscCall(PetscSectionGetOffset(rankSection, v, &offset));
-          for (j = 0; j < shareCnt; j++) interfacesPerRank[rankArray[offset + j]]++;
+          for (PetscInt j = 0; j < shareCnt; j++) interfacesPerRank[rankArray[offset + j]]++;
         }
       }
     }
@@ -312,12 +302,12 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
     /* Get the local and global vertex numbers at interfaces */
     PetscCall(DMPlexGetVertexNumbering(dm, &globalVertexNum));
     PetscCall(ISGetIndices(globalVertexNum, &gV));
-    for (v = vStart; v < vEnd; v++) {
+    for (PetscInt v = vStart; v < vEnd; v++) {
       if (vertexNumber[v - vStart]) {
         PetscCall(PetscSectionGetDof(rankSection, v, &shareCnt));
         if (shareCnt) {
           PetscCall(PetscSectionGetOffset(rankSection, v, &offset));
-          for (j = 0; j < shareCnt; j++) {
+          for (PetscInt j = 0; j < shareCnt; j++) {
             r = rankArray[offset + j];
             if (r == rank) continue;
             k                = interfacesOffset[r] + interfacesPerRank[r]++;
@@ -396,7 +386,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
   PetscCall(PetscMalloc1(numVerticesNewLoc * dim, &verticesNewLoc));
   for (i = 0, c = 0; i < numVerticesNew; i++) {
     if (owners[i] == rank) {
-      for (j = 0; j < dim; ++j) verticesNewLoc[dim * c + j] = verticesNew[dim * i + j];
+      for (PetscInt j = 0; j < dim; ++j) verticesNewLoc[dim * c + j] = verticesNew[dim * i + j];
       c++;
     }
   }
@@ -415,21 +405,21 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
   PetscCall(DMPlexGetDepthStratum(*dmNew, 0, &vStart, &vEnd));
 
   /* Rebuild boundary label */
-  PetscCall(DMCreateLabel(*dmNew, flg ? bdName : bdLabelName));
-  PetscCall(DMGetLabel(*dmNew, flg ? bdName : bdLabelName, &bdLabelNew));
+  PetscCall(DMCreateLabel(*dmNew, flg == PETSC_TRUE ? bdName : bdLabelName));
+  PetscCall(DMGetLabel(*dmNew, flg == PETSC_TRUE ? bdName : bdLabelName, &bdLabelNew));
   for (i = 0; i < numFacesNew; i++) {
     PetscBool       hasTag = PETSC_FALSE;
     PetscInt        numCoveredPoints, numFaces = 0, facePoints[3];
     const PetscInt *coveredPoints = NULL;
 
-    for (j = 0; j < dim; ++j) {
+    for (PetscInt j = 0; j < dim; ++j) {
       lv = facesNew[i * dim + j];
       gv = gv_new[lv] - 1;
       PetscCall(PetscFindInt(gv, numVerticesNew, verticesNewSorted, &lv));
       facePoints[j] = lv + vStart;
     }
     PetscCall(DMPlexGetFullJoin(*dmNew, dim, facePoints, &numCoveredPoints, &coveredPoints));
-    for (j = 0; j < numCoveredPoints; ++j) {
+    for (PetscInt j = 0; j < numCoveredPoints; ++j) {
       if (coveredPoints[j] >= fStart && coveredPoints[j] < fEnd) {
         numFaces++;
         f = j;
@@ -437,17 +427,17 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_ParMmg_Plex(DM dm, Vec vertexMetric, D
     }
     PetscCheck(numFaces == 1, comm, PETSC_ERR_ARG_OUTOFRANGE, "%" PetscInt_FMT " vertices cannot define more than 1 facet (%" PetscInt_FMT ")", dim, numFaces);
     PetscCall(DMLabelHasStratum(bdLabel, faceTagsNew[i], &hasTag));
-    if (hasTag) PetscCall(DMLabelSetValue(bdLabelNew, coveredPoints[f], faceTagsNew[i]));
+    if (hasTag == PETSC_TRUE) PetscCall(DMLabelSetValue(bdLabelNew, coveredPoints[f], faceTagsNew[i]));
     PetscCall(DMPlexRestoreJoin(*dmNew, dim, facePoints, &numCoveredPoints, &coveredPoints));
   }
   PetscCall(PetscFree4(facesNew, faceTagsNew, ridges, requiredFaces));
   PetscCall(PetscFree2(owners, gv_new));
   PetscCall(PetscFree(verticesNewLoc));
-  if (flg) PetscCall(DMLabelDestroy(&bdLabel));
+  if (flg == PETSC_TRUE) PetscCall(DMLabelDestroy(&bdLabel));
 
   /* Rebuild cell labels */
-  PetscCall(DMCreateLabel(*dmNew, rgLabel ? rgLabelName : rgName));
-  PetscCall(DMGetLabel(*dmNew, rgLabel ? rgLabelName : rgName, &rgLabelNew));
+  PetscCall(DMCreateLabel(*dmNew, rgLabel != NULL ? rgLabelName : rgName));
+  PetscCall(DMGetLabel(*dmNew, rgLabel != NULL ? rgLabelName : rgName, &rgLabelNew));
   for (c = cStart; c < cEnd; ++c) PetscCall(DMLabelSetValue(rgLabelNew, c, cellTagsNew[c - cStart]));
   PetscCall(PetscFree3(cellsNew, cellTagsNew, requiredCells));
   PetscFunctionReturn(PETSC_SUCCESS);

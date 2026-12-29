@@ -43,7 +43,7 @@ static PetscErrorCode SNESNewtonALCheckArcLength(SNES snes, Vec XStep, PetscReal
   SNES_NEWTONAL *al = (SNES_NEWTONAL *)snes->data;
 
   PetscFunctionBegin;
-  if (al->mat_diag_scaling) PetscCall(MatANorm(al->mat_diag_scaling, XStep, &arcLength));
+  if (al->mat_diag_scaling != NULL) PetscCall(MatANorm(al->mat_diag_scaling, XStep, &arcLength));
   else PetscCall(VecNorm(XStep, NORM_2, &arcLength));
   arcLength      = PetscSqrtReal(arcLength * arcLength + al->psisq * lambdaStep * lambdaStep);
   arcLengthError = PetscAbsReal(arcLength - stepSize);
@@ -55,11 +55,9 @@ static PetscErrorCode SNESNewtonALCheckArcLength(SNES snes, Vec XStep, PetscReal
 /* stable implementation of roots of a*x^2 + b*x + c = 0 */
 static inline void PetscQuadraticRoots(PetscReal a, PetscReal b, PetscReal c, PetscReal *xm, PetscReal *xp)
 {
-  PetscReal temp = -0.5 * (b + PetscCopysignReal(1.0, b) * PetscSqrtReal(b * b - 4 * a * c));
-  PetscReal x1   = temp / a;
-  PetscReal x2   = c / temp;
-  *xm            = PetscMin(x1, x2);
-  *xp            = PetscMax(x1, x2);
+  PetscReal temp = -0.5 * (b + PetscCopysignReal(1.0, b) * PetscSqrtReal(b * b - 4 * a * c)), x1 = temp / a, x2 = c / temp;
+  *xm = PetscMin(x1, x2);
+  *xp = PetscMax(x1, x2);
 }
 
 static PetscErrorCode SNESNewtonALSetCorrectionType_NEWTONAL(SNES snes, SNESNewtonALCorrectionType ctype)
@@ -140,8 +138,8 @@ static PetscErrorCode SNESNewtonALGetFunction_NEWTONAL(SNES snes, SNESFunctionFn
   SNES_NEWTONAL *al = (SNES_NEWTONAL *)snes->data;
 
   PetscFunctionBegin;
-  if (func) *func = al->computealfunction;
-  if (ctx) *(void **)ctx = al->alctx;
+  if (func != NULL) *func = al->computealfunction;
+  if (ctx != NULL) *(void **)ctx = al->alctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -187,7 +185,7 @@ PetscErrorCode SNESNewtonALSetDiagonalScaling(SNES snes, Vec v)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (v) PetscValidHeaderSpecific(v, VEC_CLASSID, 2);
+  if (v != NULL) PetscValidHeaderSpecific(v, VEC_CLASSID, 2);
   PetscTryMethod(snes, "SNESNewtonALSetDiagonalScaling_C", (SNES, Vec), (snes, v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -199,7 +197,7 @@ static PetscErrorCode SNESNewtonALSetDiagonalScaling_NEWTONAL(SNES snes, Vec v)
   PetscFunctionBegin;
   PetscCall(PetscObjectReference((PetscObject)v));
   PetscCall(MatDestroy(&al->mat_diag_scaling));
-  if (v) {
+  if (v != NULL) {
     PetscCall(MatCreateDiagonal(v, &al->mat_diag_scaling));
     PetscCall(PetscObjectDereference((PetscObject)v));
   }
@@ -258,16 +256,16 @@ static PetscErrorCode SNESNewtonALComputeFunction_NEWTONAL(SNES snes, Vec X, Vec
   PetscCall(SNESNewtonALGetFunction(snes, &computealfunction, &ctx));
 
   PetscCall(VecZeroEntries(Q));
-  PetscCheck(computealfunction || (snes->vec_rhs && al->scale_rhs), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "No tangent load function or rhs vector has been set");
-  if (computealfunction) {
+  PetscCheck(computealfunction != NULL || (snes->vec_rhs != NULL && al->scale_rhs == PETSC_TRUE), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "No tangent load function or rhs vector has been set");
+  if (computealfunction != NULL) {
     PetscCall(VecLockReadPush(X));
     PetscCallBack("SNES callback NewtonAL tangent load function", (*computealfunction)(snes, X, Q, ctx));
     PetscCall(VecLockReadPop(X));
   }
-  if (al->scale_rhs && snes->vec_rhs) {
+  if (al->scale_rhs == PETSC_TRUE && snes->vec_rhs != NULL) {
     /* Save original RHS vector values, then scale `snes->vec_rhs` by load parameter */
-    if (!al->vec_rhs_orig) PetscCall(VecDuplicate(snes->vec_rhs, &al->vec_rhs_orig));
-    if (!al->copied_rhs) {
+    if (al->vec_rhs_orig == NULL) PetscCall(VecDuplicate(snes->vec_rhs, &al->vec_rhs_orig));
+    if (al->copied_rhs == PETSC_FALSE) {
       PetscCall(VecCopy(snes->vec_rhs, al->vec_rhs_orig));
       al->copied_rhs = PETSC_TRUE;
     }
@@ -329,15 +327,12 @@ static PetscErrorCode SNESSolve_NEWTONAL(SNES snes)
   Mat            W;
 
   PetscFunctionBegin;
-  PetscCheck(!snes->xl && !snes->xu && !snes->ops->computevariablebounds, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
 
   /* Register citations */
   PetscCall(PetscCitationsRegister(SNESCitation, &SNEScite));
-  if (data->correction_type == SNES_NEWTONAL_CORRECTION_EXACT) {
-    PetscCall(PetscCitationsRegister(NewtonALExactCitation, &NewtonALExactCitationSet));
-  } else if (data->correction_type == SNES_NEWTONAL_CORRECTION_NORMAL) {
-    PetscCall(PetscCitationsRegister(NewtonALNormalCitation, &NewtonALNormalCitationSet));
-  }
+  if (data->correction_type == SNES_NEWTONAL_CORRECTION_EXACT) PetscCall(PetscCitationsRegister(NewtonALExactCitation, &NewtonALExactCitationSet));
+  else if (data->correction_type == SNES_NEWTONAL_CORRECTION_NORMAL) PetscCall(PetscCitationsRegister(NewtonALNormalCitation, &NewtonALNormalCitationSet));
 
   data->copied_rhs             = PETSC_FALSE;
   data->lambda_update          = 0.0;
@@ -400,7 +395,7 @@ static PetscErrorCode SNESSolve_NEWTONAL(SNES snes)
       PetscCall(KSPGetIterationNumber(snes->ksp, &lits));
       PetscCall(PetscInfo(snes, "iter=%" PetscInt_FMT ", tangent load linear solve iterations=%" PetscInt_FMT "\n", snes->iter, lits));
       /* Compute load parameter variation */
-      if (W) PetscCall(MatANorm(W, deltaX_Q, &normsqX_Q));
+      if (W != NULL) PetscCall(MatANorm(W, deltaX_Q, &normsqX_Q));
       else PetscCall(VecNorm(deltaX_Q, NORM_2, &normsqX_Q));
       normsqX_Q *= normsqX_Q;
       /* On first iter, use predictor. This is the same regardless of corrector scheme. */
@@ -408,7 +403,7 @@ static PetscErrorCode SNESSolve_NEWTONAL(SNES snes)
         PetscReal sign = 1.0;
         if (i > 0) {
           PetscScalar dot;
-          if (W) PetscCall(MatADot(W, DeltaX, deltaX_Q, &dot));
+          if (W != NULL) PetscCall(MatADot(W, DeltaX, deltaX_Q, &dot));
           else PetscCall(VecDot(DeltaX, deltaX_Q, &dot));
           sign = PetscRealPart(dot) + data->psisq * data->lambda_update;
           sign = sign >= 0 ? 1.0 : -1.0;
@@ -432,7 +427,7 @@ static PetscErrorCode SNESSolve_NEWTONAL(SNES snes)
             On the bright side, we always have a real and unique solution for deltaLambda.
           */
           PetscScalar coefs[2];
-          if (W) {
+          if (W != NULL) {
             PetscCall(MatADot(W, DeltaX, deltaX_R, &coefs[0]));
             PetscCall(MatADot(W, DeltaX, deltaX_Q, &coefs[1]));
           } else {
@@ -456,14 +451,12 @@ static PetscErrorCode SNESSolve_NEWTONAL(SNES snes)
               cs = b0^2 - 4*a0*c0
             These "partial corrections" prevent (*) from having complex roots.
           */
-          PetscReal   psisqLambdaUpdate, discriminant;
-          PetscReal   as, bs, cs;
-          PetscReal   a0, b0, b1, c0, c1, c2;
+          PetscReal   psisqLambdaUpdate, discriminant, as, bs, cs, a0, b0, b1, c0, c1, c2;
           PetscScalar coefs1[3]; /* coefs[0] = deltaX_Q*DeltaX, coefs[1] = deltaX_R*DeltaX, coefs[2] = DeltaX*DeltaX */
           PetscScalar coefs2[2]; /* coefs[0] = deltaX_Q*deltaX_R, coefs[1] = deltaX_R*deltaX_R */
 
           psisqLambdaUpdate = data->psisq * data->lambda_update;
-          if (W) {
+          if (W != NULL) {
             PetscCall(MatADot(W, DeltaX, deltaX_Q, &coefs1[0]));
             PetscCall(MatADot(W, DeltaX, deltaX_R, &coefs1[1]));
             PetscCall(MatADot(W, DeltaX, DeltaX, &coefs1[2]));
@@ -545,7 +538,7 @@ static PetscErrorCode SNESSolve_NEWTONAL(SNES snes)
       PetscCall(VecNormEnd(X, NORM_2, &xnorm));
       PetscCall(VecNormEnd(deltaX, NORM_2, &ynorm));
       SNESCheckFunctionDomainError(snes, fnorm);
-      if (PetscLogPrintInfo) PetscCall(SNESNewtonALCheckArcLength(snes, DeltaX, data->lambda_update, stepSize));
+      if (PetscLogPrintInfo == PETSC_TRUE) PetscCall(SNESNewtonALCheckArcLength(snes, DeltaX, data->lambda_update, stepSize));
 
       /* Monitor convergence */
       PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
@@ -561,17 +554,14 @@ static PetscErrorCode SNESSolve_NEWTONAL(SNES snes)
       if (snes->reason) break;
     }
     if (snes->reason < 0) break;
-    if (data->lambda >= data->lambda_max) {
-      break;
-    } else if (maxincs > 0 && i == maxincs - 1) {
+    if (data->lambda >= data->lambda_max) break;
+    else if (maxincs > 0 && i == maxincs - 1) {
       snes->reason = SNES_DIVERGED_MAX_IT;
       break;
-    } else {
-      snes->reason = SNES_CONVERGED_ITERATING;
-    }
+    } else snes->reason = SNES_CONVERGED_ITERATING;
   }
   /* Reset RHS vector, if changed */
-  if (data->copied_rhs) {
+  if (data->copied_rhs == PETSC_TRUE) {
     PetscCall(VecCopy(data->vec_rhs_orig, snes->vec_rhs));
     data->copied_rhs = PETSC_FALSE;
   }

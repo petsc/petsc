@@ -114,20 +114,20 @@ PetscErrorCode PetscRegressorView(PetscRegressor regressor, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(regressor, PETSCREGRESSOR_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(((PetscObject)regressor)->comm, &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(((PetscObject)regressor)->comm, &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(regressor, 1, viewer, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)regressor, viewer));
 
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscTryTypeMethod(regressor, view, viewer);
-    if (regressor->tao) PetscCall(TaoView(regressor->tao, viewer));
+    if (regressor->tao != NULL) PetscCall(TaoView(regressor->tao, viewer));
     PetscCall(PetscViewerASCIIPopTab(viewer));
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     PetscCall(PetscRegressorGetType(regressor, &type));
     PetscCall(PetscViewerStringSPrintf(viewer, " PetscRegressorType: %-7.7s", type));
   }
@@ -190,17 +190,14 @@ PetscErrorCode PetscRegressorSetFromOptions(PetscRegressor regressor)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(regressor, PETSCREGRESSOR_CLASSID, 1);
-  if (((PetscObject)regressor)->type_name) default_type = ((PetscObject)regressor)->type_name;
+  if (((PetscObject)regressor)->type_name != NULL) default_type = ((PetscObject)regressor)->type_name;
   PetscObjectOptionsBegin((PetscObject)regressor);
   /* Check for type from options */
   PetscCall(PetscOptionsFList("-regressor_type", "PetscRegressor type", "PetscRegressorSetType", PetscRegressorList, default_type, type, sizeof(type), &flg));
-  if (flg) {
-    PetscCall(PetscRegressorSetType(regressor, type));
-  } else if (!((PetscObject)regressor)->type_name) {
-    PetscCall(PetscRegressorSetType(regressor, default_type));
-  }
+  if (flg == PETSC_TRUE) PetscCall(PetscRegressorSetType(regressor, type));
+  else if (((PetscObject)regressor)->type_name == NULL) PetscCall(PetscRegressorSetType(regressor, default_type));
   PetscCall(PetscOptionsReal("-regressor_regularizer_weight", "Weight for the regularizer", "PetscRegressorSetRegularizerWeight", regressor->regularizer_weight, &regressor->regularizer_weight, &flg));
-  if (flg) PetscCall(PetscRegressorSetRegularizerWeight(regressor, regressor->regularizer_weight));
+  if (flg == PETSC_TRUE) PetscCall(PetscRegressorSetRegularizerWeight(regressor, regressor->regularizer_weight));
   // The above is a little superfluous, because we have already set regressor->regularizer_weight above, but we also need to set the flag indicating that the user has set the weight!
   PetscTryTypeMethod(regressor, setfromoptions, PetscOptionsObject);
   PetscOptionsEnd();
@@ -231,7 +228,7 @@ PetscErrorCode PetscRegressorSetUp(PetscRegressor regressor)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(regressor, PETSCREGRESSOR_CLASSID, 1);
-  if (regressor->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (regressor->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogEventBegin(PetscRegressor_SetUp, regressor, 0, 0, 0));
   //TODO is there some mat vec etc that must be set, like TaoSolution?
   PetscTryTypeMethod(regressor, setup);
@@ -260,15 +257,15 @@ PetscErrorCode PetscRegressorFit(PetscRegressor regressor, Mat X, Vec y)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(regressor, PETSCREGRESSOR_CLASSID, 1);
-  if (X) PetscValidHeaderSpecific(X, MAT_CLASSID, 2);
-  if (y) PetscValidHeaderSpecific(y, VEC_CLASSID, 3);
+  if (X != NULL) PetscValidHeaderSpecific(X, MAT_CLASSID, 2);
+  if (y != NULL) PetscValidHeaderSpecific(y, VEC_CLASSID, 3);
 
-  if (X) {
+  if (X != NULL) {
     PetscCall(PetscObjectReference((PetscObject)X));
     PetscCall(MatDestroy(&regressor->training));
     regressor->training = X;
   }
-  if (y) {
+  if (y != NULL) {
     PetscCall(PetscObjectReference((PetscObject)y));
     PetscCall(VecDestroy(&regressor->target));
     regressor->target = y;
@@ -304,8 +301,8 @@ PetscErrorCode PetscRegressorPredict(PetscRegressor regressor, Mat X, Vec y)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(regressor, PETSCREGRESSOR_CLASSID, 1);
-  if (X) PetscValidHeaderSpecific(X, MAT_CLASSID, 2);
-  if (y) PetscValidHeaderSpecific(y, VEC_CLASSID, 3);
+  if (X != NULL) PetscValidHeaderSpecific(X, MAT_CLASSID, 2);
+  if (y != NULL) PetscValidHeaderSpecific(y, VEC_CLASSID, 3);
   PetscCheck(regressor->fitcalled == PETSC_TRUE, ((PetscObject)regressor)->comm, PETSC_ERR_ARG_WRONGSTATE, "PetscRegressorFit() must be called before PetscRegressorPredict()");
   PetscCall(PetscLogEventBegin(PetscRegressor_Predict, regressor, X, y, 0));
   PetscTryTypeMethod(regressor, predict, X, y);
@@ -329,7 +326,7 @@ PetscErrorCode PetscRegressorReset(PetscRegressor regressor)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(regressor, PETSCREGRESSOR_CLASSID, 1);
-  if (regressor->ops->reset) PetscTryTypeMethod(regressor, reset);
+  if (regressor->ops->reset != NULL) PetscTryTypeMethod(regressor, reset);
   PetscCall(MatDestroy(&regressor->training));
   PetscCall(VecDestroy(&regressor->target));
   PetscCall(TaoDestroy(&regressor->tao));
@@ -353,7 +350,7 @@ PetscErrorCode PetscRegressorReset(PetscRegressor regressor)
 PetscErrorCode PetscRegressorDestroy(PetscRegressor *regressor)
 {
   PetscFunctionBegin;
-  if (!*regressor) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*regressor == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*regressor, PETSCREGRESSOR_CLASSID, 1);
   if (--((PetscObject)*regressor)->refct > 0) {
     *regressor = NULL;
@@ -404,10 +401,10 @@ PetscErrorCode PetscRegressorSetType(PetscRegressor regressor, PetscRegressorTyp
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)regressor, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(PetscRegressorList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)regressor), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PetscRegressor type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)regressor), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PetscRegressor type %s", type);
 
   /* Destroy the existing solver information */
   PetscTryTypeMethod(regressor, destroy);
@@ -507,7 +504,7 @@ PetscErrorCode PetscRegressorGetTao(PetscRegressor regressor, Tao *tao)
   PetscValidHeaderSpecific(regressor, PETSCREGRESSOR_CLASSID, 1);
   PetscAssertPointer(tao, 2);
   // Analogous to how SNESGetKSP() operates, this routine should create the Tao if it doesn't exist.
-  if (!regressor->tao) {
+  if (regressor->tao == NULL) {
     PetscCall(TaoCreate(PetscObjectComm((PetscObject)regressor), &regressor->tao));
     PetscCall(PetscObjectIncrementTabLevel((PetscObject)regressor->tao, (PetscObject)regressor, 1));
     PetscCall(PetscObjectSetOptions((PetscObject)regressor->tao, ((PetscObject)regressor)->options));

@@ -75,7 +75,7 @@ int main(int argc, char **argv)
 
   PetscCall(SNESSolve(snes, NULL, x));
 
-  PetscCheck(ctx.called, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Custom convergence test was not invoked; SNESSetType() overwrote it");
+  PetscCheck(ctx.called == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Custom convergence test was not invoked; SNESSetType() overwrote it");
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Custom convergence test preserved after SNESSetType() to SNESVINEWTONRSLS\n"));
 
   PetscCall(SNESDestroy(&snes));

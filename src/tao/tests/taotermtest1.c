@@ -42,14 +42,9 @@ int main(int argc, char **argv)
 {
   TestCtx  ctx;
   Tao      tao_term, tao_callback;
-  Vec      x_term, x_callback;
-  Mat      H_term, H_callback;
+  Mat      H_term, H_callback, term1_A, term2_A;
   TaoTerm  term1, term2;
-  Vec      term1_params          = NULL;
-  Vec      term2_params          = NULL;
-  Vec      term1_params_callback = NULL;
-  Vec      term2_params_callback = NULL;
-  Mat      term1_A, term2_A;
+  Vec      x_term, x_callback, term1_params = NULL, term2_params = NULL, term1_params_callback = NULL, term2_params_callback = NULL;
   MPI_Comm comm;
 
   PetscFunctionBeginUser;
@@ -69,15 +64,15 @@ int main(int argc, char **argv)
   PetscCall(TaoSetHessian(tao_term, H_term, H_term, FormHessian_TaoTerm, &ctx));
 
   /* Add term 1 if requested */
-  if (ctx.use_term1) {
+  if (ctx.use_term1 == PETSC_TRUE) {
     PetscCall(CreateTaoTermWithOptions(&ctx, &term1, &term1_params, &term1_A, "reg1_", "A1_", ctx.term1_has_A, ctx.term1_has_params));
-    if (ctx.test_print) PetscCall(PetscObjectSetName((PetscObject)term1, "Regularizer TaoTerm"));
-    if (ctx.test_print_map) PetscCall(PetscObjectSetName((PetscObject)term1_A, "Regularizer TaoTerm Map"));
+    if (ctx.test_print == PETSC_TRUE) PetscCall(PetscObjectSetName((PetscObject)term1, "Regularizer TaoTerm"));
+    if (ctx.test_print_map == PETSC_TRUE) PetscCall(PetscObjectSetName((PetscObject)term1_A, "Regularizer TaoTerm Map"));
     PetscCall(TaoAddTerm(tao_term, "reg1_", ctx.term1_scale, term1, term1_params, term1_A));
     PetscCall(TaoTermDestroy(&term1));
   }
   /* Add term 2 if requested */
-  if (ctx.use_term2) {
+  if (ctx.use_term2 == PETSC_TRUE) {
     PetscCall(CreateTaoTermWithOptions(&ctx, &term2, &term2_params, &term2_A, "reg2_", "A2_", ctx.term2_has_A, ctx.term2_has_params));
     PetscCall(TaoAddTerm(tao_term, "reg2_", ctx.term2_scale, term2, term2_params, term2_A));
     PetscCall(TaoTermDestroy(&term2));
@@ -99,8 +94,8 @@ int main(int argc, char **argv)
   PetscCall(TaoSetHessian(tao_callback, H_callback, H_callback, FormHessian_Callbacks, &ctx));
 
   /* creating duplicate term1 for callback if requested */
-  if (ctx.use_term1) {
-    if (term1_params) {
+  if (ctx.use_term1 == PETSC_TRUE) {
+    if (term1_params != NULL) {
       PetscCall(VecDuplicate(term1_params, &term1_params_callback));
       PetscCall(VecCopy(term1_params, term1_params_callback));
     }
@@ -112,11 +107,11 @@ int main(int argc, char **argv)
     ctx.term1        = term1;
     ctx.term1_params = term1_params_callback;
 
-    if (term1_A) PetscCall(MatDuplicate(term1_A, MAT_COPY_VALUES, &ctx.term1_A_callback));
+    if (term1_A != NULL) PetscCall(MatDuplicate(term1_A, MAT_COPY_VALUES, &ctx.term1_A_callback));
   }
   /* creating duplicate term2 for callback if requested */
-  if (ctx.use_term2) {
-    if (term2_params) {
+  if (ctx.use_term2 == PETSC_TRUE) {
+    if (term2_params != NULL) {
       PetscCall(VecDuplicate(term2_params, &term2_params_callback));
       PetscCall(VecCopy(term2_params, term2_params_callback));
     }
@@ -128,36 +123,36 @@ int main(int argc, char **argv)
     ctx.term2        = term2;
     ctx.term2_params = term2_params_callback;
 
-    if (term2_A) PetscCall(MatDuplicate(term2_A, MAT_COPY_VALUES, &ctx.term2_A_callback));
+    if (term2_A != NULL) PetscCall(MatDuplicate(term2_A, MAT_COPY_VALUES, &ctx.term2_A_callback));
   }
 
-  if (ctx.use_term1) {
-    if (ctx.term1_has_A) PetscCall(MatCreateVecs(ctx.term1_A_callback, NULL, &ctx.X_mapped1));
+  if (ctx.use_term1 == PETSC_TRUE) {
+    if (ctx.term1_has_A == PETSC_TRUE) PetscCall(MatCreateVecs(ctx.term1_A_callback, NULL, &ctx.X_mapped1));
     else PetscCall(VecDuplicate(x_callback, &ctx.X_mapped1));
     PetscCall(VecDuplicate(ctx.X_mapped1, &ctx.G_mapped1));
   }
-  if (ctx.use_term2) {
-    if (ctx.term2_has_A) PetscCall(MatCreateVecs(ctx.term2_A_callback, NULL, &ctx.X_mapped2));
+  if (ctx.use_term2 == PETSC_TRUE) {
+    if (ctx.term2_has_A == PETSC_TRUE) PetscCall(MatCreateVecs(ctx.term2_A_callback, NULL, &ctx.X_mapped2));
     else PetscCall(VecDuplicate(x_callback, &ctx.X_mapped2));
     PetscCall(VecDuplicate(ctx.X_mapped2, &ctx.G_mapped2));
   }
 
   PetscCall(VecDuplicate(x_callback, &ctx.G_work));
   PetscCall(TaoSetFromOptions(tao_callback));
-  if (ctx.print_debug) PetscCall(PetscPrintf(comm, "Solving Callback version \n"));
+  if (ctx.print_debug == PETSC_TRUE) PetscCall(PetscPrintf(comm, "Solving Callback version \n"));
   PetscCall(TaoSolve(tao_callback));
 
   /* Compare solutions */
   PetscCall(CompareSolutions(tao_term, tao_callback, &ctx));
 
-  if (ctx.use_term1) {
+  if (ctx.use_term1 == PETSC_TRUE) {
     PetscCall(VecDestroy(&term1_params));
     PetscCall(MatDestroy(&term1_A));
     PetscCall(MatDestroy(&ctx.term1_A_callback));
     PetscCall(VecDestroy(&ctx.term1_params));
     PetscCall(TaoTermDestroy(&term1));
   }
-  if (ctx.use_term2) {
+  if (ctx.use_term2 == PETSC_TRUE) {
     PetscCall(VecDestroy(&term2_params));
     PetscCall(MatDestroy(&term2_A));
     PetscCall(MatDestroy(&ctx.term2_A_callback));
@@ -255,15 +250,15 @@ static PetscErrorCode CreateTaoTermWithOptions(TestCtx *ctx, TaoTerm *term, Vec 
 
   PetscCallMPI(MPI_Comm_size(comm, &size));
   /* Create parameters if requested */
-  if (has_params) {
+  if (has_params == PETSC_TRUE) {
     PetscCall(VecCreate(comm, params));
-    PetscCall(VecSetSizes(*params, PETSC_DECIDE, has_A ? ctx->map_row_size : ctx->user->n));
+    PetscCall(VecSetSizes(*params, PETSC_DECIDE, has_A == PETSC_TRUE ? ctx->map_row_size : ctx->user->n));
     PetscCall(VecSetFromOptions(*params));
     PetscCall(VecSetRandom(*params, NULL));
   }
 
   /* Create map matrix A if requested */
-  if (has_A) {
+  if (has_A == PETSC_TRUE) {
     PetscCall(MatCreate(comm, A));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)*A, A_prefix));
     PetscCall(MatSetSizes(*A, PETSC_DECIDE, PETSC_DECIDE, ctx->map_row_size, ctx->user->n));
@@ -280,7 +275,7 @@ static PetscErrorCode CreateTaoTermWithOptions(TestCtx *ctx, TaoTerm *term, Vec 
   /* Create TaoTerm, set prefix, and configure from options */
   PetscCall(TaoTermCreate(comm, term));
   PetscCall(PetscObjectSetOptionsPrefix((PetscObject)*term, term_prefix));
-  PetscCall(TaoTermSetSolutionSizes(*term, PETSC_DECIDE, has_A ? ctx->map_row_size : ctx->user->n, 1));
+  PetscCall(TaoTermSetSolutionSizes(*term, PETSC_DECIDE, has_A == PETSC_TRUE ? ctx->map_row_size : ctx->user->n, 1));
   PetscCall(TaoTermSetFromOptions(*term));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -313,13 +308,13 @@ static PetscErrorCode FormFunctionGradient_Callbacks(Tao tao, Vec X, PetscReal *
   /* Compute Rosenbrock part */
   PetscCall(FormObjectiveGradient(tao, X, f, G, ctx->user2));
   /* Add term 1 contribution */
-  if (ctx->use_term1 && ctx->term1) {
+  if (ctx->use_term1 == PETSC_TRUE && ctx->term1 != NULL) {
     /* Map X if needed */
-    if (ctx->term1_A_callback) PetscCall(MatMult(ctx->term1_A_callback, X, ctx->X_mapped1));
+    if (ctx->term1_A_callback != NULL) PetscCall(MatMult(ctx->term1_A_callback, X, ctx->X_mapped1));
     else PetscCall(VecCopy(X, ctx->X_mapped1));
 
     /* Compute term objective and gradient */
-    if (ctx->term1_A_callback) {
+    if (ctx->term1_A_callback != NULL) {
       PetscCall(TaoTermComputeObjectiveAndGradient(ctx->term1, ctx->X_mapped1, ctx->term1_params, &f_term, ctx->G_mapped1));
       PetscCall(MatMultTranspose(ctx->term1_A_callback, ctx->G_mapped1, ctx->G_work));
       PetscCall(VecAXPY(G, ctx->term1_scale_callback, ctx->G_work));
@@ -331,13 +326,13 @@ static PetscErrorCode FormFunctionGradient_Callbacks(Tao tao, Vec X, PetscReal *
   }
 
   /* Add term 2 contribution */
-  if (ctx->use_term2 && ctx->term2) {
+  if (ctx->use_term2 == PETSC_TRUE && ctx->term2 != NULL) {
     /* Map X if needed */
-    if (ctx->term2_A_callback) PetscCall(MatMult(ctx->term2_A_callback, X, ctx->X_mapped2));
+    if (ctx->term2_A_callback != NULL) PetscCall(MatMult(ctx->term2_A_callback, X, ctx->X_mapped2));
     else PetscCall(VecCopy(X, ctx->X_mapped2));
 
     /* Compute term objective and gradient */
-    if (ctx->term2_A_callback) {
+    if (ctx->term2_A_callback != NULL) {
       PetscCall(TaoTermComputeObjectiveAndGradient(ctx->term2, ctx->X_mapped2, ctx->term2_params, &f_term, ctx->G_mapped2));
       /* Map gradient back and add to G */
       PetscCall(MatMultTranspose(ctx->term2_A_callback, ctx->G_mapped2, ctx->G_work));
@@ -363,8 +358,8 @@ static PetscErrorCode FormHessian_Callbacks(Tao tao, Vec X, Mat H, Mat Hpre, voi
   /* Compute Rosenbrock Hessian */
   PetscCall(FormHessian(tao, X, H, Hpre, ctx->user2));
   /* Add term 1 Hessian contribution */
-  if (ctx->use_term1 && ctx->term1) {
-    if (ctx->term1_A_callback) {
+  if (ctx->use_term1 == PETSC_TRUE && ctx->term1 != NULL) {
+    if (ctx->term1_A_callback != NULL) {
       PetscCall(MatMult(ctx->term1_A_callback, X, ctx->X_mapped1));
       PetscCall(VecGetSize(ctx->X_mapped1, &m));
       PetscCall(MatCreate(ctx->user2->comm, &H_term));
@@ -380,13 +375,13 @@ static PetscErrorCode FormHessian_Callbacks(Tao tao, Vec X, Mat H, Mat Hpre, voi
       PetscCall(MatSetUp(H_term));
     }
     PetscCall(MatAssembled(H_term, &is_assembled));
-    if (!is_assembled) {
+    if (is_assembled == PETSC_FALSE) {
       PetscCall(MatAssemblyBegin(H_term, MAT_FINAL_ASSEMBLY));
       PetscCall(MatAssemblyEnd(H_term, MAT_FINAL_ASSEMBLY));
     }
 
     PetscCall(TaoTermComputeHessian(ctx->term1, ctx->X_mapped1, ctx->term1_params, H_term, NULL));
-    if (ctx->term1_A_callback) {
+    if (ctx->term1_A_callback != NULL) {
       Mat H_mapped;
       /* H = H + scale * A^T * H_term * A */
       PetscCall(MatMatMult(H_term, ctx->term1_A_callback, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &H_mapped));
@@ -404,8 +399,8 @@ static PetscErrorCode FormHessian_Callbacks(Tao tao, Vec X, Mat H, Mat Hpre, voi
   }
 
   /* Add term 2 Hessian contribution */
-  if (ctx->use_term2 && ctx->term2) {
-    if (ctx->term2_A_callback) {
+  if (ctx->use_term2 == PETSC_TRUE && ctx->term2 != NULL) {
+    if (ctx->term2_A_callback != NULL) {
       PetscCall(MatMult(ctx->term2_A_callback, X, ctx->X_mapped2));
       PetscCall(VecGetSize(ctx->X_mapped2, &m));
       PetscCall(MatCreate(ctx->user2->comm, &H_term));
@@ -421,14 +416,14 @@ static PetscErrorCode FormHessian_Callbacks(Tao tao, Vec X, Mat H, Mat Hpre, voi
       PetscCall(MatSetUp(H_term));
     }
     PetscCall(MatAssembled(H_term, &is_assembled));
-    if (!is_assembled) {
+    if (is_assembled == PETSC_FALSE) {
       PetscCall(MatAssemblyBegin(H_term, MAT_FINAL_ASSEMBLY));
       PetscCall(MatAssemblyEnd(H_term, MAT_FINAL_ASSEMBLY));
     }
 
     PetscCall(TaoTermComputeHessian(ctx->term2, ctx->X_mapped2, ctx->term2_params, H_term, NULL));
 
-    if (ctx->term2_A_callback) {
+    if (ctx->term2_A_callback != NULL) {
       Mat H_mapped;
       /* H = H + scale * A^T * H_term * A */
       PetscCall(MatMatMult(H_term, ctx->term2_A_callback, MAT_INITIAL_MATRIX, PETSC_DEFAULT, &H_mapped));
@@ -451,8 +446,7 @@ static PetscErrorCode FormHessian_Callbacks(Tao tao, Vec X, Mat H, Mat Hpre, voi
 static PetscErrorCode CompareSolutions(Tao tao_term, Tao tao_callback, TestCtx *ctx)
 {
   Vec                x_term, x_callback, diff;
-  PetscReal          norm_term, norm_callback, norm_diff, rel_diff;
-  PetscReal          f_term, f_callback;
+  PetscReal          norm_term, norm_callback, norm_diff, rel_diff, f_term, f_callback;
   TaoConvergedReason reason_term, reason_callback;
 
   PetscFunctionBeginUser;
@@ -479,13 +473,13 @@ static PetscErrorCode CompareSolutions(Tao tao_term, Tao tao_callback, TestCtx *
   PetscCall(TaoGetConvergedReason(tao_callback, &reason_callback));
 
   if (rel_diff < 1.0e-12) {
-    if (ctx->print_debug) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)tao_term), "Solutions match (relative difference < 1e-12), %6.10e\n", (double)rel_diff));
+    if (ctx->print_debug == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)tao_term), "Solutions match (relative difference < 1e-12), %6.10e\n", (double)rel_diff));
     else PetscCall(PetscPrintf(PetscObjectComm((PetscObject)tao_term), "Solutions match (relative difference < 1e-12)\n"));
   } else if (rel_diff < 1.0e-6) {
-    if (ctx->print_debug) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)tao_term), "Solutions approximately match (relative difference < 1e-6), %6.10e\n", (double)rel_diff));
+    if (ctx->print_debug == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)tao_term), "Solutions approximately match (relative difference < 1e-6), %6.10e\n", (double)rel_diff));
     else PetscCall(PetscPrintf(PetscObjectComm((PetscObject)tao_term), "Solutions approximately match (relative difference < 1e-6)\n"));
   } else {
-    if (ctx->print_debug) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)tao_term), "Solutions differ significantly (relative difference >= 1e-6), %6.10e\n", (double)rel_diff));
+    if (ctx->print_debug == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)tao_term), "Solutions differ significantly (relative difference >= 1e-6), %6.10e\n", (double)rel_diff));
     else PetscCall(PetscPrintf(PetscObjectComm((PetscObject)tao_term), "Solutions differ significantly (relative difference >= 1e-6)\n"));
   }
   PetscCall(VecDestroy(&diff));

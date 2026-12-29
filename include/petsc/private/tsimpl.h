@@ -164,11 +164,11 @@ struct _p_TS {
   TSAdaptType default_adapt_type;
   TSEvent     event;
 
-  /* ---------------- Resize ---------------------*/
+  // Resize
   PetscBool       resizerollback;
   PetscObjectList resizetransferobjs;
 
-  /* ---------------- User (or PETSc) Provided stuff ---------------------*/
+  // User (or PETSc) Provided stuff
   PetscErrorCode (*monitor[MAXTSMONITORS])(TS, PetscInt, PetscReal, Vec, void *);
   PetscCtxDestroyFn *monitordestroy[MAXTSMONITORS];
   void              *monitorcontext[MAXTSMONITORS];
@@ -188,7 +188,7 @@ struct _p_TS {
   PetscErrorCode (*resizetransfer)(TS, PetscInt, Vec[], Vec[], void *);
   void *resizectx;
 
-  /* ---------------------- Sensitivity Analysis support -----------------*/
+  // Sensitivity Analysis support
   TSTrajectory trajectory; /* All solutions are kept here for the entire time integration process */
   Vec         *vecs_sensi; /* one vector for each cost function */
   Vec         *vecs_sensip;
@@ -243,7 +243,7 @@ struct _p_TS {
   PetscBool forward_solve;
   PetscErrorCode (*vecsrhsjacobianp)(TS, PetscReal, Vec, Vec *, void *);
 
-  /* ---------------------- IMEX support ---------------------------------*/
+  // IMEX support
   /* These extra slots are only used when the user provides both Implicit and RHS */
   Mat Arhs; /* Right hand side matrix */
   Mat Brhs; /* Right hand side matrix used to construct the preconditioner */
@@ -269,7 +269,7 @@ struct _p_TS {
   PetscBool massmatrixconstant; /* the mass matrix set with TSSetMassMatrix() is constant, so it may be assembled once and reused */
 
   MatStructure axpy_pattern; /* information about the nonzero pattern of the RHS Jacobian in reference to the implicit Jacobian */
-  /* --------------------Nonlinear Iteration------------------------------*/
+  // Nonlinear Iteration
   SNES      snes;
   PetscBool usessnes; /* Flag set by each TSType to indicate if the type actually uses a SNES;
                            this works around the design flaw that a SNES is ALWAYS created with TS even when it is not needed.*/
@@ -278,10 +278,10 @@ struct _p_TS {
   PetscInt  num_snes_failures;
   PetscInt  max_snes_failures;
 
-  /* --- Logging --- */
+  // Logging
   PetscInt ifuncs, rhsfuncs, ijacs, rhsjacs;
 
-  /* --- Data that is unique to each particular solver --- */
+  // Data that is unique to each particular solver
   PetscBool setupcalled; /* true if setup has been called */
   void     *data;        /* implementationspecific data */
   void     *ctx;         /* user context */
@@ -315,20 +315,20 @@ struct _p_TS {
 
   PetscBool testjacobian;
   PetscBool testjacobiantranspose;
-  /* ------------------- Default work-area management ------------------ */
+  // Default work-area management
   PetscInt nwork;
   Vec     *work;
 
-  /* ---------------------- RHS splitting support ---------------------------------*/
+  // RHS splitting support
   PetscInt        num_rhs_splits;
   TS_RHSSplitLink tsrhssplit;
   PetscBool       use_splitrhsfunction;
   SNES            snesrhssplit;
 
-  /* ---------------------- Quadrature integration support ---------------------------------*/
+  // Quadrature integration support
   TS quadraturets;
 
-  /* ---------------------- Time span support ---------------------------------*/
+  // Time span support
   TSEvaluationTimes eval_times;
 };
 
@@ -573,7 +573,7 @@ static inline PetscErrorCode TSCheckImplicitTerm(TS ts)
   PetscFunctionBegin;
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(DMTSGetIFunction(dm, &ifunction, NULL));
-  PetscCheck(!ifunction, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_INCOMP, "You are attempting to use an explicit ODE integrator but provided an implicit function definition with TSSetIFunction()");
+  PetscCheck(ifunction == NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_INCOMP, "You are attempting to use an explicit ODE integrator but provided an implicit function definition with TSSetIFunction()");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

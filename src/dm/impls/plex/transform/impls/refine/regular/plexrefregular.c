@@ -63,10 +63,7 @@ PetscErrorCode DMPlexRefineRegularGetAffineFaceTransforms(DMPlexTransform tr, DM
    invJ[Nf][dc][df]: 3 x 2 x 1
    detJ[Nf]:         3
    */
-  static PetscReal tri_v0[]   = {0.0, -1.0, 0.0, 0.0, -1.0, 0.0};
-  static PetscReal tri_J[]    = {1.0, 0.0, -1.0, 1.0, 0.0, -1.0};
-  static PetscReal tri_invJ[] = {1.0, 0.0, -0.5, 0.5, 0.0, -1.0};
-  static PetscReal tri_detJ[] = {1.0, 1.414213562373095, 1.0};
+  static PetscReal tri_v0[] = {0.0, -1.0, 0.0, 0.0, -1.0, 0.0}, tri_J[] = {1.0, 0.0, -1.0, 1.0, 0.0, -1.0}, tri_invJ[] = {1.0, 0.0, -0.5, 0.5, 0.0, -1.0}, tri_detJ[] = {1.0, 1.414213562373095, 1.0};
   /*
    3---------2---------2
    |                   |
@@ -83,26 +80,23 @@ PetscErrorCode DMPlexRefineRegularGetAffineFaceTransforms(DMPlexTransform tr, DM
    invJ[Nf][dc][df]: 4 x 2 x 1
    detJ[Nf]:         4
    */
-  static PetscReal quad_v0[]   = {0.0, -1.0, 1.0, 0.0, 0.0, 1.0, -1.0, 0.0};
-  static PetscReal quad_J[]    = {1.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, -1.0};
-  static PetscReal quad_invJ[] = {1.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, -1.0};
-  static PetscReal quad_detJ[] = {1.0, 1.0, 1.0, 1.0};
+  static PetscReal quad_v0[] = {0.0, -1.0, 1.0, 0.0, 0.0, 1.0, -1.0, 0.0}, quad_J[] = {1.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, -1.0}, quad_invJ[] = {1.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, -1.0}, quad_detJ[] = {1.0, 1.0, 1.0, 1.0};
 
   PetscFunctionBegin;
   switch (ct) {
   case DM_POLYTOPE_TRIANGLE:
-    if (Nf) *Nf = 3;
-    if (v0) *v0 = tri_v0;
-    if (J) *J = tri_J;
-    if (invJ) *invJ = tri_invJ;
-    if (detJ) *detJ = tri_detJ;
+    if (Nf != NULL) *Nf = 3;
+    if (v0 != NULL) *v0 = tri_v0;
+    if (J != NULL) *J = tri_J;
+    if (invJ != NULL) *invJ = tri_invJ;
+    if (detJ != NULL) *detJ = tri_detJ;
     break;
   case DM_POLYTOPE_QUADRILATERAL:
-    if (Nf) *Nf = 4;
-    if (v0) *v0 = quad_v0;
-    if (J) *J = quad_J;
-    if (invJ) *invJ = quad_invJ;
-    if (detJ) *detJ = quad_detJ;
+    if (Nf != NULL) *Nf = 4;
+    if (v0 != NULL) *v0 = quad_v0;
+    if (J != NULL) *J = quad_J;
+    if (invJ != NULL) *invJ = quad_invJ;
+    if (detJ != NULL) *detJ = quad_detJ;
     break;
   default:
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unsupported polytope type %s", DMPolytopeTypes[ct]);
@@ -133,9 +127,7 @@ PetscErrorCode DMPlexRefineRegularGetAffineFaceTransforms(DMPlexTransform tr, DM
 PetscErrorCode DMPlexRefineRegularGetAffineTransforms(DMPlexTransform tr, DMPolytopeType ct, PetscInt *Nc, PetscReal *v0[], PetscReal *J[], PetscReal *invJ[])
 {
   /* 0--A--0--B--1 */
-  static PetscReal seg_v0[]   = {-1.0, 0.0};
-  static PetscReal seg_J[]    = {0.5, 0.5};
-  static PetscReal seg_invJ[] = {2.0, 2.0};
+  static PetscReal seg_v0[] = {-1.0, 0.0}, seg_J[] = {0.5, 0.5}, seg_invJ[] = {2.0, 2.0};
   /*
    2
    |\
@@ -270,34 +262,34 @@ PetscErrorCode DMPlexRefineRegularGetAffineTransforms(DMPlexTransform tr, DMPoly
   PetscFunctionBegin;
   switch (ct) {
   case DM_POLYTOPE_SEGMENT:
-    if (Nc) *Nc = 2;
-    if (v0) *v0 = seg_v0;
-    if (J) *J = seg_J;
-    if (invJ) *invJ = seg_invJ;
+    if (Nc != NULL) *Nc = 2;
+    if (v0 != NULL) *v0 = seg_v0;
+    if (J != NULL) *J = seg_J;
+    if (invJ != NULL) *invJ = seg_invJ;
     break;
   case DM_POLYTOPE_TRIANGLE:
-    if (Nc) *Nc = 4;
-    if (v0) *v0 = tri_v0;
-    if (J) *J = tri_J;
-    if (invJ) *invJ = tri_invJ;
+    if (Nc != NULL) *Nc = 4;
+    if (v0 != NULL) *v0 = tri_v0;
+    if (J != NULL) *J = tri_J;
+    if (invJ != NULL) *invJ = tri_invJ;
     break;
   case DM_POLYTOPE_QUADRILATERAL:
-    if (Nc) *Nc = 4;
-    if (v0) *v0 = quad_v0;
-    if (J) *J = quad_J;
-    if (invJ) *invJ = quad_invJ;
+    if (Nc != NULL) *Nc = 4;
+    if (v0 != NULL) *v0 = quad_v0;
+    if (J != NULL) *J = quad_J;
+    if (invJ != NULL) *invJ = quad_invJ;
     break;
   case DM_POLYTOPE_TETRAHEDRON:
-    if (Nc) *Nc = 8;
-    if (v0) *v0 = tet_v0;
-    if (J) *J = tet_J;
-    if (invJ) *invJ = tet_invJ;
+    if (Nc != NULL) *Nc = 8;
+    if (v0 != NULL) *v0 = tet_v0;
+    if (J != NULL) *J = tet_J;
+    if (invJ != NULL) *invJ = tet_invJ;
     break;
   case DM_POLYTOPE_HEXAHEDRON:
-    if (Nc) *Nc = 8;
-    if (v0) *v0 = hex_v0;
-    if (J) *J = hex_J;
-    if (invJ) *invJ = hex_invJ;
+    if (Nc != NULL) *Nc = 8;
+    if (v0 != NULL) *v0 = hex_v0;
+    if (J != NULL) *J = hex_J;
+    if (invJ != NULL) *invJ = hex_invJ;
     break;
   default:
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unsupported polytope type %s", DMPolytopeTypes[ct]);
@@ -308,9 +300,7 @@ PetscErrorCode DMPlexRefineRegularGetAffineTransforms(DMPlexTransform tr, DMPoly
 #if 0
 static PetscErrorCode DMPlexCellRefinerGetCellVertices_Regular(DMPlexCellRefiner cr, DMPolytopeType ct, PetscInt *Nv, PetscReal *subcellV[])
 {
-  static PetscReal seg_v[]  = {-1.0,  0.0,  1.0};
-  static PetscReal tri_v[]  = {-1.0, -1.0,  1.0, -1.0,  -1.0, 1.0,  0.0, -1.0,  0.0, 0.0,  -1.0, 0.0};
-  static PetscReal quad_v[] = {-1.0, -1.0,  1.0, -1.0,   1.0, 1.0,  -1.0, 1.0,  0.0, -1.0,  1.0, 0.0,   0.0, 1.0,  -1.0, 0.0,  0.0, 0.0};
+  static PetscReal seg_v[] = {-1.0,  0.0,  1.0}, tri_v[] = {-1.0, -1.0,  1.0, -1.0,  -1.0, 1.0,  0.0, -1.0,  0.0, 0.0,  -1.0, 0.0}, quad_v[] = {-1.0, -1.0,  1.0, -1.0,   1.0, 1.0,  -1.0, 1.0,  0.0, -1.0,  1.0, 0.0,   0.0, 1.0,  -1.0, 0.0,  0.0, 0.0};
   static PetscReal tet_v[]  = {-1.0, -1.0, -1.0,   0.0, -1.0, -1.0,   1.0, -1.0, -1.0,
                                -1.0,  0.0, -1.0,   0.0,  0.0, -1.0,  -1.0,  1.0, -1.0,
                                -1.0, -1.0,  0.0,   0.0, -1.0,  0.0,  -1.0,  0.0,  0.0,  -1.0, -1.0,  1.0};
@@ -338,9 +328,7 @@ static PetscErrorCode DMPlexCellRefinerGetCellVertices_Regular(DMPlexCellRefiner
 
 static PetscErrorCode DMPlexCellRefinerGetSubcellVertices_Regular(DMPlexCellRefiner cr, DMPolytopeType ct, DMPolytopeType rct, PetscInt r, PetscInt *Nv, PetscInt *subcellV[])
 {
-  static PetscInt seg_v[]  = {0, 1, 1, 2};
-  static PetscInt tri_v[]  = {0, 3, 5,  3, 1, 4,  5, 4, 2,  3, 4, 5};
-  static PetscInt quad_v[] = {0, 4, 8, 7,  4, 1, 5, 8,  8, 5, 2, 6,  7, 8, 6, 3};
+  static PetscInt seg_v[] = {0, 1, 1, 2}, tri_v[] = {0, 3, 5,  3, 1, 4,  5, 4, 2,  3, 4, 5}, quad_v[] = {0, 4, 8, 7,  4, 1, 5, 8,  8, 5, 2, 6,  7, 8, 6, 3};
   static PetscInt tet_v[]  = {0, 3, 1, 6,  3, 2, 4, 8,  1, 4, 5, 7,  6, 8, 7, 9,
                               1, 6, 3, 7,  8, 4, 3, 7,  7, 3, 1, 4,  7, 3, 8, 6};
   static PetscInt hex_v[]  = {0,  3,  4,  1,  9, 10, 13, 12,   3,  6,  7,  4, 12, 13, 16, 15,   4,  7,  8,  5, 13, 14, 17, 16,   1,  4 , 5 , 2, 10, 11, 14, 13,
@@ -362,20 +350,16 @@ static PetscErrorCode DMPlexCellRefinerGetSubcellVertices_Regular(DMPlexCellRefi
 
 static PetscErrorCode DMPlexTransformView_Regular(DMPlexTransform tr, PetscViewer viewer)
 {
-  PetscBool isascii;
+  PetscBool   isascii;
+  const char *name;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    const char *name;
-
-    PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Regular refinement %s\n", name ? name : ""));
-  } else {
-    SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
-  }
+  PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
+  PetscCall(PetscObjectGetName((PetscObject)tr, &name));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "Regular refinement %s\n", name != NULL ? name : ""));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -390,14 +374,12 @@ static PetscErrorCode DMPlexTransformDestroy_Regular(DMPlexTransform tr)
 
 PetscErrorCode DMPlexTransformGetSubcellOrientation_Regular(DMPlexTransform tr, DMPolytopeType sct, PetscInt sp, PetscInt so, DMPolytopeType tct, PetscInt r, PetscInt o, PetscInt *rnew, PetscInt *onew)
 {
-  static PetscInt seg_seg[]   = {1, -1, 0, -1, 0, 0, 1, 0};
-  static PetscInt tri_seg[]   = {2, -1, 1, -1, 0, -1, 1, -1, 0, -1, 2, -1, 0, -1, 2, -1, 1, -1, 0, 0, 1, 0, 2, 0, 1, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 0};
+  static PetscInt seg_seg[] = {1, -1, 0, -1, 0, 0, 1, 0}, tri_seg[] = {2, -1, 1, -1, 0, -1, 1, -1, 0, -1, 2, -1, 0, -1, 2, -1, 1, -1, 0, 0, 1, 0, 2, 0, 1, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 0};
   static PetscInt tri_tri[]   = {1, -3, 0, -3, 2, -3, 3, -2, 0, -2, 2, -2, 1, -2, 3, -1, 2, -1, 1, -1, 0, -1, 3, -3, 0, 0, 1, 0, 2, 0, 3, 0, 1, 1, 2, 1, 0, 1, 3, 1, 2, 2, 0, 2, 1, 2, 3, 2};
   static PetscInt quad_seg[]  = {1, 0, 0, 0, 3, 0, 2, 0, 0, 0, 3, 0, 2, 0, 1, 0, 3, 0, 2, 0, 1, 0, 0, 0, 2, 0, 1, 0, 0, 0, 3, 0, 0, 0, 1, 0, 2, 0, 3, 0, 1, 0, 2, 0, 3, 0, 0, 0, 2, 0, 3, 0, 0, 0, 1, 0, 3, 0, 0, 0, 1, 0, 2, 0};
   static PetscInt quad_quad[] = {2, -4, 1, -4, 0, -4, 3, -4, 1, -3, 0, -3, 3, -3, 2, -3, 0, -2, 3, -2, 2, -2, 1, -2, 3, -1, 2, -1, 1, -1, 0, -1, 0, 0, 1, 0, 2, 0, 3, 0, 1, 1, 2, 1, 3, 1, 0, 1, 2, 2, 3, 2, 0, 2, 1, 2, 3, 3, 0, 3, 1, 3, 2, 3};
-  static PetscInt tseg_seg[]  = {0, -1, 0, 0, 0, 0, 0, -1};
-  static PetscInt tseg_tseg[] = {1, -2, 0, -2, 1, -1, 0, -1, 0, 0, 1, 0, 0, 1, 1, 1};
-  static PetscInt tet_seg[]   = {0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0};
+  static PetscInt tseg_seg[] = {0, -1, 0, 0, 0, 0, 0, -1}, tseg_tseg[] = {1, -2, 0, -2, 1, -1, 0, -1, 0, 0, 1, 0, 0, 1, 1, 1};
+  static PetscInt tet_seg[] = {0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0};
   static PetscInt tet_tri[] = {2, -1, 3, -1, 1, -3, 0, -2, 6, 1, 7, -3, 5, 2, 4, -3, 3, -1, 1, -1, 2, -3, 0, -1, 4, 0,  5, 0,  6, 0,  7, 0,  1, -1, 2, -1, 3, -3, 0, -3, 4, 0,  5, 0,  6, 0,  7, 0, 3, -2, 2, -3, 0, -1, 1, -1, 7, -3, 6, 1, 4, 2,  5, -3,
                                2, -3, 0, -2, 3, -1, 1, -3, 4, 0, 5, 0,  6, 0, 7, 0,  0, -2, 3, -2, 2, -2, 1, -2, 4, 0,  5, 0,  6, 0,  7, 0,  0, -1, 1, -2, 3, -2, 2, -2, 7, 1,  6, -3, 5, -3, 4, 2, 1, -2, 3, -3, 0, -3, 2, -1, 4, 0,  5, 0, 6, 0,  7, 0,
                                3, -3, 0, -1, 1, -1, 2, -3, 4, 0, 5, 0,  6, 0, 7, 0,  1, -3, 0, -3, 2, -1, 3, -3, 6, -3, 7, 1,  4, -3, 5, 2,  0, -3, 2, -2, 1, -2, 3, -2, 4, 0,  5, 0,  6, 0,  7, 0, 2, -2, 1, -3, 0, -2, 3, -1, 4, 0,  5, 0, 6, 0,  7, 0,
@@ -646,21 +628,15 @@ PetscErrorCode DMPlexTransformCellRefine_Regular(DMPlexTransform tr, DMPolytopeT
 {
   /* All vertices remain in the refined mesh */
   static DMPolytopeType vertexT[] = {DM_POLYTOPE_POINT};
-  static PetscInt       vertexS[] = {1};
-  static PetscInt       vertexC[] = {0};
-  static PetscInt       vertexO[] = {0};
+  static PetscInt       vertexS[] = {1}, vertexC[] = {0}, vertexO[] = {0};
   /* Split all edges with a new vertex, making two new 2 edges
      0--0--0--1--1
   */
   static DMPolytopeType segT[] = {DM_POLYTOPE_POINT, DM_POLYTOPE_SEGMENT};
-  static PetscInt       segS[] = {1, 2};
-  static PetscInt       segC[] = {DM_POLYTOPE_POINT, 1, 0, 0, DM_POLYTOPE_POINT, 0, 0, DM_POLYTOPE_POINT, 0, 0, DM_POLYTOPE_POINT, 1, 1, 0};
-  static PetscInt       segO[] = {0, 0, 0, 0};
+  static PetscInt       segS[] = {1, 2}, segC[] = {DM_POLYTOPE_POINT, 1, 0, 0, DM_POLYTOPE_POINT, 0, 0, DM_POLYTOPE_POINT, 0, 0, DM_POLYTOPE_POINT, 1, 1, 0}, segO[] = {0, 0, 0, 0};
   /* Do not split tensor edges */
   static DMPolytopeType tvertT[] = {DM_POLYTOPE_POINT_PRISM_TENSOR};
-  static PetscInt       tvertS[] = {1};
-  static PetscInt       tvertC[] = {DM_POLYTOPE_POINT, 1, 0, 0, DM_POLYTOPE_POINT, 1, 1, 0};
-  static PetscInt       tvertO[] = {0, 0};
+  static PetscInt       tvertS[] = {1}, tvertC[] = {DM_POLYTOPE_POINT, 1, 0, 0, DM_POLYTOPE_POINT, 1, 1, 0}, tvertO[] = {0, 0};
   /* Add 3 edges inside every triangle, making 4 new triangles.
    2
    |\
@@ -1163,7 +1139,7 @@ PetscErrorCode DMPlexTransformCellRefine_Regular(DMPlexTransform tr, DMPolytopeT
                              -1, 0, -3, -2, -3, 0, -3, -2, -3, 0, -3, -2, -3, 0,  -3, -2, -3, 0, 0, 0,  0, 0,  0, 0, 0,  0, 0, 0,  0, 0, 0,  0, 0,  0, 0, 0,  0, -2, 0,  0, 0, 0,  1, 0, 0,  0,  0};
 
   PetscFunctionBegin;
-  if (rt) *rt = 0;
+  if (rt != NULL) *rt = 0;
   switch (source) {
   case DM_POLYTOPE_POINT:
     *Nt     = 1;

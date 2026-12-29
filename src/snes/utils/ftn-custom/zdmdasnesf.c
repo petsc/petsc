@@ -18,7 +18,6 @@ static struct {
   PetscFortranCallbackId lj3d;
 } _cb;
 
-/************************************************/
 static PetscErrorCode sourlj1d(DMDALocalInfo *info, PetscScalar *in, Mat A, Mat m, void *ptr)
 {
   void (*func)(DMDALocalInfo *, PetscScalar *, Mat *, Mat *, void *, PetscErrorCode *), *ctx;
@@ -78,8 +77,6 @@ PETSC_EXTERN void dmdasnessetjacobianlocal_(DM *da, void (*jac)(DMDALocalInfo *,
     *ierr = DMDASNESSetJacobianLocal(*da, (DMDASNESJacobianFn *)sourlj1d, NULL);
   } else *ierr = PETSC_ERR_ARG_OUTOFRANGE;
 }
-
-/************************************************/
 
 static PetscErrorCode sourlf1d(DMDALocalInfo *info, PetscScalar *in, PetscScalar *out, void *ptr)
 {

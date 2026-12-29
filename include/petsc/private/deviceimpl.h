@@ -63,19 +63,16 @@ extern void PetscCheckCompatibleDeviceContexts(T, int, U, int);
       PetscDeviceType pvdt_dtype_ = PetscDeviceTypeCast(dtype); \
       int             pvdt_argno_ = (int)(argno); \
       PetscCheck(((int)pvdt_dtype_ >= (int)PETSC_DEVICE_HOST) && ((int)pvdt_dtype_ <= (int)PETSC_DEVICE_MAX), PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscDeviceType '%d': Argument #%d", pvdt_dtype_, pvdt_argno_); \
-      if (PetscUnlikely(!PetscDeviceConfiguredFor_Internal(pvdt_dtype_))) { \
-        PetscCheck((int)pvdt_dtype_ != (int)PETSC_DEVICE_MAX, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Invalid PetscDeviceType '%s': Argument #%d", PetscDeviceTypes[pvdt_dtype_], pvdt_argno_); \
-        SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, \
-                "Not configured for PetscDeviceType '%s': Argument #%d;" \
-                " run configure --help %s for available options", \
-                PetscDeviceTypes[pvdt_dtype_], pvdt_argno_, PetscDeviceTypes[pvdt_dtype_]); \
-      } \
+      PetscCheck((int)pvdt_dtype_ != (int)PETSC_DEVICE_MAX, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Invalid PetscDeviceType '%s': Argument #%d", PetscDeviceTypes[pvdt_dtype_], pvdt_argno_); \
+      PetscCheck(PetscDeviceConfiguredFor_Internal(pvdt_dtype_) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, \
+                 "Not configured for PetscDeviceType '%s': Argument #%d;" \
+                 " run configure --help %s for available options", \
+                 PetscDeviceTypes[pvdt_dtype_], pvdt_argno_, PetscDeviceTypes[pvdt_dtype_]); \
     } while (0)
 
   #define PetscCheckCompatibleDeviceTypes(dtype1, argno1, dtype2, argno2) \
     do { \
-      PetscDeviceType pccdt_dtype1_ = PetscDeviceTypeCast(dtype1); \
-      PetscDeviceType pccdt_dtype2_ = PetscDeviceTypeCast(dtype2); \
+      PetscDeviceType pccdt_dtype1_ = PetscDeviceTypeCast(dtype1), pccdt_dtype2_ = PetscDeviceTypeCast(dtype2); \
       PetscValidDeviceType(pccdt_dtype1_, 1); \
       PetscValidDeviceType(pccdt_dtype2_, 2); \
       PetscCheck(pccdt_dtype1_ == pccdt_dtype2_, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "PetscDeviceTypes are incompatible: Arguments #%d and #%d. Expected PetscDeviceType '%s' but have '%s' instead", argno1, argno2, PetscDeviceTypes[pccdt_dtype1_], PetscDeviceTypes[pccdt_dtype2_]); \
@@ -127,10 +124,9 @@ extern void PetscCheckCompatibleDeviceContexts(T, int, U, int);
       PetscCheck(pvdc_dctx_ != PetscDeviceContextDefault, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Argument #%d does not accept PetscDeviceContextDefault; pass a concrete PetscDeviceContext", pvdc_argno_); \
       PetscValidHeaderSpecific(pvdc_dctx_, PETSC_DEVICE_CONTEXT_CLASSID, pvdc_argno_); \
       PetscValidStreamType(pvdc_dctx_->streamType, pvdc_argno_); \
-      if (pvdc_dctx_->device) { \
-        PetscValidDevice(pvdc_dctx_->device, pvdc_argno_); \
-      } else { \
-        PetscCheck(!pvdc_dctx_->setup, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, \
+      if (pvdc_dctx_->device != NULL) PetscValidDevice(pvdc_dctx_->device, pvdc_argno_); \
+      else { \
+        PetscCheck(pvdc_dctx_->setup == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, \
                    "Invalid PetscDeviceContext: Argument #%d; " \
                    "PetscDeviceContext is setup but has no PetscDevice", \
                    pvdc_argno_); \
@@ -146,7 +142,7 @@ extern void PetscCheckCompatibleDeviceContexts(T, int, U, int);
       int                pccdc_argno1_ = (int)(argno1), pccdc_argno2_ = (int)(argno2); \
       PetscValidDeviceContext(pccdc_dctx1_, pccdc_argno1_); \
       PetscValidDeviceContext(pccdc_dctx2_, pccdc_argno2_); \
-      if (pccdc_dctx1_->device && pccdc_dctx2_->device) PetscCheckCompatibleDevices(pccdc_dctx1_->device, pccdc_argno1_, pccdc_dctx2_->device, pccdc_argno2_); \
+      if (pccdc_dctx1_->device != NULL && pccdc_dctx2_->device != NULL) PetscCheckCompatibleDevices(pccdc_dctx1_->device, pccdc_argno1_, pccdc_dctx2_->device, pccdc_argno2_); \
     } while (0)
 #else /* PetscDefined(USE_DEBUG) */
   #define PetscValidDeviceType(dtype, argno)
@@ -265,9 +261,7 @@ struct _p_PetscDeviceContext {
   PetscBool       usersetdevice;
 };
 
-// ===================================================================================
 //                            PetscDevice Internal Functions
-// ===================================================================================
 PETSC_INTERN PetscErrorCode                PetscDeviceInitializeFromOptions_Internal(MPI_Comm);
 PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode PetscDeviceGetDefaultForType_Internal(PetscDeviceType, PetscDevice *);
 
@@ -319,9 +313,7 @@ static inline PETSC_CONSTEXPR_14 PetscBool PetscDeviceConfiguredFor_Internal(Pet
   return PETSC_FALSE;
 }
 
-// ===================================================================================
 //                     PetscDeviceContext Internal Functions
-// ===================================================================================
 // Validate a public argument without initializing the default context.
 #if PetscDefined(USE_DEBUG) || PetscDefined(DEVICE_KEEP_ERROR_CHECKING_MACROS) || PetscDefined(CLANG_STATIC_ANALYZER)
   #define PetscValidDeviceContextOrDefault(dctx, argno) \
@@ -452,7 +444,7 @@ PETSC_INTERN PetscErrorCode PetscDeviceContextRecordMemoryAccess_Private(PetscDe
 PETSC_EXTERN PetscErrorCode PetscDeviceRegisterMemory(const void *PETSC_RESTRICT, PetscMemType, size_t);
 PETSC_EXTERN PetscErrorCode PetscDeviceGetAttribute(PetscDevice, PetscDeviceAttribute, void *);
 #if PetscDefined(DEVICELANGUAGE_CXX)
-PETSC_EXTERN PetscErrorCode PetscDeviceContextMarkIntentFromID(PetscDeviceContext, PetscObjectId, PetscMemoryAccessMode, const char name[]);
+PETSC_EXTERN PetscErrorCode PetscDeviceContextMarkIntentFromID(PetscDeviceContext, PetscObjectId, PetscMemoryAccessMode, const char[]);
 #endif
 // Used for testing purposes, internal use ONLY
 PETSC_EXTERN PetscErrorCode PetscGetMarkedObjectMap_Internal(size_t *, PetscObjectId **, PetscMemoryAccessMode **, size_t **, PetscEvent ***);

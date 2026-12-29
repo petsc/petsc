@@ -32,7 +32,7 @@ PETSC_EXTERN PetscErrorCode PetscEnumFind(const char *const *, const char *, Pet
 PETSC_EXTERN PetscErrorCode PetscStrcat(char[], const char[]);
 PETSC_EXTERN PetscErrorCode PetscStrcpy(char[], const char[]);
 
-#define PetscAssertPointer_Private(ptr, arg) PetscAssert((ptr), PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null Pointer: Parameter '" PetscStringize(ptr) "' # " PetscStringize(arg))
+#define PetscAssertPointer_Private(ptr, arg) PetscAssert((ptr) != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Null Pointer: Parameter '" PetscStringize(ptr) "' # " PetscStringize(arg))
 
 /*@
   PetscStrtolower - Converts a string to lower case
@@ -102,15 +102,13 @@ static inline PetscErrorCode PetscStrlen(const char s[], size_t *len)
 {
   PetscFunctionBegin;
   PetscAssertPointer_Private(len, 2);
-  if (s) {
+  if (s != NULL) {
 #if PetscHasBuiltin(__builtin_strlen)
     *len = __builtin_strlen(s);
 #else
     *len = strlen(s);
 #endif
-  } else {
-    *len = 0;
-  }
+  } else *len = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -142,7 +140,7 @@ static inline PetscErrorCode PetscStrallocpy(const char s[], char *t[]) PeNS
   PetscFunctionBegin;
   PetscAssertPointer_Private(t, 2);
   *t = PETSC_NULLPTR;
-  if (s) {
+  if (s != NULL) {
     size_t len;
     char  *tmp;
 
@@ -162,11 +160,9 @@ static inline PetscErrorCode PetscStrallocpy(const char s[], char *t[]) PeNS
 
 static inline void PetscStrcmpNoError(const char a[], const char b[], PetscBool *flg)
 {
-  if (!a && !b) {
-    *flg = PETSC_TRUE;
-  } else if (!a || !b) {
-    *flg = PETSC_FALSE;
-  } else {
+  if (a == NULL && b == NULL) *flg = PETSC_TRUE;
+  else if (a == NULL || b == NULL) *flg = PETSC_FALSE;
+  else {
 #if PetscHasBuiltin(__builtin_strcmp)
     *flg = __builtin_strcmp(a, b) ? PETSC_FALSE : PETSC_TRUE;
 #else
@@ -245,8 +241,8 @@ static inline PetscErrorCode PetscStrcmp(const char a[], const char b[], PetscBo
 static inline PetscErrorCode PetscStrncpy(char s[], const char t[], size_t n) PeNS
 {
   PetscFunctionBegin;
-  if (s) PetscAssert(n, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Requires an output string of length at least 1 to hold the termination character");
-  if (t) {
+  if (s != NULL) PetscAssert(n, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Requires an output string of length at least 1 to hold the termination character");
+  if (t != NULL) {
     PetscAssertPointer_Private(s, 1);
     PETSC_SILENCE_WSTRINGOP_TRUNCATION_BEGIN;
 #if PetscHasBuiltin(__builtin_strncpy)
@@ -256,9 +252,7 @@ static inline PetscErrorCode PetscStrncpy(char s[], const char t[], size_t n) Pe
 #endif
     PETSC_SILENCE_WSTRINGOP_TRUNCATION_END;
     s[n - 1] = '\0';
-  } else if (s) {
-    s[0] = '\0';
-  }
+  } else if (s != NULL) s[0] = '\0';
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -286,7 +280,7 @@ static inline PetscErrorCode PetscStrlcat(char s[], const char t[], size_t n)
   size_t len;
 
   PetscFunctionBegin;
-  if (!t) PetscFunctionReturn(PETSC_SUCCESS);
+  if (t == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssert(n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "String buffer length must be positive");
   PetscCall(PetscStrlen(s, &len));
   PETSC_SILENCE_WSTRINGOP_TRUNCATION_BEGIN;
@@ -366,13 +360,13 @@ static inline PetscErrorCode PetscStrrstr(const char a[], const char b[], char *
   PetscAssertPointer_Private(a, 1);
   PetscAssertPointer_Private(b, 2);
   PetscAssertPointer_Private(tmp, 3);
-  while (a) {
+  while (a != NULL) {
 #if PetscHasBuiltin(__builtin_strstr)
     a = (char *)__builtin_strstr(a, b);
 #else
     a = (char *)strstr(a, b);
 #endif
-    if (a) ltmp = a++;
+    if (a != NULL) ltmp = a++;
   }
   *tmp = (char *)ltmp;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -434,13 +428,10 @@ static inline PetscErrorCode PetscStrgrt(const char a[], const char b[], PetscBo
 {
   PetscFunctionBegin;
   PetscAssertPointer_Private(t, 3);
-  if (!a && !b) {
-    *t = PETSC_FALSE;
-  } else if (a && !b) {
-    *t = PETSC_TRUE;
-  } else if (!a && b) {
-    *t = PETSC_FALSE;
-  } else {
+  if (a == NULL && b == NULL) *t = PETSC_FALSE;
+  else if (a != NULL && b == NULL) *t = PETSC_TRUE;
+  else if (a == NULL && b != NULL) *t = PETSC_FALSE;
+  else {
 #if PetscHasBuiltin(__builtin_strcmp)
     *t = __builtin_strcmp(a, b) > 0 ? PETSC_TRUE : PETSC_FALSE;
 #else
@@ -506,7 +497,7 @@ static inline PetscErrorCode PetscStrrchr(const char a[], char b, char *c[]) PeN
 #else
   *c = (char *)strrchr(a, b);
 #endif
-  if (!*c) *c = (char *)a;
+  if (*c == NULL) *c = (char *)a;
   else *c = *c + 1;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -617,24 +608,22 @@ static inline PetscErrorCode PetscMemmove(void *a, const void *b, size_t n)
 {
   PetscFunctionBegin;
   if (PetscUnlikely((n == 0) || (a == b))) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscAssert(a, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Trying to copy %zu bytes to null pointer (Argument #1)", n);
-  PetscAssert(b, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Trying to copy %zu bytes from a null pointer (Argument #2)", n);
+  PetscAssert(a != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Trying to copy %zu bytes to null pointer (Argument #1)", n);
+  PetscAssert(b != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Trying to copy %zu bytes from a null pointer (Argument #2)", n);
 #if PetscDefined(HAVE_MEMMOVE)
   memmove((char *)a, (const char *)b, n);
 #else
   if (a < b) {
-    if ((char *)a <= (char *)b - n) {
-      memcpy(a, b, n);
-    } else {
+    if ((char *)a <= (char *)b - n) memcpy(a, b, n);
+    else {
       const size_t ptr_diff = (size_t)((char *)b - (char *)a);
 
       memcpy(a, b, ptr_diff);
       PetscCall(PetscMemmove((void *)b, (char *)b + ptr_diff, n - ptr_diff));
     }
   } else {
-    if ((char *)b <= (char *)a - n) {
-      memcpy(a, b, n);
-    } else {
+    if ((char *)b <= (char *)a - n) memcpy(a, b, n);
+    else {
       const size_t ptr_diff = (size_t)((char *)a - (char *)b);
 
       memcpy((void *)((char *)b + n), (char *)b + (n - ptr_diff), ptr_diff);
@@ -670,13 +659,12 @@ static inline PetscErrorCode PetscMemmove(void *a, const void *b, size_t n)
 @*/
 static inline PetscErrorCode PetscMemcpy(void *a, const void *b, size_t n)
 {
-  const PETSC_UINTPTR_T al = (PETSC_UINTPTR_T)a;
-  const PETSC_UINTPTR_T bl = (PETSC_UINTPTR_T)b;
+  const PETSC_UINTPTR_T al = (PETSC_UINTPTR_T)a, bl = (PETSC_UINTPTR_T)b;
 
   PetscFunctionBegin;
   if (PetscUnlikely((n == 0) || (a == b))) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscAssert(a, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Trying to copy %zu bytes to a null pointer (Argument #1)", n);
-  PetscAssert(b, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Trying to copy %zu bytes from a null pointer (Argument #2)", n);
+  PetscAssert(a != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Trying to copy %zu bytes to a null pointer (Argument #1)", n);
+  PetscAssert(b != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Trying to copy %zu bytes from a null pointer (Argument #2)", n);
   PetscAssert(!(((al > bl) && (al - bl) < n) || (bl - al) < n), PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Memory regions overlap: either use PetscMemmove(), or make sure your copy regions and lengths are correct. Length (bytes) %zu first address %" PRIxPTR " second address %" PRIxPTR, n, al, bl);
   memcpy(a, b, n);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -702,7 +690,7 @@ static inline PetscErrorCode PetscMemzero(void *a, size_t n)
 {
   PetscFunctionBegin;
   if (PetscUnlikely(n == 0)) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscAssert(a, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Trying to zero %zu bytes at a null pointer", n);
+  PetscAssert(a != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Trying to zero %zu bytes at a null pointer", n);
   memset(a, 0, n);
   PetscFunctionReturn(PETSC_SUCCESS);
 }

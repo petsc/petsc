@@ -47,7 +47,7 @@ static PetscErrorCode CreateRHS(UserCtx ctx)
 
 static PetscErrorCode CreateMatrix(UserCtx ctx)
 {
-  PetscInt      Istart, Iend, i, j, Ii, gridN, I_n, I_s, I_e, I_w;
+  PetscInt      Istart, Iend, i, j, gridN, I_n, I_s, I_e, I_w;
   PetscLogStage stage;
 
   PetscFunctionBegin;
@@ -67,7 +67,7 @@ static PetscErrorCode CreateMatrix(UserCtx ctx)
     PetscCheck(ctx->m == ctx->n, PETSC_COMM_WORLD, PETSC_ERR_ARG_SIZ, "Stencil matrix must be square");
     gridN = (PetscInt)PetscSqrtReal((PetscReal)ctx->m);
     PetscCheck(gridN * gridN == ctx->m, PETSC_COMM_WORLD, PETSC_ERR_ARG_SIZ, "Number of rows must be square");
-    for (Ii = Istart; Ii < Iend; Ii++) {
+    for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
       i   = Ii / gridN;
       j   = Ii % gridN;
       I_n = i * gridN + j + 1;
@@ -291,12 +291,13 @@ static PetscErrorCode GradientRegularization(Tao tao, Vec x, Vec V, void *_ctx)
 
   PetscFunctionBegin;
   if (ctx->p == NORM_2) PetscCall(VecCopy(x, V));
-  else if (ctx->p == NORM_1) {
+  else {
+    PetscCheck(ctx->p == NORM_1, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Example only works for NORM_1 and NORM_2");
     PetscCall(VecCopy(x, ctx->workRight[1]));
     PetscCall(VecAbs(ctx->workRight[1]));
     PetscCall(VecShift(ctx->workRight[1], eps));
     PetscCall(VecPointwiseDivide(V, x, ctx->workRight[1]));
-  } else SETERRQ(PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Example only works for NORM_1 and NORM_2");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -317,7 +318,8 @@ static PetscErrorCode HessianRegularization(Tao tao, Vec x, Mat H, Mat Hpre, voi
       PetscCall(MatZeroEntries(Hpre));
       PetscCall(MatShift(Hpre, ctx->mu));
     }
-  } else if (ctx->p == NORM_1) {
+  } else {
+    PetscCheck(ctx->p == NORM_1, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Example only works for NORM_1 and NORM_2");
     /* 1/sqrt(x_i^2 + eps) * (1 - x_i^2/ABS(x_i^2+eps)) */
     copy1 = ctx->workRight[1];
     copy2 = ctx->workRight[2];
@@ -348,7 +350,7 @@ static PetscErrorCode HessianRegularization(Tao tao, Vec x, Mat H, Mat Hpre, voi
       PetscCall(MatZeroEntries(Hpre));
       PetscCall(MatDiagonalSet(Hpre, copy1, INSERT_VALUES));
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Example only works for NORM_1 and NORM_2");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -412,11 +414,12 @@ static PetscErrorCode HessianRegularizationADMM(Tao tao, Vec x, Mat H, Mat Hpre,
       PetscCall(MatZeroEntries(Hpre));
       PetscCall(MatShift(Hpre, ctx->mu));
     }
-  } else if (ctx->p == NORM_1) {
+  } else {
+    PetscCheck(ctx->p == NORM_1, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Example only works for NORM_1 and NORM_2");
     PetscCall(HessianMisfit(tao, x, H, Hpre, (void *)ctx));
     PetscCall(MatShift(H, ctx->mu));
     if (Hpre != H) PetscCall(MatShift(Hpre, ctx->mu));
-  } else SETERRQ(PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Example only works for NORM_1 and NORM_2");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -464,11 +467,9 @@ static PetscErrorCode HessianComplete(Tao tao, Vec x, Mat H, Mat Hpre, PetscCtx 
 
 static PetscErrorCode TaoSolveADMM(UserCtx ctx, Vec x)
 {
-  PetscInt  i;
-  PetscReal u_norm, r_norm, s_norm, primal, dual, x_norm, z_norm;
+  PetscReal u_norm, r_norm, s_norm, primal, dual, x_norm, z_norm, mu;
   Tao       tao1, tao2;
   Vec       xk, z, u, diff, zold, zdiff, temp;
-  PetscReal mu;
 
   PetscFunctionBegin;
   xk    = ctx->workRight[4];
@@ -501,15 +502,13 @@ static PetscErrorCode TaoSolveADMM(UserCtx ctx, Vec x)
   PetscCall(TaoSetOptionsPrefix(tao2, "reg_"));
   PetscCall(TaoSetFromOptions(tao2));
 
-  for (i = 0; i < ctx->iter; i++) {
+  for (PetscInt i = 0; i < ctx->iter; i++) {
     PetscCall(VecCopy(z, zold));
     PetscCall(TaoSolve(tao1)); /* Updates xk */
     if (ctx->p == NORM_1) {
       PetscCall(VecWAXPY(temp, 1., xk, u));
       PetscCall(TaoSoftThreshold(temp, -ctx->alpha / mu, ctx->alpha / mu, z));
-    } else {
-      PetscCall(TaoSolve(tao2)); /* Update zk */
-    }
+    } else PetscCall(TaoSolve(tao2)); /* Update zk */
     /* u = u + xk -z */
     PetscCall(VecAXPBYPCZ(u, 1., -1., 1., xk, z));
     /* r_norm : norm(x-z) */
@@ -538,14 +537,10 @@ static PetscErrorCode TaoSolveADMM(UserCtx ctx, Vec x)
 /* Second order Taylor remainder convergence test */
 static PetscErrorCode TaylorTest(UserCtx ctx, Tao tao, Vec x, PetscReal *C)
 {
-  PetscReal  h, J, temp;
-  PetscInt   i;
-  PetscInt   numValues;
-  PetscReal  Jx, Jxhat_comp, Jxhat_pred;
+  PetscReal  h, J, temp, Jx, Jxhat_comp, Jxhat_pred, gdotdx, minrate = PETSC_MAX_REAL;
+  PetscInt   i, numValues;
   PetscReal *Js, *hs;
-  PetscReal  gdotdx;
-  PetscReal  minrate = PETSC_MAX_REAL;
-  MPI_Comm   comm    = PetscObjectComm((PetscObject)x);
+  MPI_Comm   comm = PetscObjectComm((PetscObject)x);
   Vec        g, dx, xhat;
 
   PetscFunctionBegin;
@@ -614,15 +609,15 @@ int main(int argc, char **argv)
   PetscCall(MatCreateVecs(ctx->F, NULL, &x));
   PetscCall(TaoSetSolution(tao, x));
   PetscCall(TaoSetFromOptions(tao));
-  if (ctx->use_admm) PetscCall(TaoSolveADMM(ctx, x));
+  if (ctx->use_admm == PETSC_TRUE) PetscCall(TaoSolveADMM(ctx, x));
   else PetscCall(TaoSolve(tao));
   /* examine solution */
   PetscCall(VecViewFromOptions(x, NULL, "-view_sol"));
-  if (ctx->taylor) {
+  if (ctx->taylor == PETSC_TRUE) {
     PetscReal rate;
     PetscCall(TaylorTest(ctx, tao, x, &rate));
   }
-  if (ctx->soft) PetscCall(TaoSoftThreshold(x, 0., 0., x));
+  if (ctx->soft == PETSC_TRUE) PetscCall(TaoSoftThreshold(x, 0., 0., x));
   PetscCall(MatDestroy(&H));
   PetscCall(TaoDestroy(&tao));
   PetscCall(VecDestroy(&x));
