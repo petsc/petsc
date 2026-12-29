@@ -3478,23 +3478,23 @@ PetscErrorCode HPDDMLoadDL_Private(PetscBool *found)
   PetscCall(PetscStrncpy(dir, "${PETSC_LIB_DIR}", sizeof(dir)));
   PetscCall(PetscOptionsGetString(nullptr, nullptr, "-hpddm_dir", dir, sizeof(dir), nullptr));
   PetscCall(PetscSNPrintf(lib, sizeof(lib), "%s/libhpddm_petsc", dir));
-  PetscCall(PetscDLLibraryRetrieve(PETSC_COMM_SELF, lib, dlib, 1024, found));
+  PetscCall(PetscDLLibraryRetrieve(PETSC_COMM_SELF, lib, dlib, sizeof(dlib), found));
 #if defined(SLEPC_LIB_DIR)     /* this variable is passed during SLEPc ./configure when PETSc has not been configured   */
   if (*found == PETSC_FALSE) { /* with --download-hpddm since slepcconf.h is not yet built (and thus can't be included) */
     PetscCall(PetscStrncpy(dir, HPDDM_STR(SLEPC_LIB_DIR), sizeof(dir)));
     PetscCall(PetscSNPrintf(lib, sizeof(lib), "%s/libhpddm_petsc", dir));
-    PetscCall(PetscDLLibraryRetrieve(PETSC_COMM_SELF, lib, dlib, 1024, found));
+    PetscCall(PetscDLLibraryRetrieve(PETSC_COMM_SELF, lib, dlib, sizeof(dlib), found));
   }
 #endif
   if (*found == PETSC_FALSE) { /* probable options for this to evaluate to PETSC_TRUE: system inconsistency (libhpddm_petsc moved by user?) or PETSc configured without --download-slepc */
     PetscCall(PetscOptionsGetenv(PETSC_COMM_SELF, "SLEPC_DIR", dir, sizeof(dir), &flg));
     if (flg == PETSC_TRUE) { /* if both PETSc and SLEPc are configured with --download-hpddm but PETSc has been configured without --download-slepc, one must ensure that libslepc is loaded before libhpddm_petsc */
       PetscCall(PetscSNPrintf(lib, sizeof(lib), "%s/lib/libslepc", dir));
-      PetscCall(PetscDLLibraryRetrieve(PETSC_COMM_SELF, lib, dlib, 1024, found));
+      PetscCall(PetscDLLibraryRetrieve(PETSC_COMM_SELF, lib, dlib, sizeof(dlib), found));
       PetscCheck(*found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%s not found but SLEPC_DIR=%s", lib, dir);
       PetscCall(PetscDLLibraryAppend(PETSC_COMM_SELF, &PetscDLLibrariesLoaded, dlib));
       PetscCall(PetscSNPrintf(lib, sizeof(lib), "%s/lib/libhpddm_petsc", dir)); /* libhpddm_petsc is always in the same directory as libslepc */
-      PetscCall(PetscDLLibraryRetrieve(PETSC_COMM_SELF, lib, dlib, 1024, found));
+      PetscCall(PetscDLLibraryRetrieve(PETSC_COMM_SELF, lib, dlib, sizeof(dlib), found));
     }
   }
   PetscCheck(*found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%s not found", lib);
