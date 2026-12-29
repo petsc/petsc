@@ -1910,6 +1910,10 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
   }
   PetscCall(PetscSectionSetUp(patch->patchSection));
   PetscCall(PetscSectionSetUseFieldOffsets(patch->patchSection, PETSC_TRUE));
+  if (isNonlinear == PETSC_TRUE) {
+    PetscCall(PetscSectionClone(patch->patchSection, &patch->patchSectionWithAll));
+    PetscCall(PetscSectionSetUseFieldOffsets(patch->patchSectionWithAll, PETSC_TRUE));
+  }
   /* Replace cell indices with firedrake-numbered ones. */
   PetscCall(ISGeneralSetIndices(cells, numCells, (const PetscInt *)newCellsArray, PETSC_OWN_POINTER));
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, numGlobalDofs, globalDofsArray, PETSC_OWN_POINTER, &patch->gtol));
@@ -2172,11 +2176,15 @@ static PetscErrorCode PCPatchSetSectionOffsets_Private(PC pc, PetscInt patchNum,
 
 static PetscErrorCode PCPatchComputeFunction_DMPlex_Private(PC pc, PetscInt patchNum, Vec x, Vec F, IS cellIS, PetscInt n, const PetscInt *l2p, const PetscInt *l2pWithAll, PetscCtx ctx)
 {
-  PC_PATCH       *patch = (PC_PATCH *)pc->data;
-  DM              dm, plex;
-  PetscSection    s;
-  const PetscInt *parray, *oarray;
-  PetscInt        Nf = patch->nsubspaces, Np, poff;
+  PC_PATCH          *patch = (PC_PATCH *)pc->data;
+  DM                 dm, plex;
+  PetscSection       s;
+  Vec                FWithAll;
+  IS                 is;
+  const PetscInt    *indices;
+  const PetscScalar *fAll;
+  PetscScalar       *f;
+  PetscInt           pStart, size;
 
   PetscFunctionBegin;
   PetscCheck(patch->precomputeElementTensors == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Precomputing element tensors not implemented with DMPlex compute function");
@@ -2184,26 +2192,23 @@ static PetscErrorCode PCPatchComputeFunction_DMPlex_Private(PC pc, PetscInt patc
   PetscCall(DMConvert(dm, DMPLEX, &plex));
   dm = plex;
   PetscCall(DMGetLocalSection(dm, &s));
-  /* Set offset into patch */
-  PetscCall(PetscSectionGetDof(patch->pointCounts, patchNum, &Np));
-  PetscCall(PetscSectionGetOffset(patch->pointCounts, patchNum, &poff));
-  PetscCall(ISGetIndices(patch->points, &parray));
-  PetscCall(ISGetIndices(patch->offs, &oarray));
-  for (PetscInt f = 0; f < Nf; ++f) {
-    for (PetscInt p = 0; p < Np; ++p) {
-      const PetscInt point = parray[poff + p];
-      PetscInt       dof;
-
-      PetscCall(PetscSectionGetFieldDof(patch->patchSection, point, f, &dof));
-      PetscCall(PetscSectionSetFieldOffset(patch->patchSection, point, f, oarray[(poff + p) * Nf + f]));
-      if (patch->nsubspaces == 1) PetscCall(PetscSectionSetOffset(patch->patchSection, point, oarray[(poff + p) * Nf + f]));
-      else PetscCall(PetscSectionSetOffset(patch->patchSection, point, -1));
-    }
-  }
-  PetscCall(ISRestoreIndices(patch->points, &parray));
-  PetscCall(ISRestoreIndices(patch->offs, &oarray));
-  if (patch->viewSection == PETSC_TRUE) PetscCall(ObjectView((PetscObject)patch->patchSection, patch->viewerSection, patch->formatSection));
-  PetscCall(DMPlexComputeResidual_Patch_Internal(dm, patch->patchSection, cellIS, 0.0, x, NULL, F, ctx));
+  PetscCall(PCPatchSetSectionOffsets_Private(pc, patchNum, patch->offsWithAll, patch->patchSectionWithAll));
+  // DMPlexVecSetClosure() cannot ignore dofs, so compute the residual for all dofs and then extract those without bcs
+  PetscCall(VecDuplicate(x, &FWithAll));
+  PetscCall(VecZeroEntries(FWithAll));
+  // PETSC_MIN_REAL selects the implicit fields, which are the default
+  PetscCall(DMPlexComputeResidual_Patch_Internal(dm, patch->patchSectionWithAll, cellIS, PETSC_MIN_REAL, x, NULL, FWithAll, ctx));
+  PetscCall(PetscSectionGetChart(patch->gtolCounts, &pStart, NULL));
+  is = patch->dofMappingWithoutToWithAll[patchNum - pStart];
+  PetscCall(ISGetLocalSize(is, &size));
+  PetscCall(ISGetIndices(is, &indices));
+  PetscCall(VecGetArrayRead(FWithAll, &fAll));
+  PetscCall(VecGetArray(F, &f));
+  for (PetscInt i = 0; i < size; ++i) f[i] += fAll[indices[i]];
+  PetscCall(VecRestoreArray(F, &f));
+  PetscCall(VecRestoreArrayRead(FWithAll, &fAll));
+  PetscCall(ISRestoreIndices(is, &indices));
+  PetscCall(VecDestroy(&FWithAll));
   PetscCall(DMDestroy(&dm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2320,7 +2325,7 @@ static PetscErrorCode PCPatchComputeOperator_DMPlex_Private(PC pc, PetscInt patc
 {
   PC_PATCH    *patch = (PC_PATCH *)pc->data;
   DM           dm, plex;
-  PetscSection s;
+  PetscSection s, stateSection = patch->patchSection;
   PetscInt     dof, m;
 
   PetscFunctionBegin;
@@ -2333,8 +2338,13 @@ static PetscErrorCode PCPatchComputeOperator_DMPlex_Private(PC pc, PetscInt patc
   PetscCall(PetscSectionGetDof(patch->gtolCounts, patchNum, &dof));
   PetscCall(MatGetLocalSize(J, &m, NULL));
   PetscCall(PCPatchSetSectionOffsets_Private(pc, patchNum, m == dof ? patch->offs : patch->offsWithArtificial, patch->patchSection));
+  if (x != NULL) {
+    // The state includes the dofs with bcs
+    stateSection = patch->patchSectionWithAll;
+    PetscCall(PCPatchSetSectionOffsets_Private(pc, patchNum, patch->offsWithAll, stateSection));
+  }
   /* TODO Shut off MatViewFromOptions() in MatAssemblyEnd() here */
-  PetscCall(DMPlexComputeJacobian_Patch_Internal(dm, patch->patchSection, patch->patchSection, cellIS, 0.0, 0.0, x, NULL, J, J, ctx));
+  PetscCall(DMPlexComputeJacobian_Patch_Internal(dm, stateSection, patch->patchSection, cellIS, 0.0, 0.0, x, NULL, J, J, ctx));
   PetscCall(DMDestroy(&dm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2805,8 +2815,9 @@ static PetscErrorCode PCSetUp_PATCH(PC pc)
 
     PetscCall(PetscLogEventBegin(PC_Patch_CreatePatches, pc, 0, 0, 0));
 
-    isNonlinear = patch->isNonlinear;
-    if (!patch->nsubspaces) { // PCPatchSetDiscretisationInfo()/PCPatchSetDiscretisationInfoCombined() not called
+    isNonlinear                 = patch->isNonlinear;
+    patch->isPlexDiscretisation = patch->nsubspaces ? PETSC_FALSE : PETSC_TRUE;
+    if (patch->isPlexDiscretisation == PETSC_TRUE) { // PCPatchSetDiscretisationInfo()/PCPatchSetDiscretisationInfoCombined() not called
       DM           dm, plex;
       PetscSection s;
       PetscInt     cStart, cEnd, Nf, numGlobalBcs = 0, *globalBcs, *Nb, **cellDofs;
@@ -3206,6 +3217,7 @@ static PetscErrorCode PCReset_PATCH(PC pc)
   PetscCall(ISDestroy(&patch->dofs));
   PetscCall(ISDestroy(&patch->offs));
   PetscCall(PetscSectionDestroy(&patch->patchSection));
+  PetscCall(PetscSectionDestroy(&patch->patchSectionWithAll));
   PetscCall(ISDestroy(&patch->ghostBcDofs));
   PetscCall(ISDestroy(&patch->globalBcDofs));
   PetscCall(PetscSectionDestroy(&patch->gtolCountsWithArtificial));
