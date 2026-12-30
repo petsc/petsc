@@ -36,6 +36,8 @@ Development
 - Add ``Mat.createMFFD()`` and methods to configure matrix-free finite difference Jacobians, extract their diagonals, and record differencing steps
 - Add ``Mat.setMFFDStencil()`` and ``Mat.MFFDStencil`` for forward and centered differences
 - Add ``Mat.setMFFDVariableScale()`` to specify typical variable magnitudes for ``Mat.MFFDType.DS``
+- Remove ``TS.Type.SUNDIALS``, which used SUNDIALS 2.5. Use ``TS.Type.CVODEBDF`` or ``TS.Type.CVODEADAMS``
+- Add ``TS.Type.CVODEBDF`` and ``TS.Type.CVODEADAMS``
 
 
 Release 3.26.0

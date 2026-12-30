@@ -8,7 +8,6 @@ class TSType(StrEnum):
     BASICSYMPLECTIC = S_(TSBASICSYMPLECTIC)
     PSEUDO          = S_(TSPSEUDO)
     CN              = S_(TSCN)
-    SUNDIALS        = S_(TSSUNDIALS)
     RK              = S_(TSRK)
     PYTHON          = S_(TSPYTHON)
     THETA           = S_(TSTHETA)
@@ -25,6 +24,8 @@ class TSType(StrEnum):
     MIMEX           = S_(TSMIMEX)
     BDF             = S_(TSBDF)
     RADAU5          = S_(TSRADAU5)
+    CVODEBDF        = S_(TSCVODEBDF)
+    CVODEADAMS      = S_(TSCVODEADAMS)
     MPRK            = S_(TSMPRK)
     DISCGRAD        = S_(TSDISCGRAD)
     # aliases

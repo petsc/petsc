@@ -6,7 +6,6 @@ cdef extern from * nogil:
     PetscTSType TSBASICSYMPLECTIC
     PetscTSType TSPSEUDO
     PetscTSType TSCN
-    PetscTSType TSSUNDIALS
     PetscTSType TSRK
     PetscTSType TSPYTHON
     PetscTSType TSTHETA
@@ -23,6 +22,8 @@ cdef extern from * nogil:
     PetscTSType TSMIMEX
     PetscTSType TSBDF
     PetscTSType TSRADAU5
+    PetscTSType TSCVODEBDF
+    PetscTSType TSCVODEADAMS
     PetscTSType TSMPRK
     PetscTSType TSDISCGRAD
 

@@ -17,6 +17,7 @@ configure_options = [
   '--download-ptscotch=1',
   '--download-hypre=1',
   '--download-hypre-configure-arguments=--enable-bigint=no --enable-mixedint=yes', # HYPRE with mixed integers
+  '--download-sundials',
   '--download-superlu_dist=1',
   '--download-mumps=1',
   '--download-scalapack=1',

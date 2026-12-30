@@ -1042,7 +1042,7 @@ PetscErrorCode TSComputeIJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal
 
 /*@
   TSSetRHSFunction - Sets the routine for evaluating the function,
-  where U_t = G(t,u).
+  where $U_t = G(t,u)$.
 
   Logically Collective
 
@@ -2149,7 +2149,7 @@ PetscErrorCode TSViewFromOptions(TS ts, PetscObject obj, const char name[])
 PetscErrorCode TSView(TS ts, PetscViewer viewer)
 {
   TSType    type;
-  PetscBool isascii, isstring, issundials, isbinary, isdraw;
+  PetscBool isascii, isstring, isbinary, isdraw;
   DMTS      sdm;
 #if PetscDefined(HAVE_SAWS)
   PetscBool issaws;
@@ -2265,10 +2265,6 @@ PetscErrorCode TSView(TS ts, PetscViewer viewer)
   }
   PetscCall(DMGetDMTS(ts->dm, &sdm));
   PetscCall(DMTSView(sdm, viewer));
-
-  PetscCall(PetscViewerASCIIPushTab(viewer));
-  PetscCall(PetscObjectTypeCompare((PetscObject)ts, TSSUNDIALS, &issundials));
-  PetscCall(PetscViewerASCIIPopTab(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

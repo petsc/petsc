@@ -30,7 +30,7 @@ Earlier contributors to PETSc that are not captured in the repository system inc
 - Robert Scheichl, the original `KSPMINRES` implementation.
 - Karen Toonen, designed and implemented most of the original PETSc web pages.
 - Desire Nuentsa Wakam, `KSPDGMRES`.
-- Liyang Xu, the interface to PVODE (now Sundials/CVODE) `TSSUNDIALS`.
+- Liyang Xu, the original interface to PVODE (later SUNDIALS/CVODE).
 
 The Toolkit for Advanced Optimization (Tao) developers especially thank Jorge Moré
 for his leadership, vision, and effort on previous versions of Tao. Tao has
@@ -88,7 +88,7 @@ PETSc interfaces to many external software packages including:
 - SuiteSparse - sequential sparse solvers, developed by
   Timothy A. Davis;
   <http://faculty.cse.tamu.edu/davis/suitesparse.html>
-- SUNDIALS/CVODE - (now an out-dated version), parallel ODE integrator;
+- SUNDIALS/CVODE - parallel ODE integrator;
   <https://computation.llnl.gov/projects/sundials>
 - SuperLU and SuperLU_Dist - the efficient sparse LU codes
   developed by Jim Demmel, Xiaoye S. Li, and John Gilbert;

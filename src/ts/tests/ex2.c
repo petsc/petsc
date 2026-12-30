@@ -249,36 +249,35 @@ PetscReal solz(PetscReal t)
     test:
       suffix: euler
       args: -ts_type euler -nest {{0 1}}
-      requires: !single !sundials2
+      requires: !single
 
     test:
       suffix: beuler
       args: -ts_type beuler -nest {{0 1}}
-      requires: !single !sundials2
+      requires: !single
 
     # Damping forces a second Newton iteration that must reuse the shifted and scaled RHS Jacobian.
     test:
       suffix: beuler_mffd
       args: -mffd -ts_type beuler -ts_time_step 0.125 -time 1 -ts_monitor_cancel \
             -snes_lag_jacobian 2 -snes_linesearch_type basic -snes_linesearch_damping 0.5 -snes_rtol 0.01 -snes_max_it 10
-      requires: !sundials2
       output_file: output/empty.out
 
     test:
       suffix: rk
       args: -ts_type rk -nest {{0 1}} -ts_adapt_monitor
-      requires: !single !sundials2
+      requires: !single
 
     test:
       diff_args: -j
-      requires: double !complex !sundials2
+      requires: double !complex
       output_file: output/ex2_be_adapt.out
       suffix: bdf_1_adapt
       args: -ts_type bdf -ts_bdf_order 1 -ts_adapt_type basic -ts_adapt_clip 0,2
 
     test:
       diff_args: -j
-      requires: double !complex !sundials2
+      requires: double !complex
       suffix: be_adapt
       args: -ts_type beuler -ts_adapt_type basic -ts_adapt_clip 0,2
 

@@ -1,5 +1,4 @@
 -include ../../../../../petscdir.mk
-#requirespackage   'PETSC_HAVE_SUNDIALS2'
 
 MANSEC   = TS
 

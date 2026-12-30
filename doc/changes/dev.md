@@ -18,6 +18,7 @@
 ```{rubric} Configure/Build:
 ```
 
+- Change `--download-sundials` to install SUNDIALS 7.9, which requires shared libraries, and remove `--download-sundials2`, which installed SUNDIALS 2.5
 - Add `--download-cudss` and `--with-cudss-dir` configure options to support the NVIDIA cuDSS GPU-accelerated sparse direct solver library
 - Add `--download-cutest` and `--download-sifdecode` for the CUTEst optimization testing environment and SIF problem decoder
 - Add Meson package builds, `--download-meson`, and `--download-package-meson-arguments` for additional Meson setup arguments
@@ -190,6 +191,10 @@
 
 - Add `TSSetMassMatrix()`, `TSGetMassMatrix()`, `TSSetMassMatrixContextDestroy()`, `TSComputeMassMatrix()`, `TSHasMassMatrix()`, `TSSetMassMatrixConstant()`, `TSGetMassMatrixConstant()`, `TSMassMatrixFn`, `DMTSSetMassMatrix()`, `DMTSGetMassMatrix()`, and `DMTSSetMassMatrixContextDestroy()` to supply the mass matrix $\partial F/\partial \dot U$ of a DAE
 - Add `TSIRK` support for DAEs with a mass matrix
+- Remove `TSSUNDIALS` and all associated `TSSundials*` functions and `SUNDIALS_*` enum values, which used SUNDIALS 2.5; use `TSCVODEBDF` or `TSCVODEADAMS`
+- Add `TSCVODEBDF` and `TSCVODEADAMS` for the SUNDIALS 7.9 CVODE BDF and Adams integrators
+- Add `TSCVodeSetOrder()` and `TSCVodeGetOrder()`
+- Add `TSCVodeSetConstraints()` and `TSCVodeGetConstraints()`
 
 ```{rubric} TAO:
 ```

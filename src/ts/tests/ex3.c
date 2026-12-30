@@ -143,15 +143,6 @@ int main(int argc, char **argv)
   /* get the command line options if there are any and set them */
   PetscCall(TSSetFromOptions(ts));
 
-#if PetscDefined(HAVE_SUNDIALS2)
-  {
-    TSType    type;
-    PetscBool sundialstype = PETSC_FALSE;
-    PetscCall(TSGetType(ts, &type));
-    PetscCall(PetscObjectTypeCompare((PetscObject)ts, TSSUNDIALS, &sundialstype));
-    PetscCheck(sundialstype == PETSC_FALSE || appctx.useAlhs == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot use Alhs formulation for TSSUNDIALS type");
-  }
-#endif
   /* Sets the initial solution */
   PetscCall(TSSetSolution(ts, init_sol));
 

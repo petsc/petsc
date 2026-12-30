@@ -142,6 +142,14 @@ PETSC_INTERN PetscErrorCode PetscInitialize_DynamicLibraries(void)
     PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PFLARE dynamic library. You cannot move the dynamic libraries!");
   }
 #endif
+#if PetscDefined(HAVE_DYNAMIC_LIBRARIES) && PetscDefined(USE_SHARED_LIBRARIES) && PetscDefined(HAVE_SUNDIALS)
+  {
+    PetscBool found;
+
+    PetscCall(PetscLoadDynamicLibrary("sundials", &found));
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate PETSc SUNDIALS dynamic library. You cannot move the dynamic libraries!");
+  }
+#endif
 
   nmax = 32;
   PetscCall(PetscOptionsGetStringArray(NULL, NULL, "-dll_append", libname, &nmax, NULL));
