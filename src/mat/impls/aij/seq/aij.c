@@ -1692,6 +1692,7 @@ static PetscErrorCode MatShift_SeqAIJ(Mat A, PetscScalar v)
 */
 static PetscErrorCode MatInvertVariableBlockDiagonal_SeqAIJ(Mat A, PetscInt nblocks, const PetscInt *bsizes, PetscScalar *diag)
 {
+  Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data;
   PetscInt        n = A->rmap->n, ncnt = 0, *indx, bsizemax = 0, *v_pivots;
   PetscBool       allowzeropivot, zeropivotdetected = PETSC_FALSE;
   const PetscReal shift = 0.0;
@@ -1713,6 +1714,7 @@ static PetscErrorCode MatInvertVariableBlockDiagonal_SeqAIJ(Mat A, PetscInt nblo
   for (PetscInt i = 0; i < nblocks; i++) {
     for (PetscInt j = 0; j < bsizes[i]; j++) indx[j] = ncnt + j;
     PetscCall(MatGetValues(A, bsizes[i], indx, bsizes[i], indx, diag));
+    if (a->roworiented == PETSC_FALSE) PetscCall(PetscKernel_A_gets_transpose_A_N(diag, bsizes[i]));
     switch (bsizes[i]) {
     case 0:
       continue;

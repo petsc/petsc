@@ -48,6 +48,7 @@ int main(int argc, char **argv)
   blocks[0] = 0;
   blocks[1] = 3;
   PetscCall(MatSetVariableBlockSizes(A, 2, blocks));
+  PetscCall(MatSetOption(A, MAT_ROW_ORIENTED, PETSC_FALSE));
   PetscCall(KSPSetType(ksp, KSPPREONLY));
   PetscCall(KSPSolve(ksp, b, x));
   PetscCall(MatMult(A, x, b));
