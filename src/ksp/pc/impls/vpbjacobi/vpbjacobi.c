@@ -231,7 +231,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Host(PC pc, Mat diagVPB)
   }
   PetscCall(MatInvertVariableBlockDiagonal(A, nblocks, bsizes, jac->diag));
   PetscCall(MatFactorGetError(A, &err));
-  if (err) pc->failedreason = (PCFailedReason)err;
+  pc->failedreason        = (PCFailedReason)err;
   pc->ops->apply          = PCApply_VPBJacobi;
   pc->ops->applytranspose = PCApplyTranspose_VPBJacobi;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -315,17 +315,14 @@ PETSC_INTERN PetscErrorCode PCDestroy_VPBJacobi(PC pc)
 
      This works for `MATAIJ` matrices
 
-     Uses dense LU factorization with partial pivoting to invert the blocks; if a zero pivot
-     is detected a PETSc error is generated.
+     Uses dense LU factorization with partial pivoting to invert the blocks.
+     By default, a zero pivot causes `KSPSolve()` to report `KSP_DIVERGED_PC_FAILED`.
+     Use `KSPSetErrorIfNotConverged()` to generate an error instead.
+     `PCVPBJACOBI` does not detect zero pivots for `MATAIJKOKKOS` matrices.
 
      One must call `MatSetVariableBlockSizes()` to use this preconditioner
 
    Developer Notes:
-     This should support the `PCSetErrorIfFailure()` flag set to `PETSC_TRUE` to allow
-     the factorization to continue even after a zero pivot is found resulting in a NaN and hence
-     terminating `KSP` with a `KSP_DIVERGED_NANORINF` allowing
-     a nonlinear solver/ODE integrator to recover without stopping the program as currently happens.
-
      Perhaps should provide an option that allows generation of a valid preconditioner
      even if a block is singular as the `PCJACOBI` does.
 

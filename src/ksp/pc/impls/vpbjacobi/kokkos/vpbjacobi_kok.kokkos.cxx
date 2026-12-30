@@ -183,6 +183,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Kokkos(PC pc, Mat diagVPB)
     A = ismpi == PETSC_TRUE ? static_cast<Mat_MPIAIJ *>(pc->pmat->data)->A : pc->pmat;
   }
   PetscCall(MatInvertVariableBlockDiagonal_SeqAIJKokkos(A, bs, bs2, blkMap, pckok->work, pckok->diag));
+  pc->failedreason        = PC_NOERROR; // The Kokkos inversion does not detect zero pivots
   pc->ops->apply          = PCApplyOrTranspose_VPBJacobi_Kokkos<PETSC_FALSE>;
   pc->ops->applytranspose = PCApplyOrTranspose_VPBJacobi_Kokkos<PETSC_TRUE>;
   pc->ops->destroy        = PCDestroy_VPBJacobi_Kokkos;
