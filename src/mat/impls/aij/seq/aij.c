@@ -1714,6 +1714,8 @@ static PetscErrorCode MatInvertVariableBlockDiagonal_SeqAIJ(Mat A, PetscInt nblo
     for (PetscInt j = 0; j < bsizes[i]; j++) indx[j] = ncnt + j;
     PetscCall(MatGetValues(A, bsizes[i], indx, bsizes[i], indx, diag));
     switch (bsizes[i]) {
+    case 0:
+      continue;
     case 1:
       zeropivotdetected = *diag == 0.0 ? PETSC_TRUE : PETSC_FALSE;
       PetscCheck(zeropivotdetected == PETSC_FALSE || allowzeropivot == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot in block %" PetscInt_FMT, i);

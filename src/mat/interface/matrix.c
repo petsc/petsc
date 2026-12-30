@@ -8471,6 +8471,7 @@ PetscErrorCode MatSetVariableBlockSizes(Mat mat, PetscInt nblocks, const PetscIn
   mat->nblocks = nblocks;
   PetscCall(PetscMalloc1(nblocks, &mat->bsizes));
   PetscCall(PetscArraycpy(mat->bsizes, bsizes, nblocks));
+  PetscCall(PetscObjectStateIncrease((PetscObject)mat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

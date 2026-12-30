@@ -1,4 +1,4 @@
-static const char help[] = "Test recovery from a zero pivot.\n";
+static const char help[] = "Test recovery from a zero pivot and block growth.\n";
 
 #include <petscksp.h>
 
@@ -9,6 +9,7 @@ int main(int argc, char **argv)
   Vec                x, b;
   KSPConvergedReason reason;
   PetscInt           start, end, bs = 1, blocks[2];
+  PetscReal          norm;
   PetscScalar        offdiag = 1.0;
 
   PetscFunctionBeginUser;
@@ -42,6 +43,17 @@ int main(int argc, char **argv)
   PetscCall(KSPSolve(ksp, b, x));
   PetscCall(KSPGetConvergedReason(ksp, &reason));
   PetscCheck(reason > 0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Repaired matrix gave %s", KSPConvergedReasons[reason]);
+
+  // Increase the inverse storage from five entries to nine without an assembly or a reset
+  blocks[0] = 0;
+  blocks[1] = 3;
+  PetscCall(MatSetVariableBlockSizes(A, 2, blocks));
+  PetscCall(KSPSetType(ksp, KSPPREONLY));
+  PetscCall(KSPSolve(ksp, b, x));
+  PetscCall(MatMult(A, x, b));
+  PetscCall(VecShift(b, -1.0));
+  PetscCall(VecNorm(b, NORM_INFINITY, &norm));
+  PetscCheck(norm < PETSC_SMALL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Residual after block growth %g", (double)norm);
 
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&b));

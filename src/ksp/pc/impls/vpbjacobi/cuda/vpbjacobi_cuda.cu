@@ -157,13 +157,14 @@ static PetscErrorCode PCApplyTranspose_VPBJacobi_CUDA(PC pc, Vec x, Vec y)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode PCDestroy_VPBJacobi_CUDA(PC pc)
+static PetscErrorCode PCReset_VPBJacobi_CUDA(PC pc)
 {
   PC_VPBJacobi *jac = (PC_VPBJacobi *)pc->data;
 
   PetscFunctionBegin;
   PetscCallCXX(delete static_cast<PC_VPBJacobi_CUDA *>(jac->spptr));
-  PetscCall(PCDestroy_VPBJacobi(pc));
+  jac->spptr = nullptr;
+  PetscCall(PCReset_VPBJacobi(pc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -198,6 +199,6 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_CUDA(PC pc, Mat diagVPB)
 
   pc->ops->apply          = PCApply_VPBJacobi_CUDA;
   pc->ops->applytranspose = PCApplyTranspose_VPBJacobi_CUDA;
-  pc->ops->destroy        = PCDestroy_VPBJacobi_CUDA;
+  pc->ops->reset          = PCReset_VPBJacobi_CUDA;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

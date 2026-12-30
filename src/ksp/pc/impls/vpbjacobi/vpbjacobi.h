@@ -21,4 +21,4 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Kokkos(PC, Mat);
 #endif
 
 PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Host(PC, Mat);
-PETSC_INTERN PetscErrorCode PCDestroy_VPBJacobi(PC);
+PETSC_INTERN PetscErrorCode PCReset_VPBJacobi(PC);
