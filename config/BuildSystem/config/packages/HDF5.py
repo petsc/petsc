@@ -46,7 +46,6 @@ class Configure(config.package.CMakePackage):
     args.append('-DHDF5_BUILD_HL_LIB=ON')
     args.append('-DHDF5_BUILD_TOOLS=OFF')
     args.append('-DHDF5_ALLOW_UNSUPPORTED=ON') # to enable the combination of ENABLE_PARALLEL and BUILD_CPP_LIB
-    args.append('-DBUILD_TESTING=OFF')
 
     if not self.mpi.usingMPIUni:
       args.append('-DHDF5_ENABLE_PARALLEL=ON')

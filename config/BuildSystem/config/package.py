@@ -2071,6 +2071,7 @@ class CMakePackage(Package):
           args.append('-DHIP_ROOT_DIR:STRING="{}"'.format(package.hipDir))
     if self.need35policy:
       args.append('-DCMAKE_POLICY_VERSION_MINIMUM=3.5')
+    args.append('-DBUILD_TESTING:BOOL=OFF')
     return args
 
   def getCMakeDependencyFlags(self, package):
