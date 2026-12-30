@@ -4,8 +4,8 @@ import os
 class Configure(config.package.CMakePackage):
   def __init__(self, framework):
     config.package.CMakePackage.__init__(self, framework)
-    self.version          = '2.2.3'
-    self.gitcommit        = 'v'+self.version
+    # self.version          = '2.2.3'
+    self.gitcommit        = '99f611b5612dfc3e7157bf0c20c0a94ca56d7ab1' # CMake fixes, main nov-22-2026 # 'v'+self.version
     self.download         = ['git://https://github.com/Reference-ScaLAPACK/scalapack','https://github.com/Reference-ScaLAPACK/scalapack/archive/'+self.gitcommit+'.tar.gz']
     self.includes         = []
     self.liblist          = [['libscalapack.a'],
@@ -32,8 +32,8 @@ class Configure(config.package.CMakePackage):
 
   def formCMakeConfigureArgs(self):
     args = config.package.CMakePackage.formCMakeConfigureArgs(self)
+    args.append('-DBLAS_LIBRARIES="'+self.libraries.toString(self.blasLapack.dlib)+'"')
     args.append('-DLAPACK_LIBRARIES="'+self.libraries.toString(self.blasLapack.dlib)+'"')
-    args.append('-DSCALAPACK_BUILD_TESTS=OFF')
     return args
 
 def getSearchDirectories(self):
