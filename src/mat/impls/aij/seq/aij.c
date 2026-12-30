@@ -1750,7 +1750,7 @@ static PetscErrorCode MatInvertVariableBlockDiagonal_SeqAIJ(Mat A, PetscInt nblo
       PetscCall(PetscKernel_A_gets_transpose_A_N(diag, bsizes[i]));
     }
     ncnt += bsizes[i];
-    diag += bsizes[i] * bsizes[i];
+    diag += (PetscCount)bsizes[i] * bsizes[i];
     flops += 2 * PetscPowInt64(bsizes[i], 3) / 3;
   }
   PetscCall(PetscLogFlops(flops));

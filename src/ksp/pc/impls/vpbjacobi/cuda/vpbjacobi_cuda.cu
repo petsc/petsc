@@ -171,7 +171,8 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_CUDA(PC pc, Mat diagVPB)
 {
   PC_VPBJacobi      *jac   = (PC_VPBJacobi *)pc->data;
   PC_VPBJacobi_CUDA *pcuda = static_cast<PC_VPBJacobi_CUDA *>(jac->spptr);
-  PetscInt           n, nblocks, nsize = 0;
+  PetscInt           n, nblocks, nsize;
+  PetscCount         count = 0;
   const PetscInt    *bsizes;
   PetscDeviceContext dctx;
 
@@ -179,7 +180,8 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_CUDA(PC pc, Mat diagVPB)
   PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   PetscCall(PCSetUp_VPBJacobi_Host(pc, diagVPB)); /* Compute the inverse on host now. Might worth doing it on device directly */
   PetscCall(MatGetVariableBlockSizes(pc->pmat, &nblocks, &bsizes));
-  for (PetscInt i = 0; i < nblocks; i++) nsize += bsizes[i] * bsizes[i];
+  for (PetscInt i = 0; i < nblocks; i++) count += (PetscCount)bsizes[i] * bsizes[i];
+  PetscCall(PetscIntCast(count, &nsize));
   PetscCall(MatGetLocalSize(pc->pmat, &n, NULL));
 
   /* If one calls MatSetVariableBlockSizes() multiple times and sizes have been changed (is it allowed?), we delete the old and rebuild anyway */

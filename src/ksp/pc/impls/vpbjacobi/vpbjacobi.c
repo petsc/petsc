@@ -90,12 +90,12 @@ static PetscErrorCode PCApply_VPBJacobi(PC pc, Vec x, Vec y)
     default:
       for (PetscInt ib = 0; ib < bs; ib++) {
         PetscScalar rowsum = 0;
-        for (PetscInt jb = 0; jb < bs; jb++) rowsum += diag[ib + jb * bs] * xx[ncnt + jb];
+        for (PetscInt jb = 0; jb < bs; jb++) rowsum += diag[ib + (PetscCount)jb * bs] * xx[ncnt + jb];
         yy[ncnt + ib] = rowsum;
       }
     }
     ncnt += bsizes[i];
-    diag += bsizes[i] * bsizes[i];
+    diag += (PetscCount)bsizes[i] * bsizes[i];
   }
   PetscCall(VecRestoreArrayRead(x, &xx));
   PetscCall(VecRestoreArray(y, &yy));
@@ -191,12 +191,12 @@ static PetscErrorCode PCApplyTranspose_VPBJacobi(PC pc, Vec x, Vec y)
     default:
       for (PetscInt ib = 0; ib < bs; ib++) {
         PetscScalar rowsum = 0;
-        for (PetscInt jb = 0; jb < bs; jb++) rowsum += diag[ib * bs + jb] * xx[ncnt + jb];
+        for (PetscInt jb = 0; jb < bs; jb++) rowsum += diag[(PetscCount)ib * bs + jb] * xx[ncnt + jb];
         yy[ncnt + ib] = rowsum;
       }
     }
     ncnt += bsizes[i];
-    diag += bsizes[i] * bsizes[i];
+    diag += (PetscCount)bsizes[i] * bsizes[i];
   }
   PetscCall(VecRestoreArrayRead(x, &xx));
   PetscCall(VecRestoreArray(y, &yy));
@@ -208,7 +208,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Host(PC pc, Mat diagVPB)
   PC_VPBJacobi   *jac = (PC_VPBJacobi *)pc->data;
   Mat             A   = diagVPB != NULL ? diagVPB : pc->pmat;
   MatFactorError  err;
-  PetscInt        nsize = 0, nlocal, nblocks;
+  PetscInt        nlocal, nblocks;
   const PetscInt *bsizes;
 
   PetscFunctionBegin;
@@ -216,11 +216,13 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Host(PC pc, Mat diagVPB)
   PetscCall(MatGetLocalSize(pc->pmat, &nlocal, NULL));
   PetscCheck(!nlocal || nblocks, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call MatSetVariableBlockSizes() before using PCVPBJACOBI");
   if (jac->diag == NULL) {
-    PetscInt max_bs = -1, min_bs = PETSC_INT_MAX;
+    PetscInt   max_bs = -1, min_bs = PETSC_INT_MAX;
+    PetscCount nsize = 0;
+
     for (PetscInt i = 0; i < nblocks; i++) {
       min_bs = PetscMin(min_bs, bsizes[i]);
       max_bs = PetscMax(max_bs, bsizes[i]);
-      nsize += bsizes[i] * bsizes[i];
+      nsize += (PetscCount)bsizes[i] * bsizes[i];
     }
     PetscCall(PetscMalloc1(nsize, &jac->diag));
     jac->nblocks = nblocks;

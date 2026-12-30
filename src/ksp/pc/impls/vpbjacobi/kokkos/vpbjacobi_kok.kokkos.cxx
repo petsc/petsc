@@ -135,7 +135,8 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Kokkos(PC pc, Mat diagVPB)
 {
   PC_VPBJacobi        *jac   = (PC_VPBJacobi *)pc->data;
   PC_VPBJacobi_Kokkos *pckok = static_cast<PC_VPBJacobi_Kokkos *>(jac->spptr);
-  PetscInt             nlocal, nblocks, nsize = 0;
+  PetscInt             nlocal, nblocks, nsize;
+  PetscCount           count = 0;
   const PetscInt      *bsizes;
   PetscBool            ismpi;
   Mat                  A;
@@ -150,13 +151,14 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Kokkos(PC pc, Mat diagVPB)
     for (PetscInt i = 0; i < nblocks; i++) {
       min_bs = PetscMin(min_bs, bsizes[i]);
       max_bs = PetscMax(max_bs, bsizes[i]);
-      nsize += bsizes[i] * bsizes[i];
+      count += (PetscCount)bsizes[i] * bsizes[i];
     }
     jac->nblocks = nblocks;
     jac->min_bs  = min_bs;
     jac->max_bs  = max_bs;
   }
 
+  PetscCall(PetscIntCast(count, &nsize));
   // If one calls MatSetVariableBlockSizes() multiple times and sizes have been changed (is it allowed?), we delete the old and rebuild anyway
   if (pckok != nullptr && (pckok->n != nlocal || pckok->nblocks != nblocks || pckok->nsize != nsize)) {
     PetscCallCXX(delete pckok);
