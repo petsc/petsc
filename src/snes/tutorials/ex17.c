@@ -948,5 +948,18 @@ int main(int argc, char **argv)
       nsize: 5
       suffix: ge_q1_gdsw
       args: -snes_max_it 1 -ksp_type cg -ksp_norm_type natural -displacement_petscspace_degree 1 -snes_monitor -ksp_monitor -pc_type mg -pc_mg_adapt_interp_coarse_space gdsw -pc_mg_levels 2 -pc_mg_galerkin -mg_levels_pc_type bjacobi -mg_levels_esteig_ksp_type cg -mg_levels_sub_pc_type icc -mg_coarse_redundant_pc_type cholesky -ksp_view
+  # Star patches of different sizes with a vector field and Dirichlet conditions
+  test:
+    suffix: 2d_q2_elas_snespatch
+    requires: double !complex
+    nsize: {{1 3}}
+    output_file: output/empty.out
+    args: -sol_type elas_quad -dm_plex_simplex 0 -dm_plex_separate_marker -dm_refine 1 -displacement_petscspace_degree 2 \
+      -petscpartitioner_type simple -dm_distribute_overlap 1 \
+      -snes_type ngmres -snes_rtol 1e-6 -snes_max_it 35 -snes_error_if_not_converged \
+      -npc_snes_type patch -npc_snes_max_it 1 -npc_snes_linesearch_type basic \
+      -npc_snes_patch_construct_type star -npc_snes_patch_construct_dim 0 -npc_snes_patch_partition_of_unity 0 \
+      -npc_snes_patch_local_type multiplicative -npc_snes_patch_sub_mat_type seqaij \
+      -npc_sub_snes_type newtonls -npc_sub_ksp_type preonly -npc_sub_pc_type lu
 
 TEST*/

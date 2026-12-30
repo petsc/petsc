@@ -4,6 +4,7 @@
 #include <petsc/private/vecimpl.h>     /* For vec->map */
 #include <petsc/private/snesimpl.h>    /*I "petscsnes.h" I*/
 #include <petsc/private/pcpatchimpl.h> /* We need internal access to PCPatch right now, until that part is moved to Plex */
+#include <petscdmplex.h>
 #include <petscsf.h>
 #include <petscsection.h>
 
@@ -72,7 +73,7 @@ static PetscErrorCode PCSetUp_PATCH_Nonlinear(PC pc)
 {
   PC_PATCH   *patch = (PC_PATCH *)pc->data;
   const char *prefix;
-  PetscInt    pStart, dof, maxDof = -1;
+  PetscInt    pStart, dof, maxDof = 0;
 
   PetscFunctionBegin;
   if (pc->setupcalled == PETSC_FALSE) {
@@ -113,6 +114,7 @@ static PetscErrorCode PCApply_PATCH_Nonlinear(PC pc, PetscInt i, Vec patchRHS, V
 {
   PC_PATCH *patch = (PC_PATCH *)pc->data;
   PetscInt  pStart, n;
+  Vec       work[4];
 
   PetscFunctionBegin;
   patch->currentPatch = i;
@@ -124,12 +126,16 @@ static PetscErrorCode PCApply_PATCH_Nonlinear(PC pc, PetscInt i, Vec patchRHS, V
   PetscCall(PCPatch_ScatterLocal_Private(pc, i + pStart, patch->localState, patch->patchStateWithAll, INSERT_VALUES, SCATTER_FORWARD, SCATTER_WITHALL));
 
   PetscCall(MatGetLocalSize(patch->mat[i], NULL, &n));
-  patch->patchState->map->n = n;
-  patch->patchState->map->N = n;
-  patchUpdate->map->n       = n;
-  patchUpdate->map->N       = n;
-  patchRHS->map->n          = n;
-  patchRHS->map->N          = n;
+  // The work vectors are allocated for the largest patch
+  work[0] = patch->patchState;
+  work[1] = patch->patchResidual;
+  work[2] = patchUpdate;
+  work[3] = patchRHS;
+  for (size_t j = 0; j < PETSC_STATIC_ARRAY_LENGTH(work); ++j) {
+    work[j]->map->n           = n;
+    work[j]->map->N           = n;
+    work[j]->map->setupcalled = PETSC_FALSE;
+  }
   /* Set initial guess to be current state*/
   PetscCall(VecCopy(patch->patchState, patchUpdate));
   /* Solve for new state */
@@ -255,7 +261,6 @@ static PetscErrorCode SNESSolve_Patch(SNES snes)
   Vec                rhs, update, state, residual;
   const PetscScalar *globalState = NULL;
   PetscScalar       *localState  = NULL;
-  PetscInt           its         = 0;
   PetscReal          xnorm = 0.0, ynorm = 0.0, fnorm = 0.0;
 
   PetscFunctionBegin;
@@ -275,6 +280,7 @@ static PetscErrorCode SNESSolve_Patch(SNES snes)
   PetscCall(SNESGetLineSearch(snes, &ls));
 
   PetscCall(SNESSetConvergedReason(snes, SNES_CONVERGED_ITERATING));
+  PetscCall(SNESSetIterationNumber(snes, 0));
   PetscCall(VecSet(update, 0.0));
   PetscCall(SNESComputeFunction(snes, state, residual));
 
@@ -283,15 +289,24 @@ static PetscErrorCode SNESSolve_Patch(SNES snes)
   SNESCheckFunctionDomainError(snes, fnorm);
   snes->ttol = fnorm * snes->rtol;
 
-  if (snes->ops->converged != NULL) PetscUseTypeMethod(snes, converged, its, xnorm, ynorm, fnorm, &snes->reason, snes->cnvP);
-  else PetscCall(SNESConvergedSkip(snes, its, xnorm, ynorm, fnorm, &snes->reason, NULL));
+  snes->norm = fnorm;
   PetscCall(SNESLogConvergenceHistory(snes, fnorm, 0)); /* should we count lits from the patches? */
-  PetscCall(SNESMonitor(snes, its, fnorm));
+  PetscCall(SNESConverged(snes, 0, xnorm, ynorm, fnorm));
+  PetscCall(SNESMonitor(snes, 0, fnorm));
+  if (snes->reason) PetscFunctionReturn(PETSC_SUCCESS);
+
+  if (pcpatch->isPlexDiscretisation == PETSC_TRUE) {
+    DM dm, plex;
+
+    // The global state does not have the dofs with bcs, so the loop below does not change them
+    PetscCall(SNESGetDM(snes, &dm));
+    PetscCall(DMConvert(dm, DMPLEX, &plex));
+    PetscCall(DMPlexInsertBoundaryValues(plex, PETSC_TRUE, pcpatch->localState, PETSC_MIN_REAL, NULL, NULL, NULL));
+    PetscCall(DMDestroy(&plex));
+  }
 
   /* The main solver loop */
-  for (its = 0; its < snes->max_its; its++) {
-    PetscCall(SNESSetIterationNumber(snes, its));
-
+  for (PetscInt its = 1; its <= snes->max_its; its++) {
     /* Scatter state vector to overlapped vector on all patches.
        The vector pcpatch->localState is scattered to each patch
        in PCApply_PATCH_Nonlinear. */
@@ -314,13 +329,16 @@ static PetscErrorCode SNESSolve_Patch(SNES snes)
     PetscCall(VecNorm(state, NORM_2, &xnorm));
     PetscCall(VecNorm(update, NORM_2, &ynorm));
 
-    if (snes->ops->converged != NULL) PetscUseTypeMethod(snes, converged, its, xnorm, ynorm, fnorm, &snes->reason, snes->cnvP);
-    else PetscCall(SNESConvergedSkip(snes, its, xnorm, ynorm, fnorm, &snes->reason, NULL));
+    PetscCall(SNESSetIterationNumber(snes, its));
+    snes->norm  = fnorm;
+    snes->xnorm = xnorm;
+    snes->ynorm = ynorm;
     PetscCall(SNESLogConvergenceHistory(snes, fnorm, 0)); /* FIXME: should we count lits? */
+    // This also sets the reason at the maximum number of iterations
+    PetscCall(SNESConverged(snes, its, xnorm, ynorm, fnorm));
     PetscCall(SNESMonitor(snes, its, fnorm));
+    if (snes->reason) break;
   }
-
-  if (its == snes->max_its) PetscCall(SNESSetConvergedReason(snes, SNES_DIVERGED_MAX_IT));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

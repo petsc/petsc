@@ -1077,15 +1077,31 @@ int main(int argc, char **argv)
     suffix: patch_facet_residual_null_rhs
     args: -test_patch_facet_residual -test_patch_null_rhs
     output_file: output/empty.out
-  test:
-    suffix: 2d_q1_p0_vanka
+  testset:
     output_file: output/empty.out
     requires: double !complex
-    args: -sol quadratic -dm_plex_simplex 0 -dm_refine 2 -vel_petscspace_degree 1 -pres_petscspace_degree 0 -petscds_jac_pre 0 \
+    args: -sol quadratic -dm_plex_simplex 0 -vel_petscspace_degree 1 -pres_petscspace_degree 0 -petscds_jac_pre 0 \
       -snes_rtol 1.0e-4 \
       -ksp_type fgmres -ksp_atol 1e-5 -ksp_error_if_not_converged \
       -pc_type patch -pc_patch_partition_of_unity 0 -pc_patch_construct_codim 0 -pc_patch_construct_type vanka \
         -sub_ksp_type preonly -sub_pc_type lu
+    test:
+      suffix: 2d_q1_p0_vanka
+      args: -dm_refine 2
+    # Synchronized logging must allow 6, 5 and 5 local patch solves per application.
+    test:
+      suffix: 2d_q1_p0_vanka_parallel
+      nsize: 3
+      args: -dm_plex_box_faces 4,4 -petscpartitioner_type simple -dm_distribute_overlap 1 -pc_patch_sub_mat_type seqaij -pc_patch_save_operators 0
+  # The iteration limit fails if the patch matrices are wrong, for example at Dirichlet points
+  test:
+    suffix: 2d_q1_p0_vanka_iterations
+    output_file: output/empty.out
+    requires: double !complex
+    args: -sol quadratic -dm_plex_simplex 0 -dm_refine 2 -vel_petscspace_degree 1 -pres_petscspace_degree 0 -petscds_jac_pre 0 \
+      -snes_max_it 1 -ksp_type fgmres -ksp_rtol 1e-8 -ksp_max_it 50 -ksp_error_if_not_converged \
+      -pc_type patch -pc_patch_partition_of_unity 0 -pc_patch_construct_codim 0 -pc_patch_construct_type vanka \
+        -pc_patch_local_type {{additive multiplicative}} -pc_patch_sub_mat_type seqaij -sub_ksp_type preonly -sub_pc_type lu
   test:
     suffix: 2d_q1_p0_vanka_denseinv
     output_file: output/empty.out

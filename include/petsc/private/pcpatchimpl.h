@@ -46,6 +46,7 @@ typedef struct {
   IS            dofsWithAll;
   IS            offsWithAll;
   PetscSection  patchSection;             /* Maps points -> patch local dofs */
+  PetscSection  patchSectionWithAll;      // Maps points -> patch local dofs, including those with bcs, for the nonlinear state
   IS            globalBcDofs;             /* Global dofs constrained by global Dirichlet conditions TODO Replace these with process local constrained dofs */
   IS            ghostBcDofs;              /* Global dofs constrained by global Dirichlet conditions on this process and possibly others (patch overlaps boundary) */
   PetscSection  gtolCounts;               /* ?? Indices to extract from local to patch vectors */
@@ -135,12 +136,13 @@ typedef struct {
   PetscViewer       viewerMatrix;    /*   Viewer for patch matrix */
   PetscViewerFormat formatMatrix;    /*   Format for patch matrix */
   /* Extra variables for SNESPATCH */
-  Vec         patchState;        /* State vectors for patch solvers */
-  Vec         patchStateWithAll; /* State vectors for patch solvers with all boundary data */
-  Vec         localState;        /* Scatter vector for state */
-  Vec         patchResidual;     /* Work vectors for patch residual evaluation*/
-  const char *classname;         /* "snes" or "pc" for options */
-  PetscBool   isNonlinear;       /* we need to do some things differently in nonlinear mode */
+  Vec         patchState;           /* State vectors for patch solvers */
+  Vec         patchStateWithAll;    /* State vectors for patch solvers with all boundary data */
+  Vec         localState;           /* Scatter vector for state */
+  Vec         patchResidual;        /* Work vectors for patch residual evaluation*/
+  const char *classname;            /* "snes" or "pc" for options */
+  PetscBool   isNonlinear;          /* we need to do some things differently in nonlinear mode */
+  PetscBool   isPlexDiscretisation; // PCSetUp() took the discretisation info from the DMPLEX
 } PC_PATCH;
 
 PETSC_EXTERN PetscLogEvent PC_Patch_CreatePatches;

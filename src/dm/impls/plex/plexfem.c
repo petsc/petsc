@@ -3798,45 +3798,19 @@ PetscErrorCode DMPlexComputeInjectorFEM(DM dmc, DM dmf, VecScatter *sc, PetscCtx
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*@
-  DMPlexGetCellFields - Retrieve the field values values for a chunk of cells
-
-  Input Parameters:
-+ dm     - The `DM`
-. cellIS - The cells to include
-. locX   - A local vector with the solution fields
-. locX_t - A local vector with solution field time derivatives, or `NULL`
-- locA   - A local vector with auxiliary fields, or `NULL`
-
-  Output Parameters:
-+ u   - The field coefficients
-. u_t - The fields derivative coefficients
-- a   - The auxiliary field coefficients
-
-  Level: developer
-
-.seealso: [](ch_unstructured), `DM`, `DMPLEX`, `DMPlexGetFaceFields()`
-@*/
-PetscErrorCode DMPlexGetCellFields(DM dm, IS cellIS, Vec locX, PeOp Vec locX_t, PeOp Vec locA, PetscScalar *u[], PetscScalar *u_t[], PetscScalar *a[])
+// Read locX and locX_t with the layout of section
+static PetscErrorCode DMPlexGetCellFields_Private(DM dm, PetscSection section, IS cellIS, Vec locX, PeOp Vec locX_t, PeOp Vec locA, PetscScalar *u[], PetscScalar *u_t[], PetscScalar *a[])
 {
   DM              plex, plexA = NULL;
   DMEnclosureType encAux;
-  PetscSection    section, sectionAux;
+  PetscSection    sectionAux;
   PetscDS         prob;
   const PetscInt *cells;
   PetscInt        cStart, cEnd, numCells, totDim, totDimAux;
 
   PetscFunctionBegin;
-  PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  PetscValidHeaderSpecific(locX, VEC_CLASSID, 3);
-  if (locX_t != NULL) PetscValidHeaderSpecific(locX_t, VEC_CLASSID, 4);
-  if (locA != NULL) PetscValidHeaderSpecific(locA, VEC_CLASSID, 5);
-  PetscAssertPointer(u, 6);
-  PetscAssertPointer(u_t, 7);
-  PetscAssertPointer(a, 8);
   PetscCall(DMPlexConvertPlex(dm, &plex, PETSC_FALSE));
   PetscCall(ISGetPointRange(cellIS, &cStart, &cEnd, &cells));
-  PetscCall(DMGetLocalSection(dm, &section));
   PetscCall(DMGetCellDS(dm, cells != NULL ? cells[cStart] : cStart, &prob, NULL));
   PetscCall(PetscDSGetTotalDimension(prob, &totDim));
   if (locA != NULL) {
@@ -3879,6 +3853,42 @@ PetscErrorCode DMPlexGetCellFields(DM dm, IS cellIS, Vec locX, PeOp Vec locX_t, 
   PetscCall(DMDestroy(&plex));
   if (locA != NULL) PetscCall(DMDestroy(&plexA));
   PetscCall(ISRestorePointRange(cellIS, &cStart, &cEnd, &cells));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/*@
+  DMPlexGetCellFields - Retrieve the field values values for a chunk of cells
+
+  Input Parameters:
++ dm     - The `DM`
+. cellIS - The cells to include
+. locX   - A local vector with the solution fields
+. locX_t - A local vector with solution field time derivatives, or `NULL`
+- locA   - A local vector with auxiliary fields, or `NULL`
+
+  Output Parameters:
++ u   - The field coefficients
+. u_t - The fields derivative coefficients
+- a   - The auxiliary field coefficients
+
+  Level: developer
+
+.seealso: [](ch_unstructured), `DM`, `DMPLEX`, `DMPlexGetFaceFields()`
+@*/
+PetscErrorCode DMPlexGetCellFields(DM dm, IS cellIS, Vec locX, PeOp Vec locX_t, PeOp Vec locA, PetscScalar *u[], PetscScalar *u_t[], PetscScalar *a[])
+{
+  PetscSection section;
+
+  PetscFunctionBegin;
+  PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
+  PetscValidHeaderSpecific(locX, VEC_CLASSID, 3);
+  if (locX_t != NULL) PetscValidHeaderSpecific(locX_t, VEC_CLASSID, 4);
+  if (locA != NULL) PetscValidHeaderSpecific(locA, VEC_CLASSID, 5);
+  PetscAssertPointer(u, 6);
+  PetscAssertPointer(u_t, 7);
+  PetscAssertPointer(a, 8);
+  PetscCall(DMGetLocalSection(dm, &section));
+  PetscCall(DMPlexGetCellFields_Private(dm, section, cellIS, locX, locX_t, locA, u, u_t, a));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4462,7 +4472,7 @@ PetscErrorCode DMPlexComputeResidual_Patch_Internal(DM dm, PetscSection section,
   PetscFEGeom    *affineGeom = NULL, **geoms = NULL;
 
   PetscFunctionBegin;
-  PetscCall(PetscLogEventBegin(DMPLEX_ResidualFEM, dm, 0, 0, 0));
+  PetscCall(PetscLogEventBegin(DMPLEX_ResidualFEM, cellIS, dm, 0, 0));
   /* FEM+FVM */
   /* 1: Get sizes from dm and dmAux */
   PetscCall(DMGetLabel(dm, "ghost", &ghostLabel));
@@ -4535,7 +4545,7 @@ PetscErrorCode DMPlexComputeResidual_Patch_Internal(DM dm, PetscSection section,
     /* Extract field coefficients */
     if (useFEM == PETSC_TRUE) {
       PetscCall(ISGetPointSubrange(chunkIS, cS, cE, cells));
-      PetscCall(DMPlexGetCellFields(dm, chunkIS, locX, locX_t, locA, &u, &u_t, &a));
+      PetscCall(DMPlexGetCellFields_Private(dm, section, chunkIS, locX, locX_t, locA, &u, &u_t, &a));
       PetscCall(DMGetWorkArray(dm, numCells * totDim, MPIU_SCALAR, &elemVec));
       PetscCall(PetscArrayzero(elemVec, numCells * totDim));
     }
@@ -4573,7 +4583,7 @@ PetscErrorCode DMPlexComputeResidual_Patch_Internal(DM dm, PetscSection section,
         PetscCall(PetscFEGeomGetChunk(geom, 0, offset, &chunkGeom));
         PetscCall(PetscFEIntegrateResidual(prob, key, Ne, chunkGeom, u, u_t, probAux, a, t, elemVec));
         PetscCall(PetscFEGeomGetChunk(geom, offset, numCells, &chunkGeom));
-        PetscCall(PetscFEIntegrateResidual(prob, key, Nr, chunkGeom, &u[offset * totDim], PetscSafePointerPlusOffset(u_t, offset * totDim), probAux, &a[offset * totDimAux], t, &elemVec[offset * totDim]));
+        PetscCall(PetscFEIntegrateResidual(prob, key, Nr, chunkGeom, &u[offset * totDim], PetscSafePointerPlusOffset(u_t, offset * totDim), probAux, PetscSafePointerPlusOffset(a, offset * totDimAux), t, &elemVec[offset * totDim]));
         PetscCall(PetscFEGeomRestoreChunk(geom, offset, numCells, &chunkGeom));
       } else {
         PetscFV fv = (PetscFV)obj;
@@ -4656,7 +4666,7 @@ PetscErrorCode DMPlexComputeResidual_Patch_Internal(DM dm, PetscSection section,
       PetscCall(PetscFree2(quads, geoms));
     }
   }
-  PetscCall(PetscLogEventEnd(DMPLEX_ResidualFEM, dm, 0, 0, 0));
+  PetscCall(PetscLogEventEnd(DMPLEX_ResidualFEM, cellIS, dm, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4687,7 +4697,7 @@ PetscErrorCode DMPlexComputeJacobian_Patch_Internal(DM dm, PetscSection section,
   PetscFunctionBegin;
   PetscCall(ISGetLocalSize(cellIS, &numCells));
   PetscCall(ISGetPointRange(cellIS, &cStart, &cEnd, &cells));
-  PetscCall(PetscLogEventBegin(DMPLEX_JacobianFEM, dm, 0, 0, 0));
+  PetscCall(PetscLogEventBegin(DMPLEX_JacobianFEM, cellIS, dm, 0, 0));
   PetscCall(DMGetDS(dm, &prob));
   PetscCall(DMGetAuxiliaryVec(dm, NULL, 0, 0, &A));
   if (A != NULL) {
@@ -4846,7 +4856,7 @@ PetscErrorCode DMPlexComputeJacobian_Patch_Internal(DM dm, PetscSection section,
   }
   PetscCall(MatAssemblyBegin(JacP, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(JacP, MAT_FINAL_ASSEMBLY));
-  PetscCall(PetscLogEventEnd(DMPLEX_JacobianFEM, dm, 0, 0, 0));
+  PetscCall(PetscLogEventEnd(DMPLEX_JacobianFEM, cellIS, dm, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

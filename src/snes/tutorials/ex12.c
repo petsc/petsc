@@ -1791,5 +1791,32 @@ int main(int argc, char **argv)
     args: -run_type test -run_test_check_ksp -quiet -petscspace_degree 1 -petscpartitioner_type simple -bc_type none -dm_plex_simplex 0 \
           -pc_type asm -ksp_converged_reason -dm_plex_convert_type p4est -dm_forest_minimum_refinement 1 -dm_forest_initial_refinement 3 -dm_forest_maximum_refinement 5 \
           -pc_asm_dm_subdomains -dm_p4est_refine_pattern hash -dm_plex_dd_overlap 1 -sub_pc_type lu
+  # Star patches of different sizes as a nonlinear preconditioner. The mesh with 2 cells leaves a process without patches.
+  testset:
+    requires: double !complex
+    output_file: output/empty.out
+    args: -run_type full -quiet -bc_type dirichlet -variable_coefficient nonlinear -nonzero_initial_guess -dm_plex_simplex 0 -petscspace_degree 2 \
+      -snes_type ngmres -snes_rtol 1e-6 -snes_max_it 25 -snes_error_if_not_converged \
+      -npc_snes_type patch -npc_snes_max_it 1 -npc_snes_linesearch_type basic \
+      -npc_snes_patch_construct_type star -npc_snes_patch_construct_dim 0 -npc_snes_patch_partition_of_unity 0 \
+      -npc_snes_patch_local_type multiplicative -npc_snes_patch_sub_mat_type seqaij \
+      -npc_sub_snes_type newtonls -npc_sub_ksp_type preonly -npc_sub_pc_type lu
+    test:
+      suffix: snespatch
+      args: -dm_refine 2
+    test:
+      suffix: snespatch_parallel
+      nsize: 3
+      args: -dm_plex_box_faces 2,1 -petscpartitioner_type simple -dm_distribute_overlap 1
+  # The outer solver must stop when it converges
+  test:
+    suffix: snespatch_outer
+    requires: double !complex
+    output_file: output/empty.out
+    args: -run_type full -quiet -bc_type dirichlet -variable_coefficient nonlinear -nonzero_initial_guess -dm_plex_simplex 0 -dm_refine 1 -petscspace_degree 2 \
+      -snes_type patch -snes_rtol 1e-6 -snes_max_it 20 -snes_error_if_not_converged -snes_linesearch_type basic \
+      -snes_patch_construct_type star -snes_patch_construct_dim 0 -snes_patch_partition_of_unity 0 \
+      -snes_patch_local_type multiplicative -snes_patch_sub_mat_type seqaij \
+      -sub_snes_type newtonls -sub_ksp_type preonly -sub_pc_type lu
 
 TEST*/
