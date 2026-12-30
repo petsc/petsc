@@ -7,7 +7,8 @@ int main(int argc, char **argv)
   PetscMPIInt rank, size;
   Mat         A;
   PetscInt    n = 3, vstart, rstart, rend, margin;
-  Vec         x, y;
+  Vec         x, y, z;
+  PetscBool   equal;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -22,6 +23,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
   PetscCall(MatCreateVecs(A, &x, &y));
+  PetscCall(VecDuplicate(y, &z));
   PetscCall(VecSet(x, 1.0));
 
   /*
@@ -47,13 +49,18 @@ int main(int argc, char **argv)
     PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatMult(A, x, y));
+    PetscCall(VecSet(z, 1));
+    PetscCall(MatMultTransposeAdd(A, x, y, z));
     PetscCall(MatMultTransposeAdd(A, x, y, y)); /* y[i] = sum of row i and column i of A */
+    PetscCall(VecEqual(y, z, &equal));
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "In-place and out-of-place MatMultTransposeAdd() results differ");
     PetscCall(VecView(y, PETSC_VIEWER_STDOUT_WORLD));
   }
 
   PetscCall(MatDestroy(&A));
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&y));
+  PetscCall(VecDestroy(&z));
   PetscCall(PetscFinalize());
 
   /* Uncomment this line if you want to use "compute-sanitizer --tool memcheck [sanitizer_options] app_name [app_options]" to check this program */
@@ -75,4 +82,14 @@ int main(int argc, char **argv)
        requires: cuda
        suffix: cuda
        args: -mat_type aijcusparse
+
+     test:
+       requires: hip
+       suffix: hip
+       args: -mat_type aijhipsparse
+
+     test:
+       requires: kokkos_kernels
+       suffix: kokkos
+       args: -mat_type aijkokkos
 TEST*/

@@ -1757,14 +1757,6 @@ struct VecHIPEquals {
   }
 };
 
-struct VecHIPEqualsReverse {
-  template <typename Tuple>
-  __host__ __device__ void operator()(Tuple t)
-  {
-    thrust::get<0>(t) = thrust::get<1>(t);
-  }
-};
-
 struct MatProductCtx_MatMatHipsparse {
   PetscBool              cisdense;
   PetscScalar           *Bt;
@@ -2687,19 +2679,11 @@ static PetscErrorCode MatMultAddKernel_SeqAIJHIPSPARSE(Mat A, Vec xx, Vec yy, Ve
           ny             = mat->num_rows;
         }
       } else {
-        /* z = A^T x + beta y
-           If A is compressed, then we need a work vector as the shorter version of x to compute A^T x.
-           Note A^Tx is of full length, so we set beta to 1.0 if y exists.
-         */
+        // Compressed rows require a shorter input. Only accumulate in place when y and z coincide.
         xptr = compressed == PETSC_TRUE ? hipsparsestruct->workVector->data().get() : xarray;
         dptr = zarray;
-        beta = yy != nullptr ? matstruct->beta_one : matstruct->beta_zero;
-        if (compressed == PETSC_TRUE) { /* Scatter x to work vector */
-          thrust::device_ptr<PetscScalar> xarr = thrust::device_pointer_cast(xarray);
-
-          PetscCallThrust(thrust::for_each(thrust::device.on(stream), thrust::make_zip_iterator(thrust::make_tuple(hipsparsestruct->workVector->begin(), thrust::make_permutation_iterator(xarr, matstruct->cprowIndices->begin()))),
-                                           thrust::make_zip_iterator(thrust::make_tuple(hipsparsestruct->workVector->begin(), thrust::make_permutation_iterator(xarr, matstruct->cprowIndices->begin()))) + matstruct->cprowIndices->size(), VecHIPEqualsReverse()));
-        }
+        beta = yy == zz ? matstruct->beta_one : matstruct->beta_zero;
+        if (compressed == PETSC_TRUE) PetscCallThrust(PETSC_THRUST_CALL_PAR_ON(thrust::gather, stream, matstruct->cprowIndices->begin(), matstruct->cprowIndices->end(), xarray, xptr));
         if (hipsparsestruct->format == MAT_HIPSPARSE_CSR) {
           CsrMatrix *mat = (CsrMatrix *)matstruct->mat;
           nx             = mat->num_rows;
