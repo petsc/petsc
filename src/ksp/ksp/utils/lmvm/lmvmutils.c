@@ -1042,6 +1042,7 @@ PETSC_INTERN PetscErrorCode MatLMVMGetUpdatedBasis(Mat B, MatLMVMBasisType type,
   PetscScalar scale_;
 
   PetscFunctionBegin;
+  *basis_p = NULL;
   switch (type) {
   case LMBASIS_S:
   case LMBASIS_Y:
