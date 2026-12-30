@@ -357,7 +357,7 @@ class Configure(config.base.Configure):
 
   def checkDynamicLoadFlag(self):
     '''Checks that dlopen() takes RTLD_XXX, and defines PETSC_HAVE_RTLD_XXX if it does'''
-    if self.setCompilers.dynamicLibraries:
+    if self.setCompilers.dynamicLibraries and self.setCompilers.headers.haveHeader('dlfcn.h'):
       if self.checkLink('#include <dlfcn.h>\nchar *libname;\n', 'dlopen(libname, RTLD_LAZY);dlopen(libname, RTLD_NOW);dlopen(libname, RTLD_LOCAL);dlopen(libname, RTLD_GLOBAL)'):
         self.addDefine('HAVE_RTLD_LAZY', 1)
         self.addDefine('HAVE_RTLD_NOW', 1)
