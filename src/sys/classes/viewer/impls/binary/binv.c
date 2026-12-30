@@ -888,16 +888,23 @@ static PetscErrorCode PetscViewerBinaryWriteReadMPIIO(PetscViewer viewer, void *
   PetscViewer_Binary *vbinary = (PetscViewer_Binary *)viewer->data;
   MPI_File            mfdes   = vbinary->mfdes;
   MPI_Datatype        mdtype;
-  PetscMPIInt         rank, cnt;
+  PetscMPIInt         rank, size, cnt;
   MPI_Status          status;
   MPI_Aint            ul, dsize;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
+  PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(PetscMPIIntCast(num, &cnt));
   PetscCall(PetscDataTypeToMPIDataType(dtype, &mdtype));
   if (write == PETSC_TRUE) {
     if (rank == 0) PetscCall(MPIU_File_write_at(mfdes, vbinary->moff, data, cnt, mdtype, &status));
+    // MPI consistency semantics require sync-barrier-sync before later collective writes may touch these bytes
+    if (size > 1) {
+      PetscCallMPI(MPI_File_sync(mfdes));
+      PetscCallMPI(MPI_Barrier(comm));
+      PetscCallMPI(MPI_File_sync(mfdes));
+    }
   } else {
     if (rank == 0) {
       PetscCall(MPIU_File_read_at(mfdes, vbinary->moff, data, cnt, mdtype, &status));
