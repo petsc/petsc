@@ -33,7 +33,8 @@ PetscErrorCode MatSolve_SeqBAIJ_N_inplace(Mat A, Vec bb, Vec xx)
     s  = t + bs * i;
     PetscCall(PetscArraycpy(s, b + bs * (*r++), bs));
     while (nz--) {
-      PetscKernel_v_gets_v_minus_A_times_w(bs, s, v, t + bs * (*vi++));
+      PetscKernel_v_gets_v_minus_A_times_w(bs, s, v, t + bs * (*vi));
+      vi++;
       v += bs2;
     }
   }
@@ -45,7 +46,8 @@ PetscErrorCode MatSolve_SeqBAIJ_N_inplace(Mat A, Vec bb, Vec xx)
     nz = ai[i + 1] - a->diag[i] - 1;
     PetscCall(PetscArraycpy(ls, t + i * bs, bs));
     while (nz--) {
-      PetscKernel_v_gets_v_minus_A_times_w(bs, ls, v, t + bs * (*vi++));
+      PetscKernel_v_gets_v_minus_A_times_w(bs, ls, v, t + bs * (*vi));
+      vi++;
       v += bs2;
     }
     PetscKernel_w_gets_A_times_v(bs, ls, aa + bs2 * a->diag[i], t + i * bs);
