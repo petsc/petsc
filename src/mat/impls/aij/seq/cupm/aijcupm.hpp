@@ -97,21 +97,21 @@ __global__ static void MatAddCOOValues(const PetscScalar kv[], PetscCount nnz, c
 }
 
 // Shared __global__ kernel: extract the CSR diagonal.
-__global__ void GetDiagonal_CSR(const PetscInt *row, const PetscInt *col, const PetscScalar *val, PetscInt len, PetscScalar *diag)
+__global__ void GetDiagonal_CSR(const PetscInt *row, const PetscInt *col, const PetscScalar *val, const PetscInt *cprow, PetscInt m, PetscScalar *diag)
 {
-  const size_t x = blockIdx.x * blockDim.x + threadIdx.x;
+  const size_t i = blockIdx.x * blockDim.x + threadIdx.x;
 
-  if (x < (size_t)len) {
-    const PetscInt rowx = row[x], num_non0_row = row[x + 1] - rowx;
+  if (i < (size_t)m) {
+    const PetscInt r = cprow != nullptr ? cprow[i] : (PetscInt)i;
     PetscScalar    d = 0.0;
 
-    for (PetscInt i = 0; i < num_non0_row; i++) {
-      if (col[i + rowx] == (PetscInt)x) {
-        d = val[i + rowx];
+    for (PetscInt k = row[i]; k < row[i + 1]; k++) {
+      if (col[k] == r) {
+        d = val[k];
         break;
       }
     }
-    diag[x] = d;
+    diag[r] = d;
   }
 }
 
@@ -543,15 +543,15 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
   /* GetDiagonal: kernel-based extraction of the CSR diagonal */
   static PetscErrorCode GetDiagonal(Mat A, Vec diag) noexcept
   {
-    MatStructType  *devstruct = (MatStructType *)A->spptr;
-    MultStructType *matstruct = (MultStructType *)devstruct->mat;
-    PetscScalar    *darray;
-    cupmStream_t    stream;
-
     PetscFunctionBegin;
     if (A->offloadmask == PETSC_OFFLOAD_BOTH || A->offloadmask == PETSC_OFFLOAD_GPU) {
-      PetscInt   n   = A->rmap->n;
-      CsrMatrix *mat = (CsrMatrix *)matstruct->mat;
+      MatStructType  *devstruct = (MatStructType *)A->spptr;
+      MultStructType *matstruct = devstruct->mat;
+      CsrMatrix      *mat       = (CsrMatrix *)matstruct->mat;
+      const PetscInt  n = A->rmap->n, m = mat->num_rows;
+      const PetscInt *cprow = matstruct->cprowIndices != nullptr ? matstruct->cprowIndices->data().get() : nullptr;
+      PetscScalar    *darray;
+      cupmStream_t    stream;
 
       PetscCheck(devstruct->format == (decltype(devstruct->format))Policy::storage_format_csr(), PETSC_COMM_SELF, PETSC_ERR_SUP, "Only CSR format supported");
       if (n > 0) {
@@ -559,8 +559,11 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
 
         PetscCall(Policy::VecGetArrayWrite(diag, &darray));
         PetscCall(GetHandles_(&dctx, &stream));
-        PetscCallCUPM(cupmLaunchKernel(GetDiagonal_CSR, (unsigned int)((n + 255) / 256), 256u, (size_t)0, stream, mat->row_offsets->data().get(), mat->column_indices->data().get(), mat->values->data().get(), n, darray));
-        PetscCallCUPM(cupmGetLastError());
+        if (matstruct->cprowIndices != nullptr) PetscCallCUPM(cupmMemsetAsync(darray, 0, n * sizeof(*darray), stream));
+        if (m > 0) {
+          PetscCallCUPM(cupmLaunchKernel(GetDiagonal_CSR, (unsigned int)((m + 255) / 256), 256u, (size_t)0, stream, mat->row_offsets->data().get(), mat->column_indices->data().get(), mat->values->data().get(), cprow, m, darray));
+          PetscCallCUPM(cupmGetLastError());
+        }
         PetscCall(Policy::VecRestoreArrayWrite(diag, &darray));
         PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
       }
