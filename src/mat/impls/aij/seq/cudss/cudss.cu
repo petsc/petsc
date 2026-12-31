@@ -4,7 +4,6 @@
 */
 
 #include <../src/mat/impls/aij/seq/aij.h> /*I "petscmat.h" I*/
-#include <../src/mat/impls/aij/seq/seqcusparse/cusparsematimpl.h>
 #include <petsc/private/deviceimpl.h>
 #include <petsc/private/cupminterface.hpp>
 #include <cudss.h>
@@ -269,41 +268,24 @@ __global__ static void MatNarrowIndices_Kernel(PetscInt n, const PetscInt *src, 
 }
 #endif
 
-/* Return the device CSR arrays of A in d_row_32/d_col_32 (MATSEQAIJCUSPARSE with 32-bit PetscInt) or d_row_pi/d_col_pi, and d_val.
-   Leave the unused index pair unchanged. Reuse the arrays of a MATSEQAIJCUSPARSE matrix not bound to the CPU, else copy into buffers of lu.
-   With valuesOnly, copy only the values because the structure is unchanged since the symbolic phase. */
-static PetscErrorCode MatEnsureOnDevice_cuDSS(Mat A, Mat_cuDSS *lu, PetscBool valuesOnly, int **d_row_32, int **d_col_32, PetscInt **d_row_pi, PetscInt **d_col_pi, PetscScalar **d_val)
+// The symbolic phase requests both index arrays. The numeric phase only needs the values.
+static PetscErrorCode MatEnsureOnDevice_cuDSS(Mat A, Mat_cuDSS *lu, const PetscInt **i, const PetscInt **j, PetscScalar **d_val)
 {
   PetscFunctionBegin;
-  if (lu->ownDeviceCSR == PETSC_FALSE) {
-    Mat_SeqAIJCUSPARSE           *cusparsestruct;
-    Mat_SeqAIJCUSPARSEMultStruct *matstruct;
-    CsrMatrix                    *csr;
-
-    PetscCall(MatSeqAIJCUSPARSECopyToGPU(A));
-    cusparsestruct = (Mat_SeqAIJCUSPARSE *)A->spptr;
-    matstruct      = (Mat_SeqAIJCUSPARSEMultStruct *)cusparsestruct->mat;
-    csr            = (CsrMatrix *)matstruct->mat;
-#if PetscDefined(USE_64BIT_INDICES)
-    *d_row_pi = thrust::raw_pointer_cast(csr->row_offsets->data());
-    *d_col_pi = thrust::raw_pointer_cast(csr->column_indices->data());
-#else
-    *d_row_32 = thrust::raw_pointer_cast(csr->row_offsets->data());
-    *d_col_32 = thrust::raw_pointer_cast(csr->column_indices->data());
-#endif
-    *d_val = (PetscScalar *)thrust::raw_pointer_cast(csr->values->data());
-  } else {
+  if (lu->ownDeviceCSR == PETSC_FALSE) PetscCall(MatSeqAIJGetCSRAndMemType(A, i, j, d_val, NULL));
+  else {
     Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data;
     const PetscScalar *aa;
     PetscDeviceContext dctx;
     cudaStream_t       stream;
 
     PetscCall(MatCUDSSGetContext(&dctx, &stream));
-    if (valuesOnly == PETSC_FALSE) {
-      // Symbolic phase: upload structure (row offsets + column indices)
+    if (i != NULL) {
       PetscCallCUDA(cudaMemcpyAsync(lu->d_row_offsets, a->i, (lu->n + 1) * sizeof(PetscInt), cudaMemcpyHostToDevice, stream));
       PetscCallCUDA(cudaMemcpyAsync(lu->d_col_indices, a->j, lu->nnz * sizeof(PetscInt), cudaMemcpyHostToDevice, stream));
       PetscCall(PetscLogCpuToGpu((lu->n + 1) * sizeof(PetscInt) + lu->nnz * sizeof(PetscInt)));
+      *i = lu->d_row_offsets;
+      *j = lu->d_col_indices;
     }
     // MatSeqAIJGetArrayRead(), unlike a->a, syncs device values of derived types to the host
     PetscCall(MatSeqAIJGetArrayRead(A, &aa));
@@ -311,9 +293,7 @@ static PetscErrorCode MatEnsureOnDevice_cuDSS(Mat A, Mat_cuDSS *lu, PetscBool va
     PetscCall(PetscDeviceContextSynchronize(dctx));
     PetscCall(MatSeqAIJRestoreArrayRead(A, &aa));
     PetscCall(PetscLogCpuToGpu(lu->nnz * sizeof(PetscScalar)));
-    *d_row_pi = lu->d_row_offsets;
-    *d_col_pi = lu->d_col_indices;
-    *d_val    = lu->d_values;
+    *d_val = lu->d_values;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -323,8 +303,7 @@ static PetscErrorCode MatFactorSymbolic_cuDSS(Mat F, Mat A, IS perm, cudssMatrix
   Mat_cuDSS         *lu = (Mat_cuDSS *)F->data;
   Mat_SeqAIJ        *a  = (Mat_SeqAIJ *)A->data;
   PetscInt           m = A->rmap->n, n = A->cmap->n, nnz = a->nz;
-  PetscInt          *d_row_pi = NULL, *d_col_pi = NULL; // PetscInt-width path
-  int               *d_row_32 = NULL, *d_col_32 = NULL; // MATSEQAIJCUSPARSE path with 32-bit PetscInt
+  const PetscInt    *d_row_pi, *d_col_pi;
   void              *d_row, *d_col;
   PetscScalar       *d_val = NULL;
   PetscBool          isCUSPARSE;
@@ -360,19 +339,21 @@ static PetscErrorCode MatFactorSymbolic_cuDSS(Mat F, Mat A, IS perm, cudssMatrix
 
   PetscCallCUDSS(cudssSetStream(lu->handle, stream));
 
-  PetscCall(MatEnsureOnDevice_cuDSS(A, lu, PETSC_FALSE, &d_row_32, &d_col_32, &d_row_pi, &d_col_pi, &d_val));
+  PetscCall(MatEnsureOnDevice_cuDSS(A, lu, &d_row_pi, &d_col_pi, &d_val));
 #if PetscDefined(USE_64BIT_INDICES)
   // Narrow the 64-bit PetscInt CSR index arrays to 32-bit on the device
   PetscCheck(nnz <= INT_MAX && m < INT_MAX, PETSC_COMM_SELF, PETSC_ERR_SUP, "cuDSS requires 32-bit CSR indices; matrix has m=%" PetscInt_FMT ", nnz=%" PetscInt_FMT " > INT_MAX", m, nnz);
   PetscCallCUDA(cudaMalloc((void **)&lu->d_row_i32, (m + 1) * sizeof(int)));
-  PetscCallCUDA(cudaMalloc((void **)&lu->d_col_i32, nnz * sizeof(int)));
   PetscCall(Petsc::device::cupm::impl::Interface<Petsc::device::cupm::DeviceType::CUDA>::PetscCUPMLaunchKernel1D(m + 1, 0, stream, MatNarrowIndices_Kernel, m + 1, d_row_pi, lu->d_row_i32));
-  if (nnz > 0) PetscCall(Petsc::device::cupm::impl::Interface<Petsc::device::cupm::DeviceType::CUDA>::PetscCUPMLaunchKernel1D(nnz, 0, stream, MatNarrowIndices_Kernel, nnz, d_col_pi, lu->d_col_i32));
+  if (nnz > 0) {
+    PetscCallCUDA(cudaMalloc((void **)&lu->d_col_i32, nnz * sizeof(int)));
+    PetscCall(Petsc::device::cupm::impl::Interface<Petsc::device::cupm::DeviceType::CUDA>::PetscCUPMLaunchKernel1D(nnz, 0, stream, MatNarrowIndices_Kernel, nnz, d_col_pi, lu->d_col_i32));
+  }
   d_row = lu->d_row_i32;
   d_col = lu->d_col_i32;
 #else
-  d_row = d_row_32 != NULL ? (void *)d_row_32 : (void *)d_row_pi;
-  d_col = d_col_32 != NULL ? (void *)d_col_32 : (void *)d_col_pi;
+  d_row = const_cast<PetscInt *>(d_row_pi);
+  d_col = const_cast<PetscInt *>(d_col_pi);
 #endif
   PetscCallCUDSS(cudssMatrixCreateCsr(&lu->cudss_A, m, n, nnz, d_row, NULL, d_col, d_val, CUDSS_R_32I, CUDSS_R_32I, CUDSS_SCALAR_TYPE, mtype, mview, CUDSS_BASE_ZERO));
 
@@ -555,11 +536,9 @@ static PetscErrorCode MatMatSolve_cuDSS(Mat F, Mat B, Mat Y)
 
 static PetscErrorCode MatFactorNumeric_cuDSS(Mat F, Mat A, const MatFactorInfo *info)
 {
-  Mat_cuDSS         *lu       = (Mat_cuDSS *)F->data;
-  int               *d_row_32 = NULL, *d_col_32 = NULL;
+  Mat_cuDSS         *lu         = (Mat_cuDSS *)F->data;
   int                cudss_info = 0;
-  PetscInt          *d_row_pi = NULL, *d_col_pi = NULL;
-  PetscScalar       *d_val = NULL;
+  PetscScalar       *d_val      = NULL;
   size_t             nwritten;
   PetscDeviceContext dctx;
   cudaStream_t       stream;
@@ -569,7 +548,7 @@ static PetscErrorCode MatFactorNumeric_cuDSS(Mat F, Mat A, const MatFactorInfo *
     F->assembled = PETSC_TRUE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  PetscCall(MatEnsureOnDevice_cuDSS(A, lu, PETSC_TRUE, &d_row_32, &d_col_32, &d_row_pi, &d_col_pi, &d_val));
+  PetscCall(MatEnsureOnDevice_cuDSS(A, lu, NULL, NULL, &d_val));
   PetscCallCUDSS(cudssMatrixSetValues(lu->cudss_A, d_val));
   PetscCall(MatCUDSSGetContext(&dctx, &stream));
   PetscCallCUDSS(cudssSetStream(lu->handle, stream));
