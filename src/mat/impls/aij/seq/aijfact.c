@@ -519,6 +519,9 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_inplace(Mat B, Mat A, const MatFactorIn
 }
 
 static PetscErrorCode MatSolve_SeqAIJ_InplaceWithPerm(Mat, Vec, Vec);
+static PetscErrorCode MatSolveAdd_SeqAIJ_InplaceWithPerm(Mat, Vec, Vec, Vec);
+static PetscErrorCode MatSolveTranspose_SeqAIJ_InplaceWithPerm(Mat, Vec, Vec);
+static PetscErrorCode MatSolveTransposeAdd_SeqAIJ_InplaceWithPerm(Mat, Vec, Vec, Vec);
 
 /*
    This routine implements inplace ILU(0) with row or/and column permutations.
@@ -680,9 +683,9 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_InplaceWithPerm(Mat B, Mat A, const Mat
   PetscCall(ISRestoreIndices(isrow, &r));
 
   A->ops->solve             = MatSolve_SeqAIJ_InplaceWithPerm;
-  A->ops->solveadd          = MatSolveAdd_SeqAIJ_inplace;
-  A->ops->solvetranspose    = MatSolveTranspose_SeqAIJ_inplace;
-  A->ops->solvetransposeadd = MatSolveTransposeAdd_SeqAIJ_inplace;
+  A->ops->solveadd          = MatSolveAdd_SeqAIJ_InplaceWithPerm;
+  A->ops->solvetranspose    = MatSolveTranspose_SeqAIJ_InplaceWithPerm;
+  A->ops->solvetransposeadd = MatSolveTransposeAdd_SeqAIJ_InplaceWithPerm;
 
   A->assembled    = PETSC_TRUE;
   A->preallocated = PETSC_TRUE;
@@ -1077,58 +1080,63 @@ static PetscErrorCode MatSolve_SeqAIJ_NaturalOrdering_inplace(Mat A, Vec bb, Vec
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode MatSolveAdd_SeqAIJ_inplace(Mat A, Vec bb, Vec yy, Vec xx)
+// In-place ILU with a permutation stores factor row i in the original row r[i]
+static inline PetscErrorCode MatSolveAdd_SeqAIJ_Inplace_OptionalFactorRowPermutation(Mat A, Vec bb, Vec yy, Vec xx, PetscBool usePermutedFactorRows)
 {
-  Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
-  IS                 iscol = a->col, isrow = a->row;
-  PetscInt           n = A->rmap->n, nz;
-  const PetscInt    *rout, *cout, *r, *c, *vi, *ai = a->i, *aj = a->j, *adiag;
-  PetscScalar       *x, *tmp, sum;
+  Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data;
+  const PetscInt     n = A->rmap->n;
+  const PetscInt    *r, *c, *ai = a->i, *aj = a->j, *diag;
+  PetscScalar       *x, *y, *tmp = a->solve_work;
   const PetscScalar *b;
-  const MatScalar   *aa, *v;
+  const MatScalar   *aa;
 
   PetscFunctionBegin;
-  if (yy != xx) PetscCall(VecCopy(yy, xx));
-
-  PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &adiag, NULL));
+  PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &diag, NULL));
   PetscCall(MatSeqAIJGetArrayRead(A, &aa));
   PetscCall(VecGetArrayRead(bb, &b));
-  PetscCall(VecGetArray(xx, &x));
-  tmp = a->solve_work;
-
-  PetscCall(ISGetIndices(isrow, &rout));
-  r = rout;
-  PetscCall(ISGetIndices(iscol, &cout));
-  c = cout + (n - 1);
+  PetscCall(ISGetIndices(a->row, &r));
+  PetscCall(ISGetIndices(a->col, &c));
 
   /* forward solve the lower triangular */
-  tmp[0] = b[*r++];
-  for (PetscInt i = 1; i < n; i++) {
-    v   = aa + ai[i];
-    vi  = aj + ai[i];
-    nz  = adiag[i] - ai[i];
-    sum = b[*r++];
-    for (PetscInt j = 0; j < nz; j++) sum -= v[j] * tmp[vi[j]];
+  for (PetscInt i = 0; i < n; i++) {
+    const PetscInt row = usePermutedFactorRows == PETSC_TRUE ? r[i] : i;
+    PetscScalar    sum = b[r[i]];
+
+    for (PetscInt j = ai[row]; j < diag[row]; j++) sum -= aa[j] * tmp[aj[j]];
     tmp[i] = sum;
   }
+  PetscCall(VecRestoreArrayRead(bb, &b));
 
   /* backward solve the upper triangular */
+  PetscCall(VecGetArrayPair(yy, xx, &y, &x));
   for (PetscInt i = n - 1; i >= 0; i--) {
-    v   = aa + adiag[i] + 1;
-    vi  = aj + adiag[i] + 1;
-    nz  = ai[i + 1] - adiag[i] - 1;
-    sum = tmp[i];
-    for (PetscInt j = 0; j < nz; j++) sum -= v[j] * tmp[vi[j]];
-    tmp[i] = sum * aa[adiag[i]];
-    x[*c--] += tmp[i];
-  }
+    const PetscInt row = usePermutedFactorRows == PETSC_TRUE ? r[i] : i;
+    PetscScalar    sum = tmp[i];
 
+    for (PetscInt j = diag[row] + 1; j < ai[row + 1]; j++) sum -= aa[j] * tmp[aj[j]];
+    tmp[i]  = sum * aa[diag[row]];
+    x[c[i]] = y[c[i]] + tmp[i];
+  }
+  PetscCall(VecRestoreArrayPair(yy, xx, &y, &x));
+
+  PetscCall(ISRestoreIndices(a->row, &r));
+  PetscCall(ISRestoreIndices(a->col, &c));
   PetscCall(MatSeqAIJRestoreArrayRead(A, &aa));
-  PetscCall(ISRestoreIndices(isrow, &rout));
-  PetscCall(ISRestoreIndices(iscol, &cout));
-  PetscCall(VecRestoreArrayRead(bb, &b));
-  PetscCall(VecRestoreArray(xx, &x));
   PetscCall(PetscLogFlops(2.0 * a->nz));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode MatSolveAdd_SeqAIJ_inplace(Mat A, Vec bb, Vec yy, Vec xx)
+{
+  PetscFunctionBegin;
+  PetscCall(MatSolveAdd_SeqAIJ_Inplace_OptionalFactorRowPermutation(A, bb, yy, xx, PETSC_FALSE));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode MatSolveAdd_SeqAIJ_InplaceWithPerm(Mat A, Vec bb, Vec yy, Vec xx)
+{
+  PetscFunctionBegin;
+  PetscCall(MatSolveAdd_SeqAIJ_Inplace_OptionalFactorRowPermutation(A, bb, yy, xx, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1191,60 +1199,71 @@ PetscErrorCode MatSolveAdd_SeqAIJ(Mat A, Vec bb, Vec yy, Vec xx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode MatSolveTranspose_SeqAIJ_inplace(Mat A, Vec bb, Vec xx)
+static inline PetscErrorCode MatSolveTranspose_SeqAIJ_Inplace_OptionalFactorRowPermutation(Mat A, Vec bb, Vec zz, Vec xx, PetscBool usePermutedFactorRows)
 {
-  Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
-  IS                 iscol = a->col, isrow = a->row;
-  const PetscInt    *rout, *cout, *r, *c, *diag = a->diag, *ai = a->i, *aj = a->j, *vi;
-  PetscInt           n = A->rmap->n, nz;
-  PetscScalar       *x, *tmp, s1;
-  const MatScalar   *aa, *v;
+  Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data;
+  const PetscInt     n = A->rmap->n;
+  const PetscInt    *r, *c, *diag, *ai = a->i, *aj = a->j;
+  PetscScalar       *x, *tmp = a->solve_work;
+  const MatScalar   *aa;
   const PetscScalar *b;
 
   PetscFunctionBegin;
+  PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &diag, NULL));
   PetscCall(MatSeqAIJGetArrayRead(A, &aa));
   PetscCall(VecGetArrayRead(bb, &b));
-  PetscCall(VecGetArrayWrite(xx, &x));
-  tmp = a->solve_work;
+  PetscCall(ISGetIndices(a->row, &r));
+  PetscCall(ISGetIndices(a->col, &c));
 
-  PetscCall(ISGetIndices(isrow, &rout));
-  r = rout;
-  PetscCall(ISGetIndices(iscol, &cout));
-  c = cout;
-
-  /* copy the b into temp work space according to permutation */
   for (PetscInt i = 0; i < n; i++) tmp[i] = b[c[i]];
+  PetscCall(VecRestoreArrayRead(bb, &b));
 
   /* forward solve the U^T */
   for (PetscInt i = 0; i < n; i++) {
-    v  = aa + diag[i];
-    vi = aj + diag[i] + 1;
-    nz = ai[i + 1] - diag[i] - 1;
-    s1 = tmp[i];
-    s1 *= (*v++); /* multiply by inverse of diagonal entry */
-    for (PetscInt j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
-    tmp[i] = s1;
+    const PetscInt    row = usePermutedFactorRows == PETSC_TRUE ? r[i] : i;
+    const PetscScalar sum = tmp[i] * aa[diag[row]];
+
+    for (PetscInt j = diag[row] + 1; j < ai[row + 1]; j++) tmp[aj[j]] -= sum * aa[j];
+    tmp[i] = sum;
   }
 
   /* backward solve the L^T */
   for (PetscInt i = n - 1; i >= 0; i--) {
-    v  = aa + diag[i] - 1;
-    vi = aj + diag[i] - 1;
-    nz = diag[i] - ai[i];
-    s1 = tmp[i];
-    for (PetscInt j = 0; j > -nz; j--) tmp[vi[j]] -= s1 * v[j];
+    const PetscInt    row = usePermutedFactorRows == PETSC_TRUE ? r[i] : i;
+    const PetscScalar sum = tmp[i];
+
+    for (PetscInt j = diag[row] - 1; j >= ai[row]; j--) tmp[aj[j]] -= sum * aa[j];
   }
 
-  /* copy tmp into x according to permutation */
-  for (PetscInt i = 0; i < n; i++) x[r[i]] = tmp[i];
+  if (zz != NULL) {
+    PetscScalar *z;
 
-  PetscCall(ISRestoreIndices(isrow, &rout));
-  PetscCall(ISRestoreIndices(iscol, &cout));
+    PetscCall(VecGetArrayPair(zz, xx, &z, &x));
+    for (PetscInt i = 0; i < n; i++) x[r[i]] = z[r[i]] + tmp[i];
+    PetscCall(VecRestoreArrayPair(zz, xx, &z, &x));
+  } else {
+    PetscCall(VecGetArrayWrite(xx, &x));
+    for (PetscInt i = 0; i < n; i++) x[r[i]] = tmp[i];
+    PetscCall(VecRestoreArrayWrite(xx, &x));
+  }
+  PetscCall(ISRestoreIndices(a->row, &r));
+  PetscCall(ISRestoreIndices(a->col, &c));
   PetscCall(MatSeqAIJRestoreArrayRead(A, &aa));
-  PetscCall(VecRestoreArrayRead(bb, &b));
-  PetscCall(VecRestoreArrayWrite(xx, &x));
+  PetscCall(PetscLogFlops(2.0 * a->nz - (zz != NULL ? 0 : n)));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
 
-  PetscCall(PetscLogFlops(2.0 * a->nz - A->cmap->n));
+PetscErrorCode MatSolveTranspose_SeqAIJ_inplace(Mat A, Vec bb, Vec xx)
+{
+  PetscFunctionBegin;
+  PetscCall(MatSolveTranspose_SeqAIJ_Inplace_OptionalFactorRowPermutation(A, bb, NULL, xx, PETSC_FALSE));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode MatSolveTranspose_SeqAIJ_InplaceWithPerm(Mat A, Vec bb, Vec xx)
+{
+  PetscFunctionBegin;
+  PetscCall(MatSolveTranspose_SeqAIJ_Inplace_OptionalFactorRowPermutation(A, bb, NULL, xx, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1308,59 +1327,15 @@ PetscErrorCode MatSolveTranspose_SeqAIJ(Mat A, Vec bb, Vec xx)
 
 PetscErrorCode MatSolveTransposeAdd_SeqAIJ_inplace(Mat A, Vec bb, Vec zz, Vec xx)
 {
-  Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
-  IS                 iscol = a->col, isrow = a->row;
-  const PetscInt    *rout, *cout, *r, *c, *diag = a->diag, *ai = a->i, *aj = a->j, *vi;
-  PetscInt           n = A->rmap->n, nz;
-  PetscScalar       *x, *tmp, s1;
-  const MatScalar   *aa, *v;
-  const PetscScalar *b;
-
   PetscFunctionBegin;
-  if (zz != xx) PetscCall(VecCopy(zz, xx));
-  PetscCall(MatSeqAIJGetArrayRead(A, &aa));
-  PetscCall(VecGetArrayRead(bb, &b));
-  PetscCall(VecGetArray(xx, &x));
-  tmp = a->solve_work;
+  PetscCall(MatSolveTranspose_SeqAIJ_Inplace_OptionalFactorRowPermutation(A, bb, zz, xx, PETSC_FALSE));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
 
-  PetscCall(ISGetIndices(isrow, &rout));
-  r = rout;
-  PetscCall(ISGetIndices(iscol, &cout));
-  c = cout;
-
-  /* copy the b into temp work space according to permutation */
-  for (PetscInt i = 0; i < n; i++) tmp[i] = b[c[i]];
-
-  /* forward solve the U^T */
-  for (PetscInt i = 0; i < n; i++) {
-    v  = aa + diag[i];
-    vi = aj + diag[i] + 1;
-    nz = ai[i + 1] - diag[i] - 1;
-    s1 = tmp[i];
-    s1 *= (*v++); /* multiply by inverse of diagonal entry */
-    for (PetscInt j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
-    tmp[i] = s1;
-  }
-
-  /* backward solve the L^T */
-  for (PetscInt i = n - 1; i >= 0; i--) {
-    v  = aa + diag[i] - 1;
-    vi = aj + diag[i] - 1;
-    nz = diag[i] - ai[i];
-    s1 = tmp[i];
-    for (PetscInt j = 0; j > -nz; j--) tmp[vi[j]] -= s1 * v[j];
-  }
-
-  /* copy tmp into x according to permutation */
-  for (PetscInt i = 0; i < n; i++) x[r[i]] += tmp[i];
-
-  PetscCall(ISRestoreIndices(isrow, &rout));
-  PetscCall(ISRestoreIndices(iscol, &cout));
-  PetscCall(MatSeqAIJRestoreArrayRead(A, &aa));
-  PetscCall(VecRestoreArrayRead(bb, &b));
-  PetscCall(VecRestoreArray(xx, &x));
-
-  PetscCall(PetscLogFlops(2.0 * a->nz - A->cmap->n));
+static PetscErrorCode MatSolveTransposeAdd_SeqAIJ_InplaceWithPerm(Mat A, Vec bb, Vec zz, Vec xx)
+{
+  PetscFunctionBegin;
+  PetscCall(MatSolveTranspose_SeqAIJ_Inplace_OptionalFactorRowPermutation(A, bb, zz, xx, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
