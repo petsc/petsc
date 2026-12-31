@@ -2894,23 +2894,27 @@ static PetscErrorCode MatAXPY_SeqAIJCUSPARSE(Mat Y, PetscScalar a, Mat X, MatStr
     if (str == SUBSET_NONZERO_PATTERN) {
       PetscScalar       *ay, b = 1.0;
       const PetscScalar *ax;
+      const PetscInt    *xi, *xj, *yi, *yj;
       size_t             bufferSize;
       void              *buffer;
 
+      // csrgeam2() needs full row offsets because X and Y can compress different rows
+      PetscCall(MatSeqAIJCUSPARSEGetIJ(X, PETSC_FALSE, &xi, &xj));
+      PetscCall(MatSeqAIJCUSPARSEGetIJ(Y, PETSC_FALSE, &yi, &yj));
       PetscCall(MatSeqAIJCUSPARSEGetArrayRead(X, &ax));
       PetscCall(MatSeqAIJCUSPARSEGetArray(Y, &ay));
-      PetscCallCUSPARSE(cusparse_csr_spgeam_bufferSize(handle, Y->rmap->n, Y->cmap->n, &a, cx->mat->descr, x->nz, ax, csrx->row_offsets->data().get(), csrx->column_indices->data().get(), &b, cy->mat->descr, y->nz, ay, csry->row_offsets->data().get(),
-                                                       csry->column_indices->data().get(), cy->mat->descr, ay, csry->row_offsets->data().get(), csry->column_indices->data().get(), &bufferSize));
+      PetscCallCUSPARSE(cusparse_csr_spgeam_bufferSize(handle, Y->rmap->n, Y->cmap->n, &a, cx->mat->descr, x->nz, ax, xi, xj, &b, cy->mat->descr, y->nz, ay, yi, yj, cy->mat->descr, ay, yi, yj, &bufferSize));
       PetscCallCUDA(cudaMalloc(&buffer, bufferSize));
       PetscCall(PetscLogGpuTimeBegin());
-      PetscCallCUSPARSE(cusparse_csr_spgeam(handle, Y->rmap->n, Y->cmap->n, &a, cx->mat->descr, x->nz, ax, csrx->row_offsets->data().get(), csrx->column_indices->data().get(), &b, cy->mat->descr, y->nz, ay, csry->row_offsets->data().get(),
-                                            csry->column_indices->data().get(), cy->mat->descr, ay, csry->row_offsets->data().get(), csry->column_indices->data().get(), buffer));
+      PetscCallCUSPARSE(cusparse_csr_spgeam(handle, Y->rmap->n, Y->cmap->n, &a, cx->mat->descr, x->nz, ax, xi, xj, &b, cy->mat->descr, y->nz, ay, yi, yj, cy->mat->descr, ay, const_cast<PetscInt *>(yi), const_cast<PetscInt *>(yj), buffer));
       PetscCall(PetscLogGpuFlops(x->nz + y->nz));
       PetscCall(PetscLogGpuTimeEnd());
       PetscCallCUDA(cudaFree(buffer));
 
       PetscCall(MatSeqAIJCUSPARSERestoreArrayRead(X, &ax));
       PetscCall(MatSeqAIJCUSPARSERestoreArray(Y, &ay));
+      PetscCall(MatSeqAIJCUSPARSERestoreIJ(Y, PETSC_FALSE, &yi, &yj));
+      PetscCall(MatSeqAIJCUSPARSERestoreIJ(X, PETSC_FALSE, &xi, &xj));
     } else
 #endif
       if (str == SAME_NONZERO_PATTERN) {
