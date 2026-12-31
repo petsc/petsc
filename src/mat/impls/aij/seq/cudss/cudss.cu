@@ -457,9 +457,7 @@ static PetscErrorCode MatSolve_cuDSS(Mat F, Vec b, Vec x)
     if (PetscMemTypeDevice(bmtype) == PETSC_TRUE) PetscCall(VecDuplicate(b, &bcu)); // keep the conjugated copy on the device
     else {
       PetscCall(PetscInfo(F, "Copying b from host to temporary VECCUDA; consider using a device Vec for better performance\n"));
-      PetscCall(VecCreate(PetscObjectComm((PetscObject)b), &bcu));
-      PetscCall(VecSetSizes(bcu, b->map->n, b->map->N));
-      PetscCall(VecSetType(bcu, VECCUDA));
+      PetscCall(VecCreateSeqCUDA(PETSC_COMM_SELF, lu->n, &bcu));
     }
     PetscCall(VecCopy(b, bcu));
     if (conjugate == PETSC_TRUE) PetscCall(VecConjugate(bcu));
@@ -468,9 +466,7 @@ static PetscErrorCode MatSolve_cuDSS(Mat F, Vec b, Vec x)
   PetscCall(VecGetArrayWriteAndMemType(x, &xarray, &xmtype));
   if (PetscMemTypeDevice(xmtype) == PETSC_FALSE) {
     PetscCall(VecRestoreArrayWriteAndMemType(x, &xarray));
-    PetscCall(VecCreate(PetscObjectComm((PetscObject)x), &xcu));
-    PetscCall(VecSetSizes(xcu, x->map->n, x->map->N));
-    PetscCall(VecSetType(xcu, VECCUDA));
+    PetscCall(VecCreateSeqCUDA(PETSC_COMM_SELF, lu->n, &xcu));
     PetscCall(VecCUDAGetArrayWrite(xcu, &xarray));
   }
   PetscCallCUDSS(cudssMatrixSetValues(lu->cudss_b, (void *)barray));
