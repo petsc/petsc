@@ -4346,7 +4346,7 @@ PetscErrorCode MatSeqAIJRestoreArrayWrite(Mat A, PetscScalar *array[])
 . mat - a matrix of type `MATSEQAIJ` or its subclasses
 
   Output Parameters:
-+ i     - row map array of the matrix
++ i     - row offsets of the matrix, of length $m + 1$ where $m$ is the number of rows
 . j     - column index array of the matrix
 . a     - data array of the matrix
 - mtype - memory type of the arrays

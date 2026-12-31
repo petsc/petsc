@@ -324,20 +324,18 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  /* MatSeqAIJGetIJ: return device CSR row-pointer and column-index arrays */
-  static PetscErrorCode GetIJ(Mat A, PetscBool compressed, const PetscInt **i, const PetscInt **j) noexcept
+  // Only MatSeqAIJCUSPARSEGetIJ() and MatSeqAIJHIPSPARSEGetIJ() can request compressed row offsets
+  static PetscErrorCode GetCSRAndMemType(Mat A, PetscBool compressed, const PetscInt **i, const PetscInt **j, PetscScalar **values, PetscMemType *mtype) noexcept
   {
-    MatStructType     *cusp = (MatStructType *)A->spptr;
-    Mat_SeqAIJ        *a    = (Mat_SeqAIJ *)A->data;
-    CsrMatrix         *csr;
-    cupmStream_t       stream;
-    PetscDeviceContext dctx;
+    MatStructType *cusp = (MatStructType *)A->spptr;
+    Mat_SeqAIJ    *a    = (Mat_SeqAIJ *)A->data;
+    CsrMatrix     *csr;
 
     PetscFunctionBegin;
-    PetscCall(GetHandles_(&dctx, &stream));
     PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
-    if (i == nullptr || j == nullptr) PetscFunctionReturn(PETSC_SUCCESS);
     PetscCheckTypeName(A, Policy::mat_type_name);
+    PetscCheck(A->factortype == MAT_FACTOR_NONE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
+    PetscCheck(cusp != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Missing device matrix");
     PetscCheck(cusp->format != (decltype(cusp->format))Policy::storage_format_ell() && cusp->format != (decltype(cusp->format))Policy::storage_format_hyb(), PETSC_COMM_SELF, PETSC_ERR_SUP, "Not implemented");
     PetscCall(Policy::CopyToGPU(A));
     PetscCheck(cusp->mat != nullptr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing MultStruct");
@@ -345,6 +343,10 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     if (i != nullptr) {
       if (compressed == PETSC_FALSE && a->compressedrow.use == PETSC_TRUE) { /* need full row offset */
         if (cusp->rowoffsets_gpu == nullptr) {
+          cupmStream_t       stream;
+          PetscDeviceContext dctx;
+
+          PetscCall(GetHandles_(&dctx, &stream));
 #if THRUST_VERSION >= 300100
           cusp->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1, thrust::default_init);
 #else
@@ -358,6 +360,8 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
       } else *i = csr->row_offsets->data().get();
     }
     if (j != nullptr) *j = csr->column_indices->data().get();
+    if (values != nullptr) *values = csr->values->data().get();
+    if (mtype != nullptr) *mtype = PETSC_MEMTYPE_CUPM();
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 

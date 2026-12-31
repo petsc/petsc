@@ -1590,21 +1590,7 @@ static PetscErrorCode MatSeqAIJRestoreArrayWrite_SeqAIJCUSPARSE(Mat A, PetscScal
 
 static PetscErrorCode MatSeqAIJGetCSRAndMemType_SeqAIJCUSPARSE(Mat A, const PetscInt **i, const PetscInt **j, PetscScalar **a, PetscMemType *mtype)
 {
-  Mat_SeqAIJCUSPARSE *cusp;
-  CsrMatrix          *matrix;
-
-  PetscFunctionBegin;
-  PetscCall(MatSeqAIJCUSPARSECopyToGPU(A));
-  PetscCheck(A->factortype == MAT_FACTOR_NONE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
-  cusp = static_cast<Mat_SeqAIJCUSPARSE *>(A->spptr);
-  PetscCheck(cusp != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "cusp is NULL");
-  matrix = (CsrMatrix *)cusp->mat->mat;
-
-  if (i != nullptr) *i = matrix->row_offsets->data().get();
-  if (j != nullptr) *j = matrix->column_indices->data().get();
-  if (a != nullptr) *a = matrix->values->data().get();
-  if (mtype != nullptr) *mtype = PETSC_MEMTYPE_CUDA;
-  PetscFunctionReturn(PETSC_SUCCESS);
+  return MatSeqAIJCUSPARSE_CUPM_t::GetCSRAndMemType(A, PETSC_FALSE, i, j, a, mtype);
 }
 
 PETSC_INTERN PetscErrorCode MatSeqAIJCUSPARSECopyToGPU(Mat A)
@@ -3276,7 +3262,7 @@ static PetscErrorCode MatSetValuesCOO_SeqAIJCUSPARSE(Mat A, const PetscScalar v[
 PetscErrorCode MatSeqAIJCUSPARSEGetIJ(Mat A, PetscBool compressed, const PetscInt *i[], const PetscInt *j[])
 {
   PetscFunctionBegin;
-  PetscCall(MatSeqAIJCUSPARSE_CUPM_t::GetIJ(A, compressed, i, j));
+  PetscCall(MatSeqAIJCUSPARSE_CUPM_t::GetCSRAndMemType(A, compressed, i, j, nullptr, nullptr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
