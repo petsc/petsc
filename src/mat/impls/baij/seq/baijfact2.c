@@ -102,7 +102,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_15_NaturalOrdering(Mat B, Mat A, const
   PetscCall(PetscFree2(rtmp, mwork));
 
   C->ops->solve          = MatSolve_SeqBAIJ_15_NaturalOrdering_ver1;
-  C->ops->solvetranspose = MatSolve_SeqBAIJ_N_NaturalOrdering;
+  C->ops->solvetranspose = MatSolveTranspose_SeqBAIJ_N;
   C->assembled           = PETSC_TRUE;
 
   PetscCall(PetscLogFlops(1.333333333333 * bs * bs2 * b->mbs)); /* from inverting diagonal blocks */
