@@ -29,8 +29,19 @@
   - orthogonal changes in one commit
   - commits split too finely
   - whether one squashed commit fits better
-- Check each message against Sections 4 and 5 of clean-commits and the writing rules in `AGENTS.md`: the subject, a body that gives the important notes on the changes accurately, line limits, and trailers. Do not flag a body for omitting a trivial detail.
-- A commit finding names the commit (short SHA and subject), the rule it breaks, and the fix: the restructuring, or the replacement message in full. It is Style when it breaks a stated rule, and LOW when it only improves wording. Report every commit finding in the Commits section, including LOW ones and spelling or grammar errors in commit messages.
+- Check each message against the explicit rules in Sections 4 and 5 of clean-commits and in
+  `AGENTS.md`. If the two texts differ, follow `AGENTS.md` and report the difference. Do not infer
+  additional requirements from existing commits. Check the subject format and length, the body
+  content and wrapping, the console evidence for bug fixes, and the trailer preservation and LLM
+  attribution.
+- Do not flag a message for omitting a body or detail that these rules allow the author to omit.
+- For each finding, name the commit by short SHA and subject. For a Style finding, name the
+  explicit rule. For a LOW finding, state the wording problem. Provide the restructuring or the
+  complete replacement message.
+- Use Style for a violation of an explicit rule. Do not assign a severity to spelling or grammar
+  errors unless they make the text factually wrong. Use LOW only when the message follows every
+  explicit rule but its wording can improve. Report every commit finding in the Commits section,
+  including LOW findings and spelling or grammar errors in commit messages.
 
 #### Classify findings
 
@@ -81,7 +92,16 @@ and is proportionate to the impact.
 - For each finding, explain the problem, required evidence, and suggested fix in complete prose. Include severity and every occurrence's `file:line` within the reviewed diff. Number lines as in the file at `SRC_SHA` or `MR_HEAD_SHA` (the new side of the diff), not as in `DIFF_FILE`.
 - When a finding has a small, unambiguous fix, follow the explanation with a fenced `diff` block showing the minimal patch against the reviewed revision. Include necessary companion changes, or explicitly identify any omitted ones. Distinguish verification of the finding from testing the proposed patch; label untested patches. If the fix requires an unresolved design decision, explain the required change without inventing a patch.
 - In **Spelling and grammar**, give each error's `file:line`, numbered the same way, the incorrect text, and the correction. Do not include these errors in the LOW count. If there are none, say exactly that.
-- In **Commits**, start with one line that recommends one squashed commit or a series. Then give a table with one row per commit in order and the columns Commit (short SHA and subject), Action, and Reason. Action is one of `ok`, `fix message`, `squash into <sha>`, `split`, or `reorder`. Reason names the rule broken. Put each replacement message in its own code block below the table. If any commit needs a change, end the section by suggesting the clean-commits skill to apply the fixes. If the series needs no change, say exactly that.
+- In **Commits**:
+  - Start with one line that recommends one squashed commit or a series.
+  - Give a table with one row per commit in order. Use the columns Commit (short SHA and
+    subject), Action, and Reason.
+  - Set Action to one of `ok`, `fix message`, `squash into <sha>`, `split`, or `reorder`.
+  - Set Reason to `none` for `ok`. For any other Action, name the explicit rule or wording problem.
+  - Put each replacement message in its own code block below the table.
+  - If any commit needs a change, end the section by suggesting the clean-commits skill to apply
+    the fixes.
+  - If the series needs no change, write: `The commit series needs no changes.`
 - List the LOW findings only in a LOW report that the calling skill asks for, or in a reply when the user asks for them. Include every LOW finding that the LOW count covers. State the count, then give each finding's `file:line`, the problem, and the suggested fix in complete prose. Add a `diff` block when the fix is small and unambiguous. If there are none, say exactly that.
 - **MR only:** in Coverage, include excluded temporary CI commits and any attribution limitations from Section 3, plus fetch warnings required by `identify.md`.
 - Include only findings, coverage, LOW counts, and information explicitly required by this procedure or the calling skill. Exclude praise, MR summaries, and design commentary. If there are no code findings at or above Style, say exactly that.

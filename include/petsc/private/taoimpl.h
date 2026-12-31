@@ -251,6 +251,7 @@ static inline PetscErrorCode TaoLogConvergenceHistory(Tao tao, PetscReal obj, Pe
 }
 
 PETSC_INTERN PetscErrorCode TaoTestGradient_Internal(Tao, Vec, Vec, PetscViewer, PetscViewer);
+PETSC_INTERN PetscErrorCode TaoGetGradientDirection_Internal(Tao, Vec *);
 
 typedef struct _TaoTermOps *TaoTermOps;
 

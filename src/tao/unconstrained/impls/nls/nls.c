@@ -42,6 +42,7 @@ static PetscErrorCode TaoSolve_NLS(Tao tao)
   PetscBool                    is_nash, is_stcg, is_gltr, is_bfgs, is_jacobi, is_symmetric, sym_set;
   KSPConvergedReason           ksp_reason;
   PC                           pc;
+  Vec                          gdir;
   TaoLineSearchConvergedReason ls_reason;
 
   PetscReal fmin, ftrial, f_full, prered, actred, kappa, sigma, tau, tau_1, tau_2, tau_max, tau_min, max_radius, f, fold, gdx, gnorm, pert, step = 1.0, norm_d = 0.0, e_min;
@@ -129,10 +130,11 @@ static PetscErrorCode TaoSolve_NLS(Tao tao)
           PetscCall(TaoComputeHessian(tao, tao->solution, tao->hessian, tao->hessian_pre));
           needH = 0;
         }
+        PetscCall(TaoGetGradientDirection_Internal(tao, &gdir));
 
         for (PetscInt i = 0; i < i_max; ++i) {
           PetscCall(VecCopy(tao->solution, nlsP->W));
-          PetscCall(VecAXPY(nlsP->W, -tao->trust / gnorm, tao->gradient));
+          PetscCall(VecAXPY(nlsP->W, -tao->trust / gnorm, gdir));
           PetscCall(TaoComputeObjective(tao, nlsP->W, &ftrial));
           if (PetscIsInfOrNanReal(ftrial) == PETSC_TRUE) tau = nlsP->gamma1_i;
           else {
@@ -141,8 +143,8 @@ static PetscErrorCode TaoSolve_NLS(Tao tao)
               sigma = -tao->trust / gnorm;
             }
 
-            PetscCall(MatMult(tao->hessian, tao->gradient, nlsP->D));
-            PetscCall(VecDot(tao->gradient, nlsP->D, &prered));
+            PetscCall(MatMult(tao->hessian, gdir, nlsP->D));
+            PetscCall(VecDot(gdir, nlsP->D, &prered));
 
             prered = tao->trust * (gnorm - 0.5 * tao->trust * prered / (gnorm * gnorm));
             actred = f - ftrial;
@@ -185,7 +187,7 @@ static PetscErrorCode TaoSolve_NLS(Tao tao)
 
         if (fmin < f) {
           f = fmin;
-          PetscCall(VecAXPY(tao->solution, sigma, tao->gradient));
+          PetscCall(VecAXPY(tao->solution, sigma, gdir));
           PetscCall(TaoComputeGradient(tao, tao->solution, tao->gradient));
 
           PetscCall(TaoGradientNorm(tao, tao->gradient, NORM_2, &gnorm));
@@ -796,9 +798,23 @@ static PetscErrorCode TaoView_NLS(Tao tao, PetscViewer viewer)
 
   Level: beginner
 
-  The various algorithmic factors can only be supplied via the options database
+  Notes:
+  The various algorithmic factors can only be supplied via the options database.
 
-.seealso: `Tao`, `TAONTR`, `TAONTL`, `TAONM`, `TaoType`, `TaoCreate()`
+  With `-tao_nls_init_type interpolation`, the default, the initial trust-region radius is chosen by taking trial steps along the
+  negative gradient $-g$. If a matrix $M$ has been provided with `TaoSetGradientNorm()`, these trial steps are along $-M g$ and the
+  size of the gradient is measured by $\sqrt{g^T M g}$, including in the convergence tests.
+
+  For problems where the inner product in the solution or *primal* space is defined by a matrix $N$, we usually want to define the
+  inner product between gradient vectors -- which live in the *dual* space -- by $M = N^{-1}$. See `TaoSetGradientNorm()`. The
+  initial trust-region radius is then measured in the primal norm.
+
+  $M$ does not affect the Newton direction or the fallback gradient direction. In particular,
+  the `KSP` determines the norm in which the radius bounds the Newton direction. By default this is the 2-norm, not the primal
+  norm. The two norms agree only with `-tao_nls_ksp_cg_tr_norm_type preconditioned` and a preconditioner whose application is
+  equivalent to applying $M$.
+
+.seealso: `Tao`, `TAONTR`, `TAONTL`, `TAONM`, `TaoType`, `TaoCreate()`, `TaoSetGradientNorm()`
 M*/
 
 PETSC_EXTERN PetscErrorCode TaoCreate_NLS(Tao tao)

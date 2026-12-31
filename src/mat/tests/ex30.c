@@ -12,14 +12,14 @@ directly.\n\n";
 int main(int argc, char **args)
 {
   Mat           C, A;
-  PetscInt      m = 5, n = 5, Ii, J, lf = 0;
+  PetscInt      m = 5, n = 5, Ii, J, lf = 0, bs;
   PetscBool     LU = PETSC_FALSE, CHOLESKY = PETSC_FALSE, TRIANGULAR = PETSC_FALSE, MATDSPL = PETSC_FALSE, flg, matordering, use_mkl_pardiso = PETSC_FALSE;
   PetscScalar   v;
   IS            row, col;
   PetscViewer   viewer1, viewer2;
   MatFactorInfo info;
   Vec           x, y, b, ytmp;
-  PetscReal     norm2, norm2_inplace, tol = 100. * PETSC_MACHINE_EPSILON;
+  PetscReal     norm2, norm2_inplace, norm2t, norm2t_inplace, tol = 100. * PETSC_MACHINE_EPSILON;
   PetscRandom   rdm;
   PetscMPIInt   size;
   char          pack[PETSC_MAX_PATH_LEN];
@@ -133,6 +133,9 @@ int main(int argc, char **args)
   PetscCall(MatSolve(A, b, y));
   PetscCall(VecAXPY(y, -1.0, x));
   PetscCall(VecNorm(y, NORM_2, &norm2));
+  PetscCall(MatSolveTranspose(A, b, y));
+  PetscCall(VecAXPY(y, -1.0, x));
+  PetscCall(VecNorm(y, NORM_2, &norm2t));
   PetscCall(MatDestroy(&A));
 
   /* Test in-place ILU(0) and compare it with the out-place ILU(0) */
@@ -147,6 +150,13 @@ int main(int argc, char **args)
     PetscCall(VecAXPY(y, -1.0, x));
     PetscCall(VecNorm(y, NORM_2, &norm2_inplace));
     PetscCheck(PetscAbs(norm2 - norm2_inplace) <= tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ILU(0) %g and in-place ILU(0) %g give different residuals", (double)norm2, (double)norm2_inplace);
+    // MatSolveTranspose() does not handle the permuted storage of in-place ILU(0) with a reordering
+    if (matordering == PETSC_FALSE) {
+      PetscCall(MatSolveTranspose(A, b, y));
+      PetscCall(VecAXPY(y, -1.0, x));
+      PetscCall(VecNorm(y, NORM_2, &norm2t_inplace));
+      PetscCheck(PetscAbs(norm2t - norm2t_inplace) <= tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ILU(0) %g and in-place ILU(0) %g give different transpose residuals", (double)norm2t, (double)norm2t_inplace);
+    }
     PetscCall(MatDestroy(&A));
   }
 
@@ -191,7 +201,9 @@ int main(int argc, char **args)
   if (lf == -1 && norm2 > tol) PetscCall(PetscPrintf(PETSC_COMM_SELF, " reordered SEQAIJ:   Cholesky/ICC levels %" PetscInt_FMT ", residual %g\n", lf, (double)norm2));
 
   /* Test in-place ICC(0) and compare it with the out-place ICC(0) */
-  if (CHOLESKY == PETSC_FALSE && lf == 0 && matordering == PETSC_FALSE) {
+  PetscCall(MatGetBlockSize(C, &bs));
+  // In-place ICC of MATSEQSBAIJ supports only block size 1
+  if (CHOLESKY == PETSC_FALSE && lf == 0 && matordering == PETSC_FALSE && bs == 1) {
     PetscCall(MatConvert(C, MATSBAIJ, MAT_INITIAL_MATRIX, &A));
     PetscCall(MatICCFactor(A, row, &info));
     /*
@@ -236,6 +248,11 @@ int main(int argc, char **args)
 
    test:
       suffix: 4
+
+   test:
+      suffix: baij_bs8
+      args: -mat_type seqbaij -mat_block_size 8 -m 8 -n 8
+      output_file: output/ex30_4.out
 
    test:
       suffix: 5

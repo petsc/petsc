@@ -37,7 +37,8 @@ PetscErrorCode MatSolveTranspose_SeqBAIJ_N_inplace(Mat A, Vec bb, Vec xx)
     vi = aj + a->diag[i] + 1;
     nz = ai[i + 1] - a->diag[i] - 1;
     while (nz--) {
-      PetscKernel_v_gets_v_minus_transA_times_w(bs, t + bs * (*vi++), v, t + i * bs);
+      PetscKernel_v_gets_v_minus_transA_times_w(bs, t + bs * (*vi), v, t + i * bs);
+      vi++;
       v += bs2;
     }
   }
@@ -48,7 +49,8 @@ PetscErrorCode MatSolveTranspose_SeqBAIJ_N_inplace(Mat A, Vec bb, Vec xx)
     vi = aj + ai[i];
     nz = a->diag[i] - ai[i];
     while (nz--) {
-      PetscKernel_v_gets_v_minus_transA_times_w(bs, t + bs * (*vi++), v, t + i * bs);
+      PetscKernel_v_gets_v_minus_transA_times_w(bs, t + bs * (*vi), v, t + i * bs);
+      vi++;
       v += bs2;
     }
   }
