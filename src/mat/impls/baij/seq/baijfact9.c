@@ -408,19 +408,24 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_5(Mat B, Mat A, const MatFactorInfo *i
 */
 PetscErrorCode MatILUFactorNumeric_SeqBAIJ_5_NaturalOrdering_inplace(Mat C, Mat A, const MatFactorInfo *info)
 {
-  Mat_SeqBAIJ *a = (Mat_SeqBAIJ *)A->data, *b = (Mat_SeqBAIJ *)C->data;
-  PetscInt     n  = a->mbs, nz, row;
-  PetscInt    *bi = b->i, *bj = b->j, *ajtmpold, *ajtmp;
-  PetscInt     ipvt[5];
-  PetscInt    *diag_offset = b->diag, *ai = a->i, *aj = a->j, *pj;
-  MatScalar   *pv, *v, *rtmp, *pc, *w, *x, *ba = b->a, *aa = a->a;
-  MatScalar    x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18, x19, x20, x21, x22, x23, x24, x25, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25;
-  MatScalar    m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24, m25;
-  MatScalar    work[25];
-  PetscReal    shift = info->shiftamount;
-  PetscBool    allowzeropivot, zeropivotdetected;
+  Mat_SeqBAIJ    *a = (Mat_SeqBAIJ *)A->data, *b = (Mat_SeqBAIJ *)C->data;
+  PetscInt        n  = a->mbs, nz, row;
+  PetscInt       *bi = b->i, *bj = b->j, *ajtmpold, *ajtmp;
+  PetscInt       *ai = a->i, *aj = a->j, *pj;
+  PetscInt        ipvt[5];
+  const PetscInt *diag_offset;
+  MatScalar      *pv, *v, *rtmp, *pc, *w, *x, *ba = b->a, *aa = a->a;
+  MatScalar       x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18, x19, x20, x21, x22, x23, x24, x25, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25;
+  MatScalar       m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24, m25;
+  MatScalar       work[25];
+  PetscReal       shift = info->shiftamount;
+  PetscBool       allowzeropivot, zeropivotdetected;
 
   PetscFunctionBegin;
+  // MatGetDiagonalMarkers_SeqBAIJ() assumes that a factored matrix already has diagonal markers
+  A->factortype = MAT_FACTOR_NONE;
+  PetscCall(MatGetDiagonalMarkers_SeqBAIJ(A, &diag_offset, NULL));
+  A->factortype  = MAT_FACTOR_ILU;
   allowzeropivot = PetscNot(A->erroriffailure);
   PetscCall(PetscMalloc1(25 * (n + 1), &rtmp));
   for (PetscInt i = 0; i < n; i++) {
