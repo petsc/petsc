@@ -2633,10 +2633,14 @@ static PetscErrorCode MatShift_MPIAIJ(Mat Y, PetscScalar a)
 
 static PetscErrorCode MatInvertVariableBlockDiagonal_MPIAIJ(Mat A, PetscInt nblocks, const PetscInt *bsizes, PetscScalar *diag)
 {
-  Mat_MPIAIJ *a = (Mat_MPIAIJ *)A->data;
+  Mat_MPIAIJ     *a              = (Mat_MPIAIJ *)A->data;
+  const PetscBool erroriffailure = a->A->erroriffailure;
 
   PetscFunctionBegin;
+  PetscCall(MatSetErrorIfFailure(a->A, A->erroriffailure));
   PetscCall(MatInvertVariableBlockDiagonal(a->A, nblocks, bsizes, diag));
+  PetscCall(MatSetErrorIfFailure(a->A, erroriffailure));
+  A->factorerrortype = a->A->factorerrortype;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

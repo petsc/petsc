@@ -37,7 +37,6 @@ struct PC_VPBJacobi_Kokkos {
   }
   // clang-format on
 
-private:
   PetscErrorCode BuildHelperArrays(const PetscInt *bsizes)
   {
     PetscInt *bs_h = bs_dual.view_host().data(), *bs2_h = bs2_dual.view_host().data(), *blkMap_h = blkMap_dual.view_host().data();
@@ -121,13 +120,14 @@ static PetscErrorCode PCApplyOrTranspose_VPBJacobi_Kokkos(PC pc, Vec x, Vec y)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode PCDestroy_VPBJacobi_Kokkos(PC pc)
+static PetscErrorCode PCReset_VPBJacobi_Kokkos(PC pc)
 {
   PC_VPBJacobi *jac = (PC_VPBJacobi *)pc->data;
 
   PetscFunctionBegin;
   PetscCallCXX(delete static_cast<PC_VPBJacobi_Kokkos *>(jac->spptr));
-  PetscCall(PCDestroy_VPBJacobi(pc));
+  jac->spptr = nullptr;
+  PetscCall(PCReset_VPBJacobi(pc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -135,7 +135,8 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Kokkos(PC pc, Mat diagVPB)
 {
   PC_VPBJacobi        *jac   = (PC_VPBJacobi *)pc->data;
   PC_VPBJacobi_Kokkos *pckok = static_cast<PC_VPBJacobi_Kokkos *>(jac->spptr);
-  PetscInt             nlocal, nblocks, nsize = 0;
+  PetscInt             nlocal, nblocks, nsize, max_bs = -1, min_bs = PETSC_INT_MAX;
+  PetscCount           count = 0;
   const PetscInt      *bsizes;
   PetscBool            ismpi;
   Mat                  A;
@@ -145,18 +146,16 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Kokkos(PC pc, Mat diagVPB)
   PetscCall(MatGetLocalSize(pc->pmat, &nlocal, NULL));
   PetscCheck(!nlocal || nblocks, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call MatSetVariableBlockSizes() before using PCVPBJACOBI");
 
-  if (jac->diag == nullptr) {
-    PetscInt max_bs = -1, min_bs = PETSC_INT_MAX;
-    for (PetscInt i = 0; i < nblocks; i++) {
-      min_bs = PetscMin(min_bs, bsizes[i]);
-      max_bs = PetscMax(max_bs, bsizes[i]);
-      nsize += bsizes[i] * bsizes[i];
-    }
-    jac->nblocks = nblocks;
-    jac->min_bs  = min_bs;
-    jac->max_bs  = max_bs;
+  for (PetscInt i = 0; i < nblocks; i++) {
+    min_bs = PetscMin(min_bs, bsizes[i]);
+    max_bs = PetscMax(max_bs, bsizes[i]);
+    count += (PetscCount)bsizes[i] * bsizes[i];
   }
+  jac->nblocks = nblocks;
+  jac->min_bs  = min_bs;
+  jac->max_bs  = max_bs;
 
+  PetscCall(PetscIntCast(count, &nsize));
   // If one calls MatSetVariableBlockSizes() multiple times and sizes have been changed (is it allowed?), we delete the old and rebuild anyway
   if (pckok != nullptr && (pckok->n != nlocal || pckok->nblocks != nblocks || pckok->nsize != nsize)) {
     PetscCallCXX(delete pckok);
@@ -167,7 +166,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Kokkos(PC pc, Mat diagVPB)
   if (pckok == nullptr) {
     PetscCallCXX(pckok = new PC_VPBJacobi_Kokkos(nlocal, nblocks, nsize, bsizes));
     jac->spptr = pckok;
-  }
+  } else PetscCall(pckok->BuildHelperArrays(bsizes)); // The same sizes may come in a different order
 
   // Extract diagonal blocks from the matrix and compute their inverse
   const auto &bs     = pckok->bs_dual.view_device();
@@ -181,9 +180,10 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Kokkos(PC pc, Mat diagVPB)
     A = ismpi == PETSC_TRUE ? static_cast<Mat_MPIAIJ *>(pc->pmat->data)->A : pc->pmat;
   }
   PetscCall(MatInvertVariableBlockDiagonal_SeqAIJKokkos(A, bs, bs2, blkMap, pckok->work, pckok->diag));
+  pc->failedreason        = PC_NOERROR; // The Kokkos inversion does not detect zero pivots
   pc->ops->apply          = PCApplyOrTranspose_VPBJacobi_Kokkos<PETSC_FALSE>;
   pc->ops->applytranspose = PCApplyOrTranspose_VPBJacobi_Kokkos<PETSC_TRUE>;
-  pc->ops->destroy        = PCDestroy_VPBJacobi_Kokkos;
+  pc->ops->reset          = PCReset_VPBJacobi_Kokkos;
   PetscCall(PetscLogGpuTimeEnd());
   PetscCall(PetscLogGpuFlops(pckok->setupFlops));
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -1692,6 +1692,7 @@ static PetscErrorCode MatShift_SeqAIJ(Mat A, PetscScalar v)
 */
 static PetscErrorCode MatInvertVariableBlockDiagonal_SeqAIJ(Mat A, PetscInt nblocks, const PetscInt *bsizes, PetscScalar *diag)
 {
+  Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data;
   PetscInt        n = A->rmap->n, ncnt = 0, *indx, bsizemax = 0, *v_pivots;
   PetscBool       allowzeropivot, zeropivotdetected = PETSC_FALSE;
   const PetscReal shift = 0.0;
@@ -1700,59 +1701,62 @@ static PetscErrorCode MatInvertVariableBlockDiagonal_SeqAIJ(Mat A, PetscInt nblo
   PetscScalar     work[25], *v_work;
 
   PetscFunctionBegin;
-  allowzeropivot = PetscNot(A->erroriffailure);
+  A->factorerrortype = MAT_FACTOR_NOERROR;
+  allowzeropivot     = PetscNot(A->erroriffailure);
   for (PetscInt i = 0; i < nblocks; i++) ncnt += bsizes[i];
   PetscCheck(ncnt == n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Total blocksizes %" PetscInt_FMT " doesn't match number matrix rows %" PetscInt_FMT, ncnt, n);
   for (PetscInt i = 0; i < nblocks; i++) bsizemax = PetscMax(bsizemax, bsizes[i]);
   PetscCall(PetscMalloc1(bsizemax, &indx));
   if (bsizemax > 7) PetscCall(PetscMalloc2(bsizemax, &v_work, bsizemax, &v_pivots));
   ncnt = 0;
+  // The inverse kernels divide by the zero pivots that they detect when allowzeropivot is PETSC_TRUE
+  PetscCall(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
   for (PetscInt i = 0; i < nblocks; i++) {
     for (PetscInt j = 0; j < bsizes[i]; j++) indx[j] = ncnt + j;
     PetscCall(MatGetValues(A, bsizes[i], indx, bsizes[i], indx, diag));
+    if (a->roworiented == PETSC_FALSE) PetscCall(PetscKernel_A_gets_transpose_A_N(diag, bsizes[i]));
     switch (bsizes[i]) {
+    case 0:
+      continue;
     case 1:
-      *diag = 1.0 / (*diag);
+      zeropivotdetected = *diag == 0.0 ? PETSC_TRUE : PETSC_FALSE;
+      PetscCheck(zeropivotdetected == PETSC_FALSE || allowzeropivot == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot in block %" PetscInt_FMT, i);
+      if (zeropivotdetected == PETSC_FALSE) *diag = 1.0 / (*diag);
       break;
     case 2:
       PetscCall(PetscKernel_A_gets_inverse_A_2(diag, shift, allowzeropivot, &zeropivotdetected));
-      if (zeropivotdetected == PETSC_TRUE) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
       PetscCall(PetscKernel_A_gets_transpose_A_2(diag));
       break;
     case 3:
       PetscCall(PetscKernel_A_gets_inverse_A_3(diag, shift, allowzeropivot, &zeropivotdetected));
-      if (zeropivotdetected == PETSC_TRUE) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
       PetscCall(PetscKernel_A_gets_transpose_A_3(diag));
       break;
     case 4:
       PetscCall(PetscKernel_A_gets_inverse_A_4(diag, shift, allowzeropivot, &zeropivotdetected));
-      if (zeropivotdetected == PETSC_TRUE) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
       PetscCall(PetscKernel_A_gets_transpose_A_4(diag));
       break;
     case 5:
       PetscCall(PetscKernel_A_gets_inverse_A_5(diag, ipvt, work, shift, allowzeropivot, &zeropivotdetected));
-      if (zeropivotdetected == PETSC_TRUE) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
       PetscCall(PetscKernel_A_gets_transpose_A_5(diag));
       break;
     case 6:
       PetscCall(PetscKernel_A_gets_inverse_A_6(diag, shift, allowzeropivot, &zeropivotdetected));
-      if (zeropivotdetected == PETSC_TRUE) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
       PetscCall(PetscKernel_A_gets_transpose_A_6(diag));
       break;
     case 7:
       PetscCall(PetscKernel_A_gets_inverse_A_7(diag, shift, allowzeropivot, &zeropivotdetected));
-      if (zeropivotdetected == PETSC_TRUE) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
       PetscCall(PetscKernel_A_gets_transpose_A_7(diag));
       break;
     default:
       PetscCall(PetscKernel_A_gets_inverse_A(bsizes[i], diag, v_pivots, v_work, allowzeropivot, &zeropivotdetected));
-      if (zeropivotdetected == PETSC_TRUE) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
       PetscCall(PetscKernel_A_gets_transpose_A_N(diag, bsizes[i]));
     }
+    if (zeropivotdetected == PETSC_TRUE) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
     ncnt += bsizes[i];
-    diag += bsizes[i] * bsizes[i];
+    diag += (PetscCount)bsizes[i] * bsizes[i];
     flops += 2 * PetscPowInt64(bsizes[i], 3) / 3;
   }
+  PetscCall(PetscFPTrapPop());
   PetscCall(PetscLogFlops(flops));
   if (bsizemax > 7) PetscCall(PetscFree2(v_work, v_pivots));
   PetscCall(PetscFree(indx));

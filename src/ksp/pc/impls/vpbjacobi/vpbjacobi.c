@@ -90,12 +90,12 @@ static PetscErrorCode PCApply_VPBJacobi(PC pc, Vec x, Vec y)
     default:
       for (PetscInt ib = 0; ib < bs; ib++) {
         PetscScalar rowsum = 0;
-        for (PetscInt jb = 0; jb < bs; jb++) rowsum += diag[ib + jb * bs] * xx[ncnt + jb];
+        for (PetscInt jb = 0; jb < bs; jb++) rowsum += diag[ib + (PetscCount)jb * bs] * xx[ncnt + jb];
         yy[ncnt + ib] = rowsum;
       }
     }
     ncnt += bsizes[i];
-    diag += bsizes[i] * bsizes[i];
+    diag += (PetscCount)bsizes[i] * bsizes[i];
   }
   PetscCall(VecRestoreArrayRead(x, &xx));
   PetscCall(VecRestoreArray(y, &yy));
@@ -191,12 +191,12 @@ static PetscErrorCode PCApplyTranspose_VPBJacobi(PC pc, Vec x, Vec y)
     default:
       for (PetscInt ib = 0; ib < bs; ib++) {
         PetscScalar rowsum = 0;
-        for (PetscInt jb = 0; jb < bs; jb++) rowsum += diag[ib * bs + jb] * xx[ncnt + jb];
+        for (PetscInt jb = 0; jb < bs; jb++) rowsum += diag[(PetscCount)ib * bs + jb] * xx[ncnt + jb];
         yy[ncnt + ib] = rowsum;
       }
     }
     ncnt += bsizes[i];
-    diag += bsizes[i] * bsizes[i];
+    diag += (PetscCount)bsizes[i] * bsizes[i];
   }
   PetscCall(VecRestoreArrayRead(x, &xx));
   PetscCall(VecRestoreArray(y, &yy));
@@ -208,28 +208,27 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Host(PC pc, Mat diagVPB)
   PC_VPBJacobi   *jac = (PC_VPBJacobi *)pc->data;
   Mat             A   = diagVPB != NULL ? diagVPB : pc->pmat;
   MatFactorError  err;
-  PetscInt        nsize = 0, nlocal, nblocks;
+  PetscInt        nlocal, nblocks, max_bs = -1, min_bs = PETSC_INT_MAX;
+  PetscCount      nsize = 0;
   const PetscInt *bsizes;
 
   PetscFunctionBegin;
   PetscCall(MatGetVariableBlockSizes(pc->pmat, &nblocks, &bsizes));
   PetscCall(MatGetLocalSize(pc->pmat, &nlocal, NULL));
   PetscCheck(!nlocal || nblocks, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call MatSetVariableBlockSizes() before using PCVPBJACOBI");
-  if (jac->diag == NULL) {
-    PetscInt max_bs = -1, min_bs = PETSC_INT_MAX;
-    for (PetscInt i = 0; i < nblocks; i++) {
-      min_bs = PetscMin(min_bs, bsizes[i]);
-      max_bs = PetscMax(max_bs, bsizes[i]);
-      nsize += bsizes[i] * bsizes[i];
-    }
-    PetscCall(PetscMalloc1(nsize, &jac->diag));
-    jac->nblocks = nblocks;
-    jac->min_bs  = min_bs;
-    jac->max_bs  = max_bs;
+  for (PetscInt i = 0; i < nblocks; i++) {
+    min_bs = PetscMin(min_bs, bsizes[i]);
+    max_bs = PetscMax(max_bs, bsizes[i]);
+    nsize += (PetscCount)bsizes[i] * bsizes[i];
   }
+  PetscCall(PetscFree(jac->diag));
+  PetscCall(PetscMalloc1(nsize, &jac->diag));
+  jac->nblocks = nblocks;
+  jac->min_bs  = min_bs;
+  jac->max_bs  = max_bs;
   PetscCall(MatInvertVariableBlockDiagonal(A, nblocks, bsizes, jac->diag));
   PetscCall(MatFactorGetError(A, &err));
-  if (err) pc->failedreason = (PCFailedReason)err;
+  pc->failedreason        = (PCFailedReason)err;
   pc->ops->apply          = PCApply_VPBJacobi;
   pc->ops->applytranspose = PCApplyTranspose_VPBJacobi;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -289,16 +288,21 @@ static PetscErrorCode PCView_VPBJacobi(PC pc, PetscViewer viewer)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PETSC_INTERN PetscErrorCode PCDestroy_VPBJacobi(PC pc)
+PETSC_INTERN PetscErrorCode PCReset_VPBJacobi(PC pc)
 {
   PC_VPBJacobi *jac = (PC_VPBJacobi *)pc->data;
 
   PetscFunctionBegin;
-  /*
-      Free the private data structure that was hanging off the PC
-  */
   PetscCall(PetscFree(jac->diag));
   PetscCall(MatDestroy(&jac->diagVPB));
+  jac->nblocks = jac->min_bs = jac->max_bs = 0;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode PCDestroy_VPBJacobi(PC pc)
+{
+  PetscFunctionBegin;
+  PetscUseTypeMethod(pc, reset);
   PetscCall(PetscFree(pc->data));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -313,17 +317,14 @@ PETSC_INTERN PetscErrorCode PCDestroy_VPBJacobi(PC pc)
 
      This works for `MATAIJ` matrices
 
-     Uses dense LU factorization with partial pivoting to invert the blocks; if a zero pivot
-     is detected a PETSc error is generated.
+     Uses dense LU factorization with partial pivoting to invert the blocks.
+     By default, a zero pivot causes `KSPSolve()` to report `KSP_DIVERGED_PC_FAILED`.
+     Use `KSPSetErrorIfNotConverged()` to generate an error instead.
+     `PCVPBJACOBI` does not detect zero pivots for `MATAIJKOKKOS` matrices.
 
      One must call `MatSetVariableBlockSizes()` to use this preconditioner
 
    Developer Notes:
-     This should support the `PCSetErrorIfFailure()` flag set to `PETSC_TRUE` to allow
-     the factorization to continue even after a zero pivot is found resulting in a NaN and hence
-     terminating `KSP` with a `KSP_DIVERGED_NANORINF` allowing
-     a nonlinear solver/ODE integrator to recover without stopping the program as currently happens.
-
      Perhaps should provide an option that allows generation of a valid preconditioner
      even if a block is singular as the `PCJACOBI` does.
 
@@ -357,6 +358,7 @@ PETSC_EXTERN PetscErrorCode PCCreate_VPBJacobi(PC pc)
   */
   pc->ops->apply   = PCApply_VPBJacobi;
   pc->ops->setup   = PCSetUp_VPBJacobi;
+  pc->ops->reset   = PCReset_VPBJacobi;
   pc->ops->destroy = PCDestroy_VPBJacobi;
   pc->ops->view    = PCView_VPBJacobi;
   PetscFunctionReturn(PETSC_SUCCESS);
