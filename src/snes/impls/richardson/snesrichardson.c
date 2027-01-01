@@ -41,7 +41,7 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
   snes->iter = 0;
-  snes->norm = 0.;
+  snes->norm = -1.0;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
 
   if (snes->npc != NULL && snes->functype == SNES_FUNCTION_PRECONDITIONED) {

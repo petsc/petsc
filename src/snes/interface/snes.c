@@ -1867,9 +1867,9 @@ PetscErrorCode SNESCreate(MPI_Comm comm, SNES *outsnes)
   PetscCall(PetscHeaderCreate(snes, SNES_CLASSID, "SNES", "Nonlinear solver", "SNES", comm, SNESDestroy, SNESView));
   snes->ops->converged = SNESConvergedDefault;
   snes->usesksp        = PETSC_TRUE;
-  snes->norm           = 0.0;
-  snes->xnorm          = 0.0;
-  snes->ynorm          = 0.0;
+  snes->norm           = -1.0;
+  snes->xnorm          = -1.0;
+  snes->ynorm          = -1.0;
   snes->normschedule   = SNES_NORM_ALWAYS;
   snes->functype       = SNES_FUNCTION_DEFAULT;
   snes->ttol           = 0.0;
@@ -2050,7 +2050,13 @@ PetscErrorCode SNESSetInitialFunction(SNES snes, Vec f)
   preconditioners, monitoring the norm of their error is not a useful enterprise within
   their solution.
 
-.seealso: [](ch_snes), `SNESNormSchedule`, `SNESGetNormSchedule()`, `SNESComputeFunction()`, `VecNorm()`, `SNESSetFunction()`, `SNESSetInitialFunction()`
+  With any schedule other than `SNES_NORM_ALWAYS` the convergence test is not called and the solve stops after the maximum
+  number of iterations with `SNES_CONVERGED_ITS`, see `SNESSetTolerances()`, unless the `SNESType` stops earlier for another reason, see `SNESNormSchedule`.
+  The monitors are passed the function norm at every iteration
+  where it was computed, whether or not the schedule required it, and $-1$ at the other iterations, see `SNESNormSchedule`. The default monitors, such as
+  `SNESMonitorDefault()`, print that the norm was not computed at those iterations.
+
+.seealso: [](ch_snes), `SNESNormSchedule`, `SNESGetNormSchedule()`, `SNESGetFunctionNorm()`, `SNESComputeFunction()`, `VecNorm()`, `SNESSetFunction()`, `SNESSetInitialFunction()`
 @*/
 PetscErrorCode SNESSetNormSchedule(SNES snes, SNESNormSchedule normschedule)
 {
@@ -2098,12 +2104,13 @@ PetscErrorCode SNESGetNormSchedule(SNES snes, SNESNormSchedule *normschedule)
   Level: developer
 
   Notes:
-  `SNESType` implementations call this to avoid computing function norms that are not needed.
+  `SNESType` implementations call this to avoid computing function norms that are not needed. They pass $-1$ to `SNESMonitor()`, and store it
+  as the function norm, at iterations where they did not compute the norm, see `SNESNormSchedule`.
 
   With `SNES_NORM_FINAL_ONLY` and `SNES_NORM_INITIAL_FINAL_ONLY` the final iteration is the maximum number of iterations, see `SNESSetTolerances()`,
   since with these schedules the convergence test is not used.
 
-.seealso: [](ch_snes), `SNES`, `SNESNormSchedule`, `SNESSetNormSchedule()`, `SNESGetNormSchedule()`
+.seealso: [](ch_snes), `SNES`, `SNESNormSchedule`, `SNESSetNormSchedule()`, `SNESGetNormSchedule()`, `SNESGetFunctionNorm()`
 @*/
 PetscErrorCode SNESNeedsFunctionNorm(SNES snes, PetscInt iter, PetscBool *need)
 {
@@ -2136,7 +2143,7 @@ PetscErrorCode SNESNeedsFunctionNorm(SNES snes, PetscInt iter, PetscBool *need)
 
   Input Parameters:
 + snes - the `SNES` context
-- norm - the value of the norm
+- norm - the value of the norm, or $-1$ if the norm was not computed, see `SNESNormSchedule`
 
   Level: developer
 
@@ -2159,7 +2166,7 @@ PetscErrorCode SNESSetFunctionNorm(SNES snes, PetscReal norm)
 . snes - the `SNES` context
 
   Output Parameter:
-. norm - the last computed residual norm
+. norm - the last computed residual norm, or $-1$ if the `SNES` did not compute the norm at the current iterate, see `SNESNormSchedule`
 
   Level: developer
 
@@ -2183,7 +2190,7 @@ PetscErrorCode SNESGetFunctionNorm(SNES snes, PetscReal *norm)
 . snes - the `SNES` context
 
   Output Parameter:
-. ynorm - the last computed update norm
+. ynorm - the last computed update norm, or $-1$ if the `SNES` did not compute the norm at the current iterate, see `SNESNormSchedule`
 
   Level: developer
 
@@ -2210,7 +2217,7 @@ PetscErrorCode SNESGetUpdateNorm(SNES snes, PetscReal *ynorm)
 . snes - the `SNES` context
 
   Output Parameter:
-. xnorm - the last computed solution norm
+. xnorm - the last computed solution norm, or $-1$ if the `SNES` did not compute the norm at the current iterate, see `SNESNormSchedule`
 
   Level: developer
 
@@ -4217,6 +4224,16 @@ PetscErrorCode SNESMonitorLGRange(SNES snes, PetscInt n, PetscReal rnorm, PetscC
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 4);
+  if (rnorm < 0.0) { // the norm was not computed, see SNESNormSchedule
+    if (!n) {
+      prev = -1.0;
+      for (PetscInt i = 0; i < 4; i++) {
+        PetscCall(PetscViewerDrawGetDrawLG(v, i, &lg));
+        PetscCall(PetscDrawLGReset(lg));
+      }
+    }
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
   PetscCall(PetscViewerDrawGetDrawLG(v, 0, &lg));
   if (!n) PetscCall(PetscDrawLGReset(lg));
   PetscCall(PetscDrawLGGetDraw(lg, &draw));
@@ -4247,7 +4264,7 @@ PetscErrorCode SNESMonitorLGRange(SNES snes, PetscInt n, PetscReal rnorm, PetscC
   if (!n) {
     prev = rnorm;
     PetscCall(PetscDrawLGReset(lg));
-  }
+  } else if (prev < 0.0) prev = rnorm;
   PetscCall(PetscDrawLGGetDraw(lg, &draw));
   PetscCall(PetscDrawSetTitle(draw, "(norm -oldnorm)/oldnorm"));
   x = (PetscReal)n;
@@ -4592,7 +4609,9 @@ PetscErrorCode SNESSetConvergedReason(SNES snes, SNESConvergedReason reason)
 
   If the arrays run out of space after a number of iterations then the later values are not saved in the history
 
-.seealso: [](ch_snes), `SNES`, `SNESSolve()`, `SNESGetConvergenceHistory()`
+  At iterations where the function norm was not computed, for example because of the `SNESNormSchedule`, the value $-1$ is stored in `a`.
+
+.seealso: [](ch_snes), `SNES`, `SNESSolve()`, `SNESGetConvergenceHistory()`, `SNESSetNormSchedule()`, `SNESNormSchedule`
 @*/
 PetscErrorCode SNESSetConvergenceHistory(SNES snes, PetscReal a[], PetscInt its[], PetscInt na, PetscBool reset)
 {
@@ -4645,10 +4664,13 @@ PETSC_EXTERN mxArray *SNESGetConvergenceHistoryMatlab(SNES snes)
 
   Level: intermediate
 
-  Note:
+  Notes:
   This routine is useful, e.g., when running a code for purposes
   of accurate performance monitoring, when no I/O should be done
   during the section of code that is being timed.
+
+  There is one entry for each iteration. At iterations where the function norm was not computed, for example because of the `SNESNormSchedule`,
+  the entry in `a` is $-1$.
 
   Fortran Notes:
   Return the arrays with ``SNESRestoreConvergenceHistory()`
@@ -4659,7 +4681,7 @@ PETSC_EXTERN mxArray *SNESGetConvergenceHistoryMatlab(SNES snes)
   PetscInt, pointer :: its(:)
 .ve
 
-.seealso: [](ch_snes), `SNES`, `SNESSolve()`, `SNESSetConvergenceHistory()`
+.seealso: [](ch_snes), `SNES`, `SNESSolve()`, `SNESSetConvergenceHistory()`, `SNESSetNormSchedule()`, `SNESNormSchedule`
 @*/
 PetscErrorCode SNESGetConvergenceHistory(SNES snes, PetscReal *a[], PetscInt *its[], PetscInt *na)
 {
@@ -5016,6 +5038,9 @@ PetscErrorCode SNESSolve(SNES snes, Vec b, Vec x)
     if (snes->conv_hist_reset == PETSC_TRUE) snes->conv_hist_len = 0;
     PetscCall(SNESResetCounters(snes));
     snes->reason = SNES_CONVERGED_ITERATING;
+    snes->norm   = -1.0; // see SNESNormSchedule
+    snes->xnorm  = -1.0;
+    snes->ynorm  = -1.0;
     PetscCall(PetscLogEventBegin(SNES_Solve, snes, 0, 0, 0));
     PetscUseTypeMethod(snes, solve);
     PetscCall(PetscLogEventEnd(SNES_Solve, snes, 0, 0, 0));

@@ -194,7 +194,7 @@ static PetscErrorCode SNESSolve_NCG(SNES snes)
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
   snes->iter = 0;
-  snes->norm = 0.;
+  snes->norm = -1.0;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
 
   /* compute the initial function and preconditioned update dX */

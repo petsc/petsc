@@ -213,7 +213,7 @@ static PetscErrorCode SNESView_NGS(SNES snes, PetscViewer viewer)
 static PetscErrorCode SNESSolve_NGS(SNES snes)
 {
   Vec              F, X, B;
-  PetscReal        fnorm;
+  PetscReal        fnorm = 0.0;
   SNESNormSchedule normschedule;
 
   PetscFunctionBegin;
@@ -226,7 +226,7 @@ static PetscErrorCode SNESSolve_NGS(SNES snes)
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
   snes->iter = 0;
-  snes->norm = 0.;
+  snes->norm = -1.0; // see SNESNormSchedule
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
   snes->reason = SNES_CONVERGED_ITERATING;
 
@@ -263,7 +263,7 @@ static PetscErrorCode SNESSolve_NGS(SNES snes)
       PetscCall(SNESComputeFunction(snes, X, F));
       PetscCall(VecNorm(F, NORM_2, &fnorm)); /* fnorm <- ||F||  */
       SNESCheckFunctionDomainError(snes, fnorm);
-    }
+    } else fnorm = -1.0; // see SNESNormSchedule
     /* Monitor convergence */
     PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
     snes->iter = i + 1;

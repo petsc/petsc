@@ -98,9 +98,9 @@ struct _p_SNES {
   PetscInt  nfuncs;                                 /* number of function evaluations */
   PetscInt  iter;                                   /* global iteration number */
   PetscInt  linear_its;                             /* total number of linear solver iterations */
-  PetscReal norm;                                   /* residual norm of current iterate */
-  PetscReal ynorm;                                  /* update norm of current iterate */
-  PetscReal xnorm;                                  /* solution norm of current iterate */
+  PetscReal norm;                                   /* residual norm of current iterate, -1 if not computed */
+  PetscReal ynorm;                                  /* update norm of current iterate, -1 if not computed */
+  PetscReal xnorm;                                  /* solution norm of current iterate, -1 if not computed */
   PetscBool forceiteration;                         /* Force SNES to take at least one iteration regardless of the initial residual norm */
   PetscInt  lagpreconditioner;                      /* SNESSetLagPreconditioner() */
   PetscInt  lagjacobian;                            /* SNESSetLagJacobian() */
@@ -134,7 +134,7 @@ struct _p_SNES {
 
   PetscInt   setfromoptionscalled;
   PetscReal *conv_hist;       /* If !0, stores function norm (or
-                                    gradient norm) at each iteration */
+                                    gradient norm) at each iteration, -1 if it was not computed */
   PetscInt  *conv_hist_its;   /* linear iterations for each Newton step */
   size_t     conv_hist_len;   /* size of convergence history array */
   size_t     conv_hist_max;   /* actual amount of data in conv_history */
@@ -272,7 +272,7 @@ static inline PetscErrorCode SNESLogConvergenceHistory(SNES snes, PetscReal res,
   PetscFunctionBegin;
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
   if (snes->conv_hist != NULL && snes->conv_hist_max > snes->conv_hist_len) {
-    if (snes->conv_hist != NULL) snes->conv_hist[snes->conv_hist_len] = res;
+    if (snes->conv_hist != NULL) snes->conv_hist[snes->conv_hist_len] = res; // -1 when the norm was not computed, see SNESNormSchedule
     if (snes->conv_hist_its != NULL) snes->conv_hist_its[snes->conv_hist_len] = its;
     snes->conv_hist_len++;
   }

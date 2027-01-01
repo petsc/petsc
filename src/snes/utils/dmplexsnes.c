@@ -277,7 +277,8 @@ PetscErrorCode SNESMonitorFields(SNES snes, PetscInt its, PetscReal fgnorm, Pets
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 4);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
-  if (isascii == PETSC_TRUE) PetscCall(SNESMonitorFields_ASCII(snes, its, fgnorm, viewer, vf->format));
+  if (isascii == PETSC_TRUE && fgnorm < 0.0) PetscCall(SNESMonitorDefault(snes, its, fgnorm, vf)); // the norm was not computed, see SNESNormSchedule
+  else if (isascii == PETSC_TRUE) PetscCall(SNESMonitorFields_ASCII(snes, its, fgnorm, viewer, vf->format));
   else if (isdraw == PETSC_TRUE) PetscCall(SNESMonitorFields_Draw(snes, its, viewer, vf->format));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

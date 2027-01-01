@@ -897,7 +897,7 @@ static PetscErrorCode SNESSolve_FAS(SNES snes)
   /* norm setup */
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
   snes->iter = 0;
-  snes->norm = 0;
+  snes->norm = -1.0;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
   if (snes->vec_func_init_set == PETSC_FALSE) {
     if (fas->eventresidual) PetscCall(PetscLogEventBegin(fas->eventresidual, snes, 0, 0, 0));

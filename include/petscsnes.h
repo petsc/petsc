@@ -617,8 +617,16 @@ PETSC_EXTERN PetscErrorCode SNESSetUpdate(SNES, SNESUpdateFn *);
    to be available. This keeps the number of iterations of a nonlinear smoother or preconditioner fixed. A `SNESType` can still stop earlier
    for other reasons. For example, `SNESNEWTONLS` stops with `SNES_CONVERGED_SNORM_RELATIVE` when its line search fails with a step below the step tolerance.
 
+   Many `SNESType` implementations and line searches compute the function norm at iterations where the schedule does not require it, because their algorithm
+   needs it. The monitors are passed the norm whenever it was computed.
+
+   A norm that the `SNES` did not compute at the current iterate is listed as $-1$, since a computed norm is never negative. This applies to the norm
+   passed to the monitors, see `SNESMonitorSet()`, the norms returned by `SNESGetFunctionNorm()`, `SNESGetSolutionNorm()`, and `SNESGetUpdateNorm()`,
+   and the convergence history, see `SNESGetConvergenceHistory()`. The default monitors, such as `SNESMonitorDefault()`, print that the norm
+   was not computed.
+
 .seealso: [](ch_snes), `SNES`, `SNESSolve()`, `SNESGetConvergedReason()`, `KSPSetNormType()`,
-          `KSPSetConvergenceTest()`, `KSPSetPCSide()`
+          `KSPSetConvergenceTest()`, `KSPSetPCSide()`, `SNESSetNormSchedule()`, `SNESGetFunctionNorm()`
 E*/
 typedef enum {
   SNES_NORM_DEFAULT            = -1,

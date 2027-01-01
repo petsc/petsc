@@ -307,11 +307,14 @@ static PetscErrorCode SNESMSStep_Norms(SNES snes, PetscInt iter, Vec F)
     /* Test for convergence */
     PetscCall(SNESConverged(snes, snes->iter, 0.0, 0.0, fnorm));
     PetscCall(SNESMonitor(snes, snes->iter, snes->norm));
-  } else if (iter > 0) {
+  } else {
     PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
     snes->iter = iter;
+    snes->norm = -1.0; // see SNESNormSchedule
     PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
+    PetscCall(SNESLogConvergenceHistory(snes, snes->norm, 0));
     PetscCall(SNESConverged(snes, snes->iter, 0.0, 0.0, snes->norm)); // sets SNES_CONVERGED_ITS at the last iteration
+    PetscCall(SNESMonitor(snes, snes->iter, snes->norm));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -328,7 +331,7 @@ static PetscErrorCode SNESSolve_MS(SNES snes)
   snes->reason = SNES_CONVERGED_ITERATING;
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
   snes->iter = 0;
-  snes->norm = 0;
+  snes->norm = -1.0;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
 
   if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
