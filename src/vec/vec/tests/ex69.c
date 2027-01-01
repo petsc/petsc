@@ -570,6 +570,7 @@ int main(int argc, char **argv)
     nsize: 2
     args: -vec_type mpihip -empty_rank {{0 1}}
     output_file: output/empty.out
+    TODO: fails in TestExplicitBackendContext() with the outdated ROCm 5.4.3 on the CI machine
 
   test:
     requires: cuda
