@@ -1,0 +1,5 @@
+  0 SNES preconditioned resid norm 1.388137699173e+00 Percent values above 20 percent of maximum    18 relative decrease 0.00e+00 ratio 0.00e+00
+  1 SNES preconditioned resid norm not computed
+  2 SNES preconditioned resid norm not computed
+  3 SNES preconditioned resid norm 3.162189110898e-09 Percent values above 20 percent of maximum    24 relative decrease 1.00e+00 ratio 4.08e+00
+  Nonlinear solve converged due to CONVERGED_ITS iterations 3

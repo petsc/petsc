@@ -23,11 +23,25 @@ static PetscErrorCode SNESSetFromOptions_NRichardson(SNES snes, PetscOptionItems
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+// Applies the nonlinear preconditioner to F, after it computes the norm of F, if not computed, and checks it for a function domain error
+static PetscErrorCode SNESNRichardsonApplyNPC_Private(SNES snes, Vec X, Vec F, Vec Y, PetscReal *fnorm, PetscBool *havefnorm)
+{
+  PetscFunctionBegin;
+  if (*havefnorm == PETSC_FALSE) {
+    PetscCall(VecNorm(F, NORM_2, fnorm));
+    *havefnorm = PETSC_TRUE;
+    SNESCheckFunctionDomainError(snes, *fnorm);
+  }
+  PetscCall(SNESApplyNPC(snes, X, F, Y));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscErrorCode SNESSolve_NRichardson(SNES snes)
 {
   Vec       X, Y, F;
-  PetscReal xnorm, fnorm, ynorm;
+  PetscReal xnorm, fnorm = -1.0, ynorm; // -1 when not computed, see SNESNormSchedule
   PetscInt  maxits, i;
+  PetscBool havefnorm; // fnorm is the norm of F
 
   PetscFunctionBegin;
   PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
@@ -48,17 +62,23 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
     PetscCall(SNESApplyNPC(snes, X, NULL, F));
     if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
 
-    PetscCall(VecNorm(F, NORM_2, &fnorm));
-    SNESCheckFunctionDomainError(snes, fnorm);
+    PetscCall(SNESNeedsFunctionNorm(snes, 0, &havefnorm));
+    if (havefnorm == PETSC_TRUE) {
+      PetscCall(VecNorm(F, NORM_2, &fnorm));
+      SNESCheckFunctionDomainError(snes, fnorm);
+    }
   } else {
     if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
     else snes->vec_func_init_set = PETSC_FALSE;
 
-    PetscCall(VecNorm(F, NORM_2, &fnorm));
-    SNESCheckFunctionDomainError(snes, fnorm);
+    PetscCall(SNESNeedsFunctionNorm(snes, 0, &havefnorm));
+    if (havefnorm == PETSC_TRUE) {
+      PetscCall(VecNorm(F, NORM_2, &fnorm));
+      SNESCheckFunctionDomainError(snes, fnorm);
+    }
   }
   if (snes->npc != NULL && snes->functype == SNES_FUNCTION_UNPRECONDITIONED) {
-    PetscCall(SNESApplyNPC(snes, X, F, Y));
+    PetscCall(SNESNRichardsonApplyNPC_Private(snes, X, F, Y, &fnorm, &havefnorm));
     if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
   } else PetscCall(VecCopy(F, Y));
 
@@ -76,6 +96,11 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
   PetscTryTypeMethod(snes, update, snes->iter);
 
   for (i = 1; i < maxits + 1; i++) {
+    // most line searches need the norm of F, so compute it, and check for a domain error, if the previous iteration did not
+    if (havefnorm == PETSC_FALSE) {
+      PetscCall(VecNorm(F, NORM_2, &fnorm));
+      SNESCheckFunctionDomainError(snes, fnorm);
+    }
     PetscCall(SNESLineSearchApply(snes->linesearch, X, F, &fnorm, Y));
     if (snes->reason) break;
     if (snes->npc != NULL && snes->functype == SNES_FUNCTION_PRECONDITIONED) {
@@ -90,6 +115,8 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
     }
     SNESCheckLineSearchFailure(snes, snes->linesearch);
     PetscCall(SNESLineSearchGetNorms(snes->linesearch, &xnorm, &fnorm, &ynorm));
+    havefnorm = (PetscBool)(fnorm >= 0.0);
+    if (havefnorm == PETSC_TRUE) SNESCheckFunctionDomainError(snes, fnorm);
     if (snes->nfuncs >= snes->max_funcs && snes->max_funcs >= 0) {
       snes->reason = SNES_DIVERGED_FUNCTION_COUNT;
       break;
@@ -112,7 +139,7 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
     PetscTryTypeMethod(snes, update, snes->iter);
 
     if (snes->npc != NULL && snes->functype == SNES_FUNCTION_UNPRECONDITIONED) {
-      PetscCall(SNESApplyNPC(snes, X, F, Y));
+      PetscCall(SNESNRichardsonApplyNPC_Private(snes, X, F, Y, &fnorm, &havefnorm));
       if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
     } else PetscCall(VecCopy(F, Y)); // with SNES_FUNCTION_PRECONDITIONED, F = X - NPC(X) already, see SNESComputeFunctionDefaultNPC()
   }
@@ -148,8 +175,11 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
 
    Only supports left non-linear preconditioning.
 
+   Supports all `SNESNormSchedule` values, see `SNESSetNormSchedule()`. With `SNES_NORM_NONE`, for example, the convergence test is not called, the line search
+   skips the norm computations it does not need, and the solve stops after the maximum number of iterations with `SNES_CONVERGED_ITS`.
+
 .seealso: [](ch_snes), `SNESCreate()`, `SNES`, `SNESSetType()`, `SNESNEWTONLS`, `SNESNEWTONTR`, `SNESNGMRES`, `SNESQN`, `SNESNCG`,
-          `SNESLineSearchSetDamping()`, `SNESLineSearchType`, `SNESSetNPC()`, `SNESGetNPC()`
+          `SNESLineSearchSetDamping()`, `SNESLineSearchType`, `SNESSetNPC()`, `SNESGetNPC()`, `SNESSetNormSchedule()`
 M*/
 PETSC_EXTERN PetscErrorCode SNESCreate_NRichardson(SNES snes)
 {
@@ -171,6 +201,7 @@ PETSC_EXTERN PetscErrorCode SNESCreate_NRichardson(SNES snes)
   if (((PetscObject)linesearch)->type_name == NULL) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHSECANT));
 
   snes->alwayscomputesfinalresidual = PETSC_TRUE;
+  snes->linesearchcomputenorms      = PETSC_FALSE; // the line search may skip the final norms not needed by the SNESNormSchedule
 
   PetscObjectParameterSetDefault(snes, max_funcs, 30000);
   PetscObjectParameterSetDefault(snes, max_its, 10000);

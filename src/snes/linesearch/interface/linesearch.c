@@ -1,4 +1,5 @@
 #include <petsc/private/linesearchimpl.h> /*I "petscsnes.h" I*/
+#include <petsc/private/snesimpl.h>
 
 PetscBool         SNESLineSearchRegisterAllCalled = PETSC_FALSE;
 PetscFunctionList SNESLineSearchList              = NULL;
@@ -177,11 +178,10 @@ PetscErrorCode SNESLineSearchCreate(MPI_Comm comm, SNESLineSearch *outlinesearch
   linesearch->vec_update   = NULL;
 
   linesearch->lambda       = 1.0;
-  linesearch->fnorm        = 1.0;
-  linesearch->ynorm        = 1.0;
-  linesearch->xnorm        = 1.0;
+  linesearch->fnorm        = -1.0;
+  linesearch->ynorm        = -1.0;
+  linesearch->xnorm        = -1.0;
   linesearch->reason       = SNES_LINESEARCH_SUCCEEDED;
-  linesearch->norms        = PETSC_TRUE;
   linesearch->keeplambda   = PETSC_FALSE;
   linesearch->damping      = 1.0;
   linesearch->maxlambda    = 1.0;
@@ -586,14 +586,13 @@ PetscErrorCode SNESLineSearchPreCheckPicard(SNESLineSearch linesearch, Vec X, Ve
   Input/Output Parameters:
 + X     - The current solution, on output the new solution
 . F     - The current function value, on output the new function value at the solution value `X`
-. fnorm - The current norm of `F`, on output the new norm of `F`
+. fnorm - The current norm of `F` (or `NULL` if it is not known), on output the new norm of `F`, or $-1$ if the line search did not compute it, see `SNESLineSearchGetNorms()`
 - Y     - The current search direction, on output the direction determined by the line search, i.e. `Xnew = Xold - lambda*Y`
 
   Options Database Keys:
 + -snes_linesearch_type (none|bt|secant|cp|nleqerr|bisection|shell) - Line search type, see `SNESLineSearchType`
 . -snes_linesearch_monitor [:filename]                              - Print progress of line searches
 . -snes_linesearch_damping damping                                  - The line search damping parameter, default is 1.0 (no damping)
-. -snes_linesearch_norms (true|false)                               - Turn on/off the line search norms computation (`SNESLineSearchSetComputeNorms()`)
 . -snes_linesearch_keeplambda (true|false)                          - Keep the previous `lambda` as the initial guess
 - -snes_linesearch_max_it it                                        - The number of iterations for iterative line searches
 
@@ -610,7 +609,7 @@ PetscErrorCode SNESLineSearchPreCheckPicard(SNESLineSearch linesearch, Vec X, Ve
   In certain situations `SNESLineSearchApply()` may directly set a `SNESConvergedReason` in the `SNES` object so one should always check
   this value immediately after the call to `SNESLineSearchApply()`.
 
-.seealso: [](ch_snes), `SNES`, `SNESLineSearch`, `SNESGetLineSearch()`, `SNESLineSearchCreate()`, `SNESLineSearchGetLambda()`, `SNESLineSearchPreCheck()`, `SNESLineSearchPostCheck()`, `SNESSolve()`, `SNESComputeFunction()`, `SNESLineSearchSetComputeNorms()`,
+.seealso: [](ch_snes), `SNES`, `SNESLineSearch`, `SNESGetLineSearch()`, `SNESLineSearchCreate()`, `SNESLineSearchGetLambda()`, `SNESLineSearchPreCheck()`, `SNESLineSearchPostCheck()`, `SNESSolve()`, `SNESComputeFunction()`, `SNESSetNormSchedule()`,
           `SNESLineSearchType`, `SNESLineSearchSetType()`
 @*/
 PetscErrorCode SNESLineSearchApply(SNESLineSearch linesearch, Vec X, Vec F, PetscReal *fnorm, Vec Y)
@@ -790,7 +789,6 @@ PetscErrorCode SNESLineSearchMonitorSetFromOptions(SNESLineSearch ls, const char
   Options Database Keys:
 + -snes_linesearch_type (none|bt|secant|cp|nleqerr|bisection|shell) - Line search type, see `SNESLineSearchType`
 . -snes_linesearch_order order                                      - 1, 2, 3. Most types only support certain orders (`bt` supports 1, 2 or 3)
-. -snes_linesearch_norms (true|false)                               - Turn on/off the line search norms for the `none` line search type (`SNESLineSearchSetComputeNorms()`)
 . -snes_linesearch_minlambda minlambda                              - The minimum `lambda`
 . -snes_linesearch_maxlambda maxlambda                              - The maximum `lambda`
 . -snes_linesearch_rtol rtol                                        - Relative tolerance for iterative line searches
@@ -807,7 +805,7 @@ PetscErrorCode SNESLineSearchMonitorSetFromOptions(SNESLineSearch ls, const char
   Level: intermediate
 
 .seealso: [](ch_snes), `SNES`, `SNESLineSearch`, `SNESGetLineSearch()`, `SNESLineSearchCreate()`, `SNESLineSearchSetOrder()`, `SNESLineSearchSetType()`, `SNESLineSearchSetTolerances()`, `SNESLineSearchSetDamping()`, `SNESLineSearchPreCheckPicard()`,
-          `SNESLineSearchType`, `SNESLineSearchSetComputeNorms()`
+          `SNESLineSearchType`
 @*/
 PetscErrorCode SNESLineSearchSetFromOptions(SNESLineSearch linesearch)
 {
@@ -839,6 +837,7 @@ PetscErrorCode SNESLineSearchSetFromOptions(SNESLineSearch linesearch)
 
   /* deprecated options */
   PetscCall(PetscOptionsDeprecated("-snes_linesearch_maxstep", "-snes_linesearch_maxlambda", "3.24.0", NULL));
+  PetscCall(PetscOptionsDeprecated("-snes_linesearch_norms", NULL, "3.27", "Use -snes_norm_schedule"));
 
   /* damping parameters */
   PetscCall(PetscOptionsReal("-snes_linesearch_damping", "Line search damping (and depending on chosen line search initial lambda guess)", "SNESLineSearchSetDamping", linesearch->damping, &linesearch->damping, NULL));
@@ -856,7 +855,6 @@ PetscErrorCode SNESLineSearchSetFromOptions(SNESLineSearch linesearch)
     } else PetscCall(SNESLineSearchSetPreCheck(linesearch, NULL, NULL));
   }
   PetscCall(PetscOptionsInt("-snes_linesearch_order", "Order of approximation used in the line search", "SNESLineSearchSetOrder", linesearch->order, &linesearch->order, NULL));
-  PetscCall(PetscOptionsBool("-snes_linesearch_norms", "Compute final norms in line search", "SNESLineSearchSetComputeNorms", linesearch->norms, &linesearch->norms, NULL));
 
   PetscTryTypeMethod(linesearch, setfromoptions, PetscOptionsObject);
 
@@ -1357,14 +1355,17 @@ PetscErrorCode SNESLineSearchSetOrder(SNESLineSearch linesearch, PetscInt order)
 . linesearch - The line search context
 
   Output Parameters:
-+ xnorm - The norm of the current solution
-. fnorm - The norm of the current function, this is the `norm(function(X))` where `X` is the current solution.
-- ynorm - The norm of the current update (after scaling by the linesearch computed `lambda`)
++ xnorm - The norm of the current solution, or $-1$ if it was not computed
+. fnorm - The norm of the current function, this is the `norm(function(X))` where `X` is the current solution, or $-1$ if it was not computed
+- ynorm - The norm of the current update (after scaling by the linesearch computed `lambda`), or $-1$ if it was not computed
 
   Level: developer
 
   Notes:
-  Some values may not be up-to-date at particular points in the code.
+  For `SNESType` that support it, such as `SNESNEWTONLS` and `SNESNRICHARDSON`, the `SNESLINESEARCHNONE`, `SNESLINESEARCHCP`, `SNESLINESEARCHSECANT`,
+  and `SNESLINESEARCHBISECTION` line searches skip computing the final norms at iterations where the `SNESNormSchedule` does not need them,
+  see `SNESSetNormSchedule()`, except the function norm at the last iteration. The norms they skip are $-1$.
+  `SNESLINESEARCHNONE` computes the function norm whenever it computes the new function value, even if the schedule does not need it.
 
   This, in combination with `SNESLineSearchSetNorms()`, allow the line search and the `SNESSolve_XXX()` to share
   computed values.
@@ -1410,29 +1411,37 @@ PetscErrorCode SNESLineSearchSetNorms(SNESLineSearch linesearch, PetscReal xnorm
 }
 
 /*@
-  SNESLineSearchComputeNorms - Explicitly computes the norms of the current solution `X`, the current update `Y`, and the current function value `F`.
+  SNESLineSearchComputeNorms - Computes the norms of the current solution `X`, the current update `Y`, and the current function value `F`.
 
   Input Parameter:
 . linesearch - the line search context
 
-  Options Database Key:
-. -snes_linesearch_norms (true|false) - turn norm computation on or off
-
   Level: intermediate
 
-  Developer Note:
-  The options database key is misnamed. It should be `-snes_linesearch_compute_norms`
+  Note:
+  This skips the norms that the `SNESType` that owns `linesearch` does not need at this iteration because of its `SNESNormSchedule`,
+  see `SNESSetNormSchedule()`, and sets them to $-1$, see `SNESLineSearchGetNorms()`. Only some `SNESType` support this. At the last iteration of the
+  `SNESSolve()` this still computes the norm of `F`, so that the `SNES` detects a function domain error, see `SNESSetFunctionDomainError()`.
 
-.seealso: [](ch_snes), `SNES`, `SNESLineSearch`, `SNESLineSearchGetNorms`, `SNESLineSearchSetNorms()`, `SNESLineSearchSetComputeNorms()`
+.seealso: [](ch_snes), `SNES`, `SNESLineSearch`, `SNESLineSearchGetNorms()`, `SNESLineSearchSetNorms()`, `SNESSetNormSchedule()`
 @*/
 PetscErrorCode SNESLineSearchComputeNorms(SNESLineSearch linesearch)
 {
-  SNES snes;
+  SNES      snes;
+  PetscBool computenorms = PETSC_TRUE, computefnorm;
 
   PetscFunctionBegin;
-  if (linesearch->norms == PETSC_TRUE) {
+  PetscCall(SNESLineSearchGetSNES(linesearch, &snes));
+  if (snes != NULL && snes->linesearchcomputenorms == PETSC_FALSE) PetscCall(SNESNeedsFunctionNorm(snes, snes->iter + 1, &computenorms));
+  // No later computation reveals a function domain error at the last iterate, so its function norm is always computed
+  computefnorm = (PetscBool)(computenorms == PETSC_TRUE || snes->iter + 1 >= snes->max_its);
+  if (computenorms == PETSC_FALSE) {
+    linesearch->xnorm = -1.0;
+    linesearch->ynorm = -1.0;
+  }
+  if (computefnorm == PETSC_FALSE) linesearch->fnorm = -1.0;
+  if (computenorms == PETSC_TRUE) {
     if (linesearch->ops->vinorm != NULL) {
-      PetscCall(SNESLineSearchGetSNES(linesearch, &snes));
       PetscCall(VecNorm(linesearch->vec_sol, NORM_2, &linesearch->xnorm));
       PetscCall(VecNorm(linesearch->vec_update, NORM_2, &linesearch->ynorm));
       PetscCall((*linesearch->ops->vinorm)(snes, linesearch->vec_func, linesearch->vec_sol, &linesearch->fnorm));
@@ -1444,34 +1453,10 @@ PetscErrorCode SNESLineSearchComputeNorms(SNESLineSearch linesearch)
       PetscCall(VecNormEnd(linesearch->vec_sol, NORM_2, &linesearch->xnorm));
       PetscCall(VecNormEnd(linesearch->vec_update, NORM_2, &linesearch->ynorm));
     }
+  } else if (computefnorm == PETSC_TRUE) {
+    if (linesearch->ops->vinorm != NULL) PetscCall((*linesearch->ops->vinorm)(snes, linesearch->vec_func, linesearch->vec_sol, &linesearch->fnorm));
+    else PetscCall(VecNorm(linesearch->vec_func, NORM_2, &linesearch->fnorm));
   }
-  PetscFunctionReturn(PETSC_SUCCESS);
-}
-
-/*@
-  SNESLineSearchSetComputeNorms - Turns on or off the computation of final norms in the line search.
-
-  Input Parameters:
-+ linesearch - the line search context
-- flg        - indicates whether or not to compute norms
-
-  Options Database Key:
-. -snes_linesearch_norms (true|false) - Turns on/off computation of the norms for the `SNESLINESEARCHNONE` line search
-
-  Level: intermediate
-
-  Note:
-  This is most relevant to the `SNESLINESEARCHNONE` line search type since most line searches have a stopping criteria involving the norm.
-
-  Developer Note:
-  The options database key is misnamed. It should be `-snes_linesearch_compute_norms`
-
-.seealso: [](ch_snes), `SNES`, `SNESLineSearch`, `SNESLineSearchGetNorms()`, `SNESLineSearchSetNorms()`, `SNESLineSearchComputeNorms()`, `SNESLINESEARCHNONE`
-@*/
-PetscErrorCode SNESLineSearchSetComputeNorms(SNESLineSearch linesearch, PetscBool flg)
-{
-  PetscFunctionBegin;
-  linesearch->norms = flg;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

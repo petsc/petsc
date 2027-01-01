@@ -1,0 +1,5 @@
+  0 SNES Function norm 1.098469858896e+00
+  1 SNES Function norm 2.023502122411e-01
+  2 SNES Function norm 5.138208989165e-03
+  3 SNES Function norm 3.551151989328e-06
+  Nonlinear solve did not converge due to DIVERGED_MAX_IT iterations 3

@@ -1865,14 +1865,15 @@ PetscErrorCode SNESCreate(MPI_Comm comm, SNES *outsnes)
   PetscCall(SNESInitializePackage());
 
   PetscCall(PetscHeaderCreate(snes, SNES_CLASSID, "SNES", "Nonlinear solver", "SNES", comm, SNESDestroy, SNESView));
-  snes->ops->converged = SNESConvergedDefault;
-  snes->usesksp        = PETSC_TRUE;
-  snes->norm           = -1.0;
-  snes->xnorm          = -1.0;
-  snes->ynorm          = -1.0;
-  snes->normschedule   = SNES_NORM_ALWAYS;
-  snes->functype       = SNES_FUNCTION_DEFAULT;
-  snes->ttol           = 0.0;
+  snes->ops->converged         = SNESConvergedDefault;
+  snes->usesksp                = PETSC_TRUE;
+  snes->norm                   = -1.0;
+  snes->xnorm                  = -1.0;
+  snes->ynorm                  = -1.0;
+  snes->normschedule           = SNES_NORM_ALWAYS;
+  snes->linesearchcomputenorms = PETSC_TRUE;
+  snes->functype               = SNES_FUNCTION_DEFAULT;
+  snes->ttol                   = 0.0;
 
   snes->rnorm0               = 0;
   snes->nfuncs               = 0;
@@ -2052,9 +2053,13 @@ PetscErrorCode SNESSetInitialFunction(SNES snes, Vec f)
 
   With any schedule other than `SNES_NORM_ALWAYS` the convergence test is not called and the solve stops after the maximum
   number of iterations with `SNES_CONVERGED_ITS`, see `SNESSetTolerances()`, unless the `SNESType` stops earlier for another reason, see `SNESNormSchedule`.
-  The monitors are passed the function norm at every iteration
-  where it was computed, whether or not the schedule required it, and $-1$ at the other iterations, see `SNESNormSchedule`. The default monitors, such as
+  The monitors are passed the function norm at every iteration where it was computed before the monitors are called,
+  whether or not the schedule required it, and $-1$ at the other iterations, see `SNESNormSchedule`. The default monitors, such as
   `SNESMonitorDefault()`, print that the norm was not computed at those iterations.
+
+  `SNESNEWTONLS` and `SNESNRICHARDSON` pass the schedule on to their `SNESLineSearch` so that the `cp`, `secant`, and `bisection`
+  line searches skip their final norm computations when they are not needed, except the function norm at the last iteration, see `SNESNormSchedule`.
+  The `none` line search skips only the norms of the solution and update.
 
 .seealso: [](ch_snes), `SNESNormSchedule`, `SNESGetNormSchedule()`, `SNESGetFunctionNorm()`, `SNESComputeFunction()`, `VecNorm()`, `SNESSetFunction()`, `SNESSetInitialFunction()`
 @*/
@@ -2110,7 +2115,11 @@ PetscErrorCode SNESGetNormSchedule(SNES snes, SNESNormSchedule *normschedule)
   With `SNES_NORM_FINAL_ONLY` and `SNES_NORM_INITIAL_FINAL_ONLY` the final iteration is the maximum number of iterations, see `SNESSetTolerances()`,
   since with these schedules the convergence test is not used.
 
-.seealso: [](ch_snes), `SNES`, `SNESNormSchedule`, `SNESSetNormSchedule()`, `SNESGetNormSchedule()`, `SNESGetFunctionNorm()`
+  For `SNESNEWTONLS` and `SNESNRICHARDSON`, `SNESLINESEARCHNONE` and `SNESLineSearchComputeNorms()` call this, with `iter` one more than
+  the value from `SNESGetIterationNumber()`, to skip the final norms that the schedule does not need. `SNESLineSearchGetNorms()` then returns $-1$
+  for those norms.
+
+.seealso: [](ch_snes), `SNES`, `SNESNormSchedule`, `SNESSetNormSchedule()`, `SNESGetNormSchedule()`, `SNESGetFunctionNorm()`, `SNESLineSearchGetNorms()`
 @*/
 PetscErrorCode SNESNeedsFunctionNorm(SNES snes, PetscInt iter, PetscBool *need)
 {
@@ -5167,7 +5176,8 @@ PetscErrorCode SNESSetType(SNES snes, SNESType type)
 
   /* Reinitialize default parameters */
   PetscCall(SNESParametersInitialize(snes));
-  snes->usesnpc = PETSC_FALSE; // SNESCreate_XXX() sets PETSC_TRUE if the type can use a nonlinear preconditioner
+  snes->usesnpc                = PETSC_FALSE; // SNESCreate_XXX() sets PETSC_TRUE if the type can use a nonlinear preconditioner
+  snes->linesearchcomputenorms = PETSC_TRUE;  // SNESCreate_XXX() sets PETSC_FALSE if the type handles skipped line search norms
 
   /* Call the SNESCreate_XXX routine for this particular Nonlinear solver */
   snes->setupcalled = PETSC_FALSE;

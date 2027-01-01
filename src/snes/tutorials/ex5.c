@@ -976,4 +976,27 @@ int main(int argc, char **argv)
        suffix: linear_preconditioning_left
        args: -snes_type {{nrichardson ncg}separate output} -snes_npc_side left
 
+   test:
+     requires: !single !__float128
+     suffix: nrichardson_norm_schedule
+     args: -snes_type nrichardson -snes_npc_side left -npc_snes_type ksponly -snes_function_type preconditioned -snes_linesearch_type {{none secant}separate output} -snes_norm_schedule {{none finalonly always}separate output} -snes_max_it 3 -snes_monitor -snes_converged_reason
+
+   # the Eisenstat-Walker tolerances, and so the linear iteration counts, must not depend on the norm schedule
+   test:
+     requires: !single !__float128
+     suffix: newtonls_ew_norm_schedule
+     output_file: output/ex5_newtonls_ew_norm_schedule.out
+     args: -da_refine 2 -snes_ksp_ew -snes_linesearch_type cp -snes_norm_schedule {{none always}} -snes_max_it 4 -ksp_converged_reason
+
+   # the cp line search must not stop early because of an update norm that the norm schedule skipped
+   test:
+     requires: !single !__float128
+     suffix: newtonls_cp_norm_schedule_none
+     args: -da_refine 2 -snes_linesearch_type cp -snes_norm_schedule none -snes_max_it 5 -snes_converged_reason
+
+   test:
+     requires: !single !__float128
+     suffix: newtonls_cp_monitor_range
+     args: -da_refine 1 -snes_linesearch_type cp -snes_norm_schedule initialonly -snes_max_it 3 -snes_monitor_range -snes_converged_reason
+
 TEST*/

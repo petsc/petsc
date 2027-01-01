@@ -190,7 +190,8 @@ static PetscErrorCode SNESLineSearchApply_Secant(SNESLineSearch linesearch)
   SNESLineSearchCheckFunctionDomainError(snes, linesearch, gnorm);
   if (monitor != NULL) {
     PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
-    PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search terminated: lambda = %g, fnorm = %g\n", (double)lambda, (double)gnorm));
+    if (gnorm >= 0.0) PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search terminated: lambda = %g, fnorm = %g\n", (double)lambda, (double)gnorm));
+    else PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search terminated: lambda = %g, fnorm not computed\n", (double)lambda));
     PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

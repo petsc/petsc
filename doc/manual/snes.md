@@ -405,15 +405,21 @@ SNESLineSearchSetOrder(SNESLineSearch ls, PetscInt order);
 ```
 
 for instance, 2 for quadratic or 3 for cubic. Sometimes, it may not be
-necessary to monitor the progress of the nonlinear iteration. In this
-case, `-snes_linesearch_norms` or
+necessary to monitor the progress of the nonlinear iteration, for example
+when a fixed number of iterations is used. In this case, `-snes_norm_schedule none` or
 
 ```
-SNESLineSearchSetComputeNorms(SNESLineSearch ls, PetscBool norms);
+SNESSetNormSchedule(SNES snes, SNESNormSchedule normschedule);
 ```
 
-may be used to turn off function, step, and solution norm computation at
-the end of the linesearch.
+may be used to turn off function, step, and solution norm computations
+that are not needed by the algorithm, including at the end of the line search for some `SNESType`.
+The solve then stops after the maximum number of iterations with `SNES_CONVERGED_ITS`, unless the `SNESType` stops earlier for another reason,
+for example `SNESNEWTONLS` when its line search fails with a step below the step tolerance.
+The monitors still display the function norm at iterations where the algorithm computed it anyway before calling them, and display
+that it was not computed at the other iterations. A norm that was not computed is $-1$. This applies to the norm passed to
+a monitor provided with `SNESMonitorSet()`, the convergence history, and `SNESGetFunctionNorm()`,
+`SNESGetSolutionNorm()`, and `SNESGetUpdateNorm()`.
 
 The default line search for the line search Newton method,
 `SNESLINESEARCHBT` involves several parameters, which are set to

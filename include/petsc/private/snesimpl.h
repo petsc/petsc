@@ -119,7 +119,10 @@ struct _p_SNES {
   PetscBool vec_func_init_set; /* the initial function has been set */
 
   SNESNormSchedule normschedule; /* Norm computation type for SNES instance */
-  SNESFunctionType functype;     /* Function type for the SNES instance */
+  /* PETSC_FALSE if the line search may skip the final norms that normschedule does not need, see SNESNeedsFunctionNorm().
+     The SNESType must then update iter after SNESLineSearchApply() and handle line search norms of -1 */
+  PetscBool        linesearchcomputenorms;
+  SNESFunctionType functype; /* Function type for the SNES instance */
 
   // Default work-area management
 

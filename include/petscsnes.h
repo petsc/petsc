@@ -618,12 +618,16 @@ PETSC_EXTERN PetscErrorCode SNESSetUpdate(SNES, SNESUpdateFn *);
    for other reasons. For example, `SNESNEWTONLS` stops with `SNES_CONVERGED_SNORM_RELATIVE` when its line search fails with a step below the step tolerance.
 
    Many `SNESType` implementations and line searches compute the function norm at iterations where the schedule does not require it, because their algorithm
-   needs it. The monitors are passed the norm whenever it was computed.
+   needs it. The monitors are passed the norm if it was computed before they are called. `SNESNEWTONLS` and `SNESNRICHARDSON` compute a norm
+   that their line search skipped at the start of the next iteration, after the monitors are called, so the monitors list it as not computed.
 
    A norm that the `SNES` did not compute at the current iterate is listed as $-1$, since a computed norm is never negative. This applies to the norm
-   passed to the monitors, see `SNESMonitorSet()`, the norms returned by `SNESGetFunctionNorm()`, `SNESGetSolutionNorm()`, and `SNESGetUpdateNorm()`,
-   and the convergence history, see `SNESGetConvergenceHistory()`. The default monitors, such as `SNESMonitorDefault()`, print that the norm
-   was not computed.
+   passed to the monitors, see `SNESMonitorSet()`, the norms returned by `SNESGetFunctionNorm()`, `SNESGetSolutionNorm()`, `SNESGetUpdateNorm()`,
+   and `SNESLineSearchGetNorms()`, and the convergence history, see `SNESGetConvergenceHistory()`. The default monitors, such as
+   `SNESMonitorDefault()`, print that the norm was not computed.
+
+   The line searches of `SNESNEWTONLS` and `SNESNRICHARDSON` compute the function norm at the last iteration with any schedule, so that
+   the solve detects a function domain error, see `SNESSetFunctionDomainError()`.
 
 .seealso: [](ch_snes), `SNES`, `SNESSolve()`, `SNESGetConvergedReason()`, `KSPSetNormType()`,
           `KSPSetConvergenceTest()`, `KSPSetPCSide()`, `SNESSetNormSchedule()`, `SNESGetFunctionNorm()`
@@ -974,7 +978,10 @@ PETSC_EXTERN PetscErrorCode SNESLineSearchSetVecs(SNESLineSearch, Vec, Vec, Vec,
 PETSC_EXTERN PetscErrorCode SNESLineSearchGetNorms(SNESLineSearch, PetscReal *, PetscReal *, PetscReal *);
 PETSC_EXTERN PetscErrorCode SNESLineSearchSetNorms(SNESLineSearch, PetscReal, PetscReal, PetscReal);
 PETSC_EXTERN PetscErrorCode SNESLineSearchComputeNorms(SNESLineSearch);
-PETSC_EXTERN PetscErrorCode SNESLineSearchSetComputeNorms(SNESLineSearch, PetscBool);
+PETSC_DEPRECATED_FUNCTION(3, 27, 0, "SNESSetNormSchedule()", ) static inline PetscErrorCode SNESLineSearchSetComputeNorms(PETSC_UNUSED SNESLineSearch linesearch, PETSC_UNUSED PetscBool flg)
+{
+  return PETSC_SUCCESS;
+}
 
 PETSC_EXTERN PetscErrorCode SNESLineSearchMonitor(SNESLineSearch);
 PETSC_EXTERN PetscErrorCode SNESLineSearchMonitorSet(SNESLineSearch, PetscErrorCode (*)(SNESLineSearch, PetscCtx), PetscCtx, PetscCtxDestroyFn *);

@@ -24,9 +24,16 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
   PetscCall(SNESLineSearchPreCheck(linesearch, X, Y, &changed_y));
   lambda_old = 0.0;
 
-  /* evaluate initial point */
-  if (linesearch->ops->vidirderiv != NULL) PetscCall((*linesearch->ops->vidirderiv)(snes, F, X, Y, &fty_old));
-  else PetscCall(VecDot(F, Y, &fty_old));
+  /* evaluate initial point, with the norm of the current search direction since the stored ynorm belongs to the previous step or was never computed */
+  if (linesearch->ops->vidirderiv != NULL) {
+    PetscCall((*linesearch->ops->vidirderiv)(snes, F, X, Y, &fty_old));
+    PetscCall(VecNorm(Y, NORM_2, &ynorm));
+  } else {
+    PetscCall(VecDotBegin(F, Y, &fty_old));
+    PetscCall(VecNormBegin(Y, NORM_2, &ynorm));
+    PetscCall(VecDotEnd(F, Y, &fty_old));
+    PetscCall(VecNormEnd(Y, NORM_2, &ynorm));
+  }
   if (PetscAbsScalar(fty_old) < atol * ynorm) {
     if (monitor != NULL) {
       PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
@@ -175,7 +182,8 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
 
   if (monitor != NULL) {
     PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
-    PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search terminated: lambda = %g, fnorms = %g\n", (double)lambda, (double)gnorm));
+    if (gnorm >= 0.0) PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search terminated: lambda = %g, fnorms = %g\n", (double)lambda, (double)gnorm));
+    else PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search terminated: lambda = %g, fnorm not computed\n", (double)lambda));
     PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
