@@ -41,34 +41,27 @@ PetscErrorCode DMView_DA_Matlab(DM da, PetscViewer viewer)
 
 PetscErrorCode DMView_DA_Binary(DM da, PetscViewer viewer)
 {
-  PetscMPIInt     rank;
   PetscInt        dim, m, n, p, dof, swidth, M, N, P;
   DMDAStencilType stencil;
   DMBoundaryType  bx, by, bz;
-  MPI_Comm        comm;
   PetscBool       coors = PETSC_FALSE;
   Vec             coordinates;
 
   PetscFunctionBegin;
-  PetscCall(PetscObjectGetComm((PetscObject)da, &comm));
-
   PetscCall(DMDAGetInfo(da, &dim, &m, &n, &p, &M, &N, &P, &dof, &swidth, &bx, &by, &bz, &stencil));
-  PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCall(DMGetCoordinates(da, &coordinates));
-  if (rank == 0) {
-    PetscCall(PetscViewerBinaryWrite(viewer, &dim, 1, PETSC_INT));
-    PetscCall(PetscViewerBinaryWrite(viewer, &m, 1, PETSC_INT));
-    PetscCall(PetscViewerBinaryWrite(viewer, &n, 1, PETSC_INT));
-    PetscCall(PetscViewerBinaryWrite(viewer, &p, 1, PETSC_INT));
-    PetscCall(PetscViewerBinaryWrite(viewer, &dof, 1, PETSC_INT));
-    PetscCall(PetscViewerBinaryWrite(viewer, &swidth, 1, PETSC_INT));
-    PetscCall(PetscViewerBinaryWrite(viewer, &bx, 1, PETSC_ENUM));
-    PetscCall(PetscViewerBinaryWrite(viewer, &by, 1, PETSC_ENUM));
-    PetscCall(PetscViewerBinaryWrite(viewer, &bz, 1, PETSC_ENUM));
-    PetscCall(PetscViewerBinaryWrite(viewer, &stencil, 1, PETSC_ENUM));
-    if (coordinates != NULL) coors = PETSC_TRUE;
-    PetscCall(PetscViewerBinaryWrite(viewer, &coors, 1, PETSC_BOOL));
-  }
+  PetscCall(PetscViewerBinaryWrite(viewer, &dim, 1, PETSC_INT));
+  PetscCall(PetscViewerBinaryWrite(viewer, &m, 1, PETSC_INT));
+  PetscCall(PetscViewerBinaryWrite(viewer, &n, 1, PETSC_INT));
+  PetscCall(PetscViewerBinaryWrite(viewer, &p, 1, PETSC_INT));
+  PetscCall(PetscViewerBinaryWrite(viewer, &dof, 1, PETSC_INT));
+  PetscCall(PetscViewerBinaryWrite(viewer, &swidth, 1, PETSC_INT));
+  PetscCall(PetscViewerBinaryWrite(viewer, &bx, 1, PETSC_ENUM));
+  PetscCall(PetscViewerBinaryWrite(viewer, &by, 1, PETSC_ENUM));
+  PetscCall(PetscViewerBinaryWrite(viewer, &bz, 1, PETSC_ENUM));
+  PetscCall(PetscViewerBinaryWrite(viewer, &stencil, 1, PETSC_ENUM));
+  if (coordinates != NULL) coors = PETSC_TRUE;
+  PetscCall(PetscViewerBinaryWrite(viewer, &coors, 1, PETSC_BOOL));
 
   /* save the coordinates if they exist to disk (in the natural ordering) */
   if (coordinates != NULL) PetscCall(VecView(coordinates, viewer));

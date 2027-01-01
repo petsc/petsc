@@ -2205,18 +2205,12 @@ PetscErrorCode TSView(TS ts, PetscViewer viewer)
     PetscCall(PetscViewerStringSPrintf(viewer, " TSType: %-7.7s", type));
     PetscTryTypeMethod(ts, view, viewer);
   } else if (isbinary == PETSC_TRUE) {
-    PetscInt    classid = TS_FILE_CLASSID;
-    MPI_Comm    comm;
-    PetscMPIInt rank;
-    char        type[256];
+    PetscInt classid = TS_FILE_CLASSID;
+    char     type[256];
 
-    PetscCall(PetscObjectGetComm((PetscObject)ts, &comm));
-    PetscCallMPI(MPI_Comm_rank(comm, &rank));
-    if (rank == 0) {
-      PetscCall(PetscViewerBinaryWrite(viewer, &classid, 1, PETSC_INT));
-      PetscCall(PetscStrncpy(type, ((PetscObject)ts)->type_name, 256));
-      PetscCall(PetscViewerBinaryWrite(viewer, type, 256, PETSC_CHAR));
-    }
+    PetscCall(PetscViewerBinaryWrite(viewer, &classid, 1, PETSC_INT));
+    PetscCall(PetscStrncpy(type, ((PetscObject)ts)->type_name, 256));
+    PetscCall(PetscViewerBinaryWrite(viewer, type, 256, PETSC_CHAR));
     PetscTryTypeMethod(ts, view, viewer);
     if (ts->adapt != NULL) PetscCall(TSAdaptView(ts->adapt, viewer));
     PetscCall(DMView(ts->dm, viewer));
