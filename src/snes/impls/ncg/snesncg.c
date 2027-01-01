@@ -205,6 +205,7 @@ static PetscErrorCode SNESSolve_NCG(SNES snes)
 
     PetscCall(VecCopy(dX, F));
     PetscCall(VecNorm(F, NORM_2, &fnorm));
+    SNESCheckFunctionDomainError(snes, fnorm);
   } else {
     if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
     else snes->vec_func_init_set = PETSC_FALSE;
