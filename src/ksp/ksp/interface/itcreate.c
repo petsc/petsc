@@ -144,18 +144,12 @@ PetscErrorCode KSPView(KSP ksp, PetscViewer viewer)
     if (ksp->converged == KSPConvergedSkip || ksp->normtype == KSP_NORM_NONE) PetscCall(PetscViewerASCIIPrintf(viewer, "  not checking for convergence\n"));
     else PetscCall(PetscViewerASCIIPrintf(viewer, "  using %s norm type for convergence test\n", KSPNormTypes[ksp->normtype]));
   } else if (isbinary == PETSC_TRUE) {
-    PetscInt    classid = KSP_FILE_CLASSID;
-    MPI_Comm    comm;
-    PetscMPIInt rank;
-    char        type[256];
+    PetscInt classid = KSP_FILE_CLASSID;
+    char     type[256];
 
-    PetscCall(PetscObjectGetComm((PetscObject)ksp, &comm));
-    PetscCallMPI(MPI_Comm_rank(comm, &rank));
-    if (rank == 0) {
-      PetscCall(PetscViewerBinaryWrite(viewer, &classid, 1, PETSC_INT));
-      PetscCall(PetscStrncpy(type, ((PetscObject)ksp)->type_name, 256));
-      PetscCall(PetscViewerBinaryWrite(viewer, type, 256, PETSC_CHAR));
-    }
+    PetscCall(PetscViewerBinaryWrite(viewer, &classid, 1, PETSC_INT));
+    PetscCall(PetscStrncpy(type, ((PetscObject)ksp)->type_name, 256));
+    PetscCall(PetscViewerBinaryWrite(viewer, type, 256, PETSC_CHAR));
     PetscTryTypeMethod(ksp, view, viewer);
   } else if (isstring == PETSC_TRUE) {
     const char *type;

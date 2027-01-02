@@ -56,35 +56,8 @@ PetscErrorCode PetscIntViewNumColumns(PetscInt N, PetscInt Ncol, const PetscInt 
     }
     PetscCall(PetscViewerFlush(viewer));
     PetscCall(PetscViewerASCIIPopSynchronized(viewer));
-  } else if (isbinary == PETSC_TRUE) {
-    PetscMPIInt *sizes, Ntotal, *displs, NN;
-    PetscInt    *array;
-
-    PetscCall(PetscMPIIntCast(N, &NN));
-
-    if (size > 1) {
-      if (rank) {
-        PetscCallMPI(MPI_Gather(&NN, 1, MPI_INT, NULL, 0, MPI_INT, 0, comm));
-        PetscCallMPI(MPI_Gatherv(idx, NN, MPIU_INT, NULL, NULL, NULL, MPIU_INT, 0, comm));
-      } else {
-        PetscCall(PetscMalloc1(size, &sizes));
-        PetscCallMPI(MPI_Gather(&NN, 1, MPI_INT, sizes, 1, MPI_INT, 0, comm));
-        Ntotal = sizes[0];
-        PetscCall(PetscMalloc1(size, &displs));
-        displs[0] = 0;
-        for (PetscInt i = 1; i < size; i++) {
-          Ntotal += sizes[i];
-          displs[i] = displs[i - 1] + sizes[i - 1];
-        }
-        PetscCall(PetscMalloc1(Ntotal, &array));
-        PetscCallMPI(MPI_Gatherv(idx, NN, MPIU_INT, array, sizes, displs, MPIU_INT, 0, comm));
-        PetscCall(PetscViewerBinaryWrite(viewer, array, Ntotal, PETSC_INT));
-        PetscCall(PetscFree(sizes));
-        PetscCall(PetscFree(displs));
-        PetscCall(PetscFree(array));
-      }
-    } else PetscCall(PetscViewerBinaryWrite(viewer, idx, N, PETSC_INT));
-  } else {
+  } else if (isbinary == PETSC_TRUE) PetscCall(PetscViewerBinaryWriteAll(viewer, idx, N, PETSC_DETERMINE, PETSC_DETERMINE, PETSC_INT));
+  else {
     const char *tname;
     PetscCall(PetscObjectGetName((PetscObject)viewer, &tname));
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot handle that PetscViewer of type %s", tname);
@@ -156,35 +129,8 @@ PetscErrorCode PetscRealViewNumColumns(PetscInt N, PetscInt Ncol, const PetscRea
     PetscCall(PetscViewerFlush(viewer));
     PetscCall(PetscViewerASCIISetTab(viewer, tab));
     PetscCall(PetscViewerASCIIPopSynchronized(viewer));
-  } else if (isbinary == PETSC_TRUE) {
-    PetscMPIInt *sizes, *displs, Ntotal, NN;
-    PetscReal   *array;
-
-    PetscCall(PetscMPIIntCast(N, &NN));
-
-    if (size > 1) {
-      if (rank) {
-        PetscCallMPI(MPI_Gather(&NN, 1, MPI_INT, NULL, 0, MPI_INT, 0, comm));
-        PetscCallMPI(MPI_Gatherv(idx, NN, MPIU_REAL, NULL, NULL, NULL, MPIU_REAL, 0, comm));
-      } else {
-        PetscCall(PetscMalloc1(size, &sizes));
-        PetscCallMPI(MPI_Gather(&NN, 1, MPI_INT, sizes, 1, MPI_INT, 0, comm));
-        Ntotal = sizes[0];
-        PetscCall(PetscMalloc1(size, &displs));
-        displs[0] = 0;
-        for (PetscInt i = 1; i < size; i++) {
-          Ntotal += sizes[i];
-          displs[i] = displs[i - 1] + sizes[i - 1];
-        }
-        PetscCall(PetscMalloc1(Ntotal, &array));
-        PetscCallMPI(MPI_Gatherv(idx, NN, MPIU_REAL, array, sizes, displs, MPIU_REAL, 0, comm));
-        PetscCall(PetscViewerBinaryWrite(viewer, array, Ntotal, PETSC_REAL));
-        PetscCall(PetscFree(sizes));
-        PetscCall(PetscFree(displs));
-        PetscCall(PetscFree(array));
-      }
-    } else PetscCall(PetscViewerBinaryWrite(viewer, (void *)idx, N, PETSC_REAL));
-  } else {
+  } else if (isbinary == PETSC_TRUE) PetscCall(PetscViewerBinaryWriteAll(viewer, idx, N, PETSC_DETERMINE, PETSC_DETERMINE, PETSC_REAL));
+  else {
     const char *tname;
     PetscCall(PetscObjectGetName((PetscObject)viewer, &tname));
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot handle that PetscViewer of type %s", tname);
@@ -260,35 +206,8 @@ PetscErrorCode PetscScalarViewNumColumns(PetscInt N, PetscInt Ncol, const PetscS
     }
     PetscCall(PetscViewerFlush(viewer));
     PetscCall(PetscViewerASCIIPopSynchronized(viewer));
-  } else if (isbinary == PETSC_TRUE) {
-    PetscMPIInt *sizes, Ntotal, *displs, NN;
-    PetscScalar *array;
-
-    PetscCall(PetscMPIIntCast(N, &NN));
-
-    if (size > 1) {
-      if (rank) {
-        PetscCallMPI(MPI_Gather(&NN, 1, MPI_INT, NULL, 0, MPI_INT, 0, comm));
-        PetscCallMPI(MPI_Gatherv((void *)idx, NN, MPIU_SCALAR, NULL, NULL, NULL, MPIU_SCALAR, 0, comm));
-      } else {
-        PetscCall(PetscMalloc1(size, &sizes));
-        PetscCallMPI(MPI_Gather(&NN, 1, MPI_INT, sizes, 1, MPI_INT, 0, comm));
-        Ntotal = sizes[0];
-        PetscCall(PetscMalloc1(size, &displs));
-        displs[0] = 0;
-        for (PetscInt i = 1; i < size; i++) {
-          Ntotal += sizes[i];
-          displs[i] = displs[i - 1] + sizes[i - 1];
-        }
-        PetscCall(PetscMalloc1(Ntotal, &array));
-        PetscCallMPI(MPI_Gatherv((void *)idx, NN, MPIU_SCALAR, array, sizes, displs, MPIU_SCALAR, 0, comm));
-        PetscCall(PetscViewerBinaryWrite(viewer, array, Ntotal, PETSC_SCALAR));
-        PetscCall(PetscFree(sizes));
-        PetscCall(PetscFree(displs));
-        PetscCall(PetscFree(array));
-      }
-    } else PetscCall(PetscViewerBinaryWrite(viewer, (void *)idx, N, PETSC_SCALAR));
-  } else {
+  } else if (isbinary == PETSC_TRUE) PetscCall(PetscViewerBinaryWriteAll(viewer, idx, N, PETSC_DETERMINE, PETSC_DETERMINE, PETSC_SCALAR));
+  else {
     const char *tname;
     PetscCall(PetscObjectGetName((PetscObject)viewer, &tname));
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot handle that PetscViewer of type %s", tname);

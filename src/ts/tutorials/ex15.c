@@ -377,4 +377,11 @@ PetscErrorCode FormInitialSolution(Vec U, void *ptr)
       nsize: 1
       args: -da_grid_x 20 -da_grid_y 20 -boundary 0 -ts_max_steps 10 -Jtype 1 -ts_monitor
 
+    test:
+      suffix: binary_view_mpiio
+      requires: mpiio
+      nsize: 2
+      args: -da_grid_x 20 -da_grid_y 20 -boundary 0 -ts_max_steps 2 -ts_monitor binary:tsmon.bin -dm_view binary:da.bin -ksp_view binary:ksp.bin -viewer_binary_mpiio
+      output_file: output/empty.out
+
 TEST*/

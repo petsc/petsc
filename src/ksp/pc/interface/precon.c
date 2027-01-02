@@ -1802,18 +1802,12 @@ PetscErrorCode PCView(PC pc, PetscViewer viewer)
     if (pc->mat != NULL) PetscCall(MatView(pc->mat, viewer));
     if (pc->pmat != NULL && pc->pmat != pc->mat) PetscCall(MatView(pc->pmat, viewer));
   } else if (isbinary == PETSC_TRUE) {
-    PetscInt    classid = PC_FILE_CLASSID;
-    MPI_Comm    comm;
-    PetscMPIInt rank;
-    char        type[256];
+    PetscInt classid = PC_FILE_CLASSID;
+    char     type[256];
 
-    PetscCall(PetscObjectGetComm((PetscObject)pc, &comm));
-    PetscCallMPI(MPI_Comm_rank(comm, &rank));
-    if (rank == 0) {
-      PetscCall(PetscViewerBinaryWrite(viewer, &classid, 1, PETSC_INT));
-      PetscCall(PetscStrncpy(type, ((PetscObject)pc)->type_name, 256));
-      PetscCall(PetscViewerBinaryWrite(viewer, type, 256, PETSC_CHAR));
-    }
+    PetscCall(PetscViewerBinaryWrite(viewer, &classid, 1, PETSC_INT));
+    PetscCall(PetscStrncpy(type, ((PetscObject)pc)->type_name, 256));
+    PetscCall(PetscViewerBinaryWrite(viewer, type, 256, PETSC_CHAR));
     PetscTryTypeMethod(pc, view, viewer);
   } else if (isdraw == PETSC_TRUE) {
     PetscDraw draw;

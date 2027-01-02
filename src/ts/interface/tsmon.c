@@ -221,15 +221,13 @@ PetscErrorCode TSMonitorDefault(TS ts, PetscInt step, PetscReal ptime, Vec v, Pe
     PetscCall(PetscViewerASCIISubtractTab(viewer, ((PetscObject)ts)->tablevel));
   } else if (ibinary == PETSC_TRUE) {
     PetscMPIInt rank;
-    PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)viewer), &rank));
-    if (rank == 0) {
-      PetscBool skipHeader;
-      PetscInt  classid = REAL_FILE_CLASSID;
+    PetscBool   skipHeader;
+    PetscInt    classid = REAL_FILE_CLASSID;
 
-      PetscCall(PetscViewerBinaryGetSkipHeader(viewer, &skipHeader));
-      if (skipHeader == PETSC_FALSE) PetscCall(PetscViewerBinaryWrite(viewer, &classid, 1, PETSC_INT));
-      PetscCall(PetscRealView(1, &ptime, viewer));
-    } else PetscCall(PetscRealView(0, &ptime, viewer));
+    PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)viewer), &rank));
+    PetscCall(PetscViewerBinaryGetSkipHeader(viewer, &skipHeader));
+    if (skipHeader == PETSC_FALSE) PetscCall(PetscViewerBinaryWrite(viewer, &classid, 1, PETSC_INT));
+    PetscCall(PetscRealView(rank == 0 ? 1 : 0, &ptime, viewer));
   }
   PetscCall(PetscViewerPopFormat(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -470,18 +470,12 @@ PetscErrorCode SNESView(SNES snes, PetscViewer viewer)
     PetscCall(PetscViewerStringSPrintf(viewer, " SNESType: %-7.7s", type));
     PetscTryTypeMethod(snes, view, viewer);
   } else if (isbinary == PETSC_TRUE) {
-    PetscInt    classid = SNES_FILE_CLASSID;
-    MPI_Comm    comm;
-    PetscMPIInt rank;
-    char        type[256];
+    PetscInt classid = SNES_FILE_CLASSID;
+    char     type[256];
 
-    PetscCall(PetscObjectGetComm((PetscObject)snes, &comm));
-    PetscCallMPI(MPI_Comm_rank(comm, &rank));
-    if (rank == 0) {
-      PetscCall(PetscViewerBinaryWrite(viewer, &classid, 1, PETSC_INT));
-      PetscCall(PetscStrncpy(type, ((PetscObject)snes)->type_name, sizeof(type)));
-      PetscCall(PetscViewerBinaryWrite(viewer, type, sizeof(type), PETSC_CHAR));
-    }
+    PetscCall(PetscViewerBinaryWrite(viewer, &classid, 1, PETSC_INT));
+    PetscCall(PetscStrncpy(type, ((PetscObject)snes)->type_name, sizeof(type)));
+    PetscCall(PetscViewerBinaryWrite(viewer, type, sizeof(type), PETSC_CHAR));
     PetscTryTypeMethod(snes, view, viewer);
   } else if (isdraw == PETSC_TRUE) {
     PetscDraw draw;
