@@ -181,11 +181,25 @@
 ```
 
 - Stop grid sequencing in `SNESSolve()` when `DMRefine()` does not refine the `DM`, instead of raising an error
+- Change the solution array argument of `DMDASNESFunctionFn`, `DMDASNESJacobianFn`, and `DMDASNESObjectiveFn` from `void *` to `const void *`. Declare this argument `const` in callbacks passed without a cast to `DMDASNESSetFunctionLocal()`, `DMDASNESSetJacobianLocal()`, `DMDASNESSetObjectiveLocal()`, or `DMDASNESSetPicardLocal()`
+- Make `SNESSetUp()` error if the `SNESType` cannot use the nonlinear preconditioner set with `SNESSetNPC()` or `SNESGetNPC()`
+- Change `SNESApplyNPC()` to error if no nonlinear preconditioner is set
+- Make `SNESNEWTONTR` error in `SNESSetUp()` with `PC_LEFT` nonlinear preconditioning
+- Add `SNESComputeJacobianConstant()`
+- Change `SNESApplyNPC()` to set `SNES_DIVERGED_INNER` on the outer `SNES` if the inner solve fails
+- Treat `SNES_DIVERGED_TR_DELTA` from a nonlinear preconditioner or inner solve as a failure, as for other divergence reasons except `SNES_DIVERGED_MAX_IT`
+- Remove the redundant nonlinear preconditioner solve at each iteration of `SNESNRICHARDSON` with `SNES_FUNCTION_PRECONDITIONED`
 - Change interface to `SNESPatchSetDiscretisationInfo()` to address subspace DoFs using `IS`s instead of with offsets and block sizes
+- Add `SNESNeedsFunctionNorm()` to determine from the `SNESNormSchedule` if the function norm must be computed at an iteration
+- Use $-1$ for a norm that was not computed, for example with a `SNESNormSchedule` other than `SNES_NORM_ALWAYS`, in the norm passed to the monitors, the convergence history, and the values returned by `SNESGetFunctionNorm()`, `SNESGetSolutionNorm()`, `SNESGetUpdateNorm()`, and `SNESLineSearchGetNorms()`. Previously these could, in error, hold a norm from an earlier iterate
+- Change `SNESMonitorDefault()`, `SNESMonitorRatio()`, `SNESMonitorRange()`, `SNESMonitorDefaultField()`, and `SNESMonitorFields()` to print that the function norm was not computed at iterations where it was not computed, and `SNESMonitorLGRange()` to skip those iterations
+- Make `SNESNRICHARDSON` support all `SNESNormSchedule` values
 - Add `SNESNGMRESSetAdaptive()`, `SNESNGMRESGetAdaptive()`, `SNESNGMRESSetAdaptiveParameters()`, and `SNESNGMRESGetAdaptiveParameters()`, as well as the options `-snes_ngmres_adaptive`, `-snes_ngmres_adaptive_m`, and `-snes_ngmres_adaptive_tol`, to grow the window of stored solutions of `SNESNGMRES` when the least-squares problem predicts the residual reduction
 
 ```{rubric} SNESLineSearch:
 ```
+
+- Deprecate `SNESLineSearchSetComputeNorms()` and `-snes_linesearch_norms`, which now have no effect. Use `SNESSetNormSchedule()` or `-snes_norm_schedule` instead, which `SNESNEWTONLS` and `SNESNRICHARDSON` pass on to the line search
 
 ```{rubric} TS:
 ```

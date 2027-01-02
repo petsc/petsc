@@ -13,7 +13,7 @@ static PetscErrorCode SNESSetUp_NCG(SNES snes)
 {
   PetscFunctionBegin;
   PetscCall(SNESSetWorkVecs(snes, 2));
-  PetscCheck(snes->npcside != PC_RIGHT, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNESNCG only supports left preconditioning");
+  PetscCheck(snes->npcside != PC_RIGHT, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNESNCG only supports left nonlinear preconditioning");
   if (snes->functype == SNES_FUNCTION_DEFAULT) snes->functype = SNES_FUNCTION_UNPRECONDITIONED;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -136,7 +136,7 @@ static PetscErrorCode SNESView_NCG(SNES snes, PetscViewer viewer)
   `SNES_NCG_PRP` is the default, and the only one that tolerates generalized search directions.
 
   It is not clear what "generalized search directions" means, does it mean use with a nonlinear preconditioner,
-  that is using -npc_snes_type <type>, `SNESSetNPC()`, or `SNESGetNPC()`?
+  that is using `-npc_snes_type type`, `SNESSetNPC()`, or `SNESGetNPC()`?
 
 .seealso: [](ch_snes), `SNES`, `SNESNCG`, `SNESNCGType`, `SNES_NCG_FR`, `SNES_NCG_PRP`, `SNES_NCG_HS`, `SNES_NCG_DY`, `SNES_NCG_CD`
 @*/
@@ -170,13 +170,12 @@ static PetscErrorCode SNESNCGSetType_NCG(SNES snes, SNESNCGType btype)
 */
 static PetscErrorCode SNESSolve_NCG(SNES snes)
 {
-  SNES_NCG           *ncg = (SNES_NCG *)snes->data;
-  Vec                 X, dX, lX, F, dXold;
-  PetscReal           fnorm, ynorm, xnorm, beta = 0.0;
-  PetscScalar         dXdotdX, dXolddotdXold, dXdotdXold, lXdotdX, lXdotdXold;
-  PetscInt            maxits;
-  SNESLineSearch      linesearch;
-  SNESConvergedReason reason;
+  SNES_NCG      *ncg = (SNES_NCG *)snes->data;
+  Vec            X, dX, lX, F, dXold;
+  PetscReal      fnorm, ynorm, xnorm, beta = 0.0;
+  PetscScalar    dXdotdX, dXolddotdXold, dXdotdXold, lXdotdX, lXdotdXold;
+  PetscInt       maxits;
+  SNESLineSearch linesearch;
 
   PetscFunctionBegin;
   PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
@@ -195,20 +194,18 @@ static PetscErrorCode SNESSolve_NCG(SNES snes)
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
   snes->iter = 0;
-  snes->norm = 0.;
+  snes->norm = -1.0;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
 
   /* compute the initial function and preconditioned update dX */
 
   if (snes->npc != NULL && snes->functype == SNES_FUNCTION_PRECONDITIONED) {
     PetscCall(SNESApplyNPC(snes, X, NULL, dX));
-    PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-    if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
-      snes->reason = SNES_DIVERGED_INNER;
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
+    if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
+
     PetscCall(VecCopy(dX, F));
     PetscCall(VecNorm(F, NORM_2, &fnorm));
+    SNESCheckFunctionDomainError(snes, fnorm);
   } else {
     if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
     else snes->vec_func_init_set = PETSC_FALSE;
@@ -221,11 +218,7 @@ static PetscErrorCode SNESSolve_NCG(SNES snes)
   if (snes->npc != NULL) {
     if (snes->functype == SNES_FUNCTION_UNPRECONDITIONED) {
       PetscCall(SNESApplyNPC(snes, X, F, dX));
-      PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-      if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
-        snes->reason = SNES_DIVERGED_INNER;
-        PetscFunctionReturn(PETSC_SUCCESS);
-      }
+      if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
   PetscCall(VecCopy(dX, lX));
@@ -276,19 +269,12 @@ static PetscErrorCode SNESSolve_NCG(SNES snes)
     if (snes->npc != NULL) {
       if (snes->functype == SNES_FUNCTION_PRECONDITIONED) {
         PetscCall(SNESApplyNPC(snes, X, NULL, dX));
-        PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-        if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
-          snes->reason = SNES_DIVERGED_INNER;
-          PetscFunctionReturn(PETSC_SUCCESS);
-        }
+        if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
+
         PetscCall(VecCopy(dX, F));
       } else {
         PetscCall(SNESApplyNPC(snes, X, F, dX));
-        PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-        if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
-          snes->reason = SNES_DIVERGED_INNER;
-          PetscFunctionReturn(PETSC_SUCCESS);
-        }
+        if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
       }
     } else PetscCall(VecCopy(F, dX));
 
@@ -359,10 +345,10 @@ static PetscErrorCode SNESSolve_NCG(SNES snes)
 
    Only supports left non-linear preconditioning.
 
-   Default line search is `SNESLINESEARCHCP`, unless a nonlinear preconditioner is used with `-npc_snes_type` <type>, `SNESSetNPC()`, or `SNESGetNPC()` then
+   Default line search is `SNESLINESEARCHCP`, unless a nonlinear preconditioner is used with `-npc_snes_type type`, `SNESSetNPC()`, or `SNESGetNPC()` then
    `SNESLINESEARCHSECANT` is used. Also supports the special-purpose line search `SNESLINESEARCHNCGLINEAR`
 
-.seealso: [](ch_snes), `SNES`, `SNESNCG`, `SNESCreate()`, `SNESType`, `SNESSetType()`, `SNESNEWTONLS`, `SNESNEWTONTR`, `SNESNGMRES`, `SNESQN`, `SNESLINESEARCHNCGLINEAR`, `SNESNCGSetType()`, `SNESLineSearchSetType()`
+.seealso: [](ch_snes), `SNES`, `SNESNCG`, `SNESCreate()`, `SNESType`, `SNESSetType()`, `SNESNEWTONLS`, `SNESNEWTONTR`, `SNESNGMRES`, `SNESQN`, `SNESLINESEARCHNCGLINEAR`, `SNESNCGSetType()`, `SNESLineSearchSetType()`, `SNESSetNPC()`, `SNESGetNPC()`
 M*/
 PETSC_EXTERN PetscErrorCode SNESCreate_NCG(SNES snes)
 {

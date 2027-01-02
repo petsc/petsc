@@ -78,7 +78,7 @@ typedef struct {
   PetscScalar u, v, omega, temp;
 } Field;
 
-PetscErrorCode FormFunctionLocal(DMDALocalInfo *, Field **, Field **, void *);
+PetscErrorCode FormFunctionLocal(DMDALocalInfo *, const Field *const[], Field *const[], void *);
 
 typedef struct {
   PetscReal lidvelocity, prandtl, grashof; /* physical parameters */
@@ -224,7 +224,7 @@ PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void *ptr)
+PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, const Field *const x[], Field *const f[], void *ptr)
 {
   AppCtx     *user = (AppCtx *)ptr;
   PetscInt    xints, xinte, yints, yinte, i, j;

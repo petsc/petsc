@@ -610,7 +610,7 @@ static PetscErrorCode SNESSolve_NEWTONTR(SNES snes)
         PetscCall(SNESSolve(snes->npc, snes->vec_rhs, X));
         PetscCall(PetscLogEventEnd(SNES_NPCSolve, snes->npc, X, snes->vec_rhs, 0));
         PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-        if (reason < 0 && reason != SNES_DIVERGED_MAX_IT && reason != SNES_DIVERGED_TR_DELTA) {
+        if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
           snes->reason = SNES_DIVERGED_INNER;
           PetscFunctionReturn(PETSC_SUCCESS);
         }
@@ -830,6 +830,7 @@ static PetscErrorCode SNESSolve_NEWTONTR(SNES snes)
 static PetscErrorCode SNESSetUp_NEWTONTR(SNES snes)
 {
   PetscFunctionBegin;
+  PetscCheck(snes->npc == NULL || snes->npcside != PC_LEFT, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNESNEWTONTR only supports right nonlinear preconditioning");
   PetscCall(SNESSetWorkVecs(snes, 5));
   PetscCall(SNESSetUpMatrices(snes));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1132,6 +1133,8 @@ PetscErrorCode SNESNewtonTRGetUpdateParameters(SNES snes, PetscReal *eta1, Petsc
    Notes:
    The code is largely based on the book {cite}`nocedal2006numerical` and supports minimizing objective functions using a quadratic model.
    Quasi-Newton models are also supported.
+
+   Only supports right, `PC_RIGHT`, nonlinear preconditioning.
 
    Default step computation uses the Newton direction, but a dogleg type update is also supported.
    The 1- and infinity-norms are also supported, via `SNESNewtonTRSetNormType()`, when computing the trust region bounds.

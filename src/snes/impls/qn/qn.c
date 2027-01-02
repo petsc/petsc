@@ -89,18 +89,14 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
   snes->iter = 0;
-  snes->norm = 0.;
+  snes->norm = -1.0;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
 
   if (snes->npc != NULL && snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_PRECONDITIONED) {
     /* we need to sample the preconditioned function only once here,
        since linesearch will always use the preconditioned function */
     PetscCall(SNESApplyNPC(snes, X, NULL, F));
-    PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-    if (reason < 0 && reason != SNES_DIVERGED_MAX_IT && reason != SNES_DIVERGED_TR_DELTA) {
-      snes->reason = SNES_DIVERGED_INNER;
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
+    if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
   } else {
     if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
     else snes->vec_func_init_set = PETSC_FALSE;
@@ -128,17 +124,13 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
     if (snes->npc != NULL) {
       if (snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_UNPRECONDITIONED) {
         PetscCall(SNESApplyNPC(snes, X, F, D));
-        PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-        if (reason < 0 && reason != SNES_DIVERGED_MAX_IT && reason != SNES_DIVERGED_TR_DELTA) {
-          snes->reason = SNES_DIVERGED_INNER;
-          PetscFunctionReturn(PETSC_SUCCESS);
-        }
+        if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
       } else if (snes->npcside == PC_RIGHT) {
         PetscCall(PetscLogEventBegin(SNES_NPCSolve, snes->npc, X, 0, 0));
         PetscCall(SNESSolve(snes->npc, snes->vec_rhs, X));
         PetscCall(PetscLogEventEnd(SNES_NPCSolve, snes->npc, X, 0, 0));
         PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-        if (reason < 0 && reason != SNES_DIVERGED_MAX_IT && reason != SNES_DIVERGED_TR_DELTA) {
+        if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
           snes->reason = SNES_DIVERGED_INNER;
           PetscFunctionReturn(PETSC_SUCCESS);
         }
@@ -197,11 +189,7 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
 
     if (snes->npc != NULL && snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_UNPRECONDITIONED) {
       PetscCall(SNESApplyNPC(snes, X, F, D));
-      PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-      if (reason < 0 && reason != SNES_DIVERGED_MAX_IT && reason != SNES_DIVERGED_TR_DELTA) {
-        snes->reason = SNES_DIVERGED_INNER;
-        PetscFunctionReturn(PETSC_SUCCESS);
-      }
+      if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
     } else PetscCall(VecCopy(F, D));
 
     /* restart conditions */
@@ -317,7 +305,7 @@ static PetscErrorCode SNESSetFromOptions_QN(SNES snes, PetscOptionItems PetscOpt
   PetscCall(PetscOptionsEnum("-snes_qn_restart_type", "Restart type", "SNESQNSetRestartType", SNESQNRestartTypes, (PetscEnum)rtype, (PetscEnum *)&rtype, &flg));
   if (flg == PETSC_TRUE) PetscCall(SNESQNSetRestartType(snes, rtype));
 
-  PetscCall(PetscOptionsEnum("-snes_qn_type", "Quasi-Newton update type", "", SNESQNTypes, (PetscEnum)qtype, (PetscEnum *)&qtype, &flg));
+  PetscCall(PetscOptionsEnum("-snes_qn_type", "Quasi-Newton update type", "SNESQNSetType", SNESQNTypes, (PetscEnum)qtype, (PetscEnum *)&qtype, &flg));
   if (flg == PETSC_TRUE) PetscCall(SNESQNSetType(snes, qtype));
   PetscOptionsHeadEnd();
   PetscCall(SNESQNGetMatrix_Private(snes, &qn->B));
@@ -475,13 +463,14 @@ static PetscErrorCode SNESQNSetType_QN(SNES snes, SNESQNType qtype)
       iteration as the current iteration's values when constructing the approximate Jacobian.  The second, composed,
       perturbs the problem the Jacobian represents to be $P(x, b) - x = 0$, where $P(x, b)$ is the preconditioner.
 
-      Uses left nonlinear preconditioning by default.
+      Uses left nonlinear preconditioning by default. The preconditioning side is selected with `SNESSetNPCSide()` and the
+      function type with `SNESSetFunctionType()`; which of the two modes above applies depends on that combination.
 
       See {cite}`byrd1994representations`, {cite}`kelley95`, {cite}`brown1985experiments`, {cite}`griewank2012broyden`, {cite}`gilbert1989some`,
       {cite}`dener2019accelerating`, and {cite}`bruneknepleysmithtu15`
 
 .seealso: [](ch_snes), `SNESQNRestartType`, `SNESQNSetRestartType()`, `SNESCreate()`, `SNES`, `SNESSetType()`, `SNESNEWTONLS`, `SNESNEWTONTR`,
-          `SNESQNScaleType`, `SNESQNSetScaleType()`, `SNESQNType`, `SNESQNSetType()`
+          `SNESQNScaleType`, `SNESQNSetScaleType()`, `SNESQNType`, `SNESQNSetType()`, `SNESGetNPC()`, `SNESSetNPCSide()`, `SNESSetFunctionType()`
 M*/
 PETSC_EXTERN PetscErrorCode SNESCreate_QN(SNES snes)
 {

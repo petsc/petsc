@@ -456,6 +456,8 @@ class BaseTestSNES:
             self.assertAlmostEqual(abs(x[1]), 2.0, places=4)
 
     def testNPC(self):
+        if self.snes.getType() == PETSc.SNES.Type.NEWTONAL:
+            self.skipTest('SNESNEWTONAL does not support nonlinear preconditioning')
         self.snes.appctx = (1, 2, 3)
         r = PETSc.Vec().createSeq(2)
         J = PETSc.Mat().create(PETSc.COMM_SELF)

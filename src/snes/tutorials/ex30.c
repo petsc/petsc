@@ -105,7 +105,7 @@ typedef struct { /* application context */
 } AppCtx;
 
 /* Callback functions (static interface) */
-extern PetscErrorCode FormFunctionLocal(DMDALocalInfo *, Field **, Field **, void *);
+extern PetscErrorCode FormFunctionLocal(DMDALocalInfo *, const Field *const[], Field *const[], void *);
 
 /* Main routines */
 extern PetscErrorCode SetParams(Parameter *, GridInfo *);
@@ -264,22 +264,22 @@ done:
 
 // PHYSICS FUNCTIONS (compute the discrete residual)
 
-static inline PetscScalar UInterp(Field **x, PetscInt i, PetscInt j)
+static inline PetscScalar UInterp(const Field *const x[], PetscInt i, PetscInt j)
 {
   return 0.25 * (x[j][i].u + x[j + 1][i].u + x[j][i + 1].u + x[j + 1][i + 1].u);
 }
 
-static inline PetscScalar WInterp(Field **x, PetscInt i, PetscInt j)
+static inline PetscScalar WInterp(const Field *const x[], PetscInt i, PetscInt j)
 {
   return 0.25 * (x[j][i].w + x[j + 1][i].w + x[j][i + 1].w + x[j + 1][i + 1].w);
 }
 
-static inline PetscScalar PInterp(Field **x, PetscInt i, PetscInt j)
+static inline PetscScalar PInterp(const Field *const x[], PetscInt i, PetscInt j)
 {
   return 0.25 * (x[j][i].p + x[j + 1][i].p + x[j][i + 1].p + x[j + 1][i + 1].p);
 }
 
-static inline PetscScalar TInterp(Field **x, PetscInt i, PetscInt j)
+static inline PetscScalar TInterp(const Field *const x[], PetscInt i, PetscInt j)
 {
   return 0.25 * (x[j][i].T + x[j + 1][i].T + x[j][i + 1].T + x[j + 1][i + 1].T);
 }
@@ -334,7 +334,7 @@ static inline PetscScalar Pressure(PetscInt i, PetscInt j, AppCtx *user)
 }
 
 /*  computes the second invariant of the strain rate tensor */
-static inline PetscScalar CalcSecInv(Field **x, PetscInt i, PetscInt j, PetscInt ipos, AppCtx *user)
+static inline PetscScalar CalcSecInv(const Field *const x[], PetscInt i, PetscInt j, PetscInt ipos, AppCtx *user)
 {
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
@@ -438,7 +438,7 @@ static inline PetscScalar Viscosity(PetscScalar T, PetscScalar eps, PetscScalar 
 }
 
 /*  computes the residual of the x-component of eqn (1) above */
-static inline PetscScalar XMomentumResidual(Field **x, PetscInt i, PetscInt j, AppCtx *user)
+static inline PetscScalar XMomentumResidual(const Field *const x[], PetscInt i, PetscInt j, AppCtx *user)
 {
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
@@ -486,7 +486,7 @@ static inline PetscScalar XMomentumResidual(Field **x, PetscInt i, PetscInt j, A
 }
 
 /*  computes the residual of the z-component of eqn (1) above */
-static inline PetscScalar ZMomentumResidual(Field **x, PetscInt i, PetscInt j, AppCtx *user)
+static inline PetscScalar ZMomentumResidual(const Field *const x[], PetscInt i, PetscInt j, AppCtx *user)
 {
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
@@ -537,7 +537,7 @@ static inline PetscScalar ZMomentumResidual(Field **x, PetscInt i, PetscInt j, A
 }
 
 /*  computes the residual of eqn (2) above */
-static inline PetscScalar ContinuityResidual(Field **x, PetscInt i, PetscInt j, AppCtx *user)
+static inline PetscScalar ContinuityResidual(const Field *const x[], PetscInt i, PetscInt j, AppCtx *user)
 {
   GridInfo   *grid = user->grid;
   PetscScalar uE, uW, wN, wS, dudx, dwdz;
@@ -553,7 +553,7 @@ static inline PetscScalar ContinuityResidual(Field **x, PetscInt i, PetscInt j, 
 }
 
 /*  computes the residual of eqn (3) above */
-static inline PetscScalar EnergyResidual(Field **x, PetscInt i, PetscInt j, AppCtx *user)
+static inline PetscScalar EnergyResidual(const Field *const x[], PetscInt i, PetscInt j, AppCtx *user)
 {
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
@@ -609,7 +609,7 @@ static inline PetscScalar EnergyResidual(Field **x, PetscInt i, PetscInt j, AppC
 }
 
 /*  computes the shear stress---used on the boundaries */
-static inline PetscScalar ShearStress(Field **x, PetscInt i, PetscInt j, PetscInt ipos, AppCtx *user)
+static inline PetscScalar ShearStress(const Field *const x[], PetscInt i, PetscInt j, PetscInt ipos, AppCtx *user)
 {
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
@@ -643,7 +643,7 @@ static inline PetscScalar ShearStress(Field **x, PetscInt i, PetscInt j, PetscIn
 }
 
 /*  computes the normal stress---used on the boundaries */
-static inline PetscScalar XNormalStress(Field **x, PetscInt i, PetscInt j, PetscInt ipos, AppCtx *user)
+static inline PetscScalar XNormalStress(const Field *const x[], PetscInt i, PetscInt j, PetscInt ipos, AppCtx *user)
 {
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
@@ -682,7 +682,7 @@ static inline PetscScalar XNormalStress(Field **x, PetscInt i, PetscInt j, Petsc
 }
 
 /*  computes the normal stress---used on the boundaries */
-static inline PetscScalar ZNormalStress(Field **x, PetscInt i, PetscInt j, PetscInt ipos, AppCtx *user)
+static inline PetscScalar ZNormalStress(const Field *const x[], PetscInt i, PetscInt j, PetscInt ipos, AppCtx *user)
 {
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
@@ -1052,13 +1052,14 @@ PetscErrorCode DoOutput(SNES snes, PetscInt its)
 PetscErrorCode ViscosityField(DM da, Vec X, Vec V)
 
 {
-  AppCtx    *user;
-  Parameter *param;
-  GridInfo  *grid;
-  Vec        localX;
-  Field    **v, **x;
-  PetscReal  eps, /* dx,*/ dz, T, epsC, TC;
-  PetscInt   is, js, im, jm, ilim, jlim, ivt;
+  AppCtx             *user;
+  Parameter          *param;
+  GridInfo           *grid;
+  Vec                 localX;
+  Field             **v;
+  const Field *const *x;
+  PetscReal           eps, /* dx,*/ dz, T, epsC, TC;
+  PetscInt            is, js, im, jm, ilim, jlim, ivt;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetApplicationContext(da, &user));
@@ -1070,7 +1071,7 @@ PetscErrorCode ViscosityField(DM da, Vec X, Vec V)
   PetscCall(DMGetLocalVector(da, &localX));
   PetscCall(DMGlobalToLocalBegin(da, X, INSERT_VALUES, localX));
   PetscCall(DMGlobalToLocalEnd(da, X, INSERT_VALUES, localX));
-  PetscCall(DMDAVecGetArray(da, localX, (void **)&x));
+  PetscCall(DMDAVecGetArrayRead(da, localX, (void **)&x));
   PetscCall(DMDAVecGetArray(da, V, (void **)&v));
 
   /* Parameters */
@@ -1096,7 +1097,7 @@ PetscErrorCode ViscosityField(DM da, Vec X, Vec V)
     }
   }
   PetscCall(DMDAVecRestoreArray(da, V, (void **)&v));
-  PetscCall(DMDAVecRestoreArray(da, localX, (void **)&x));
+  PetscCall(DMDAVecRestoreArrayRead(da, localX, (void **)&x));
   PetscCall(DMRestoreLocalVector(da, &localX));
 
   param->ivisc = ivt;
@@ -1107,10 +1108,11 @@ PetscErrorCode ViscosityField(DM da, Vec X, Vec V)
 PetscErrorCode StressField(DM da)
 
 {
-  AppCtx  *user;
-  PetscInt is, js, im, jm;
-  Vec      locVec;
-  Field  **x, **y;
+  AppCtx             *user;
+  PetscInt            is, js, im, jm;
+  Vec                 locVec;
+  Field             **x;
+  const Field *const *y;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetApplicationContext(da, &user));
@@ -1122,7 +1124,7 @@ PetscErrorCode StressField(DM da)
   PetscCall(DMGetLocalVector(da, &locVec));
   PetscCall(DMGlobalToLocalBegin(da, user->x, INSERT_VALUES, locVec));
   PetscCall(DMGlobalToLocalEnd(da, user->x, INSERT_VALUES, locVec));
-  PetscCall(DMDAVecGetArray(da, locVec, (void **)&y));
+  PetscCall(DMDAVecGetArrayRead(da, locVec, (void **)&y));
 
   /* Compute stress on the corner points */
   for (PetscInt j = js; j < js + jm; j++) {
@@ -1136,7 +1138,7 @@ PetscErrorCode StressField(DM da)
 
   /* Restore the fine grid of Xguess and X */
   PetscCall(DMDAVecRestoreArray(da, user->Xguess, (void **)&x));
-  PetscCall(DMDAVecRestoreArray(da, locVec, (void **)&y));
+  PetscCall(DMDAVecRestoreArrayRead(da, locVec, (void **)&y));
   PetscCall(DMRestoreLocalVector(da, &locVec));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1236,7 +1238,7 @@ PetscErrorCode InteractiveHandler(int signum, PetscCtx ctx)
 }
 
 /*  main call-back function that computes the processor-local piece of the residual */
-PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void *ptr)
+PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, const Field *const x[], Field *const f[], void *ptr)
 {
   AppCtx     *user  = (AppCtx *)ptr;
   Parameter  *param = user->param;

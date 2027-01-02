@@ -81,9 +81,9 @@ typedef struct {
 */
 static PetscErrorCode FormRHS(AppCtx *, DM, Vec);
 static PetscErrorCode FormInitialGuess(AppCtx *, DM, Vec);
-static PetscErrorCode FormFunctionLocal(DMDALocalInfo *, PetscScalar **, PetscScalar **, AppCtx *);
-static PetscErrorCode FormFunctionPicardLocal(DMDALocalInfo *, PetscScalar **, PetscScalar **, AppCtx *);
-static PetscErrorCode FormJacobianLocal(DMDALocalInfo *, PetscScalar **, Mat, Mat, AppCtx *);
+static PetscErrorCode FormFunctionLocal(DMDALocalInfo *, const PetscScalar *const[], PetscScalar *const[], AppCtx *);
+static PetscErrorCode FormFunctionPicardLocal(DMDALocalInfo *, const PetscScalar *const[], PetscScalar *const[], AppCtx *);
+static PetscErrorCode FormJacobianLocal(DMDALocalInfo *, const PetscScalar *const[], Mat, Mat, AppCtx *);
 static PetscErrorCode NonlinearGS(SNES, Vec, Vec, void *);
 
 typedef struct _n_PreCheck *PreCheck;
@@ -195,7 +195,7 @@ int main(int argc, char **argv)
         This is not really right requiring the user to call SNESSetFunction/Jacobian but the DMDASNESSetPicardLocal() cannot access
         the SNES to set it
     */
-    PetscCall(DMDASNESSetPicardLocal(da, INSERT_VALUES, (PetscErrorCode (*)(DMDALocalInfo *, void *, void *, PetscCtx))FormFunctionPicardLocal, (PetscErrorCode (*)(DMDALocalInfo *, void *, Mat, Mat, PetscCtx))FormJacobianLocal, &user));
+    PetscCall(DMDASNESSetPicardLocal(da, INSERT_VALUES, (DMDASNESFunctionFn *)FormFunctionPicardLocal, (DMDASNESJacobianFn *)FormJacobianLocal, &user));
     PetscCall(SNESSetFunction(snes, NULL, SNESPicardComputeFunction, &user));
     PetscCall(SNESSetJacobian(snes, NULL, NULL, SNESPicardComputeJacobian, &user));
   } else {
@@ -382,7 +382,7 @@ static inline PetscScalar deta(const AppCtx *ctx, PetscReal x, PetscReal y, Pets
 /*
    FormFunctionLocal - Evaluates nonlinear function, F(x).
  */
-static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, PetscScalar **f, AppCtx *user)
+static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, const PetscScalar *const x[], PetscScalar *const f[], AppCtx *user)
 {
   PetscReal   hx, hy, dhx, dhy, sc;
   PetscScalar eu;
@@ -421,7 +421,7 @@ static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, Pe
     that is FormFunction applies A(x) x - b(x) while this applies b(x) because for Picard we think of it as solving A(x) x = b(x)
 
 */
-static PetscErrorCode FormFunctionPicardLocal(DMDALocalInfo *info, PetscScalar **x, PetscScalar **f, AppCtx *user)
+static PetscErrorCode FormFunctionPicardLocal(DMDALocalInfo *info, const PetscScalar *const x[], PetscScalar *const f[], AppCtx *user)
 {
   PetscReal hx, hy, sc;
 
@@ -447,7 +447,7 @@ static PetscErrorCode FormFunctionPicardLocal(DMDALocalInfo *info, PetscScalar *
 /*
    FormJacobianLocal - Evaluates Jacobian matrix.
 */
-static PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Mat J, Mat B, AppCtx *user)
+static PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, const PetscScalar *const x[], Mat J, Mat B, AppCtx *user)
 {
   MatStencil  col[9], row;
   PetscScalar v[9];

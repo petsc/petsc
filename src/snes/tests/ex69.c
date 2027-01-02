@@ -15,7 +15,7 @@ typedef struct {
   PetscScalar u, v, omega, temp;
 } Field;
 
-PetscErrorCode FormFunctionLocal(DMDALocalInfo *, Field **, Field **, void *);
+PetscErrorCode FormFunctionLocal(DMDALocalInfo *, const Field *const[], Field *const[], void *);
 
 typedef struct {
   PetscReal lidvelocity, prandtl, grashof; /* physical parameters */
@@ -207,7 +207,7 @@ PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void *ptr)
+PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, const Field *const x[], Field *const f[], void *ptr)
 {
   AppCtx         *user = (AppCtx *)ptr;
   PetscInt        xints, xinte, yints, yinte, i, j;
@@ -437,5 +437,20 @@ PetscErrorCode SNESComputeJacobian_MyShell(SNES snes, Vec X, Mat A, Mat B, Petsc
    test:
       suffix: 8
       args: -snes_converged_reason -ksp_converged_reason -error_in_domain -snes_mf -pc_type none
+
+   # the function domain error occurs in the line search, with norms skipped by the norm schedule
+   test:
+      suffix: 9
+      args: -snes_converged_reason -error_in_domain -snes_mf -pc_type none -snes_linesearch_type none -ksp_max_it 8 -ksp_converged_maxits -snes_norm_schedule none
+
+   # the function domain error occurs at the last function evaluation of a line search that skips the norm, so the next linear solve must not run
+   test:
+      suffix: 10
+      args: -snes_converged_reason -ksp_converged_reason -error_in_domain -snes_mf -pc_type none -ksp_max_it 4 -ksp_converged_maxits -snes_linesearch_type cp -snes_norm_schedule none
+
+   # the same with SNESNRICHARDSON, which must not pass that function value to the nonlinear preconditioner
+   test:
+      suffix: 11
+      args: -snes_converged_reason -npc_snes_converged_reason -npc_ksp_converged_reason -error_in_domain -snes_type nrichardson -npc_snes_type ksponly -npc_snes_mf -npc_pc_type none -npc_ksp_max_it 4 -npc_ksp_converged_maxits -snes_linesearch_type cp -snes_norm_schedule none
 
 TEST*/

@@ -281,9 +281,9 @@ struct _n_Units {
   PetscReal year;
 };
 
-static PetscErrorCode THIJacobianLocal_3D_Full(DMDALocalInfo *, Node ***, Mat, Mat, THI);
-static PetscErrorCode THIJacobianLocal_3D_Tridiagonal(DMDALocalInfo *, Node ***, Mat, Mat, THI);
-static PetscErrorCode THIJacobianLocal_2D(DMDALocalInfo *, Node **, Mat, Mat, THI);
+static PetscErrorCode THIJacobianLocal_3D_Full(DMDALocalInfo *, const Node *const *const[], Mat, Mat, THI);
+static PetscErrorCode THIJacobianLocal_3D_Tridiagonal(DMDALocalInfo *, const Node *const *const[], Mat, Mat, THI);
+static PetscErrorCode THIJacobianLocal_2D(DMDALocalInfo *, const Node *const[], Mat, Mat, THI);
 
 static void PrmHexGetZ(const PrmNode pn[], PetscInt k, PetscInt zm, PetscReal zn[])
 {
@@ -744,7 +744,7 @@ static void PointwiseNonlinearity2D(THI thi, Node n[], PetscReal phi[], PetscRea
   THIViscosity(thi, PetscRealPart(gam), eta, deta);
 }
 
-static PetscErrorCode THIFunctionLocal(DMDALocalInfo *info, Node ***x, Node ***f, THI thi)
+static PetscErrorCode THIFunctionLocal(DMDALocalInfo *info, const Node *const *const x[], Node *const *const f[], THI thi)
 {
   PetscInt  xs, ys, xm, ym, zm;
   PetscReal hx, hy, etamin, etamax, beta2min, beta2max;
@@ -958,7 +958,7 @@ static PetscErrorCode THISolveStatistics(THI thi, SNES snes, PetscInt coarsened,
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode THIJacobianLocal_2D(DMDALocalInfo *info, Node **x, Mat J, Mat B, THI thi)
+static PetscErrorCode THIJacobianLocal_2D(DMDALocalInfo *info, const Node *const x[], Mat J, Mat B, THI thi)
 {
   PetscInt  xs, ys, xm, ym;
   PetscReal hx, hy;
@@ -1036,7 +1036,7 @@ static PetscErrorCode THIJacobianLocal_2D(DMDALocalInfo *info, Node **x, Mat J, 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode THIJacobianLocal_3D(DMDALocalInfo *info, Node ***x, Mat B, THI thi, THIAssemblyMode amode)
+static PetscErrorCode THIJacobianLocal_3D(DMDALocalInfo *info, const Node *const *const x[], Mat B, THI thi, THIAssemblyMode amode)
 {
   PetscInt  xs, ys, xm, ym, zm;
   PetscReal hx, hy;
@@ -1226,14 +1226,14 @@ static PetscErrorCode THIJacobianLocal_3D(DMDALocalInfo *info, Node ***x, Mat B,
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode THIJacobianLocal_3D_Full(DMDALocalInfo *info, Node ***x, Mat A, Mat B, THI thi)
+static PetscErrorCode THIJacobianLocal_3D_Full(DMDALocalInfo *info, const Node *const *const x[], Mat A, Mat B, THI thi)
 {
   PetscFunctionBeginUser;
   PetscCall(THIJacobianLocal_3D(info, x, B, thi, THIASSEMBLY_FULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode THIJacobianLocal_3D_Tridiagonal(DMDALocalInfo *info, Node ***x, Mat A, Mat B, THI thi)
+static PetscErrorCode THIJacobianLocal_3D_Tridiagonal(DMDALocalInfo *info, const Node *const *const x[], Mat A, Mat B, THI thi)
 {
   PetscFunctionBeginUser;
   PetscCall(THIJacobianLocal_3D(info, x, B, thi, THIASSEMBLY_TRIDIAGONAL));

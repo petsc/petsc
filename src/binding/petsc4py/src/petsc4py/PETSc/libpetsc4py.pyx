@@ -2075,6 +2075,7 @@ cdef extern from * nogil:
         PetscVec vec_sol, vec_sol_update, vec_func
         PetscMat jacobian, jacobian_pre
         PetscKSP ksp
+        PetscBool usesnpc
 
 cdef extern from * nogil: # custom.h
     PetscErrorCode SNESLogHistory(PetscSNES, PetscReal, PetscInt)
@@ -2129,6 +2130,7 @@ cdef PetscErrorCode SNESCreate_Python(
     ops.setfromoptions = SNESSetFromOptions_Python
     ops.view           = SNESView_Python
     ops.solve          = SNESSolve_Python
+    snes.usesnpc       = PETSC_TRUE  # the Python solve may use the nonlinear preconditioner
     #
     CHKERR(PetscObjectComposeFunction(
             <PetscObject>snes, b"SNESPythonSetType_C",

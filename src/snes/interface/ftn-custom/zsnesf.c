@@ -7,6 +7,7 @@
   #define snessetpicardnointerface_        SNESSETPICARDNOINTERFACE
   #define snessolve_                       SNESSOLVE
   #define snescomputejacobiandefault_      SNESCOMPUTEJACOBIANDEFAULT
+  #define snescomputejacobianconstant_     SNESCOMPUTEJACOBIANCONSTANT
   #define snescomputejacobiandefaultcolor_ SNESCOMPUTEJACOBIANDEFAULTCOLOR
   #define snessetjacobian_                 SNESSETJACOBIAN
   #define snessetjacobiannointerface_      SNESSETJACOBIANNOINTERFACE
@@ -36,6 +37,7 @@
   #define snessetpicardnointerface_        snessetpicardnointerface
   #define snessolve_                       snessolve
   #define snescomputejacobiandefault_      snescomputejacobiandefault
+  #define snescomputejacobianconstant_     snescomputejacobianconstant
   #define snescomputejacobiandefaultcolor_ snescomputejacobiandefaultcolor
   #define snessetjacobian_                 snessetjacobian
   #define snessetjacobiannointerface_      snessetjacobiannointerface
@@ -196,6 +198,7 @@ static PetscErrorCode ourmondestroy(PetscCtxRt ctx)
 }
 
 PETSC_EXTERN void snescomputejacobiandefault_(SNES *, Vec *, Mat *, Mat *, void *, PetscErrorCode *);
+PETSC_EXTERN void snescomputejacobianconstant_(SNES *, Vec *, Mat *, Mat *, void *, PetscErrorCode *);
 PETSC_EXTERN void snescomputejacobiandefaultcolor_(SNES *, Vec *, Mat *, Mat *, void *, PetscErrorCode *);
 PETSC_EXTERN void matmffdcomputejacobian_(SNES *, Vec *, Mat *, Mat *, void *, PetscErrorCode *);
 
@@ -203,6 +206,7 @@ PETSC_EXTERN void snessetjacobian_(SNES *snes, Mat *Amat, Mat *Pmat, void (*func
 {
   CHKFORTRANNULLFUNCTION(func);
   if (func == snescomputejacobiandefault_) *ierr = SNESSetJacobian(*snes, *Amat, *Pmat, SNESComputeJacobianDefault, ctx);
+  else if (func == snescomputejacobianconstant_) *ierr = SNESSetJacobian(*snes, *Amat, *Pmat, SNESComputeJacobianConstant, ctx);
   else if (func == snescomputejacobiandefaultcolor_) {
     if (ctx == NULL) {
       *ierr = PETSC_ERR_ARG_NULL;
@@ -232,7 +236,7 @@ PETSC_EXTERN void snesgetjacobian_(SNES *snes, Mat *Amat, Mat *Pmat, int *func, 
   CHKFORTRANNULLOBJECT(Pmat);
   *ierr = SNESGetJacobian(*snes, Amat, Pmat, &jfunc, &jctx);
   if (*ierr) return;
-  if (jfunc == SNESComputeJacobianDefault || jfunc == SNESComputeJacobianDefaultColor || jfunc == MatMFFDComputeJacobian) {
+  if (jfunc == SNESComputeJacobianDefault || jfunc == SNESComputeJacobianConstant || jfunc == SNESComputeJacobianDefaultColor || jfunc == MatMFFDComputeJacobian) {
     if (ctx != NULL) *ctx = jctx;
   } else *ierr = PetscObjectGetFortranCallback((PetscObject)*snes, PETSC_FORTRAN_CALLBACK_CLASS, _cb.jacobian, NULL, ctx);
 }

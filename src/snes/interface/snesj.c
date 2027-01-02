@@ -3,6 +3,49 @@
 #include <petscdm.h>
 
 /*@
+  SNESComputeJacobianConstant - Pass to `SNESSetJacobian()` when you do not wish the provided initial Jacobian matrices to change
+
+  Collective
+
+  Input Parameters:
++ snes - the `SNES` context
+. x1   - the current iterate, ignored except that with `-snes_mf_operator` it is the point where the matrix-free operator is applied
+- ctx  - unused, any context passed to `SNESSetJacobian()` is ignored
+
+  Output Parameters:
++ J - Jacobian matrix (not altered in this routine)
+- B - Jacobian matrix to use with preconditioner (generally the same as `J`), not altered in this routine
+
+  Level: intermediate
+
+  Notes:
+  With `-snes_mf_operator`, the matrix-free operator `J` is applied at the current iterate `x1` on each call.
+  The matrix `B` used to construct the preconditioner stays at its initial value.
+  Newton's method thus converges as usual, but with a fixed preconditioner.
+
+  `-snes_mf` cannot be used in conjunction with this function.
+
+  Consider also `SNESSetLagPreconditioner()` and `SNESSetLagJacobian()`.
+
+.seealso: [](ch_snes), `SNES`, `SNESSetJacobian()`, `SNESComputeJacobianDefaultColor()`, `MatCreateSNESMF()`, `SNESSetLagPreconditioner()`,
+          `SNESSetLagJacobian()`
+@*/
+PetscErrorCode SNESComputeJacobianConstant(SNES snes, Vec x1, Mat J, Mat B, PetscCtx ctx)
+{
+  PetscBool mf_operator, mf;
+
+  PetscFunctionBegin;
+  PetscCall(SNESGetUseMatrixFree(snes, &mf_operator, &mf));
+  // SNESSetUp() sets mf for PC_LEFT nonlinear preconditioning but keeps a provided Amat
+  PetscCheck(mf_operator == PETSC_TRUE || mf == PETSC_FALSE || (snes->npc != NULL && snes->npcside == PC_LEFT), PetscObjectComm((PetscObject)snes), PETSC_ERR_SUP, "Do not use -snes_mf with SNESComputeJacobianConstant()");
+  if (mf_operator == PETSC_TRUE) {
+    PetscCall(MatAssemblyBegin(J, MAT_FINAL_ASSEMBLY));
+    PetscCall(MatAssemblyEnd(J, MAT_FINAL_ASSEMBLY));
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/*@
   SNESComputeJacobianDefault - Computes the Jacobian using finite differences.
 
   Collective

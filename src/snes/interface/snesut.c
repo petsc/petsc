@@ -300,14 +300,15 @@ PetscErrorCode SNESMonitorDefaultSetUp(SNES snes, PetscViewerAndFormat *vf)
   Level: intermediate
 
   Notes:
-  Prints the residual norm at each iteration.
+  Prints the residual norm at each iteration. At iterations where the `SNESType` did not compute the norm, so that `fgnorm` is $-1$,
+  see `SNESNormSchedule`, it prints that the norm was not computed.
 
   This is not called directly by users, rather one calls `SNESMonitorSet()`, with this function as an argument, to cause the monitor
   to be used during the `SNES` solve.
 
 .seealso: [](ch_snes), `SNESMonitorSet()`, `SNESMonitorSolution()`, `SNESMonitorFunction()`, `SNESMonitorResidual()`,
           `SNESMonitorSolutionUpdate()`, `SNESMonitorScaling()`, `SNESMonitorRange()`, `SNESMonitorRatio()`,
-          `SNESMonitorDefaultField()`, `PetscViewerFormat`, `PetscViewerAndFormat`
+          `SNESMonitorDefaultField()`, `PetscViewerFormat`, `PetscViewerAndFormat`, `SNESNormSchedule`
 @*/
 PetscErrorCode SNESMonitorDefault(SNES snes, PetscInt its, PetscReal fgnorm, PetscViewerAndFormat *vf)
 {
@@ -322,7 +323,8 @@ PetscErrorCode SNESMonitorDefault(SNES snes, PetscInt its, PetscReal fgnorm, Pet
   PetscCall(PetscViewerPushFormat(viewer, format));
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)snes)->tablevel));
-    if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
+    if (fgnorm < 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm not computed\n", its));
+    else if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
       Vec              dx;
       PetscReal        upnorm;
       SNESObjectiveFn *objective;
@@ -347,13 +349,15 @@ PetscErrorCode SNESMonitorDefault(SNES snes, PetscInt its, PetscReal fgnorm, Pet
 
       PetscCall(PetscViewerDrawGetDrawLG(viewer, 0, &lg));
       if (!its) PetscCall(PetscDrawLGReset(lg));
-      x = (PetscReal)its;
-      if (fgnorm > 0.0) y = PetscLog10Real(fgnorm);
-      else y = -15.0;
-      PetscCall(PetscDrawLGAddPoint(lg, &x, &y));
-      if (its <= 20 || !(its % 5) || snes->reason) {
-        PetscCall(PetscDrawLGDraw(lg));
-        PetscCall(PetscDrawLGSave(lg));
+      if (fgnorm >= 0.0) { // skip the iterations where the norm was not computed
+        x = (PetscReal)its;
+        if (fgnorm > 0.0) y = PetscLog10Real(fgnorm);
+        else y = -15.0;
+        PetscCall(PetscDrawLGAddPoint(lg, &x, &y));
+        if (its <= 20 || !(its % 5) || snes->reason) {
+          PetscCall(PetscDrawLGDraw(lg));
+          PetscCall(PetscDrawLGSave(lg));
+        }
       }
     }
   }
@@ -532,14 +536,18 @@ PetscErrorCode SNESMonitorRange(SNES snes, PetscInt it, PetscReal rnorm, PetscVi
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 4);
-  if (!it) prev = rnorm;
-  PetscCall(SNESMonitorRange_Private(snes, it, &perc));
-
-  rel  = (prev - rnorm) / prev;
-  prev = rnorm;
   PetscCall(PetscViewerPushFormat(viewer, vf->format));
   PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)snes)->tablevel));
-  PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES preconditioned resid norm %14.12e Percent values above 20 percent of maximum %5.2g relative decrease %5.2e ratio %5.2e\n", it, (double)rnorm, (double)(100 * perc), (double)rel, (double)(rel / perc)));
+  if (rnorm < 0.0) { // the norm was not computed, see SNESNormSchedule
+    if (!it) prev = -1.0;
+    PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES preconditioned resid norm not computed\n", it));
+  } else {
+    if (!it || prev < 0.0) prev = rnorm;
+    PetscCall(SNESMonitorRange_Private(snes, it, &perc));
+    rel  = (prev - rnorm) / prev;
+    prev = rnorm;
+    PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES preconditioned resid norm %14.12e Percent values above 20 percent of maximum %5.2g relative decrease %5.2e ratio %5.2e\n", it, (double)rnorm, (double)(100 * perc), (double)rel, (double)(rel / perc)));
+  }
   PetscCall(PetscViewerASCIISubtractTab(viewer, ((PetscObject)snes)->tablevel));
   PetscCall(PetscViewerPopFormat(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -579,7 +587,9 @@ PetscErrorCode SNESMonitorRatio(SNES snes, PetscInt its, PetscReal fgnorm, Petsc
   PetscCall(SNESGetConvergenceHistory(snes, &history, NULL, &len));
   PetscCall(PetscViewerPushFormat(viewer, vf->format));
   PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)snes)->tablevel));
-  if (!its || history == NULL || its > len) PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm %14.12e\n", its, (double)fgnorm));
+  if (fgnorm < 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm not computed\n", its));
+  else if (!its || history == NULL || its > len || history[its - 1] < 0.0)
+    PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm %14.12e\n", its, (double)fgnorm)); // a negative history entry indicates the norm was not computed
   else {
     PetscReal ratio = fgnorm / history[its - 1];
     PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm %14.12e %14.12e\n", its, (double)fgnorm, (double)ratio));
@@ -648,7 +658,7 @@ PetscErrorCode SNESMonitorDefaultField(SNES snes, PetscInt its, PetscReal fgnorm
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 4);
   PetscCall(SNESGetFunction(snes, &r, NULL, NULL));
   PetscCall(VecGetDM(r, &dm));
-  if (dm == NULL) PetscCall(SNESMonitorDefault(snes, its, fgnorm, vf));
+  if (dm == NULL || fgnorm < 0.0) PetscCall(SNESMonitorDefault(snes, its, fgnorm, vf));
   else {
     PetscSection s, gs;
     PetscInt     Nf;
@@ -684,7 +694,7 @@ PetscErrorCode SNESMonitorDefaultField(SNES snes, PetscInt its, PetscReal fgnorm
 . it    - the iteration (0 indicates before any Newton steps)
 . xnorm - 2-norm of current iterate
 . snorm - 2-norm of current step
-. fnorm - 2-norm of function at current iterate
+. fnorm - 2-norm of function at current iterate, see `SNESSetConvergenceTest()`
 - ctx   - unused context
 
   Output Parameter:

@@ -3,7 +3,7 @@
 
 static PetscErrorCode SNESLineSearchApply_None(SNESLineSearch linesearch)
 {
-  PetscBool changed_y, changed_w;
+  PetscBool changed_y, changed_w, computenorms;
   Vec       X, F, Y, W;
   SNES      snes;
   PetscReal gnorm, xnorm, ynorm, lambda, fnorm = 0.0;
@@ -29,12 +29,18 @@ static PetscErrorCode SNESLineSearchApply_None(SNESLineSearch linesearch)
     if (changed_w == PETSC_FALSE) PetscCall(VecWAXPY(W, -lambda, Y, X));
     if (linesearch->ops->viproject != NULL) PetscCall((*linesearch->ops->viproject)(snes, W));
   }
-  if (linesearch->norms == PETSC_TRUE || snes->iter < snes->max_its - 1) {
+  PetscCall(SNESNeedsFunctionNorm(snes, snes->iter + 1, &computenorms));
+  if (snes->linesearchcomputenorms == PETSC_TRUE) computenorms = PETSC_TRUE;
+  linesearch->fnorm = -1.0; // the norms that are not computed below are -1, see SNESLineSearchGetNorms()
+  linesearch->xnorm = -1.0;
+  linesearch->ynorm = -1.0;
+  if (computenorms == PETSC_TRUE || snes->iter < snes->max_its - 1 || snes->alwayscomputesfinalresidual == PETSC_TRUE) {
     PetscCall((*linesearch->ops->snesfunc)(snes, W, F));
     PetscCall(VecNorm(F, NORM_2, &fnorm));
     SNESLineSearchCheckFunctionDomainError(snes, linesearch, fnorm);
+    if (linesearch->ops->vinorm == NULL) linesearch->fnorm = fnorm; // the norm is needed for the domain error check so make it available even if the norms were not requested
   }
-  if (linesearch->norms == PETSC_TRUE) {
+  if (computenorms == PETSC_TRUE) {
     PetscCall(VecNormBegin(Y, NORM_2, &linesearch->ynorm));
     PetscCall(VecNormBegin(W, NORM_2, &linesearch->xnorm));
     PetscCall(VecNormEnd(Y, NORM_2, &linesearch->ynorm));
@@ -69,18 +75,22 @@ static PetscErrorCode SNESLineSearchView_None(SNESLineSearch linesearch, PetscVi
    Thus, this routine is intended for methods with well-scaled updates; i.e. Newton's method (`SNESNEWTONLS`), on
    well-behaved problems.
 
-   Options Database Keys:
-+  -snes_linesearch_damping damping    - step length is scaled by this factor, i.e. this is the $\lambda$ above
--  -snes_linesearch_norms (true|false) - whether to compute norms or not (`SNESLineSearchSetComputeNorms()`)
+   Options Database Key:
+.  -snes_linesearch_damping damping - step length is scaled by this factor, i.e. this is the $\lambda$ above
 
    Level: advanced
 
-   Note:
+   Notes:
    For methods with ill-scaled updates (`SNESNRICHARDSON`, `SNESNCG`), a small
    damping parameter may yield satisfactory, but slow convergence, despite
    the lack of the line search.
 
-.seealso: [](ch_snes), `SNES`, `SNESLineSearch`, `SNESLineSearchType`, `SNESGetLineSearch()`, `SNESLineSearchCreate()`, `SNESLineSearchSetType()`, `SNESLineSearchSetDamping()`, `SNESLineSearchSetComputeNorms()`
+   If the `SNESNormSchedule` of the `SNES` does not need the norms at an iteration, see `SNESSetNormSchedule()`, this does not compute
+   the norms of the solution and update. It also does not compute the new function value at the final iteration, unless
+   `SNESGetAlwaysComputesFinalResidual()` is `PETSC_TRUE`. Only some `SNESType` support this. The function norm is still computed, and
+   available to the monitors, when the new function value is computed.
+
+.seealso: [](ch_snes), `SNES`, `SNESLineSearch`, `SNESLineSearchType`, `SNESGetLineSearch()`, `SNESLineSearchCreate()`, `SNESLineSearchSetType()`, `SNESLineSearchSetDamping()`, `SNESSetNormSchedule()`
 M*/
 PETSC_EXTERN PetscErrorCode SNESLineSearchCreate_None(SNESLineSearch linesearch)
 {

@@ -67,10 +67,11 @@ static PetscErrorCode SNESLineSearchApply_NLEQERR(SNESLineSearch linesearch)
 
   /* Note: Y is *minus* the Newton step. For whatever reason PETSc doesn't solve with the minus on  the RHS. */
 
-  if (ynorm == 0.0) {
+  // Stop at a Newton step below the step tolerance, as the SNES_CONVERGED_SNORM_RELATIVE test of SNESConvergedDefault() does
+  if (ynorm == 0.0 || ynorm < stol * xnorm) {
     if (monitor != NULL) {
       PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
-      PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: Initial direction and size is 0\n"));
+      PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: Newton step %14.12e is below the step tolerance\n", (double)ynorm));
       PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
     }
     PetscCall(VecCopy(X, W));
@@ -119,18 +120,6 @@ static PetscErrorCode SNESLineSearchApply_NLEQERR(SNESLineSearch linesearch)
       PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
     }
 
-    /* Check that we haven't performed too many iterations */
-    count += 1;
-    if (count >= max_it) {
-      if (monitor != NULL) {
-        PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
-        PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: maximum iterations reached\n"));
-        PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
-      }
-      PetscCall(SNESLineSearchSetReason(linesearch, SNES_LINESEARCH_FAILED_REDUCT));
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
-
     /* Now comes the Regularity Test. */
     if (lambda <= minlambda) {
       /* This isn't what is suggested by Deuflhard, but it works better in my experience */
@@ -142,19 +131,24 @@ static PetscErrorCode SNESLineSearchApply_NLEQERR(SNESLineSearch linesearch)
       lambda = 1.0;
       PetscCall(VecWAXPY(G, -lambda, Y, X));
 
-      /* and clean up the state for next time */
+      /* and clean up the state for next time. Setting wnorm < 0 makes the next iteration skip the Lipschitz estimate */
       PetscCall(SNESLineSearchReset_NLEQERR(linesearch));
-      /*
-         The clang static analyzer detected a problem here; once the loop is broken the values
-         nleqerr->norm_delta_x_prev     = ynorm;
-         nleqerr->norm_bar_delta_x_prev = wnorm;
-         are set, but wnorm has not even been computed.
-         I don't know if this is the correct fix but by setting ynorm and wnorm to -1.0 at
-         least the linesearch object is kept in the state set by the SNESLineSearchReset_NLEQERR() call above
-      */
-      ynorm = wnorm = -1.0;
+      wnorm = -1.0;
       break;
     }
+
+    /* Check that we haven't performed too many iterations */
+    if (count >= max_it) {
+      if (monitor != NULL) {
+        PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
+        PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: maximum iterations reached\n"));
+        PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
+      }
+      PetscCall(SNESLineSearchSetNorms(linesearch, xnorm, fnorm, ynorm));
+      PetscCall(SNESLineSearchSetReason(linesearch, SNES_LINESEARCH_FAILED_REDUCT));
+      PetscFunctionReturn(PETSC_SUCCESS);
+    }
+    count += 1;
 
     /* Compute new trial iterate */
     PetscCall(VecWAXPY(W, -lambda, Y, X));
@@ -247,7 +241,7 @@ static PetscErrorCode SNESLineSearchApply_NLEQERR(SNESLineSearch linesearch)
   PetscCall(VecNorm(F, NORM_2, &fnorm));
   SNESLineSearchCheckFunctionDomainError(snes, linesearch, fnorm);
   PetscCall(SNESLineSearchSetLambda(linesearch, lambda));
-  PetscCall(SNESLineSearchSetNorms(linesearch, xnorm, fnorm, ynorm < 0 ? PETSC_INFINITY : ynorm));
+  PetscCall(SNESLineSearchSetNorms(linesearch, xnorm, fnorm, ynorm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -572,6 +572,7 @@ PETSC_EXTERN PetscErrorCode SNESGetJacobian(SNES, Mat *, Mat *, SNESJacobianFn *
 PETSC_EXTERN SNESFunctionFn SNESObjectiveComputeFunctionDefaultFD;
 PETSC_EXTERN SNESJacobianFn SNESComputeJacobianDefault;
 PETSC_EXTERN SNESJacobianFn SNESComputeJacobianDefaultColor;
+PETSC_EXTERN SNESJacobianFn SNESComputeJacobianConstant;
 PETSC_EXTERN PetscErrorCode SNESPruneJacobianColor(SNES, Mat, Mat);
 PETSC_EXTERN PetscErrorCode SNESSetComputeInitialGuess(SNES, SNESInitialGuessFn *, PetscCtx);
 PETSC_EXTERN PetscErrorCode SNESSetPicard(SNES, Vec, SNESFunctionFn *, Mat, Mat, SNESJacobianFn *, PetscCtx);
@@ -609,8 +610,27 @@ PETSC_EXTERN PetscErrorCode SNESSetUpdate(SNES, SNESUpdateFn *);
    This is primarily used to turn off extra norm and function computation
    when the solvers are composed.
 
+   The schedule determines the minimum set of function norms the `SNESType` computes, and whether the convergence test is used.
+
+   `SNESConverged()` only calls the convergence test, see `SNESSetConvergenceTest()`, with `SNES_NORM_ALWAYS`. With other schedules the solve
+   stops after the maximum number of iterations, see `SNESSetTolerances()`, with `SNES_CONVERGED_ITS`, even at iterations where the norm happens
+   to be available. This keeps the number of iterations of a nonlinear smoother or preconditioner fixed. A `SNESType` can still stop earlier
+   for other reasons. For example, `SNESNEWTONLS` stops with `SNES_CONVERGED_SNORM_RELATIVE` when its line search fails with a step below the step tolerance.
+
+   Many `SNESType` implementations and line searches compute the function norm at iterations where the schedule does not require it, because their algorithm
+   needs it. The monitors are passed the norm if it was computed before they are called. `SNESNEWTONLS` and `SNESNRICHARDSON` compute a norm
+   that their line search skipped at the start of the next iteration, after the monitors are called, so the monitors list it as not computed.
+
+   A norm that the `SNES` did not compute at the current iterate is listed as $-1$, since a computed norm is never negative. This applies to the norm
+   passed to the monitors, see `SNESMonitorSet()`, the norms returned by `SNESGetFunctionNorm()`, `SNESGetSolutionNorm()`, `SNESGetUpdateNorm()`,
+   and `SNESLineSearchGetNorms()`, and the convergence history, see `SNESGetConvergenceHistory()`. The default monitors, such as
+   `SNESMonitorDefault()`, print that the norm was not computed.
+
+   The line searches of `SNESNEWTONLS` and `SNESNRICHARDSON` compute the function norm at the last iteration with any schedule, so that
+   the solve detects a function domain error, see `SNESSetFunctionDomainError()`.
+
 .seealso: [](ch_snes), `SNES`, `SNESSolve()`, `SNESGetConvergedReason()`, `KSPSetNormType()`,
-          `KSPSetConvergenceTest()`, `KSPSetPCSide()`
+          `KSPSetConvergenceTest()`, `KSPSetPCSide()`, `SNESSetNormSchedule()`, `SNESGetFunctionNorm()`
 E*/
 typedef enum {
   SNES_NORM_DEFAULT            = -1,
@@ -681,31 +701,35 @@ M*/
    Note:
    This method combines the benefits of `SNES_NORM_INITIAL_ONLY` and `SNES_NORM_FINAL_ONLY`.
 
-.seealso: [](ch_snes), `SNESNormSchedule`, `SNES`, `SNESSetNormSchedule()`, `SNES_NORM_SNES_NORM_INITIAL_ONLY`, `SNES_NORM_FINAL_ONLY`
+.seealso: [](ch_snes), `SNESNormSchedule`, `SNES`, `SNESSetNormSchedule()`, `SNES_NORM_INITIAL_ONLY`, `SNES_NORM_FINAL_ONLY`
 M*/
 
 PETSC_EXTERN PetscErrorCode SNESSetNormSchedule(SNES, SNESNormSchedule);
 PETSC_EXTERN PetscErrorCode SNESGetNormSchedule(SNES, SNESNormSchedule *);
+PETSC_EXTERN PetscErrorCode SNESNeedsFunctionNorm(SNES, PetscInt, PetscBool *);
 PETSC_EXTERN PetscErrorCode SNESSetFunctionNorm(SNES, PetscReal);
 PETSC_EXTERN PetscErrorCode SNESGetFunctionNorm(SNES, PetscReal *);
 PETSC_EXTERN PetscErrorCode SNESGetUpdateNorm(SNES, PetscReal *);
 PETSC_EXTERN PetscErrorCode SNESGetSolutionNorm(SNES, PetscReal *);
 
 /*E
-   SNESFunctionType - Type of function computed
+   SNESFunctionType - Indicates if the nonlinearly preconditioned function or the function provided with `SNESSetFunction()` is used in certain computations in the solver
 
    Values:
 +  `SNES_FUNCTION_DEFAULT`          - the default behavior for the current `SNESType`
-.  `SNES_FUNCTION_UNPRECONDITIONED` - the original function provided
--  `SNES_FUNCTION_PRECONDITIONED`   - the modification of the function by the preconditioner
+.  `SNES_FUNCTION_UNPRECONDITIONED` - the original function provided with `SNESSetFunction()`
+-  `SNES_FUNCTION_PRECONDITIONED`   - the modification of the function by the preconditioner, see `SNESApplyNPC()`
 
    Level: advanced
 
-   Note:
+   Notes:
+   This enumeration is relevant only if using `PC_LEFT` nonlinear preconditioning; see `SNESSetNPCSide()`.
+
    Support for these is dependent on the solver.
 
-.seealso: [](ch_snes), `SNES`, `SNESSolve()`, `SNESGetConvergedReason()`, `KSPSetNormType()`,
-          `KSPSetConvergenceTest()`, `KSPSetPCSide()`
+   If `SNES_FUNCTION_PRECONDITIONED` has been set, then the line search is performed on the preconditioned function, not the original function provided by `SNESSetFunction()`.
+
+.seealso: [](ch_snes), `SNES`, `SNESSetFunctionType()`, `SNESSolve()`, `SNESGetConvergedReason()`, `SNESGetNPC()`, `SNESSetFunction()`, `SNESSetNPCSide()`
 E*/
 typedef enum {
   SNES_FUNCTION_DEFAULT          = -1,
@@ -954,7 +978,10 @@ PETSC_EXTERN PetscErrorCode SNESLineSearchSetVecs(SNESLineSearch, Vec, Vec, Vec,
 PETSC_EXTERN PetscErrorCode SNESLineSearchGetNorms(SNESLineSearch, PetscReal *, PetscReal *, PetscReal *);
 PETSC_EXTERN PetscErrorCode SNESLineSearchSetNorms(SNESLineSearch, PetscReal, PetscReal, PetscReal);
 PETSC_EXTERN PetscErrorCode SNESLineSearchComputeNorms(SNESLineSearch);
-PETSC_EXTERN PetscErrorCode SNESLineSearchSetComputeNorms(SNESLineSearch, PetscBool);
+PETSC_DEPRECATED_FUNCTION(3, 27, 0, "SNESSetNormSchedule()", ) static inline PetscErrorCode SNESLineSearchSetComputeNorms(PETSC_UNUSED SNESLineSearch linesearch, PETSC_UNUSED PetscBool flg)
+{
+  return PETSC_SUCCESS;
+}
 
 PETSC_EXTERN PetscErrorCode SNESLineSearchMonitor(SNESLineSearch);
 PETSC_EXTERN PetscErrorCode SNESLineSearchMonitorSet(SNESLineSearch, PetscErrorCode (*)(SNESLineSearch, PetscCtx), PetscCtx, PetscCtxDestroyFn *);
@@ -1060,7 +1087,7 @@ PETSC_EXTERN PetscErrorCode DMCopyDMSNES(DM, DM);
 
 .seealso: `DMDA`, `SNES`, `DMDASNESSetFunctionLocal()`, `DMDASNESJacobianFn`, `DMDASNESObjectiveFn`, `DMDASNESFunctionVecFn`
 S*/
-PETSC_EXTERN_TYPEDEF typedef PetscErrorCode DMDASNESFunctionFn(DMDALocalInfo *info, void *u, void *f, PetscCtx ctx);
+PETSC_EXTERN_TYPEDEF typedef PetscErrorCode DMDASNESFunctionFn(DMDALocalInfo *info, const void *u, void *f, PetscCtx ctx);
 
 /*S
   DMDASNESJacobianFn - Function type for the local Jacobian callback set with `DMDASNESSetJacobianLocal()` on a `DMDA`-based `SNES`
@@ -1076,7 +1103,7 @@ PETSC_EXTERN_TYPEDEF typedef PetscErrorCode DMDASNESFunctionFn(DMDALocalInfo *in
 
 .seealso: `DMDA`, `SNES`, `DMDASNESSetJacobianLocal()`, `DMDASNESFunctionFn`, `DMDASNESObjectiveFn`, `DMDASNESJacobianVecFn`
 S*/
-PETSC_EXTERN_TYPEDEF typedef PetscErrorCode DMDASNESJacobianFn(DMDALocalInfo *info, void *u, Mat J, Mat Jp, PetscCtx ctx);
+PETSC_EXTERN_TYPEDEF typedef PetscErrorCode DMDASNESJacobianFn(DMDALocalInfo *info, const void *u, Mat J, Mat Jp, PetscCtx ctx);
 
 /*S
   DMDASNESObjectiveFn - Function type for the local objective callback set with `DMDASNESSetObjectiveLocal()` on a `DMDA`-based `SNES`
@@ -1091,7 +1118,7 @@ PETSC_EXTERN_TYPEDEF typedef PetscErrorCode DMDASNESJacobianFn(DMDALocalInfo *in
 
 .seealso: `DMDA`, `SNES`, `DMDASNESSetObjectiveLocal()`, `DMDASNESFunctionFn`, `DMDASNESJacobianFn`, `DMDASNESObjectiveVecFn`
 S*/
-PETSC_EXTERN_TYPEDEF typedef PetscErrorCode DMDASNESObjectiveFn(DMDALocalInfo *info, void *u, PetscReal *obj, PetscCtx ctx);
+PETSC_EXTERN_TYPEDEF typedef PetscErrorCode DMDASNESObjectiveFn(DMDALocalInfo *info, const void *u, PetscReal *obj, PetscCtx ctx);
 
 /*S
   DMDASNESFunctionVecFn - `Vec`-based variant of `DMDASNESFunctionFn`, set with `DMDASNESSetFunctionLocalVec()`

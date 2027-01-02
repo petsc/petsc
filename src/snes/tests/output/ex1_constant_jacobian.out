@@ -1,0 +1,7 @@
+  0 SNES Function norm 2.075636426232e-01
+  1 SNES Function norm 1.489679398669e-02
+  2 SNES Function norm 1.139675912524e-04
+  3 SNES Function norm 6.925594478851e-09
+  4 SNES Function norm 1.586002543957e-16
+  Nonlinear solve converged due to CONVERGED_FNORM_RELATIVE iterations 4
+Number of SNES iterations = 4

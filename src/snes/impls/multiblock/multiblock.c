@@ -454,7 +454,7 @@ static PetscErrorCode SNESSolve_Multiblock(SNES snes)
   PetscCall(VecSetBlockSize(F, mb->bs));
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
   snes->iter = 0;
-  snes->norm = 0.;
+  snes->norm = -1.0;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
 
   if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));

@@ -340,7 +340,7 @@ static PetscErrorCode SNESSolve_VINEWTONRSLS(SNES snes)
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
   snes->iter = 0;
-  snes->norm = 0.0;
+  snes->norm = -1.0;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
 
   PetscCall(SNESVIProjectOntoBounds(snes, X));

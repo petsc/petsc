@@ -18,7 +18,7 @@ static PetscErrorCode SNESSolve_KSPONLY(SNES snes)
   snes->numLinearSolveFailures = 0;
   snes->reason                 = SNES_CONVERGED_ITERATING;
   snes->iter                   = 0;
-  snes->norm                   = 0.0;
+  snes->norm                   = -1.0; // see SNESNormSchedule
 
   X = snes->vec_sol;
   F = snes->vec_func;
@@ -32,6 +32,7 @@ static PetscErrorCode SNESSolve_KSPONLY(SNES snes)
     PetscReal fnorm;
     PetscCall(VecNorm(F, NORM_2, &fnorm));
     SNESCheckFunctionDomainError(snes, fnorm);
+    snes->norm = fnorm;
     PetscCall(SNESMonitor(snes, 0, fnorm));
   }
 
@@ -51,6 +52,7 @@ static PetscErrorCode SNESSolve_KSPONLY(SNES snes)
   PetscCall(KSPGetIterationNumber(snes->ksp, &lits));
   PetscCall(PetscInfo(snes, "iter=%" PetscInt_FMT ", linear solve iterations=%" PetscInt_FMT "\n", snes->iter, lits));
   snes->iter++;
+  snes->norm = -1.0;
 
   /* Take the computed step. */
   PetscCall(VecAXPY(X, -1.0, Y));
@@ -60,6 +62,7 @@ static PetscErrorCode SNESSolve_KSPONLY(SNES snes)
     PetscCall(SNESComputeFunction(snes, X, F));
     PetscCall(VecNorm(F, NORM_2, &fnorm));
     SNESCheckFunctionDomainError(snes, fnorm);
+    snes->norm = fnorm;
     PetscCall(SNESMonitor(snes, 1, fnorm));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -89,6 +92,8 @@ static PetscErrorCode SNESDestroy_KSPONLY(SNES snes)
    any additional overhead in the form of vector norm operations.
 
    Use `SNESKSPTRANSPOSEONLY` for solving transposed systems.
+
+   This solver can also serve as a linear `PC_LEFT` nonlinear preconditioner for solvers such as `SNESNRICHARDSON`, `SNESNGMRES`, `SNESANDERSON`, or `SNESNCG`.
 
 .seealso: [](ch_snes), `SNES`, `SNESType`, `SNESKSPTRANSPOSEONLY`, `SNESCreate()`, `SNESSetType()`, `SNESNEWTONLS`, `SNESNEWTONTR`
 M*/

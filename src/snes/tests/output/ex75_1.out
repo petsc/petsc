@@ -1,0 +1,105 @@
+newtonls bt NONE                                 CONVERGED_ITS
+newtonls bt INITIALONLY                          CONVERGED_ITS
+newtonls bt FINALONLY                            CONVERGED_ITS
+newtonls bt INITIALFINALONLY                     CONVERGED_ITS
+newtonls bt ALWAYS                               CONVERGED_FNORM_RELATIVE
+newtonls none NONE                               CONVERGED_ITS
+newtonls none INITIALONLY                        CONVERGED_ITS
+newtonls none FINALONLY                          CONVERGED_ITS
+newtonls none INITIALFINALONLY                   CONVERGED_ITS
+newtonls none ALWAYS                             CONVERGED_FNORM_RELATIVE
+newtonls secant NONE                             CONVERGED_ITS
+newtonls secant INITIALONLY                      CONVERGED_ITS
+newtonls secant FINALONLY                        CONVERGED_ITS
+newtonls secant INITIALFINALONLY                 CONVERGED_ITS
+newtonls secant ALWAYS                           CONVERGED_FNORM_RELATIVE
+newtonls cp NONE                                 CONVERGED_FNORM_ABS
+newtonls cp INITIALONLY                          CONVERGED_FNORM_ABS
+newtonls cp FINALONLY                            CONVERGED_FNORM_ABS
+newtonls cp INITIALFINALONLY                     CONVERGED_FNORM_ABS
+newtonls cp ALWAYS                               CONVERGED_FNORM_RELATIVE
+newtonls bisection NONE                          CONVERGED_ITS
+newtonls bisection INITIALONLY                   CONVERGED_ITS
+newtonls bisection FINALONLY                     CONVERGED_ITS
+newtonls bisection INITIALFINALONLY              CONVERGED_ITS
+newtonls bisection ALWAYS                        CONVERGED_FNORM_RELATIVE
+newtonls nleqerr NONE                            CONVERGED_SNORM_RELATIVE
+newtonls nleqerr INITIALONLY                     CONVERGED_SNORM_RELATIVE
+newtonls nleqerr FINALONLY                       CONVERGED_SNORM_RELATIVE
+newtonls nleqerr INITIALFINALONLY                CONVERGED_SNORM_RELATIVE
+newtonls nleqerr ALWAYS                          CONVERGED_FNORM_ABS
+newtonls none npc ksponly precond NONE           CONVERGED_ITS
+newtonls none npc ksponly precond INITIALONLY    CONVERGED_ITS
+newtonls none npc ksponly precond FINALONLY      CONVERGED_ITS
+newtonls none npc ksponly precond INITIALFINALONLY CONVERGED_ITS
+newtonls none npc ksponly precond ALWAYS         DIVERGED_MAX_IT
+nrichardson none NONE                            CONVERGED_ITS
+nrichardson none INITIALONLY                     CONVERGED_ITS
+nrichardson none FINALONLY                       CONVERGED_ITS
+nrichardson none INITIALFINALONLY                CONVERGED_ITS
+nrichardson none ALWAYS                          DIVERGED_MAX_IT
+nrichardson secant NONE                          CONVERGED_ITS
+nrichardson secant INITIALONLY                   CONVERGED_ITS
+nrichardson secant FINALONLY                     CONVERGED_ITS
+nrichardson secant INITIALFINALONLY              CONVERGED_ITS
+nrichardson secant ALWAYS                        CONVERGED_FNORM_RELATIVE
+nrichardson cp NONE                              CONVERGED_ITS
+nrichardson cp INITIALONLY                       CONVERGED_ITS
+nrichardson cp FINALONLY                         CONVERGED_ITS
+nrichardson cp INITIALFINALONLY                  CONVERGED_ITS
+nrichardson cp ALWAYS                            CONVERGED_FNORM_RELATIVE
+nrichardson none npc ksponly precond NONE        CONVERGED_ITS
+nrichardson none npc ksponly precond INITIALONLY CONVERGED_ITS
+nrichardson none npc ksponly precond FINALONLY   CONVERGED_ITS
+nrichardson none npc ksponly precond INITIALFINALONLY CONVERGED_ITS
+nrichardson none npc ksponly precond ALWAYS      CONVERGED_FNORM_RELATIVE
+nrichardson secant npc ksponly precond NONE      CONVERGED_ITS
+nrichardson secant npc ksponly precond INITIALONLY CONVERGED_ITS
+nrichardson secant npc ksponly precond FINALONLY CONVERGED_ITS
+nrichardson secant npc ksponly precond INITIALFINALONLY CONVERGED_ITS
+nrichardson secant npc ksponly precond ALWAYS    CONVERGED_FNORM_RELATIVE
+nrichardson none npc ksponly unprecond NONE      CONVERGED_ITS
+nrichardson none npc ksponly unprecond INITIALONLY CONVERGED_ITS
+nrichardson none npc ksponly unprecond FINALONLY CONVERGED_ITS
+nrichardson none npc ksponly unprecond INITIALFINALONLY CONVERGED_ITS
+nrichardson none npc ksponly unprecond ALWAYS    CONVERGED_FNORM_RELATIVE
+ngmres default NONE                              CONVERGED_ITS
+ngmres default INITIALONLY                       CONVERGED_ITS
+ngmres default FINALONLY                         CONVERGED_ITS
+ngmres default INITIALFINALONLY                  CONVERGED_ITS
+ngmres default ALWAYS                            CONVERGED_FNORM_RELATIVE
+anderson default NONE                            CONVERGED_ITS
+anderson default INITIALONLY                     CONVERGED_ITS
+anderson default FINALONLY                       CONVERGED_ITS
+anderson default INITIALFINALONLY                CONVERGED_ITS
+anderson default ALWAYS                          DIVERGED_MAX_IT
+ncg default NONE                                 CONVERGED_ITS
+ncg default INITIALONLY                          CONVERGED_ITS
+ncg default FINALONLY                            CONVERGED_ITS
+ncg default INITIALFINALONLY                     CONVERGED_ITS
+ncg default ALWAYS                               CONVERGED_FNORM_RELATIVE
+ncg secant NONE                                  CONVERGED_ITS
+ncg secant INITIALONLY                           CONVERGED_ITS
+ncg secant FINALONLY                             CONVERGED_ITS
+ncg secant INITIALFINALONLY                      CONVERGED_ITS
+ncg secant ALWAYS                                DIVERGED_MAX_IT
+qn default NONE                                  CONVERGED_ITS
+qn default INITIALONLY                           CONVERGED_ITS
+qn default FINALONLY                             CONVERGED_ITS
+qn default INITIALFINALONLY                      CONVERGED_ITS
+qn default ALWAYS                                CONVERGED_FNORM_RELATIVE
+ngs default NONE                                 CONVERGED_ITS
+ngs default INITIALONLY                          CONVERGED_ITS
+ngs default FINALONLY                            CONVERGED_ITS
+ngs default INITIALFINALONLY                     CONVERGED_ITS
+ngs default ALWAYS                               CONVERGED_FNORM_RELATIVE
+ms default NONE                                  CONVERGED_ITS
+ms default INITIALONLY                           CONVERGED_ITS
+ms default FINALONLY                             CONVERGED_ITS
+ms default INITIALFINALONLY                      CONVERGED_ITS
+ms default ALWAYS                                DIVERGED_MAX_IT
+composite default NONE                           CONVERGED_ITS
+composite default INITIALONLY                    CONVERGED_ITS
+composite default FINALONLY                      CONVERGED_ITS
+composite default INITIALFINALONLY               CONVERGED_ITS
+composite default ALWAYS                         CONVERGED_FNORM_RELATIVE

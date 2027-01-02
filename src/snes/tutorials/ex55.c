@@ -184,7 +184,7 @@ static PetscErrorCode MMSForcing4(AppCtx *user, const DMDACoor2d *c, PetscScalar
    FormFunctionLocal - Evaluates nonlinear function, F(x) on local process patch
 
  */
-static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, PetscScalar **f, AppCtx *user)
+static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, const PetscScalar *const x[], PetscScalar *const f[], AppCtx *user)
 {
   PetscReal   lambda, hx, hy, hxdhy, hydhx;
   PetscScalar u, ue, uw, un, us, uxx, uyy, mms_solution, mms_forcing;
@@ -250,7 +250,7 @@ static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, Pe
 }
 
 /* FormObjectiveLocal - Evaluates nonlinear function, F(x) on local process patch */
-static PetscErrorCode FormObjectiveLocal(DMDALocalInfo *info, PetscScalar **x, PetscReal *obj, AppCtx *user)
+static PetscErrorCode FormObjectiveLocal(DMDALocalInfo *info, const PetscScalar *const x[], PetscReal *obj, AppCtx *user)
 {
   PetscReal   lambda, hx, hy, hxdhy, hydhx, sc, lobj = 0;
   PetscScalar u, ue, uw, un, us, uxux, uyuy;
@@ -300,7 +300,7 @@ static PetscErrorCode FormObjectiveLocal(DMDALocalInfo *info, PetscScalar **x, P
 /*
    FormJacobianLocal - Evaluates Jacobian matrix on local process patch
 */
-static PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Mat jac, Mat jacpre, AppCtx *user)
+static PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, const PetscScalar *const x[], Mat jac, Mat jacpre, AppCtx *user)
 {
   PetscInt     k;
   MatStencil   col[5], row;

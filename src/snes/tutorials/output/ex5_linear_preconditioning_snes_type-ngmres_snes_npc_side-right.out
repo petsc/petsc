@@ -1,0 +1,167 @@
+  0 SNES Function norm 1.265943996096e+00
+      Residual norms for npc_ solve.
+      0 KSP Residual norm 9.140605948798e-01
+      1 KSP Residual norm 4.381410301712e-01
+      2 KSP Residual norm 2.841216697023e-01
+      3 KSP Residual norm 2.238451978125e-01
+      4 KSP Residual norm 1.936718683035e-01
+      5 KSP Residual norm 1.692526449236e-01
+      6 KSP Residual norm 1.193138291511e-01
+      7 KSP Residual norm 5.465272981739e-02
+      8 KSP Residual norm 2.247544704589e-02
+      9 KSP Residual norm 6.645436795599e-03
+     10 KSP Residual norm 3.295215040763e-03
+     11 KSP Residual norm 1.950001827576e-03
+     12 KSP Residual norm 7.582223041261e-04
+     13 KSP Residual norm 2.216643379485e-04
+     14 KSP Residual norm 9.471475956023e-05
+     15 KSP Residual norm 5.753960974103e-05
+     16 KSP Residual norm 4.114260339836e-05
+     17 KSP Residual norm 2.007430864722e-05
+     18 KSP Residual norm 5.409720389937e-06
+    1 SNES Function norm 2.831538496536e-02
+  1 SNES Function norm 2.787465444288e-02
+      Residual norms for npc_ solve.
+      0 KSP Residual norm 4.614026146224e-02
+      1 KSP Residual norm 3.810454653044e-02
+      2 KSP Residual norm 2.511369671962e-02
+      3 KSP Residual norm 1.303688875106e-02
+      4 KSP Residual norm 6.094524626715e-03
+      5 KSP Residual norm 2.818521269355e-03
+      6 KSP Residual norm 9.462371365066e-04
+      7 KSP Residual norm 3.046789181041e-04
+      8 KSP Residual norm 9.654390533922e-05
+      9 KSP Residual norm 3.410551623650e-05
+     10 KSP Residual norm 2.104955440186e-05
+     11 KSP Residual norm 1.509669470781e-05
+     12 KSP Residual norm 7.644811551615e-06
+     13 KSP Residual norm 3.002583977217e-06
+     14 KSP Residual norm 7.269918474348e-07
+     15 KSP Residual norm 1.869395884250e-07
+    1 SNES Function norm 9.287382274005e-03
+  2 SNES Function norm 9.799852010870e-04
+      Residual norms for npc_ solve.
+      0 KSP Residual norm 1.347160367826e-03
+      1 KSP Residual norm 4.758948784774e-04
+      2 KSP Residual norm 1.720513946856e-04
+      3 KSP Residual norm 1.139781688261e-04
+      4 KSP Residual norm 9.632323647350e-05
+      5 KSP Residual norm 8.667569896102e-05
+      6 KSP Residual norm 5.953227210191e-05
+      7 KSP Residual norm 3.159278337186e-05
+      8 KSP Residual norm 1.817593669551e-05
+      9 KSP Residual norm 9.991934646567e-06
+     10 KSP Residual norm 3.553264172290e-06
+     11 KSP Residual norm 1.017536313697e-06
+     12 KSP Residual norm 3.826268095046e-07
+     13 KSP Residual norm 2.327025613790e-07
+     14 KSP Residual norm 1.629321532639e-07
+     15 KSP Residual norm 9.218896481258e-08
+     16 KSP Residual norm 2.336902566578e-08
+     17 KSP Residual norm 4.855043104246e-09
+    1 SNES Function norm 4.544486580280e-05
+  3 SNES Function norm 1.107331529338e-05
+      Residual norms for npc_ solve.
+      0 KSP Residual norm 1.275559561158e-05
+      1 KSP Residual norm 3.859046286298e-06
+      2 KSP Residual norm 2.075450957293e-06
+      3 KSP Residual norm 1.050399459460e-06
+      4 KSP Residual norm 7.566480523376e-07
+      5 KSP Residual norm 6.342196445249e-07
+      6 KSP Residual norm 5.636907668664e-07
+      7 KSP Residual norm 4.412488557712e-07
+      8 KSP Residual norm 1.743440806788e-07
+      9 KSP Residual norm 8.247062526172e-08
+     10 KSP Residual norm 5.005259340371e-08
+     11 KSP Residual norm 2.107893580018e-08
+     12 KSP Residual norm 8.173047182662e-09
+     13 KSP Residual norm 2.649279237016e-09
+     14 KSP Residual norm 9.065875977090e-10
+     15 KSP Residual norm 6.628336121707e-10
+     16 KSP Residual norm 3.928806855345e-10
+     17 KSP Residual norm 1.354498203420e-10
+     18 KSP Residual norm 5.139120572677e-11
+    1 SNES Function norm 2.360471777742e-07
+  4 SNES Function norm 6.336319233273e-08
+      Residual norms for npc_ solve.
+      0 KSP Residual norm 6.007952380652e-08
+      1 KSP Residual norm 1.831331828575e-08
+      2 KSP Residual norm 1.028588913126e-08
+      3 KSP Residual norm 7.551088123637e-09
+      4 KSP Residual norm 6.896965684897e-09
+      5 KSP Residual norm 5.580478478937e-09
+      6 KSP Residual norm 2.638985146032e-09
+      7 KSP Residual norm 1.369704634481e-09
+      8 KSP Residual norm 7.664891821266e-10
+      9 KSP Residual norm 3.919413850032e-10
+     10 KSP Residual norm 1.868687813263e-10
+     11 KSP Residual norm 1.202303382479e-10
+     12 KSP Residual norm 7.347673253018e-11
+     13 KSP Residual norm 3.945526290850e-11
+     14 KSP Residual norm 1.840559886042e-11
+     15 KSP Residual norm 1.107715577428e-11
+     16 KSP Residual norm 5.007316969118e-12
+     17 KSP Residual norm 1.128687100966e-12
+     18 KSP Residual norm 2.425896260836e-13
+    1 SNES Function norm 1.671616305248e-09
+  5 SNES Function norm 2.004061487526e-10
+SNES Object: 1 MPI process
+  type: ngmres
+    Number of stored past updates: 30
+    Residual selection: gammaA=2e+00, gammaC=2e+00
+    Difference restart: epsilonB=1e-01, deltaB=9e-01
+    Restart on F_M residual increase: FALSE
+  maximum iterations=10000, maximum function evaluations=30000
+  tolerances: relative=1e-08, absolute=1e-50, solution=1e-08
+  total number of function evaluations=6
+  norm schedule ALWAYS
+  Jacobian is built using a DMDA local Jacobian
+  SNESLineSearch Object: 1 MPI process
+    type: none
+    maxlambda=1.000000e+00, minlambda=1.000000e-12
+    tolerances: relative=1.000000e-08, absolute=1.000000e-15, lambda=1.000000e-08
+    maximum iterations=1
+  right nonlinear preconditioning
+  SNES Object: (npc_) 1 MPI process
+    type: ksponly
+    maximum iterations=1, maximum function evaluations=10000
+    tolerances: relative=0., absolute=0., solution=0.
+    total number of linear solver iterations=86
+    total number of function evaluations=5
+    norm schedule FINALONLY
+    Jacobian is never rebuilt
+    Jacobian is built using a DMDA local Jacobian
+    KSP Object: (npc_) 1 MPI process
+      type: gmres
+        restart=30, using classical (unmodified) Gram-Schmidt orthogonalization with no iterative refinement
+        happy breakdown tolerance=1e-30
+      maximum iterations=10000, initial guess is zero
+      tolerances: relative=1e-05, absolute=1e-50, divergence=10000.
+      left preconditioning
+      using PRECONDITIONED norm type for convergence test
+    PC Object: (npc_) 1 MPI process
+      type: ilu
+        out-of-place factorization
+        0 levels of fill
+        tolerance for zero pivot 2.22045e-14
+        matrix ordering: natural
+        factor fill ratio given 1., needed 1.
+          Factored matrix:
+            Mat Object: (npc_) 1 MPI process
+              type: seqaij
+              rows=625, cols=625
+              package used to perform factorization: petsc
+              total: nonzeros=3025, allocated nonzeros=3025
+                not using I-node routines
+      linear system matrix, which is also used to construct the preconditioner:
+      Mat Object: 1 MPI process
+        type: seqaij
+        rows=625, cols=625
+        total: nonzeros=3025, allocated nonzeros=3025
+        total number of mallocs used during MatSetValues calls=0
+          not using I-node routines
+solution vector:
+  Vec Object: 1 MPI process
+    type: seq
+    length=625
+    length=625

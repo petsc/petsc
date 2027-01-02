@@ -60,7 +60,7 @@ PetscErrorCode FormPermeability(DM da, Vec Kappa, AppCtx *user)
 /*
    FormFunctionLocal - Evaluates nonlinear residual, F(x) on local process patch
 */
-PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field *u, Field *f, AppCtx *user)
+PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, const Field u[], Field f[], AppCtx *user)
 {
   Vec          L;
   PetscReal    phi = user->phi, dt = user->dt, dx = 1.0 / (PetscReal)(info->mx - 1), alpha = 2.0, beta = 2.0, kappaWet = user->kappaWet, kappaNoWet = user->kappaNoWet;

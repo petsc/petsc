@@ -125,8 +125,10 @@ PetscErrorCode SNESNGMRESFormCombinedSolution_Private(SNES snes, PetscInt ivec, 
   PetscCall(VecWAXPY(Y, -1.0, X, XA));
   PetscCall(SNESLineSearchPostCheck(snes->linesearch, X, Y, XA, &changed_y, &changed_w));
   if (ngmres->approxfunc == PETSC_FALSE) {
-    if (snes->npc != NULL && snes->npcside == PC_LEFT) PetscCall(SNESApplyNPC(snes, XA, NULL, FA));
-    else PetscCall(SNESComputeFunction(snes, XA, FA));
+    if (snes->npc != NULL && snes->npcside == PC_LEFT) {
+      PetscCall(SNESApplyNPC(snes, XA, NULL, FA));
+      if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
+    } else PetscCall(SNESComputeFunction(snes, XA, FA));
   } else {
     PetscCall(VecAXPBY(FA, 1.0 - alph_total, 0.0, FM));
     PetscCall(VecMAXPY(FA, l, beta, Fwindow));

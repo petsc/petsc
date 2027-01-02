@@ -1,0 +1,5 @@
+lid velocity = 0.0625, prandtl # = 1., grashof # = 1.
+    Linear solve converged due to CONVERGED_ITS iterations 4
+    Linear solve converged due to CONVERGED_ITS iterations 4
+    Linear solve converged due to CONVERGED_ITS iterations 4
+  Nonlinear solve did not converge due to DIVERGED_FUNCTION_DOMAIN iterations 3

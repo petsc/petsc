@@ -46,8 +46,7 @@ struct _p_SNESLineSearch {
 
   PetscReal lambda;
 
-  PetscBool norms;
-  PetscReal fnorm;
+  PetscReal fnorm; // the norms are -1 when not computed, see SNESLineSearchGetNorms()
   PetscReal ynorm;
   PetscReal xnorm;
   PetscBool keeplambda;

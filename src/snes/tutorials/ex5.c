@@ -240,7 +240,7 @@ static PetscErrorCode MMSForcing4(AppCtx *user, const DMDACoor2d *c, PetscScalar
    FormFunctionLocal - Evaluates nonlinear function, F(x) on local process patch
 
  */
-static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, PetscScalar **f, AppCtx *user)
+static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, const PetscScalar *const x[], PetscScalar *const f[], AppCtx *user)
 {
   PetscReal   lambda, hx, hy, hxdhy, hydhx;
   PetscScalar u, ue, uw, un, us, uxx, uyy, mms_solution, mms_forcing;
@@ -306,7 +306,7 @@ static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, Pe
 }
 
 /* FormObjectiveLocal - Evaluates nonlinear function, F(x) on local process patch */
-static PetscErrorCode FormObjectiveLocal(DMDALocalInfo *info, PetscScalar **x, PetscReal *obj, AppCtx *user)
+static PetscErrorCode FormObjectiveLocal(DMDALocalInfo *info, const PetscScalar *const x[], PetscReal *obj, AppCtx *user)
 {
   PetscReal   lambda, hx, hy, hxdhy, hydhx, sc, lobj = 0;
   PetscScalar u, ue, uw, un, us, uxux, uyuy;
@@ -356,7 +356,7 @@ static PetscErrorCode FormObjectiveLocal(DMDALocalInfo *info, PetscScalar **x, P
 /*
    FormJacobianLocal - Evaluates Jacobian matrix on local process patch
 */
-static PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Mat jac, Mat jacpre, AppCtx *user)
+static PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, const PetscScalar *const x[], Mat jac, Mat jacpre, AppCtx *user)
 {
   PetscInt     k;
   MatStencil   col[5], row;
@@ -965,5 +965,38 @@ int main(int argc, char **argv)
      requires: !single
      suffix: mg_bicg
      args: -da_refine 3 -pc_type mg -mg_levels_ksp_max_it 3 -snes_monitor -ksp_type fgmres -mg_levels_ksp_type bicg -ksp_monitor -mg_levels_pc_type jacobi -mg_levels_ksp_norm_type {{none preconditioned unpreconditioned}shared output}
+
+   testset:
+     requires: !single !__float128
+     args: -snes_monitor -da_refine 3 -snes_view -npc_snes_type ksponly -npc_snes_lag_jacobian -2 -npc_snes_monitor -npc_ksp_monitor
+     test:
+       suffix: linear_preconditioning
+       args: -snes_type {{anderson ngmres}separate output} -snes_npc_side {{left right}separate output}
+     test:
+       suffix: linear_preconditioning_left
+       args: -snes_type {{nrichardson ncg}separate output} -snes_npc_side left
+
+   test:
+     requires: !single !__float128
+     suffix: nrichardson_norm_schedule
+     args: -snes_type nrichardson -snes_npc_side left -npc_snes_type ksponly -snes_function_type preconditioned -snes_linesearch_type {{none secant}separate output} -snes_norm_schedule {{none finalonly always}separate output} -snes_max_it 3 -snes_monitor -snes_converged_reason
+
+   # the Eisenstat-Walker tolerances, and so the linear iteration counts, must not depend on the norm schedule
+   test:
+     requires: !single !__float128
+     suffix: newtonls_ew_norm_schedule
+     output_file: output/ex5_newtonls_ew_norm_schedule.out
+     args: -da_refine 2 -snes_ksp_ew -snes_linesearch_type cp -snes_norm_schedule {{none always}} -snes_max_it 4 -ksp_converged_reason
+
+   # the cp line search must not stop early because of an update norm that the norm schedule skipped
+   test:
+     requires: !single !__float128
+     suffix: newtonls_cp_norm_schedule_none
+     args: -da_refine 2 -snes_linesearch_type cp -snes_norm_schedule none -snes_max_it 5 -snes_converged_reason
+
+   test:
+     requires: !single !__float128
+     suffix: newtonls_cp_monitor_range
+     args: -da_refine 1 -snes_linesearch_type cp -snes_norm_schedule initialonly -snes_max_it 3 -snes_monitor_range -snes_converged_reason
 
 TEST*/

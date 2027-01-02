@@ -177,18 +177,14 @@ static PetscErrorCode SNESSolve_NGMRES(SNES snes)
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
   snes->iter = 0;
-  snes->norm = 0.;
+  snes->norm = -1.0;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
 
   /* initialization */
 
   if (snes->npc != NULL && snes->npcside == PC_LEFT) {
     PetscCall(SNESApplyNPC(snes, X, NULL, F));
-    PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-    if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
-      snes->reason = SNES_DIVERGED_INNER;
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
+    if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
   } else {
     if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
     else snes->vec_func_init_set = PETSC_FALSE;
@@ -254,6 +250,7 @@ static PetscErrorCode SNESSolve_NGMRES(SNES snes)
     objmin = PetscMin(objmin, objM);
 
     PetscCall(SNESNGMRESFormCombinedSolution_Private(snes, ivec, l, XM, FM, fMnorm, X, XA, FA));
+    if (snes->reason) PetscFunctionReturn(PETSC_SUCCESS);
 
     /* differences for selection and restart */
     if (ngmres->restart_type == SNES_NGMRES_RESTART_DIFFERENCE || ngmres->select_type == SNES_NGMRES_SELECT_DIFFERENCE) {
@@ -685,10 +682,11 @@ static PetscErrorCode SNESNGMRESGetAdaptiveParameters_NGMRES(SNES snes, PetscInt
 
    This algorithm ignores any Jacobian provided with `SNESSetJacobian()`
 
-   Only supports left non-linear preconditioning.
+   Uses right nonlinear preconditioning by default; left nonlinear preconditioning is also supported, except when combined with an
+   unpreconditioned function type (see `SNESSetNPCSide()` and `SNESSetFunctionType()`).
 
 .seealso: [](ch_snes), `SNESCreate()`, `SNES`, `SNESSetType()`, `SNESType`, `SNESANDERSON`, `SNESNGMRESSetSelectType()`, `SNESNGMRESSetRestartType()`,
-          `SNESNGMRESSetRestartFmRise()`, `SNESNGMRESSelectType`, `SNESNGMRESRestartType`
+          `SNESNGMRESSetRestartFmRise()`, `SNESNGMRESSelectType`, `SNESNGMRESRestartType`, `SNESGetNPC()`, `SNESSetNPCSide()`, `SNESSetFunctionType()`
 M*/
 
 PETSC_EXTERN PetscErrorCode SNESCreate_NGMRES(SNES snes)

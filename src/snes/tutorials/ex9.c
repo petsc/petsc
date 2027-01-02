@@ -60,8 +60,8 @@ PetscReal u_exact(PetscReal x, PetscReal y)
 
 extern PetscErrorCode FormExactSolution(DMDALocalInfo *, Vec);
 extern PetscErrorCode FormBounds(SNES, Vec, Vec);
-extern PetscErrorCode FormFunctionLocal(DMDALocalInfo *, PetscReal **, PetscReal **, void *);
-extern PetscErrorCode FormJacobianLocal(DMDALocalInfo *, PetscReal **, Mat, Mat, void *);
+extern PetscErrorCode FormFunctionLocal(DMDALocalInfo *, const PetscReal *const[], PetscReal *const[], void *);
+extern PetscErrorCode FormJacobianLocal(DMDALocalInfo *, const PetscReal *const[], Mat, Mat, void *);
 
 int main(int argc, char **argv)
 {
@@ -156,7 +156,7 @@ PetscErrorCode FormBounds(SNES snes, Vec Xl, Vec Xu)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **au, PetscScalar **af, void *user)
+PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, const PetscScalar *const au[], PetscScalar *const af[], void *user)
 {
   PetscReal dx, dy, x, y, ue, un, us, uw;
 
@@ -181,7 +181,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **au, PetscSca
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **au, Mat A, Mat jac, void *user)
+PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, const PetscScalar *const au[], Mat A, Mat jac, void *user)
 {
   PetscInt   n;
   MatStencil col[5], row;

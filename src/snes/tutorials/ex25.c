@@ -23,7 +23,7 @@ Uses 2-dimensional distributed arrays.\n\
 #include <petscdm.h>
 #include <petscdmda.h>
 
-extern PetscErrorCode FormFunctionLocal(DMDALocalInfo *, PetscScalar **, PetscScalar **, void *);
+extern PetscErrorCode FormFunctionLocal(DMDALocalInfo *, const PetscScalar *const[], PetscScalar *const[], void *);
 
 int main(int argc, char **argv)
 {
@@ -60,7 +60,7 @@ int main(int argc, char **argv)
   return 0;
 }
 
-PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **t, PetscScalar **f, void *ptr)
+PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, const PetscScalar *const t[], PetscScalar *const f[], void *ptr)
 {
   PetscScalar hx, hy, gradup, graddown, gradleft, gradright, gradx, grady, coeffup, coeffdown, coeffleft, coeffright;
 
