@@ -59,11 +59,6 @@ static PetscErrorCode ComputeMassConservation(Vec, PetscReal *, void *);
 static PetscErrorCode MonitorMassConservation(TS, PetscInt, PetscReal, Vec, void *);
 static PetscErrorCode MonitorTempature(TS, PetscInt, PetscReal, Vec, void *);
 
-#define PetscCallTC(ierr) \
-  do { \
-    PetscCheck(!(ierr), PETSC_COMM_SELF, PETSC_ERR_LIB, "Error in TChem library, return code %d", ierr); \
-  } while (0)
-
 int main(int argc, char **argv)
 {
   TS                ts; /* time integrator */
@@ -101,7 +96,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFileRetrieve(PETSC_COMM_WORLD, periodic, lperiodic, PETSC_MAX_PATH_LEN, &found));
   PetscCheck(found == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_FILE_OPEN, "Cannot located required periodic table %s or local version %s", periodic, lperiodic);
 
-  PetscCallTC(TC_initChem(lchemfile, lthermofile, 0, 1.0));
+  PetscCallExternal(TC_initChem, lchemfile, lthermofile, 0, 1.0);
   TC_setThermoPres(user.pressure);
   user.Nspec = TC_getNspec();
   user.Nreac = TC_getNreac();
@@ -220,7 +215,7 @@ static PetscErrorCode FormRHSFunction(TS ts, PetscReal t, Vec X, Vec F, void *pt
 
   PetscCall(PetscArraycpy(user->tchemwork, x, user->Nspec + 1));
   user->tchemwork[0] *= user->Tini; /* Dimensionalize */
-  PetscCallTC(TC_getSrc(user->tchemwork, user->Nspec + 1, f));
+  PetscCallExternal(TC_getSrc, user->tchemwork, user->Nspec + 1, f);
   f[0] /= user->Tini; /* Non-dimensionalize */
 
   PetscCall(VecRestoreArrayRead(X, &x));

@@ -698,9 +698,7 @@ PetscErrorCode PetscFreeArguments(char **args)
 {
   PetscFunctionBegin;
   if (args != NULL) {
-    PetscInt i = 0;
-
-    while (args[i] != NULL) PetscCall(PetscFree(args[i++]));
+    for (PetscInt i = 0; args[i] != NULL; i++) PetscCall(PetscFree(args[i]));
     PetscCall(PetscFree(args));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

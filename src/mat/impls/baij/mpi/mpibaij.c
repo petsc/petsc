@@ -1151,13 +1151,8 @@ PetscErrorCode MatView_MPIBAIJ(Mat mat, PetscViewer viewer)
 static PetscErrorCode MatMult_MPIBAIJ(Mat A, Vec xx, Vec yy)
 {
   Mat_MPIBAIJ *a = (Mat_MPIBAIJ *)A->data;
-  PetscInt     nt;
 
   PetscFunctionBegin;
-  PetscCall(VecGetLocalSize(xx, &nt));
-  PetscCheck(nt == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Incompatible partition of A and xx");
-  PetscCall(VecGetLocalSize(yy, &nt));
-  PetscCheck(nt == A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Incompatible partition of A and yy");
   PetscCall(VecScatterBegin(a->Mvctx, xx, a->lvec, INSERT_VALUES, SCATTER_FORWARD));
   PetscUseTypeMethod(a->A, mult, xx, yy);
   PetscCall(VecScatterEnd(a->Mvctx, xx, a->lvec, INSERT_VALUES, SCATTER_FORWARD));

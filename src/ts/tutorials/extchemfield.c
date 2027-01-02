@@ -80,11 +80,6 @@ static PetscErrorCode FormRHSFunction(TS, PetscReal, Vec, Vec, void *);
 static PetscErrorCode FormRHSJacobian(TS, PetscReal, Vec, Mat, Mat, void *);
 static PetscErrorCode FormInitialSolution(TS, Vec, void *);
 
-#define PetscCallTC(ierr) \
-  do { \
-    PetscCheck(!(ierr), PETSC_COMM_SELF, PETSC_ERR_LIB, "Error in TChem library, return code %d", ierr); \
-  } while (0)
-
 int main(int argc, char **argv)
 {
   TS                ts; /* time integrator */
@@ -118,7 +113,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsBool("-reactions", "Have reactions", "", user.reactions, &user.reactions, NULL));
   PetscOptionsEnd();
 
-  PetscCallTC(TC_initChem(chemfile, thermofile, 0, 1.0));
+  PetscCallExternal(TC_initChem, chemfile, thermofile, 0, 1.0);
   user.Nspec = TC_getNspec();
   user.Nreac = TC_getNreac();
 
@@ -310,7 +305,7 @@ static PetscErrorCode FormRHSFunction(TS ts, PetscReal t, Vec X, Vec F, void *pt
     for (PetscInt i = xs; i < xs + xm; i++) {
       PetscCall(PetscArraycpy(user->tchemwork, x[i], user->Nspec + 1));
       user->tchemwork[0] *= user->Tini; /* Dimensionalize */
-      PetscCallTC(TC_getSrc(user->tchemwork, user->Nspec + 1, f[i]));
+      PetscCallExternal(TC_getSrc, user->tchemwork, user->Nspec + 1, f[i]);
       f[i][0] /= user->Tini; /* Non-dimensionalize */
     }
 

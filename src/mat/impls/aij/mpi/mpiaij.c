@@ -1010,13 +1010,10 @@ static PetscErrorCode MatZeroRowsColumns_MPIAIJ(Mat A, PetscInt N, const PetscIn
 
 static PetscErrorCode MatMult_MPIAIJ(Mat A, Vec xx, Vec yy)
 {
-  Mat_MPIAIJ *a = (Mat_MPIAIJ *)A->data;
-  PetscInt    nt;
+  Mat_MPIAIJ *a     = (Mat_MPIAIJ *)A->data;
   VecScatter  Mvctx = a->Mvctx;
 
   PetscFunctionBegin;
-  PetscCall(VecGetLocalSize(xx, &nt));
-  PetscCheck(nt == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Incompatible partition of A (%" PetscInt_FMT ") and xx (%" PetscInt_FMT ")", A->cmap->n, nt);
   PetscCall(VecScatterBegin(Mvctx, xx, a->lvec, INSERT_VALUES, SCATTER_FORWARD));
   PetscUseTypeMethod(a->A, mult, xx, yy);
   PetscCall(VecScatterEnd(Mvctx, xx, a->lvec, INSERT_VALUES, SCATTER_FORWARD));
@@ -1412,7 +1409,7 @@ static PetscErrorCode MatSOR_MPIAIJ(Mat matin, Vec bb, PetscReal omega, MatSORTy
     else PetscCall(VecPointwiseMult(bb1, mat->diag, xx));
     PetscCall(VecAYPX(bb1, (omega - 2.0) / omega, bb));
 
-    PetscCall(MatMultAdd(mat->B, mat->lvec, bb1, bb1));
+    PetscUseTypeMethod(mat->B, multadd, mat->lvec, bb1, bb1);
 
     /* local sweep */
     PetscUseTypeMethod(mat->A, sor, bb1, omega, (MatSORType)(SOR_ZERO_INITIAL_GUESS | SOR_LOCAL_FORWARD_SWEEP), fshift, lits, 1, xx1);
